@@ -6,6 +6,7 @@ import type { Wording } from "#components/Words";
 import type { Task } from "#domain/Job";
 import type { FailureEntry } from "#domain/Logs";
 import { Trouble } from "#domain/Trouble";
+import type { LogWords } from "#localization/ActivityText";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 type Work = Pick<FailureEntry, "subject" | "task">;
@@ -18,7 +19,7 @@ export const objectName = (texts: StaffTexts, { subject, task }: Work): string =
 
 /** What wsctl was doing, and about what. */
 export const workName = (
-  { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
+  { texts, words }: { readonly texts: StaffTexts; readonly words: Pick<LogWords, "messages"> },
   work: Work,
 ): string => {
   const name = words.messages.vocabulary.task[work.task];

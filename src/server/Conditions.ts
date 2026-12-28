@@ -13,7 +13,7 @@ import * as tables from "./database/schema/index.ts";
 import { Office } from "./Operation.ts";
 import { self } from "./Staff.ts";
 
-const { customers, domains, fields, fieldValues, productAddons, services, tlds } = tables;
+const { campaigns, customers, domains, fields, fieldValues, followUps, productAddons, services, tlds } = tables;
 
 /** The services that belong to another one. */
 const addon = alias(services, "addon");
@@ -105,10 +105,14 @@ export const ofCustomers = Effect.fnUntraced(function* (conditions: CustomerCond
   );
 });
 
+/** So many promotions can be chosen from, the latest ones. */
+const mostPromotions = 100;
+
 /** What staff can choose from. Servers are only for those who may see services. */
 export const choices = Effect.gen(function* () {
   const { read } = yield* Database;
   const { permissions } = yield* self;
+  const { today } = yield* Office;
   const columns = { id: true, name: true } as const;
   const inOrder = { position: "asc", id: "asc" } as const;
   const country = sql<CountryCode>`${customers.address} ->> 'country'`;
@@ -116,6 +120,29 @@ export const choices = Effect.gen(function* () {
   return {
     groups: yield* read.query.customerGroups.findMany({ columns, orderBy: { name: "asc" } }),
     products: yield* read.query.products.findMany({ columns, orderBy: inOrder }),
+    // Codes that only one order can use are for one reader each.
+    promotions: yield* read.query.promotions.findMany({
+      columns: { id: true, code: true },
+      where: {
+        isStopped: false,
+        AND: [
+          { OR: [{ maxUses: { isNull: true } }, { maxUses: { gt: 1 } }] },
+          { OR: [{ endsOn: { isNull: true } }, { endsOn: { gte: today } }] },
+        ],
+      },
+      orderBy: { id: "desc" },
+      limit: mostPromotions,
+    }),
+    authors: yield* read.query.admins.findMany({
+      columns,
+      where: {
+        OR: [
+          { RAW: (admin) => inArray(admin.id, read.select({ id: campaigns.adminId }).from(campaigns)) },
+          { RAW: (admin) => inArray(admin.id, read.select({ id: followUps.adminId }).from(followUps)) },
+        ],
+      },
+      orderBy: { name: "asc" },
+    }),
     addons: yield* read.query.products.findMany({
       columns,
       where: { RAW: (product) => inArray(product.id, read.select({ id: productAddons.addonId }).from(productAddons)) },

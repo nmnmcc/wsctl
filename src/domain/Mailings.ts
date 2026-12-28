@@ -41,12 +41,12 @@ export const topicOf = (audience: Audience["_tag"]): Topic => (isTopic(audience)
 /** A message, and whom it is for. */
 export const Mailing = Schema.Struct({
   audience: Audience,
-  ...Struct.pick(Message.cases.Custom.fields, ["draft", "templateId", "isMarketing"]),
+  ...Struct.pick(Message.cases.Custom.fields, ["draft", "templateId", "kind"]),
 });
 export type Mailing = typeof Mailing.Type;
 
 /** Whom a message is for, before there is a message. */
-export const Meant = Schema.Struct(Struct.pick(Mailing.fields, ["audience", "isMarketing"]));
+export const Meant = Schema.Struct(Struct.pick(Mailing.fields, ["audience", "kind"]));
 export type Meant = typeof Meant.Type;
 
 /** How many customers get it. */

@@ -77,6 +77,7 @@ export const mail: Messages["mail"] = {
   findings: { taken: "Repris :", open: "En attente de votre décision :", more: "La page en montre d’autres." },
   fault: "Erreur dans wsctl ; détails dans le journal du programme",
   undelivered: (failed, of) => `${failed} e-mails sur ${of} non remis`,
+  taxes: { in: (price) => `${price} TTC`, out: (price) => `${price} HT` },
   repriced: ({ cycle, next, now }) =>
     cycle === null ? `${next} au lieu de ${now}` : `${next} au lieu de ${now} (${cycle})`,
   renewal: {

@@ -685,6 +685,9 @@ export const setup: StaffTexts["setup"] = {
     value: "値",
     found: "あり",
     missing: "なし",
+    selector: "DKIM セレクター",
+    selectorHint: "._domainkey の前の部分。空欄：サービスの標準",
+    noSelector: "セレクター不明",
     granted: "メールボックスの許可",
   },
   modules: {
@@ -813,6 +816,8 @@ export const setup: StaffTexts["setup"] = {
     tryPlace: "テスト",
     works: "保存先は正常です",
     keepDays: "保管日数",
+    hour: "時刻",
+    afterDaily: "日次処理の後",
     restoredOn: "前回の復元テスト",
     makeBackup: "今すぐバックアップ",
     ordered: "バックアップを開始しました",
@@ -976,6 +981,7 @@ export const setup: StaffTexts["setup"] = {
   blocks: {
     add: "ルールを追加",
     edit: "ルールを編集",
+    removeMany: (count) => plural(count, { other: `ルール ${count.text} 件を削除` }),
     whom: "ネットワークまたはメールドメイン",
     whomHint: "例：203.0.113.10、203.0.113.0/24、example.com",
     areas: "対象",

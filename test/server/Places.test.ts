@@ -12,7 +12,7 @@ import { Database } from "#server/database/Database";
 import * as Management from "#server/Management";
 import { known, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
-import { companyLines, placeOf, readAddress, verifyArea } from "#server/Places";
+import { companyLines, placeOf, readAddress, verifyChange, verifyPlace } from "#server/Places";
 import * as Settings from "#server/Settings";
 
 import { answerOf } from "../support/desk.ts";
@@ -36,13 +36,13 @@ describe("The area of an address", () => {
       const places = [
         tokyo("13"),
         tokyo(""),
-        { ...tokyo("Bayern"), country: CountryCode.make("DE") },
+        { ...tokyo("Bayern"), country: CountryCode.make("DE"), postcode: "" },
         null,
         tokyo("JP-13"),
         tokyo("Tokyo"),
-        { ...tokyo("ca"), country: CountryCode.make("US") },
+        { ...tokyo("ca"), country: CountryCode.make("US"), postcode: "" },
       ];
-      assert.deepStrictEqual(yield* Effect.forEach(places, (place) => answerOf(verifyArea(place))), [
+      assert.deepStrictEqual(yield* Effect.forEach(places, (place) => answerOf(verifyPlace(place))), [
         "done",
         "done",
         "done",
@@ -64,7 +64,42 @@ describe("The area of an address", () => {
   });
 });
 
+/** An address with a postcode. */
+const at = (country: string, postcode: string) => ({
+  ...tokyo(""),
+  country: CountryCode.make(country),
+  postcode,
+});
+
 describe("The postcode", () => {
+  it.effect("of an address from another system stays until somebody writes another", () =>
+    Effect.gen(function* () {
+      const before = { ...(yield* verifyPlace(at("DE", ""))), postcode: "7910" };
+      assert.deepStrictEqual(yield* verifyChange({ ...before }, before), before);
+      const next = { ...before, locality: "Köln" };
+      assert.strictEqual(yield* answerOf(verifyChange(next, before)), "address_postcode_unknown");
+    }),
+  );
+
+  it.effect("looks like those of its country, if one is written", () =>
+    Effect.gen(function* () {
+      const places = [
+        at("DE", "10115"),
+        at("GB", "sw1a 1aa"),
+        at("JP", "100-0005"),
+        at("DE", ""),
+        at("HK", "999077"),
+        at("DE", "123"),
+        at("DE", "7910"),
+        at("JP", "100"),
+      ];
+      assert.deepStrictEqual(yield* Effect.forEach(places, (place) => answerOf(verifyPlace(place))), [
+        ...Array.replicate("done", 5),
+        ...Array.replicate("address_postcode_unknown", 3),
+      ]);
+    }),
+  );
+
   it("has the name that people of a country have for it", () => {
     const names = Array.map(["BR", "US", "IN", "DE"], (code) => placeOf(CountryCode.make(code)).names.postcode);
     assert.deepStrictEqual(names, ["cep", "zip", "pin", "postal"]);

@@ -1,11 +1,11 @@
 /** The mails to many: the campaigns, and those that go out by themselves. What is on its way comes first. */
-import { Array, Schema, String } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
-import { Filter, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
@@ -20,6 +20,7 @@ import { type MailingView, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ConditionsLine, conditionLayers, GetChoices, ListCampaigns, ListFollowUps } from "./Conditions.ts";
+import { kindsIn } from "./Kinds.ts";
 import { CampaignBadge } from "./Progress.ts";
 
 type Row =
@@ -40,28 +41,28 @@ export const Mailings = Html.component({
     campaigns: {
       query: ListCampaigns,
       args: ({ props: { route } }) => {
-        const { view, ...search } = route.search;
+        const { view, ...sought } = route.search;
         return view === "followUps"
           ? undefined
-          : { query: { ...search, ...(view === undefined ? {} : { stage: view }) } };
+          : { query: { ...sought, ...(view === undefined ? {} : { stage: view }) } };
       },
     },
     /** What is on its way stands above all others, however long ago it was written. */
     ongoing: {
       query: ListCampaigns,
       args: ({ props: { route } }) => {
-        const { before, search, view } = route.search;
+        const { before, view, ...sought } = route.search;
         return view === undefined && before === undefined
-          ? { query: { stage: "ongoing", ...(search === undefined ? {} : { search }) } as const }
+          ? { query: { ...sought, stage: "ongoing" } as const }
           : undefined;
       },
     },
     followUps: {
       query: ListFollowUps,
-      args: ({ props: { route } }) =>
-        (route.search.view === undefined && route.search.before === undefined) || route.search.view === "followUps"
-          ? {}
-          : undefined,
+      args: ({ props: { route } }) => {
+        const { before, view, ...sought } = route.search;
+        return (view === undefined && before === undefined) || view === "followUps" ? { query: sought } : undefined;
+      },
     },
     choices: { query: GetChoices, args: () => ({}) },
   },
@@ -73,14 +74,13 @@ export const Mailings = Html.component({
       const { texts, visit, words } = h.reads;
       const { campaigns: own, setup, titles } = texts;
       const { format } = words;
-      const { before, search, view } = h.props.route.search;
+      const { before, view, ...sought } = h.props.route.search;
       const none = { entries: [], isLast: true } as const;
       const ofView = (value: MailingView | undefined, label: string) => ({
         label,
-        href: StaffRoute.Mailings.href({ search: value === undefined ? {} : { view: value } }),
+        href: StaffRoute.Mailings.href({ search: value === undefined ? sought : { ...sought, view: value } }),
         isCurrent: view === value,
       });
-      const looked = String.toLowerCase(search ?? "");
 
       return Page(h, {
         props: { title: titles.Mailings },
@@ -107,7 +107,25 @@ export const Mailings = Html.component({
               ofView("draft", own.views.draft),
               ofView("over", own.views.over),
             ]),
-            Filter(h, FilterText({ label: words.messages.common.search, name: "search", value: search })),
+            Filter(
+              h,
+              FilterText({ label: words.messages.common.search, name: "search", value: sought.search }),
+              FilterChoice({
+                label: texts.customers.mailing.kind,
+                name: "kind",
+                value: sought.kind,
+                options: kindsIn(texts),
+              }),
+              FilterChoice({
+                label: own.by,
+                name: "author",
+                value: sought.author,
+                options: Option.match(AsyncResult.value(h.queries.choices), {
+                  onNone: () => [],
+                  onSome: ({ authors }) => Array.map(authors, ({ id, name }) => ({ value: id, label: name })),
+                }),
+              }),
+            ),
             Loaded(
               h,
               words,
@@ -123,9 +141,7 @@ export const Mailings = Html.component({
               ({ campaigns, choices, followUps, ongoing }) => {
                 const rows: ReadonlyArray<Row> = [
                   ...Array.map(ongoing.entries, written),
-                  ...Array.flatMap(followUps, (entry): ReadonlyArray<Row> =>
-                    String.includes(String.toLowerCase(entry.name), looked) ? [{ _tag: "FollowUp", entry }] : [],
-                  ),
+                  ...Array.map(followUps, (entry): Row => ({ _tag: "FollowUp", entry })),
                   ...Array.map(
                     Array.filter(campaigns.entries, (entry) => view !== undefined || !isOngoing(entry)),
                     written,
@@ -177,7 +193,7 @@ export const Mailings = Html.component({
                         name: own.conditions,
                         cell: ({ entry }) => ConditionsLine(h, words, texts, entry.conditions, choices),
                       },
-                      { name: own.by, cell: ({ _tag, entry }) => (_tag === "Campaign" ? entry.by : null) },
+                      { name: own.by, cell: ({ entry }) => entry.by },
                       {
                         name: own.handled,
                         cell: ({ _tag, entry }) =>
@@ -201,8 +217,8 @@ export const Mailings = Html.component({
                   Pager(h, words, before, nextOf(campaigns), (more) =>
                     StaffRoute.Mailings.href({
                       search: {
+                        ...sought,
                         ...(view === undefined ? {} : { view }),
-                        ...(search === undefined ? {} : { search }),
                         ...more,
                       },
                     }),

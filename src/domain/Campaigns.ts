@@ -1,10 +1,12 @@
 /** A mail to many customers that is prepared, sent in portions, and can be stopped. */
-import { Duration, Schema } from "effect";
+import { Duration, Effect, Schema } from "effect";
 
 import { CustomerConditions } from "./Conditions.ts";
-import { CampaignId, CustomerId } from "./Ids.ts";
+import { AdminId, CampaignId, CustomerId, PromotionId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { Sender, TranslatedDraft } from "./Message.ts";
+import { MailingKind, Sender, TranslatedDraft } from "./Message.ts";
+import { Money } from "./Money.ts";
+import { PromotionCode } from "./Promotions.ts";
 import { Email, Line } from "./Text.ts";
 import { Halt } from "./Trouble.ts";
 
@@ -32,8 +34,15 @@ export const CampaignInput = Schema.Struct({
   sender: Sender,
   conditions: CustomerConditions,
   draft: TranslatedDraft,
-  /** News and offers, which only those get who want them. */
-  isMarketing: Schema.Boolean,
+  /**
+   * The language that readers get for whom there is no text in theirs. Without one, or without a text in it, they get that
+   * of the operator, or else any that there is.
+   */
+  substitute: Schema.NullOr(Language).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
+  /** Whether it is news or an offer, which only those get who want them. */
+  kind: MailingKind,
+  /** The promotion that it tells of, if there is one. What is ordered with its code after the mail counts as brought by it. */
+  promotionId: Schema.NullOr(PromotionId).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
   ...pace,
 });
 export type CampaignInput = typeof CampaignInput.Type;
@@ -88,8 +97,8 @@ export type MailState = typeof MailState.Type;
 export const CampaignProgress = Schema.Record(ReceiptState, Schema.Int);
 export type CampaignProgress = typeof CampaignProgress.Type;
 
-/** What somebody did after a mail to many: answer it, or want no more news. */
-export const Reaction = Schema.Literals(["answered", "ended"]);
+/** What somebody did after a mail to many: order with the code of its promotion, answer it, or want no more news. */
+export const Reaction = Schema.Literals(["ordered", "answered", "ended"]);
 export type Reaction = typeof Reaction.Type;
 
 /** What somebody looks for in the list: those that are planned, on their way or resting, those not sent yet, or those that are over. */
@@ -102,11 +111,20 @@ export const stageOf: Readonly<Record<CampaignStage, ReadonlyArray<CampaignStatu
   over: ["sent", "cancelled"],
 };
 
+/** What somebody looks for among the mails to many, whether they go out once or by themselves. */
+export const MailingFilter = Schema.Struct({
+  /** Part of its name or of its text. */
+  search: Schema.optionalKey(Schema.String),
+  kind: Schema.optionalKey(MailingKind),
+  /** Who of the staff has written it. */
+  author: Schema.optionalKey(AdminId),
+});
+export type MailingFilter = typeof MailingFilter.Type;
+
 export const CampaignFilter = Schema.Struct({
+  ...MailingFilter.fields,
   before: Schema.optionalKey(CampaignId),
   stage: Schema.optionalKey(CampaignStage),
-  /** Part of its name or of a subject. */
-  search: Schema.optionalKey(Schema.String),
 });
 export type CampaignFilter = typeof CampaignFilter.Type;
 
@@ -115,7 +133,7 @@ export const CampaignEntry = Schema.Struct({
   name: Schema.String,
   status: CampaignStatus,
   conditions: CustomerConditions,
-  isMarketing: Schema.Boolean,
+  kind: MailingKind,
   /** Who of the staff has written it, as long as they are there. */
   by: Schema.NullOr(Schema.String),
   startsAt: Schema.NullOr(Schema.DateTimeUtc),
@@ -144,8 +162,12 @@ export const CampaignView = Schema.Struct({
   ...CampaignInput.fields,
   ...CampaignEntry.fields,
   progress: CampaignProgress,
-  /** How many have answered, and how many want no more news since. */
+  /** How many have ordered with the code of its promotion, how many have answered, and how many want no more news since. */
   reactions: Schema.Record(Reaction, Schema.Int),
+  /** The promotion that it tells of. */
+  promotion: Schema.NullOr(Schema.Struct({ id: PromotionId, code: PromotionCode })),
+  /** What was paid for what they have ordered, in the default currency. Only for staff who may see that of promotions. */
+  income: Schema.NullOr(Money),
   /** How many customers staff have left out by hand. */
   excluded: Schema.Int,
   /** The last portions that went out, and when the next one does. */
@@ -163,7 +185,7 @@ export const OfferedSender = Schema.Struct({
 export type OfferedSender = typeof OfferedSender.Type;
 
 /** Whom conditions mean now. */
-export const Reach = Schema.Struct({ conditions: CustomerConditions, isMarketing: Schema.Boolean });
+export const Reach = Schema.Struct({ conditions: CustomerConditions, kind: MailingKind });
 
 /** How many customers some conditions mean. */
 export const Reached = Schema.Struct({

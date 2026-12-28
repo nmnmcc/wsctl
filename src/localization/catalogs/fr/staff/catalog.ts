@@ -544,6 +544,7 @@ export const catalog: StaffTexts["catalog"] = {
       before: "Ancien coût",
       after: "Nouveau coût",
       change: "Variation",
+      moves: { dearer: "Plus cher", cheaper: "Moins cher" },
       byRule: "Prix selon la règle",
       nothing: "Aucun coût modifié",
       scope: "Extensions",

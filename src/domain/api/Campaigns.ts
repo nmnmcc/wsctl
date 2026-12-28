@@ -1,6 +1,6 @@
 /** Mails to many customers: campaigns, and those that go out by themselves. */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import {
   CampaignEntry,
@@ -10,6 +10,7 @@ import {
   CampaignStart,
   CampaignStep,
   CampaignView,
+  MailingFilter,
   OfferedSender,
   Reach,
   ReachedInSteps,
@@ -30,12 +31,13 @@ import {
 } from "../FollowUps.ts";
 import { CampaignId, ConditionSetId, CustomerId, FollowUpId, MailId } from "../Ids.ts";
 import { Page } from "../Page.ts";
-import { Receipt, ReceiptFilter } from "../Receipts.ts";
+import { Receipt, ReceiptFilter, ReceiptSelection } from "../Receipts.ts";
 import { Line } from "../Text.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const campaign = { id: CampaignId };
+const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 const followUp = { id: FollowUpId };
 
 /** Mails that go to many customers at once. */
@@ -54,6 +56,13 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
       params: campaign,
       query: ReceiptFilter.fields,
       success: Page(Receipt),
+      error,
+    }),
+    /** Whom a campaign is for, and what became of the mail to each, as a file for a spreadsheet (CSV), all of them at once. */
+    HttpApiEndpoint.get("receiptsFile", "/campaigns/:id/recipients/file", {
+      params: campaign,
+      query: ReceiptSelection,
+      success: csv,
       error,
     }),
     /** How many customers a campaign would go to now, how many it passes over, and which languages they read. */
@@ -148,7 +157,11 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
 export class FollowUpsApi extends HttpApiGroup.make("followUps")
   .add(
     /** The mails that are sent some days before or after something, such as a renewal or an order. */
-    HttpApiEndpoint.get("list", "/follow-ups", { success: Schema.Array(FollowUpEntry), error }),
+    HttpApiEndpoint.get("list", "/follow-ups", {
+      query: MailingFilter.fields,
+      success: Schema.Array(FollowUpEntry),
+      error,
+    }),
     /** A mail that is sent some days before or after something, to whom, and what became of it so far. */
     HttpApiEndpoint.get("get", "/follow-ups/:id", { params: followUp, success: FollowUpView, error }),
     /** Who gets the mail in the next 60 days, as far as that is known today. As long as it is off, nobody does. */

@@ -117,6 +117,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("An outage"
           parts: ["web"],
           priority: "high",
           startsAt: yield* DateTime.now,
+          assigneeId: null,
           update: {
             status: "investigating",
             body: { en: "We look for the cause." },

@@ -137,7 +137,7 @@ import { Occasion } from "#server/Occasion";
 import { customerOf, known, first, inquiry, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
-import { verifyArea } from "#server/Places";
+import { verifyPlace } from "#server/Places";
 import { PluginReleases } from "#server/PluginReleases";
 import { bundled } from "#server/plugins/Bundled";
 import * as Enrolment from "#server/plugins/Enrolment";
@@ -1391,7 +1391,7 @@ export const addCustomer = (
       const language = values.language ?? "en";
       const login = isProven ? { verifiedAt: yield* DateTime.now } : { passwordHash: "one that nobody knows" };
       const ownerId = values.ownerId ?? (yield* Users.add({ email, language, name, ...login })).id;
-      const kept = yield* Effect.orDie(verifyArea(address));
+      const kept = yield* Effect.orDie(verifyPlace(address));
       const stored = yield* known(
         first(
           writer

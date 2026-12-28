@@ -26,7 +26,7 @@ export const health: StaffTexts["health"] = {
       BackupLate: "備份",
       DiskFull: "磁碟空間",
       MailServerClosed: "郵件伺服器連線",
-      SenderUnproven: "SPF 和 DMARC",
+      SenderUnproven: "SPF、DKIM 和 DMARC",
       FundsShort: "註冊商處的餘額",
       ProxyUnknown: "wsctl 前面的 Web 伺服器",
       ClocksApart: "時鐘",

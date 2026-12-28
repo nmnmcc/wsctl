@@ -53,7 +53,7 @@ const address = (country: string) => ({
   area: "",
   locality: "Berlin",
   district: "",
-  postcode: "10115",
+  postcode: "",
   sortingCode: "",
   lines: ["Invalidenstr. 1"],
 });

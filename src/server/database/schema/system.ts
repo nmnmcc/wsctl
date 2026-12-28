@@ -659,6 +659,8 @@ export const backupPlan = snakeCase.table(
     sftp: json(SftpTarget),
     /** The operator makes copies in another way, and wsctl none. */
     isElsewhere: boolean().notNull().default(false),
+    /** The hour of the day at which one is made, unless that is done after the daily work. */
+    hour: integer(),
     keepDays: integer().notNull(),
     /** Sealed for `backup`. With it, wsctl signs in to an SFTP server. */
     privateKey: bytes(),
@@ -674,6 +676,7 @@ export const backupPlan = snakeCase.table(
     check("backup_plan_one", sql`${t.id}`),
     check("backup_plan_one_target", sql`${t.storeId} IS NULL OR ${t.sftp} IS NULL`),
     check("backup_plan_elsewhere", sql`NOT ${t.isElsewhere} OR (${t.storeId} IS NULL AND ${t.sftp} IS NULL)`),
+    check("backup_plan_hour", sql`${t.hour} BETWEEN 0 AND 23`),
     check("backup_plan_key", sql`(${t.privateKey} IS NULL) = (${t.publicKey} IS NULL)`),
   ],
 );

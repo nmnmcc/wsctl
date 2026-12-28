@@ -17,6 +17,7 @@ export const entrance: Entrance = {
   code: {
     digit: (digit, of) => `第 ${digit} 位，共 ${of} 位`,
     send: "傳送驗證碼",
+    onlyKnown: "只有已有帳戶的電子郵件地址會收到驗證碼",
     change: "更換",
     goOn: "繼續",
     valid: "有效期限",

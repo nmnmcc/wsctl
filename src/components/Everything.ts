@@ -19,8 +19,11 @@ const Changed = Query.Tag("changed");
 /** What the queries of the pages have in common. */
 export const known = { tags: [Everything], staleTime: "10 seconds" } as const;
 
+/** What a command makes old that changes something. */
+export const invalidating = [Changed] as const;
+
 /** What the commands have in common. One that changes nothing, such as a preview, has `invalidates: () => []`. */
-export const changing = { invalidates: () => [Changed] } as const;
+export const changing = { invalidates: () => invalidating } as const;
 
 /** How often something was changed since the window was opened. It is asked for again whenever a command has ended. */
 export class Changes extends Query.Service<Changes>()("Changes", {

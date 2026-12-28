@@ -50,7 +50,7 @@ const mergerWith = (otherId: CustomerId, chosen: Partial<AccountMerger> = {}): A
 
 /** Whether a mail with news that is ordered now goes to an account. */
 const getsNews = (customerId: CustomerId) =>
-  Effect.map(operation(News.admit([customerId], true)), HashSet.has(customerId));
+  Effect.map(operation(News.admit([customerId], "news")), HashSet.has(customerId));
 
 /** An account with an open invoice, and another one with credit. Nothing of the second is spent yet. */
 const owing = Effect.gen(function* () {
@@ -304,7 +304,9 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
           conditions: anyCustomer,
           draft: { en: { subject: "News", body: "Something is new." } },
           sender: usualSender,
-          isMarketing: false,
+          kind: "notice",
+          substitute: null,
+          promotionId: null,
           portion: 2,
           minutes: 5,
           failureLimit: null,

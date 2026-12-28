@@ -552,6 +552,8 @@ export const sales: StaffTexts["sales"] = {
     item: "服务或域名",
     cycle: "计费周期",
     store: "商店价格",
+    editing: "编辑价格调整",
+    toldBefore: (day: string) => `${day}已发邮件通知客户；保存后会另发一封`,
     withdraw: "撤回",
     withdrawing: "撤回价格调整",
     again: "重新安排",

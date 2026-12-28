@@ -44,7 +44,7 @@ const write = (audience: Audience, body: string, templateId: TemplateId | null =
     yield* Post.clear;
     yield* Ref.set(waiting, []);
     const draft = { en: { subject: "About it", body } };
-    yield* operation(Mails.send({ audience, draft, templateId, isMarketing: false }));
+    yield* operation(Mails.send({ audience, draft, templateId, kind: "notice" }));
     const postman = yield* Postman;
     for (const { job } of yield* Ref.get(waiting)) if (job._tag === "Mail") yield* postman.deliver(job);
     return (yield* Post.letters)[0]?.text ?? "";
@@ -86,7 +86,7 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
       const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { invoice } = yield* World.order(id, { products: [World.cartProduct(productId)] });
       assert.deepStrictEqual(
-        yield* inquiry(Mails.count({ audience: { _tag: "Invoice", id: invoice.id }, isMarketing: false })),
+        yield* inquiry(Mails.count({ audience: { _tag: "Invoice", id: invoice.id }, kind: "notice" })),
         {
           customers: 1,
           names: ["Ada"],
@@ -165,6 +165,7 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
         departmentId: null,
         sends: true,
         secretEndsOn: null,
+        dkimSelector: null,
         secret: Redacted.make("key"),
       });
       yield* send(2);
@@ -195,6 +196,7 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
           smtp: null,
         },
         secretEndsOn: null,
+        dkimSelector: null,
         secret: Redacted.make("secret"),
         departmentId,
         sends: false,

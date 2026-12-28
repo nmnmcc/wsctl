@@ -12,7 +12,7 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
-import { Chosen, Several, Worked } from "#components/Several";
+import { Several } from "#components/Several";
 import { Empty, Moment, Status } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -20,40 +20,25 @@ import type { Amount } from "#domain/Amount";
 import { addDays, midnight } from "#domain/CalendarDate";
 import type { Yearly } from "#domain/Costs";
 import type { ExtensionEntry, UnsoldExtension } from "#domain/ExtensionPrices";
-import { SomeExtensions } from "#domain/Extensions";
 import type { Currency } from "#domain/Money";
+import { addressIn } from "#domain/Site";
 import type { Extension } from "#domain/Text";
 import { moduleName } from "#localization/Cells";
 
-import { queries } from "../../Client.ts";
+import { addresses, queries } from "../../Client.ts";
 import { type ExtensionsShown, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ChangeExtensions } from "./ChangeExtensions.ts";
 import { categoriesOf } from "./ExtensionForm.ts";
 import { NewExtension } from "./NewExtension.ts";
-import { GetCatalogChoices, GetCostState, ListExtensions, SellButton, SellExtensions } from "./Parts.ts";
+import { GetCatalogChoices, GetCostState, ListExtensions, SellExtensions, Selling } from "./Parts.ts";
 
 class ListUnsold extends UiHttpApi.QueryService<ListUnsold>()("staff/ListUnsoldExtensions", {
   ...queries,
   group: "catalog",
   endpoint: "unsoldExtensions",
 }) {}
-
-/** Takes the extensions that are chosen off sale, or puts them on sale again. */
-const Selling = Html.component({
-  name: "SellingExtensions",
-  props: Schema.Struct({
-    subject: Schema.Struct({ extensions: SomeExtensions, isOnSale: Schema.Boolean }),
-    label: Schema.String,
-  }),
-  model: Schema.Null,
-  message: UiSchema.TaggedEnum({ Done: {} }),
-}).make({
-  init: () => null,
-  update: { Done: ($) => $.send(Chosen, Worked({ refused: [] })) },
-  view: (h) => SellButton(h, { props: { ...h.props, look: "side" }, onEmit: { Done: () => ({ _tag: "Done" }) } }),
-});
 
 /** For how many years prices are shown, as nobody compares all ten. */
 const shownYears = [1, 2, 3, 5, 10];
@@ -297,6 +282,15 @@ export const Extensions = Html.component({
                 Opening(h, { props: { ...add, needs: "catalog.change" } }),
                 LinkButton(h, { label: titles.ExtensionCosts, href: StaffRoute.ExtensionCosts.href() }),
                 LinkButton(h, { label: titles.ExtensionCategories, href: StaffRoute.ExtensionCategories.href() }),
+                LinkButton(h, {
+                  label: texts.reports.exports.export,
+                  icon: "download",
+                  look: "side",
+                  href: addressIn(
+                    visit.site,
+                    addresses.catalog.extensionsFile({ query: Struct.pick(search, ["currency", "years"]) }),
+                  ),
+                }).attrs({ rel: "external", download: "" }),
               ],
             }),
             Front(h, {

@@ -4,7 +4,7 @@
  * at what wsctl itself has failed. The ID of an
  * entry tells its age, whichever log it is from.
  */
-import { Array, Effect, HashMap, Order, Struct } from "effect";
+import { Array, Effect, HashMap, Option, Order, Stream, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
 import { EmailLogId, FailureId } from "#domain/Ids";
@@ -15,6 +15,7 @@ import {
   type TimelineFilter,
   TimelineKind,
   type TimelineRecord,
+  type TimelineSelection,
   TimelineView,
 } from "#domain/Logs";
 import type { RecordId, RelatedKind } from "#domain/Matter";
@@ -97,6 +98,19 @@ const kindsFor = (filter: TimelineFilter): ReadonlyArray<TimelineKind> =>
 
 /** What happened to anything at all, the latest first. */
 export const list = Effect.fn("Timeline.list")((filter: TimelineFilter) => partOf(filter, kindsFor(filter)));
+
+/** So many are in one file. More of them are found by the days on which they happened. */
+const most = 10_000;
+
+/** The same one after the other, as far as one file goes. */
+export const all = (filter: TimelineSelection) =>
+  Stream.paginate(undefined, (before: RecordId | undefined) =>
+    Effect.map(
+      list({ ...filter, ...(before === undefined ? {} : { before }) }),
+      ({ entries, isLast }) =>
+        [entries, isLast ? Option.none() : Option.map(Array.last(entries), ({ id }) => id)] as const,
+    ),
+  ).pipe(Stream.take(most));
 
 /** An entry of any log, with what else belongs to the same occasion. */
 export const view = Effect.fn("Timeline.view")(function* (id: RecordId) {

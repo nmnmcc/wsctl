@@ -309,6 +309,7 @@ export const rule: Messages["rule"] = {
   rights_of_oneself: "自己的權限只能由他人變更",
   website_unknown: "帳戶中沒有使用此網域的網站",
   price_notice_short: "通知客戶的時間過晚",
+  price_notice_again: "已通知客戶，需要另寄一封郵件",
   price_changed: "價格已有變動",
   price_not_held: "價格每天變動，無法報價",
   password_not_held: "訂單含有密碼，無法報價",

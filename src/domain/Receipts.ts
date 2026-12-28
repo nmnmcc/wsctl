@@ -1,10 +1,11 @@
 /** What became of a mail to many at each of its readers. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
+import { CalendarDate } from "./CalendarDate.ts";
 import { Reaction, ReceiptState } from "./Campaigns.ts";
 import { CustomerId, EmailLogId, TicketId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { CustomerName } from "./Reference.ts";
+import { CustomerName, OrderName } from "./Reference.ts";
 import { TicketNumber } from "./Support.ts";
 
 /** The ticket in which somebody has answered a mail to many, and when. */
@@ -32,6 +33,8 @@ export const Receipt = Schema.Struct({
   error: Schema.NullOr(Schema.String),
   mailId: Schema.NullOr(EmailLogId),
   answer: Schema.NullOr(TicketAnswer),
+  /** Their first order with the code of the promotion that it tells of. Only for staff who may see orders. */
+  order: Schema.NullOr(Schema.Struct({ ...OrderName.fields, on: CalendarDate })),
   /** When they have ended the news, if that was soon after these. */
   endedNewsAt: Schema.NullOr(Schema.DateTimeUtc),
 });
@@ -44,3 +47,7 @@ export const ReceiptFilter = Schema.Struct({
   only: Schema.optionalKey(Reaction),
 });
 export type ReceiptFilter = typeof ReceiptFilter.Type;
+
+/** The same for all of them at once. */
+export const ReceiptSelection = Schema.Struct(Struct.omit(ReceiptFilter.fields, ["before"]));
+export type ReceiptSelection = typeof ReceiptSelection.Type;

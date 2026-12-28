@@ -2,12 +2,13 @@
 import { Schema, Struct } from "effect";
 
 import { DailyRun } from "./DailyWork.ts";
-import { ActivityId, AdminId, LetInId, MentionId } from "./Ids.ts";
+import { ActivityId, AdminId, LetInId, MentionId, NetworkIssueId } from "./Ids.ts";
 import { ActivityEntry } from "./Logs.ts";
 import { MentionPlace } from "./Mentions.ts";
 import { NewRelease } from "./Releases.ts";
 import { Hit } from "./Search.ts";
 import { Line } from "./Text.ts";
+import { TranslatedLine } from "./Translated.ts";
 
 const told = {
   createdAt: Schema.DateTimeUtc,
@@ -35,6 +36,8 @@ export const Notice = Schema.TaggedUnion({
   },
   /** A colleague has lost the second step and waits to be let in. It is told as long as they wait. */
   LettingIn: { id: LetInId, admin: Schema.Struct({ id: AdminId, name: Schema.String }), ...told },
+  /** They look after a network issue, and have promised to tell more by now. It is told until they do. */
+  UpdateDue: { id: NetworkIssueId, title: TranslatedLine, ...told },
   /** All of the daily work was done. */
   DailyWork: { run: DailyRun, took: Schema.DurationFromMillis, ...told },
   /** A newer release of wsctl is out. */

@@ -13,6 +13,7 @@ import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Logs from "./Logs.ts";
+import * as Network from "./Network.ts";
 import { asked, first, Office } from "./Operation.ts";
 import * as Projects from "./Projects.ts";
 import { ofName } from "./Reference.ts";
@@ -168,6 +169,19 @@ const lettingIn = Effect.fnUntraced(function* ({ at }: Told) {
   );
 });
 
+/** The network issues of which the one who asks should have told more by now. */
+const updatesDue = Effect.fnUntraced(function* ({ at }: Told) {
+  const { id: adminId, permissions } = yield* self;
+  if (!grants(permissions, "content.change")) return [];
+  const promised = yield* Network.promised(adminId);
+  // Nothing in the database changes when the time has come.
+  if (Array.isReadonlyArrayNonEmpty(promised)) yield* beyond;
+  const { now } = yield* Office;
+  return Array.flatMap(promised, ({ id, nextAt, title }): ReadonlyArray<Notice> =>
+    DateTime.isGreaterThan(nextAt, now) ? [] : [{ _tag: "UpdateDue", id, title, ...at(nextAt) }],
+  );
+});
+
 /** How the daily work went, for whoever may read the logs. */
 const dailyWork = Effect.fnUntraced(function* ({ at, since }: Told) {
   return Array.map(yield* DailyHistory.ended(since), ({ endedAt, run, took }): Notice => ({
@@ -198,8 +212,14 @@ export const all = Effect.gen(function* () {
   };
   const release = grants(permissions, "all") ? yield* newer : null;
   const parts = yield* Effect.all(
-    [mentions(told), news(told), lettingIn(told), grants(permissions, "logs") ? dailyWork(told) : Effect.succeed([])],
-    { concurrency: 4 },
+    [
+      mentions(told),
+      news(told),
+      lettingIn(told),
+      updatesDue(told),
+      grants(permissions, "logs") ? dailyWork(told) : Effect.succeed([]),
+    ],
+    { concurrency: 5 },
   );
   const released: ReadonlyArray<Notice> =
     release === null

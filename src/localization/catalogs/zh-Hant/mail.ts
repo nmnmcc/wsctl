@@ -76,6 +76,7 @@ export const mail: Messages["mail"] = {
   findings: { taken: "已採用：", open: "等待您決定：", more: "頁面上還有更多。" },
   fault: "wsctl 發生錯誤；詳情見程式記錄",
   undelivered: (failed, of) => `${of} 封郵件中有 ${failed} 封未送達`,
+  taxes: { in: (price) => `含稅 ${price}`, out: (price) => `未稅 ${price}` },
   repriced: ({ cycle, next, now }) => (cycle === null ? `${next}（原為 ${now}）` : `${next}（原為 ${now}，${cycle}）`),
   renewal: {
     automatic: (price) => `已開啟，${price}`,

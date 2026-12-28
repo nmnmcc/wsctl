@@ -175,7 +175,7 @@ to sign in with. Staff are not bound by it.
 
 Whoever makes an account by themselves has shown with a code that the address is theirs. An order makes one without that, so that
 nobody has to look for a mail before they can buy something, and staff may mistype an address. So anybody can have an account with the
-address of somebody else. wsctl sends a link to such an address, and until it is opened by whoever is signed in with it, the
+address of somebody else. wsctl sends a link to such an address, and until somebody has confirmed the address with it, the
 address says nothing about who they are. **Require a confirmed email address for orders** only decides whether they can
 order before. Without the confirmation
 
@@ -195,13 +195,21 @@ order before. Without the confirmation
   address that may be that of a stranger. For the same reason they cannot wait for a
   [product that is sold out](billing.md#products-that-are-sold-out).
 
-If the holder of the mailbox comes later, with a [code from a mail](#signing-in) or a link for a new password, the account is
-theirs from that moment on: everybody else is signed out, whether or not the holder goes on, links and codes from before are void,
-and the password and what had been connected to sign in with count no more. They choose a password of their own then. What the
-other person was just about to change comes too late.
+The link works in every browser, as people order at a desk and read their mails on the phone. Where nobody is signed in, to
+confirm the address with it does the same as to come with a [code from a mail](#signing-in) or a link for a new password: the
+account belongs to whoever reads the mails there from that moment on. Everybody else is signed out, whether or not the holder
+goes on, links and codes from before are void, and the password and what had been connected to sign in with count no more.
+They choose a password of their own then. What the other person was just about to change comes too late.
+
+The page names the account and what ends before anybody presses the button. It does not ask whether the other devices belong to
+its reader: after one wrong answer, somebody who has ordered with the address of a stranger would be taken for them, and get what is
+offered to them. So whoever has ordered at the desk signs in there once more, and the sign-in page says why. Whoever is
+signed in where they open the link stays so there, with what they have set up, and is signed out everywhere else. If somebody opens
+the link once more, it says that the address is confirmed.
 
 There is a second step beside an address that nobody has confirmed only after **staff have changed the address** of somebody. No code and no
-link from a mail takes it away. Whoever reads the mails there has to show it too, and with that the address is confirmed. If they
+link from a mail takes it away. Whoever reads the mails there has to show it too, and with that the address is confirmed.
+The link that confirms it asks them to sign in first. If they
 cannot, as it was mistyped, correct it, or delete the person in **Customers → People**.
 
 A code or a link from a mail counts for one person and one address. It goes to that address and nowhere else, also if the
@@ -806,6 +814,7 @@ an address, a network, or a mail domain. For a network you choose what is closed
 
 You cannot block yourself. Before you save a rule, the form shows which customers have signed in from there in the last 30 days.
 The list counts for every rule how often it has turned somebody away in the last 30 days, a few seconds after it happened.
+To delete rules, tick them in the list, as many as you like.
 
 **Test** says for an address, a network or a mail address what is closed to it, by which rule and until when. It also tells
 when somebody is outside the networks from which staff get in.

@@ -1,5 +1,6 @@
 /** Tells of an outage or of planned work, at once or as a draft. At a server that does not answer, what is known of that is filled in. */
 import { Array, DateTime, Option, pipe, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -21,6 +22,7 @@ import { silentAt } from "../setup/ServerForm.ts";
 import {
   Audience,
   issueFields,
+  ListIssueColleagues,
   ListAffectedServers,
   mailField,
   partsField,
@@ -56,6 +58,7 @@ export const NewNetworkIssue = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     pictures: { query: ListPictures, args: () => ({ query: {} }) },
+    colleagues: { query: ListIssueColleagues, args: () => ({}) },
     servers: { query: ListAffectedServers, args: ({ reads: { visit } }) => (visit.may("settings") ? {} : undefined) },
   },
 })
@@ -67,6 +70,7 @@ export const NewNetworkIssue = Html.component({
       const { networkIssues: own } = texts.content;
       const { server: serverId = null } = h.props.route.search;
       const pictures = newestOf(h.queries.pictures);
+      const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), Array.empty);
       const blank = {
         status: "investigating",
         body: {},
@@ -90,6 +94,7 @@ export const NewNetworkIssue = Html.component({
                 serverId,
                 parts: Array.map(silent, ({ check }) => check),
                 priority: "medium",
+                assigneeId: visit.session?.id ?? null,
                 startsAt: Array.reduce(silent, words.openedAt, (first, { since }) => DateTime.min(first, since)),
               },
               update: blank,
@@ -119,7 +124,7 @@ export const NewNetworkIssue = Html.component({
                   h.div
                     .class("stack")
                     .children(
-                      ...issueFields(h.reads, fields, issue, servers),
+                      ...issueFields(h.reads, fields, issue, servers, colleagues),
                       ...(Option.isSome(told) ? standingFields(h.reads, fields, told.value) : []),
                     ),
                   h.div
@@ -170,4 +175,11 @@ export const NewNetworkIssue = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListPictures.layer, ListAffectedServers.layer, AddNetworkIssue.layer]));
+  .pipe(
+    Component.provide([
+      ListPictures.layer,
+      ListAffectedServers.layer,
+      ListIssueColleagues.layer,
+      AddNetworkIssue.layer,
+    ]),
+  );

@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b0cfdd45-77d1-4ef2-ac06-627c284527de",
+  "prevIds": [
+    "4e67da49-2f1c-4821-8bb7-431db747a7e3"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "backup_plan",
+        "hour"
+      ],
+      "writes": [
+        "s|col|public.backup_plan.hour",
+        "n|col|public.backup_plan.hour",
+        "e|col|public.backup_plan.hour"
+      ],
+      "reads": [
+        "n|tbl|public.backup_plan",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "backup_plan"
+      ],
+      "writes": [
+        "s|ck|public.backup_plan.backup_plan_hour",
+        "n|ck|public.backup_plan.backup_plan_hour",
+        "e|ck|public.backup_plan.backup_plan_hour",
+        "n|con|public.backup_plan.backup_plan_hour"
+      ],
+      "reads": [
+        "n|tbl|public.backup_plan",
+        "n|sch|public",
+        "n|col|public.backup_plan.hour"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_plan",
+        "name": "hour",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_plan",
+        "name": "backup_plan_hour",
+        "value": "\"hour\" BETWEEN 0 AND 23",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

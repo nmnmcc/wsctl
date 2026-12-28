@@ -5,15 +5,18 @@ import { boolean, check, index, integer, pgEnum, primaryKey, snakeCase, text, un
 import { CampaignStatus } from "#domain/Campaigns";
 import { CustomerConditions } from "#domain/Conditions";
 import { FollowUpConditions, PassedOver } from "#domain/FollowUps";
-import type { AdminId, CampaignId, ConditionSetId, CustomerId, FollowUpId, MailId } from "#domain/Ids";
-import { Sender, TranslatedDraft, usualSender } from "#domain/Message";
+import type { AdminId, CampaignId, ConditionSetId, CustomerId, FollowUpId, MailId, PromotionId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
+import { MailingKind, Sender, TranslatedDraft, usualSender } from "#domain/Message";
 import { Halt } from "#domain/Trouble";
 
 import { day, id, instant, json } from "../columns.ts";
+import { promotions } from "./catalog.ts";
 import { customers } from "./customers.ts";
 import { admins } from "./system.ts";
 
 export const campaignStatus = pgEnum("campaign_status", CampaignStatus.literals);
+export const mailingKind = pgEnum("mailing_kind", MailingKind.literals);
 export const passedOver = pgEnum("passed_over", PassedOver.literals);
 
 /** The ID of a mail is there before the mail is, so that what came of it is found in the log. */
@@ -31,10 +34,16 @@ export const campaigns = snakeCase.table(
     sender: json(Sender).notNull().default(usualSender),
     conditions: json(CustomerConditions).notNull(),
     draft: json(TranslatedDraft).notNull(),
-    isMarketing: boolean().notNull(),
+    /** What readers get for whom there is no text in their language. */
+    substitute: text().$type<Language>(),
+    kind: mailingKind().notNull(),
     portion: integer().notNull(),
     minutes: integer().notNull(),
     failureLimit: integer(),
+    /** The promotion that it tells of. By its code it is known what the mails have brought. */
+    promotionId: uuid()
+      .$type<PromotionId>()
+      .references(() => promotions.id, { onDelete: "set null" }),
     /** Who has written it. */
     adminId: uuid()
       .$type<AdminId>()
@@ -123,7 +132,11 @@ export const followUps = snakeCase.table("follow_ups", {
   sender: json(Sender).notNull().default(usualSender),
   conditions: json(FollowUpConditions).notNull(),
   draft: json(TranslatedDraft).notNull(),
-  isMarketing: boolean().notNull(),
+  kind: mailingKind().notNull(),
+  /** Who has written it. */
+  adminId: uuid()
+    .$type<AdminId>()
+    .references(() => admins.id, { onDelete: "set null" }),
   /** The day since which it is on. What would have been sent before is not made up for. */
   since: day().notNull(),
 });

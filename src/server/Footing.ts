@@ -28,8 +28,14 @@ export class Footing extends Context.Service<
     /** The disk that has the directory of data. */
     readonly disk: Effect.Effect<Disk | null>;
     readonly mailServer: Effect.Effect<MailServer | null>;
-    /** What a domain has by which its own mails are told from forged ones, or nothing if nobody could tell. */
-    readonly records: (domain: string) => Effect.Effect<Option.Option<ReadonlyArray<SenderRecord>>>;
+    /**
+     * What a domain has by which its own mails are told from forged ones, or nothing if nobody could tell. The key of DKIM is
+     * looked for under these names, and nothing is said of it without any.
+     */
+    readonly records: (
+      domain: string,
+      selectors: ReadonlyArray<string>,
+    ) => Effect.Effect<Option.Option<ReadonlyArray<SenderRecord>>>;
     /** Whether wsctl believes the web server in front of it, if there has to be one. */
     readonly isProxyKnown: boolean | null;
     /** How many seconds the clock of the database is ahead. */

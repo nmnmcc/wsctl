@@ -384,6 +384,7 @@ const leave = Effect.fnUntraced(function* (subject: Subject, run: Run, isDecided
     Effect.catchIf(isRefusedByPanel, () => Effect.succeed(later("refused"))),
   );
 });
+
 /** Takes the next step of a move, and says what is to be written down of it. */
 const advance = Effect.fnUntraced(function* (subject: Subject, run: Run) {
   if (run.step === "left") return yield* leave(subject, run, false);

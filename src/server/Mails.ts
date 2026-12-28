@@ -50,7 +50,7 @@ import { ownTemplate } from "./Templates.ts";
 const { customers, domains, emailLogs, invoices, orders, projects, services } = tables;
 
 /** Whom something goes to that staff write. */
-const readersOf = Effect.fnUntraced(function* ({ audience, isMarketing }: Meant) {
+const readersOf = Effect.fnUntraced(function* ({ audience, kind }: Meant) {
   const { read } = yield* Database;
   const { today } = yield* Office;
   const isMeant = Audience.match(audience, {
@@ -76,7 +76,7 @@ const readersOf = Effect.fnUntraced(function* ({ audience, isMarketing }: Meant)
   return yield* read
     .select({ id: customers.id, name: customers.name })
     .from(customers)
-    .where(and(mayGet(isMarketing, today), isMeant))
+    .where(and(mayGet(kind, today), isMeant))
     .orderBy(customers.id);
 });
 
@@ -119,7 +119,7 @@ export const send = Effect.fn("Mails.send")(function* (mailing: Mailing) {
   yield* checkAll(written.draft, variablesOf(topic));
   if (written.templateId !== null) yield* ownTemplate(written.templateId, topic);
   const meant = yield* readersOf(mailing);
-  const admitted = yield* admit(Array.map(meant, Struct.get("id")), mailing.isMarketing);
+  const admitted = yield* admit(Array.map(meant, Struct.get("id")), mailing.kind);
   const readers = Array.filter(meant, ({ id }) => HashSet.has(admitted, id));
   const one = isAbout(audience) ? audience : undefined;
   const { files = [], to } = one ?? {};
@@ -220,14 +220,14 @@ export const mail = Effect.fn("Mails.mail")((id: EmailLogId, customerId?: Custom
 /** Whom of an account a mail about something can go to, and what of it can go along. */
 export const belongings = Effect.fn("Mails.belongings")(function* (about: About) {
   const { read } = yield* Database;
-  const [reader] = yield* readersOf({ audience: about, isMarketing: false });
+  const [reader] = yield* readersOf({ audience: about, kind: "notice" });
   if (reader === undefined) return yield* new NotFound();
   const { contacts, ...stored } = yield* asked(
     read.query.customers.findFirst({ where: { id: reader.id }, with: { contacts: { orderBy: { id: "asc" } } } }),
   );
   const customer = yield* present(stored);
   const kind = kinds[about._tag];
-  const message = { _tag: "Custom", about, draft: {}, templateId: null, isMarketing: false } as const;
+  const message = { _tag: "Custom", about, draft: {}, templateId: null, kind: "notice" } as const;
   const others = yield* Effect.forEach(contacts, (contact) =>
     Effect.map(mayKnow(contact, message), (isKnown): Addressed => ({
       addressee: { _tag: "Contact", id: contact.id },

@@ -24,7 +24,7 @@ import {
 } from "#domain/Connections";
 import type { ApplicationId, HookId, IdentityProviderId, MailAccountId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import { isByConsent } from "#domain/MailAccounts";
+import { isByConsent, selectorsOf } from "#domain/MailAccounts";
 import type { AccountKind, ModuleInput, ModuleName, ModuleSettings, ModuleView } from "#domain/Modules";
 import { mailDomainOf } from "#domain/Text";
 
@@ -610,7 +610,7 @@ export const mail = Effect.fn("Connections.mail")(function* (id: MailAccountId) 
     secrets: yield* secretsOf(connection, isByConsent(service) ? ["secret", "grant"] : ["secret"]),
     dueAt,
     ...(yield* mailsThrough(id)),
-    records: sends ? Option.getOrNull(yield* records(mailDomainOf(address))) : null,
+    records: sends ? Option.getOrNull(yield* records(mailDomainOf(address), selectorsOf(view))) : null,
   } satisfies MailConnection;
 });
 

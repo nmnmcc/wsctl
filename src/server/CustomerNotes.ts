@@ -1,32 +1,19 @@
 /** What staff note about a customer for each other. Whoever a note names with an @ gets a mail about it. */
 import { and, eq, notInArray } from "drizzle-orm";
-import { Array, Effect, pipe, Struct } from "effect";
+import { Array, Effect } from "effect";
 
 import type { NoteInput, NoteView } from "#domain/CustomerNotes";
 import type { CustomerId, CustomerNoteId } from "#domain/Ids";
-import { grants } from "#domain/Permission";
 
 import { Actor } from "./Actor.ts";
+import * as Colleagues from "./Colleagues.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { customerNotes, mentions } from "./database/schema/index.ts";
 import * as Mentions from "./Mentions.ts";
 import { Account, asked, auditAccount, first, Office } from "./Operation.ts";
 
 /** The colleagues who see customers, and so can be named in a note. */
-export const colleagues = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const found = yield* read.query.admins.findMany({
-    where: { disabled: false },
-    orderBy: { name: "asc", id: "asc" },
-    columns: { id: true, name: true },
-    with: { role: { columns: { permissions: true } } },
-  });
-  return pipe(
-    found,
-    Array.filter(({ role }) => grants(role.permissions, "customers")),
-    Array.map(Struct.pick(["id", "name"])),
-  );
-}).pipe(Effect.withSpan("CustomerNotes.colleagues"));
+export const colleagues = Colleagues.granted("customers");
 
 /** Tells the colleagues whom a note names, but for its author. */
 const tell = Effect.fnUntraced(function* (noteId: CustomerNoteId, text: string) {

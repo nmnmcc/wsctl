@@ -582,6 +582,8 @@ export const sales = {
     item: "Service or domain",
     cycle: "Billing cycle",
     store: "Price in the store",
+    editing: "Edit price change",
+    toldBefore: (day: string) => `Customers got an email about it on ${day}; saving sends a new one`,
     withdraw: "Withdraw",
     withdrawing: "Withdraw price change",
     again: "Schedule again",

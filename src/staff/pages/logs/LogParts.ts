@@ -9,17 +9,16 @@ import { Breaking, Moment, Said, Status } from "#components/Show";
 import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
-import { type ActivityEntry, codeOf, TimelineEntry } from "#domain/Logs";
-import { activityText } from "#localization/ActivityText";
+import { TimelineEntry } from "#domain/Logs";
+import { mailStateOf } from "#domain/Mail";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink, type Reader } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
-import { outcomeMoods, senderNameIn, subjectIn } from "./IncomingParts.ts";
-import { MailBadge } from "./MailParts.ts";
-import { workName } from "./TroubleText.ts";
+import { actorOf, entryName, outcomeOf } from "./EntryTexts.ts";
+import { outcomeMoods } from "./IncomingParts.ts";
+import { moods } from "./MailParts.ts";
 
 /** What happened, from all logs or from one. */
 export class ListTimeline extends UiHttpApi.QueryService<ListTimeline>()("staff/ListTimeline", {
@@ -28,47 +27,20 @@ export class ListTimeline extends UiHttpApi.QueryService<ListTimeline>()("staff/
   endpoint: "timeline",
 }) {}
 
-interface Reads {
-  readonly words: Wording;
-  readonly texts: StaffTexts;
-}
-
-/** What an entry tells, in a few words. */
-export const entryName = ({ texts, words }: Reads) =>
-  TimelineEntry.match({
-    Activity: ({ activity }) => activityText(words, activity),
-    Call: ({ action, module }) => texts.logs.failures.about(moduleName(module, words.naming), action),
-    Mail: ({ subject }) => subject,
-    Incoming: (mail) => subjectIn(texts, mail),
-    Failure: (failure) => workName({ texts, words }, failure),
-    Mistake: ({ method, path, trace }) => texts.logs.failures.about(codeOf(trace), `${method} ${path}`),
-  });
-
 /** How it ended. What somebody did says so itself, as it can be that they were turned away. */
-export const EntryState = <M>(h: Html.H<M>, { logs }: StaffTexts, entry: TimelineEntry) =>
-  entry._tag === "Activity"
-    ? null
-    : entry._tag === "Mail"
-      ? MailBadge(h, { logs }, entry)
-      : entry._tag === "Incoming"
-        ? Status(h, outcomeMoods[entry.outcome], logs.incoming.outcomes[entry.outcome])
-        : entry._tag === "Call" && !entry.failed
-          ? Status(h, "good", logs.calls.succeeded)
-          : Status(h, "bad", logs.calls.failed);
-
-/** Who did something, and with which key if it was a program. */
-export const doerOf = ({ texts, words }: Reads, { actor, name, program }: ActivityEntry): string => {
-  const doer = name ?? words.messages.vocabulary.actorKind[actor];
-  return program === null ? doer : texts.logs.withKey(doer, program);
+export const EntryState = <M>(h: Html.H<M>, texts: StaffTexts, entry: TimelineEntry) => {
+  const name = outcomeOf(texts, entry);
+  if (name === null) return null;
+  const mood = TimelineEntry.match(entry, {
+    Activity: () => "quiet" as const,
+    Mail: (mail) => moods[mailStateOf(mail)],
+    Incoming: ({ outcome }) => outcomeMoods[outcome],
+    Call: ({ failed }) => (failed ? ("bad" as const) : ("good" as const)),
+    Failure: () => "bad" as const,
+    Mistake: () => "bad" as const,
+  });
+  return Status(h, mood, name);
 };
-
-/** The same of any entry, or who wrote it. What nobody did wsctl has done by itself. */
-export const actorOf = (reads: Reads, entry: TimelineEntry): string =>
-  entry._tag === "Activity"
-    ? doerOf(reads, entry)
-    : entry._tag === "Incoming"
-      ? senderNameIn(reads.texts, entry)
-      : reads.words.messages.vocabulary.actorKind.system;
 
 /** The page of an entry. One of a job that was given up says more, and there it is tried again. */
 const entryPage = (entry: TimelineEntry): string =>
@@ -79,7 +51,7 @@ const entryPage = (entry: TimelineEntry): string =>
 /** Some entries, each of which leads to all that it says. */
 export const LogRows = <M>(
   h: Html.H<M>,
-  reads: Reads & { readonly visit: Reader },
+  reads: { readonly words: Wording; readonly texts: StaffTexts; readonly visit: Reader },
   entries: Array.NonEmptyReadonlyArray<TimelineEntry>,
 ) => {
   const { texts, visit, words } = reads;
@@ -106,7 +78,7 @@ export const LogRows = <M>(
 // oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- The page sees through it what its lines need.
 export const Days = <M, A extends { readonly createdAt: DateTime.Utc }, C extends View.Children<M>[number]>(
   h: Html.H<M>,
-  { texts: { logs }, words: { format, openedAt } }: Reads,
+  { texts: { logs }, words: { format, openedAt } }: { readonly words: Wording; readonly texts: StaffTexts },
   entries: Array.NonEmptyReadonlyArray<A>,
   line: (entry: A) => C,
 ) => {

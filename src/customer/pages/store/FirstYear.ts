@@ -96,7 +96,6 @@ export const FirstYear = <M>(
             { title: own.dates(vocabulary.cycle[chosen.cycle]) },
             Rows(h, words, {
               rows,
-              isFixed: true,
               key: ({ from }) => from,
               columns: [
                 {

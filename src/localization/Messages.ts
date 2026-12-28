@@ -22,6 +22,7 @@ import type { Ideas } from "#domain/DomainIdeas";
 import type { Format as EinvoiceFormat } from "#domain/Electronic";
 import type { Obstacle, Rule, Stranger } from "#domain/Errors";
 import type { ExportColumn } from "#domain/Exports";
+import type { ExtensionColumn } from "#domain/ExtensionPrices";
 import type { LateStage } from "#domain/Extensions";
 import type { FeeStanding } from "#domain/Fees";
 import type { HoldKind } from "#domain/Hold";
@@ -499,6 +500,8 @@ export interface MailWords {
   /** What something was and what it is now. */
   readonly changed: (before: string, after: string) => string;
   /** What a price becomes, for the cycle that it is paid for. A domain has none, as its years are said already. */
+  /** A price, and whether the taxes are in it. */
+  readonly taxes: Readonly<Record<"in" | "out", (price: string) => string>>;
   readonly repriced: (price: { readonly now: string; readonly next: string; readonly cycle: string | null }) => string;
   /** What becomes of a domain that expires if nobody does anything. */
   readonly renewal: {
@@ -571,6 +574,7 @@ export interface ReportWords {
     | OrderColumn
     | CommissionColumn
     | TransferColumn
+    | ExtensionColumn
     | OwnCorrectionColumn
     | OwnProductColumn
   >;

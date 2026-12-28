@@ -1,10 +1,11 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Ref, Struct } from "effect";
+import { Array, Effect, Option, Ref, Stream, String, Struct } from "effect";
 
 import { dollars, priceList } from "#demo/Registry";
 import { Amount } from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
 import { Markup, type PriceRule } from "#domain/Costs";
-import type { CostChangeFilter, ExtensionPricing } from "#domain/ExtensionPrices";
+import type { CostChangeFilter, ExtensionLook, ExtensionPricing } from "#domain/ExtensionPrices";
 import type { ExtensionStart } from "#domain/Extensions";
 import { OwnAmount } from "#domain/OwnAmount";
 import { Rate } from "#domain/Rate";
@@ -68,6 +69,10 @@ const yearly = (year: number | null, redemption: number | null = null) => ({
 
 const changes = (filter: CostChangeFilter = {}) =>
   Effect.map(inquiry(ExtensionPrices.changes(filter)), Struct.get("entries"));
+
+/** What a registrar asks since it has changed that, each amount once. */
+const askedSince = (filter: CostChangeFilter) =>
+  Effect.map(changes(filter), (found) => Array.dedupe(Array.map(found, ({ after }): number | null => after)));
 
 const pricesOf = (extension: Extension) =>
   Effect.map(inquiry(Extensions.view(extension)), ({ prices }) =>
@@ -134,6 +139,26 @@ layer(World.layer, { buildPerTest: true })("What a registrar asks", (test) => {
       World.isWith(yield* entryOf(com), { prices: yearly(1295, 8495), changedAt: found[0]?.changedAt });
       assert.lengthOf(yield* changes({ search: ".org" }), 0);
       assert.lengthOf(yield* changes({ registrar: "namecheap" }), 0);
+    }),
+  );
+
+  test.effect("is found by whether it became dearer, and by the day on which it was read", () =>
+    Effect.gen(function* () {
+      yield* read;
+      yield* World.setDay("2025-02-01");
+      yield* ask("12.00");
+      yield* read;
+      yield* World.setDay("2025-02-03");
+      yield* ask("11.00");
+      yield* read;
+      assert.deepStrictEqual(yield* askedSince({}), [1100, 1200]);
+      assert.deepStrictEqual(yield* askedSince({ moved: "dearer" }), [1200]);
+      assert.deepStrictEqual(yield* askedSince({ moved: "cheaper" }), [1100]);
+      const [first, last] = [CalendarDate.make("2025-02-01"), CalendarDate.make("2025-02-03")];
+      assert.deepStrictEqual(yield* askedSince({ until: first }), [1200]);
+      assert.deepStrictEqual(yield* askedSince({ from: last }), [1100]);
+      assert.deepStrictEqual(yield* askedSince({ from: first, until: last }), [1100, 1200]);
+      assert.isEmpty(yield* askedSince({ from: last, moved: "dearer" }));
     }),
   );
 
@@ -215,6 +240,22 @@ layer(World.layer, { buildPerTest: true })("A rule for prices", (test) => {
         costs: { register: 850 + 1180, transfer: null, renew: 2 * 1180, redemption: 7000 },
         prices: { register: 1095 + 1495, transfer: null, renew: 2 * 1495, redemption: 8495 },
       });
+    }),
+  );
+
+  test.effect("is in a file with what customers pay and what is left, as the reader writes numbers", () =>
+    Effect.gen(function* () {
+      yield* read;
+      const linesOf = Effect.fnUntraced(function* (look: ExtensionLook, language: "de" | "en") {
+        const { content } = yield* inquiry(ExtensionPrices.file(look, { language, timeZone: null }));
+        return String.split(yield* Stream.mkString(Stream.decodeText(content)), "\r\n");
+      });
+      const [head, first] = yield* linesOf({}, "de");
+      assert.include(head, "Endung;Registrar;Jahre;Währung;Registrierung, Kosten;Registrierung, Preis;");
+      const year = "10,44;12,00;1,56";
+      assert.strictEqual(first, `.com;NameSilo;1;USD;${year};${year};${year};0`);
+      const [, inYen] = yield* linesOf({ currency: jpy, years: 2 }, "en");
+      assert.match(inYen ?? "", /^\.com,NameSilo,2,JPY,\d+,/u);
     }),
   );
 

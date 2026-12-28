@@ -5,7 +5,7 @@
 import { and, eq, gt, gte, isNull, lte, ne, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted } from "effect";
 
-import type { AddressProof } from "#domain/Credentials";
+import { AddressProof } from "#domain/Credentials";
 import { NotFound } from "#domain/Errors";
 import type { UserId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
@@ -15,7 +15,7 @@ import type { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
 import { SignInNotice } from "#domain/Vocabulary";
 
-import { actingAdmin, Actor, system } from "./Actor.ts";
+import { actingAdmin, Actor, asThemselves, columns, system } from "./Actor.ts";
 import * as Blocks from "./Blocks.ts";
 import * as Colleagues from "./Colleagues.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -260,7 +260,9 @@ const greet = Effect.fnUntraced(function* (id: UserId) {
  * signed up with the address may have been somebody else. So everybody is
  * signed out, except where it was shown by somebody who is signed in, and links
  * from before are void. Without a session nobody has shown either that they set
- * up what else is there, so nothing of that lets anybody in any more.
+ * up what else is there, so nothing of that lets anybody in any more. Nobody is
+ * asked what of it is theirs: one wrong answer would have somebody else stay in
+ * who then counts as the owner of the address.
  */
 export const prove = Effect.fn("Credentials.prove")(function* (
   person: Person,
@@ -333,26 +335,55 @@ export const changeEmail = Effect.fn("Credentials.changeEmail")(function* (id: U
 /** For how long a change of an address can be taken back by whoever reads the mails at the one before. */
 const regret = Duration.days(7);
 
-/** What a link does that was sent to an address, for whoever is signed in and has asked for it. */
+/** Whether a session is one of somebody. */
+const isHere = (session: Redacted.Redacted | null, { id }: Person) =>
+  session === null
+    ? Effect.succeed(false)
+    : Effect.map(
+        Sessions.holderOf(session),
+        Option.exists((one) => one.id === id),
+      );
+
+/**
+ * Whether a link that went to an address does nothing without the session of its person: it would have them sign in with
+ * another one, or they have a second step, for which no mail stands in.
+ */
+const needsThem = (login: Login, to: Email): boolean => login.email !== to || Logins.isTwoStep(login);
+
+/** What a link does that was sent to an address, for whoever opens it, also in a browser in which nobody is signed in. */
 export const verificationLink = Effect.fn("Credentials.verificationLink")(
-  function* (id: UserId, token: Redacted.Redacted) {
+  function* (token: Redacted.Redacted, session: Redacted.Redacted | null) {
     const { read } = yield* Database;
     const { now } = yield* Office;
     const { email: to, login } = yield* linkOf(token, "verify");
-    if (login.person.id !== id || Predicate.isNull(to)) return null;
+    const { email: from, name, person, verifiedAt } = login;
+    if (Predicate.isNull(to)) return null;
+    if (from === to && Predicate.isNotNull(verifiedAt)) return AddressProof.make({ _tag: "Confirmed", email: to });
+    const isOwn = yield* isHere(session, person);
+    if (person._tag === "Admin" || (needsThem(login, to) && !isOwn)) return AddressProof.make({ _tag: "SignInFirst" });
+    if (from === to) {
+      const places = yield* Sessions.list(person, isOwn ? session : null);
+      return AddressProof.make({
+        _tag: "Confirms",
+        email: to,
+        name,
+        others: Array.countBy(places, ({ isHere: isThis }) => !isThis),
+        ways: isOwn ? [] : Array.filter(Array.dedupe(Logins.waysIn(login)), (way) => way !== "mail"),
+      });
+    }
+    const { id } = person;
     const accounts = yield* read
       .selectDistinct({ email: customers.email })
       .from(customers)
       .where(and(eq(customers.ownerId, id), ne(customers.status, "closed")))
       .orderBy(customers.email);
-    const { email: from, verifiedAt } = login;
-    const proof: AddressProof = {
+    return AddressProof.make({
+      _tag: "Moves",
       from,
       to,
       accounts: Array.getSomes(Array.map(accounts, ({ email }) => Option.fromNullOr(email))),
-      returnableUntil: from === to || Predicate.isNull(verifiedAt) ? null : DateTime.addDuration(now, regret),
-    };
-    return proof;
+      returnableUntil: Predicate.isNull(verifiedAt) ? null : DateTime.addDuration(now, regret),
+    });
   },
   Effect.catchTag("Refused", () => Effect.succeed(null)),
 );
@@ -393,22 +424,35 @@ const replaceEmail = Effect.fnUntraced(function* (id: UserId, { email: from, per
 });
 
 /**
- * Follows the link that was sent to an address. It shows that this address is
- * that of somebody, and the session that it is theirs: whoever reads the mails
- * there may have never signed up here, or have the address that somebody else
- * mistyped. If it is another than before, they sign in with that one from now on.
+ * Follows the link that was sent to an address. It shows who reads the mails there, and if that is the address with which
+ * somebody signs in, it is theirs. Whoever came with it before may be somebody else, and is signed out. To have somebody
+ * sign in with another address than before takes their session as well: whoever reads the mails there may have never
+ * signed up here, and have the address that somebody else mistyped. Whoever follows it once more is told that it is done.
  */
 export const verifyEmail = Effect.fn("Credentials.verifyEmail")(function* (
-  id: UserId,
-  here: Redacted.Redacted,
   token: Redacted.Redacted,
+  session: Redacted.Redacted | null,
 ) {
-  const { email: to, login } = yield* take(token, "verify");
-  const { email: from, person } = login;
-  if (person.id !== id || Predicate.isNull(to)) return yield* refuse("link_expired");
-  return yield* from === to
-    ? Effect.andThen(prove(person, to, here), auditPerson(person, { _tag: "EmailVerified" }))
-    : Effect.asVoid(replaceEmail(id, login, to));
+  const { isOwn, person } = yield* inquiry(
+    Effect.gen(function* () {
+      const { login } = yield* linkOf(token, "verify");
+      return { isOwn: yield* isHere(session, login.person), person: login.person };
+    }),
+  );
+  return yield* operation(
+    Effect.gen(function* () {
+      const login = yield* Logins.hold(person);
+      // Somebody may have changed the address meanwhile, which voids the link.
+      const { email: to } = yield* linkOf(token, "verify");
+      if (person._tag === "Admin" || Predicate.isNull(to)) return yield* refuse("link_expired");
+      const isSame = login.email === to;
+      if (isSame && Predicate.isNotNull(login.verifiedAt)) return yield* Effect.void;
+      if (needsThem(login, to) && !isOwn) return yield* refuse("link_expired");
+      return yield* isSame
+        ? Effect.andThen(prove(person, to, isOwn ? session : null), auditPerson(person, { _tag: "EmailVerified" }))
+        : Effect.asVoid(replaceEmail(person.id, login, to));
+    }),
+  ).pipe(asThemselves(person, columns(yield* Actor).ip));
 });
 
 /** What a link takes back that was sent to the address before, if it still can. */

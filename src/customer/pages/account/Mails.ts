@@ -10,9 +10,9 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { LineItem } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { opening, opensBeside, Panes } from "#components/Panes";
+import { opening, Panes } from "#components/Panes";
 import { Figures, Head } from "#components/Record";
-import { PatchAddress } from "#components/Searching";
+import { PatchAddress, staying } from "#components/Searching";
 import { Day, Empty, Moment, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
@@ -107,7 +107,7 @@ export const Mails = Html.component({
           ),
           href: CustomerRoute.Mails.href({ search: { ...list, open: id } }),
           isCurrent: id === open,
-          link: isWide ? opensBeside(h.a, () => Message.Opened({ id })) : h.a,
+          link: isWide ? staying(h.a, () => Message.Opened({ id })) : h.a,
           end: Day(h, words, words.format.dayOf(createdAt)),
         });
 

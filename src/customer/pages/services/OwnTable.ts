@@ -6,6 +6,7 @@ import { Day, type Nothing } from "#components/Show";
 import { CertificateBadge, ServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
+import { mayAccess } from "#domain/Access";
 import type { OwnServiceEntry } from "#domain/Services";
 import type { CustomerVisit } from "#domain/Site";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
@@ -19,12 +20,16 @@ export const OwnTable = <M>(
   h: Html.H<M>,
   words: Wording,
   texts: CustomerTexts,
-  visit: Pick<CustomerVisit, "site">,
+  visit: Pick<CustomerVisit, "session" | "site">,
   entries: ReadonlyArray<OwnServiceEntry>,
   empty: Nothing,
 ) => {
   const { home: own, services } = texts;
   const { format, translate } = words;
+  /** Whoever only sees the services has no way into their panels. */
+  const { session } = visit;
+  const maySignIn = session !== null && mayAccess(session, "services.access");
+  const mayChange = session !== null && mayAccess(session, "services.change");
   const product = ({ product: name, quantity }: Pick<OwnServiceEntry, "product" | "quantity">) =>
     counted(words, translate(name), quantity);
 
@@ -54,10 +59,17 @@ export const OwnTable = <M>(
       { name: own.certificate, cell: certificate },
       {
         name: own.renewal,
-        cell: ({ cancellation, nextDue }) =>
-          cancellation === null
-            ? nextDue !== null && Day(h, words, nextDue)
-            : own.endsOn(format.day(cancellation.endsOn)),
+        cell: (entry) => {
+          const { cancellation, lastDay, nextDue } = entry;
+          if (cancellation !== null) return own.endsOn(format.day(cancellation.endsOn));
+          if (lastDay === null) return nextDue !== null && Day(h, words, nextDue);
+          return h.div.children(
+            own.endsOn(format.day(lastDay.day)),
+            lastDay.hasOtherPlans &&
+              mayChange &&
+              h.div.children(h.a.attr("href", hrefOf(entry, "plan")).children(services.pieces.changePlan)),
+          );
+        },
       },
       { name: services.list.status, cell: ({ status }) => ServiceBadge(h, words, status) },
       {
@@ -70,6 +82,7 @@ export const OwnTable = <M>(
         room: 10,
         cell: ({ id, signsIn }) =>
           signsIn &&
+          maySignIn &&
           OpenPanel(h, { key: id, props: { entrance: { id }, to: null, label: services.panel.open, look: "text" } }),
       },
     ],

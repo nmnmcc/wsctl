@@ -1,5 +1,5 @@
 /** A campaign that is not sent yet: the form for all of it, whom it is for now, and what is asked before it goes out. */
-import { Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -23,11 +23,17 @@ import { CampaignReaders, GetReadership } from "./CampaignReaders.ts";
 import { CampaignSending } from "./CampaignSending.ts";
 import { conditionLayers, CustomerFacts } from "./Conditions.ts";
 import { writingLayers } from "./FromTemplate.ts";
-import { CampaignBadge, Halted } from "./Progress.ts";
+import { aboutOf, CampaignBadge, Halted } from "./Progress.ts";
 import { ListSenders, SenderFact } from "./Senders.ts";
 import { Opened, Written } from "./Writing.ts";
 
 const Message = UiSchema.TaggedEnum({ Chosen: { language: Language } });
+
+/** What a mailing tells of can be chosen in it, also when that is over by now. */
+const withPromotion = (choices: Choices, { promotion }: Pick<CampaignView, "promotion">): Choices =>
+  promotion === null || Array.some(choices.promotions, ({ id }) => id === promotion.id)
+    ? choices
+    : { ...choices, promotions: [promotion, ...choices.promotions] };
 
 export const CampaignDraft = Html.component({
   name: "CampaignDraft",
@@ -44,7 +50,7 @@ export const CampaignDraft = Html.component({
     update: { Chosen: (_, { language }) => language },
     view: (h, opened) => {
       const { texts, visit, words } = h.reads;
-      const { campaigns: own, customers } = texts;
+      const { campaigns: own } = texts;
       const { format } = words;
       const { campaign, choices, route } = h.props;
       const { form: shown, kind = "readers", ...looked } = route.search;
@@ -78,7 +84,7 @@ export const CampaignDraft = Html.component({
               Head(h, {
                 title: page.title(h.h1),
                 state: CampaignBadge(h, words, campaign.status),
-                about: campaign.by,
+                about: aboutOf(texts, "campaign", campaign),
                 actions: [
                   // What is not saved yet would not go out.
                   isReady &&
@@ -105,17 +111,13 @@ export const CampaignDraft = Html.component({
               mayChange
                 ? EditForm(h, {
                     props: { subject: id, initial: filled(Struct.omit(campaign, ["id"])) },
-                    view: (parts) => CampaignInputs(h, words, texts, parts, choices, writes, false),
+                    view: (parts) =>
+                      CampaignInputs(h, words, texts, parts, withPromotion(choices, campaign), writes, false),
                   })
                 : h.div
                     .class("stack stack-l")
                     .children(
-                      Part(
-                        h,
-                        { title: own.conditions },
-                        CustomerFacts(h, words, texts, campaign.conditions, choices),
-                        campaign.isMarketing && h.p(customers.mailing.marketingHint),
-                      ),
+                      Part(h, { title: own.conditions }, CustomerFacts(h, words, texts, campaign, choices)),
                       Part(
                         h,
                         { title: own.mail },

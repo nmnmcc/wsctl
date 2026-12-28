@@ -30,6 +30,12 @@ const diskOf = (directory: string) =>
     Effect.orElseSucceed(() => null),
   );
 
+/** A domain, and the names under which its key of DKIM can be. */
+interface Asked {
+  readonly domain: string;
+  readonly selectors: ReadonlyArray<string>;
+}
+
 /** A name and all those above it, as mail servers go up from a name that has no DMARC of its own. */
 const upwards = (domain: string): ReadonlyArray<string> => {
   const labels = String.split(domain, ".");
@@ -38,8 +44,8 @@ const upwards = (domain: string): ReadonlyArray<string> => {
   );
 };
 
-/** The text of a name that begins in some way. */
-const textOf = Effect.fnUntraced(function* (name: string, beginning: string) {
+/** The text of a name that is what is looked for. */
+const textOf = Effect.fnUntraced(function* (name: string, isMeant: (text: string) => boolean) {
   const dns = yield* Dns.Dns;
   const found = yield* dns.resolve(name, "TXT").pipe(
     Effect.catchIf(
@@ -50,29 +56,46 @@ const textOf = Effect.fnUntraced(function* (name: string, beginning: string) {
   return Option.getOrNull(
     Array.findFirst(
       Array.map(found, ({ chunks }) => Array.join(chunks, "")),
-      (text) => String.startsWith(beginning)(String.toLowerCase(text)),
+      isMeant,
     ),
   );
 });
 
+const beginning = (version: string) => (text: string) => String.startsWith(version)(String.toLowerCase(text));
+/** A key that was taken back stands there without its content. */
+const isKey = (text: string) => /(?:^|;)\s*p\s*=\s*[^\s;]/iu.test(text);
+
+const isThere = ({ text }: Pick<SenderRecord, "text">) => text !== null;
+
 /**
- * What a domain has by which mail servers tell its own mails from forged ones, or nothing if nobody could tell. The keys
- * of DKIM cannot be looked for: only a mail says under which name its key is.
+ * What a domain has by which mail servers tell its own mails from forged ones, or nothing if nobody could tell. Only a mail
+ * says under which name the key of DKIM is, so that it is looked for under the names that are known.
  */
 const records = Effect.fnUntraced(
-  function* (domain: string) {
-    const [spf, dmarc] = yield* Effect.all(
+  function* ({ domain, selectors }: Asked) {
+    const under = (names: ReadonlyArray<string>, isMeant: (text: string) => boolean) =>
+      Effect.forEach(names, (name) => Effect.map(textOf(name, isMeant), (text) => ({ name, text })), {
+        concurrency: 2,
+      });
+    const [spf, dkim, dmarc] = yield* Effect.all(
       [
-        textOf(domain, "v=spf1"),
-        Effect.forEach(upwards(domain), (above) =>
-          Effect.map(textOf(`_dmarc.${above}`, "v=dmarc1"), (text) => ({ name: `_dmarc.${above}`, text })),
+        textOf(domain, beginning("v=spf1")),
+        under(
+          Array.map(selectors, (selector) => `${selector}._domainkey.${domain}`),
+          isKey,
+        ),
+        under(
+          Array.map(upwards(domain), (above) => `_dmarc.${above}`),
+          beginning("v=dmarc1"),
         ),
       ],
-      { concurrency: 2 },
+      { concurrency: 3 },
     );
-    const inForce = Array.findFirst(dmarc, ({ text }) => text !== null);
+    const inForce = Array.findFirst(dmarc, isThere);
+    const key = Option.orElse(Array.findFirst(dkim, isThere), () => Array.head(dkim));
     return Option.some<ReadonlyArray<SenderRecord>>([
       { proof: "SPF", name: domain, text: spf },
+      ...Array.map(Option.toArray(key), (found) => ({ proof: "DKIM" as const, ...found })),
       { proof: "DMARC", ...Option.getOrElse(inForce, () => ({ name: `_dmarc.${domain}`, text: null })) },
     ]);
   },
@@ -122,8 +145,8 @@ export const layer = Layer.effect(
     const sql = yield* SqlClient.SqlClient;
     const route = yield* routeOfEnvironment;
     const known = yield* Cache.make({
-      lookup: (domain: string) =>
-        records(domain).pipe(Effect.timeoutOrElse({ duration: patience, orElse: () => Effect.succeedNone })),
+      lookup: (asked: Asked) =>
+        records(asked).pipe(Effect.timeoutOrElse({ duration: patience, orElse: () => Effect.succeedNone })),
       capacity: 100,
       timeToLive: memory,
     });
@@ -140,7 +163,7 @@ export const layer = Layer.effect(
       commit: yield* commit,
       disk: diskOf(yield* Variables.dataDirectory.config),
       mailServer: yield* Effect.cachedWithTTL(mailServer, memory),
-      records: (domain) => Cache.get(known, domain),
+      records: (domain, selectors) => Cache.get(known, { domain, selectors }),
       isProxyKnown: isProxyKnown(
         yield* Variables.url.config,
         yield* Variables.host.config,

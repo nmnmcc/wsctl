@@ -57,7 +57,7 @@ const text = (value: string) => Redacted.make(value);
 /** How many customers have filled these fields in, each with one of some values if there are any. */
 const reach = (...conditions: ReadonlyArray<FieldCondition>) =>
   Effect.map(
-    inquiry(Campaigns.reach({ conditions: { ...anyCustomer, fields: conditions }, isMarketing: false })),
+    inquiry(Campaigns.reach({ conditions: { ...anyCustomer, fields: conditions }, kind: "notice" })),
     ({ customers: count }) => count,
   );
 
@@ -294,7 +294,9 @@ layer(World.layer, { buildPerTest: true })("Custom fields", (test) => {
           conditions,
           draft,
           sender: usualSender,
-          isMarketing: false,
+          kind: "notice",
+          substitute: null,
+          promotionId: null,
           portion: 10,
           minutes: 1,
           failureLimit: null,

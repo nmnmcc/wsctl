@@ -84,6 +84,7 @@ const shape: Readonly<Record<Shape, string>> = {
   termination_after_suspension: "删除早于暂停",
   terms_accepted: "未接受服务条款",
   ticket_number: "邮件中的工单编号",
+  dkim_selector: "DKIM 选择器，例如 selector1",
   totp_code: "六位数字",
   totp_secret: "密钥已过期",
   two_decimals: "最多两位小数",
@@ -154,6 +155,7 @@ export const common: Common = {
     done: "已完成",
     refused: "未更改",
   },
+  savesItself: "自动保存",
   unsaved: (changes: Count): string => `${changes.text} 处更改`,
   discarding: {
     question: "放弃更改",

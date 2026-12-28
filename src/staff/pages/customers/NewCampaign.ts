@@ -56,7 +56,7 @@ export const NewCampaign = Html.component({
                     conditions: anyCustomer,
                     draft: { [words.house]: blankDraft },
                     sender: usualSender,
-                    isMarketing: false,
+                    kind: "notice",
                     portion: 50,
                     minutes: 5,
                     failureLimit: 10,

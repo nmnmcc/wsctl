@@ -13,6 +13,7 @@ import * as Currencies from "#server/Currencies";
 import * as Holds from "#server/Holds";
 import * as Invoices from "#server/Invoices";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as Orders from "#server/Orders";
 import * as OwnInvoices from "#server/OwnInvoices";
 import * as Payables from "#server/Payables";
 import * as Payments from "#server/Payments";
@@ -136,6 +137,52 @@ layer(World.layer, { buildPerTest: true })("A bank transfer", (test) => {
       World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
       World.isWith(yield* viewOf(customerId, id), { isAnnounced: false, waitsUntil: null });
       assert.strictEqual(yield* answerOf(announce(customerId, id)), "transfer_not_awaited");
+    }),
+  );
+
+  test.effect("is waited for no shorter than until the invoice is due", () =>
+    Effect.gen(function* () {
+      yield* saved();
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* billed(customerId, 1000);
+      World.isWith(yield* viewOf(customerId, id), { waitsUntil: "2025-03-01" });
+      yield* announce(customerId, id);
+      World.isWith(yield* World.invoiceNow(id), { hold: { _tag: "Transfer", gateway: way, until: "2025-03-01" } });
+    }),
+  );
+
+  test.effect("that pays for an order is awaited until the day on which its invoice is due", () =>
+    Effect.gen(function* () {
+      yield* saved();
+      const { id: customerId } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const order = (gateway: string | null) =>
+        World.onAccount(
+          customerId,
+          Orders.place({
+            cart: {
+              products: [World.cartProduct(plan)],
+              domains: [],
+              renewals: [],
+              renewedServices: [],
+              renewedNames: [],
+              promotion: null,
+            },
+            registrant: null,
+            gateway,
+            notes: "",
+            referrer: null,
+          }),
+        );
+      World.isWith((yield* order(null)).invoice, { dueOn: "2025-01-15" });
+      const { invoice } = yield* order(way);
+      World.isWith(invoice, { dueOn: "2025-01-22" });
+      yield* announce(customerId, invoice.id);
+      World.isWith(yield* World.invoiceNow(invoice.id), {
+        hold: { _tag: "Transfer", gateway: way, until: "2025-01-22" },
+      });
+      yield* World.setRules({ transferDays: null });
+      World.isWith((yield* order(way)).invoice, { dueOn: "2025-01-15" });
     }),
   );
 

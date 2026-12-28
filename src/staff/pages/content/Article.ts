@@ -11,13 +11,13 @@ import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { Beside, Head, Part } from "#components/Record";
 import { Facts, Moment, Status, Tag } from "#components/Show";
-import { Rows } from "#components/Table";
+import { Rows, Table } from "#components/Table";
 import { Unfold } from "#components/Unfold";
 import { type ViewLink, Views, Within } from "#components/Views";
 import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
-import { ArticleCounts, type ArticleTranslation } from "#domain/Content";
-import { ArticleId } from "#domain/Ids";
+import { ArticleCounts, type ArticleTranslation, TicketByNumber } from "#domain/Content";
+import { ArticleId, TicketId } from "#domain/Ids";
 import { endonyms, type Language } from "#domain/Language";
 
 import { commands, queries } from "../../Client.ts";
@@ -62,10 +62,32 @@ class SetCounts extends UiHttpApi.CommandService<SetCounts>()("staff/SetArticleC
   endpoint: "setArticleCounts",
 }) {}
 
+class LinkTicket extends UiHttpApi.CommandService<LinkTicket>()("staff/LinkArticleTicket", {
+  ...commands,
+  group: "staffContent",
+  endpoint: "linkArticleTicket",
+}) {}
+class UnlinkTicket extends UiHttpApi.CommandService<UnlinkTicket>()("staff/UnlinkArticleTicket", {
+  ...commands,
+  group: "staffContent",
+  endpoint: "unlinkArticleTicket",
+}) {}
+
 const CountsForm = Form.about("CountsForm", ArticleId, {
   input: ArticleCounts,
   command: SetCounts,
   args: (payload, id) => ({ params: { id }, payload }),
+});
+
+const LinkForm = Form.about("LinkTicketForm", ArticleId, {
+  input: TicketByNumber,
+  command: LinkTicket,
+  args: (payload, id) => ({ params: { id }, payload }),
+});
+
+const UnlinkButton = Action.make("UnlinkTicketButton", Schema.Struct({ id: ArticleId, ticket: TicketId }), {
+  command: UnlinkTicket,
+  args: (params) => ({ params }),
 });
 
 const UndoButton = Action.make("UndoButton", InLanguage, {
@@ -106,13 +128,13 @@ export const Article = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common } = messages;
       const { articles: own } = texts.content;
       const { products, translations: names } = texts.catalog;
       return LoadedPage(h, words, h.queries.article, (article) => {
-        const { id, readers, title, translations, useful, useless, views } = article;
+        const { id, readers, tickets, title, translations, useful, useless, views } = article;
         const votes = useful + useless;
         const name = words.translate(title);
         const original = Option.match(
@@ -287,6 +309,58 @@ export const Article = Html.component({
                               }),
                             ),
                           ),
+                          visit.may("support") &&
+                            h.div.class("card").children(
+                              Part(
+                                h,
+                                { title: texts.titles.Tickets },
+                                Array.isReadonlyArrayNonEmpty(tickets) &&
+                                  Table(h, words, {
+                                    rows: tickets,
+                                    key: (ticket) => ticket.id,
+                                    empty: { add: null },
+                                    columns: [
+                                      {
+                                        name: texts.titles.Ticket,
+                                        cell: ({ id: ticketId, number, subject }) =>
+                                          h.a
+                                            .attrs({
+                                              href: StaffRoute.Ticket.href({ params: { id: ticketId } }),
+                                              title: subject,
+                                            })
+                                            .children(number),
+                                      },
+                                      { name: texts.titles.Customer, cell: ({ requester }) => requester },
+                                      {
+                                        name: "",
+                                        cell: ({ id: ticketId }) =>
+                                          UnlinkButton(h, {
+                                            key: ticketId,
+                                            props: {
+                                              subject: { id, ticket: ticketId },
+                                              label: texts.projects.project.unlink,
+                                              look: "text",
+                                            },
+                                          }),
+                                      },
+                                    ],
+                                  }),
+                                Unfold(
+                                  h,
+                                  texts.projects.forms.linkTicket,
+                                  LinkForm(h, {
+                                    props: { subject: id, initial: { number: "" } },
+                                    view: (form) => {
+                                      const fields = Fields.of(h, words, form);
+                                      return fields.form(
+                                        fields.text(fields.cell("number"), { label: own.ticketNumber }),
+                                        fields.save("side"),
+                                      );
+                                    },
+                                  }),
+                                ),
+                              ),
+                            ),
                           h.div.class("card").children(PictureForm(h, { props: {} })),
                         ],
                         Loaded(h, words, h.queries.categories, (categories) =>
@@ -348,6 +422,8 @@ export const Article = Html.component({
       PublishArticle.layer,
       UndoArticleText.layer,
       SetCounts.layer,
+      LinkTicket.layer,
+      UnlinkTicket.layer,
       RemoveArticle.layer,
       RemoveArticleText.layer,
     ]),

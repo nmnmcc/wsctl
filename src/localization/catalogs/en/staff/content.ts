@@ -36,6 +36,8 @@ export const content = {
     useless: "Not helpful",
     ofVotes: (useful: string, all: string, share: string): string => `${useful} of ${all} (${share})`,
     counts: "Views and votes",
+    fromTicket: (n: string) => `Text from ticket ${n}, may contain personal details`,
+    ticketNumber: "Ticket number",
     look: "View on the site",
     noCategories: "No categories",
     forReaders: "For readers",

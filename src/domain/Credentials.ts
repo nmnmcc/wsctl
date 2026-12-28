@@ -189,15 +189,41 @@ export const PasswordChange = Schema.Struct({ password: NewPassword });
 
 export const EmailChange = Schema.Struct({ email: Email });
 
-/** What the link does that was sent to an address, for whoever is signed in and has asked for it. */
-export const AddressProof = Schema.Struct({
-  /** With what they sign in now. It is the same if they only show that it is theirs. */
-  from: Email,
-  to: Email,
-  /** Where the mails about their accounts go, which changes nothing of. */
-  accounts: Schema.Array(Email),
-  /** Until when whoever reads the mails at the address of now could take it back. Nobody can if it was never shown to be theirs. */
-  returnableUntil: Schema.NullOr(Schema.DateTimeUtc),
+/** What the link does that was sent to an address, for whoever opens it. */
+export const AddressProof = Schema.TaggedUnion({
+  /** It was shown already that the address is theirs, with this link or in another way. */
+  Confirmed: { email: Email },
+  /** It shows that the address is theirs with which somebody signs in. */
+  Confirms: {
+    email: Email,
+    /** Who they say that they are. */
+    name: Schema.String,
+    /**
+     * In how many other places somebody is signed in with it. That can be somebody else than whoever reads the mails, so it
+     * ends in all of them.
+     */
+    others: Schema.Int,
+    /**
+     * What was set up to sign in with it besides codes from mails, and does not count any more afterwards. There is nothing
+     * like that for whoever is signed in themselves.
+     */
+    ways: Schema.Array(SignInWay),
+  },
+  /** It has whoever is signed in sign in with the address from then on. */
+  Moves: {
+    /** With what they sign in now. */
+    from: Email,
+    to: Email,
+    /** Where the mails about their accounts go, which changes nothing of. */
+    accounts: Schema.Array(Email),
+    /** Until when whoever reads the mails at the address of now could take it back. Nobody can if it was never shown to be theirs. */
+    returnableUntil: Schema.NullOr(Schema.DateTimeUtc),
+  },
+  /**
+   * It does nothing in a browser in which its person is not signed in: it would have them sign in with another address, or
+   * they have a second step, for which no mail stands in.
+   */
+  SignInFirst: {},
 });
 export type AddressProof = typeof AddressProof.Type;
 

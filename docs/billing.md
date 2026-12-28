@@ -132,8 +132,9 @@ setup, and what is left to do:
 
 - **To pay by transfer**, it says where the money goes, with the reference first, and a QR code for the apps of banks. Above
   that stands what happens next: the order is carried out as soon as the money is there. wsctl waits for the transfer as if the
-  customer had announced it, and the page names the last day for that and, if you
-  [cancel unpaid orders](#what-staff-do-with-an-order), the day on which the order is cancelled. They can still change the
+  customer had announced it. That day is also the one on which the invoice is due, so that the mail, the invoice and the pages
+  all name the same. If you
+  [cancel unpaid orders](#what-staff-do-with-an-order), the page names the day on which the order is cancelled. They can still change the
   payment method, or cancel the order in its menu.
 - **If the payment failed**, it says why and offers the payment methods again. The reason is in words of wsctl, such as
   "Insufficient funds or no credit left". What the provider said exactly stands in the history that staff see.
@@ -355,8 +356,14 @@ time you press **Schedule**, wsctl plans nothing, and you look at it again.
 - Customers see the new price and the first day that costs it on the page of the service or domain.
 - A service has one planned price at most. It is dropped if the service gets another price, plan or owner before, or ends.
 
-The page of a price change shows who got the mail, who did not, and who pays the new price already. **Withdraw** takes it back as
-long as nobody was invoiced at a new price. Nobody is told of that, so if the mails are out, [write to these
+The page of a price change shows who got the mail, who did not, and who pays the new price already. As long as its day has not come and
+nobody was invoiced at a new price, it is yours to change:
+
+- **Edit** gives it other prices, another day or another reason. If the mails are out, everybody whom it is for gets a new one, so that it
+  counts as many days later again as your notice says.
+- **Withdraw** takes it back.
+
+Nobody is told that a price stays as it is after all. If the mails are out, [write to these
 customers](mail.md#write-to-customers). **Schedule again** on the page of one that was withdrawn begins another one with the same terms,
 in which you put right what was wrong.
 
@@ -1079,7 +1086,7 @@ A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoC
 the invoice then shows **Payment under way** for at most 14 days. For a payment that only you know of, staff open the
 invoice, choose **Await payment** and the day until which they wait for it. A customer who pays by bank transfer
 can announce the transfer: the invoice then shows **Awaiting transfer**, and wsctl waits as many days as **Wait for announced
-transfers** in **Settings → Invoices** says, seven at first. If that is empty, customers cannot announce any. Announcing it once more does not make
+transfers** in **Settings → Invoices** says, seven at first, and never shorter than until the invoice is due. If that is empty, customers cannot announce any. Announcing it once more does not make
 the wait longer, and as long as nothing has arrived they can take it back. In the meantime
 
 - the customer gets no reminders, is not charged and pays no late fee,
@@ -1327,7 +1334,8 @@ checkout](fields.md#what-registries-ask).
 
 The list of extensions shows what a year of each costs you beside what customers pay for it, and the **Margin** that is left once
 the taxes in the price are taken off. A margin below nothing is red. **For** shows the prices for several years at once, and
-**Currency** those in another currency.
+**Currency** those in another currency. **Export** has all of them in a CSV file for a spreadsheet, for these years and in this
+currency: cost, price and margin of a registration, a renewal and a transfer.
 
 A registrar that tells its prices gives the cost. wsctl asks every such registrar once a day. **Cost changes** at the
 list of extensions has a button that asks one at once. For all other extensions, enter the **Cost** at the extension itself. What a
@@ -1335,7 +1343,8 @@ registrar asks in another currency is converted by your [exchange rates](#severa
 names the currency: add it with its rate.
 
 **Cost changes** is the list of what registrars have changed, with the old and the new cost, your price and margin, and what
-[your rule](#prices-from-a-registrar) would make of the new cost. **Cost changed** in the list of extensions has those of the last
+[your rule](#prices-from-a-registrar) would make of the new cost. It can be narrowed to what became **Dearer** or **Cheaper** and to
+some days, and what you choose in it can be priced anew, edited or taken off sale at once. **Cost changed** in the list of extensions has those of the last
 30 days.
 
 An extension that is **Off sale** is not in the store any more: nobody can register or transfer a domain with it. Domains that
@@ -2070,7 +2079,8 @@ then customers find it only at a service that they have. Staff can add it to any
 - If the service goes to another cycle, the add-on stays in its own until it is changed to that of the service.
 
 **Products → Options and add-ons** lists them with the products that they are sold with, their prices, and how many services
-have one. It can be narrowed to the add-ons of one product.
+have one. It can be narrowed to those of one product, and to the add-ons that a panel, the account of the service or your staff set up, or
+that are in one state.
 
 ## The end of a service
 

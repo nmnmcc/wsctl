@@ -1,5 +1,5 @@
 /** What the pages for writing a campaign share. */
-import { Option, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -10,11 +10,13 @@ import type { Wording } from "#components/Words";
 import { CampaignInput, type CampaignPace, Reach } from "#domain/Campaigns";
 import type { Choices } from "#domain/Conditions";
 import { CampaignId } from "#domain/Ids";
+import { endonyms, Language } from "#domain/Language";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerInputs, Fit } from "./Conditions.ts";
 import { FromTemplate } from "./FromTemplate.ts";
+import { KindInput } from "./Kinds.ts";
 import { SenderInput } from "./Senders.ts";
 import { Writing, type Writes } from "./Writing.ts";
 
@@ -47,6 +49,7 @@ export const EditForm = Form.about("EditForm", CampaignId, {
   input: CampaignInput,
   command: EditCampaign,
   args: (payload, id) => ({ params: { id }, payload }),
+  savesItself: true,
 });
 
 export const filled = Form.filled(CampaignInput);
@@ -80,23 +83,35 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
   writing: Writes<M>,
   isNew: boolean,
 ) => {
-  const { campaigns: own, customers } = texts;
+  const { campaigns: own } = texts;
   const fields = Fields.of(h, words, form);
   const conditions = fields.cell("conditions");
-  const isMarketing = fields.cell("isMarketing");
+  const kind = fields.cell("kind");
+  const promotion = fields.cell("promotionId");
+  const substitute = fields.cell("substitute");
+  // Only a language that has a text can stand in for another one.
+  const written = Array.filter(Language.literals, (language) => fields.cell("draft").value[language] !== undefined);
   return fields.sections(
     h.div.class("columns columns-l").children(
-      h.div
-        .class("stack")
-        .children(
-          fields.text(fields.cell("name"), { label: own.name }),
-          SenderInput(h, texts, fields, fields.cell("sender")),
-          fields.checkbox(isMarketing, { label: customers.mailing.marketing, hint: customers.mailing.marketingHint }),
-          Part(h, { title: own.portions }, PaceInputs(h, texts, fields)),
-        ),
+      h.div.class("stack").children(
+        h.div
+          .class("columns columns-s")
+          .children(fields.text(fields.cell("name"), { label: own.name }), KindInput(texts, fields, kind)),
+        SenderInput(h, texts, fields, fields.cell("sender")),
+        Array.isReadonlyArrayNonEmpty(choices.promotions) &&
+          fields.optionalSelect(
+            { ...promotion, value: promotion.value ?? null },
+            {
+              label: texts.titles.Promotion,
+              hint: own.promotionHint,
+              options: Array.map(choices.promotions, ({ code, id }) => ({ value: id, label: code })),
+            },
+          ),
+        Part(h, { title: own.portions }, PaceInputs(h, texts, fields)),
+      ),
       h.div.class("stack").children(
         CustomerInputs(h, words, texts, fields, conditions, choices),
-        Option.match(readReach({ conditions: conditions.value, isMarketing: isMarketing.value }), {
+        Option.match(readReach({ conditions: conditions.value, kind: kind.value }), {
           onNone: () => null,
           onSome: (reach) => Fit(h, { props: reach }),
         }),
@@ -107,7 +122,16 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
       { title: own.mail },
       FromTemplate(h, texts, fields, fields.cell("draft"), "Customer"),
       Writing(h, texts, words, form, fields, fields.cell("draft"), { ...writing, purpose: "Customer" }),
+      written.length > 1 &&
+        fields.optionalSelect(
+          { ...substitute, value: substitute.value ?? null },
+          {
+            label: own.substitute,
+            hint: own.substituteHint,
+            options: Array.map(written, (language) => ({ value: language, label: endonyms[language] })),
+          },
+        ),
     ),
-    isNew ? fields.submit(words.messages.common.save) : form.unsaved > 0 && fields.save(),
+    isNew ? fields.submit(words.messages.common.save) : fields.save("side"),
   );
 };

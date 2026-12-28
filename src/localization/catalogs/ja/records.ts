@@ -754,7 +754,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
 export const serverFields: Messages["serverFields"] = {
   firstPrefix: "1 番目のネームサーバーのプレフィックス",
   secondPrefix: "2 番目のネームサーバーのプレフィックス",
-  prefixHint: "ns1 → ns1.example.com",
+  prefixHint: "このサーバーでネームサーバーを運用する場合のみ：ns1 → ns1.example.com",
 };
 
 export const installation: Messages["installation"] = {

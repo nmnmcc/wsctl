@@ -489,6 +489,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       departmentId: null,
       sends: false,
       secretEndsOn: null,
+      dkimSelector: null,
       secret: Redacted.make("not a secret"),
     }),
   });
@@ -740,7 +741,11 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       ...product,
       place: { groupId: help.id, slug: "site-migration" },
       name: { en: "Site migration", de: "Umzug Ihrer Website" },
-      description: { en: "We move your site from another provider to us." },
+      description: {
+        en: "We move your site from another provider to us.",
+        de: "Wir ziehen Ihre Website von einem anderen Anbieter zu uns um.",
+        ja: "ほかの事業者からウェブサイトを移転します。",
+      },
       kind: "other",
       parents: withHosting,
       payment: { _tag: "Onetime", prices: [{ currency: "EUR", cycle: "onetime", price: 4900, setupFee: 0 }] },
@@ -836,7 +841,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         {
           id: null,
           kind: "toggle",
-          name: { en: "Snapshots", de: "Schnappschüsse" },
+          name: { en: "Snapshots", de: "Schnappschüsse", ja: "スナップショット" },
           moduleKey: "",
           moduleValue: "",
           hidden: false,
@@ -845,7 +850,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         {
           id: null,
           kind: "quantity",
-          name: { en: "More IPv4 addresses", de: "Weitere IPv4-Adressen" },
+          name: { en: "More IPv4 addresses", de: "Weitere IPv4-Adressen", ja: "IPv4 アドレスの追加" },
           moduleKey: "",
           hidden: false,
           minimum: 0,
@@ -1090,7 +1095,7 @@ const articles = [
   {
     category: "basics",
     views: 341,
-    tags: ["domains"],
+    tags: ["domains", "transfer", "Umzug", "umziehen"],
     title: { en: "How to move a domain to us", de: "So ziehen Sie mit einer Domain zu uns um" },
     body: {
       en: "Ask your registrar for the code of the domain, and enter it in our shop under **Domains**. Your site stays reachable.",
@@ -1130,7 +1135,7 @@ const articles = [
   {
     category: "programs",
     views: 263,
-    tags: ["mail", "phone"],
+    tags: ["mail", "phone", "smartphone", "iPhone", "Handy"],
     title: { en: "How to read your mail on a phone", de: "So lesen Sie Ihre E-Mails am Telefon" },
     body: {
       en: "Add an account in the mail app, with your address and the password of the mailbox. The app finds the rest.",
@@ -1381,6 +1386,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
       parts: ["mail"],
       priority: "medium",
       startsAt: DateTime.subtract(night, { days: 9, hours: 4 }),
+      assigneeId: null,
       update: {
         status: "resolved",
         body: { en: "A queue was full. All mails that waited in it have arrived since." },
@@ -1392,12 +1398,13 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
   });
   const maintenance = yield* staffContent.addNetworkIssue({
     payload: yield* given(NetworkIssueInput, {
-      title: { en: "Maintenance of the storage", de: "Wartung des Speichers" },
+      title: { en: "Maintenance of the storage", de: "Wartung des Speichers", ja: "ストレージのメンテナンス" },
       kind: "maintenance",
       serverId: null,
       parts: [],
       priority: "medium",
       startsAt: DateTime.add(night, { days: 5 }),
+      assigneeId: null,
       update: {
         status: "scheduled",
         body: { en: "Sites may be slow for some minutes." },
@@ -1484,7 +1491,7 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
           body: "{{greeting}}\n\nDrei Dinge, die unsere Kundschaft nützlich findet: tägliche Sicherungen, die Statusseite und die Hilfeartikel.\n\n{{signature}}",
         },
       },
-      isMarketing: false,
+      kind: "notice",
     }),
   });
   yield* staff.followUps.add({
@@ -1502,7 +1509,7 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
           body: "{{greeting}}\n\nIf it has become too small, Business has five times the storage.\n\n{{signature}}",
         },
       },
-      isMarketing: true,
+      kind: "offer",
     }),
   });
   yield* staff.campaigns.add({
@@ -1516,7 +1523,7 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
           body: "{{greeting}}\n\nOn the first Sunday of next month, between two and four in the morning, your site moves. You need not do anything.\n\n{{signature}}",
         },
       },
-      isMarketing: false,
+      kind: "notice",
       portion: 50,
       minutes: 5,
       failureLimit: 10,

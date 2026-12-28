@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Exit, Option, Redacted, Ref, String, Struct } from "effect";
+import { Array, DateTime, Effect, Exit, Option, Redacted, Ref, Schema, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -8,7 +8,8 @@ import { type AdminId, type CustomerId, FailureId, InvoiceId, MailId, UserId } f
 import type { Recipient } from "#domain/Job";
 import type { TimelineFilter } from "#domain/Logs";
 import type { Audience } from "#domain/Mailings";
-import type { Message } from "#domain/Message";
+import type { MailingKind, Message } from "#domain/Message";
+import { PriceChangeOrder } from "#domain/PriceChanges";
 import type { QuoteInput } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { TicketNumber } from "#domain/Support";
@@ -26,6 +27,7 @@ import * as MailAccounts from "#server/MailAccounts";
 import * as Mails from "#server/Mails";
 import { ModuleError } from "#server/modules/ModuleError";
 import { first, inquiry, known, operation } from "#server/Operation";
+import * as PriceChanges from "#server/PriceChanges";
 import * as Quotes from "#server/Quotes";
 import { Vault } from "#server/security/Vault";
 import * as Services from "#server/Services";
@@ -38,12 +40,12 @@ import * as World from "../support/world.ts";
 
 const email = (text: string) => Email.make(text);
 
-const custom = (id: CustomerId, subject: string, body: string, isMarketing = false): Message => ({
+const custom = (id: CustomerId, subject: string, body: string, kind: MailingKind = "notice"): Message => ({
   _tag: "Custom",
   draft: { en: { subject, body } },
   about: { _tag: "Customer", id },
   templateId: null,
-  isMarketing,
+  kind,
 });
 
 const pune = {
@@ -147,20 +149,20 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       });
       const at = yield* text;
       assert.include(at, "\n\nHello Asha Rao,\n\n");
-      assert.include(at, "16 January 2025 at 6:30 am GMT+9");
+      assert.include(at, "16 Jan 2025, 6:30 am GMT+9");
       yield* operation(
         Writer.use((writer) =>
           writer.update(tables.users).set({ timeZone: "Europe/Berlin" }).where(eq(tables.users.id, ownerId)),
         ),
       );
-      assert.include(yield* text, "15 January 2025 at 10:30 pm GMT+1");
+      assert.include(yield* text, "15 Jan 2025, 10:30 pm GMT+1");
       // What they have chosen for the account counts before that.
       yield* operation(
         Writer.use((writer) =>
           writer.update(tables.customers).set({ timeZone: "America/Sao_Paulo" }).where(eq(tables.customers.id, id)),
         ),
       );
-      assert.include(yield* text, "15 January 2025 at 6:30 pm GMT-3");
+      assert.include(yield* text, "15 Jan 2025, 6:30 pm GMT-3");
     }),
   );
 
@@ -396,6 +398,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         departmentId: null,
         sends: true,
         secretEndsOn: null,
+        dkimSelector: null,
         secret: Redacted.make("secret"),
       } as const;
       const accountId = yield* MailAccounts.add(account);
@@ -608,7 +611,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         name: "Grace Hopper",
         company: "",
         email: email("grace@example.org"),
-        address: { ...pune, country: CountryCode.make("DE") },
+        address: { ...pune, country: CountryCode.make("DE"), postcode: "10115" },
         taxId: "",
         language: "de",
       } as const;
@@ -759,6 +762,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         departmentId,
         sends: false,
         secretEndsOn: null,
+        dkimSelector: null,
         secret: Redacted.make("password"),
       });
       assert.deepStrictEqual([...(yield* written)], ["everywhere@staff.example", "support@staff.example"]);
@@ -941,6 +945,44 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect("name one price for a thing, the one that is charged, and say that the taxes are in it", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true, taxDomains: true });
+      yield* World.addTax(null, 19_000);
+      const { customer, domain } = yield* World.holding();
+      const { id } = customer;
+      const { id: serviceId } = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const order = yield* Schema.decodeEffect(PriceChangeOrder)({
+        change: {
+          _tag: "Held",
+          of: { _tag: "Services", products: [], cycles: [], statuses: [] },
+          currency: "USD",
+          present: null,
+          price: { _tag: "Exactly", amount: 1100 },
+        },
+        count: 1,
+        day: "2025-02-15",
+        sparesUnlisted: false,
+        sparesPromoted: false,
+        notice: { on: World.begin, reason: { en: "Electricity costs more." } },
+      });
+      const changeId = yield* operation(PriceChanges.plan(order));
+      const said = (message: Message) =>
+        Effect.gen(function* () {
+          yield* Post.clear;
+          yield* Post.deliver(toCustomer(id), message);
+          return (yield* Post.onlyLetter).text;
+        });
+      assert.include(yield* said({ _tag: "ServiceChanged", serviceId }), "Price: US$11.90 incl. tax · Monthly\n");
+      assert.include(yield* said({ _tag: "ServiceWelcome", serviceId }), " · US$11.90 incl. tax\n");
+      const repriced = yield* said({ _tag: "PricesChanged", customerId: id, changeId });
+      assert.include(repriced, "US$13.09 incl. tax instead of US$11.90 (Monthly)");
+      const renewal = Amount.format(Amount.Amount.make((domain.recurringAmount * 119) / 100), 2);
+      const expiring = yield* said({ _tag: "DomainExpiring", domainId: domain.id });
+      assert.include(expiring, `Auto-renewal: On, US$${renewal} incl. tax\n`);
+    }),
+  );
+
   test.effect("about a cancellation say when the service ends, also when it is over by then", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ada");
@@ -1004,11 +1046,11 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* World.running(bob.id, productId);
       yield* World.running(bob.id, productId);
       const { waiting } = yield* World.Outside;
-      const send = (audience: Audience, isMarketing: boolean) =>
+      const send = (audience: Audience, kind: MailingKind) =>
         Effect.gen(function* () {
           yield* Ref.set(waiting, []);
           const draft = { en: { subject: "News", body: "{{greeting}}" } };
-          const mailing = { audience, draft, templateId: null, isMarketing };
+          const mailing = { audience, draft, templateId: null, kind };
           const counted = yield* inquiry(Mails.count(mailing));
           assert.isEmpty(yield* Ref.get(waiting));
           const { customers } = yield* operation(Mails.send(mailing));
@@ -1020,28 +1062,29 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
           );
         });
       const all: Audience = { _tag: "Customers", ids: [ada.id, bob.id, cleo.id] };
-      assert.deepStrictEqual(yield* send(all, false), [ada.id, bob.id]);
-      assert.deepStrictEqual(yield* send(all, true), [ada.id]);
+      assert.deepStrictEqual(yield* send(all, "notice"), [ada.id, bob.id]);
+      assert.deepStrictEqual(yield* send(all, "news"), [ada.id]);
+      assert.deepStrictEqual(yield* send(all, "offer"), [ada.id]);
       const placed = yield* Database.use(({ read }) => read.query.orders.findMany({ columns: { id: true } }));
       const ids = Array.map(placed, ({ id }) => id);
       assert.lengthOf(ids, 3);
-      assert.deepStrictEqual(yield* send({ _tag: "Orders", ids }, false), [ada.id, bob.id]);
-      assert.deepStrictEqual(yield* send({ _tag: "Customer", id: bob.id }, false), [bob.id]);
-      assert.deepStrictEqual(yield* send({ _tag: "Customer", id: bob.id }, true), []);
+      assert.deepStrictEqual(yield* send({ _tag: "Orders", ids }, "notice"), [ada.id, bob.id]);
+      assert.deepStrictEqual(yield* send({ _tag: "Customer", id: bob.id }, "notice"), [bob.id]);
+      assert.deepStrictEqual(yield* send({ _tag: "Customer", id: bob.id }, "offer"), []);
       const refused = yield* Effect.flip(
         operation(
           Mails.send({
             audience: all,
             draft: { de: { subject: "News", body: "{{invoice}}" } },
             templateId: null,
-            isMarketing: false,
+            kind: "notice",
           }),
         ),
       );
       World.isWith(refused, { rule: "template_variable_unknown", detail: "invoice" });
       const told = yield* Database.use(({ read }) => read.query.activities.findMany({ orderBy: { id: "desc" } }));
       const sent = Array.filter(told, ({ activity }) => activity._tag === "MessageSent");
-      assert.deepStrictEqual(Array.map(sent, Struct.get("customerId")), [bob.id, null, null, null]);
+      assert.deepStrictEqual(Array.map(sent, Struct.get("customerId")), [bob.id, null, null, null, null]);
     }),
   );
 
@@ -1049,7 +1092,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ada", { marketing: "all" });
       yield* Desk.addContact(id, { email: email("kim@example.com"), copies: ["general"] });
-      const news = custom(id, "News", "{{greeting}} See https://example.org/new.", true);
+      const news = custom(id, "News", "{{greeting}} See https://example.org/new.", "news");
       yield* Post.deliver(toCustomer(id), news);
       const letter = yield* Post.onlyLetter;
       assert.include(letter.html, ">https://example.org/new</a>.");
@@ -1089,7 +1132,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     Effect.gen(function* () {
       const { email: old, id } = yield* World.addCustomer("Ada", { marketing: "all" });
       yield* World.setRules({ consentText: { en: "Send me your news" } });
-      yield* Post.deliver(toCustomer(id), custom(id, "News", "{{greeting}}", true));
+      yield* Post.deliver(toCustomer(id), custom(id, "News", "{{greeting}}", "news"));
       const token = String.replace(/^.*\//, "")((yield* Post.onlyLetter).unsubscribe?.href ?? "");
       const seen = inquiry(Mails.subscription(token));
       assert.deepStrictEqual(yield* seen, { _tag: "News", email: old, choice: "all" });

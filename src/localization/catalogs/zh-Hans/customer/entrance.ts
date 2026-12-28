@@ -25,6 +25,8 @@ export const entrance: CustomerTexts["entrance"] = {
     email: "账户的电子邮箱",
     proof: "确认方式",
   },
+  /** Above the sign-in, for whoever was signed in until now. */
+  over: "会话已过期，或已在其他设备上结束，或因验证邮箱而结束",
   verify: {
     confirm: "验证",
     done: "邮箱已验证",
@@ -35,7 +37,11 @@ export const entrance: CustomerTexts["entrance"] = {
     mail: "邮件",
     returnable: "撤回期限",
     replace: "更换",
-    replaced: "邮箱已更换",
+    name: "姓名",
+    signedOut: "退出其他设备",
+    removed: "移除的登录方式",
+    why: "此前可能有他人使用过此电子邮箱",
+    signInFirst: "登录后才能继续",
   },
   enter: {
     isUsed: "已使用",

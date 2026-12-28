@@ -47,6 +47,7 @@ const TranslationForm = Form.about("TranslationForm", InLanguage, {
       payload: { title: title.text, body, basis: { title: title.source ?? title.original ?? "", body: source } },
     };
   },
+  savesItself: true,
 });
 
 /** What an article says in a language once all that waits is published. */

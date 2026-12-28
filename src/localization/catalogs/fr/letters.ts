@@ -340,7 +340,7 @@ export const letters: LetterWords = {
     shared: "{{customer}} vous demande d’effectuer ce paiement. Aucun compte n’est nécessaire.",
     unseen: "Aucune connexion n’est nécessaire. Seul le prestataire de paiement voit ce que vous y saisissez.",
     sign_out:
-      "Si ce n’était pas vous, choisissez immédiatement un nouveau mot de passe et déconnectez tous les autres appareils.",
+      "Si ce n’était pas vous, déconnectez immédiatement tous les autres appareils et vérifiez vos moyens de connexion.",
     split: "Les services, domaines, factures, demandes et accès des deux comptes sont de nouveau séparés.",
     step_ending:
       "L’équipe a reçu une demande de suppression de la deuxième étape, qui serait perdue. Ensuite, le mot de passe seul suffit. Si ce n’était pas vous, conservez la deuxième étape et choisissez un nouveau mot de passe. Une connexion avec la deuxième étape d’ici là la conserve aussi.",

@@ -17,14 +17,25 @@ import {
   CategoryInput,
   CategoryRecord,
   MissedSearch,
+  NewArticle,
   NewsSubjectView,
   StaffAnnouncementEntry,
   StaffAnnouncementFilter,
   StaffArticleEntry,
+  TicketByNumber,
 } from "../Content.ts";
 import { DownloadDetails, DownloadFigures, DownloadFilter, DownloadInput, DownloadRecord } from "../Downloads.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { AnnouncementId, ArticleId, CategoryId, DownloadId, FormerFileId, NetworkIssueId, PictureId } from "../Ids.ts";
+import {
+  AnnouncementId,
+  ArticleId,
+  CategoryId,
+  DownloadId,
+  FormerFileId,
+  NetworkIssueId,
+  PictureId,
+  TicketId,
+} from "../Ids.ts";
 import {
   DisturbedServer,
   AudienceQuery,
@@ -39,6 +50,7 @@ import { IssueSummaryInput, IssueUpdateInput, NetworkIssueEdit, NetworkIssueInpu
 import { Page } from "../Page.ts";
 import { PictureFigures, PictureFilter, PictureInput, PictureOrder, PictureView } from "../Pictures.ts";
 import { Refusals, some } from "../Several.ts";
+import { Colleague } from "../Support.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { orderOf } from "./Catalog.ts";
 import { Download, FilesFor, OnlyFiles, UploadLimit, withFiles } from "./Files.ts";
@@ -132,7 +144,7 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
     /** How many articles are drafts, planned, published or have an outdated translation, and who has written them. */
     HttpApiEndpoint.get("articleFigures", "/article-figures", { success: ArticleFigures, error }),
     /** Writes an article for the knowledge base. */
-    HttpApiEndpoint.post("addArticle", "/articles", { payload: ArticleInput, success: ArticleId, error }).annotate(
+    HttpApiEndpoint.post("addArticle", "/articles", { payload: NewArticle, success: ArticleId, error }).annotate(
       NeedsOfStaff,
       "content.change",
     ),
@@ -170,6 +182,17 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       NeedsOfStaff,
       "content.change",
     ),
+    /** Links a ticket to an article, by the number of the ticket. */
+    HttpApiEndpoint.post("linkArticleTicket", "/articles/:id/tickets", {
+      params: article,
+      payload: TicketByNumber,
+      error,
+    }).annotate(NeedsOfStaff, "content.change"),
+    /** Takes the link between an article and a ticket away. Both stay. */
+    HttpApiEndpoint.delete("unlinkArticleTicket", "/articles/:id/tickets/:ticket", {
+      params: { ...article, ticket: TicketId },
+      error,
+    }).annotate(NeedsOfStaff, "content.change"),
     /** Deletes an article. */
     HttpApiEndpoint.delete("removeArticle", "/articles/:id", { params: article, error }).annotate(
       NeedsOfStaff,
@@ -273,6 +296,11 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       success: IssueAudience,
       error,
     }).annotate(NeedsOfStaff, "content.change"),
+    /** The administrators who can look after an issue: those who may tell of one. */
+    HttpApiEndpoint.get("networkIssueColleagues", "/network-issue-colleagues", {
+      success: Schema.Array(Colleague),
+      error,
+    }),
     /** What was told of each server in the last 90 days, from which it follows how much of that time it was there. */
     HttpApiEndpoint.get("disturbedServers", "/disturbed-servers", { success: Schema.Array(DisturbedServer), error }),
     /** Writes down something that disturbs the operation or will. Customers learn of it as soon as something is told. */

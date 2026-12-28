@@ -11,7 +11,9 @@ hours, and then is in **Operations → Status → Health**.
 
 So that your mails arrive, the domain of the address they come from needs the records for SPF, DKIM and DMARC that your
 mail server asks for. wsctl does not sign mails itself. **Operations → Status → Health** says when a domain has no
-record for SPF or DMARC.
+record for one of them. The key of DKIM can stand under any name in the DNS, its **selector**. For Google, Microsoft and SendGrid
+wsctl looks under those that these services give; for all others, and if you have chosen another there, enter it as **DKIM
+selector** at the mail account.
 
 **Settings → Emails** begins with the way that they take: from which address and through which server, when the last one
 was sent, and how many of the last seven days did not get away. **Send test email** sends you one on that way, and shows
@@ -348,8 +350,9 @@ which products have it.
 
 ### News and offers
 
-Mark the mail with **News or offer** if it is one. Then only those get it who have said that they want such mails, and
-each has a link to unsubscribe. The law of many countries demands both. Closed accounts never get any of these mails.
+**Category** says what a mail is: a **Notice** of something that concerns its readers, such as works on their server, **News**, or
+an **Offer**. A notice goes to everybody whom you mean. News and offers go only to those who have said that they want such
+mails, and each has a link to unsubscribe. Customers choose once, for both together. Closed accounts never get any of these mails.
 
 Customers choose how many they want: **All**, **One per quarter** or **None**. The link in each mail leads to that choice without
 signing in, and it is in their profile and in yours of them. The button with which a mail program unsubscribes ends all of them
@@ -384,10 +387,15 @@ begun names it.
 ### Campaigns
 
 **Customers → Mailings** has all mails to many in one list: first what is on its way or planned, then the follow-ups, then the
-drafts and what was sent, with whom each is for, who has written it, how many are done and how many failed.
+drafts and what was sent, with whom each is for, who has written it, how many are done and how many failed. You can narrow it
+down to a category or to those that one of you has written.
 
-A campaign is a draft until you send it, and until then you can change everything on its page. **Begin with a template** puts the
+A campaign is a draft until you send it, and until then you can change everything on its page. It saves itself once you stop
+typing for two seconds. **Begin with a template** puts the
 words of one of your templates, or of a message of wsctl, in the place of the text.
+
+Each customer gets it in their language, if it has a text in that. Whoever has none gets the **Substitute language**, if you choose
+one, and otherwise yours, or whichever there is.
 
 It comes from your usual **Sender**, or from another one that you choose. Those that you can choose are the senders of your
 [mail templates](#sender-copies-and-files), as your mail server has to accept them, and only who may change the settings can add one.
@@ -413,7 +421,7 @@ is their turn is skipped.
 
 It then goes out in portions: **Customers per batch**, and after **Minutes between batches** the next. The page of
 the campaign shows a square for each customer and when each portion went out, how many are waiting, on their way, sent, came back,
-failed and skipped, and for each customer the language, the portion, what became of the mail and why it failed. You can **Pause**, or
+failed and skipped, and for each customer the language, the portion, what became of the mail and why it failed. **Export** has the same of all of them in a CSV file. You can **Pause**, or
 **End early**, after which nobody else gets it. While it is paused, you can change the portions before you press **Resume**, and
 have the mails that failed sent once more. **Send failed emails again** does that also when a campaign is over. Nobody gets a mail
 twice. **Duplicate** starts a new draft with the same conditions and text, so a campaign can be sent again to whoever is meant then.
@@ -421,6 +429,11 @@ twice. **Duplicate** starts a new draft with the same conditions and text, so a 
 What the campaign has brought about stands there too. Whoever answers the mail writes to a department, and the ticket that
 comes of it stands beside their name, for staff who may see it. If the mail was one with news, those are counted who have ended the
 news within 14 days. wsctl does not find out who has opened a mail or followed a link in it.
+
+If the campaign is about a [promotion](billing.md#promotions), choose it under **Promotion**. Its page then says how many of the
+recipients have ordered with that code since their mail went out, and what was paid for that, and names the order of each. Orders
+of the same code before the mail, or by somebody who got none, do not count. Who may not see orders or the reports about promotions
+sees the number alone.
 
 A campaign pauses by itself if too many of its mails do not arrive, as mail servers think less of a sender whose mails often
 reach nobody. That is its **Failure limit** in percent, which counts once ten mails or more are through; without one it goes on
@@ -483,7 +496,7 @@ The page of an account has when something last went well, how each of the last 3
 that wsctl reads it says how many mails came today, how many of them were not accepted, and when it is read next. Its last
 mails are listed with the ticket that each has become, or with the reason why it did not. Of the account that sends it says
 how many mails left today and how many came back in 30 days. Below are the mails that nobody got, and the
-records of its domain for SPF and DMARC, with the text of one that is missing where wsctl can know it.
+records of its domain for SPF, DKIM and DMARC, with the text of one that is missing where wsctl can know it.
 
 If the password or the client secret ends some day, enter that day as **Valid until**. wsctl tells the staff [two weeks
 before](integrations.md#a-key-that-ends).

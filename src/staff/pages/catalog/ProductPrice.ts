@@ -1,5 +1,5 @@
 /** Another price for a product: what each cycle costs from a day on, for those who order it and for those who have it. */
-import { Array, Option, pipe, Schema } from "effect";
+import { Array, Option, pipe, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -13,7 +13,7 @@ import { Empty } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { PriceChangeId } from "#domain/Ids";
-import { earliestOf, PriceChange, PriceChangePreview, PriceReach } from "#domain/PriceChanges";
+import { PriceChange, PriceChangePreview, PriceReach } from "#domain/PriceChanges";
 import type { ProductView } from "#domain/Products";
 
 import { StaffRoute } from "../../routes.ts";
@@ -22,9 +22,12 @@ import { Visit } from "../../Visit.ts";
 import { GetProduct } from "./Parts.ts";
 import {
   Ahead,
+  beginningOf,
   changeOf,
   CheckChange,
   EffectFigures,
+  formerOf,
+  GetPriceChange,
   GetPriceChangeChoices,
   Intent,
   IntentFields,
@@ -33,8 +36,9 @@ import {
   LastLook,
   paidFor,
   planningLayers,
+  questionOf,
   Reckoned,
-  termsOf,
+  ToldBefore,
   UnmovedTable,
 } from "./Repricing.ts";
 
@@ -42,10 +46,10 @@ const Input = Schema.Struct({ ...Intent.fields, change: PriceChange.cases.Produc
 const Values = Schema.toEncoded(Input);
 type Values = typeof Values.Type;
 
-const PriceForm = Form.make("ProductPriceForm", {
+const PriceForm = Form.about("ProductPriceForm", Schema.NullOr(PriceChangeId), {
   input: Input,
   command: CheckChange,
-  args: (intent) => ({ payload: intent }),
+  args: (intent, edited) => ({ payload: questionOf(intent, edited) }),
 });
 
 const Message = UiSchema.TaggedEnum({
@@ -71,6 +75,7 @@ export const ProductPrice = Html.component({
   queries: {
     product: { query: GetProduct, args: ({ props: { route } }) => ({ params: route.params }) },
     choices: { query: GetPriceChangeChoices, args: () => ({}) },
+    former: { query: GetPriceChange, args: ({ props: { route } }) => formerOf(route.search) },
   },
 })
   .make({
@@ -89,31 +94,33 @@ export const ProductPrice = Html.component({
       const { texts, visit, words } = h.reads;
       const { sales, titles } = texts;
       const { priceChange: own } = sales;
-      const { format, messages, today, translate } = words;
+      const { format, messages, translate } = words;
+      const { search } = h.props.route;
+      const edited = search.edit ?? null;
 
       return LoadedPage(
         h,
         words,
-        AsyncResult.all({ choices: h.queries.choices, product: h.queries.product }),
-        ({ choices: { currencies, noticeDays }, product }) => {
+        AsyncResult.all({
+          choices: h.queries.choices,
+          former: formerOf(search) === undefined ? AsyncResult.success(null) : h.queries.former,
+          product: h.queries.product,
+        }),
+        ({ choices: { currencies, noticeDays }, former, product }) => {
+          const planned = former?.change._tag === "Product" ? former.change : null;
           const rows = Array.flatMap(listedOf(product), ({ currency: code, cycle, price: now }, index) =>
             Array.map(
               Array.filter(currencies, (one) => one.code === code),
               (currency) => ({ index, currency, cycle, now: { amount: now, currency } }),
             ),
           );
-          const notice = { on: today, reason: {} };
-
           const filling = (prices: Array.NonEmptyReadonlyArray<Values["change"]["prices"][number]>) =>
             PriceForm(h, {
               props: {
-                subject: null,
+                subject: edited,
                 initial: {
-                  change: { _tag: "Product", productId: product.id, prices, reach: "everybody" },
-                  day: earliestOf({ today, days: noticeDays }, notice),
-                  sparesUnlisted: true,
-                  sparesPromoted: true,
-                  notice,
+                  change: { _tag: "Product", productId: product.id, prices, reach: planned?.reach ?? "everybody" },
+                  ...beginningOf(words, noticeDays, former, true),
                 },
                 success: null,
               },
@@ -145,7 +152,7 @@ export const ProductPrice = Html.component({
                     list.set(Array.map(list.value, (one, place) => (place === index ? { ...one, price: next } : one))),
                 });
                 return Reckoned(h, {
-                  props: { terms: termsOf(intent) },
+                  props: { question: intent && questionOf(intent, edited) },
                   view: (preview) => {
                     const effect = Option.getOrNull(AsyncResult.value(preview));
                     const paid = (row: (typeof rows)[number]) =>
@@ -217,7 +224,7 @@ export const ProductPrice = Html.component({
                           ...rest.spares,
                         ),
                         rest.notice,
-                        fields.submit(own.plan),
+                        fields.submit(edited === null ? own.plan : messages.common.save),
                       ),
                       effect !== null &&
                         intent !== null &&
@@ -241,16 +248,24 @@ export const ProductPrice = Html.component({
             view: () =>
               h.section.class("stack stack-l").children(
                 Head(h, { title: h.h1(own.ofProduct(name)) }),
+                edited !== null && ToldBefore(h, words, texts, former),
                 pipe(
                   Array.map(rows, ({ currency, cycle, now }) => ({
                     currency: currency.code,
                     cycle,
-                    price: now.amount,
+                    // What a change leaves as it is does not stand in it.
+                    price: Option.match(
+                      Array.findFirst(
+                        planned === null ? [] : [...planned.prices],
+                        (one) => one.currency === currency.code && one.cycle === cycle,
+                      ),
+                      { onNone: () => now.amount, onSome: Struct.get("price") },
+                    ),
                   })),
                   Array.match({ onEmpty: () => Empty(h, { text: own.nothing }), onNonEmpty: filling }),
                 ),
                 LastLook(h, {
-                  props: { asked },
+                  props: { asked, edited },
                   onEmit: { Closed: () => Message.Closed(), Planned: ({ id }) => Message.Planned({ id }) },
                 }),
               ),

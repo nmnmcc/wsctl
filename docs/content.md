@@ -37,12 +37,21 @@ stands in a category that is.
 
 ## Articles
 
+What one customer has asked, others will ask too: **New help article** in the menu of a [ticket](support.md), or under **Related** beside it, begins an article with the
+subject of the ticket as its title and with your last answer in it. Rewrite it for everybody, and leave out what is about this
+customer. The article shows the **Tickets** that belong to it to staff who may see them, and never to its readers. **Link ticket** adds
+others by their number.
+
 A new article is written in one language, and is a **draft** that nobody but staff sees. **Publish** shows it to its readers, and a
 time under **Published from** does that by itself. Until then it is **planned**. Take the time out, and the article is a draft again.
 
 What you save of an article that readers see already is **unpublished**. It has a mark at its language, readers go on seeing the
 text before it, and **Publish** has them see everything that was written since, in all languages at once. **Undo** drops what was
 written in one language.
+
+A text saves itself once you stop typing for two seconds, as neither a draft nor what is unpublished is seen by a reader. **Save**
+does it at once. Where something is missing, such as the title, the page says that it is not saved. The activity log names
+whoever writes once in ten minutes, however often that was.
 
 The list has a view for each state, and says of each article in which languages there is a text.
 
@@ -175,6 +184,9 @@ Under **Operations → Network issues** you tell what does not work and what you
 what of that server is **affected**, such as the web or the mail, and when it began. All else is told by its **updates**. Each
 says how far you are, when it will be over, and by when you tell more. An update stays as you wrote it, so readers can follow what
 happened when. What was wrong in one is put right by the next.
+
+**Assigned to** says who of you looks after an issue: at first whoever begins it, or whoever writes its first update. If the time has come by which more
+was promised, [the bell](operating.md#what-you-are-told) tells that person, until there is an update or another time.
 
 **Give credit** in the menu of an issue is for those whom it has hit: whoever has a paid service on its server that was there
 before the issue was over gets a **Share of the monthly price** of each, 10 % at first, as credit in their account. The form

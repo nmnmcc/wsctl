@@ -26,7 +26,7 @@ export const health: StaffTexts["health"] = {
       BackupLate: "Sicherungen",
       DiskFull: "Speicherplatz",
       MailServerClosed: "Zugang zum Mailserver",
-      SenderUnproven: "SPF und DMARC",
+      SenderUnproven: "SPF, DKIM und DMARC",
       FundsShort: "Guthaben bei Registraren",
       ProxyUnknown: "Webserver vor wsctl",
       ClocksApart: "Uhren",

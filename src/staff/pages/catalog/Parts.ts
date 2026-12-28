@@ -1,11 +1,12 @@
 /** What the pages of the catalogue have in common. */
 import { Array, pipe, Schema } from "effect";
-import { UiHttpApi } from "effect/ui";
-import type { Html } from "effect/ui/html";
+import { UiHttpApi, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import type { Fields } from "#components/Fields";
 import type * as Form from "#components/Form";
+import { Chosen, Worked } from "#components/Several";
 import { type Mood, Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { SomeExtensions } from "#domain/Extensions";
@@ -62,8 +63,26 @@ export class SellExtensions extends UiHttpApi.CommandService<SellExtensions>()("
 export const SellButton = Action.make(
   "SellButton",
   Schema.Struct({ extensions: SomeExtensions, isOnSale: Schema.Boolean }),
-  { command: SellExtensions, args: (payload) => ({ payload }) },
+  {
+    command: SellExtensions,
+    args: (payload) => ({ payload }),
+  },
 );
+
+/** Takes the extensions that are chosen off sale, or puts them on sale again. */
+export const Selling = Html.component({
+  name: "SellingExtensions",
+  props: Schema.Struct({
+    subject: Schema.Struct({ extensions: SomeExtensions, isOnSale: Schema.Boolean }),
+    label: Schema.String,
+  }),
+  model: Schema.Null,
+  message: UiSchema.TaggedEnum({ Done: {} }),
+}).make({
+  init: () => null,
+  update: { Done: ($) => $.send(Chosen, Worked({ refused: [] })) },
+  view: (h) => SellButton(h, { props: { ...h.props, look: "side" }, onEmit: { Done: () => ({ _tag: "Done" }) } }),
+});
 /** What is known of the costs of extensions, and from whom. */
 export class GetCostState extends UiHttpApi.QueryService<GetCostState>()("staff/GetCostState", {
   ...queries,

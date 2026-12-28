@@ -1,6 +1,6 @@
 /** The rules of the operator on the pages: they wait in a draft, are published as a version, and can be restored. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Schema } from "effect";
+import { Array, Effect, Option, Schema, String, Struct } from "effect";
 import type { Page } from "playwright-core";
 
 import { password } from "#demo/Browser";
@@ -41,6 +41,14 @@ const teal = {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 30"><path fill="teal" d="M0 0h90v30H0z"/></svg>',
   ),
 };
+
+/** Waits until something that somebody typed has got into the draft. */
+const isKept = (tab: Page) =>
+  asked(() =>
+    tab.waitForResponse(
+      (response) => String.endsWith("/settings/draft")(response.url()) && response.request().method() === "PUT",
+    ),
+  );
 
 /** A part of the pages for customers. */
 const partOf = (part: string) => `[data-part=${part}]`;
@@ -101,6 +109,46 @@ layer(services, {
       come();
       const restored = yield* now;
       assert.deepStrictEqual([restored.panelPasswordLength, restored.terminateAfter], [20, null]);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("go into the draft by themselves, and leave there what a colleague wants at the same page", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const other = yield* opened(office);
+      const problems = listenTo(page);
+      const wanted = Effect.gen(function* () {
+        const response = yield* asked(() => office.request.get(at("/api/staff/settings/draft")));
+        const { rules } = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(SettingsDraft))(
+          yield* asked(() => response.json()),
+        );
+        return Struct.pick(rules, ["panelPasswordLength", "panelPasswordSigns"]);
+      });
+      const before = yield* wanted;
+      for (const tab of [page, other])
+        yield* asked(() => tab.goto(at("/admin/settings/services"), { waitUntil: "networkidle" }));
+
+      yield* Effect.all([isKept(page), asked(() => page.getByLabel("Length of new passwords").fill("28"))], {
+        concurrency: 2,
+      });
+      assert.deepStrictEqual(yield* wanted, { ...before, panelPasswordLength: 28 });
+      // Nobody has told the other page of it, which wants something else.
+      yield* Effect.all([isKept(other), asked(() => other.getByLabel("Special characters in new passwords").click())], {
+        concurrency: 2,
+      });
+      const both = yield* wanted;
+      assert.strictEqual(both.panelPasswordLength, 28);
+      assert.isDefined(both.panelPasswordSigns);
+
+      for (const rule of ["panelPasswordLength", "panelPasswordSigns"])
+        yield* asked(() =>
+          office.request.delete(at(`/api/staff/settings/draft/${rule}`), {
+            headers: { "sec-fetch-site": "same-origin" },
+          }),
+        );
+      assert.deepStrictEqual(yield* wanted, before);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -640,6 +688,19 @@ layer(services, {
       yield* asked(() => page.goto(at("/admin/block-list?address=192.0.2.70"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByText("On the allow list").waitFor());
       assert.strictEqual(yield* asked(() => results.filter({ hasText: "Blocked" }).count()), 0);
+
+      // Several rules go at once.
+      yield* asked(() => page.goto(at("/admin/block-list"), { waitUntil: "networkidle" }));
+      const rules = page.getByRole("link", { name: /^(spam\.example|192\.0\.2\.64\/27)$/u });
+      assert.strictEqual(yield* asked(() => rules.count()), 2);
+      yield* asked(() => page.getByRole("checkbox", { name: "spam.example" }).check());
+      yield* asked(() => page.getByRole("checkbox", { name: "192.0.2.64/27" }).check());
+      const chosen = page.getByRole("group", { name: "Selection" });
+      yield* asked(() => chosen.getByRole("button", { name: "Delete", exact: true }).click());
+      const doubt = page.getByRole("alertdialog", { name: "Delete 2 rules" });
+      yield* asked(() => doubt.getByRole("button", { name: "Delete", exact: true }).click());
+      yield* asked(() => rules.first().waitFor({ state: "detached" }));
+      assert.strictEqual(yield* asked(() => rules.count()), 0);
 
       yield* asked(() => page.setViewportSize(narrow));
       assert.deepStrictEqual(yield* cutOff(page), []);

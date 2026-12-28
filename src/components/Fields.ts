@@ -1,5 +1,17 @@
 /** The fields of forms, with their labels and with what is wrong with them. */
-import { Array, type DateTime, identity, Match, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
+import {
+  Array,
+  Equal,
+  identity,
+  Match,
+  Option,
+  pipe,
+  Predicate,
+  Redacted,
+  String,
+  Struct,
+  type DateTime,
+} from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -54,11 +66,13 @@ export interface Parts<Whole> {
   readonly whole: Form.Cell<Whole, Whole>;
   readonly known: Whole;
   readonly unsaved: number;
+  readonly former: Whole;
   readonly submission: Submission;
   readonly blamed: string | null;
   readonly wasTried: boolean;
   readonly maySend: boolean;
   readonly isRecord: boolean;
+  readonly savesItself: boolean;
   readonly id: (path: string) => string;
   readonly ownProblem: (path: string) => Problem | undefined;
   readonly problem: (path: string) => Problem | undefined;
@@ -1162,21 +1176,27 @@ export const of = <M, Whole extends object>(
     rest: around("form-rest"),
     /** Sends the form, and says what went wrong. */
     submit: (label: string, look?: Look) => h.div.class("stack").children(outcome, sending(label, look)),
-    /** The end of a form that changes what is there: it says how much is not saved yet, and stays in view as long as something is. */
+    /**
+     * The end of a form that changes what is there: it says how much is not saved yet, and leads back to how it was. It stays
+     * in view as long as something is different, also if the form has saved that by itself.
+     */
     save: (look?: Look, otherwise?: string) => {
-      const { known, maySend, submission, unsaved } = form;
+      const { former, maySend, savesItself, submission, unsaved } = form;
       if (!maySend) return null;
-      const isBehind = form.isRecord && unsaved > 0;
+      const isChanged = form.isRecord && !Equal.equals(form.whole.value, former);
       const send = Submit(h, common.save, submission, look);
       return h.div
-        .class("stack", isBehind && "unsaved")
+        .class("stack", isChanged && "unsaved")
         .children(
           outcome,
           h.div
             .class("row")
             .children(
-              isBehind && h.span.attr("role", "status").children(common.unsaved(format.count(unsaved))),
-              isBehind && form.changes(Button(h, { label: common.undo, look: "text" }), known),
+              isChanged &&
+                !savesItself &&
+                h.span.attr("role", "status").children(common.unsaved(format.count(unsaved))),
+              savesItself && h.span.class("faint").children(common.savesItself),
+              isChanged && form.changes(Button(h, { label: common.undo, look: "text" }), former),
               otherwise === undefined || form.otherwise === null
                 ? send
                 : h.div

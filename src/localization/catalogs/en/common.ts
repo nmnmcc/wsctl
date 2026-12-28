@@ -65,7 +65,7 @@ const shape: Readonly<Record<Shape, string>> = {
   number_format: "{NUMBER} exactly once; besides it only {YEAR}, {MONTH} and {DAY}",
   number_formats: "Same format as another type of document",
   number_period: "{YEAR} required for numbers that restart each year, and {MONTH} too for each month",
-  phone: "Number in the country of the address, or with country calling code: +81 3 1234 5678",
+  phone: "Number in the country of the address, or starting with + and the country calling code",
   promotion_code: "Letters, digits, hyphens and underscores only",
   readable: "Unreadable characters",
   return_address: "https://… or http://localhost…, without #",
@@ -88,6 +88,7 @@ const shape: Readonly<Record<Shape, string>> = {
   termination_after_suspension: "Termination before suspension",
   terms_accepted: "Terms of service not accepted",
   ticket_number: "Ticket number as in the emails about it",
+  dkim_selector: "A DKIM selector, such as selector1",
   totp_code: "Six digits",
   totp_secret: "Key expired",
   two_decimals: "Two decimal places at most",
@@ -166,6 +167,8 @@ export const common = {
     refused: "Not changed",
   },
   /** How much of a form is not saved yet. */
+  /** Beside the button of a form that does without it. */
+  savesItself: "Saved automatically",
   unsaved: (changes: Count): string =>
     plural(changes, { one: `${changes.text} change`, other: `${changes.text} changes` }),
   /** Before a page or a form is left that holds something that was entered and not sent. */

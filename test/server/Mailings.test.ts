@@ -7,7 +7,7 @@ import { allRights, type Rights } from "#domain/ContactRights";
 import type { CustomerFileId, CustomerId } from "#domain/Ids";
 import type { Addressee } from "#domain/Job";
 import type { MailAgain, Mailing } from "#domain/Mailings";
-import type { About, OpenMessage } from "#domain/Message";
+import type { About, MailingKind, OpenMessage } from "#domain/Message";
 import { Email, HostName } from "#domain/Text";
 import type { AccountMailKind } from "#domain/Vocabulary";
 import * as Attachments from "#server/Attachments";
@@ -40,12 +40,12 @@ const about = (
   id: CustomerId,
   to?: readonly [Addressee, ...Array<Addressee>],
   files?: ReadonlyArray<CustomerFileId>,
-  isMarketing = false,
+  kind: MailingKind = "notice",
 ): Mailing => ({
   audience: { _tag: "Customer", id, ...(to === undefined ? {} : { to }), ...(files === undefined ? {} : { files }) },
   draft: { en: { subject: "Your contract", body: "{{greeting}} Here it is." } },
   templateId: null,
-  isMarketing,
+  kind,
 });
 
 /** Delivers the mails that something orders. */
@@ -84,7 +84,7 @@ const written = (topic: About): OpenMessage => ({
   about: topic,
   draft: { en: { subject: "Your matter", body: "It is like this." } },
   templateId: null,
-  isMarketing: false,
+  kind: "notice",
 });
 
 layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
@@ -111,7 +111,7 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
         ["lou@example.com", "contract.pdf"],
       ]);
       // News go to an owner who wants them, and never to contacts.
-      assert.deepStrictEqual(yield* sent(about(id, [{ _tag: "Owner" }, { _tag: "Contact", id: lou.id }], [], true)), [
+      assert.deepStrictEqual(yield* sent(about(id, [{ _tag: "Owner" }, { _tag: "Contact", id: lou.id }], [], "news")), [
         [owner],
       ]);
     }),
@@ -148,13 +148,14 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
       );
       assert.isDefined(ada);
       assert.isDefined(cleo);
-      const chosen = (isMarketing: boolean): Mailing => ({
-        ...about(ada.id, undefined, undefined, isMarketing),
+      const chosen = (kind: MailingKind): Mailing => ({
+        ...about(ada.id, undefined, undefined, kind),
         audience: { _tag: "Customers", ids: [ada.id, cleo.id] },
       });
-      assert.sameDeepMembers(yield* sent(chosen(false)), [["ada@example.com"], ["cleo@example.com"]]);
+      assert.sameDeepMembers(yield* sent(chosen("notice")), [["ada@example.com"], ["cleo@example.com"]]);
       // Being chosen is no consent to news.
-      assert.deepStrictEqual(yield* sent(chosen(true)), [["ada@example.com"]]);
+      assert.deepStrictEqual(yield* sent(chosen("news")), [["ada@example.com"]]);
+      assert.deepStrictEqual(yield* sent(chosen("offer")), [["ada@example.com"]]);
     }),
   );
 
@@ -342,7 +343,7 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
           about: { _tag: "Customer", id },
           draft: { en: { subject: "News", body: "Something is new." } },
           templateId: null,
-          isMarketing: true,
+          kind: "offer",
         },
       );
       assert.strictEqual(yield* send({ _tag: "Contact", id: contact.id }), "mail_without_reader");

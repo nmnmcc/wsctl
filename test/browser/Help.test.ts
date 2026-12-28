@@ -3,7 +3,7 @@ import { assert, layer } from "@effect/vitest";
 import { Effect, String } from "effect";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, opened, visitor, wide } from "./person.ts";
+import { asked, browsers, entryIn, listenTo, opened, visitor, wide } from "./person.ts";
 import { at, looks, Office, services } from "./walk.ts";
 
 layer(services, { timeout: "2 minutes", excludeTestServices: true })("The help", (it) => {
@@ -37,8 +37,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The help",
       yield* fill("Paragraph: 1", "Öffnen Sie die Mail.");
       yield* press("Save");
       yield* figure("1 of 2");
+      // It saves itself once nobody types any more.
       yield* fill("Paragraph: 2", "Drücken Sie **Drucken**.");
-      yield* press("Save");
       yield* figure("2 of 2");
       yield* looksRight;
       yield* press("Publish");
@@ -133,6 +133,45 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The help",
         main.getByRole("link", { name: "Edit category: Mail", exact: true }).waitFor({ state: "detached" }),
       );
       assert.lengthOf(yield* names, before.length - 1);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("begins with the answer in a ticket, and stays linked to it", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const looksRight = looks(page, problems);
+      const main = page.getByRole("main");
+      const field = (label: string) => main.getByRole("textbox", { name: label, exact: true }).first();
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/tickets?as=table&search=Umlaute"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Umlaute im Domainnamen" }).first().click());
+      yield* asked(() => page.waitForURL(/tickets\/[0-9a-f-]{36}/u));
+      const address = page.url();
+      const related = page
+        .locator("section", { has: page.getByRole("heading", { name: "Related", exact: true }) })
+        .last();
+      yield* asked(() => related.getByRole("button", { name: "Add", exact: true }).click());
+      yield* asked(() => entryIn(page, "New help article").click());
+      yield* asked(() => main.getByText(/^Text from ticket /u).waitFor());
+      yield* looksRight;
+      assert.strictEqual(yield* asked(() => field("Title").inputValue()), "Umlaute im Domainnamen");
+      // It is what the customer was told, and neither the note of a colleague after it nor the thanks for it.
+      assert.match(yield* asked(() => field("Text").inputValue()), /^Ja, gern: /u);
+      yield* asked(() => main.getByLabel("Category").selectOption({ index: 1 }));
+      yield* asked(() => main.getByRole("button", { name: "Save", exact: true }).first().click());
+      yield* asked(() => page.waitForURL(/articles\/[0-9a-f-]{36}$/u));
+      const row = main.getByRole("row", { name: /Lena Schmidt/u });
+      yield* asked(() => row.waitFor());
+      yield* looksRight;
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => row.getByRole("link").click());
+      yield* asked(() => page.waitForURL(address));
+      yield* asked(() => related.getByRole("link", { name: "Umlaute im Domainnamen" }).waitFor());
+      yield* asked(() => page.goBack());
+      yield* asked(() => row.getByRole("button", { name: "Unlink" }).click());
+      yield* asked(() => row.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

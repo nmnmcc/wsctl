@@ -17,7 +17,8 @@ layer(services, {
   it.effect("has an event that is dragged to another time, and that customers read of once it is published", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
-      yield* asked(() => page.setViewportSize(wide));
+      // An event early in the morning makes the hours of a week longer. All of them have to be in view for the mouse.
+      yield* asked(() => page.setViewportSize({ ...wide, height: 1600 }));
       const problems = listenTo(page);
       const form = page.getByRole("dialog", { name: /event$/ });
       const toast = page.locator(".toasts .toast");

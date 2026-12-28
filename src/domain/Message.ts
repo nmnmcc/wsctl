@@ -91,6 +91,13 @@ export type Drafts = typeof Drafts.Type;
 
 export const TranslatedDraft = Drafts.check(inSomeLanguage);
 
+/** What staff write to customers of themselves: a notice of what concerns them, such as works on their server, news, or an offer. */
+export const MailingKind = Schema.Literals(["notice", "news", "offer"]);
+export type MailingKind = typeof MailingKind.Type;
+
+/** Whether only those get it who want such mails, each with a link to end them. Customers choose once, for news and offers. */
+export const needsConsent = (kind: MailingKind): boolean => kind !== "notice";
+
 /** From whom a mail comes. What is null is as usual: the name of the company, and the address of the mail account. */
 export const Sender = Schema.Struct({ name: Schema.NullOr(Line), address: Schema.NullOr(Email) });
 export type Sender = typeof Sender.Type;
@@ -348,13 +355,15 @@ export const Message = Schema.TaggedUnion({
   /** Written by staff for one occasion. */
   Custom: {
     draft: TranslatedDraft,
+    /** The language that readers get for whom there is no text in theirs, before that of the operator. */
+    substitute: Schema.optionalKey(Language),
     about: About,
     /** The template that it began with, which says who sends it and what goes along. */
     templateId: Schema.NullOr(TemplateId),
     /** From whom it comes, where that is not for the template to say. */
     sender: Schema.optionalKey(Sender),
-    /** News and offers, which only those get who want them. */
-    isMarketing: Schema.Boolean,
+    /** Whether it is news or an offer, which only those get who want them. */
+    kind: MailingKind,
     /** Files of the account that go along. */
     files: Schema.optionalKey(Schema.Array(CustomerFileId)),
   },

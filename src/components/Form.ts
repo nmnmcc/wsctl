@@ -246,6 +246,8 @@ interface Options<A, Whole, Subject, Args, Sent, R, RO> {
   readonly command: Sender<Args, Sent, R>;
   /** Another way to do something with the same, for a button of its own, such as one by which it holds at once. */
   readonly otherwise?: Pick<Sender<Args, unknown, RO>, "make"> | undefined;
+  /** What that is given, if it is more or less than is sent. */
+  readonly argsOtherwise?: (input: A, subject: Subject) => Args;
   /** What it needs to send it, if that is not what is usual on the page. */
   readonly needs?: Need | undefined;
   /** The form is blank again once it was sent, as befits one that adds something or holds a secret. */
@@ -254,6 +256,11 @@ interface Options<A, Whole, Subject, Args, Sent, R, RO> {
   readonly forget?: (values: Whole) => Whole;
   /** Nobody would miss what it holds, such as a choice, a filter or what someone signs in with. Whoever leaves is not asked. */
   readonly isFleeting?: boolean;
+  /**
+   * Whether it sends itself once somebody stops typing, as a draft does that nobody sees before it is published. What is
+   * not right yet waits until it is, and what was refused until something else stands there.
+   */
+  readonly savesItself?: boolean;
   /** What of it is lost if somebody leaves now, where something else keeps it, such as a draft at the server. */
   readonly loses?: (values: Whole, subject: Subject) => Holding;
   /** The secret that was wrong, if it was that. It is blank again then, gets the focus, and says so itself. */
@@ -319,11 +326,15 @@ export const unfinished = <Whole>(whole: Schema.Codec<Whole>): Schema.Codec<Whol
     },
   );
 
+/** So long nobody types before a form that saves itself does so. */
+const pause = "2 seconds";
+
 const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
   {
     backTo,
+    argsOtherwise,
     blames = Function.constNull,
     command,
     forget = Function.identity,
@@ -335,6 +346,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
     names,
     needs,
     otherwise,
+    savesItself = false,
   }: Options<A, Whole, Subject, Args, Sent, R, RO>,
   args: (input: A, subject: Subject, known: Whole) => Args,
   isNew: boolean,
@@ -359,6 +371,11 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
     /** What was to take the thing of the page away has not made anything old, so the page still has to look again. */
     Failed: { failure: Failure },
     Rested: {},
+    /** Nobody has typed for a while. */
+    Paused: {},
+    /** The same as `Sent` and `Failed` of what it has sent by itself. Whoever goes on typing is not disturbed. */
+    SavedItself: { values: Values },
+    FailedItself: { failure: Failure },
   });
   /** The form for the controls within it, which tell it what people change. */
   const Within = Component.sharedKey({ name, schema: Schema.Null, message: Message, receives: ["Changed"] });
@@ -422,11 +439,19 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       values: Values,
       /** What it held at first, or when it was sent. Whatever is different from it is not saved yet. */
       known: Values,
+      /** The same before it has sent anything by itself, to which somebody can go back. */
+      begun: Values,
       /** What stands in the fields whose values are not texts. */
       drafts: Drafts,
       /** Nobody is told what is wrong before they tried to send the form. */
       tried: Schema.Boolean,
       submission: Submission,
+      /** How often something was typed, by which a pause is known. */
+      changes: Schema.Int,
+      /** What it has sent by itself, or could not. That is not tried again. */
+      offered: Schema.NullOr(Values),
+      /** Whether what comes next from the server is what it has sent by itself. */
+      awaitsOwn: Schema.Boolean,
     }),
     message: Message,
     events: Events,
@@ -448,17 +473,32 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
     init: ({ props: { initial, kept } }) => ({
       values: withKept(initial, kept),
       known: initial,
+      begun: initial,
       drafts: {},
       tried: false,
       submission: idle,
+      changes: 0,
+      offered: null,
+      awaitsOwn: false,
     }),
     onPropsChange: ({ initial, kept }, previous) =>
       Equal.equals(initial, previous.initial) && Equal.equals(kept, previous.kept)
         ? undefined
         : Message.Refreshed({ values: initial }),
-    subscriptions: ({ model: { submission } }) => {
+    subscriptions: ({ model: { changes, known, offered, submission, values } }) => {
       const until = restsUntil(submission);
+      const isWaiting =
+        savesItself &&
+        until === null &&
+        submission._tag !== "Pending" &&
+        !Equal.equals(values, known) &&
+        !Equal.equals(values, offered);
       return [
+        isWaiting &&
+          // Whatever is typed begins the pause anew.
+          Subscription.make("pausing", changes, () =>
+            Stream.fromEffect(Effect.sleep(pause)).pipe(Stream.map(() => Message.Paused())),
+          ),
         until !== null &&
           Subscription.make("resting", DateTime.toEpochMillis(until), (moment) =>
             Stream.fromEffect(
@@ -472,13 +512,17 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       const settled = (sent: Whole) => {
         const { drafts, values } = $.model;
         const { initial } = $.props;
+        const known = isOnceOnly ? initial : forget(sent);
         return {
+          ...$.model,
           values: isOnceOnly ? initial : forget(values),
-          known: isOnceOnly ? initial : forget(sent),
+          known,
+          begun: known,
           // Someone may have gone on typing in the meantime.
           drafts: isOnceOnly || Equal.equals(values, sent) ? {} : drafts,
           tried: false,
           submission: done,
+          awaitsOwn: false,
         };
       };
       return Message.match(message, {
@@ -494,18 +538,26 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           const next = $.set({
             ...$.model,
             ...held,
+            changes: $.model.changes + 1,
             submission: submission._tag === "Done" || isElse ? idle : submission,
           });
           return Predicate.isNullish(kept) ? next : next.send(Unsent, unsentIn(kept, held.values, known));
         },
         // What the form is about has changed elsewhere. Only what someone has typed here stays.
         Refreshed: ({ values: next }) => {
-          const { known, values } = $.model;
+          const { awaitsOwn, begun, known, values } = $.model;
           if (Equal.equals(values, known)) {
-            return { ...$.model, values: withKept(next, $.props.kept), known: next, drafts: {} };
+            // The server may have tidied up what it was sent, such as a space at the end. Whoever only pauses goes on there.
+            return awaitsOwn
+              ? { ...$.model, awaitsOwn: false }
+              : { ...$.model, values: withKept(next, $.props.kept), known: next, begun: next, drafts: {} };
           }
           const merged = changed(known, values, next);
-          return isWhole(merged) ? { ...$.model, values: merged, known: next } : $.model;
+          // Whoever goes back takes back what they did, and not what somebody else has done meanwhile.
+          const before = changed(known, next, begun);
+          return isWhole(merged) && isWhole(before)
+            ? { ...$.model, values: merged, known: next, begun: before, awaitsOwn: false }
+            : $.model;
         },
         // Nothing is sent while the last thing is on its way, or by whoever only looks.
         Pressed: ({ along, isOtherwise }) => {
@@ -522,7 +574,9 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
                     Purpose,
                     pursued($.reads.unsaved?.title ?? null, names?.(decoded)),
                   );
-                  const given = args(decoded, $.props.subject, $.model.known);
+                  const { subject: about } = $.props;
+                  const other = isOtherwise ? argsOtherwise?.(decoded, about) : undefined;
+                  const given = other ?? args(decoded, about, $.model.known);
                   return isOtherwise && otherwise !== undefined
                     ? next.run(
                         otherwise
@@ -559,9 +613,35 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           return blamedIn(submission, values) === null ? set : set.run(FormFocusInvalid.make({ ref: Root }));
         },
         Rested: () => ({ ...$.model, submission: idle }),
+        Paused: () => {
+          const { known, values } = $.model;
+          const { rights } = $.reads;
+          const offered = { ...$.model, offered: values };
+          if (rights.looksOnly || !rights.may(needs)) return offered;
+          return Result.match(decode(values), {
+            onFailure: () => offered,
+            onSuccess: (decoded) =>
+              $.set({ ...offered, submission: pending }).run(
+                command.make(args(decoded, $.props.subject, known)).pipe(
+                  Command.match({
+                    onSuccess: () => Message.SavedItself({ values }),
+                    onFailure: (failure) => Message.FailedItself({ failure }),
+                  }),
+                ),
+              ),
+          });
+        },
+        SavedItself: ({ values: sent }) => ({
+          ...$.model,
+          known: sent,
+          tried: false,
+          submission: done,
+          awaitsOwn: true,
+        }),
+        FailedItself: ({ failure }) => ({ ...$.model, submission: failed(failure) }),
       });
     },
-    parts: (p, { drafts, known, submission, tried, values }) => {
+    parts: (p, { begun, drafts, known, submission, tried, values }) => {
       const problems = tried ? problemsOf(values) : new Map<string, Problem.Problem>();
       const whole = wholeOf(values);
       const change = (next: Whole, written = drafts) =>
@@ -584,6 +664,10 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
         /** What it held at first, or when it was sent, and how many parts of it are different now. */
         known,
         unsaved: differences(known, values),
+        /** How it was before somebody changed something, also if it has saved that by itself. */
+        former: savesItself ? begun : known,
+        /** Whether nobody has to send it, as it does that itself and nothing keeps it from that. */
+        savesItself: savesItself && submission._tag !== "Failed" && problemsOf(values).size === 0,
         /** Whether whoever looks at it may send it. */
         maySend: p.reads.rights.may(needs),
         /** Whether it shows a record, and is worth a look even for those who may not send it. */

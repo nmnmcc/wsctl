@@ -58,7 +58,7 @@ Once a day, from the **Time of the daily work** on, wsctl does this, in this ord
     nobody has paid for long, if you have set that,
 45. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
 46. takes up moves of files that stopped,
-47. makes a [backup](#backups-by-wsctl), if you have set where they go.
+47. makes a [backup](#backups-by-wsctl), if you have set where they go and no hour of their own for them.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
@@ -225,7 +225,7 @@ and **Undo** in the message below puts them back. Their own view has [more of ea
 ### Saved views
 
 **Save current view** beside the views of a list keeps it under a name as you have narrowed it down. What waits, customers, orders,
-services, domains, invoices, tickets, projects and their tasks have such views. In the form you give the view a name, change its conditions and add others, and
+services, domains, invoices, tickets, projects and their tasks, promotions, help articles and network issues have such views. In the form you give the view a name, change its conditions and add others, and
 see how many entries it has. The order of the list is kept as well. **Edit view** changes the one that is open.
 
 A view is yours alone unless you may change settings: then you can also make one for everybody with a role, or for all staff. Everyone
@@ -262,7 +262,8 @@ read them. Those that were new have a red square until you close the window, and
   [project](projects.md) gets mails about it as well.
 - **System** says how the daily work went, to whoever may read the logs, and that a [newer release](#updates) of wsctl is out, to
   whoever may do everything. It also says that a colleague [who has lost the second step](security.md#a-second-step-that-is-lost)
-  waits, to whoever may let them in.
+  waits, to whoever may let them in. Whoever looks after a [network issue](content.md#network-status) is told once the next
+  update is due.
 
 You are told nothing about records that you may not see. **Notification settings** leads to your profile, where you choose
 what you get mails about.
@@ -314,9 +315,9 @@ for some seconds, and `Z` undoes it.
 
 ## Changing the settings
 
-What you **Save** on a page of rules, such as **Settings → Invoices**, waits in the **Draft**, which all administrators share.
-Nothing of it holds yet: customers see the pages as they were, and the daily work goes by the rules as they were. Whoever saves
-is told so, a line above every page of the settings and above **To do** says how much waits, and **Publish** there leads to the
+What you change on a page of rules, such as **Settings → Invoices**, waits in the **Draft**, which all administrators share. It
+gets there by itself once you stop typing for two seconds, and **Save** puts it there at once.
+Nothing of it holds yet: customers see the pages as they were, and the daily work goes by the rules as they were. A line above every page of the settings and above **To do** says how much waits, and **Publish** there leads to the
 draft. What a page works out by the draft, such as the sample calculation of the taxes, says so. **Save and publish** beside
 **Save** has the rules of that page hold at once, and leaves what else waits in the draft where it is. The draft has a line for
 each rule: where it is set, what it is **Before** and **After**, who wanted it so and when. **Undo** takes one out, and
@@ -419,13 +420,13 @@ stands on:
 
 - less than a tenth of the disk is free that has `WSCTL_DATA_DIR`,
 - the mail server in `WSCTL_SMTP_HOST` does not let wsctl in,
-- a domain that mails come from has no record for SPF or DMARC in its DNS,
+- a domain that mails come from has no record for SPF, DKIM or DMARC in its DNS,
 - `WSCTL_TRUSTED_PROXIES` does not name the web server in front, so that a few failed sign-ins lock everybody out,
 - the clocks of wsctl and its database are a minute or more apart, which makes codes for signing in and links wrong. Let both
   machines take their time from the network.
 
 What others have to be asked for, which are the mail server and the DNS, is asked at most every five minutes, and only when
-somebody looks. wsctl cannot see whether your mails are signed with DKIM, as only a mail says where its key is.
+somebody looks. Of DKIM it says something only where wsctl knows the [selector](mail.md) of the key.
 
 The page has three lists:
 
@@ -461,7 +462,8 @@ Addresses are there without what is behind the question mark. `--log-level` afte
 log**), what other systems were asked (**Module calls**), which mails were sent (**Sent emails**), and
 [which came in](mail.md#what-became-of-a-mail) (**Received emails**), which work was given up (**Failed jobs**), and at what
 wsctl itself has failed (**Errors of wsctl**). You can search all of them at once, or only one, and leave out what went
-well or what is of other days.
+well or what is of other days. **Export** has what the page finds in a CSV file for a spreadsheet, the latest 10,000 entries of it,
+and never more than you may read on the page.
 
 **What belongs together** is on the page of each entry, below **From the same cause**. When a customer pays, wsctl books the
 payment, asks the panel for an account and sends a mail, perhaps minutes later, if the panel did not answer at first.
@@ -750,7 +752,7 @@ Three things belong together:
 
 ### Backups by wsctl
 
-On **Operations → Status → Backups**, wsctl makes a backup of the first two once a day, after the daily work, and sends
+On **Operations → Status → Backups**, wsctl makes a backup of the first two once a day, after the daily work or at an hour that you choose, and sends
 it to a server by SFTP or into a bucket of the [file storage](#where-files-are-kept). **Settings** on that page says
 where they go. Before wsctl saves it, it writes a file there, reads it, lists it and removes it again, and **Test**
 does the same without saving. wsctl keeps each backup for as many days as you choose, and the newest in any

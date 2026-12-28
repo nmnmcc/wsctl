@@ -9,7 +9,7 @@ import { BillableFilter, BillableShelf } from "#domain/Billables";
 import { BooksEntryFilter, BooksYearFilter } from "#domain/Books";
 import { CalendarKind } from "#domain/Calendar";
 import { CalendarDate, Month } from "#domain/CalendarDate";
-import { CampaignStage, MailState, ReaderKind } from "#domain/Campaigns";
+import { CampaignStage, MailingFilter, MailState, ReaderKind } from "#domain/Campaigns";
 import { ComparisonView } from "#domain/Comparison";
 import { ConnectionKind } from "#domain/Connections";
 import { ArticleFilter, StaffAnnouncementFilter } from "#domain/Content";
@@ -118,7 +118,7 @@ import { NetworkIssueFilter } from "#domain/IssueRecords";
 import { Language } from "#domain/Language";
 import { TimelineFilter } from "#domain/Logs";
 import { RecordId, RelatedKind } from "#domain/Matter";
-import { AccountKind, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
+import { PanelName, AccountKind, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
 import { StaffNoteFilter } from "#domain/Notes";
 import { StaffOrderFilter } from "#domain/Orders";
 import { TextArea, TextView } from "#domain/OwnWords";
@@ -198,6 +198,13 @@ export type ProjectForm = typeof ProjectForm.Type;
 /** What the list of mailings can show alone: campaigns at some stage, or those that go out by themselves. */
 export const MailingView = Schema.Literals([...CampaignStage.literals, "followUps"]);
 export type MailingView = typeof MailingView.Type;
+
+/** The change of prices with which a form begins: another one like it is planned, or it is edited itself. */
+export const PlannedBefore = Schema.Struct({
+  like: Schema.optionalKey(PriceChangeId),
+  edit: Schema.optionalKey(PriceChangeId),
+});
+export type PlannedBefore = typeof PlannedBefore.Type;
 
 /** What can be in front of a campaign: whom it is for, what is asked before it is sent, and how it goes on after a pause. */
 export const CampaignForm = Schema.Literals(["readers", "send", "resume"]);
@@ -363,8 +370,8 @@ export const StaffRoute = Route.union({
   /** The mails to many: campaigns, and those that go out by themselves. */
   Mailings: Route.make("/admin/mailing", {
     search: {
+      ...MailingFilter.fields,
       view: Schema.optionalKey(MailingView),
-      search: Schema.optionalKey(Schema.String),
       before: Schema.optionalKey(CampaignId),
     },
   }),
@@ -444,7 +451,7 @@ export const StaffRoute = Route.union({
     search: { state: Schema.optionalKey(PriceChangeState), before: Schema.optionalKey(PriceChangeId) },
   }),
   /** With one that was withdrawn, as which the form begins. */
-  NewPriceChange: Route.make("/admin/price-changes/new", { search: { like: Schema.optionalKey(PriceChangeId) } }),
+  NewPriceChange: Route.make("/admin/price-changes/new", { search: PlannedBefore.fields }),
   PriceChange: Route.make("/admin/price-changes/:id", {
     params: { id: PriceChangeId },
     search: {
@@ -453,7 +460,7 @@ export const StaffRoute = Route.union({
       before: Schema.optionalKey(RepricedItemId),
     },
   }),
-  ProductPrice: Route.make("/admin/products/:id/reprice", { params: { id: ProductId } }),
+  ProductPrice: Route.make("/admin/products/:id/reprice", { params: { id: ProductId }, search: PlannedBefore.fields }),
   Changes: Route.make("/admin/changes", {
     search: { ...TransitionFilter.fields, open: Schema.optionalKey(TransitionId), saving },
   }),
@@ -728,9 +735,10 @@ export const StaffRoute = Route.union({
   }),
   /** With the form for one of the sections of the help in front of it, or the question of what becomes of what is in it. */
   Articles: Route.make("/admin/articles", {
-    search: { ...ArticleFilter.fields, edit: editing(CategoryId), remove: Schema.optionalKey(CategoryId) },
+    search: { ...ArticleFilter.fields, edit: editing(CategoryId), remove: Schema.optionalKey(CategoryId), saving },
   }),
-  NewArticle: Route.make("/admin/articles/new"),
+  /** With the last answer of a ticket in it, if it is about one. */
+  NewArticle: Route.make("/admin/articles/new", { search: { ticket: Schema.optionalKey(TicketId) } }),
   /** One of its languages at a time, at first the original. */
   Article: Route.make("/admin/articles/:id", {
     params: { id: ArticleId },
@@ -749,7 +757,7 @@ export const StaffRoute = Route.union({
       part: Schema.optionalKey(Schema.Literal("file")),
     },
   }),
-  NetworkIssues: Route.make("/admin/network-issues", { search: NetworkIssueFilter.fields }),
+  NetworkIssues: Route.make("/admin/network-issues", { search: { ...NetworkIssueFilter.fields, saving } }),
   /** Filled in with what does not answer at a server, if that is named. */
   NewNetworkIssue: Route.make("/admin/network-issues/new", { search: { server: Schema.optionalKey(ServerId) } }),
   /** With what staff do with it in front of it. */
@@ -820,6 +828,9 @@ export const StaffRoute = Route.union({
       edit: Schema.optionalKey(Schema.Literals(["addon", "options"])),
       search: Schema.optionalKey(Schema.String),
       productId: Schema.optionalKey(ProductId),
+      /** What sets an add-on up: staff, a change of the account of its service, or a panel by its name. */
+      delivery: Schema.optionalKey(Schema.Union([Schema.Literals(["Staff", "Feature"]), PanelName])),
+      status: Schema.optionalKey(ProductStatus),
     },
   }),
   OptionGroup: Route.make("/admin/extras/options/:id", {
@@ -831,7 +842,7 @@ export const StaffRoute = Route.union({
       shows: Schema.optionalKey(Schema.Literal("setupFee")),
     },
   }),
-  Promotions: Route.make("/admin/promotions", { search: PromotionFilter.fields }),
+  Promotions: Route.make("/admin/promotions", { search: { ...PromotionFilter.fields, saving } }),
   NewPromotion: Route.make("/admin/promotions/new", {
     search: {
       /** The one that it begins as a copy of. */

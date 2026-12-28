@@ -69,6 +69,7 @@ const issueOn = (serverId: ServerId | null, values: Partial<NetworkIssueEdit> = 
     parts: [],
     priority: "high",
     startsAt: now,
+    assigneeId: null,
     ...values,
   }));
 /** Adds an issue and tells of it at once. */

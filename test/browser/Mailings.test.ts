@@ -20,11 +20,15 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A campaign
       yield* asked(() => page.getByRole("link", { name: "New data centre" }).click());
       yield* asked(() => send.waitFor());
 
-      // The old text would go out, so nothing does until the new one is saved.
+      // The old text would go out, so nothing does until the new one has saved itself.
       yield* asked(() => page.getByLabel("Internal name").fill("Works in January"));
       yield* asked(() => send.waitFor({ state: "detached" }));
-      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
       yield* asked(() => page.getByRole("heading", { name: "Works in January", level: 1 }).waitFor());
+      yield* asked(() => send.waitFor());
+
+      // What it brings is told by the code of the promotion that it is about.
+      yield* asked(() => page.getByLabel("Promotion").selectOption({ label: "WELCOME" }));
+      yield* asked(() => send.waitFor({ state: "detached" }));
       yield* asked(() => send.waitFor());
 
       // The only one whom the conditions mean is left out by hand, and taken in again.
@@ -67,6 +71,33 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A campaign
       );
       assert.notStrictEqual(yield* asked(() => subject.inputValue()), "");
       assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("is found by its category, which says whether its readers have to agree", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const entry = (name: string) => page.locator("main").getByRole("link", { name });
+      const hint = page.getByText("Only to those who agreed, with a link to unsubscribe");
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/mailing"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByLabel("Category").selectOption({ label: "Offer" }));
+      yield* asked(() => entry("Starter is renewed soon").waitFor());
+      yield* asked(() => entry("New data centre").waitFor({ state: "detached" }));
+      yield* asked(() => page.getByLabel("Author").selectOption({ label: "Ada" }));
+      yield* asked(() => page.waitForURL(/author=/u));
+      yield* asked(() => entry("Starter is renewed soon").click());
+      yield* asked(() => page.getByText("Follow-up · Offer · Ada").waitFor());
+      yield* asked(() => page.getByText("Agreed to receive").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/mailing/new"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => hint.count()), 0);
+      yield* asked(() => page.getByLabel("Category").selectOption({ label: "News" }));
+      yield* asked(() => hint.waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

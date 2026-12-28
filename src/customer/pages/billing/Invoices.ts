@@ -14,6 +14,7 @@ import { Several } from "#components/Several";
 import { Day, Empty, Pager, Status } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
+import * as Amount from "#domain/Amount";
 import { IssuedStatus, type OwnInvoiceEntry } from "#domain/Invoices";
 import { addressIn } from "#domain/Site";
 import { paidWith } from "#localization/Cells";
@@ -72,34 +73,45 @@ export const Invoices = Html.component({
       // Whoever looks at what is unpaid wants to know what comes of it, and everybody else how it was paid.
       const isOwed = selection.status === "unpaid";
 
-      const figures = Option.map(Option.all({ owed, summary }), ({ owed: { balance, invoices }, summary: known }) => {
-        const late = Array.countBy(invoices, (invoice) => isLate(words, invoice));
-        const suspension = pipe(
-          invoices,
-          Array.flatMap(({ suspendsOn }) => (suspendsOn === null ? [] : [suspendsOn])),
-          Array.sortBy(Order.String),
-          Array.head,
-          Option.getOrNull,
-        );
-        const next = Option.getOrNull(Array.findFirst(scheduled, ({ step }) => step !== "invoice"));
-        const charged = known.method === null ? null : methodName(known.method);
-        const credit = format.money(known.credit);
-        return late > 0
-          ? Figures(h, [
-              [vocabulary.invoiceStatus.unpaid, format.money(balance)],
-              [own.late, h.span.class("late").children(format.number(late))],
-              [open.suspension, suspension === null ? null : Day(h, words, suspension)],
-              [method, charged],
-              [document.credit, credit],
-            ])
-          : Figures(h, [
-              [vocabulary.invoiceStatus.unpaid, format.money(balance)],
-              [next?.step === "charge" ? own.nextCharge : own.nextDue, next === null ? null : Day(h, words, next.day)],
-              [method, charged],
-              [document.credit, credit],
-              [own.paidIn(String.slice(0, 4)(today)), format.money(known.paidThisYear)],
-            ]);
-      });
+      const figures = Option.map(
+        Option.all({ owed, summary }),
+        ({ owed: { balance, invoices, underWay }, summary: known }) => {
+          // It is what the list of unpaid invoices adds up to, so what somebody has sent already is a part of it.
+          const unpaid = format.money({ ...balance, amount: Amount.sum(balance.amount, underWay.amount) });
+          const paying = underWay.amount > 0 ? format.money(underWay) : null;
+          const late = Array.countBy(invoices, (invoice) => isLate(words, invoice));
+          const suspension = pipe(
+            invoices,
+            Array.flatMap(({ suspendsOn }) => (suspendsOn === null ? [] : [suspendsOn])),
+            Array.sortBy(Order.String),
+            Array.head,
+            Option.getOrNull,
+          );
+          const next = Option.getOrNull(Array.findFirst(scheduled, ({ step }) => step !== "invoice"));
+          const charged = known.method === null ? null : methodName(known.method);
+          const credit = format.money(known.credit);
+          return late > 0
+            ? Figures(h, [
+                [vocabulary.invoiceStatus.unpaid, unpaid],
+                [vocabulary.hold.Payment, paying],
+                [own.late, h.span.class("late").children(format.number(late))],
+                [open.suspension, suspension === null ? null : Day(h, words, suspension)],
+                [method, charged],
+                [document.credit, credit],
+              ])
+            : Figures(h, [
+                [vocabulary.invoiceStatus.unpaid, unpaid],
+                [vocabulary.hold.Payment, paying],
+                [
+                  next?.step === "charge" ? own.nextCharge : own.nextDue,
+                  next === null ? null : Day(h, words, next.day),
+                ],
+                [method, charged],
+                [document.credit, credit],
+                [own.paidIn(String.slice(0, 4)(today)), format.money(known.paidThisYear)],
+              ]);
+        },
+      );
 
       return Page(h, {
         props: { title: texts.titles.Invoices, isPrivate: true },

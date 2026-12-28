@@ -29,7 +29,16 @@ const addIssue = (serverId: ServerId | null, first: IssueUpdateInput | null = up
     const title = { en: "Websites are down" };
     const startsAt = yield* DateTime.now;
     return yield* operation(
-      Network.addIssue({ title, kind: "outage", serverId, parts: ["web"], priority: "high", startsAt, update: first }),
+      Network.addIssue({
+        title,
+        kind: "outage",
+        serverId,
+        parts: ["web"],
+        priority: "high",
+        startsAt,
+        assigneeId: null,
+        update: first,
+      }),
     );
   });
 

@@ -849,7 +849,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
 export const serverFields: Messages["serverFields"] = {
   firstPrefix: "Präfix des ersten Nameservers",
   secondPrefix: "Präfix des zweiten Nameservers",
-  prefixHint: "ns1 → ns1.example.com",
+  prefixHint: "Nur für Nameserver, die auf diesem Server laufen: ns1 → ns1.example.com",
 };
 
 export const installation: Messages["installation"] = {

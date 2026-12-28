@@ -311,6 +311,7 @@ export const rule: Messages["rule"] = {
   rights_of_oneself: "ご自身の権限は変更できません",
   website_unknown: "このドメインのウェブサイトはアカウントにありません",
   price_notice_short: "顧客への通知が遅すぎます",
+  price_notice_again: "顧客に通知済みのため、新しいメールが必要",
   price_changed: "価格が変更されました",
   price_not_held: "価格が日ごとに変わるため、見積書は作成できません",
   password_not_held: "パスワードを含む注文のため、見積書は作成できません",

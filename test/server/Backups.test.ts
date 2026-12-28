@@ -55,6 +55,7 @@ const addBucket = Stores.add({
 
 const inBucket = (storeId: StoreId): BackupPlan => ({
   target: { _tag: "Bucket", storeId },
+  hour: null,
   keepDays: 2,
   restoredOn: null,
   isElsewhere: false,
@@ -67,6 +68,8 @@ const course = Effect.map(inquiry(Backups.runs()), ({ entries }) =>
     steps: Array.map(run.steps, ({ step, trouble }) => (trouble === null ? step : `${step} failed`)),
   })),
 );
+
+const at = (moment: string) => TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe(moment)));
 
 const names = Effect.map(inquiry(Backups.copies), Array.map(Struct.get("name")));
 
@@ -83,6 +86,7 @@ const atServer = Effect.gen(function* () {
       directory: "backups",
       hostKey: server.hostKey,
     },
+    hour: null,
     keepDays: 7,
     restoredOn: null,
     isElsewhere: false,
@@ -243,7 +247,7 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
           missed: [{ _tag: "BackupLate", isPlanned: true, madeAt }],
         });
 
-        const none = { target: null, keepDays: 2, restoredOn: null };
+        const none = { target: null, hour: null, keepDays: 2, restoredOn: null };
         yield* Backups.save({ ...none, isElsewhere: false });
         assert.deepStrictEqual(yield* told, { backups: null, missed: [nowhere] });
         yield* Backups.save({ ...none, isElsewhere: true });
@@ -264,6 +268,7 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
           hostKey: server.hostKey,
           ...values,
         },
+        hour: null,
         keepDays: 7,
         restoredOn: null,
         isElsewhere: false,
@@ -402,6 +407,39 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
     }),
   );
 
+  test.effect("are made once a day at an hour of their own, if they have one, and not after the daily work then", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ timeZone: "Europe/Berlin" });
+      const next = Effect.map(inquiry(Backups.view), ({ nextAt }) =>
+        nextAt === null ? null : DateTime.formatIso(nextAt),
+      );
+      const asks = Effect.map(
+        World.waiting,
+        Array.filter((task) => task === "backup"),
+      );
+      yield* at("2025-03-28T10:00:00Z");
+      yield* Backups.save({ ...inBucket(yield* addBucket), hour: 5 });
+      assert.strictEqual(yield* World.dailyWork, 0);
+      // The hour has passed when it is chosen, and the clocks are set to summer time in the night after the next.
+      yield* Backups.orderOnTime;
+      assert.isEmpty(yield* asks);
+      assert.strictEqual(yield* next, "2025-03-29T04:00:00.000Z");
+
+      yield* at("2025-03-29T03:59:00Z");
+      yield* Backups.orderOnTime;
+      assert.isEmpty(yield* asks);
+      yield* at("2025-03-29T04:00:00Z");
+      yield* Backups.orderOnTime;
+      yield* Backups.orderOnTime;
+      assert.lengthOf(yield* asks, 1);
+      yield* World.work;
+      assert.lengthOf(yield* names, 1);
+      yield* Backups.orderOnTime;
+      assert.isEmpty(yield* asks);
+      assert.strictEqual(yield* next, "2025-03-30T03:00:00.000Z");
+    }),
+  );
+
   test.effect("are planned for a place only once it was tried, which can be done before", () =>
     Effect.gen(function* () {
       const target = { _tag: "Bucket", storeId: yield* addBucket } as const;
@@ -412,8 +450,9 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       World.isWith(yield* inquiry(Backups.view), { target: null, place: null, nextAt: null });
       yield* Ref.set(isDown, false);
       const restoredOn = CalendarDate.make("2025-01-10");
-      yield* Backups.save({ target, isElsewhere: false, keepDays: 30, restoredOn });
+      yield* Backups.save({ target, isElsewhere: false, hour: null, keepDays: 30, restoredOn });
       World.isWith(yield* inquiry(Backups.view), {
+        hour: null,
         keepDays: 30,
         restoredOn,
         place: "Backups",

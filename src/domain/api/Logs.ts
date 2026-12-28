@@ -1,6 +1,6 @@
 /** What waits for the staff, what happened, and what went wrong. */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { OnlineCustomers } from "../Accounts.ts";
 import { DailyPlan, SwitchableTask } from "../DailyRules.ts";
@@ -28,6 +28,7 @@ import {
   RetryInput,
   TimelineEntry,
   TimelineFilter,
+  TimelineSelection,
   TimelineRecord,
 } from "../Logs.ts";
 import { RecordId, RelatedKind, Watchable } from "../Matter.ts";
@@ -42,6 +43,7 @@ import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.
 
 const error = [Refused, NotFound];
 const failure = { id: FailureId };
+const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 
 /** What happened, and what went wrong. */
 export class LogsApi extends HttpApiGroup.make("logs")
@@ -56,6 +58,8 @@ export class LogsApi extends HttpApiGroup.make("logs")
      * else follows from the same request.
      */
     HttpApiEndpoint.get("timelineEntry", "/timeline/:id", { params: { id: RecordId }, success: TimelineRecord, error }),
+    /** What happened, from all logs, as a file for a spreadsheet (CSV), with the latest 10,000 entries that match. */
+    HttpApiEndpoint.get("timelineFile", "/timeline-file", { query: TimelineSelection, success: csv, error }),
     /** The jobs that wsctl has given up, the newest first. */
     HttpApiEndpoint.get("failures", "/failures", { query: FailureFilter, success: Page(FailureEntry), error }),
     /** A job that wsctl has given up: each time that it was tried, what it was to do, and what was answered. */

@@ -42,7 +42,11 @@ layer(World.layer, { buildPerTest: true })("What a customer owes", (test) => {
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       const { id: other } = yield* World.addCustomer("Grace Hopper");
-      assert.deepStrictEqual(yield* owedBy(id), { balance: World.dollars(0), invoices: [] });
+      assert.deepStrictEqual(yield* owedBy(id), {
+        balance: World.dollars(0),
+        underWay: World.dollars(0),
+        invoices: [],
+      });
       yield* invoiceFor(other, "2025-01-20", 77_777, "Work by hand");
       const second = yield* invoiceFor(id, "2025-02-10", 21_420, "Work by hand");
       const first = yield* invoiceFor(id, "2025-01-31", 9639, "Work by hand");
@@ -55,7 +59,11 @@ layer(World.layer, { buildPerTest: true })("What a customer owes", (test) => {
 
       yield* World.pay(yield* World.invoiceNow(first), "one");
       yield* World.pay(yield* World.invoiceNow(second), "two");
-      assert.deepStrictEqual(yield* owedBy(id), { balance: World.dollars(0), invoices: [] });
+      assert.deepStrictEqual(yield* owedBy(id), {
+        balance: World.dollars(0),
+        underWay: World.dollars(0),
+        invoices: [],
+      });
     }),
   );
 
@@ -65,8 +73,8 @@ layer(World.layer, { buildPerTest: true })("What a customer owes", (test) => {
       const paying = yield* invoiceFor(id, "2025-01-31", 1000, "Work by hand");
       yield* invoiceFor(id, "2025-02-10", 500, "Work by hand");
       yield* hold(paying);
-      const { balance, invoices } = yield* owedBy(id);
-      assert.deepStrictEqual(balance, World.dollars(500));
+      const { balance, invoices, underWay } = yield* owedBy(id);
+      assert.deepStrictEqual([balance, underWay], [World.dollars(500), World.dollars(1000)]);
       assert.deepStrictEqual(Array.map(invoices, Struct.get("hold")), ["Payment", null]);
     }),
   );

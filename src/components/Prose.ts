@@ -1,5 +1,5 @@
 /** Texts with the marks of Markdown, drawn as what they mean. HTML in them stays the text that it is. */
-import { Array, Option, String } from "effect";
+import { Array, Option, Predicate, String } from "effect";
 import type { View } from "effect/ui";
 import { type Html, Markdown } from "effect/ui/html";
 
@@ -61,7 +61,10 @@ const drawn = <M, R = never>(
     isOwn && isWhole(url)
       ? h.a.attr("href", url).children(...content)
       : // Where it would lead stands beside it, unless it says so itself.
-        h.span.children(...content, Array.contains(content, url) ? null : ` (${url})`);
+        h.span.children(
+          ...content,
+          Array.some(content, (one) => Predicate.isString(one) && Text.saysItself(one, url)) ? null : ` (${url})`,
+        );
   return h.div.class("prose").children(
     ...Markdown.viewBlocks<M, R>(h, document, {
       islands,

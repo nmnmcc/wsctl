@@ -339,7 +339,7 @@ export const letters: LetterWords = {
     returned: "Further bounces from this address within a month are not reported.",
     shared: "{{customer}} asks you to make this payment. You do not need an account for it.",
     unseen: "You do not have to sign in. Only the payment provider sees what you enter there.",
-    sign_out: "If that was not you, choose a new password immediately and sign out everywhere else.",
+    sign_out: "If that was not you, sign out all other devices immediately and check your sign-in methods.",
     split: "Services, domains, invoices, tickets and access of the two accounts are separate again.",
     step_ending:
       "Staff were asked to remove the second step because it was lost. After that, the password alone is enough. If that was not you, keep the second step and choose a new password. Signing in with the second step before then keeps it as well.",

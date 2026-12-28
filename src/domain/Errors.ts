@@ -294,6 +294,7 @@ export const ProgramRule = Schema.Literals([
   "price_change_begun",
   "price_change_empty",
   "price_change_outdated",
+  "price_notice_again",
   "price_notice_short",
   "price_changed",
   "price_not_held",

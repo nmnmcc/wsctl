@@ -1369,11 +1369,13 @@ const strayFiles = atOnce({
   act: operation(Stores.resume),
 });
 
-const backupDue = Effect.map(Backups.view, ({ target }) => onlyCounted(target === null ? 0 : 1));
+const backupDue = Effect.map(Backups.view, ({ hour, target }) => onlyCounted(target === null || hour !== null ? 0 : 1));
 
 const backups = atOnce({
   due: backupDue,
-  act: Effect.flatMap(inquiry(backupDue), ({ count: amount }) => Effect.as(Backups.order, amount)),
+  act: Effect.flatMap(inquiry(backupDue), ({ count: amount }) =>
+    amount === 0 ? Effect.succeed(0) : Effect.as(Backups.order, amount),
+  ),
 });
 
 const connectionTests = atOnce({ due: Effect.map(Connections.testable, onlyCounted), act: Connections.testAll });

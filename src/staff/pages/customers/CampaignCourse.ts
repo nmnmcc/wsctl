@@ -4,6 +4,7 @@ import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Close, Front } from "#components/Front";
@@ -21,9 +22,10 @@ import { Choices } from "#domain/Conditions";
 import { CampaignId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 import type { Receipt } from "#domain/Receipts";
+import { addressIn } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { commands, queries } from "../../Client.ts";
+import { addresses, commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -31,7 +33,7 @@ import { PaceInputs } from "./CampaignForm.ts";
 import { CampaignMenu, Taken, TakeStep } from "./CampaignMenu.ts";
 import { GetReadership } from "./CampaignReaders.ts";
 import { CustomerFacts } from "./Conditions.ts";
-import { CampaignBadge, Crowd, Halted, limitText, ReceiptBadge } from "./Progress.ts";
+import { aboutOf, CampaignBadge, Crowd, Halted, limitText, ReceiptBadge } from "./Progress.ts";
 import { ListSenders, SenderFact } from "./Senders.ts";
 import { Written } from "./Writing.ts";
 
@@ -116,11 +118,11 @@ export const CampaignCourse = Html.component({
     update: { Resumed: ($) => $.run(Close.make({ name: "form" }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { campaigns: own, customers } = texts;
+      const { campaigns: own } = texts;
       const { format } = words;
       const { campaign, choices, route } = h.props;
       const { before, only, state } = route.search;
-      const { id, progress, reactions, status } = campaign;
+      const { id, income, progress, promotion, reactions, status } = campaign;
       const isPlanned = status === "scheduled";
       const mayChange = visit.may("customers.change");
       const at = (search: typeof route.search) => StaffRoute.Campaign.href({ params: { id }, search });
@@ -188,6 +190,20 @@ export const CampaignCourse = Html.component({
                   },
                   { name: own.error, cell: ({ error }) => error },
                   // As long as nobody has done anything after it, there is nothing to say of that.
+                  ...(reactions.ordered === 0
+                    ? []
+                    : [
+                        {
+                          name: own.reactions.ordered,
+                          isShort: true,
+                          cell: ({ order }: Receipt) =>
+                            order === null
+                              ? null
+                              : h.a
+                                  .attr("href", StaffRoute.Order.href({ params: { id: order.id } }))
+                                  .children(order.number),
+                        },
+                      ]),
                   ...(reactions.answered === 0
                     ? []
                     : [
@@ -280,7 +296,7 @@ export const CampaignCourse = Html.component({
             {
               title: page.title(h.h1),
               state: CampaignBadge(h, words, status),
-              about: campaign.by,
+              about: aboutOf(texts, "campaign", campaign),
               actions: [
                 isPaused &&
                   Opening(h, {
@@ -292,6 +308,19 @@ export const CampaignCourse = Html.component({
                     key: step,
                     props: { subject: { id, step }, label: own.steps[step], look: step === "retry" ? "side" : "main" },
                   }),
+                !isPlanned &&
+                  LinkButton(h, {
+                    label: texts.reports.exports.export,
+                    icon: "download",
+                    look: "side",
+                    href: addressIn(
+                      visit.site,
+                      addresses.campaigns.receiptsFile({
+                        params: { id },
+                        query: Struct.pick(route.search, ["only", "state"]),
+                      }),
+                    ),
+                  }).attrs({ rel: "external", download: "" }),
                 CampaignMenu(h, { props: { campaign } }),
               ],
               notices: [campaign.halt !== null && Halted(h, words, texts, campaign.halt, campaign.failureLimit)],
@@ -300,6 +329,18 @@ export const CampaignCourse = Html.component({
                 : Figures(h, [
                     [own.recipients, format.number(campaign.recipients)],
                     [own.receipts.sent, format.number(progress.sent)],
+                    [
+                      texts.titles.Promotion,
+                      promotion === null
+                        ? null
+                        : visit.sees("Promotion")
+                          ? h.a
+                              .attr("href", StaffRoute.Promotion.href({ params: { id: promotion.id } }))
+                              .children(promotion.code)
+                          : promotion.code,
+                    ],
+                    [own.reactions.ordered, promotion === null ? null : format.number(reactions.ordered)],
+                    [texts.catalog.promotions.income, income === null ? null : format.money(income)],
                     [own.reactions.answered, some(reactions.answered)],
                     [own.reactions.ended, some(reactions.ended)],
                     [own.receipts.failed, some(progress.failed)],
@@ -312,12 +353,7 @@ export const CampaignCourse = Html.component({
               timeline: portionsOf(h, words, texts, campaign),
               across: isPlanned ? null : recipients(),
               aside: [
-                Part(
-                  h,
-                  { title: own.conditions },
-                  CustomerFacts(h, words, texts, campaign.conditions, choices),
-                  campaign.isMarketing && h.p(customers.mailing.marketingHint),
-                ),
+                Part(h, { title: own.conditions }, CustomerFacts(h, words, texts, campaign, choices)),
                 Part(
                   h,
                   { title: own.portions },

@@ -1,15 +1,18 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Order, String, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Order, Record, Stream, String, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
 import { addDays, CalendarDate } from "#domain/CalendarDate";
-import type { CampaignInput } from "#domain/Campaigns";
+import type { CampaignInput, MailingFilter } from "#domain/Campaigns";
 import { anyCustomer, anyService, type CustomerConditions, type ServicesOwned } from "#domain/Conditions";
 import type { FollowUpInput, Moment } from "#domain/FollowUps";
 import type { CampaignId, CustomerId } from "#domain/Ids";
-import { usualSender } from "#domain/Message";
+import type { Language } from "#domain/Language";
+import { type MailingKind, usualSender } from "#domain/Message";
+import { PromotionCode, type PromotionInput } from "#domain/Promotions";
+import * as Rate from "#domain/Rate";
 import { CountryCode, Extension } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import * as Campaigns from "#server/Campaigns";
@@ -17,8 +20,10 @@ import { choices } from "#server/Conditions";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as FollowUps from "#server/FollowUps";
+import { receiptsFile } from "#server/http/ReceiptsFile";
 import * as Mails from "#server/Mails";
 import { inquiry, operation } from "#server/Operation";
+import * as Promotions from "#server/Promotions";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -31,12 +36,50 @@ const campaign = (values: Partial<CampaignInput> = {}): CampaignInput => ({
   conditions: anyCustomer,
   draft,
   sender: usualSender,
-  isMarketing: false,
+  kind: "notice",
+  substitute: null,
+  promotionId: null,
   portion: 2,
   minutes: 5,
   failureLimit: null,
   ...values,
 });
+
+const followUp = (moment: Moment, values: Partial<FollowUpInput> = {}): FollowUpInput => ({
+  name: "Welcome",
+  enabled: true,
+  conditions: { moment, customers: anyCustomer },
+  draft,
+  sender: usualSender,
+  kind: "notice",
+  ...values,
+});
+
+/** The names and the authors of the mails to many that somebody looks for, of those that go out once first. */
+const sought = Effect.fnUntraced(function* (filter: MailingFilter) {
+  const once = yield* inquiry(Campaigns.list(filter));
+  const byThemselves = yield* inquiry(FollowUps.list(filter));
+  return Array.map([...once.entries, ...byThemselves], ({ by, name }) => [name, by]);
+});
+
+/** Ten percent off, for everybody. */
+const winter: PromotionInput = {
+  code: PromotionCode.make("WINTER"),
+  discount: { _tag: "Percent", rate: Rate.Rate.make(10_000) },
+  recurring: false,
+  renewals: null,
+  cycles: [],
+  products: [],
+  domains: null,
+  startsOn: null,
+  endsOn: null,
+  maxUses: null,
+  oncePerCustomer: false,
+  newCustomersOnly: false,
+  presentCustomersOnly: false,
+  groups: [],
+  notes: "",
+};
 
 /** How one goes on that rests. */
 const goingOn = { portion: 2, minutes: 5, failureLimit: null, again: false };
@@ -51,13 +94,13 @@ const address = (country: string) => ({
   area: "",
   locality: "Somewhere",
   district: "",
-  postcode: "1000",
+  postcode: "",
   sortingCode: "",
   lines: ["1 Main Road"],
 });
 
-const reach = (conditions: CustomerConditions, isMarketing = false) =>
-  Effect.map(inquiry(Campaigns.reach({ conditions, isMarketing })), Struct.get("customers"));
+const reach = (conditions: CustomerConditions, kind: MailingKind = "notice") =>
+  Effect.map(inquiry(Campaigns.reach({ conditions, kind })), Struct.get("customers"));
 
 const change = (id: CustomerId, values: Partial<typeof tables.customers.$inferInsert>) =>
   operation(Writer.use((writer) => writer.update(tables.customers).set(values).where(eq(tables.customers.id, id))));
@@ -130,7 +173,7 @@ layer(Post.layer, { buildPerTest: true })("Conditions", (test) => {
       yield* World.running(bob.id, large);
 
       assert.strictEqual(yield* reach(anyCustomer), 2);
-      assert.strictEqual(yield* reach(anyCustomer, true), 1);
+      assert.strictEqual(yield* reach(anyCustomer, "news"), 1);
       assert.strictEqual(yield* reach({ ...anyCustomer, statuses: ["closed"] }), 0);
       assert.strictEqual(yield* reach({ ...anyCustomer, groups: [group.id] }), 1);
       assert.strictEqual(yield* reach({ ...anyCustomer, countries: [CountryCode.make("DE")] }), 1);
@@ -142,7 +185,7 @@ layer(Post.layer, { buildPerTest: true })("Conditions", (test) => {
       assert.strictEqual(yield* reach({ ...anyCustomer, registeredUntil: addDays(newYear, -1) }), 0);
       // Each condition by itself, with how many it leaves of those that the ones before it left.
       const several = { ...having({ products: [small] }), statuses: ["active" as const], groups: [group.id] };
-      const { steps } = yield* inquiry(Campaigns.reach({ conditions: several, isMarketing: false }));
+      const { steps } = yield* inquiry(Campaigns.reach({ conditions: several, kind: "notice" }));
       assert.deepStrictEqual(
         Array.map(steps, ({ condition }) => condition),
         [
@@ -284,7 +327,7 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
         const dora = yield* World.addCustomer("Dora");
         yield* World.addCustomer("Emil", { marketing: "all", status: "closed" });
         const admin = yield* Desk.addAdmin("Grace");
-        const id = yield* operation(Campaigns.add(campaign({ isMarketing: true }))).pipe(Desk.asAdmin(admin));
+        const id = yield* operation(Campaigns.add(campaign({ kind: "offer" }))).pipe(Desk.asAdmin(admin));
 
         // The last mail to somebody came back, until another one arrives there.
         const isReturned = (returned: string | null) =>
@@ -318,7 +361,7 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
           ["Bob", "returned"],
         ]);
         assert.deepStrictEqual(yield* readersOf("readers", cleo.email), [["Cleo", null]]);
-        const reached = yield* inquiry(Campaigns.reach({ conditions: anyCustomer, isMarketing: true }));
+        const reached = yield* inquiry(Campaigns.reach({ conditions: anyCustomer, kind: "offer" }));
         assert.deepStrictEqual(reached, { customers: 2, skipped: 2, steps: [] });
 
         yield* isReturned(null);
@@ -341,6 +384,36 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
         );
         assert.deepStrictEqual((yield* inquiry(Campaigns.list({ stage: "ongoing" }))).entries, []);
       }),
+  );
+
+  test.effect("are found by what they are and who has written them, as are those that go out by themselves", () =>
+    Effect.gen(function* () {
+      const ada = Desk.asAdmin(yield* Desk.addAdmin("Ada"));
+      const graceId = yield* Desk.addAdmin("Grace");
+      const grace = Desk.asAdmin(graceId);
+      yield* Desk.addAdmin("Lou");
+      const moment: Moment = { _tag: "Registered", days: 1 };
+      yield* operation(Campaigns.add(campaign({ name: "Works" }))).pipe(ada);
+      yield* operation(Campaigns.add(campaign({ name: "Léa’s sale", kind: "offer" }))).pipe(grace);
+      yield* operation(FollowUps.add(followUp(moment, { name: "Care" }))).pipe(ada);
+      yield* operation(FollowUps.add(followUp(moment, { name: "Letter", kind: "news" }))).pipe(grace);
+
+      assert.lengthOf(yield* sought({}), 4);
+      assert.deepStrictEqual(yield* sought({ kind: "offer" }), [["Léa’s sale", "Grace"]]);
+      assert.deepStrictEqual(yield* sought({ kind: "news" }), [["Letter", "Grace"]]);
+      assert.deepStrictEqual(yield* sought({ kind: "notice", search: "care" }), [["Care", "Ada"]]);
+      // Capital letters and accents make no difference, and it can be a word of the text.
+      assert.deepStrictEqual(yield* sought({ search: "lea" }), [["Léa’s sale", "Grace"]]);
+      assert.lengthOf(yield* sought({ search: "something new" }), 4);
+      assert.deepStrictEqual(yield* sought({ author: graceId }), [
+        ["Léa’s sale", "Grace"],
+        ["Letter", "Grace"],
+      ]);
+
+      // Only who has written one can be chosen.
+      const { authors } = yield* inquiry(choices).pipe(ada);
+      assert.deepStrictEqual(Array.map(authors, Struct.get("name")), ["Ada", "Grace"]);
+    }),
   );
 
   test.effect("say which mails went out together, and go on faster or slower than before", () =>
@@ -450,7 +523,7 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       const cleo = yield* World.addCustomer("Cleo", { marketing: "all" });
       const dora = yield* World.addCustomer("Dora", { marketing: "all" });
       yield* World.addCustomer("Emil");
-      const id = yield* operation(Campaigns.add(campaign({ isMarketing: true })));
+      const id = yield* operation(Campaigns.add(campaign({ kind: "offer" })));
       yield* Post.answer(bob.email, "Refused");
       yield* begin(id);
       yield* change(cleo.id, { marketing: "none" });
@@ -478,7 +551,7 @@ layer(Post.layer, { buildPerTest: true })("One mail with news in a quarter", (te
       const ada = yield* World.addCustomer("Ada", { marketing: "quarterly" });
       const bob = yield* World.addCustomer("Bob", { marketing: "all" });
       const send = Effect.gen(function* () {
-        const id = yield* operation(Campaigns.add(campaign({ isMarketing: true })));
+        const id = yield* operation(Campaigns.add(campaign({ kind: "offer" })));
         yield* begin(id);
         return id;
       });
@@ -486,12 +559,12 @@ layer(Post.layer, { buildPerTest: true })("One mail with news in a quarter", (te
       assert.deepStrictEqual(yield* Post.addressesWritten, [ada.email, bob.email]);
 
       yield* Post.clear;
-      assert.deepStrictEqual(yield* inquiry(Campaigns.reach({ conditions: anyCustomer, isMarketing: true })), {
+      assert.deepStrictEqual(yield* inquiry(Campaigns.reach({ conditions: anyCustomer, kind: "offer" })), {
         customers: 1,
         skipped: 1,
         steps: [],
       });
-      const next = yield* operation(Campaigns.add(campaign({ isMarketing: true })));
+      const next = yield* operation(Campaigns.add(campaign({ kind: "offer" })));
       const passedOver = yield* inquiry(Campaigns.readers(next, { kind: "skipped" }));
       assert.deepStrictEqual(
         Array.map(passedOver.entries, ({ name, skipped }) => [name, skipped]),
@@ -504,7 +577,7 @@ layer(Post.layer, { buildPerTest: true })("One mail with news in a quarter", (te
 
       yield* Post.clear;
       yield* World.setDay("2025-03-31");
-      assert.strictEqual(yield* reach(anyCustomer, true), 1);
+      assert.strictEqual(yield* reach(anyCustomer, "news"), 1);
       yield* World.setDay("2025-04-01");
       yield* send;
       assert.deepStrictEqual(yield* Post.addressesWritten, [ada.email, bob.email]);
@@ -515,13 +588,13 @@ layer(Post.layer, { buildPerTest: true })("One mail with news in a quarter", (te
     Effect.gen(function* () {
       const bob = yield* World.addCustomer("Bob", { marketing: "all" });
       const ada = yield* World.addCustomer("Ada", { marketing: "quarterly" });
-      const id = yield* operation(Campaigns.add(campaign({ isMarketing: true, portion: 1 })));
+      const id = yield* operation(Campaigns.add(campaign({ kind: "offer", portion: 1 })));
       yield* begin(id);
       const mailing = {
         audience: { _tag: "Customers", ids: [ada.id, bob.id] },
         draft,
         templateId: null,
-        isMarketing: true,
+        kind: "offer",
       } as const;
       yield* Post.answer(ada.email, "Refused");
       assert.deepStrictEqual(yield* operation(Mails.send(mailing)), { customers: 2 });
@@ -534,12 +607,12 @@ layer(Post.layer, { buildPerTest: true })("One mail with news in a quarter", (te
   test.effect("is not made up for by one that goes out by itself and whose day has passed", () =>
     Effect.gen(function* () {
       yield* World.addCustomer("Ada", { marketing: "quarterly", newsOn: CalendarDate.make("2025-01-02") });
-      yield* operation(FollowUps.add(followUp({ _tag: "Registered", days: 1 }, { isMarketing: true })));
+      yield* operation(FollowUps.add(followUp({ _tag: "Registered", days: 1 }, { kind: "offer" })));
       yield* World.liveThrough(addDays(World.begin, 1));
       yield* World.setDay("2025-04-01");
       yield* World.liveThrough("2025-04-02");
       assert.isEmpty(yield* Post.letters);
-      World.isWith((yield* inquiry(FollowUps.list))[0], { sent: 0, lastSentAt: null });
+      World.isWith((yield* inquiry(FollowUps.list({})))[0], { sent: 0, lastSentAt: null });
     }),
   );
 });
@@ -552,20 +625,40 @@ const doneOn = (day: string) =>
     ),
   );
 
+const readerOf = (language: Language) => World.addCustomer(`Reader of ${language}`, { language });
+
 layer(Post.layer, { buildPerTest: true })("What comes of a campaign", (test) => {
+  test.effect("is read in the substitute language by whoever has no text in theirs", () =>
+    Effect.gen(function* () {
+      const [hanako, marie, joao] = [yield* readerOf("ja"), yield* readerOf("fr"), yield* readerOf("pt-BR")];
+      const drafts = { en: "News", fr: "Nouvelles", de: "Neues" };
+      const texts = Record.map(drafts, (subject) => ({ subject, body: "{{greeting}}" }));
+      const heads = Effect.fnUntraced(function* (substitute: Language | null) {
+        yield* begin(yield* operation(Campaigns.add(campaign({ draft: texts, substitute, portion: 10 }))));
+        const letters = yield* Effect.forEach([hanako, marie, joao], ({ email }) => Post.letterTo(email));
+        return Array.map(letters, ({ language, subject }) => [language, subject]);
+      });
+      assert.deepStrictEqual(yield* heads("de"), [
+        ["de", "Neues"],
+        ["fr", "Nouvelles"],
+        ["de", "Neues"],
+      ]);
+    }),
+  );
+
   test.effect("is told as far as it came soon after it", () =>
     Effect.gen(function* () {
       yield* Desk.addDepartment("Support", { email: Post.desk });
       const grace = yield* World.addCustomer("Grace", { marketing: "all" });
       const alan = yield* World.addCustomer("Alan", { marketing: "all" });
-      const id = yield* operation(Campaigns.add(campaign({ isMarketing: true })));
+      const id = yield* operation(Campaigns.add(campaign({ kind: "offer" })));
       yield* begin(id);
       const letter = yield* Post.letterTo(grace.email);
       yield* Post.receive({ from: grace.email, subject: "Re: News", headers: Post.answering(letter) });
       yield* World.onAccount(alan.id, Accounts.chooseNews("none"));
       yield* doneOn("2025-01-20");
 
-      World.isWith(yield* inquiry(Campaigns.find(id)), { reactions: { answered: 1, ended: 1 } });
+      World.isWith(yield* inquiry(Campaigns.find(id)), { reactions: { ordered: 0, answered: 1, ended: 1 } });
       const answered = yield* inquiry(Campaigns.receipts(id, { only: "answered" }));
       assert.deepStrictEqual(
         Array.map(answered.entries, ({ answer, customer }) => [customer.name, answer !== null]),
@@ -577,21 +670,65 @@ layer(Post.layer, { buildPerTest: true })("What comes of a campaign", (test) => 
         [["Alan", true]],
       );
 
+      // The file has them all, in the words of whoever asks.
+      const { content } = yield* inquiry(receiptsFile(id, {}, { language: "de", timeZone: null }));
+      const lines = String.split(yield* Stream.mkString(Stream.decodeText(content)), "\r\n");
+      assert.lengthOf(Array.filter(lines, String.isNonEmpty), 3);
+      assert.isTrue(Array.some(lines, String.startsWith("Alan;Gesendet;;;;2025-01-20 ")));
+
       // What somebody wants a month later says nothing of this mail.
       yield* doneOn("2025-02-20");
-      World.isWith(yield* inquiry(Campaigns.find(id)), { reactions: { answered: 1, ended: 0 } });
+      World.isWith(yield* inquiry(Campaigns.find(id)), { reactions: { ordered: 0, answered: 1, ended: 0 } });
     }),
   );
-});
 
-const followUp = (moment: Moment, values: Partial<FollowUpInput> = {}): FollowUpInput => ({
-  name: "Welcome",
-  enabled: true,
-  conditions: { moment, customers: anyCustomer },
-  draft,
-  sender: usualSender,
-  isMarketing: false,
-  ...values,
+  test.effect("is what was ordered with the code of its promotion since, and what was paid for that", () =>
+    Effect.gen(function* () {
+      const grace = yield* World.addCustomer("Grace");
+      const alan = yield* World.addCustomer("Alan");
+      const joan = yield* World.addCustomer("Joan");
+      const mary = yield* World.addCustomer("Mary", { status: "inactive" });
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const promotionId = yield* operation(Promotions.add(winter));
+      const conditions = { ...anyCustomer, statuses: ["active"] } as const;
+      const id = yield* operation(Campaigns.add(campaign({ promotionId, conditions, portion: 10 })));
+      const cart = { products: [World.cartProduct(product)], promotion: winter.code };
+      // Alan has ordered before the mail came, Joan without the code, and Mary gets no mail.
+      yield* World.order(alan.id, cart);
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.orders).set({ createdAt: DateTime.makeUnsafe("2024-12-01T12:00:00Z") }),
+        ),
+      );
+      yield* begin(id);
+      const { invoice } = yield* World.order(grace.id, cart);
+      yield* World.order(joan.id, { products: [World.cartProduct(product)] });
+      yield* World.order(mary.id, cart);
+
+      const found = Campaigns.find(id);
+      const reactions = { ordered: 1, answered: 0, ended: 0 };
+      World.isWith(yield* inquiry(found), {
+        promotion: { id: promotionId, code: winter.code },
+        reactions,
+        income: World.dollars(0),
+      });
+      yield* World.pay(invoice, "grace");
+      World.isWith(yield* inquiry(found), { income: World.dollars(900) });
+      const ordered = Campaigns.receipts(id, { only: "ordered" });
+      const { entries } = yield* inquiry(ordered);
+      assert.deepStrictEqual(
+        Array.map(entries, ({ customer, order }) => [customer.name, order !== null]),
+        [["Grace", true]],
+      );
+
+      // Who sees neither orders nor reports learns that somebody has ordered, and nothing of what.
+      yield* Desk.addAdmin("Grete");
+      const clerk = Desk.asAdmin(yield* Desk.addClerk("Clara", ["customers"]));
+      World.isWith(yield* inquiry(found).pipe(clerk), { reactions, income: null });
+      const seen = yield* inquiry(ordered).pipe(clerk);
+      assert.deepStrictEqual(Array.map(seen.entries, Struct.get("order")), [null]);
+    }),
+  );
 });
 
 layer(Post.layer, { buildPerTest: true })("Follow-ups", (test) => {
@@ -611,7 +748,7 @@ layer(Post.layer, { buildPerTest: true })("Follow-ups", (test) => {
       yield* operation(FollowUps.add(followUp({ _tag: "Ordered", days: 2, of: anyService }, { name: "Thanks" })));
       yield* World.running(grace.id, plan);
       yield* World.running(grace.id, other);
-      const sent = Effect.map(inquiry(FollowUps.list), (all) =>
+      const sent = Effect.map(inquiry(FollowUps.list({})), (all) =>
         Array.map(all, ({ name, sent: number }) => [name, number]),
       );
 
@@ -643,7 +780,7 @@ layer(Post.layer, { buildPerTest: true })("Follow-ups", (test) => {
     Effect.gen(function* () {
       yield* World.addCustomer("Grace", { createdAt: DateTime.makeUnsafe("2025-01-15T12:00:00Z"), marketing: "all" });
       yield* World.addCustomer("Quiet", { createdAt: DateTime.makeUnsafe("2025-01-20T12:00:00Z") });
-      const welcome = followUp({ _tag: "Registered", days: 1 }, { isMarketing: true });
+      const welcome = followUp({ _tag: "Registered", days: 1 }, { kind: "offer" });
       const id = yield* operation(FollowUps.add({ ...welcome, enabled: false }));
       yield* World.liveThrough("2025-01-16");
       yield* World.setDay("2025-01-18");

@@ -18,6 +18,9 @@ another language. A visitor gets the first of these that wsctl has:
 2. the one that the browser asks for,
 3. the **Default language** in **Settings → Company**.
 
+The page stays as it is when somebody chooses another language, currency or country on it. What they have configured or
+typed is still there.
+
 **Languages for customers** beside it says which of the seven they can choose. Take off those that nobody in your company reads:
 then your pages offer them no more, a visitor whose browser asks for one gets the default language, and no customer can choose it.
 Whoever has one in their account already keeps it until they choose another. Pages for staff can always be read in all of them.

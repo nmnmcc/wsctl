@@ -2,6 +2,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   check,
   index,
   integer,
@@ -32,6 +33,9 @@ export const priceChanges = snakeCase.table(
     change: json(PriceChange).notNull(),
     /** Every period that begins on this day or later costs the new price. */
     day: day().notNull(),
+    /** What keeps its price: what costs something else than in the store, and what a promotion makes cheaper. */
+    sparesUnlisted: boolean().notNull(),
+    sparesPromoted: boolean().notNull(),
     /** What it was reckoned to bring in by the month when it was planned. */
     monthly: json(PriceChangeEntry.fields.monthly).notNull(),
     /** The day on which customers are told, if they are, and why it is so. */

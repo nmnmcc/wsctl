@@ -26,7 +26,7 @@ import * as World from "../support/world.ts";
 const findings = Effect.map(inquiry(Health.state), Struct.get("findings"));
 const runId = DailyRunId.make("0194a5b0-0000-7000-8000-000000000001");
 /** Staff who make backups in another way are not told that there are none. */
-const copiedElsewhere = Backups.save({ target: null, isElsewhere: true, keepDays: 30, restoredOn: null });
+const copiedElsewhere = Backups.save({ target: null, isElsewhere: true, hour: null, keepDays: 30, restoredOn: null });
 const log = (module: string, response: string) =>
   Modules.log(Modules.nothing, { module, action: "ping", request: "", response, failed: response !== "", took: 20 });
 

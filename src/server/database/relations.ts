@@ -92,7 +92,13 @@ export const relations = defineRelations(schema, (r) => ({
     message: r.one.projectMessages({ from: r.mentions.messageId, to: r.projectMessages.id }),
     note: r.one.customerNotes({ from: r.mentions.noteId, to: r.customerNotes.id }),
   },
-  campaigns: { admin: r.one.admins({ from: r.campaigns.adminId, to: r.admins.id }) },
+  campaigns: {
+    admin: r.one.admins({ from: r.campaigns.adminId, to: r.admins.id }),
+    promotion: r.one.promotions({ from: r.campaigns.promotionId, to: r.promotions.id }),
+  },
+  followUps: {
+    admin: r.one.admins({ from: r.followUps.adminId, to: r.admins.id }),
+  },
   campaignRecipients: {
     customer: r.one.customers({ from: r.campaignRecipients.customerId, to: r.customers.id, optional: false }),
   },
@@ -128,6 +134,7 @@ export const relations = defineRelations(schema, (r) => ({
   },
   networkIssues: {
     server: r.one.servers({ from: r.networkIssues.serverId, to: r.servers.id }),
+    assignee: r.one.admins({ from: r.networkIssues.assigneeId, to: r.admins.id }),
     updates: r.many.issueUpdates({ from: r.networkIssues.id, to: r.issueUpdates.issueId }),
     summary: r.one.issueSummaries({ from: r.networkIssues.id, to: r.issueSummaries.issueId }),
   },

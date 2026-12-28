@@ -751,6 +751,9 @@ export const setup: StaffTexts["setup"] = {
     value: "Valor",
     found: "Encontrado",
     missing: "Ausente",
+    selector: "Seletor DKIM",
+    selectorHint: "A parte antes de ._domainkey; vazio: o usual do serviço",
+    noSelector: "Seletor desconhecido",
     granted: "Permissão para a caixa",
   },
   modules: {
@@ -879,6 +882,8 @@ export const setup: StaffTexts["setup"] = {
     tryPlace: "Testar",
     works: "O destino funciona",
     keepDays: "Dias para guardar",
+    hour: "Horário",
+    afterDaily: "Após as tarefas diárias",
     restoredOn: "Último teste de restauração",
     makeBackup: "Fazer backup agora",
     ordered: "Backup iniciado",
@@ -1053,6 +1058,12 @@ export const setup: StaffTexts["setup"] = {
   blocks: {
     add: "Nova regra",
     edit: "Editar regra",
+    removeMany: (count) =>
+      plural(count, {
+        one: `Excluir ${count.text} regra`,
+        many: `Excluir ${count.text} de regras`,
+        other: `Excluir ${count.text} regras`,
+      }),
     whom: "Rede ou domínio de e-mail",
     whomHint: "Por exemplo, 203.0.113.10, 203.0.113.0/24 ou example.com",
     areas: "Aplica-se a",

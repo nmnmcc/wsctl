@@ -483,6 +483,7 @@ const struggle = Effect.fnUntraced(function* ({ staff: { setup, staffContent } }
       parts: ["web"],
       priority: "high",
       startsAt: DateTime.subtract(now, { minutes: 6 }),
+      assigneeId: null,
       update: {
         status: "investigating",
         body: { en: "The web server does not answer. Mails and files are not affected. We are looking for the cause." },
@@ -545,6 +546,7 @@ const announce = Effect.fnUntraced(function* ({ staff: { setup, staffContent } }
       parts: ["web", "mail", "ftp", "panel"],
       priority: "medium",
       startsAt: DateTime.add(night, { days: 3 }),
+      assigneeId: null,
       update: {
         status: "scheduled",
         body: { en: "The server is moved to another switch, and cannot be reached for some minutes." },

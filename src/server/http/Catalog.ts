@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
 import * as Catalog from "../Catalog.ts";
@@ -22,6 +23,7 @@ import * as PromotionTrials from "../PromotionTrials.ts";
 import * as UsagePrices from "../UsagePrices.ts";
 import { permitted } from "./Access.ts";
 import { explained } from "./Elsewhere.ts";
+import { send } from "./Sheets.ts";
 
 export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
   handlers.handleAll({
@@ -89,6 +91,8 @@ export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
     removePromotion: ({ params }) => operation(Promotions.remove(params.id)),
 
     extensions: ({ query }) => inquiry(ExtensionPrices.list(query)),
+    extensionsFile: ({ query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(ExtensionPrices.file(query, session)), send)),
     addExtension: ({ payload }) => operation(Extensions.add(payload)),
     arrangeExtensions: ({ payload }) => operation(Extensions.arrange(payload)),
     offeredExtensions: ({ payload }) => inquiry(ExtensionPrices.offers(payload)),

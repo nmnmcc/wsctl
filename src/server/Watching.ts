@@ -158,6 +158,7 @@ const draftIssue = Effect.fnUntraced(function* (server: Watched) {
     parts,
     priority: "high",
     startsAt,
+    assigneeId: null,
     update: null,
   });
 });

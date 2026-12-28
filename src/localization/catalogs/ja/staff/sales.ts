@@ -557,6 +557,8 @@ export const sales: StaffTexts["sales"] = {
     item: "サービスまたはドメイン",
     cycle: "お支払い周期",
     store: "ストアの料金",
+    editing: "料金変更の編集",
+    toldBefore: (day: string) => `${day}に顧客へメールを送信済み。保存すると新しいメールを送信`,
     withdraw: "取り消す",
     withdrawing: "料金の変更を取り消す",
     again: "もう一度予定する",

@@ -1,6 +1,6 @@
 /** The invoices of an account as its customer goes through them, with how each is paid and what comes next. */
 import { and, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Order, pipe, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Order, pipe, Result, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
@@ -253,19 +253,19 @@ const byDue = Order.combine(
   Order.mapInput(Order.String, ({ id }: OwnInvoiceEntry) => id),
 );
 
+const balanceOf = (invoices: ReadonlyArray<OwnInvoiceEntry>) =>
+  accountMoney(Amount.sumAll(Array.map(invoices, ({ balance }) => balance.amount)));
+
 /** What the account owes: each unpaid invoice with how it is paid, and what comes if it is not. */
 export const owed = Effect.gen(function* () {
   const invoices = Array.sort(yield* find({ status: "unpaid" }), byDue);
+  // Nobody pays again while another payment is under way.
+  const [paying, payable] = Array.partition(invoices, (invoice) =>
+    isPaying(invoice.hold) ? Result.succeed(invoice) : Result.fail(invoice),
+  );
   return {
-    // Nobody pays again while another payment is under way.
-    balance: yield* accountMoney(
-      Amount.sumAll(
-        Array.map(
-          Array.filter(invoices, ({ hold }) => !isPaying(hold)),
-          ({ balance }) => balance.amount,
-        ),
-      ),
-    ),
+    balance: yield* balanceOf(payable),
+    underWay: yield* balanceOf(paying),
     invoices,
   } satisfies Owed;
 }).pipe(Effect.withSpan("OwnInvoices.owed"));

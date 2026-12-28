@@ -32,6 +32,7 @@ const TextForm = Form.about("TextForm", InLanguage, {
   input: Schema.Struct(Struct.pick(ArticleTextInput.fields, ["title", "body"])),
   command: WriteArticle,
   args: (payload, params) => ({ params, payload }),
+  savesItself: true,
 });
 
 const SettingsForm = Form.about("SettingsForm", ArticleId, {
