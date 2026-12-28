@@ -1,11 +1,16 @@
 /** What the operator says in place of the texts of wsctl, in several languages beside each other. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect } from "effect";
+import { sql } from "drizzle-orm";
+import { Array, Effect, Struct } from "effect";
 
 import type { TextSearch, TextView } from "#domain/OwnWords";
-import { inquiry, operation } from "#server/Operation";
+import { Database } from "#server/database/Database";
+import { inquiry, Office, operation } from "#server/Operation";
 import * as OwnWords from "#server/OwnWords";
+import * as Publishing from "#server/Publishing";
+import * as Settings from "#server/Settings";
 
+import { addAdmin, asAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const id = "pages.titles.ProductGroup";
@@ -37,6 +42,39 @@ layer(World.layer, { buildPerTest: true })("Texts of the pages", (test) => {
       yield* operation(OwnWords.save({ id, words: { en: "" } }));
       assert.deepStrictEqual(yield* idsIn("missing"), [id]);
       World.isWith((yield* found()).texts[0]?.words[0] ?? {}, { language: "en", own: null, state: "usual" });
+    }),
+  );
+
+  test.effect("wait in the draft, and come back with an earlier version", () =>
+    Effect.gen(function* () {
+      const ann = yield* addAdmin("Ann");
+      const inUse = Effect.map(inquiry(Office), ({ settings }) => settings.ownWords);
+      const publish = operation(Effect.flatMap(Settings.drafted, ({ rules }) => Publishing.publish(rules))).pipe(
+        asAdmin(ann),
+      );
+      yield* operation(OwnWords.save({ id, words: { en: "Our offers" } })).pipe(asAdmin(ann));
+      assert.deepStrictEqual(yield* inUse, {});
+      const { changes } = yield* inquiry(Settings.drafted);
+      assert.deepStrictEqual(Array.map(changes, Struct.pick(["admin", "rule"])), [{ admin: "Ann", rule: "ownWords" }]);
+
+      const first = yield* publish;
+      const usual = "Products";
+      assert.deepStrictEqual(yield* inUse, { en: { [id]: { text: "Our offers", usual } } });
+      const said = yield* Database.use(({ read }) =>
+        read.query.activities.findMany({
+          where: { RAW: ({ activity }) => sql`${activity} ->> '_tag' = 'TextReworded'` },
+        }),
+      );
+      assert.deepStrictEqual(Array.map(said, Struct.get("activity")), [
+        { _tag: "TextReworded", language: "en", text: usual },
+      ]);
+
+      yield* operation(OwnWords.save({ id, words: { en: "" } })).pipe(asAdmin(ann));
+      yield* publish;
+      assert.deepStrictEqual(yield* inUse, {});
+      const { ownWords } = (yield* inquiry(Settings.version(first))).values;
+      yield* operation(Publishing.publish({ ownWords })).pipe(asAdmin(ann));
+      assert.deepStrictEqual(yield* inUse, { en: { [id]: { text: "Our offers", usual } } });
     }),
   );
 

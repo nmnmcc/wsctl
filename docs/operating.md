@@ -354,8 +354,8 @@ version and leaves the old ones as they are. It changes the rules and nothing th
 that has gone out and a service that was terminated stay so. **Undo** in the message after you published does the same for what
 has just been changed.
 
-Some of what is under **Settings** is no rule but a list, such as currencies, tax rules, departments, mail accounts, roles and
-page texts, and the files of the look. That holds as soon as it is saved, and is in no version. The numbers of documents hold
+Some of what is under **Settings** is no rule but a list, such as currencies, tax rules, departments, mail accounts and roles, and
+the files of the look. That holds as soon as it is saved, and is in no version. The numbers of documents hold
 at once as well, and are in a version. So does what the first steps
 ask for, and what [another program](api.md) saves, which makes a version as well.
 

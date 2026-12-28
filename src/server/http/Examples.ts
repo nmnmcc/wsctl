@@ -236,7 +236,7 @@ const plain: ReadonlyArray<Json> = [
   // The settings with which an installation begins, as the form has them.
   ...Option.toArray(
     Option.flatMap(Schema.decodeOption(Settings)({}), (settings) =>
-      Schema.encodeOption(Schema.toCodecJson(SettingsForm))(Struct.omit(settings, ["ownWords", "sendMails"])),
+      Schema.encodeOption(Schema.toCodecJson(SettingsForm))(Struct.omit(settings, ["sendMails"])),
     ),
   ),
 ];
