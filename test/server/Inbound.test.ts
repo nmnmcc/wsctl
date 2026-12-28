@@ -244,12 +244,18 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
         ["shot.png", ...Array.makeBy(9, (index) => `${index}.txt`)],
       );
       assert.lengthOf(yield* stored, 10);
-      // Nothing is left of a message that has no place.
+      const leftOut = Effect.map(
+        Database.use(({ read }) => read.query.incomingMails.findFirst({ orderBy: { id: "desc" } })),
+        (mail) => mail?.leftOut,
+      );
+      assert.deepStrictEqual(yield* leftOut, ["run.exe", "large.png", "9.txt", "10.txt", "11.txt"]);
+      // Only the names are left of the files of a message that has no place.
       assert.strictEqual(
         yield* outcome(parts({ To: "nobody@host.example" }, plain, attached("a.txt"))),
         "no_department",
       );
       assert.lengthOf(yield* stored, 10);
+      assert.deepStrictEqual(yield* leftOut, ["a.txt"]);
     }),
   );
 

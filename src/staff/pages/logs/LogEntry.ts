@@ -8,7 +8,7 @@ import { Copyable } from "#components/Copyable";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Moment, Status } from "#components/Show";
+import { Breaking, Moment, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
@@ -145,7 +145,7 @@ export const LogEntry = Html.component({
         },
         Mail: (entry) => Figures(h, [...known(entry), [mails.to, entry.recipient]]),
         Incoming: (entry) => {
-          const { answers, filter, reason, recipient, ticket } = entry;
+          const { answers, filter, leftOut, reason, recipient, ticket } = entry;
           const place = placeOf(reason);
           return Figures(h, [
             ...known(entry),
@@ -171,6 +171,7 @@ export const LogEntry = Html.component({
                   : link(place.tag, place.href, incoming.reasons[reason]),
             ],
             [incoming.filter, filter],
+            [incoming.leftOut, Array.isReadonlyArrayEmpty(leftOut) ? null : Breaking(h, format.list(leftOut))],
           ]);
         },
         Failure: (entry) =>

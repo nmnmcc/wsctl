@@ -638,7 +638,10 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
 - **Held**: its sender [has no part there](#mails-from-others).
 - **Ignored**: a program wrote it, it says that a mail of yours [came back](#mails-that-come-back), it came from an address of your own, it is [unwanted](#unwanted-mail), or its sender has
   written ten mails within 15 minutes already.
-- **Rejected**: the mail server has told its sender why, or a mail has. The files of such a mail are not kept.
+- **Rejected**: the mail server has told its sender why, or a mail has.
+
+The files of a mail that was ignored or rejected are not kept, nor are those that you do not accept in tickets. **Attachments not
+kept** names them, so that you can ask for one that you need.
 
 A mail that was ignored or refused can still become a ticket. On its page, choose the customer whom it is from, or take its
 sender for a guest, and then the department and who takes care of it. The department is the one that the mail was sent to.
