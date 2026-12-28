@@ -8,7 +8,6 @@ import { Leave, within } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Empty, Facts, Moment, Status } from "#components/Show";
-import { Wrong } from "#components/Submission";
 import { Rows } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -78,7 +77,7 @@ export const Recover = Html.component({
             Loaded(h, words, h.queries.recovery, (recovery) =>
               recovery === null
                 ? h.div.class("stack").children(
-                    Wrong(h, rule.sign_in_expired),
+                    h.p.class("notice notice-bad").children(rule.sign_in_expired),
                     LinkButton(h, {
                       label: common.signIn,
                       look: "main",

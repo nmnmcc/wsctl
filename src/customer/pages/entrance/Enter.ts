@@ -10,7 +10,6 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { shared } from "#components/SharedClient";
 import { Facts, Moment, Status } from "#components/Show";
-import { Wrong } from "#components/Submission";
 import { Words } from "#components/Words";
 
 import { CustomerRoute } from "../../routes.ts";
@@ -113,7 +112,7 @@ export const Enter = Html.component({
               : Loaded(h, words, h.queries.end, (end) =>
                   h.div.class("stack").children(
                     end === null
-                      ? Wrong(h, explain(failure, words))
+                      ? h.p.class("notice notice-bad").attr("role", "alert").children(explain(failure, words))
                       : [
                           Status(h, "bad", end.usedWith === null ? own.isOver : own.isUsed),
                           Facts(h, [

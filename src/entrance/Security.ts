@@ -9,7 +9,6 @@ import type { Sender } from "#components/Form";
 import { Log } from "#components/Log";
 import { Part } from "#components/Record";
 import { Day, Moment, Status } from "#components/Show";
-import { Wrong } from "#components/Submission";
 import { Table } from "#components/Table";
 import * as Toggle from "#components/Toggle";
 import type { Wording } from "#components/Words";
@@ -55,7 +54,7 @@ export const Demand = <M>(
 ) => {
   const { demanded, goOn, ready } = messages.entrance.security;
   if (!hasSecondStep(signIn)) {
-    return signIn.isDemanded ? Wrong(h, demanded) : null;
+    return signIn.isDemanded ? h.p.class("notice notice-bad").children(demanded) : null;
   }
   return onward === null ? null : h.p(ready, " ", h.a.attrs({ href: onward, rel: "external" }).children(goOn));
 };
