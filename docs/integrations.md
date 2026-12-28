@@ -1055,6 +1055,11 @@ offer to switch. At Namecheap nothing can be prepared before that.
 wsctl shows every record that the registrar has, and changes those of the kinds in the table. Others stay as they are.
 It keeps no copy: what somebody changes at the registrar itself is on the page the next time.
 
+Staff change several records before anything goes to the registrar. A new, changed or deleted one says so in its row, with what it said
+before struck through, and **Undo** takes back that one alone. **Publish** then sends all of it at once, and only what is different: a
+record that somebody else has added meanwhile stays, and if one that was changed or deleted here is not there any more, nothing is
+changed. **Export** writes the records as a zone file.
+
 For customers, the page of the records has more:
 
 - **New** and **Edit** warn at once if a record cannot stand beside another: each is there once, and an alias (CNAME) alone at

@@ -306,9 +306,10 @@ something new and above the list of orders, where you first choose the customer.
 - The customer gets the confirmation and the invoice by mail, or not.
 - With **No invoice** everything counts as paid until its first renewal, and is set up, registered or transferred at once.
 
-Beside the form you see what the order comes to by now, taxes included, and what is still missing, such as the domain of a
-product that needs one. You read it in your language, and it says in which one the invoice is written. What the stock or the
-limit of a product forbids is refused for staff as well. For somebody who is no customer yet, add the customer first.
+Beside the form you see what the order comes to by now, taxes included, and what is still missing, such as the domain of
+a product that needs one. Under **Renewals** is what the customer pays after that: how often, from which day on and how
+much. You read all of it in your language, and it says in which one the invoice is written. What the stock or the limit
+of a product forbids is refused for staff as well. For somebody who is no customer yet, add the customer first.
 
 What a customer has already is not ordered but [entered](first-steps.md#customers-you-already-have), without doing anything
 at a panel or registrar.
@@ -2440,7 +2441,8 @@ are.
   renewed on one day is on one invoice. A service keeps its add-ons on its invoice.
 - **Invoice lines not grouped**, as below.
 
-All but the discount can also be agreed with one customer alone. The group stands beside a customer in their list, on their page, and
+The list of groups says how many customers are in each, and what its discount takes off in a month of all that renews for them, in your
+currency. All but the discount can also be agreed with one customer alone. The group stands beside a customer in their list, on their page, and
 where the page of something else says whose it is.
 
 Whoever has five hosting packages that cost the same reads “5 × Web hosting” on the invoice, in mails and on the PDF. That is
@@ -2574,12 +2576,14 @@ recipient. The page of a quote says when it was sent, and what was done with it 
 on the page and in the PDF. At the end of the PDF are the address of the page on which the customer can accept the quote,
 and lines for a signature, for those who send it back on paper.
 
-When it is accepted, by the customer or by staff, it becomes an invoice that is due on the same day. For that the
-recipient needs an account. The customer gets a mail that says what was agreed on and when it is to be paid, unless
-staff accept the quote and choose that no mail goes out. If **With deposit** is on, it becomes two invoices: one for the
-share of the deposit, due at once, and one for the rest, due the given number of days later. Each line is divided
-between them, so that both are together what the quote costs, and each has its own taxes, which may differ by a cent
-from those of the whole. The quote shows both amounts before it is accepted. A customer who has a [kept payment
+When it is accepted, by the customer or by staff, it becomes an invoice that is due on the same day. Staff who accept it
+for a customer can give more time. They write down how the customer has said so, who it was and on which day, with a
+note, and find that on the page of the quote afterwards. The customer does not see it. For all of this the recipient
+needs an account. The customer gets a mail that says what was agreed on and when it is to be paid, unless staff accept
+the quote and choose that no mail goes out. If **With deposit** is on, it becomes two invoices: one for the share of the
+deposit, due at once, and one for the rest, due the given number of days later. Each line is divided between them, so
+that both are together what the quote costs, and each has its own taxes, which may differ by a cent from those of the
+whole. The quote shows both amounts before it is accepted. A customer who has a [kept payment
 method](#kept-payment-methods) can choose it there, and what is due at once is paid with the same button.
 
 Whoever accepts a quote can give the number of their own order, and so can a company at the checkout. The invoices name

@@ -233,7 +233,7 @@ export const ProductFields = Html.component({
                   onNone: list,
                   onSome: (field) =>
                     Panes(h, {
-                      open: search.field,
+                      open: field.id,
                       isOffered: search.field === undefined,
                       back: { label: own.title, href: back },
                       list,

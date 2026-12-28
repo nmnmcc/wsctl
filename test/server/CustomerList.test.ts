@@ -332,6 +332,8 @@ layer(World.layer, { buildPerTest: true })("The list of customers", (test) => {
         [joao]: { before: 100, after: 100, lost: [] },
       });
       assert.deepStrictEqual((yield* foreseen(null))[lena]?.lost, ["overdueExempt", "separateLines"]);
+      // 15 % of 5.00 and of a twelfth of 120.00. Nobody is in the other group.
+      assert.deepStrictEqual(yield* inquiry(Regrouping.savings), [{ id: agencies, monthly: World.dollars(225) }]);
       assert.strictEqual((yield* foreseen(agencies))[joao]?.after, 85);
 
       const agreed = Effect.gen(function* () {

@@ -1455,7 +1455,8 @@ fieldset:has([value="sharp"]) > .radios {
   .sum {
     display: contents;
   }
-  .sum-lines {
+  .sum-lines,
+  .sum > .renewals {
     margin-inline: calc(-1 * var(--margin));
     padding: 1rem var(--margin);
     background: var(--surface);

@@ -137,6 +137,14 @@ export const common = {
   source: "Source code (AGPL)",
   save: "Save",
   saved: "Saved",
+  /** What is paid again and again: how often, and from which day on. */
+  returning: {
+    renewals: "Renewals",
+    years: (n: Count): string => `Every ${n.text} years`,
+    from: (every: string, day: string): string => `${every} from ${day}`,
+    onceExpired: (every: string): string => `${every} from its expiry`,
+    during: (every: string, days: string): string => `${every}, ${days}`,
+  },
   /** Takes back what was just done. */
   undo: "Undo",
   undone: "Undone",

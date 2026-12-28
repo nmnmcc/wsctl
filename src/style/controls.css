@@ -1213,4 +1213,27 @@ dialog::backdrop {
   & .filing-tags {
     margin-inline-start: calc(6rem + 0.5rem);
   }
+  /*
+   * Beside a list there is no room for both, and what is chosen would be cut. The name stands above it then, but in Chinese,
+   * where it needs less than elsewhere.
+   */
+  @container (inline-size < 20rem) {
+    &:not(:lang(zh)) .field:has(> .box) {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0.25rem;
+
+      & > .field-problem {
+        grid-column: 1;
+      }
+    }
+    &:not(:lang(zh)) .filing-tags {
+      margin-inline-start: 0;
+    }
+    &:lang(zh) .field:has(> .box) {
+      grid-template-columns: 4rem minmax(0, 1fr);
+    }
+    &:lang(zh) .filing-tags {
+      margin-inline-start: calc(4rem + 0.5rem);
+    }
+  }
 }

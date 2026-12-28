@@ -455,10 +455,16 @@ const depositOf = ({ depositShare: share, restAfter }: Pick<Quote, "depositShare
   Predicate.isNull(share) || Predicate.isNull(restAfter) ? null : { share, restAfter };
 
 /** Raises what a quote of the account becomes: one invoice, or one for the deposit and one for the rest. */
-const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify, purchaseOrder }: Omit<QuoteAcceptance, "version">) {
+const fulfil = Effect.fnUntraced(function* (
+  quote: Quote,
+  { due: wanted, notify, purchaseOrder, told }: Omit<QuoteAcceptance, "told" | "version"> & Pick<Quote, "told">,
+) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { today } = yield* Office;
+  if (Predicate.isNotNull(wanted) && wanted < today) return yield* Ledger.refuse("due_too_early");
+  if (Predicate.isNotNull(told) && told.on > today) return yield* Ledger.refuse("time_in_future");
+  const dueOn = wanted ?? today;
   const wording = yield* accountWording;
   const { format, messages } = wording;
   const items = yield* writer.query.quoteItems.findMany({ where: { quoteId: quote.id }, orderBy: { id: "asc" } });
@@ -490,10 +496,10 @@ const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify, purchaseOrde
     Array.map(part, (line) => ({ ...line, description: name(format.rate(share), line.description) }));
   const raiseBoth = Effect.fnUntraced(function* (terms: Deposit) {
     const { now, rest } = divided(lines, terms);
-    const due = yield* raise(named(now, messages.invoice.deposit, terms.share), today);
+    const due = yield* raise(named(now, messages.invoice.deposit, terms.share), dueOn);
     const later = yield* raise(
       named(rest, messages.invoice.rest, Rate.Rate.make(Rate.whole - terms.share)),
-      CalendarDate.addDays(today, terms.restAfter),
+      CalendarDate.addDays(dueOn, terms.restAfter),
     );
     return { due, invoiceId: later.id, depositInvoiceId: due.id };
   });
@@ -509,9 +515,10 @@ const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify, purchaseOrde
     if (invoice.total !== Tax.compute(taxes, lines).total) return yield* Ledger.refuse("price_changed");
     // What was filled in is kept with the services and the domains from now on.
     yield* writer.delete(quoteOrders).where(eq(quoteOrders.quoteId, quote.id));
+    if (Predicate.isNotNull(wanted) && wanted !== invoice.dueOn) yield* Invoices.defer(invoice.id, wanted);
     return invoice;
   });
-  const raiseOne = Effect.map(order === undefined ? raise(lines, today) : place(order), (invoice) => ({
+  const raiseOne = Effect.map(order === undefined ? raise(lines, dueOn) : place(order), (invoice) => ({
     due: invoice,
     invoiceId: invoice.id,
     depositInvoiceId: null,
@@ -519,7 +526,7 @@ const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify, purchaseOrde
   const { due, ...invoices } = yield* Predicate.isNull(deposit) ? raiseOne : raiseBoth(deposit);
   yield* writer
     .update(quotes)
-    .set({ stage: "accepted", ...invoices, ...answered })
+    .set({ stage: "accepted", told, ...invoices, ...answered })
     .where(eq(quotes.id, quote.id));
   yield* audit({ _tag: "QuoteAccepted", ...nameOf(quote), ...Ledger.reference(due) }, quote.customerId);
   return due.id;
@@ -596,7 +603,7 @@ export const accept = Effect.fn("Quotes.accept")(function* <E, R>(
   const quote = yield* acceptable(id, read);
   if (yield* isOrder(id)) yield* mayOrder;
   yield* mailStaff({ _tag: "StaffQuoteAnswered", quoteId: id, stage: "accepted" });
-  return yield* fulfil(quote, { notify: true, purchaseOrder });
+  return yield* fulfil(quote, { notify: true, purchaseOrder, due: null, told: null });
 });
 
 export const decline = Effect.fn("Quotes.decline")(function* (id: QuoteId) {
@@ -908,7 +915,16 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
     ),
   };
   const service = quote.change?.service ?? null;
-  return { own, side, buyer, wording, staffNotes: quote.staffNotes, service, held: order?.held ?? null };
+  return {
+    own,
+    side,
+    buyer,
+    wording,
+    staffNotes: quote.staffNotes,
+    told: quote.told,
+    service,
+    held: order?.held ?? null,
+  };
 });
 
 /** What it orders, for those alone who can accept it. Neither its mail nor its document says more than its lines. */
@@ -924,12 +940,13 @@ export const view = Effect.fn("Quotes.view")(function* (id: QuoteId) {
 
 /** A quote as staff see it. */
 export const staffView = Effect.fn("Quotes.staffView")(function* (id: QuoteId) {
-  const { held, own, service, side, staffNotes } = yield* find(id);
+  const { held, own, service, side, staffNotes, told } = yield* find(id);
   return {
     ...own,
     order: yield* orderIn({ held }),
     recipient: recipientOf(side),
     staffNotes,
+    told,
     service: Predicate.isNull(service) ? null : serviceName(service),
   } satisfies StaffQuoteView;
 });
