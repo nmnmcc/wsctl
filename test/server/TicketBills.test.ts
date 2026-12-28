@@ -356,11 +356,11 @@ layer(World.layer, { buildPerTest: true })("Billing from a ticket", (test) => {
       const unpaid = yield* World.unpaid(id);
       assert.deepStrictEqual(
         Array.map(unpaid, ({ items }) => Array.map(items, Struct.pick(["amount", "description"]))),
-        [[{ amount: 4500, description: "3 × Restored page" }]],
+        [[{ amount: 4500, description: "3\u00a0× Restored page" }]],
       );
       yield* propose(ada, ticket.id, byAmount(1500, "next", 2));
       const { description, total } = yield* lastOf(id, ticket.number);
-      assert.deepStrictEqual([description, total.amount], ["2 × New design", 3000]);
+      assert.deepStrictEqual([description, total.amount], ["2\u00a0× New design", 3000]);
     }),
   );
 

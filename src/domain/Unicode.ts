@@ -2,6 +2,12 @@
 import { flow, String } from "effect";
 
 /**
+ * Writes a text in one line, with one space where there were several or a new line. A space that keeps an amount and its
+ * currency together stays what it is.
+ */
+export const inOneLine = (text: string): string => String.trim(String.replaceAll(/[^\S\u00a0\u202f]+/gu, " ")(text));
+
+/**
  * A letter with more marks than Unicode lets a text have that is worked through piece by piece (UAX #15, Stream-Safe
  * Text Format). No language comes near it. The last two are marks only in the forms for compatibility.
  */

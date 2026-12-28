@@ -346,7 +346,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         due: World.begin,
       };
       const invoice = yield* World.onAccount(id, Invoices.raise(bill));
-      const grouped = ["2 × Hosting: US$20.00", "Help: US$10.00", "Hosting: US$10.00", "Hosting: US$9.00"];
+      const grouped = ["2\u00a0× Hosting: US$20.00", "Help: US$10.00", "Hosting: US$10.00", "Hosting: US$9.00"];
       assert.deepStrictEqual(yield* rowsOf(invoice.id), grouped);
       const { lines } = yield* inquiry(ofAccount(id)(Billing.view(invoice.id)));
       assert.deepStrictEqual(Array.map(lines, Struct.get("amount")), [2000, 1000, 1000, 900]);
@@ -378,7 +378,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         Wiederverkauf: "Ja",
         Vermerk: "Bitte\nzweifach",
       });
-      const lines = ["2 × Server\nSystem: Debian", "Server\nSystem: Ubuntu", "Server"];
+      const lines = ["2\u00a0× Server\nSystem: Debian", "Server\nSystem: Ubuntu", "Server"];
       assert.deepStrictEqual(
         Array.map(sheet.items?.rows ?? [], ([what]) => what),
         lines,
@@ -420,7 +420,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       );
       assert.deepStrictEqual(
         Array.map(items?.rows ?? [], ([what]) => what),
-        ["3 × Server\nRenamed: Windows", "Server"],
+        ["3\u00a0× Server\nRenamed: Windows", "Server"],
       );
     }),
   );
