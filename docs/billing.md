@@ -78,6 +78,11 @@ Invoices, credit notes, debit notes and pro forma invoices can each have numbers
 - An invoice that [came from another system](moving-in.md#invoices-of-the-past) keeps its number from there. If that has the format
   of your numbers, they go on behind it.
 
+### What stands on it
+
+Each line has columns for the time that it covers, for how many of something it bills, and for the price of each. A service
+has its domain and its options below its name. Words that you have written on an invoice yourself stay as they are.
+
 ### Custom fields on invoices
 
 A [custom field](fields.md) that you mark as **On invoices** is printed: one of customers below their address, one of a
@@ -1156,7 +1161,8 @@ Unpaid invoices say how they are to be paid and what is **Scheduled**: what wsct
 is a reminder, a charge, an overdue notice, a late fee, the suspension or termination of a service, or the cancellation of the
 invoice, or the day on which a domain ends that the invoice would renew. It follows from your rules, from the terms of the customer
 and from what was done before, so it changes as soon as one of them does. A card that has expired is said to be, as it cannot be
-charged. **Overdue** can be narrowed down to what is late for at least 7, 14, 30, 60 or 90 days.
+charged. **Overdue** can be narrowed down to what is late for at least 7, 14, 30, 60 or 90 days. The report **Unpaid invoices**
+and its file have the same step and day for each.
 
 Tick some invoices to do something to all of them. A bar at the lower edge has the likeliest as buttons, and the rest in its menu:
 

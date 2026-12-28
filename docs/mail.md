@@ -16,7 +16,7 @@ wsctl looks under those that these services give; for all others, and if you hav
 selector** at the mail account.
 
 **Settings → Emails** begins with the way that they take: from which address and through which server, when the last one
-was sent, and how many of the last seven days did not get away. **Send test email** sends you one on that way, and shows
+was sent, how many left today, and how many of the last seven days did not get away or came back. **Send test email** sends you one on that way, and shows
 what the mail server says if it does not take it.
 
 Switch off **Send emails** there to stop all of them, for example while you move your customers to wsctl. It acts at
@@ -277,7 +277,8 @@ Those who only [get copies](support.md#what-customers-do-in-a-ticket) do not lea
 
 ### Around every mail
 
-In **Settings → Emails** are the texts that stand above and below every mail to customers, and the **Signature**. That ends every
+In **Settings → Emails** are the texts that stand above and below every mail to customers, and the **Signature**. A mail beside
+them shows how they look as soon as you save. The signature ends every
 mail that wsctl sends to customers, or stands where a text says `{{signature}}`. Each can be in any language. Without a
 signature of yours the mails of wsctl have none, and `{{signature}}` becomes a greeting with the name of your company.
 
@@ -469,6 +470,8 @@ The page of a follow-up says who gets it in the next 60 days, on which day and f
 a service only the next renewal counts. **Skip** leaves out one of these mails, and until its day has passed you can take it
 in again. Below them stand the mails that went out, with what became of each and the ticket in which somebody has answered.
 **Turn off** and **Turn on** need no form. While you fill in the form, the same list shows whom your conditions mean.
+
+A follow-up has a **Sender** and a **Substitute language** as a campaign has.
 
 A follow-up that names services can still have conditions on the customer: to win back those whose service has ended and who
 have no other, add a condition on active services with **Customers without them**.

@@ -669,6 +669,8 @@ export const setup = {
     sentAt: (moment: string) => `Last sent ${moment}`,
     never: "None sent",
     noneFailed: "No failures in 7 days",
+    today: "Sent today",
+    returned: "Bounced in 7 days",
     label: "Send emails",
     hint: "Off: only recorded in the log",
     stopped: "Sending stopped",

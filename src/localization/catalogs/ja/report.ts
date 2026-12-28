@@ -263,6 +263,8 @@ export const report: Messages["report"] = {
     difference: "月額の増減",
     awaited: "待ち",
     remindedOn: "最後の督促",
+    nextOn: "予定日",
+    nextStep: "予定",
     overdue: "延滞額",
     marginShare: "収入に対する割合",
     breakEven: "採算に必要なサービス数",

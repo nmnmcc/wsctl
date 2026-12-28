@@ -237,7 +237,7 @@ layer(World.layer, { buildPerTest: true })("Reports about one matter", (test) =>
         ),
       );
       const [owed] = yield* tableOf("unpaid_invoices");
-      assert.match(owed ?? "", / \| Bob \| Feb 15, 2025 \| 5 \| \d \| Feb 17, 2025 \| USD \| \$10\.00$/);
+      assert.match(owed ?? "", / \| Bob \| Feb 15, 2025 \| 5 \| \d \| Feb 17, 2025 \| USD \| \$10\.00 \| [A-Z]/);
     }),
   );
 
@@ -327,8 +327,15 @@ layer(World.layer, { buildPerTest: true })("Reports about one matter", (test) =>
         ],
       );
       const [first, second] = yield* tableOf("unpaid_invoices");
-      assert.strictEqual(first, `${late.number} | Bob | Jan 15, 2025 | 10 | 0 |  | USD | $10.00`);
-      assert.strictEqual(second, `${fresh.number} | Bob | Jan 25, 2025 |  | 0 |  | USD | $10.00`);
+      assert.strictEqual(
+        first,
+        `${late.number} | Bob | Jan 15, 2025 | 10 | 0 |  | USD | $10.00 | Jan 25, 2025 | Overdue notice`,
+      );
+      // It was issued on the day on which it is due, and the mail with it stands for the reminder.
+      assert.strictEqual(
+        second,
+        `${fresh.number} | Bob | Jan 25, 2025 |  | 0 |  | USD | $10.00 | Jan 26, 2025 | Overdue notice`,
+      );
       assert.deepStrictEqual(yield* tableOf("debtors"), [
         "Bob | USD | $10.00 | $10.00 | $0.00 | $0.00 | $0.00 | $20.00",
       ]);

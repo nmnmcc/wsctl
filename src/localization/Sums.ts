@@ -1,16 +1,18 @@
 /** The sums below the lines of invoices and quotes, the same in print and on a page. */
-import { Array, pipe, Record, Struct } from "effect";
+import { Array, pipe, Record, String } from "effect";
 
 import * as Amount from "#domain/Amount";
+import type { CalendarDate } from "#domain/CalendarDate";
 import type { CorrectionView } from "#domain/Corrections";
 import type { Printed } from "#domain/CustomFields";
 import type { InvoiceView, JointPaymentView } from "#domain/Invoices";
 import type { Currency } from "#domain/Money";
 import type { PaymentView } from "#domain/Payments";
+import type { Named } from "#domain/Purchases";
 import type { QuoteView } from "#domain/Quotes";
 import type { Shares } from "#domain/Tax";
 
-import { counted } from "./Counted.ts";
+import { counted, during, named } from "./Counted.ts";
 import type { Messages } from "./Messages.ts";
 import { printedLines } from "./Shown.ts";
 import type { Words } from "./Words.ts";
@@ -30,28 +32,88 @@ export const linesOf = (
   wording: Words<Pick<Messages, "document">>,
 ): string => Array.join([description, ...printedLines(wording, fields)], "\n");
 
-/** The lines of an invoice as its readers see them: those that are alike as one, if it is written so. */
-export const shown = <L extends Shown>(
-  { groupsLines }: { readonly groupsLines: boolean },
+interface Grouping {
+  /** Whether lines that are alike are told as one. */
+  readonly groupsLines: boolean;
+}
+
+/** The lines of an invoice, each with how many of its kind there are, which is one if all are told by themselves. */
+const grouped = <L extends Shown>(
+  { groupsLines }: Grouping,
   lines: ReadonlyArray<L>,
   wording: Words<Pick<Messages, "document">>,
-): ReadonlyArray<L> =>
+): ReadonlyArray<{ readonly line: L; readonly times: number }> =>
   groupsLines
     ? pipe(
         lines,
         Array.groupBy((line) => `${line.amount} ${line.taxable} ${linesOf(line, wording)}`),
         Record.values,
-        Array.map((alike) =>
-          alike.length === 1
-            ? alike[0]
-            : {
-                ...alike[0],
-                description: counted(wording, alike[0].description, alike.length),
-                amount: Amount.sumAll(Array.map(alike, Struct.get("amount"))),
-              },
-        ),
+        Array.map((alike) => ({ line: alike[0], times: alike.length })),
       )
-    : lines;
+    : Array.map(lines, (line) => ({ line, times: 1 }));
+
+/** The lines of an invoice as its readers see them. */
+export const shown = <L extends Shown>(
+  grouping: Grouping,
+  lines: ReadonlyArray<L>,
+  wording: Words<Pick<Messages, "document">>,
+): ReadonlyArray<L> =>
+  Array.map(grouped(grouping, lines, wording), ({ line, times }) =>
+    times === 1
+      ? line
+      : {
+          ...line,
+          description: counted(wording, line.description, times),
+          amount: Amount.times(line.amount, times),
+        },
+  );
+
+interface Billed extends Shown {
+  /** What the service was that it bills. */
+  readonly about: Named | null;
+  readonly periodStart: CalendarDate | null;
+  readonly periodEnd: CalendarDate | null;
+}
+
+/** The lines of an invoice for a table that has columns for the time that each covers, and for how many it bills at which price. */
+export const itemized = (
+  grouping: Grouping,
+  lines: ReadonlyArray<Billed>,
+  wording: Words<Pick<Messages, "document" | "invoice">>,
+) =>
+  Array.map(grouped(grouping, lines, wording), ({ line, times }) => {
+    const { about, description, fields, periodEnd, periodStart } = line;
+    const { format, translate } = wording;
+    const period = periodStart === null || periodEnd === null ? undefined : { start: periodStart, end: periodEnd };
+    const time = period === undefined ? "" : format.period(period);
+    const [title = "", ...details] = Array.fromIterable(String.linesIterator(description));
+    // Words that say no more than which service it is, how many and when are taken apart. All others stay as they are.
+    const service =
+      about !== null && title === during(wording, named(wording, translate(about.product), about), period)
+        ? about
+        : null;
+    const amount = Amount.times(line.amount, times);
+    const quantity = times * (service?.quantity ?? 1);
+    return {
+      what:
+        service === null
+          ? linesOf(line, wording)
+          : Array.join(
+              [
+                translate(service.product),
+                ...(service.domain === null ? [] : [format.host(service.domain)]),
+                ...details,
+                ...printedLines(wording, fields),
+              ],
+              "\n",
+            ),
+      period: service === null && String.includes(time)(title) ? "" : time,
+      quantity,
+      /** There is none if the amount cannot be divided. */
+      unitPrice: amount % quantity === 0 ? Amount.Amount.make(amount / quantity) : null,
+      amount,
+    };
+  });
 
 export interface Sum {
   readonly label: string;

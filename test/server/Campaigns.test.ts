@@ -51,6 +51,7 @@ const followUp = (moment: Moment, values: Partial<FollowUpInput> = {}): FollowUp
   conditions: { moment, customers: anyCustomer },
   draft,
   sender: usualSender,
+  substitute: null,
   kind: "notice",
   ...values,
 });
