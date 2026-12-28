@@ -157,6 +157,7 @@ export const letters: LetterWords = {
     StaffVisitorBlocked: "{{email}} でのログイン失敗が続いています",
     StaffDomains: "レジストラとの差異",
     StaffKeyEnding: "API キー「{{description}}」の有効期限：{{until}}",
+    StaffInvitation: "{{company}} のスタッフへの招待",
   },
   title: {
     TicketOpened: "お問い合わせ {{ticket}}：受付済み",
@@ -221,6 +222,7 @@ export const letters: LetterWords = {
     included: "無料分",
     incoming: "受信メール",
     invited: "招待した方",
+    inviter: "招待者",
     invoice: "請求書",
     ip: "IP アドレス",
     issuedOn: "発行日",
@@ -267,6 +269,7 @@ export const letters: LetterWords = {
     rest: "残金",
     restOn: "残金のお支払い期限",
     resumesOn: "再開日",
+    role: "役割",
     rule: "ルール",
     server: "サーバー",
     service: "サービス",
@@ -360,6 +363,7 @@ export const letters: LetterWords = {
     unread: "メッセージは誰にも読まれていません。",
     waiting:
       "このアドレスで商品の入荷通知を受け取りたいとのお申し込みがありました。確認がない場合、今後メールは送信されません。",
+    unexpected: "この招待に心当たりがない場合は、何もする必要はありません。期限が過ぎると無効になります。",
   },
   item: naming("ja"),
 };

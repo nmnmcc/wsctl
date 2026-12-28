@@ -33,6 +33,7 @@ const others = {
   erasedOn: "until",
   expectedEnd: "until",
   firstDue: "dueOn",
+  inviter: "actor",
   key: "description",
   keptUntil: "until",
   lastUsed: "at",
@@ -115,6 +116,7 @@ type Plain = Extract<
   | "resumesOn"
   | "rest"
   | "restOn"
+  | "role"
   | "rule"
   | "server"
   | "startsOn"
@@ -168,6 +170,7 @@ export type Said =
   | "held"
   | "invitation_expired"
   | "key_replaced"
+  | "unexpected"
   | "locked_password"
   | "locked_step"
   | "mailbox_password"
@@ -495,6 +498,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   StaffVisitorBlocked: [rows("network", "triedAs", "lockedUntil"), say("blocked"), link],
   StaffDomains: [plain("{{items}}"), link],
   StaffKeyEnding: [rows("key", "ending", "endsAt", maybe("lastUsed")), say("key_replaced"), link],
+  StaffInvitation: [rows(maybe("inviter"), "role", "email", "until"), say("unexpected"), link],
 };
 
 /** Whoever reads a mail is called by their name, as far as it is known. */

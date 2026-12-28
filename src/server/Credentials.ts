@@ -182,7 +182,13 @@ export const invite = Effect.fn("Credentials.invite")(function* (person: Person,
   yield* Limits.allow(["invite", person.id], invitations);
   const { email: address } = yield* Logins.byPerson(person);
   const sent = yield* makeLink(person, "reset", validFor, address);
-  yield* mail({ _tag: "PersonAt", person, address }, { _tag: "Invitation", ...sent });
+  yield* mail(
+    { _tag: "PersonAt", person, address },
+    // A colleague learns that it is one, or would take it for something that is sold.
+    person._tag === "Admin"
+      ? { _tag: "StaffInvitation", adminId: person.id, ...sent }
+      : { _tag: "Invitation", ...sent },
+  );
 });
 
 /** Sends someone a link to choose a new password, and says from where that was wanted, unless staff do it for them. */

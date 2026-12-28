@@ -133,6 +133,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffFileReceived: "致员工：客户上传文件",
     StaffDomains: "致员工：与注册商的差异",
     StaffKeyEnding: "致员工：API 密钥即将到期",
+    StaffInvitation: "致员工：加入邀请",
     StaffTicketRule: "致员工：等待过久的工单",
     StaffTicketNews: "致员工：所关注工单的动态",
     StaffMention: "致员工：备注中提到了您",

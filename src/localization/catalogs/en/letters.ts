@@ -156,6 +156,7 @@ export const letters: LetterWords = {
     StaffVisitorBlocked: "Too many failed sign-ins as {{email}}",
     StaffDomains: "Differences at registrars",
     StaffKeyEnding: "API key “{{description}}” expires on {{until}}",
+    StaffInvitation: "Invitation to the staff of {{company}}",
   },
   title: {
     TicketOpened: "Ticket {{ticket}} received",
@@ -220,6 +221,7 @@ export const letters: LetterWords = {
     included: "Included",
     incoming: "Incoming mail server",
     invited: "Invited",
+    inviter: "Invited by",
     invoice: "Invoice",
     ip: "IP address",
     issuedOn: "Issued on",
@@ -266,6 +268,7 @@ export const letters: LetterWords = {
     rest: "Remainder",
     restOn: "Remainder due on",
     resumesOn: "Resumes on",
+    role: "Role",
     rule: "Rule",
     server: "Server",
     service: "Service",
@@ -359,6 +362,7 @@ export const letters: LetterWords = {
     unread: "Nobody has read the message.",
     waiting:
       "Someone wants to be notified at this address when the product is available. Unless the address is confirmed, no further messages are sent.",
+    unexpected: "If you did not expect this invitation, do nothing. It expires by itself.",
   },
   item: naming("en"),
 };

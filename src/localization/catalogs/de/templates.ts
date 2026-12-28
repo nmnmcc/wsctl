@@ -133,6 +133,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffFileReceived: "Ans Team: Datei von der Kundschaft",
     StaffDomains: "Ans Team: Abweichungen bei Registraren",
     StaffKeyEnding: "Ans Team: API-Schlüssel endet bald",
+    StaffInvitation: "Ans Team: Einladung",
     StaffTicketRule: "Ans Team: Anfrage wartet zu lange",
     StaffTicketNews: "Ans Team: Neues in einer beobachteten Anfrage",
     StaffMention: "Ans Team: in einer Notiz genannt",

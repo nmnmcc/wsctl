@@ -176,7 +176,26 @@ export const compose = (
     ? { subject: own.title ?? draft.subject, body: isForStaff ? own.body : signed(own.body, signature) }
     : { subject: own.title ?? "", body: own.body };
   const texts = each(all, textOf);
-  const inText = { ...template, body: withoutButtons(template.body) };
+  const label = Option.map(
+    Option.orElse(Option.fromUndefinedOr(ownAction), () => actionOf(purpose)),
+    (action) => messages.mail.action[action],
+  );
+  const { link } = texts;
+  // An address alone does not say where it leads. A copy has none, as the way is only for the reader.
+  const isWay = Predicate.isString(link) && isAddress(link);
+  const leading = Option.match(
+    Option.filter(label, () => isWay),
+    { onNone: () => "{{link}}", onSome: (says) => messages.mail.item(says, "{{link}}") },
+  );
+  const inText = {
+    ...template,
+    body: pipe(
+      withoutButtons(template.body),
+      String.split("\n\n"),
+      Array.map((paragraph) => (String.trim(paragraph) === "{{link}}" ? leading : paragraph)),
+      Array.join("\n\n"),
+    ),
+  };
   const { body, subject: title } = fillBoth(inText, texts);
   // The log has what was written earlier with the mails of then, where it is found once it is to be taken out.
   const open = concealed({ ...all, earlier: [] });
@@ -191,10 +210,6 @@ export const compose = (
   // On the screen of a locked telephone, everyone reads the preview.
   const preview = previewOf(template, open, logged.subject);
   const look = lookOf(settings, url);
-  const label = Option.map(
-    Option.orElse(Option.fromUndefinedOr(ownAction), () => actionOf(purpose)),
-    (action) => messages.mail.action[action],
-  );
   const written = ({ html, text: words }: Written) => html ?? toHtml(words, links);
   const drawn = Block.$match({
     Words: ({ text: words }) => toHtml(words, links),

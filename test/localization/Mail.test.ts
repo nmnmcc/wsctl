@@ -124,6 +124,7 @@ describe("The templates of mails", () => {
       "PhoneCode",
       "ResetPassword",
       "SignInCode",
+      "StaffInvitation",
     ] as const;
     for (const { at, draft, name } of all) {
       if (Array.contains<TemplateName>([...passing, "ServicePassword", "VerifyEmail"], name))

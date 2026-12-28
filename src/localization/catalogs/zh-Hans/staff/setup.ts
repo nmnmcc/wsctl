@@ -1242,6 +1242,7 @@ export const setup: StaffTexts["setup"] = {
       rest: "余款",
       restOn: "余款期限",
       resumesOn: "恢复日期",
+      role: "角色",
       rule: "规则",
       server: "服务器",
       serviceFields: "服务字段",

@@ -1347,6 +1347,7 @@ export const setup: StaffTexts["setup"] = {
       rest: "Solde",
       restOn: "Échéance du solde",
       resumesOn: "Réactivation le",
+      role: "Rôle",
       rule: "Règle",
       server: "Serveur",
       serviceFields: "Champs du service",

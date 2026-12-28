@@ -1242,6 +1242,7 @@ export const setup: StaffTexts["setup"] = {
       rest: "残金",
       restOn: "残金の期限",
       resumesOn: "再開日",
+      role: "役割",
       rule: "ルール",
       server: "サーバー",
       serviceFields: "サービスの項目",

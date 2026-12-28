@@ -1323,6 +1323,7 @@ export const setup = {
       rest: "Remainder",
       restOn: "Remainder due",
       resumesOn: "Resumes on",
+      role: "Role",
       rule: "Rule",
       server: "Server",
       serviceFields: "Fields of the service",

@@ -156,6 +156,7 @@ export const letters: LetterWords = {
     StaffVisitorBlocked: "Zu viele Fehlversuche bei der Anmeldung als {{email}}",
     StaffDomains: "Abweichungen bei Registraren",
     StaffKeyEnding: "API-Schlüssel „{{description}}“ endet am {{until}}",
+    StaffInvitation: "Einladung ins Team von {{company}}",
   },
   title: {
     TicketOpened: "Anfrage {{ticket}} eingegangen",
@@ -220,6 +221,7 @@ export const letters: LetterWords = {
     included: "Enthalten",
     incoming: "Posteingang",
     invited: "Eingeladen",
+    inviter: "Eingeladen von",
     invoice: "Rechnung",
     ip: "IP-Adresse",
     issuedOn: "Ausgestellt am",
@@ -266,6 +268,7 @@ export const letters: LetterWords = {
     rest: "Restbetrag",
     restOn: "Rest fällig am",
     resumesOn: "Wieder aktiv am",
+    role: "Rolle",
     rule: "Regel",
     server: "Server",
     service: "Dienst",
@@ -362,6 +365,7 @@ export const letters: LetterWords = {
     unread: "Niemand hat die Nachricht gelesen.",
     waiting:
       "An diese Adresse soll gemeldet werden, wenn das Produkt verfügbar ist. Ohne Bestätigung kommen keine weiteren Nachrichten.",
+    unexpected: "Wenn Sie diese Einladung nicht erwartet haben, brauchen Sie nichts zu tun. Sie läuft von selbst ab.",
   },
   item: naming("de"),
 };

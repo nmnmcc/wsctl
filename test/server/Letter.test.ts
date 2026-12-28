@@ -63,13 +63,12 @@ layer(Post.layer)("Letters", (test) => {
     );
   }
 
-  test.effect("lead to a page by a button, and by its address for whoever cannot see one", () =>
+  test.effect("lead to a page by a button, and by its name and its address for whoever cannot see one", () =>
     Effect.gen(function* () {
       const { html, text } = yield* seen("InvoiceReminder", "de");
       const [, href = "", label] = button.exec(html) ?? [];
       assert.strictEqual(label, "Jetzt bezahlen");
-      assert.include(text, `\n\n${href}\n`);
-      assert.notInclude(text, "Jetzt bezahlen");
+      assert.include(text, `\n\nJetzt bezahlen: ${href}\n`);
       // Within a sentence it is a link as any other, and so are those of the entries of a list.
       const own = yield* written("Customer", "See {{link}} for all.", "{{#invoices}}", "{{link}}", "{{/invoices}}");
       assert.notMatch(own.html, button);

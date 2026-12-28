@@ -143,6 +143,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     resumesOn: format.day(addDays(today, 10)),
     rest: money(24),
     restOn: format.day(addDays(today, 30)),
+    role: messages.installation.support,
     rule: sample.rule,
     server: "server1.example.net",
     serviceFields: {},

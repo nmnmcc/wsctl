@@ -1266,6 +1266,7 @@ export const setup: StaffTexts["setup"] = {
       rest: "Restbetrag",
       restOn: "Restbetrag fällig",
       resumesOn: "Entsperrung am",
+      role: "Rolle",
       rule: "Regel",
       server: "Server",
       serviceFields: "Felder des Dienstes",

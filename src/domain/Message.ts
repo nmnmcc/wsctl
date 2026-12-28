@@ -453,6 +453,8 @@ export const Message = Schema.TaggedUnion({
   StaffDomains: { day: CalendarDate },
   /** A key of the API that an administrator has made ends soon. */
   StaffKeyEnding: { keyId: ApiKeyId },
+  /** An account among the staff was made for the reader, who signs in to it for the first time with the link. */
+  StaffInvitation: { adminId: AdminId, link: Link, until: Schema.DateTimeUtc },
 });
 export type Message = typeof Message.Type;
 
@@ -683,6 +685,7 @@ const mails = {
   StaffVisitorBlocked: ["staff", "all"],
   StaffDomains: ["staff", "services"],
   StaffKeyEnding: ["staff", "admins"],
+  StaffInvitation: ["staff", "admins"],
 } as const satisfies Record<Purpose, readonly [MailKind, Permission]>;
 
 export const kinds: Record<Purpose, MailKind> = Record.map(mails, ([kind]) => kind);

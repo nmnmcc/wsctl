@@ -31,6 +31,7 @@ import * as PriceChanges from "#server/PriceChanges";
 import * as Quotes from "#server/Quotes";
 import { Vault } from "#server/security/Vault";
 import * as Services from "#server/Services";
+import * as Staff from "#server/Staff";
 import * as Templates from "#server/Templates";
 import * as Transactions from "#server/Transactions";
 
@@ -315,6 +316,20 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         Effect.map(Effect.exit(Post.deliver(recipient, message)), (exit) => assert.isTrue(Exit.hasDies(exit))),
       );
       assert.isEmpty(yield* Post.letters);
+    }),
+  );
+
+  test.effect("tell a new colleague who has invited them, and as what", () =>
+    Effect.gen(function* () {
+      const ada = yield* Post.addAdmin({ email: email("ada@example.com"), name: "Ada Brandt" });
+      const role = Staff.addRole({ name: "Support", permissions: ["support"], leavesOut: [] });
+      yield* World.invite(email("bela@example.com"), yield* operation(role)).pipe(Desk.asAdmin(ada.id));
+      yield* Post.send;
+      const { subject, text } = yield* Post.letterTo("bela@example.com");
+      assert.match(subject, /^Invitation to the staff of /);
+      assert.include(text, "Invited by: Ada Brandt");
+      assert.include(text, "Role: Support");
+      assert.match(text, /^Accept invitation: https:\/\/\S+$/m);
     }),
   );
 
