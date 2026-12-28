@@ -306,20 +306,19 @@ layer(database())("InterWorx", (it) => {
     }),
   );
 
+  const undocumented =
+    "The API did not answer as it is documented to. Check whether the version of the system is one that wsctl supports.";
+  const another =
+    "Expected XML from an API and got text/plain with status 200. Check the host name and the port, and what answers there.";
+
   it.effect.each([
-    ["", "The answer makes no sense."],
-    ["<html></html>", "The answer makes no sense."],
-    ["<methodResponse><params></params></methodResponse>", "The answer makes no sense."],
-    [
-      "<methodResponse><params><param><value><int>x</int></value></param></params></methodResponse>",
-      "The answer makes no sense.",
-    ],
-    [
-      "<methodResponse><params><param><value><dict/></value></param></params></methodResponse>",
-      "The answer makes no sense.",
-    ],
-    [response({ payload: "no status" }).body, "The answer makes no sense."],
-    [done({ release: "8.2" }).body, "The answer makes no sense."],
+    ["", another],
+    ["<html></html>", another],
+    ["<methodResponse><params></params></methodResponse>", undocumented],
+    ["<methodResponse><params><param><value><int>x</int></value></param></params></methodResponse>", undocumented],
+    ["<methodResponse><params><param><value><dict/></value></param></params></methodResponse>", undocumented],
+    [response({ payload: "no status" }).body, undocumented],
+    [done({ release: "8.2" }).body, undocumented],
   ] as const)("is not understood when it answers %j", ([body, detail]) =>
     Effect.gen(function* () {
       const { driver } = yield* playing({ "/nodeworx/overview listVersion": { body } });

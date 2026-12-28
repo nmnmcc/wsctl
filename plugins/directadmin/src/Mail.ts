@@ -38,8 +38,6 @@ const readPop = Schema.decodeEffect(Pop);
 
 const Rest = Schema.Struct({ value: Schema.String });
 
-const nonsense = Failure.unreachable("The answer makes no sense.");
-
 const targetsIn = (text: string): ReadonlyArray<string> =>
   Array.filter(Array.map(String.split(",")(text), String.trim), String.isNonEmpty);
 
@@ -66,7 +64,7 @@ export const mailOf = (as: (account: Panel.Held) => Acting): Panel.PanelMail => 
       const all = yield* as(account).read(commands.mailboxes, { action: "full_list", domain }, Named);
       return yield* Effect.forEach(Record.toEntries(all), ([name, text]) =>
         readPop(new URLSearchParams(text)).pipe(
-          Effect.catch(() => nonsense),
+          Effect.catch(() => Failure.undocumented),
           Effect.map(({ quota, suspended, usage }) => ({
             address: `${name}@${domain}`,
             usedMegabytes: usage ?? null,

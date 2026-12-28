@@ -676,6 +676,9 @@ The plugin API has what the plugins of wsctl need besides: money in the units of
 certificates (`Certificates`), tokens of OAuth (`Http.authorized`), whether a signature or another secret is the right one
 (`Sameness`, as a comparison with `===` tells by its time how much of a guess was right), and the failures of a module
 (`Failure`): `refused` for what the provider refuses, which is not tried again, and `unreachable` for what may work later.
+Whoever reads a failure needs to know where to look. For an answer that is not as documented, `Failure.undocumented` names the
+version of the system. `Http.unreadable` does so too if the answer is JSON or XML at all, and names the address otherwise, as
+`Http.json` does by itself.
 
 A defect of a module, or a function of it that throws, is a defect of wsctl, as one in its own code is: what was asked
 fails, and the cause is in the log of wsctl.

@@ -99,11 +99,7 @@ const Refund = Schema.Struct({
 const read =
   <S extends Schema.Constraint>(schema: S) =>
   (fields: Fields): Effect.Effect<S["Type"], Failure.ModuleError, S["DecodingServices"]> =>
-    Schema.decodeEffect(schema)(fields).pipe(
-      Effect.mapError(
-        () => new Failure.ModuleError({ reason: "Unreachable", detail: "UnionPay’s answer makes no sense." }),
-      ),
-    );
+    Effect.catch(Schema.decodeEffect(schema)(fields), () => Failure.undocumented);
 
 /** Why UnionPay did not do something, in its words. */
 const refusal = (fields: Fields) => {

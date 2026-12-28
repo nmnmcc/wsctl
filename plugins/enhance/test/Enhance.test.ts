@@ -176,9 +176,10 @@ layer(database())("Enhance", (it) => {
         reason: "Unreachable",
         detail: "Enhance answered with status 503.",
       });
-      assert.deepStrictEqual(yield* test({ body: "<html></html>" }), {
+      assert.deepStrictEqual(yield* test({ headers: { "content-type": "text/html" }, body: "<html></html>" }), {
         reason: "Unreachable",
-        detail: "The answer makes no sense (status 200).",
+        detail:
+          "Expected JSON from an API and got text/html with status 200. Check the host name and the port, and what answers there.",
       });
     }),
   );

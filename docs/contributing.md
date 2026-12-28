@@ -97,7 +97,8 @@ yourself. One that is to come with wsctl is a package in `plugins`:
 
 Every request goes through `Http.exchange`, which sees to timeouts and keeps secrets out of messages. Fail with
 `Failure.refused` if asking again is no use, with `Failure.unreachable` if it may be, and with `Failure.unsupported` if the
-other system cannot do it at all. Say in your pull request whether you tried the driver with a real account.
+other system cannot do it at all. `Http.json`, `Http.unreadable` and `Failure.undocumented` tell staff what to look at when an
+answer is not what the documentation says. Say in your pull request whether you tried the driver with a real account.
 
 ## Add a page
 

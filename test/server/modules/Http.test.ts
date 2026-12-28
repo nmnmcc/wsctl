@@ -208,27 +208,36 @@ layer(reaching(["127.0.0.0/8"]), { excludeTestServices: true })(
 );
 
 /** What is said of an answer that should have been something else. */
-const said = (headers: Readonly<Record<string, string>>, text: string) =>
+const said = (type: string, text: string, status = 200) =>
   Effect.map(
-    Effect.flip(json(Schema.Struct({ data: Schema.Int }))({ status: 200, headers: Headers.fromInput(headers), text })),
-    ({ detail }) => detail,
+    Effect.flip(
+      json(Schema.Struct({ data: Schema.Int }))({ status, headers: Headers.fromInput({ "content-type": type }), text }),
+    ),
+    Struct.get("detail"),
   );
 
 layer(Layer.empty)("An answer that is not one", (test) => {
   test.effect("is told with what came instead of it, and with what to look at", () =>
     Effect.gen(function* () {
       assert.strictEqual(
-        yield* said({ "content-type": "text/html; charset=utf-8" }, "<!doctype html>"),
+        yield* said("text/html; charset=utf-8", "<!doctype html>"),
         "Expected JSON from an API and got text/html with status 200. Check the host name and the port, and what answers there.",
       );
       assert.strictEqual(
-        yield* said({ "content-type": "<script>" }, ""),
+        yield* said("<script>", ""),
         "Expected JSON from an API and got an answer without a type with status 200. Check the host name and the port, and what answers there.",
       );
-      assert.strictEqual(
-        yield* said({ "content-type": "application/json" }, "{}"),
-        "The API answered with status 200, and not as it is documented to. Check whether the version of the system is one that wsctl supports.",
-      );
+    }),
+  );
+
+  test.effect("is no other system if it is JSON, whatever type it has", () =>
+    Effect.gen(function* () {
+      const undocumented =
+        "The API did not answer as it is documented to. Check whether the version of the system is one that wsctl supports.";
+      assert.strictEqual(yield* said("application/json", "{}"), undocumented);
+      assert.strictEqual(yield* said("application/problem+json", ""), undocumented);
+      assert.strictEqual(yield* said("text/html", "{}"), undocumented);
+      assert.strictEqual(yield* said("application/json", "{}", 500), "The API answered with status 500.");
     }),
   );
 });

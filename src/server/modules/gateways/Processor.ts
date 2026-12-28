@@ -30,20 +30,16 @@ export const named = <T>(name: Schema.ConstraintCodec<T, string>, text = "") =>
     Effect.mapError(() => new ModuleError({ reason: "Refused", detail: "The processor does not use such names." })),
   );
 
+/** Something came to the address for notifications that the provider would not send there. */
+export const undocumentedNotice = unreachable(
+  "This is no notification as the provider documents them. Check which address and which version of its API it uses.",
+);
+
 /** Reads a notification. */
 export const notice =
   <S extends Schema.Constraint>(schema: S) =>
   ({ body }: Pick<Notification, "body">): Effect.Effect<S["Type"], ModuleError, S["DecodingServices"]> =>
-    Schema.decodeEffect(Schema.fromJsonString(schema))(body).pipe(
-      Effect.mapError(
-        () =>
-          new ModuleError({
-            reason: "Unreachable",
-            detail:
-              "This is no notification as the provider documents them. Check which address and which version of its API it uses.",
-          }),
-      ),
-    );
+    Effect.catch(Schema.decodeEffect(Schema.fromJsonString(schema))(body), () => undocumentedNotice);
 
 /** What became of several attempts to pay the same, all of which were asked about: one that was paid counts, and no other. */
 export const amongAttempts = (events: ReadonlyArray<Event>): ReadonlyArray<Event> => {

@@ -154,7 +154,11 @@ layer(database())("Virtualizor", (it) => {
 
   it.effect.each([
     [{ status: 500, body: "" }, "Unreachable", "Virtualizor answered with status 500."],
-    [{ body: "<html></html>" }, "Unreachable", "The answer makes no sense (status 200)."],
+    [
+      { headers: { "content-type": "text/html" }, body: "<html></html>" },
+      "Unreachable",
+      "Expected JSON from an API and got text/html with status 200. Check the host name and the port, and what answers there.",
+    ],
     [failed("Invalid API Key"), "Refused", "Invalid API Key"],
     [
       { body: '{"error":["Cannot reset default API key and Pass"]}' },
