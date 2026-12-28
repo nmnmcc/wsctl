@@ -336,6 +336,14 @@ layer(services, {
       assert.strictEqual(yield* asked(() => number.inputValue()), "3UEDQ5LK");
       // Without a key there is nothing that could be missing.
       const problems = listenTo(page);
+      // Whoever is about to write finds the way there without knowing any address, and leaves the form for the help.
+      yield* asked(() => page.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Cancel" }).click());
+      yield* asked(() => page.waitForURL(`**${at("/help")}`));
+      yield* asked(() => page.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Ticket without an account" }).click());
+      yield* asked(() => page.waitForURL(`**${at("/tickets/link")}`));
+      assert.strictEqual(yield* asked(() => number.inputValue()), "");
       yield* asked(() => page.goto(at("/tickets/3UEDQ5LK"), { waitUntil: "networkidle" }));
       assert.strictEqual(yield* asked(() => number.inputValue()), "3UEDQ5LK");
       assert.deepStrictEqual(yield* obstacles(page), []);
@@ -388,14 +396,14 @@ layer(services, {
       yield* asked(() =>
         page
           .locator("main")
-          .getByRole("link", { name: /annehmen$/u })
+          .getByRole("link", { name: /annehmen: /u })
           .click(),
       );
       const offer = page.locator("dialog[open]");
       yield* asked(() => offer.getByText(/^8 Std\. ×/u).waitFor());
       yield* asked(() => offer.getByText("Neues Projekt „Neue Startseite“").waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
-      yield* asked(() => offer.getByRole("button", { name: /annehmen$/u }).click());
+      yield* asked(() => offer.getByRole("button", { name: /^Zahlungspflichtig annehmen, höchstens /u }).click());
       yield* asked(() => offer.waitFor({ state: "detached" }));
       yield* asked(() => page.locator("main").getByText("Angenommen", { exact: true }).waitFor());
       assert.strictEqual(new URL(page.url()).search, "");

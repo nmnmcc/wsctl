@@ -3,6 +3,7 @@ import { Array, Option } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import { Check } from "#components/Control";
 import { QuestionField, QuestionFields } from "#components/CustomFields";
 import type { Fields } from "#components/Fields";
 import * as Form from "#components/Form";
@@ -88,6 +89,7 @@ export const WaysPart = <M, Whole extends object>(
   ways: ReadonlyArray<OrderWay>,
 ) => {
   const way = Form.at(order, "way");
+  const keeps = Form.at(order, "keeps");
   return (
     way.value !== null &&
     OrderPart(
@@ -97,7 +99,18 @@ export const WaysPart = <M, Whole extends object>(
         RadioBoxes(within, {
           label: common.payMethods.method,
           name: "way",
-          options: ways,
+          options: Array.map(ways, (one) =>
+            one.keeps === "nothing"
+              ? one
+              : {
+                  ...one,
+                  needs: Check(within, {
+                    label: common.payMethods.keeps[one.keeps],
+                    isChecked: keeps.value,
+                    onToggle: (isOn) => tell(keeps.set(isOn)),
+                  }),
+                },
+          ),
           value: way.value ?? "",
           onPick: (picked) => tell(way.set(picked)),
         }),

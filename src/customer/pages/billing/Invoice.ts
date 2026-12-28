@@ -16,6 +16,7 @@ import { Table } from "#components/Table";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
+import { zero } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { isReceived } from "#domain/Electronic";
 import { InvoiceId } from "#domain/Ids";
@@ -299,8 +300,17 @@ export const Invoice = Html.component({
                       : null,
                   ],
                   [ofNotes.reason, isCancelled ? (corrections[0]?.reason ?? null) : null],
-                  isUnpaid
-                    ? [document.balance, format.money(invoice.balance)]
+                  [
+                    vocabulary.documentKind.credit_note,
+                    isCancelled && corrections[0] !== undefined
+                      ? h.a
+                          .attr("href", CustomerRoute.Correction.href({ params: { id: corrections[0].id } }))
+                          .children(corrections[0].number)
+                      : null,
+                  ],
+                  // Nobody owes anything for one that was cancelled.
+                  isUnpaid || isCancelled
+                    ? [document.balance, format.money(isCancelled ? { amount: zero, currency } : invoice.balance)]
                     : [document.total, format.money(invoice.total)],
                 ]),
                 timeline: Timeline(h, words, standing(), events),
@@ -364,6 +374,7 @@ export const Invoice = Html.component({
                           ),
                         ],
                         [ofCheck.checked, Moment(h, words, taxIdCheck.checkedAt)],
+                        [ofCheck.next, taxIdCheck.nextOn === null ? null : Day(h, words, taxIdCheck.nextOn)],
                         [ofCheck.name, taxIdCheck.name === "" ? null : taxIdCheck.name],
                       ]),
                     ),
@@ -460,7 +471,7 @@ export const Invoice = Html.component({
                     ],
                   }),
                 ),
-              Moves(h, words, texts, invoice),
+              Moves(h, words, visit.site, texts, invoice),
               invoice.notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(invoice.notes)),
             ),
         });

@@ -128,7 +128,7 @@ export const account: CustomerTexts["account"] = {
     name: "帳戶",
     secondStep: "設定兩步驟驗證",
     add: "新增帳戶",
-    leave: "退出帳戶",
+    leave: "離開",
     question: (name: string) => `離開帳戶 ${name}`,
     consequence: "未經重新邀請無法存取",
     all: "全部帳戶",

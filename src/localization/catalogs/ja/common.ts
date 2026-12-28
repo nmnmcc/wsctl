@@ -83,6 +83,7 @@ const shape: Readonly<Record<Shape, string>> = {
   statement_columns: "日付と金額の列が必要です",
   termination_after_suspension: "削除が停止より前です",
   terms_accepted: "利用規約に同意していません",
+  consent_given: "登録者の同意がありません",
   ticket_number: "メールに記載されたお問い合わせ番号",
   dkim_selector: "selector1 のような DKIM セレクター",
   totp_code: "6 桁の数字",
@@ -205,6 +206,16 @@ export const common: Common = {
     year: "年",
     address: "専用の請求先住所",
     keep: "保存",
+    /** Beside a way to pay, for whoever wants what they pay with to be there the next time. */
+    keeps: {
+      kept: "次回以降の支払い用に保存",
+      charged: "自動引き落とし用に保存",
+    },
+    /** How soon the money is there that is paid with it. */
+    arrives: {
+      atOnce: "即時",
+      within: (n: Count) => `${n.text} 営業日以内`,
+    },
     add: "お支払い方法を追加",
     addWith: (provider: string) => `${provider} で追加`,
     edit: "お支払い方法を編集",

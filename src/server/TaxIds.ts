@@ -40,6 +40,10 @@ interface Answer extends Finding {
 /** For so long an answer counts as the state of things. */
 const freshFor = Duration.days(30);
 
+/** From when on the authority is asked again. */
+export const staleAt = ({ checkedAt }: Pick<Answer, "checkedAt">): DateTime.Utc =>
+  DateTime.addDuration(checkedAt, freshFor);
+
 /** The answers about the numbers that the account has had, the latest first. */
 export const list = Effect.fn("TaxIds.list")(function* ({ before }: typeof TaxId.TaxIdCheckFilter.Type) {
   const { read } = yield* Database;

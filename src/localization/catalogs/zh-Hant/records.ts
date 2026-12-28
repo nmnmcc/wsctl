@@ -521,7 +521,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   AccountMarked: ({ status }) => ({ active: "將客戶標記為正常", inactive: "將客戶標記為未使用" })[status],
   AccountEntered: () => "切換到此帳戶",
   AccountJoined: () => "接受加入帳戶的邀請",
-  AccountLeft: () => "退出帳戶",
+  AccountLeft: () => "離開帳戶",
   InvitationDeclined: ({ name }) => `拒絕加入帳戶的邀請：${name}`,
   InvitationWanted: ({ name }) => `申請新的邀請：${name}`,
   PermissionsRequested: ({ name, permissions }) => `${name} 申請權限：${allowed(format, permissions)}`,

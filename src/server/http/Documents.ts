@@ -20,6 +20,7 @@ import {
   ownInvoicesPdf,
   ownInvoiceXml,
   ownQuotePdf,
+  ownReceiptPdf,
   quotePdf,
   receiptPdf,
 } from "../documents/Documents.ts";
@@ -52,6 +53,7 @@ export const DocumentsLive = HttpApiBuilder.group(Api, "documents", (handlers) =
     invoiceXml: ({ params }) => Effect.flatMap(readOwn(ownInvoiceXml(params.id, params.syntax)), send),
     correctionXml: ({ params }) => Effect.flatMap(readOwn(ownCorrectionXml(params.id, params.syntax)), send),
     quote: ({ params }) => Effect.flatMap(readOwn(ownQuotePdf(params.id)), send),
+    receipt: ({ params }) => Effect.flatMap(readOwn(ownReceiptPdf(params.id)), send),
   }),
 );
 

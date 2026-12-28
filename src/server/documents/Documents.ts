@@ -906,12 +906,12 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
 });
 
 /** What says that money has come from a customer, and what it was for. What went out, or never moved, has none. */
-export const receiptPdf = Effect.fn("Documents.receiptPdf")(function* (id: TransactionId) {
+export const receiptPdf = Effect.fn("Documents.receiptPdf")(function* (id: TransactionId, customerId?: CustomerId) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const { allocations, amount, credit, customer, gateway, method, paidOn, reference, refunds } = yield* asked(
     read.query.transactions.findFirst({
-      where: { id, amount: { gt: Amount.zero }, isStruck: false },
+      where: { id, customerId: given(customerId), amount: { gt: Amount.zero }, isStruck: false },
       with: {
         customer: { with: { money: { columns: { code: true, decimals: true } } } },
         allocations: { with: { invoice: { columns: { number: true } } }, orderBy: { invoiceId: "asc" } },
@@ -1088,6 +1088,10 @@ export const ownCorrectionXml = (id: CorrectionId, syntax: Syntax) =>
 
 /** The document of a quote that the account has received. */
 export const ownQuotePdf = (id: QuoteId) => Effect.flatMap(Account, ({ customer }) => quotePdf(id, customer.id));
+
+/** The receipt for a payment of the account. */
+export const ownReceiptPdf = (id: TransactionId) =>
+  Effect.flatMap(Account, ({ customer }) => receiptPdf(id, customer.id));
 
 const invoiceFiles = (id: InvoiceId) => Effect.flatMap(invoiceSheet(id), filesOf);
 

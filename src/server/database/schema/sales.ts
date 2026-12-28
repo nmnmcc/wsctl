@@ -1587,11 +1587,16 @@ export const ways = snakeCase.table(
     convertsTo: text()
       .$type<CurrencyCode>()
       .references(() => currencies.code),
+    /** How many working days the money takes at most. */
+    arrivesIn: integer(),
     /** The least and the most that it takes. */
     minimum: ownAmount(),
     maximum: ownAmount(),
   },
-  (t) => [check("ways_range", sql`${t.minimum} > 0 and ${t.maximum} >= coalesce(${t.minimum}, 1)`)],
+  (t) => [
+    check("ways_range", sql`${t.minimum} > 0 and ${t.maximum} >= coalesce(${t.minimum}, 1)`),
+    check("ways_arrives_in", sql`${t.arrivesIn} between 0 and 30`),
+  ],
 );
 
 /** The currencies of the invoices that a way takes; none means any. One is not deleted as long as a way is for it. */

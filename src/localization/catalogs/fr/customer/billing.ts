@@ -55,6 +55,7 @@ export const billing: CustomerTexts["billing"] = {
     valid: "Valide",
     unknown: "Inconnu de l’administration fiscale",
     checked: "Vérifié",
+    next: "Prochaine vérification",
     name: "Nom enregistré",
   },
   invoice: {
@@ -108,6 +109,7 @@ export const billing: CustomerTexts["billing"] = {
     },
     scan: {
       label: "Code de paiement",
+      copy: "Copier le code de paiement",
       until: (time: string) => `Valable jusqu’à ${time}`,
     },
   },
@@ -189,6 +191,11 @@ export const billing: CustomerTexts["billing"] = {
     was: "Avant",
     change: "Correction",
     now: "Après",
+  },
+  /** What the buttons say with which somebody owes money from then on: how much, or the most that it can come to. */
+  owing: {
+    whole: (amount) => `Accepter avec obligation de paiement, ${amount}`,
+    most: (amount) => `Accepter avec obligation de paiement, ${amount} au maximum`,
   },
   quotes: {
     subject: "Objet",

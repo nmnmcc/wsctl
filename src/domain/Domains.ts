@@ -85,7 +85,7 @@ export const Renewable = Schema.Struct({
   nextDue: CalendarDate,
   /** The first day on which it can be renewed, unless that has come already. */
   from: Schema.NullOr(CalendarDate),
-  /** For how many years it can be renewed today, and what that costs with its extras and the fee, before taxes. */
+  /** For how many years it can be renewed today, and what that costs with its extras and the fee, taxes included. */
   offers: Schema.Array(Schema.Struct({ years: Years, price: Money })),
   /** The fee that is in each of these prices because the domain has expired. */
   fee: Money,

@@ -2,7 +2,7 @@
  * What the registry of an extension says of a name: whether somebody has it, since when and until when. Whoever wants
  * one that is taken can have it watched, and is told once it is free.
  */
-import { Array, Schema } from "effect";
+import { Array, Match, Schema } from "effect";
 
 import { addDays, CalendarDate, isAfter } from "./CalendarDate.ts";
 import { HostName, isGeneric } from "./Text.ts";
@@ -94,3 +94,12 @@ export const transferChecks = (
     byStatus("expiry", expiresOn, endings),
   ];
 };
+
+/** Whether a name cannot go to another registrar today. Where its registry does not tell, the present one has the last word. */
+export const cannotMove = (record: DomainRecord, today: CalendarDate): boolean =>
+  Match.valueTags(record, {
+    Unregistered: () => true,
+    Registered: (registered) => Array.some(transferChecks(registered, today), ({ isPassed }) => !isPassed),
+    Written: () => false,
+    Unknown: () => false,
+  });

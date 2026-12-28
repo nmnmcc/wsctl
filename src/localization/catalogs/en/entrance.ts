@@ -165,6 +165,7 @@ export const entrance = {
       device: "Device",
       network: "Network address",
       since: "Signed in",
+      until: "Valid until",
       isHere: "This device",
       others: "Sign out others",
       question: "Sign out other devices",

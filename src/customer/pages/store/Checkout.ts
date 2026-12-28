@@ -2,7 +2,7 @@
  * The order itself on one page for everybody: who it is from, what is asked about what is in it, how it is paid, and beside
  * that what it comes to with the button that places it. Somebody new says who they are in place of signing in.
  */
-import { Array, Effect, Match, Option, Result, Schema, String, Struct } from "effect";
+import { Array, Effect, Equal, Match, Option, Result, Schema, String, Struct } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiSchema, type View } from "effect/ui";
@@ -40,7 +40,7 @@ import { PasswordStep } from "#entrance/PasswordStep";
 import { Steps } from "#entrance/Steps";
 import { refusalText } from "#localization/Refusals";
 
-import { Agreement } from "../../Agreement.ts";
+import { Agreement, Allowed } from "../../Agreement.ts";
 import { Basket, Change, changing, type Contents, countOf } from "../../Basket.ts";
 import { toCart } from "../../CartSheet.ts";
 import { Elsewhere, GetNewcomer } from "../../Elsewhere.ts";
@@ -54,10 +54,11 @@ import { DomainForm, ExtraFields, TermFields } from "./Domains.ts";
 import { Empty } from "./Empty.ts";
 import { AccountParts, FirstOrderForm, PlaceFirstOrder, Said, Saying } from "./FirstOrder.ts";
 import { forOwner, HandedOn, HandedOnPart, HandOnForm, titleOf, waysOn } from "./HandOn.ts";
+import { canPoint, LeadChoice, Leading, leadOf, Pointing } from "./LeadChoice.ts";
 import { type Line, linesIn, Removal } from "./Lines.ts";
 import { arriving, isPaidAtOnce, Onward, PayOrder } from "./Onward.ts";
 import { OrderFields, PurchaseOrder } from "./OrderFields.ts";
-import { beginningOrder, OrderWay, orderWays, wayIn } from "./Ordering.ts";
+import { beginningOrder, ChosenWay, type OrderWay, orderWays, wayChosen } from "./Ordering.ts";
 import { OrderPart, OrderStages } from "./OrderPart.ts";
 import { OrderSum, payLabel } from "./OrderSum.ts";
 import { OrderForm, PlaceOrder } from "./PlaceOrder.ts";
@@ -88,9 +89,9 @@ class NameRegistrant extends Command.Service<NameRegistrant>()("customer/NameReg
 }
 
 const RegistrantForm = Form.make("RegistrantForm", {
-  input: Registrant,
+  input: Schema.Struct({ registrant: Registrant, isAllowed: Allowed }),
   command: NameRegistrant,
-  args: (registrant) => ({ registrant }),
+  args: ({ registrant }) => ({ registrant }),
   isFleeting: true,
 });
 
@@ -126,14 +127,18 @@ const Message = UiSchema.TaggedEnum({
   Replaced: { domain: KeptDomain, by: HostName },
   Picked: { who: Schema.Literals(["usual", "other", "another"]) },
   Named: { registrant: RegistrantWritten },
+  Pointed: Pointing.fields,
   HandedOn: { handedOn: HandedOn },
   KeptBack: {},
-  Ordered: { placed: Placed, way: Schema.NullOr(OrderWay) },
+  Ordered: { placed: Placed, way: Schema.NullOr(ChosenWay) },
   Quoted: { id: QuoteId },
   Led: { placed: Placed, onward: Onward },
   Turned: { isByCode: Schema.Boolean },
   SignedIn: {},
   PassedOn: {},
+  /** They change what their account says of them, and come back. */
+  Edits: {},
+  Left: {},
   TakenOver: { begun: Schema.NullOr(Begun) },
 });
 
@@ -143,6 +148,8 @@ const Here = Router.navigable(CustomerRoute);
 const here = CustomerRoute.Checkout.href();
 const signingIn = CustomerRoute.Checkout.href({ search: { form: "signIn" } });
 const back = Here.Checkout.push({}).pipe(Command.asNoop);
+
+const toAccount = Here.Account.push({}).pipe(Command.asNoop);
 
 /** What was taken out of the order, and can be put back from where that is told. */
 const removal = "removal";
@@ -167,6 +174,8 @@ export const Checkout = Html.component({
     before: Schema.NullOr(Amount),
     /** For whom the domains are, if that is somebody else. */
     registrant: Schema.NullOr(RegistrantWritten),
+    /** The website to which the domains point, if any. */
+    leading: Schema.NullOr(Leading),
     /** Who is to pay or to decide, if that is somebody else. */
     handedOn: Schema.NullOr(HandedOn),
     removed: Schema.NullOr(Removal),
@@ -228,6 +237,7 @@ export const Checkout = Html.component({
         declined: null,
         before: null,
         registrant: null,
+        leading: null,
         handedOn: null,
         removed: null,
         begun: null,
@@ -240,7 +250,9 @@ export const Checkout = Html.component({
         const next = { ...$.model, said };
         const to = (form: "signIn" | "registrant") =>
           $.set(next).run(Here.Checkout.push({ search: { form } }).pipe(Command.asNoop));
-        const remedy = remedyOf(said.failure);
+        // It stays while they write, and is news only once: whoever has come back from the sign-in is not led there again.
+        const isNews = !Equal.equals(said.failure, $.model.said?.failure ?? null);
+        const remedy = isNews ? remedyOf(said.failure) : null;
         return remedy === null
           ? next
           : Match.valueTags(remedy, {
@@ -282,6 +294,8 @@ export const Checkout = Html.component({
             ? { ...$.model, registrant: null }
             : $.model,
       Named: ($, { registrant }) => $.set({ ...$.model, registrant }).run(back),
+      Pointed: ($, { domains, leading }) =>
+        $.set({ ...$.model, leading }).send(Basket, changing(Change.Put({ items: [], domains }))),
       HandedOn: ($, { handedOn }) => $.set({ ...$.model, handedOn }).run(back),
       KeptBack: ($) => ({ ...$.model, handedOn: null }),
       Ordered: ($, { placed, way }) => {
@@ -310,9 +324,18 @@ export const Checkout = Html.component({
           : next.run(PassOn.make({ begun: said.begun }).pipe(Command.map(() => Message.PassedOn())));
       },
       PassedOn: ($) => $.run(...again),
+      // What they have filled in is here again once they come back.
+      Edits: ($) => {
+        const { said } = $.model;
+        const next = $.set({ ...$.model, isLeft: true });
+        return said === null
+          ? next.run(toAccount)
+          : next.run(PassOn.make({ begun: said.begun }).pipe(Command.map(() => Message.Left())));
+      },
+      Left: ($) => $.run(toAccount),
       TakenOver: ($, { begun }) => ({ ...$.model, begun, registrant: begun?.registrant ?? $.model.registrant }),
     },
-    view: (h, { before, begun, declined, handedOn, isByCode, isLeft, registrant, said }) => {
+    view: (h, { before, begun, declined, handedOn, isByCode, isLeft, leading, registrant, said }) => {
       const { basket, texts, visit, words } = h.reads;
       const { profile } = texts.account;
       const { store, titles } = texts;
@@ -446,7 +469,10 @@ export const Checkout = Html.component({
           : null;
 
       /** What the parts of every form need that depend on who fills it in. */
-      const domainPart = (forWhom: Pick<ForWhom, "usual">) =>
+      const domainPart = <C extends View.Children<typeof Message.Type>[number]>(
+        forWhom: Pick<ForWhom, "usual">,
+        pointing: C,
+      ) =>
         Array.isReadonlyArrayNonEmpty(contents.domains) &&
         DomainPart(h, words, store, look, {
           domains: contents.domains,
@@ -459,6 +485,7 @@ export const Checkout = Html.component({
             ),
           onPick: (picked) => Message.Picked({ who: picked }),
           onYears: (domain, years) => Message.Changed({ domains: [{ ...domain, years }] }),
+          pointing,
         });
 
       const subjectOf = (
@@ -491,7 +518,7 @@ export const Checkout = Html.component({
           OrderForm(h, {
             props: {
               success: null,
-              subject: { ...subjectOf(priced, paidBy), handedOn: goesTo },
+              subject: { ...subjectOf(priced, paidBy), handedOn: goesTo, leadsTo: leadOf(contents, leading) },
               initial: {
                 order: goingOn(
                   beginningOrder(priced, paidBy, { gateway: reader.gateway, isForQuote, frame: visit.frame }),
@@ -503,7 +530,7 @@ export const Checkout = Html.component({
               Sent: ({ result, values }) =>
                 Match.valueTags(result, {
                   Ordered: ({ placed }) =>
-                    Message.Ordered({ placed, way: goesTo === null ? wayIn(paidBy, values.order.way) : null }),
+                    Message.Ordered({ placed, way: goesTo === null ? wayChosen(paidBy, values.order) : null }),
                   Quoted: ({ id }) => Message.Quoted({ id }),
                 }),
             },
@@ -518,7 +545,7 @@ export const Checkout = Html.component({
                     h,
                     {
                       title: own.details,
-                      link: mayKnow ? { label: common.edit, href: CustomerRoute.Account.href() } : null,
+                      link: mayKnow ? { label: common.edit, onPress: Message.Edits() } : null,
                     },
                     Facts(h, [
                       [common.account, reader.name],
@@ -540,7 +567,16 @@ export const Checkout = Html.component({
                       goesTo === null
                         ? null
                         : HandedOnPart(h, words, texts, goesTo, mayOrder ? Message.KeptBack() : null),
-                    domains: domainPart({ usual }),
+                    domains: domainPart(
+                      { usual },
+                      // Whoever accepts a quote has the domain go where they want.
+                      !isForQuote &&
+                        canPoint(contents) &&
+                        LeadChoice(h, {
+                          props: { domains: contents.domains, leading },
+                          onEmit: { Led: (led) => Message.Pointed(led) },
+                        }),
+                    ),
                     ways: paidBy,
                   }),
                 ),
@@ -590,7 +626,7 @@ export const Checkout = Html.component({
               },
             },
             onEmit: {
-              Sent: ({ result, values }) => Message.Ordered({ placed: result, way: wayIn(paidBy, values.order.way) }),
+              Sent: ({ result, values }) => Message.Ordered({ placed: result, way: wayChosen(paidBy, values.order) }),
             },
             view: (form) => {
               const fields = Fields.of(h, words, form);
@@ -613,7 +649,8 @@ export const Checkout = Html.component({
                     contents,
                     priced,
                     handedOn: null,
-                    domains: domainPart({ usual: String.trim(account.value.name) || own.registrant.above }),
+                    // Nobody has a website here yet who has no account.
+                    domains: domainPart({ usual: String.trim(account.value.name) || own.registrant.above }, null),
                     ways: paidBy,
                   }),
                 ),
@@ -794,14 +831,21 @@ export const Checkout = Html.component({
           buyer ?? { name: session?.name ?? "", email: session?.email ?? said?.email ?? "" },
           reading.region,
         );
+        // Whoever says here what their own account lacks has nobody to ask.
+        const isOther = buyer === null || Option.isSome(ownRegistrant(buyer));
         return RegistrantForm(h, {
-          props: { success: null, subject: null, initial: registrant ?? proposed },
-          onEmit: { Sent: ({ values }) => Message.Named({ registrant: values }) },
+          props: {
+            success: null,
+            subject: null,
+            initial: { registrant: registrant ?? proposed, isAllowed: registrant !== null || !isOther },
+          },
+          onEmit: { Sent: ({ values }) => Message.Named({ registrant: values.registrant }) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
               asksFor("Registrant"),
-              h.div.class("order-fields").children(RegistrantFields(h, words, fields, form.whole)),
+              h.div.class("order-fields").children(RegistrantFields(h, words, fields, fields.cell("registrant"))),
+              isOther && fields.checkbox(fields.cell("isAllowed"), { label: own.registrant.allowed }),
               fields.finish(common.save, here),
             );
           },

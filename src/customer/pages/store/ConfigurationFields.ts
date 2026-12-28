@@ -514,7 +514,7 @@ export const ChoiceParts = <M, Whole extends object>(
   const [others, few] = Array.partition(options, (option) =>
     option.kind === "select" && option.values.length <= seen ? Result.fail(option) : Result.succeed(option),
   );
-  const [filled, switched] = Array.partition(others, (option) =>
+  const [switched, filled] = Array.partition(others, (option) =>
     option.kind === "toggle" ? Result.succeed(option) : Result.fail(option),
   );
   const hosts = Form.at(written, "hosts");

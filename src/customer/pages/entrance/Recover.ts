@@ -44,7 +44,10 @@ export const Recover = Html.component({
       const byDevice = ({ devices, waiting }: Recovery) =>
         Array.isReadonlyArrayNonEmpty(devices)
           ? h.div.class("stack").children(
-              Waiting(h, { props: { realm: "customer", waiting }, onEmit: { Entered: () => Message.Entered() } }),
+              Waiting(h, {
+                props: { realm: "customer", waiting, back: CustomerRoute.SignIn.href({ search }) },
+                onEmit: { Entered: () => Message.Entered() },
+              }),
               h.h2(own.devices),
               Rows(h, words, {
                 rows: devices,

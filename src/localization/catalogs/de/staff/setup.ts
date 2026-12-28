@@ -749,6 +749,8 @@ export const setup: StaffTexts["setup"] = {
     atOrder: "Bei Bestellungen anbieten",
     atInvoice: "Bei Rechnungen anbieten",
     atRenewal: "Verlängerungen automatisch abbuchen",
+    arrivesIn: "Geldeingang innerhalb von, in Arbeitstagen",
+    arrivesAtOnce: "0: sofort",
     currencies: "Währungen der Rechnungen",
     convertsTo: "Zahlungswährung",
     takes: (currencies: string) => `Nur ${currencies}`,

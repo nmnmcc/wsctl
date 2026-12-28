@@ -9,6 +9,7 @@ import { Moment } from "#components/Show";
 import { IssueBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
+import { standingOf } from "#domain/NetworkIssues";
 
 import { queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -56,7 +57,7 @@ export const ServiceIssues = Html.component({
                           IssueLink(h, words, issue),
                           h.span.class("lines-about").children(Moment(h, words, issue.startsAt)),
                         ),
-                      h.div.class("lines-end").children(IssueBadge(h, words, issue.status)),
+                      h.div.class("lines-end").children(IssueBadge(h, words, standingOf(issue))),
                     ),
                 ),
               ),

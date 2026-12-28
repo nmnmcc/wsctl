@@ -1,11 +1,11 @@
 /** Invoices, payments and credit as customers and staff see them, and what staff do with them by hand. */
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Order, pipe, Predicate, Struct } from "effect";
+import { Array, Effect, Option, Order, pipe, Predicate, Record, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { type CreditNoteInput, type DebitNoteInput, restOf, type TimeLeft } from "#domain/Corrections";
 import { NotFound } from "#domain/Errors";
-import { isPaying } from "#domain/Hold";
+import { type Hold, isPaying } from "#domain/Hold";
 import type { ActivityId, CustomerId, InvoiceId, JointPaymentId, PayableId } from "#domain/Ids";
 import type {
   InvoiceEdit,
@@ -14,6 +14,7 @@ import type {
   JointPaymentView,
   StaffInvoiceEntry,
   StaffInvoiceView,
+  UnderWay,
   Withdrawal,
 } from "#domain/Invoices";
 import type { GatewayName } from "#domain/Modules";
@@ -50,6 +51,7 @@ import {
 } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
+import { ofPurchase, purchasesIn } from "./Purchases.ts";
 import { ofCustomer, ofInvoice, ofOrder } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Several from "./Several.ts";
@@ -114,6 +116,12 @@ export const entryOf = (invoice: Listed): Omit<StaffInvoiceEntry, keyof Ahead.Ah
     hold: invoice.hold?._tag ?? null,
     customer,
   };
+};
+
+/** The payment that is waited for. Nobody but the customer knows of a transfer, so it has no name yet. */
+export const awaitedOf = (hold: Hold | null): UnderWay | null => {
+  if (hold?._tag === "Transfer") return { gateway: hold.gateway, reference: null, until: hold.until };
+  return hold?._tag === "Payment" ? Struct.pick(hold, ["gateway", "reference", "until"]) : null;
 };
 
 const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId) {
@@ -283,17 +291,36 @@ export const jointView = Effect.fn("Billing.jointView")(function* (id: JointPaym
   const found = yield* read.query.invoices.findMany({
     ...ofEntry,
     where: { customerId: customer.id, ...issued, jointPayments: { id } },
+    with: {
+      ...ofEntry.with,
+      items: ofPurchase,
+      allocations: { orderBy: { transactionId: "asc" }, with: { transaction: { with: Ledger.withShares } } },
+    },
     orderBy: { id: "desc" },
   });
   if (Array.isReadonlyArrayEmpty(found)) return yield* new NotFound();
   const open = yield* Payables.openOf(id).pipe(
     Effect.catchTag("Refused", () => Effect.succeed(Array.empty<Ledger.Invoice>())),
   );
-  const balance = yield* accountMoney(Payables.balanceOf(open));
+  // Where nothing can be paid any more, what is on its way is still not there.
+  const owed = Array.isReadonlyArrayEmpty(open) ? Amount.sumAll(Array.map(found, balanceOf)) : Payables.balanceOf(open);
+  const balance = yield* accountMoney(owed);
+  const moved = Array.groupBy(
+    Array.flatMap(found, ({ allocations }) => allocations),
+    ({ transaction }): string => transaction.id,
+  );
   return {
     id,
-    invoices: Array.map(found, (invoice) => Struct.omit(entryOf(invoice), ["customer"])),
+    invoices: Array.map(found, (invoice) => ({
+      ...Struct.omit(entryOf(invoice), ["customer"]),
+      about: purchasesIn(customer.id, invoice.items),
+    })),
     balance,
+    // One payment has a part for each of them.
+    payments: Array.map(Record.values(moved), (parts) =>
+      movementFrom(parts[0].transaction, Amount.sumAll(Array.map(parts, Struct.get("amount")))),
+    ),
+    awaited: Option.getOrNull(Array.head(Array.flatMap(found, ({ hold }) => Array.fromNullishOr(awaitedOf(hold))))),
     shares: yield* sharesOf(open),
     ways: Array.isReadonlyArrayEmpty(open) ? null : yield* waysFor(customer, id, open, balance),
     lastFailed: yield* Payables.lastFailed(id),

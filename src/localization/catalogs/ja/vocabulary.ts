@@ -502,6 +502,7 @@ export const vocabulary: Messages["vocabulary"] = {
     in_progress: "対応中",
     scheduled: "予定",
     resolved: "解決済み",
+    ended: "終了",
   },
   mailKind: {
     general: "全般",
@@ -531,6 +532,7 @@ export const vocabulary: Messages["vocabulary"] = {
     system: "システム",
     admin: "管理者",
     customer: "顧客",
+    visitor: "ゲスト",
     gateway: "決済サービス",
     mail: "メール",
   },

@@ -2,6 +2,7 @@
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import { Button } from "#components/Button";
 import { Stages } from "#components/Stages";
 
 import type { StoreTexts } from "./Shelf.ts";
@@ -30,8 +31,11 @@ export const OrderPart = <M, C extends View.Children<M>>(
     readonly lang?: string | undefined;
     /** What tells it from other parts of that title. */
     readonly about?: string | null;
-    /** Another way to say it all. */
-    readonly link?: { readonly label: string; readonly href: string } | null;
+    /** Another way to say it all, or where it is changed. */
+    readonly link?:
+      | { readonly label: string; readonly href: string }
+      | { readonly label: string; readonly onPress: NoInfer<M> }
+      | null;
   },
   ...children: C
 ) =>
@@ -43,7 +47,10 @@ export const OrderPart = <M, C extends View.Children<M>>(
         .children(
           h.h2.attr("lang", lang).children(title),
           about !== null && h.div.class("faint small").children(about),
-          link !== null && h.a.attr("href", link.href).children(link.label),
+          link !== null &&
+            ("href" in link
+              ? h.a.attr("href", link.href).children(link.label)
+              : Button(h, { label: link.label, look: "text", onPress: link.onPress })),
         ),
       h.div.class("stack").children(...children),
     );

@@ -116,6 +116,9 @@ export const pages = {
     import("./pages/services/NewSiteDomain.ts").then((file) => file.NewSiteDomain),
   ),
   NewTicket: Component.lazy("NewTicket", () => import("./pages/support/NewTicket.ts").then((file) => file.NewTicket)),
+  LostTicket: Component.lazy("LostTicket", () =>
+    import("./pages/support/LostTicket.ts").then((file) => file.LostTicket),
+  ),
   Ticket: Component.lazy("Ticket", () => import("./pages/support/Ticket.ts").then((file) => file.Ticket)),
   Help: Component.lazy("Help", () => import("./pages/content/Help.ts").then((file) => file.Help)),
   HelpCategory: Component.lazy("HelpCategory", () =>
@@ -227,6 +230,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute, session
     Affiliate: (route) => pages.Affiliate(h, of(route)),
     Tickets: (route) => pages.Tickets(h, of(route)),
     NewTicket: (route) => pages.NewTicket(h, of(route)),
+    LostTicket: () => pages.LostTicket(h, { props: { number: null } }),
     Ticket: (route) => pages.Ticket(h, of(route)),
     Help: (route) => pages.Help(h, of(route)),
     HelpCategory: (route) => pages.HelpCategory(h, of(route)),

@@ -5,7 +5,7 @@ import { Array, DateTime, Effect, Option, Order, pipe, Result, Struct } from "ef
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import { type Hold, isPaying } from "#domain/Hold";
+import { isPaying } from "#domain/Hold";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import {
   type Owed,
@@ -18,7 +18,6 @@ import {
   type Scheduled,
 } from "#domain/Invoices";
 import { pageOf, size } from "#domain/Page";
-import { hasEnded } from "#domain/Payments";
 import { chargeDays } from "#domain/Pursuit";
 import type { Cell } from "#domain/Reports";
 import * as TaxId from "#domain/TaxId";
@@ -38,11 +37,13 @@ import * as Modules from "./Modules.ts";
 import * as Objections from "./Objections.ts";
 import { Account, accountMoney, asked, Office } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
+import * as OwnCharges from "./OwnCharges.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as PaymentLinks from "./PaymentLinks.ts";
 import * as Payments from "./Payments.ts";
 import { ofPurchase, purchasesIn } from "./Purchases.ts";
 import { ofOrder } from "./Reference.ts";
+import { staleAt } from "./TaxIds.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
 
 /** What is still for something of the account that is called like this. */
@@ -159,17 +160,9 @@ export const list = Effect.fn("OwnInvoices.list")(function* (filter: OwnInvoiceF
   return pageOf(yield* find(filter, size + 1));
 });
 
-/** The payment that is waited for. Nobody but the customer knows of a transfer, so it has no name yet. */
-const awaitedOf = (hold: Hold | null): OwnInvoiceView["awaited"] => {
-  if (hold?._tag === "Transfer") return { gateway: hold.gateway, reference: null, until: hold.until };
-  return hold?._tag === "Payment" ? Struct.pick(hold, ["gateway", "reference", "until"]) : null;
-};
-
 /** What was tried to pay an invoice in vain, the latest first. */
 export const failuresOf = Effect.fnUntraced(function* (id: InvoiceId) {
   const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const { settings } = yield* Office;
   const found = yield* read.query.activities.findMany({
     columns: { id: true, activity: true, createdAt: true },
     where: {
@@ -179,25 +172,13 @@ export const failuresOf = Effect.fnUntraced(function* (id: InvoiceId) {
     orderBy: { id: "desc" },
     limit: size,
   });
-  const kept = yield* read.query.payMethods.findMany({
-    columns: { gateway: true, label: true, expires: true },
-    where: { customerId: customer.id },
-  });
+  const causeOf = yield* OwnCharges.causes;
   return Array.flatMap(found, ({ activity, createdAt: at, id: key }): OwnInvoiceView["failures"] => {
     if (activity._tag === "PaymentFailed") {
       return [{ id: key, at, ...Struct.pick(activity, ["gateway", "cause"]), method: "", amount: null }];
     }
     if (activity._tag !== "ChargeFailed") return [];
-    const { amount, cause, gateway, method } = activity;
-    // A card that had passed its last month needs nobody to say why.
-    const isEnded = Array.some(
-      kept,
-      (one) =>
-        one.gateway === gateway &&
-        one.label === method &&
-        hasEnded(one, CalendarDate.ofInstant(DateTime.setZone(at, settings.timeZone))),
-    );
-    return [{ id: key, at, gateway, method, amount, cause: isEnded ? "expired" : cause }];
+    return [{ id: key, at, ...Struct.pick(activity, ["gateway", "method", "amount"]), cause: causeOf(activity, at) }];
   });
 });
 
@@ -210,7 +191,14 @@ const taxIdCheckOf = Effect.fnUntraced(function* ({
   const number = TaxId.read(buyer.taxId);
   if (!reverseCharge || Option.isNone(number)) return null;
   const last = yield* TaxIdStates.lastAnswer(customer.id, number.value.text);
-  return last === undefined ? null : Struct.pick(last, ["number", "isValid", "name", "checkedAt"]);
+  if (last === undefined) return null;
+  const { settings } = yield* Office;
+  const isAskedAgain =
+    customer.status === "active" && Option.exists(TaxId.read(customer.taxId), ({ text }) => text === last.number);
+  return {
+    ...Struct.pick(last, ["number", "isValid", "name", "checkedAt"]),
+    nextOn: isAskedAgain ? CalendarDate.ofInstant(DateTime.setZone(staleAt(last), settings.timeZone)) : null,
+  };
 });
 
 /** An invoice of the account with everything that its customer is told of it. */
@@ -229,7 +217,7 @@ export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
     ...(yield* Billing.view(id)),
     ...(yield* entryOf(invoice)),
     orders,
-    awaited: awaitedOf(invoice.hold),
+    awaited: Billing.awaitedOf(invoice.hold),
     movable: yield* Ahead.chargeSpan(id),
     objecting: yield* Objections.view(invoice),
     taxIdCheck: yield* taxIdCheckOf(invoice),
@@ -312,10 +300,9 @@ export const summary = Effect.gen(function* () {
     .from(invoices)
     .where(and(eq(invoices.customerId, customer.id), isNotNull(invoices.number)))
     .orderBy(desc(year));
-  const chargedFor = yield* Payments.charged;
   return {
     credit: yield* accountMoney(customer.credit),
-    method: chargedFor(null, Amount.zero, null)[0] ?? null,
+    ...(yield* Payments.usual),
     paidThisYear: yield* accountMoney(moved?.amount ?? Amount.zero),
     years: Array.map(years, Struct.get("year")),
     sites: yield* sites,

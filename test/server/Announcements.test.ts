@@ -31,7 +31,10 @@ const add = (title: string, values: Partial<AnnouncementInput> = {}) =>
 const at = (publishedAt: string) => ({ publishedAt: DateTime.makeUnsafe(publishedAt) });
 
 const visitor: Reader = { language: "en", customer: null };
-const customer = (id: CustomerId): Reader => ({ language: "en", customer: { id, seesServices: true } });
+const customer = (id: CustomerId): Reader => ({
+  language: "en",
+  customer: { id, seesServices: true, seesMoney: true },
+});
 
 /** A visitor reads some news. */
 const read = (which: AnnouncementId, ip: string) =>

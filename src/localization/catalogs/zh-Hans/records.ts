@@ -520,7 +520,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   AccountMarked: ({ status }) => ({ active: "将客户标记为正常", inactive: "将客户标记为未使用" })[status],
   AccountEntered: () => "切换到此账户",
   AccountJoined: () => "接受加入账户的邀请",
-  AccountLeft: () => "退出账户",
+  AccountLeft: () => "离开账户",
   InvitationDeclined: ({ name }) => `拒绝加入账户的邀请：${name}`,
   InvitationWanted: ({ name }) => `申请新的邀请：${name}`,
   PermissionsRequested: ({ name, permissions }) => `${name} 申请权限：${allowed(format, permissions)}`,

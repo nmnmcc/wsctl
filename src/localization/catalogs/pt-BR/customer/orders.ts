@@ -33,6 +33,7 @@ export const orders: CustomerTexts["orders"] = {
   otherWay: "Mudar a forma de pagamento",
   receipt: "Recibo",
   triedAt: "Tentativa",
+  by: "Pedido por",
   keptUntil: "Reservado até",
   next: "Próximo pagamento",
   nextPayment: (day: string, amount: string) => `${day}, ${amount}`,

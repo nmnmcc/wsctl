@@ -85,7 +85,7 @@ export const DomainSearch = Html.component({
       args: ({ props: { route }, reads }) =>
         pipe(
           wishOf(route.search.name),
-          Option.map((wanted) => ({ ...lookOf(reads.visit.reading), wanted, ...narrowed(route.search, wanted) })),
+          Option.map((wanted) => ({ ...listLookOf(reads.visit.reading), wanted, ...narrowed(route.search, wanted) })),
           Option.getOrUndefined,
         ),
     },
@@ -96,7 +96,7 @@ export const DomainSearch = Html.component({
         pipe(
           wishOf(route.search.name),
           Option.flatMap(inPlainLetters),
-          Option.map((wanted) => ({ ...lookOf(reads.visit.reading), wanted, ...narrowed(route.search, wanted) })),
+          Option.map((wanted) => ({ ...listLookOf(reads.visit.reading), wanted, ...narrowed(route.search, wanted) })),
           Option.getOrUndefined,
         ),
     },
@@ -109,7 +109,7 @@ export const DomainSearch = Html.component({
           // The name in the letters a to z is what comes nearest.
           Option.filter((wanted) => Option.isNone(inPlainLetters(wanted))),
           Option.map((wanted) => ({
-            query: { ...lookOf(reads.visit.reading), wanted, ...narrowed(route.search, wanted) },
+            query: { ...listLookOf(reads.visit.reading), wanted, ...narrowed(route.search, wanted) },
           })),
           Option.getOrUndefined,
         ),
@@ -284,6 +284,9 @@ export const DomainSearch = Html.component({
                   Loaded(h, words, h.queries.plain, (found) => Found(wanted, found)),
                 ),
             }),
+            Option.getOrNull(
+              Option.map(AsyncResult.value(h.queries.found), ({ taxes }) => TaxNote(h, words, store, taxes)),
+            ),
           ),
           Option.getOrNull(
             Option.map(AsyncResult.value(h.queries.extensions), ({ currency }) =>

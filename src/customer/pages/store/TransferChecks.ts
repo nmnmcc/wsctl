@@ -9,7 +9,7 @@ import { Timeline } from "#components/Timeline";
 import type { Wording } from "#components/Words";
 import { addDays, addYears, type CalendarDate } from "#domain/CalendarDate";
 import { extensionOf, HostName, isGeneric } from "#domain/Text";
-import { type DomainRecord, transferChecks } from "#domain/Whois";
+import { cannotMove, type DomainRecord, transferChecks } from "#domain/Whois";
 
 import { LookUpDomain } from "./Queries.ts";
 import type { StoreTexts } from "./Shelf.ts";
@@ -40,15 +40,7 @@ export const RegistryRecord = Html.component({
 
 /** Whether the registry would not let the name go today, or does not know it. */
 export const isStuck = (found: Found, today: CalendarDate): boolean =>
-  Option.exists(
-    AsyncResult.value(found),
-    Match.valueTags({
-      Unregistered: () => true,
-      Registered: (record) => Array.some(transferChecks(record, today), ({ isPassed }) => !isPassed),
-      Written: () => false,
-      Unknown: () => false,
-    }),
-  );
+  Option.exists(AsyncResult.value(found), (record) => cannotMove(record, today));
 
 /** The registry gives a registrar five days to let a name go, and the order needs a little time before. */
 const longest = 7;

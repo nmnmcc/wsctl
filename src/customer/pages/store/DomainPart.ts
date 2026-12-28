@@ -1,5 +1,6 @@
 /** The domains of an order: for whom they are registered, for how long, and what each of them can have besides. */
 import { Array } from "effect";
+import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { SelectField } from "#components/Control";
@@ -19,7 +20,7 @@ export interface ForWhom {
   readonly other: string | null;
 }
 
-export const DomainPart = <M>(
+export const DomainPart = <M, C extends View.Children<M>[number]>(
   h: Html.H<M>,
   words: Wording,
   texts: StoreTexts,
@@ -31,6 +32,7 @@ export const DomainPart = <M>(
     isPremium,
     onPick,
     onYears,
+    pointing,
   }: {
     readonly domains: Array.NonEmptyReadonlyArray<KeptDomain>;
     readonly forWhom: ForWhom;
@@ -40,6 +42,8 @@ export const DomainPart = <M>(
     readonly isPremium: (name: HostName) => boolean;
     readonly onPick: (who: "usual" | "other" | "another") => M;
     readonly onYears: (domain: KeptDomain, years: number) => M;
+    /** To which website of the customer they point, for whoever has one. */
+    readonly pointing: C;
   },
 ) => {
   const {
@@ -67,6 +71,7 @@ export const DomainPart = <M>(
         ],
         onPick,
       }),
+      pointing,
       ...Array.map(domains, (domain) =>
         h.div
           .key(domain.name)

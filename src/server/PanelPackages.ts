@@ -7,6 +7,7 @@ import { leastOf, type PackageLimits, type PackageServer, type PanelPackage } fr
 import { OpenServiceStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
+import type * as tables from "./database/schema/index.ts";
 import { serverPackages, services } from "./database/schema/index.ts";
 import { askAccounts } from "./Jobs.ts";
 import * as Modules from "./Modules.ts";
@@ -114,6 +115,32 @@ export const inGroups = Effect.fn("PanelPackages.inGroups")(function* (groupIds:
       return Array.isReadonlyArrayNonEmpty(limits) ? [[id, leastOf(limits)] as const] : [];
     }),
   ) satisfies Record<ProductId, PackageLimits>;
+});
+
+/** What a product is set up with. */
+type SetUp = Pick<typeof tables.products.$inferSelect, "id" | "module" | "moduleSettings">;
+
+/** How many megabytes the packages of some products have at a server, as far as its panel told. One without a limit is left out. */
+export const spaceAt = Effect.fn("PanelPackages.spaceAt")(function* (
+  serverId: ServerId,
+  products: ReadonlyArray<SetUp>,
+) {
+  const { read } = yield* Database;
+  const server = yield* read.query.servers.findFirst({
+    where: { id: serverId },
+    columns: { module: true },
+    with: { packages: { columns: { name: true, limits: true } } },
+  });
+  if (server === undefined) return {};
+  const { nature } = yield* panelOf(server.module);
+  return Record.fromEntries(
+    Array.flatMap(products, ({ id, module, moduleSettings }) => {
+      const name = module === server.module ? packageOf(nature.plan, moduleSettings) : "";
+      return Array.flatMap(server.packages, ({ limits: { disk }, ...one }) =>
+        name !== "" && one.name === name && Predicate.isNotNullish(disk) ? [[id, disk] as const] : [],
+      );
+    }),
+  ) satisfies Record<ProductId, number>;
 });
 
 /** Has the servers asked that did not tell yet what the packages of a section hold. */
