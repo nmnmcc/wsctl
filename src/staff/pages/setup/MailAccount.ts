@@ -13,7 +13,7 @@ import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Breaking, Day, Facts, Moment, Status } from "#components/Show";
+import { Breaking, Day, Facts, Moment, Said, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { MailConnection } from "#domain/Connections";
@@ -191,7 +191,9 @@ export const MailAccount = Html.component({
                   name: texts.support.tickets.subject,
                   isName: true,
                   cell: (mail) =>
-                    h.a.attr("href", StaffRoute.LogEntry.href({ params: { id: mail.id } })).children(mail.subject),
+                    h.a
+                      .attr("href", StaffRoute.LogEntry.href({ params: { id: mail.id } }))
+                      .children(Said(h, mail.subject)),
                 },
                 { name: logs.calls.result, isShort: true, cell: (mail) => MailBadge(h, texts, mail) },
               ],

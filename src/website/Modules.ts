@@ -91,11 +91,14 @@ export const tryOut = Effect.fn("Modules.tryOut")(function* (examples: ReadonlyA
   yield* run("node", path.join(trials, "index.ts"));
 });
 
+/** All types of the source take about four gigabytes, which is where Node ends a program by itself. */
+const room = "--max-old-space-size=6144";
+
 /** Has the source read, and answers with the page of each module and with all examples. */
 export const modules = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  yield* run("node", yield* path.fromFileUrl(new URL("source.ts", import.meta.url)), directory);
+  yield* run("node", room, yield* path.fromFileUrl(new URL("source.ts", import.meta.url)), directory);
   const files = Array.filter(yield* fs.readDirectory(directory, { recursive: true }), String.endsWith(".md"));
   const read = yield* Effect.forEach(Array.sort(files, Order.String), (name) =>
     Effect.gen(function* () {

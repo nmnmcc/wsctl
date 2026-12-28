@@ -29,6 +29,17 @@ export const Breaking = <M>(h: Html.H<M>, text: string) =>
       ...Array.flatMap(String.split(text, /(?<=[@.-])/u), (part, index) => (index === 0 ? [part] : [h.wbr, part])),
     );
 
+/**
+ * A text in its parts, between which it may go on in the next line though no browser does that by itself: after a closing
+ * comma or bracket of Chinese and Japanese, and before the sign of a currency. Where there is no room it would cut the
+ * amount instead.
+ */
+export const partsOf = (text: string) => String.split(text, /(?<=[、，：；）])(?=\p{Sc})/u);
+
+/** What a mail or an entry says, in a cell that may be narrow. */
+export const Said = <M>(h: Html.H<M>, text: string) =>
+  h.span.children(...Array.flatMap(partsOf(text), (part, index) => (index === 0 ? [part] : [h.wbr, part])));
+
 /** A text in one line. What finds no room is there for whoever points at it. */
 export const Cut = <M>(h: Html.H<M>, text: string) => h.div.class("cut").attr("title", text).children(text);
 

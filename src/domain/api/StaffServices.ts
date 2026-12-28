@@ -7,12 +7,13 @@ import { KnownAccount } from "../Comparison.ts";
 import { Consequences } from "../Consequences.ts";
 import { Answers, FieldKey } from "../CustomFields.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
-import { ServiceId, TransitionId } from "../Ids.ts";
+import { ServerId, ServiceId, TransitionId } from "../Ids.ts";
 import { UsageLimit } from "../Metering.ts";
 import { MachineAction } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
+import { ArrivalCheck, RelocationInput, RelocationView } from "../Relocations.ts";
 import { DueDayMove, DueDayQuote, Movable } from "../Renewals.ts";
 import { ServiceCourse } from "../ServiceCourse.ts";
 import {
@@ -132,6 +133,36 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       NeedsOfStaff,
       "services.commands",
     ),
+    /** The last move of the service to another server of its panel, and to which servers it could go. */
+    HttpApiEndpoint.get("relocation", "/services/:id/relocation", { params, success: RelocationView, error }),
+    /** Whether a server has all that it needs to get the account of the service. It asks both servers, and changes nothing. */
+    HttpApiEndpoint.get("arrival", "/services/:id/relocation/arrival", {
+      params,
+      query: Schema.Struct({ serverId: ServerId }),
+      success: Schema.NonEmptyArray(ArrivalCheck),
+      error,
+    }).annotate(NeedsOfStaff, "services.commands"),
+    /**
+     * Has the account of the service go to another server of its panel, at once or later. The service stays at its present
+     * server until all of it is at the other one. If that fails, it stays for good. The old account is deleted some days
+     * after, if by then its domain leads to the new server and no service stands for it.
+     */
+    HttpApiEndpoint.post("relocate", "/services/:id/relocation", { params, payload: RelocationInput, error })
+      .annotate(NeedsOfStaff, "services.commands")
+      .middleware(Confirmed),
+    /** Takes back a move that is planned or on its way. It is refused once the service is at the other server. */
+    HttpApiEndpoint.delete("stay", "/services/:id/relocation", { params, error }).annotate(
+      NeedsOfStaff,
+      "services.commands",
+    ),
+    /**
+     * Deletes the account now that the service has left at its former server, wherever its domain leads. It is refused if a
+     * service stands for that account, if it is not suspended, or if a service that runs has no account at the server where it
+     * is now, or that server does not say so.
+     */
+    HttpApiEndpoint.delete("leave", "/services/:id/former-account", { params, error })
+      .annotate(NeedsOfStaff, "services.commands")
+      .middleware(Confirmed),
     /**
      * What the panel has as the account of the service, beside which staff put the record right. It changes nothing.
      */
