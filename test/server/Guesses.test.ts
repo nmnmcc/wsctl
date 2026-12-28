@@ -251,7 +251,10 @@ layer(World.layer, { buildPerTest: true })("A stranger", (test) => {
       yield* TestClock.adjust("1 minute");
       const token = yield* request();
       const step = yield* Entrance.enterCode(token, yield* World.lastCode);
-      yield* Entrance.resetPassword({ token: null, key: { password: other }, endsOthers: true }, step.token);
+      yield* Entrance.resetPassword(
+        { token: null, key: { password: other }, endsOthers: true, language: "en" },
+        step.token,
+      );
       yield* Effect.replicateEffect(outcome(signIn(wrong).pipe(theirs, at(afar))), 11);
       assert.strictEqual(yield* outcome(signIn(other).pipe(World.knowing(person))), "done");
       assert.strictEqual(yield* outcome(signIn(other)), "done");

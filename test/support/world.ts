@@ -2101,9 +2101,9 @@ export const knowing = ({ id }: Person) =>
     timeZone: null,
   });
 
-/** Chooses a password with the link from a mail. */
-export const resetPassword = (token: Redacted.Redacted, chosen: Redacted.Redacted) =>
-  Entrance.resetPassword({ token, key: { password: chosen }, endsOthers: true }, Redacted.make(""));
+/** Chooses a password with the link from a mail, on a page in some language. */
+export const resetPassword = (token: Redacted.Redacted, chosen: Redacted.Redacted, language: Language = "en") =>
+  Entrance.resetPassword({ token, key: { password: chosen }, endsOthers: true, language }, Redacted.make(""));
 
 /**
  * What wsctl sealed or signed, with one letter changed, so that it must be turned away. The letter is well inside: the

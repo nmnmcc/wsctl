@@ -168,9 +168,9 @@ An extension can do without a registrar. Then staff register each domain by hand
 lets its owner see a part of wsctl, change it, or [do something in it that more depends on](security.md#roles). Then add
 people in **Settings → Administrators**: enter their addresses, up to 20 at once, and choose a role, the language of the mail
 and for how many days its link works. Its page says who has made the account and which role it has. There they enter their
-name and choose a [passkey or a password](security.md#two-steps), and are signed in. Until then they are listed by their
-address, and a link that has expired is sent again on the page of that person. Nobody can give away permissions that they do
-not have themselves.
+name and choose a [passkey or a password](security.md#two-steps), and are signed in. The language in which they read that page is
+theirs from then on, whatever the mail was in. Until then they are listed by their address, and a link that has expired is sent
+again on the page of that person. Nobody can give away permissions that they do not have themselves.
 
 In **Settings → Departments**, give each department its address. For each person, choose whose tickets they see and
 [what they get mails about](mail.md#what-is-sent-and-to-whom), which they can change in their profile.
@@ -236,7 +236,8 @@ Domains, and whatever else is not on such a server, can also be entered one by o
 API](api.md):
 
 1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, so do this when you are
-   ready for them.
+   ready for them. They see the pages in the language in which they choose it, and mails and documents of the account stay in
+   the one that you have entered.
 2. Choose **Add service** on the page of the customer: the product, its options, its server and, once that is
    chosen, user name and password as they are there, the price that was agreed, and the first day that is not paid for
    in **Next due date**. What is none of your products gets a name of its own. Add-ons follow from the page of the
