@@ -158,6 +158,7 @@ export const auditor = Effect.fn("auditor")(function* () {
       token: Redacted.make(token),
       key: { password: Redacted.make(password) },
       endsOthers: true,
+      language: "en",
     }),
   });
   const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });

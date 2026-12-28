@@ -171,6 +171,9 @@
     overflow-wrap: anywhere;
     box-decoration-break: clone;
   }
+  .writing :is(p, li) > .short {
+    white-space: nowrap;
+  }
   /* A note. */
   .writing blockquote {
     padding: 0.875rem 1.25rem;
@@ -254,7 +257,7 @@
     white-space: nowrap;
   }
   .writing .table td:not(:first-child) code {
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
   }
 
   .neighbours {
@@ -378,6 +381,10 @@
       border-color: var(--ink);
       color: var(--ink);
     }
+    /* A long list opens with it in sight. The first one is so already, below the heading of the list. */
+    .contents-beside li:not(:first-child) a:target-current {
+      scroll-initial-target: nearest;
+    }
   }
 
   /* The calls of the API. */
@@ -497,6 +504,7 @@
    */
   .search-place * {
     color-scheme: inherit !important;
+    border-radius: 0 !important;
   }
   .search-place > pagefind-modal-trigger {
     display: block !important;
@@ -536,4 +544,7 @@
   --pf-font: var(--face);
   --pf-border-radius: 0;
   --pf-modal-backdrop: var(--scrim);
+  --pf-shadow-sm: none;
+  --pf-shadow-md: none;
+  --pf-shadow-lg: none;
 }

@@ -90,6 +90,7 @@ export class ChoosePassword extends Command.Service<ChoosePassword>()("entrance/
     token: Schema.toType(Schema.NullOr(LinkToken)),
     password: Schema.toType(KeyInput),
     endsOthers: Schema.Boolean,
+    language: Language,
   },
   success: Schema.toType(PasswordChosen),
   error: Failure,
@@ -99,13 +100,13 @@ export class ChoosePassword extends Command.Service<ChoosePassword>()("entrance/
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const { entrance } = yield* SharedClient;
-      return ({ endsOthers, password, token }) =>
+      return ({ password, token, ...payload }) =>
         Effect.gen(function* () {
           const key =
             password === null
               ? { passkey: yield* makePasskey(yield* entrance.proposePasskeyInstead({ payload: { token } })) }
               : { password };
-          return yield* entrance.resetPassword({ payload: { token, key, endsOthers } });
+          return yield* entrance.resetPassword({ payload: { ...payload, token, key } });
         }).pipe(HttpApiClientError.wrap);
     }),
   );

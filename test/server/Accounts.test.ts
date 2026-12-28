@@ -24,6 +24,7 @@ import * as Departures from "#server/Departures";
 import * as Entrance from "#server/Entrance";
 import * as Erasure from "#server/Erasure";
 import * as Installations from "#server/Installations";
+import * as Logins from "#server/Logins";
 import * as Logs from "#server/Logs";
 import { inquiry, known, ofAccount, operation, present } from "#server/Operation";
 import { Passwords } from "#server/security/Passwords";
@@ -384,6 +385,22 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       yield* correct(at("example.org"));
       World.isWith(yield* emails, { email: at("example.net") });
       assert.strictEqual((yield* customer).email, at("example.org"));
+    }),
+  );
+
+  test.effect("read in the language in which they come in first, and keep it when they forget their password", () =>
+    Effect.gen(function* () {
+      const id = yield* operation(Accounts.create({ ...World.newcomer, email: at("example.net") }));
+      const invited = yield* World.ownerOf(id);
+      yield* World.resetPassword(yield* World.lastLink, password, "de").pipe(fromHere);
+      World.isWith(yield* Logins.byPerson(invited), { language: "de" });
+      // What is written to the account stays in the language that was agreed on.
+      const account = Database.use(({ read }) => read.query.customers.findFirst({ where: { id } }));
+      World.isWith((yield* account) ?? {}, { language: "en" });
+
+      yield* operation(Credentials.sendReset(invited));
+      yield* World.resetPassword(yield* World.lastLink, other, "fr").pipe(fromHere);
+      World.isWith(yield* Logins.byPerson(invited), { language: "de" });
     }),
   );
 

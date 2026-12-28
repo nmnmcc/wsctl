@@ -32,7 +32,7 @@ const reset = Effect.fnUntraced(function* ({ id }: Holder, endsOthers: boolean) 
   );
   const token = yield* Entrance.requestCode({ email, purpose: "password" });
   const entered = yield* Entrance.enterCode(token, yield* World.lastCode);
-  yield* Entrance.resetPassword({ token: null, key: { password: other }, endsOthers }, entered.token);
+  yield* Entrance.resetPassword({ token: null, key: { password: other }, endsOthers, language: "en" }, entered.token);
 });
 
 /** The ways in which somebody keeps others out who may be in their place. */

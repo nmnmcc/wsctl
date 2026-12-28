@@ -62,7 +62,7 @@ const withCode = (purpose?: CodeRequest["purpose"]) =>
   });
 
 const choose = (token: Redacted.Redacted, endsOthers = true, chosen = other) =>
-  Entrance.resetPassword({ token: null, key: { password: chosen }, endsOthers }, token);
+  Entrance.resetPassword({ token: null, key: { password: chosen }, endsOthers, language: "en" }, token);
 
 const withAuthenticator = (person: Person) =>
   Effect.gen(function* () {
@@ -266,7 +266,7 @@ layer(World.layer, { buildPerTest: true })("Whoever has forgotten the password",
       const { token } = yield* withCode("password");
       World.isWith(yield* begun(token), { hasSecondStep: false });
       const passkey = device.create(yield* inquiry(Entrance.proposePasskeyInstead(null, token)));
-      const chosen = Entrance.resetPassword({ token: null, key: { passkey }, endsOthers: true }, token);
+      const chosen = Entrance.resetPassword({ token: null, key: { passkey }, endsOthers: true, language: "en" }, token);
       const { answer, codes, token: session } = yield* chosen;
       assert.strictEqual(answer._tag, "Entered");
       assert.lengthOf(codes, 10);
@@ -292,7 +292,7 @@ layer(World.layer, { buildPerTest: true })("Whoever has forgotten the password",
       yield* withAuthenticator(person);
       World.isWith(yield* begun(token), { hasSecondStep: true });
       assert.strictEqual(yield* outcome(inquiry(Entrance.proposePasskeyInstead(null, token))), "second_step_first");
-      const chosen = Entrance.resetPassword({ token: null, key: { passkey }, endsOthers: true }, token);
+      const chosen = Entrance.resetPassword({ token: null, key: { passkey }, endsOthers: true, language: "en" }, token);
       assert.strictEqual(yield* outcome(chosen), "second_step_first");
       assert.lengthOf((yield* Logins.byPerson(person)).passkeys, 0);
     }).pipe(at(here)),
