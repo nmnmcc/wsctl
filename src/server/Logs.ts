@@ -13,7 +13,7 @@ import {
 } from "drizzle-orm";
 import { Array, DateTime, Effect, Struct } from "effect";
 
-import { EventName, isOf } from "#domain/Hooks";
+import { EventName, isOf, recordsOf } from "#domain/Hooks";
 import { ActivityId, type CustomerId, MistakeId, ModuleLogId, type OccasionId } from "#domain/Ids";
 import type { ActivityEntry, CallAttempt, MistakeEntry, ModuleLogEntry, TimelineFilter } from "#domain/Logs";
 import { lineOf } from "#domain/Markdown";
@@ -132,7 +132,20 @@ export const activities = Effect.fn("Logs.activities")(function* (
   const { read } = yield* Database;
   const { actor, adminId, area, before, event, network, program } = filter;
   const isMeant = yield* inLog(filter);
-  const events = area === undefined ? undefined : Array.filter(EventName.literals, (name) => isOf(area, name));
+  /** Whether something was done in the area: an event that is only there, or one about a record that is. */
+  const isIn = (activity: AnyColumn) =>
+    area === undefined
+      ? undefined
+      : or(
+          and(
+            inArray(
+              sql`${activity} ->> '_tag'`,
+              Array.filter(EventName.literals, (name) => isOf(area, name)),
+            ),
+            sql`${activity} ->> 'record' is null`,
+          ),
+          inArray(sql`${activity} ->> 'record'`, recordsOf(area)),
+        );
   const found = yield* read.query.activities.findMany({
     ...entry,
     where: {
@@ -144,7 +157,7 @@ export const activities = Effect.fn("Logs.activities")(function* (
         given(
           and(
             isMeant(logged, searchable.activity(logged)),
-            events === undefined ? undefined : inArray(sql`${logged.activity} ->> '_tag'`, events),
+            isIn(logged.activity),
             told?.(logged.activity),
             event === undefined ? undefined : sql`${logged.activity} ->> '_tag' = ${event}`,
             network === undefined ? undefined : isFrom(sql`nullif(${logged.ip}, '')::inet`, network),

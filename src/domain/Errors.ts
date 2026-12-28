@@ -31,6 +31,7 @@ export const StoredRule = Schema.Literals([
   "fields_origin",
   "fields_on_invoice",
   "products_slug_taken",
+  "articles_slug_taken",
   "products_in_stock",
   "product_upgrades_panel",
   "options_quantities",

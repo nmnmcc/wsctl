@@ -65,7 +65,7 @@ import type { Rate } from "#domain/Rate";
 import { noTargets, ReplyTargets } from "#domain/ReplyTimes";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import { CopyRecord, type Rating, StaffReplyInput, type TicketNumber } from "#domain/Support";
-import { type Email, Tag, Tags } from "#domain/Text";
+import { type Email, type Slug, Tag, Tags } from "#domain/Text";
 import { TicketConditions } from "#domain/TicketConditions";
 import type { TicketStatusId } from "#domain/TicketStatus";
 import { TranslatedBody, TranslatedLine, TranslatedNotes } from "#domain/Translated";
@@ -858,6 +858,8 @@ export const articles = snakeCase.table(
       .$type<CategoryId>()
       .notNull()
       .references(() => categories.id),
+    /** The end of the address of its page. */
+    slug: text().$type<Slug>().notNull(),
     title: json(TranslatedLine).notNull(),
     /** One empty line stands between two paragraphs, so that a translation can be compared with the original. */
     body: json(TranslatedBody).notNull(),
@@ -877,7 +879,7 @@ export const articles = snakeCase.table(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.categoryId)],
+  (t) => [index().on(t.categoryId), unique("articles_slug_taken").on(t.slug)],
 );
 
 /** Which tickets an article answers, or which have led to it. */

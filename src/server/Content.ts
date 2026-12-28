@@ -9,9 +9,10 @@ import { progressOf } from "#domain/ArticleTexts";
 import { addDays } from "#domain/CalendarDate";
 import type { ArticleCounts, ArticleEntry, Findings, Section } from "#domain/Content";
 import { downloadAt } from "#domain/Downloads";
-import type { ArticleId, CategoryId } from "#domain/Ids";
+import type { CategoryId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { linksOf } from "#domain/Markdown";
+import type { Slug } from "#domain/Text";
 import { find, type Translated } from "#domain/Translated";
 
 import { Actor, columns } from "./Actor.ts";
@@ -52,7 +53,7 @@ const shelves = Effect.fnUntraced(function* (reader: Reader) {
   const shown = yield* shownSections(reader);
   const found = yield* read.query.articles.findMany({
     where: { ...(yield* published), readers: { in: [...audiences(reader)] } },
-    columns: { id: true, categoryId: true, position: true, title: true, updatedAt: true, views: true },
+    columns: { id: true, categoryId: true, position: true, slug: true, title: true, updatedAt: true, views: true },
   });
   const files = yield* Downloads.listIn(reader, Array.map(shown, Struct.get("id")));
   const articlesIn = (id: CategoryId): ReadonlyArray<ArticleEntry> =>
@@ -60,7 +61,7 @@ const shelves = Effect.fnUntraced(function* (reader: Reader) {
       Array.filter(found, ({ categoryId }) => categoryId === id),
       Array.map(({ title, ...article }) => ({ ...article, title: inLanguage(title) })),
       Array.sortWith(({ position, title }) => ({ position, name: title.text }), order),
-      Array.map(Struct.pick(["id", "title", "updatedAt", "views"])),
+      Array.map(Struct.pick(["id", "slug", "title", "updatedAt", "views"])),
     );
   const filesIn = (id: CategoryId) =>
     pipe(
@@ -104,7 +105,7 @@ export const section = Effect.fn("Content.section")(function* (id: CategoryId, r
 
 const mostFound = 50;
 
-const listed = Struct.pick(articles, ["id", "title", "updatedAt", "views"]);
+const listed = Struct.pick(articles, ["id", "slug", "title", "updatedAt", "views"]);
 
 const entryOf = (language: Language) =>
   Effect.map(
@@ -113,7 +114,7 @@ const entryOf = (language: Language) =>
       ({
         title,
         ...article
-      }: Pick<typeof articles.$inferSelect, "id" | "title" | "updatedAt" | "views">): ArticleEntry => ({
+      }: Pick<typeof articles.$inferSelect, "id" | "slug" | "title" | "updatedAt" | "views">): ArticleEntry => ({
         ...article,
         title: read(title),
       }),
@@ -173,7 +174,7 @@ export const offered = Effect.fn("Content.offered")(function* (wanted: string, r
   const placed = yield* outermostOf(shown, reader.language);
   const inLanguage = yield* reading(reader.language);
   const found = yield* read
-    .select(Struct.pick(articles, ["body", "categoryId", "id", "title"]))
+    .select(Struct.pick(articles, ["body", "categoryId", "id", "slug", "title"]))
     .from(articles)
     .where(and(yield* isFor(reader, Array.map(shown, Struct.get("id"))), Option.getOrUndefined(match)?.where))
     .orderBy(
@@ -182,8 +183,8 @@ export const offered = Effect.fn("Content.offered")(function* (wanted: string, r
     )
     .limit(mostOffered);
   return Array.getSomes(
-    Array.map(found, ({ body, categoryId, id, title }) =>
-      placed(categoryId, { id, title: inLanguage(title), body: inLanguage(body) }),
+    Array.map(found, ({ body, categoryId, id, slug, title }) =>
+      placed(categoryId, { id, slug, title: inLanguage(title), body: inLanguage(body) }),
     ),
   );
 });
@@ -263,7 +264,7 @@ export const readable = Effect.gen(function* () {
   return {
     sections: shown,
     articles: yield* read.query.articles.findMany({
-      columns: { id: true, updatedAt: true },
+      columns: { slug: true, updatedAt: true },
       where: { ...(yield* published), readers: { in: [...audiences(visitor)] }, categoryId: { in: shown } },
       orderBy: { id: "asc" },
     }),
@@ -271,9 +272,9 @@ export const readable = Effect.gen(function* () {
 });
 
 /** An article that a reader can see, and its section. */
-const shownArticle = Effect.fnUntraced(function* (id: ArticleId, reader: Reader) {
+const shownArticle = Effect.fnUntraced(function* (slug: Slug, reader: Reader) {
   const { read } = yield* Database;
-  const where = { id, ...(yield* published) };
+  const where = { slug, ...(yield* published) };
   const found = yield* asked(
     read.query.articles.findFirst({ where, columns: { searchable: false }, with: { texts: true } }),
   );
@@ -302,10 +303,10 @@ const upToDate = ({
   return { title: Struct.omit(title, languages), body: Struct.omit(body, languages) };
 };
 
-export const article = Effect.fn("Content.article")(function* (id: ArticleId, reader: Reader) {
+export const article = Effect.fn("Content.article")(function* (slug: Slug, reader: Reader) {
   const inLanguage = yield* reading(reader.language);
   const { settings } = yield* Office;
-  const { texts, ...shown } = yield* shownArticle(id, reader);
+  const { texts, ...shown } = yield* shownArticle(slug, reader);
   const found = settings.outdatedArticles === "translation" ? shown : { ...shown, ...upToDate({ ...shown, texts }) };
   const { searchTexts } = found;
   const written = (text: Translated) => find(text, [reader.language, settings.language])?.text ?? null;
@@ -323,17 +324,17 @@ export const article = Effect.fn("Content.article")(function* (id: ArticleId, re
 
 /** Counts something about an article. A visitor counts once a day, however often they read it or change their mind. */
 const counted = Effect.fnUntraced(function* (
-  id: ArticleId,
+  slug: Slug,
   reader: Reader,
   kind: "view" | "vote",
   what: keyof ArticleCounts,
 ) {
   const { ip } = columns(yield* Actor);
-  if (!(yield* Limits.isFirst([kind, id, Limits.visitorOf(ip)], "1 day"))) return;
+  if (!(yield* Limits.isFirst([kind, slug, Limits.visitorOf(ip)], "1 day"))) return;
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
-      yield* shownArticle(id, reader);
+      const { id } = yield* shownArticle(slug, reader);
       yield* writer
         .update(articles)
         .set({ [what]: sql`${articles[what]} + 1` })
@@ -342,8 +343,8 @@ const counted = Effect.fnUntraced(function* (
   );
 });
 
-export const countView = (id: ArticleId, reader: Reader) => counted(id, reader, "view", "views");
+export const countView = (slug: Slug, reader: Reader) => counted(slug, reader, "view", "views");
 
 /** A reader says whether an article helped. */
-export const vote = (id: ArticleId, isUseful: boolean, reader: Reader) =>
-  counted(id, reader, "vote", isUseful ? "useful" : "useless");
+export const vote = (slug: Slug, isUseful: boolean, reader: Reader) =>
+  counted(slug, reader, "vote", isUseful ? "useful" : "useless");

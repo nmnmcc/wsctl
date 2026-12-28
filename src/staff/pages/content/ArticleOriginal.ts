@@ -10,6 +10,7 @@ import { Prose } from "#components/Prose";
 import { Part } from "#components/Record";
 import type { Wording } from "#components/Words";
 import type { Ready } from "#components/Writing";
+import { CustomerRoute } from "#customer/routes";
 import { ArticleTextInput } from "#domain/ArticleTexts";
 import { type ArticleRecord, ArticleSettings, type CategoryRecord } from "#domain/Content";
 import { ArticleId } from "#domain/Ids";
@@ -114,6 +115,7 @@ export const ArticleSettingsPart = <M>(
       props: { subject: article.id, initial: settingsOf(article) },
       view: (form) => {
         const fields = Fields.of(h, words, form);
+        const slug = fields.cell("slug");
         return fields.form(
           h.div.class("columns columns-s").children(
             fields.select(fields.cell("categoryId"), {
@@ -131,6 +133,10 @@ export const ArticleSettingsPart = <M>(
               hint: own.publishedAtHint,
             }),
             fields.integer(fields.cell("position"), { label: sections.position }),
+            fields.text(
+              { ...slug, value: slug.value ?? "" },
+              { label: own.address, hint: `${CustomerRoute.Help.href()}/…` },
+            ),
           ),
           searchFields(fields, texts.catalog, fields.cell("searchTexts")),
           fields.save("side"),

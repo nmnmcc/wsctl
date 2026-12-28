@@ -19,6 +19,7 @@ export const rule: Messages["rule"] = {
   currencies_decimals_final: "Nachkommastellen durch vorhandene Preise oder Konten festgelegt",
   product_groups_slug_taken: "Seitenadresse bereits von einer anderen Produktgruppe verwendet",
   products_slug_taken: "Seitenadresse bereits von einem anderen Produkt verwendet",
+  articles_slug_taken: "Adresse der Seite gehört schon zu einem anderen Hilfeartikel",
   products_feature: "Änderung eines Dienstes nur durch eine Zusatzleistung ohne Modul",
   services_depth: "Zusatzleistung unter einer anderen Zusatzleistung",
   services_account_taken: "Konto auf dem Server gehört bereits zu einem anderen Kundenkonto",

@@ -13,7 +13,7 @@ import {
 } from "#domain/Content";
 import type { ArticleId, CategoryId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import { Tag } from "#domain/Text";
+import { Slug, Tag } from "#domain/Text";
 import type { Readers } from "#domain/Vocabulary";
 import * as Articles from "#server/Articles";
 import * as Categories from "#server/Categories";
@@ -63,10 +63,14 @@ const stateOf = (id: ArticleId, language: Language) =>
 
 /** What a visitor reads, or why there is nothing to read. */
 const readIn = (id: ArticleId, language: Language) =>
-  inquiry(Content.article(id, { language, customer: null })).pipe(
+  Effect.flatMap(inquiry(Articles.view(id)), ({ slug }) =>
+    inquiry(Content.article(slug, { language, customer: null })),
+  ).pipe(
     Effect.map(({ body, title }) => [title.text, body.text]),
     Effect.catchTag("NotFound", () => Effect.succeed("NotFound")),
   );
+
+const slugOf = (id: ArticleId) => Effect.map(inquiry(Articles.view(id)), ({ slug }) => slug);
 
 const titlesBy = (filter: ArticleFilter) =>
   Effect.map(inquiry(Articles.list(filter)), ({ entries }) => Array.map(entries, ({ title }) => title.en));
@@ -99,6 +103,30 @@ layer(World.layer, { buildPerTest: true })("The articles of the help", (test) =>
       yield* operation(Articles.publish(id));
       assert.deepStrictEqual(yield* readIn(id, "en"), ["Another title", "Another text."]);
       assert.deepStrictEqual(yield* stateOf(id, "en"), [["original", 1, 1, false]]);
+    }),
+  );
+
+  test.effect("have an address of their own, made of the title unless staff choose one", () =>
+    Effect.gen(function* () {
+      const section = yield* addSection("Domains");
+      const title = { en: "Umlauts in domains?" };
+      const [first, second] = [yield* addArticle(section, { title }), yield* addArticle(section, { title })];
+      assert.deepStrictEqual(
+        [yield* slugOf(first), yield* slugOf(second)],
+        ["umlauts-in-domains", "umlauts-in-domains-2"],
+      );
+      const terms = Slug.make("terms");
+      const settings = { categoryId: section, readers: "everyone", position: 0, tags: [], publishedAt: null } as const;
+      yield* operation(Articles.settle(second, { ...settings, slug: terms }));
+      assert.strictEqual(yield* slugOf(second), terms);
+      // It stays as it is, whatever becomes of the title, and no other article gets it.
+      yield* write(second, "en", { title: "Terms of service", body: "Pay." });
+      yield* operation(Articles.settle(second, settings));
+      assert.strictEqual(yield* slugOf(second), terms);
+      assert.strictEqual(
+        yield* answerOf(operation(Articles.settle(first, { ...settings, slug: terms }))),
+        "articles_slug_taken",
+      );
     }),
   );
 

@@ -19,6 +19,7 @@ export const rule: Messages["rule"] = {
   currencies_decimals_final: "Decimals fixed by existing prices or customers",
   product_groups_slug_taken: "Page address already used by another product group",
   products_slug_taken: "Page address already used by another product",
+  articles_slug_taken: "Page address already used by another help article",
   products_feature: "Only an add-on without a panel can change its service",
   services_depth: "Add-on to another add-on not possible",
   services_account_taken: "Account on the server already used by another customer",

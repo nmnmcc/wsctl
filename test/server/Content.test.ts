@@ -67,8 +67,14 @@ const askedFor = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     onSuccess: () => "done",
   });
 
-const look = (reader: Reader) => (id: ArticleId) => askedFor(inquiry(Content.article(id, reader)));
-const count = (reader: Reader) => (id: ArticleId) => askedFor(Content.countView(id, reader).pipe(from(id)));
+/** The address of an article, by which readers ask for it. */
+const slugOf = (id: ArticleId) => Effect.map(inquiry(Articles.view(id)), Struct.get("slug"));
+const opened = (id: ArticleId, reader: Reader) =>
+  Effect.flatMap(slugOf(id), (slug) => inquiry(Content.article(slug, reader)));
+
+const look = (reader: Reader) => (id: ArticleId) => askedFor(opened(id, reader));
+const count = (reader: Reader) => (id: ArticleId) =>
+  Effect.flatMap(slugOf(id), (slug) => askedFor(Content.countView(slug, reader).pipe(from(id))));
 const leaf = (id: CategoryId, reader: Reader) => askedFor(inquiry(Content.section(id, reader)));
 
 /** All ways in which somebody comes across articles about routers. */
@@ -100,7 +106,7 @@ layer(World.layer, { buildPerTest: true })("Content", (test) => {
       yield* World.setRules({ language: "de" });
       const section = yield* addCategory("Mail", { name: { fr: "Courrier", de: "Mail" } });
       const id = yield* addArticle(section, { en: "Password", de: "Passwort", ja: "パスワード" });
-      const readIn = (language: Language) => inquiry(Content.article(id, stranger(language)));
+      const readIn = (language: Language) => opened(id, stranger(language));
       assert.deepStrictEqual((yield* readIn("ja")).title, { text: "パスワード", language: "ja" });
       const french = yield* readIn("fr");
       assert.deepStrictEqual(french.title, { text: "Passwort", language: "de" });
@@ -175,8 +181,7 @@ layer(World.layer, { buildPerTest: true })("Content", (test) => {
       assert.strictEqual(yield* leaf(inside, signedIn), "done");
 
       // Nor does an article lead anybody to others that they do not see.
-      const relatedFor = (reader: Reader) =>
-        Effect.map(inquiry(Content.article(everyones, reader)), ({ related }) => titlesOf(related));
+      const relatedFor = (reader: Reader) => Effect.map(opened(everyones, reader), ({ related }) => titlesOf(related));
       assert.deepStrictEqual(yield* relatedFor(stranger()), []);
       assert.sameMembers([...(yield* relatedFor(signedIn))], ["Router five", "Router four"]);
     }),
@@ -193,9 +198,9 @@ layer(World.layer, { buildPerTest: true })("Content", (test) => {
       yield* addArticle(id, { en: "Both" }, { tags: [spam, mail, dns] });
       yield* operation(Articles.setCounts(often, { views: 40, useful: 3, useless: 1 }));
       yield* operation(Articles.setCounts(seldom, { views: 4, useful: 0, useless: 0 }));
-      const { related } = yield* inquiry(Content.article(own, stranger()));
+      const { related } = yield* opened(own, stranger());
       assert.deepStrictEqual(titlesOf(related), ["Both", "One, read often", "One, read seldom"]);
-      assert.deepStrictEqual((yield* inquiry(Content.article(often, stranger()))).votes, { useful: 3, useless: 1 });
+      assert.deepStrictEqual((yield* opened(often, stranger())).votes, { useful: 3, useless: 1 });
       // A tag is found as a word is, and what has it stands before what only speaks of it.
       yield* addArticle(id, { en: "Speaks of it" }, { body: { en: "All about spam" } });
       assert.deepStrictEqual(yield* search("spam"), ["Both", "Own", "Speaks of it"]);
@@ -291,7 +296,7 @@ layer(World.layer, { buildPerTest: true })("Content", (test) => {
       );
       const id = yield* addArticle(categoryId, { en: "Tools" }, { body: { en: links } });
       const filesFor = (reader: Reader) =>
-        Effect.map(inquiry(Content.article(id, reader)), ({ files }) => Array.map(files, ({ title }) => title.text));
+        Effect.map(opened(id, reader), ({ files }) => Array.map(files, ({ title }) => title.text));
       assert.deepStrictEqual(yield* filesFor(stranger()), ["Open"]);
       assert.deepStrictEqual(yield* filesFor(customer(customerId)), ["Open", "Theirs"]);
     }),
@@ -300,11 +305,12 @@ layer(World.layer, { buildPerTest: true })("Content", (test) => {
   test.effect("counts each visitor once a day", () =>
     Effect.gen(function* () {
       const id = yield* addArticle(yield* addCategory("All"), { en: "Password" });
-      const view = Content.countView(id, stranger());
+      const slug = yield* slugOf(id);
+      const view = Content.countView(slug, stranger());
       yield* view.pipe(from("192.0.2.1"));
       yield* view.pipe(from("192.0.2.1"));
       yield* view.pipe(from("192.0.2.2"));
-      const vote = (isUseful: boolean, ip: string) => Content.vote(id, isUseful, stranger()).pipe(from(ip));
+      const vote = (isUseful: boolean, ip: string) => Content.vote(slug, isUseful, stranger()).pipe(from(ip));
       yield* vote(true, "192.0.2.1");
       // Who changes their mind has said it once.
       yield* vote(false, "192.0.2.1");
