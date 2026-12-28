@@ -233,7 +233,7 @@ layer(services, {
       );
       yield* asked(() => page.goto(at("/sites/flow.example")));
       yield* asked(() => page.locator("main .payee").waitFor());
-      yield* asked(() => page.getByRole("row", { name: /Domain auf 203\.0\.113\.10 .*Woandershin/u }).waitFor());
+      yield* asked(() => page.getByRole("row", { name: /Domain auf 203\.0\.113\.10 .*Zeigt woandershin/u }).waitFor());
       yield* looks(page, listenTo(page));
       yield* asked(() => page.goto(order));
       yield* asked(() => page.getByRole("button", { name: "Zahlungsmittel ändern" }).click());
@@ -995,7 +995,8 @@ layer(services, {
           yield* fillCart(page);
           yield* checkOut(page);
           const country = page.getByRole("combobox", { name: "Land" });
-          // Nothing is chosen before the list has come.
+          // The list has only what is chosen until the page is alive.
+          yield* asked(() => country.locator("option[value=FR]").waitFor({ state: "attached" }));
           const first = yield* asked(() => country.locator("option:not([value=''])").first().textContent());
           return { first, chosen: yield* asked(() => country.inputValue()) };
         });
