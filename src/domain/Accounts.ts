@@ -178,6 +178,11 @@ export const AccountView = Schema.Struct({
   fields: Schema.Array(FilledField),
 });
 
+/** A short number that staff and the customer can say on the telephone. Programs name a customer by the ID. */
+export const CustomerNumber = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2_147_483_647 }));
+/** The first one that is given here. */
+export const firstCustomerNumber = 1001;
+
 /** The account as staff see it. */
 export const CustomerView = Schema.Struct({
   ...CustomerFacts.fields,
@@ -190,6 +195,7 @@ export const CustomerView = Schema.Struct({
   /** Where everything about the account is sent. */
   email: Email,
   id: CustomerId,
+  number: CustomerNumber,
   /** The lines of the address in the order of its country, as on a letter. */
   postal: Schema.Array(Schema.String),
   status: CustomerStatus,
@@ -273,6 +279,7 @@ export const HeldProducts = Schema.Array(Schema.Struct({ name: TranslatedLine, c
 /** A line in the list of customers. */
 export const CustomerEntry = Schema.Struct({
   id: CustomerId,
+  number: CustomerNumber,
   name: Schema.String,
   company: Schema.String,
   email: Email,

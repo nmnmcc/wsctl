@@ -89,7 +89,8 @@ a language can stand there by its name, such as “Germany” or “German”.
 
 `id` is the ID of the record in the other system. It can be a number or any other text, and is only compared within one
 file. With it other files refer to the record: `customer` in `services.csv` is an `id` in `customers.csv`, or one that came
-with an import before.
+with an import before. The `id` of a customer that is a whole number stays their **customer number**, unless somebody here has
+it already. Whoever comes later is counted on behind the highest of them.
 
 Days are written as 2026-12-31, times as 2026-12-31 13:45, amounts as 1234.50 in the currency of the customer, and what is or
 is not as `yes` or `no`. The [plan](#the-plan) can say otherwise.

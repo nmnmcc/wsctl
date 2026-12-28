@@ -72,7 +72,22 @@ export const CustomerPage = <M, C extends View.Content<M, any>>(
             title: h.h1(found.name),
             state: h.div
               .class("row")
-              .children(Marks(h, { texts, words }, found), found.group !== null && GroupTag(h, found.group)),
+              .children(
+                Marks(h, { texts, words }, found),
+                found.group !== null && GroupTag(h, found.group),
+                h.span
+                  .class("faint")
+                  .children(
+                    Array.join(
+                      [
+                        ...(found.company === "" ? [] : [found.company]),
+                        ...(found.address === null ? [] : [words.format.country(found.address.country)]),
+                        `${found.number}`,
+                      ],
+                      " · ",
+                    ),
+                  ),
+              ),
             about: Ways(h, words, found),
             actions: [
               CustomerActions(h, {

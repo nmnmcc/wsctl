@@ -3,7 +3,7 @@
  * of its own in the database goes the way that everything goes there: an invoice is a draft until it has its lines.
  */
 import { and, eq, max, ne, sql } from "drizzle-orm";
-import { Array, Effect, Function, Result, Struct } from "effect";
+import { Array, Effect, Function, Order, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
@@ -53,15 +53,26 @@ const imported: CreditReason = { _tag: "Imported" };
 const valuesOf = <A>({ coming }: Pick<Passed<A>, "coming">): ReadonlyArray<A> =>
   Array.map(coming, ({ value }) => value);
 
+/** The numbers that wsctl gives to customers go on behind those that come along, so that nobody gets one of them. */
+const keepAhead = Effect.fnUntraced(function* (numbers: ReadonlyArray<number>) {
+  if (!Array.isReadonlyArrayNonEmpty(numbers)) return;
+  const writer = yield* Writer;
+  yield* writer
+    .select({
+      last: sql`setval(sequence::regclass, greatest(${Array.max(numbers, Order.Number)}::bigint,
+        coalesce(pg_sequence_last_value(sequence::regclass), 0)))`,
+    })
+    .from(sql`pg_get_serial_sequence('customers', 'number') as numbers (sequence)`);
+});
+
 const people = Effect.fnUntraced(function* ({ contacts, customers }: Judged) {
   const writer = yield* Writer;
   const { contacts: contactRows, creditEntries, customerNotes, customers: customerRows, users } = tables;
   const accounts = valuesOf(customers);
   yield* inParts(customers.users, (some) => writer.insert(users).values(some));
-  yield* inParts(
-    Array.flatMap(accounts, ({ added }) => (added === null ? [] : [added.customer])),
-    (some) => writer.insert(customerRows).values(some),
-  );
+  const newcomers = Array.flatMap(accounts, ({ added }) => (added === null ? [] : [added.customer]));
+  yield* keepAhead(Array.flatMap(newcomers, ({ number }) => (number === undefined ? [] : [number])));
+  yield* inParts(newcomers, (some) => writer.insert(customerRows).values(some));
   yield* inParts(
     Array.flatMap(accounts, ({ notes, owner }) =>
       notes === undefined ? [] : [{ customerId: owner.id, text: notes, sticky: false }],

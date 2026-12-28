@@ -268,7 +268,8 @@ still names it. The form with which you give the ticket away says so before.
 ## A customer at a glance
 
 The page of a customer answers what one needs to know while they are on the telephone. Its head has their state, their
-address and their number, which write a mail and call them where a program does that, and says for how many days the oldest
+address and their telephone number, which write a mail and call them where a program does that, and their **customer number**, a
+short one that can be said on the telephone and finds them in every search. It also says for how many days the oldest
 invoice is late. Below are what they pay each month, what they owe, their credit, what came in from them, and with what they
 pay: a card that has expired is red. Then come
 

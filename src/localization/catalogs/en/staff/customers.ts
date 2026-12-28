@@ -64,7 +64,7 @@ export const customers = {
     done: "Address changed",
   },
   list: {
-    search: "Name, company, email, domain or tax ID",
+    search: "Name, company, email, number, domain or tax ID",
     status: "Status",
     fresh: "New",
     late: (n: Count) => plural(n, { one: `${n.text} day overdue`, other: `${n.text} days overdue` }),

@@ -64,7 +64,7 @@ export const customers: StaffTexts["customers"] = {
     done: "地址已更改",
   },
   list: {
-    search: "姓名、公司、邮箱、域名、税号",
+    search: "姓名、公司、邮箱、客户编号、域名、税号",
     status: "状态",
     fresh: "新客户",
     late: (n: Count) => `逾期 ${n.text} 天`,

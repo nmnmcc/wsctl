@@ -18,6 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
+import { firstCustomerNumber } from "#domain/Accounts";
 import { Activity } from "#domain/Activity";
 import { Address, Whereabouts } from "#domain/Address";
 import * as Amount from "#domain/Amount";
@@ -157,6 +158,8 @@ export const customers = snakeCase.table(
   "customers",
   {
     id: id<CustomerId>(),
+    /** Short enough to be said on the telephone. The one from another system comes along with an import, if it is free. */
+    number: integer().notNull().unique().generatedByDefaultAsIdentity({ startWith: firstCustomerNumber }),
     /** May do everything in it. There is always one, who cannot be deleted for that, until the account is erased. */
     ownerId: uuid()
       .$type<UserId>()

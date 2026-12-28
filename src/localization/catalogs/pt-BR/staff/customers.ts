@@ -64,7 +64,7 @@ export const customers: StaffTexts["customers"] = {
     done: "Endereço alterado",
   },
   list: {
-    search: "Nome, empresa, e-mail, domínio ou registro fiscal",
+    search: "Nome, empresa, e-mail, número, domínio ou registro fiscal",
     status: "Situação",
     fresh: "Novos",
     late: (n: Count) =>

@@ -64,7 +64,7 @@ export const customers: StaffTexts["customers"] = {
     done: "Adresse geändert",
   },
   list: {
-    search: "Name, Firma, E-Mail, Domain oder Steuernummer",
+    search: "Name, Firma, E-Mail, Kundennummer, Domain oder Steuernummer",
     status: "Status",
     fresh: "Neu",
     late: (n: Count) => plural(n, { one: `${n.text} Tag überfällig`, other: `${n.text} Tage überfällig` }),

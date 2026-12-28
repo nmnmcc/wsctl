@@ -786,6 +786,7 @@ export const list = Effect.fn("Accounts.list")(function* (filter: CustomerFilter
   const found = yield* read
     .select({
       id: customers.id,
+      number: customers.number,
       name: customers.name,
       company: customers.company,
       email: customers.email,

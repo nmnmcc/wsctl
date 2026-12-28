@@ -47,11 +47,12 @@ export const searchable = {
     company,
     email,
     name,
+    number,
     phone,
     reading,
     taxId,
-  }: Columns<"company" | "email" | "name" | "phone" | "reading" | "taxId">) =>
-    joined(name, reading, company, email, phone, taxId),
+  }: Columns<"company" | "email" | "name" | "number" | "phone" | "reading" | "taxId">) =>
+    joined(name, reading, company, email, phone, taxId, sql`${number}::text`),
   /** The provider writes it in a mail about the dispute. */
   dispute: ({ reference }: Columns<"reference">) => joined(reference),
   domain: ({ name }: Columns<"name">) => joined(name),

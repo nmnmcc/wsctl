@@ -64,7 +64,7 @@ export const customers: StaffTexts["customers"] = {
     done: "アドレスを変更済み",
   },
   list: {
-    search: "名前、会社名、メール、ドメイン、税務登録番号",
+    search: "名前、会社名、メール、顧客番号、ドメイン、税務登録番号",
     status: "状態",
     fresh: "新規",
     late: (n: Count) => `${n.text} 日超過`,
