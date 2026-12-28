@@ -26,6 +26,14 @@
       background: currentcolor;
     }
   }
+  /* The one of several shapes that is chosen has an edge, as its ground is gone. */
+  .radios > .check:has(:checked)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 3px solid Highlight;
+    pointer-events: none;
+  }
   /* The step after this one begins right at its edge. */
   .timeline > [aria-current] {
     box-shadow: none;
@@ -55,6 +63,13 @@
   /* The bar of a stage that is still ahead is as strong as the others there. */
   .stages > :not(.is-reached) {
     border-color: GrayText;
+  }
+
+  /* A number that is only a dot, as there is no room for it, stays one. */
+  .count {
+    forced-color-adjust: none;
+    background: CanvasText;
+    color: Canvas;
   }
 
   /* What has no ground of its own any more has an edge. */

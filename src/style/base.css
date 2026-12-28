@@ -141,8 +141,12 @@ h4 {
 :is(h1, h2, h3, h4, thead th, dt, .field-label):is(:lang(ja), :lang(zh)) {
   text-wrap: balance;
 }
-:is(h1, h2, h3, h4, thead th, dt, .field-label, .field-hint, .button):lang(ja) {
+:is(h1, h2, h3, h4, thead th, dt, .field-label, .field-hint, .small, .button):lang(ja) {
   word-break: auto-phrase;
+}
+/* The heads of columns are short words there, each of which stays whole. */
+thead th:lang(zh) {
+  word-break: keep-all;
 }
 /* A day stays whole, and its time too. Between them there is a space. */
 time {

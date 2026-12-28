@@ -234,6 +234,10 @@ textarea {
     background: none;
     text-overflow: ellipsis;
   }
+  /* Safari shows today in a blank one, in a grey that it works out from this ground. Without any it looks filled in. */
+  & > input:is([type="date"], [type="datetime-local"], [type="time"]) {
+    background-color: inherit;
+  }
   & > .icon {
     inline-size: 1.125rem;
     block-size: 1.125rem;
@@ -459,10 +463,6 @@ textarea {
   }
   & .columns {
     grid-template-columns: minmax(0, 1fr);
-  }
-  /* What a switch asks for belongs to it. */
-  & .switched-needs .field-label {
-    padding-inline-start: 1rem;
   }
   & > fieldset > :is(p, details, .translated > details) {
     padding-block: 0.875rem;
@@ -776,9 +776,11 @@ fieldset > nav.segments {
   background: var(--key);
   overflow: clip;
 
+  /* If they need several lines, they fill each of them. */
   & > * {
     position: relative;
     display: grid;
+    flex: 1 0 auto;
     place-items: center;
     min-inline-size: var(--control);
     min-block-size: var(--control);

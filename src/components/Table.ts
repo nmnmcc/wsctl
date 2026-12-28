@@ -201,8 +201,8 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   const after = Array.takeWhile(Array.reverse(all), ({ name }) => name === null).length;
   const isChosen = (row: A) => choosing !== undefined && Array.contains(choosing.chosen, row);
   const around =
-    isFixed || moved !== undefined
-      ? h.div.class("scroll", moved !== undefined && "scroll-moved")
+    moved !== undefined
+      ? h.div.class("scroll scroll-moved")
       : h.div
           .class("scroll")
           .style(roomFor(all, { hasGrips: sorting !== undefined, hasTicks: choosing !== undefined, naming, sums }))

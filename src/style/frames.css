@@ -220,8 +220,9 @@
 }
 /* What there is to know on every page is as wide as the window. */
 :is(.shop, .office-page, .entrance-page, .notices) > .notice {
+  --start: calc(var(--margin) - 6px);
   margin: 0;
-  padding-inline: calc(var(--margin) - 6px) var(--margin);
+  padding-inline-end: var(--margin);
 }
 /* It stays in view, and what sticks to the bar sticks to this one. */
 .draft-notice {
@@ -230,8 +231,9 @@
   z-index: 3;
   align-items: center;
   min-block-size: 4rem;
+  --start: calc(var(--margin) - 6px);
   margin: 0;
-  padding-inline: calc(var(--margin) - 6px) var(--margin);
+  padding-inline-end: var(--margin);
 
   & > p {
     flex: 1;
@@ -941,7 +943,7 @@
   overflow-wrap: anywhere;
 }
 .palette-about {
-  max-inline-size: 45%;
+  max-inline-size: 60%;
   color: var(--dim);
   font: 400 var(--size-14) var(--face);
   overflow-wrap: anywhere;
@@ -1327,7 +1329,6 @@
   }
 }
 .site-menu {
-  flex: 1;
   padding: 0;
   background: none;
 
@@ -1362,6 +1363,22 @@
   .site-menu-head,
   .shop .bar-end > .icon-button {
     display: none;
+  }
+  /* It has what the menu leaves, so that a long name gives way before the menu takes a second line. */
+  .shop .bar-end {
+    flex: 1 1 0;
+    justify-content: end;
+    min-inline-size: 10rem;
+
+    & :is(.menu, .menu > button, .account) {
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+  }
+}
+@media (52.5rem <= width < 80rem) {
+  .site-menu > ul {
+    column-gap: 1.25rem;
   }
 }
 @media (width < 52.5rem) {

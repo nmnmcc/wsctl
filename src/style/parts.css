@@ -89,6 +89,10 @@
   & > :last-child:not(:first-child) {
     margin-inline-start: auto;
   }
+  /* What has no words has no line to stand on. */
+  &:has(> :is(.icon-button, .entry-changes, .check-bare)) {
+    align-items: center;
+  }
 }
 .columns {
   display: grid;
@@ -354,6 +358,7 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   & dd {
     font-weight: 700;
     overflow-wrap: anywhere;
+    hyphenate-limit-chars: 16 4 4;
   }
 }
 @media (width < 37.5rem) {
@@ -869,6 +874,7 @@ fieldset[disabled] .views {
 
 /* What the page has to say: what is the matter, and what can be done about it. */
 .notice {
+  --start: 0.875rem;
   --mood: var(--info);
   --ground: var(--info-soft);
   --strong: var(--info-strong);
@@ -876,12 +882,19 @@ fieldset[disabled] .views {
   flex-wrap: wrap;
   align-items: start;
   gap: 0.5rem 0.75rem;
-  padding: 0.875rem 1.25rem 0.875rem 0.875rem;
+  padding: 0.875rem 1.25rem 0.875rem var(--start);
   margin-inline: calc(-1 * var(--bleed));
   border-inline-start: 6px solid var(--mood);
   background: var(--ground);
 
+  /* What goes on in another line begins below the text, and not below the sign. */
+  &:has(> .icon) {
+    position: relative;
+    padding-inline-start: calc(var(--start) + 2rem);
+  }
   & > .icon {
+    position: absolute;
+    inset-inline-start: var(--start);
     margin-block-start: 0.125rem;
     color: var(--strong);
   }
@@ -1020,6 +1033,8 @@ div.empty {
   }
   & > dd {
     overflow-wrap: anywhere;
+    /* As in a list, only a very long word is divided. */
+    hyphenate-limit-chars: 16 4 4;
   }
 }
 .facts > :is(dt, dd):nth-of-type(1),
@@ -1316,7 +1331,7 @@ div.empty {
     background: var(--key);
   }
   /* It is as high as a line, and so does not make its row higher. */
-  & :is(.action, .check-bare, .menu, .switch) {
+  & :is(.action, .check-bare, .box-noted, .menu, .switch) {
     vertical-align: top;
   }
   & .entry-changes {
@@ -1409,11 +1424,16 @@ div.empty {
   & tbody tr:is(.row-chosen, .row-open) {
     background: var(--chosen);
   }
-  & tbody tr:not(.row-chosen, .row-open):has(> th a[href]):hover {
-    background: var(--field);
+  /* After a tap a touch screen goes on as if something still pointed there. */
+  @media (hover: hover) {
+    & tbody tr:not(.row-chosen, .row-open):has(> th a[href]):hover {
+      background: var(--field);
+    }
   }
+  /* A column that says itself what it needs has that in its cells. */
   & tbody th {
-    min-inline-size: 10rem;
+    --least: 10;
+    min-inline-size: calc(var(--least) * 1rem);
 
     & > .tag {
       margin-inline-start: 0.5rem;
@@ -1746,8 +1766,8 @@ div.empty {
     & td:has(> .price-other)::before {
       content: "";
     }
-    /* Buttons are higher than the name beside them. */
-    & td:has(.order, .cell-had) {
+    /* Buttons and fields are higher than the name beside them. */
+    & td:has(.order, .cell-had, .box) {
       align-items: center;
     }
     & td:has(.cell-had) {
@@ -2695,36 +2715,32 @@ summary {
   -webkit-line-clamp: 2;
 }
 .copyable {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--gap-xs);
-
-  & > :first-child {
+  /* The last word has room behind it for the button, so that this one never stands in a line of its own. */
+  & > :first-child:not(button) {
+    padding-inline-end: 1.75rem;
     overflow-wrap: anywhere;
     user-select: all;
   }
   & > a {
     user-select: auto;
   }
+  & .breaking {
+    display: inline;
+    overflow-wrap: break-word;
+  }
   & > .icon-button {
     inline-size: 1.5rem;
     block-size: 1.5rem;
     background: none;
+    vertical-align: top;
 
     & > .icon {
       inline-size: 1rem;
       block-size: 1rem;
     }
   }
-  &:has(.breaking) {
-    flex-wrap: nowrap;
-    max-inline-size: 100%;
-
-    & > :first-child {
-      min-inline-size: 0;
-      overflow-wrap: break-word;
-    }
+  & > :first-child + .icon-button {
+    margin-inline-start: -1.5rem;
   }
 }
 /* When what happens: what was is black, today is red, and what is ahead is empty. */
