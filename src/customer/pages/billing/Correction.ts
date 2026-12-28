@@ -7,8 +7,9 @@ import { DownloadButton } from "#components/Button";
 import { ElectronicButtons } from "#components/Electronic";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { PartyLines } from "#components/PartyLines";
 import { Figures, Head, Part } from "#components/Record";
-import { Day } from "#components/Show";
+import { Day, Facts } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
@@ -89,6 +90,14 @@ export const Correction = Html.component({
                 [own.destination, destination === null ? null : destinationName(words, naming, destination)],
                 [document.amount, format.money(amount)],
               ]),
+              Part(
+                h,
+                { title: own.details },
+                Facts(h, [
+                  [document.billTo, PartyLines(h, words, note.buyer)],
+                  [ofInvoice.issuer, PartyLines(h, words, note.seller)],
+                ]),
+              ),
               Part(
                 h,
                 { title: texts.billing.owed.contents },
