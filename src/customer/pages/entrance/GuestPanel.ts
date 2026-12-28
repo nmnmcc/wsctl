@@ -5,8 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Facts, Moment } from "#components/Show";
-import { Wrong } from "#components/Submission";
+import { Facts, Moment, Notice } from "#components/Show";
 import { Words } from "#components/Words";
 
 import { queries } from "../../Client.ts";
@@ -48,7 +47,7 @@ export const GuestPanel = Html.component({
           h.section.class("stack").children(
             page.title(h.h1),
             Loaded(h, words, h.queries.pass, (pass) => {
-              if (pass === null) return Wrong(h, messages.rule.link_expired);
+              if (pass === null) return Notice(h, "bad", messages.rule.link_expired);
               const { customer, service, shortcuts, until } = pass;
               return h.div.class("stack").children(
                 Facts(h, [

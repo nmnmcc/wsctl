@@ -6,7 +6,7 @@ import { CustomerRoute } from "#customer/routes";
 import { lena } from "#demo/Sample";
 
 import { Installation } from "../installation.ts";
-import { asked, browsers, opened, signIn, visitor } from "../person.ts";
+import { asked, browsers, opened, signIn, visitor, watchReloads } from "../person.ts";
 import {
   affiliateOf,
   at,
@@ -36,6 +36,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
         const { code } = yield* affiliateOf(browser, url);
         const shared = yield* sharedOf(browser, url);
         const abroad = yield* visitor(browser, { baseURL: url, locale: "fr" });
+        yield* watchReloads(abroad);
         const shop = yield* opened(abroad);
         yield* asked(() => shop.goto(at("/store")));
         yield* fillCart(shop);
