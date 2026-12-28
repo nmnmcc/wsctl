@@ -952,6 +952,12 @@ that are on their way more often: **Check domains in progress every**. A transfe
 take hours or days with a registration too; customers get their mail when the domain has come. A renewal that was paid
 and did not happen is ordered again with each daily work.
 
+The page of a domain sets what wsctl knows beside what the registrar says: its status, the day on which it expires and its name
+servers. What is not the same on both sides is marked. **Auto-renewal**, **Transfer lock** and DNSSEC are switches that act at
+once, and **Undo** in the message below takes them back. **DNS and email**, **Name servers**, **Contacts** and **Transfer** are
+pages of their own beside it, as far as the registrar can do that. **Costs** has what a renewal comes to with everything that the
+domain has besides its name.
+
 The page of a domain says which name servers it has: those that the registrar tells, or else those that were entered in
 wsctl, or else those that [the daily look](#where-domains-lead) found. **Edit name servers** opens the form with them,
 and **Use the standard ones** fills in those of the server where the domain has its hosting, or else the **Default name

@@ -113,7 +113,6 @@ export const registry: RegistryWords = {
     saved: "転送設定を保存しました",
   },
   hosts: {
-    list: "サーバー",
     none: "なし",
     name: "名前",
     addresses: "アドレス",

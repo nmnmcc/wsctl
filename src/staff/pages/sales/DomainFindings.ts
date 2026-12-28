@@ -18,7 +18,7 @@ import { CustomerLink, DomainLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { WorkAtRegistrar, WorkButton } from "./Registrar.ts";
+import { WorkAtRegistrar, WorkButton } from "./DomainFrame.ts";
 
 class ListFindings extends UiHttpApi.QueryService<ListFindings>()("staff/ListFindings", {
   ...queries,

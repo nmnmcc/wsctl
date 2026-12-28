@@ -113,7 +113,6 @@ export const registry: RegistryWords = {
     saved: "转发已保存",
   },
   hosts: {
-    list: "服务器",
     none: "无",
     name: "名称",
     addresses: "地址",

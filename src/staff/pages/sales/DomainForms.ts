@@ -16,7 +16,6 @@ import { Questions } from "#domain/Questions";
 
 import { commands } from "../../Client.ts";
 import { CustomerFront } from "../../CustomerBar.ts";
-import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { GivingHoldings } from "./GivingHoldings.ts";
 
@@ -67,6 +66,8 @@ export const DomainForms = Html.component({
   props: Schema.Struct({
     domain: StaffDomainView,
     form: Schema.NullOr(Schema.Literals(["done", "handover", "nameservers", "registry"])),
+    /** The page without the form. */
+    back: Schema.String,
   }),
   model: Schema.Null,
   message: Message,
@@ -80,9 +81,8 @@ export const DomainForms = Html.component({
       const { texts, words } = h.reads;
       const { common } = words.messages;
       const { domain: own, ...sales } = texts.sales;
-      const { domain, form: open } = h.props;
+      const { back, domain, form: open } = h.props;
       const { id } = domain;
-      const back = StaffRoute.Domain.href({ params: { id } });
       const onEmit = { Sent: () => Message.Finished() };
 
       const leading = () =>
