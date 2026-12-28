@@ -1240,7 +1240,7 @@ fieldset:has([value="sharp"]) > .radios {
 }
 /* What sends the form stands right below it, however long the part beside it is. */
 @media (width >= 37.5rem) {
-  .form-beside:has(> .finish:nth-child(3)) {
+  .form-beside:has(> .finish:nth-child(3), > .stack:nth-child(3) > .finish) {
     grid-template-rows: auto 1fr;
 
     & > :nth-child(2) {
