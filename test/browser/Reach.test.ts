@@ -24,7 +24,7 @@ const sides = [
     first: "/admin",
     menu: "Menu",
     close: "Close",
-    pages: ["/admin", "/admin/tickets", "/admin/orders", "/admin/customers", "/admin/settings"],
+    pages: ["/admin", "/admin/tickets", "/admin/orders", "/admin/customers", "/admin/setup"],
   },
 ] as const;
 

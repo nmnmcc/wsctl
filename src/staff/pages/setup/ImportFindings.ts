@@ -9,7 +9,7 @@ import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { ImportFile, ImportReport } from "#domain/Imports";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-import { importFaultText, importRemarkText } from "#localization/ImportReports";
+import { importColumnText, importFaultText, importRemarkText } from "#localization/ImportReports";
 
 /** So many are read here. What is wrong with the first ones is usually wrong with the others. */
 const most = 100;
@@ -122,7 +122,7 @@ export const ImportFindings = <M>(
               columns: [
                 { name: own.name, cell: ({ file }) => nameOf(file) },
                 { name: own.line, isNumber: true, cell: ({ line }) => format.number(line) },
-                { name: own.column, cell: ({ column }) => column !== null && h.code(column) },
+                { name: own.column, cell: ({ column }) => column !== null && importColumnText(column, own) },
                 { name: own.problem, cell: ({ fault }) => importFaultText(fault, words, own) },
               ],
             }),

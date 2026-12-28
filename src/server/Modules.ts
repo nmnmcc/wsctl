@@ -149,11 +149,14 @@ const checked = Effect.fnUntraced(function* (
         const missing = Array.filter(meant, ({ name }) => !isGiven(given[name]));
         // What is missing is named first, and what is there but wrong once nothing is missing.
         const isWhole = Array.isReadonlyArrayEmpty(missing) && Array.isReadonlyArrayNonEmpty(meant);
-        const named = Array.map(isWhole ? meant : missing, ({ label, name }) => labelOf(label, name, language));
+        const refused = isWhole ? meant : missing;
+        const named = Array.map(refused, ({ label, name }) => labelOf(label, name, language));
+        const [first, ...others] = refused;
         return Effect.fail(
           new Refused({
             rule: isWhole ? "module_settings_unfit" : "module_settings_incomplete",
             ...(Array.isReadonlyArrayNonEmpty(named) ? { detail: format.list(named) } : {}),
+            ...(first !== undefined && Array.isReadonlyArrayEmpty(others) ? { part: `settings.${first.name}` } : {}),
           }),
         );
       }),
@@ -172,7 +175,11 @@ const checked = Effect.fnUntraced(function* (
       const hindrance = address === null ? null : yield* hindranceOf(address);
       if (hindrance === null) return undefined;
       const { language } = yield* inquiry(officeWording);
-      return yield* new Refused({ rule: hindrance, detail: labelOf(label, name, language) });
+      return yield* new Refused({
+        rule: hindrance,
+        detail: labelOf(label, name, language),
+        part: `settings.${name}`,
+      });
     }),
     { discard: true },
   );
@@ -480,13 +487,27 @@ export const formerUntil = Effect.fn("Modules.formerUntil")(function* (kind: Acc
   return former?.until ?? null;
 });
 
+/** Whether wsctl never speaks to it, as when staff enter what has come to an account at a bank. */
+const isMuteAs = (kind: AccountKind, name: ModuleName) =>
+  Effect.map(Registry, ({ gateway }) => kind === "gateway" && gateway.get(name)?.nature.means === "transfer");
+
 /**
  * What a form shows of a module: its words, its fields, and its settings
  * without the secrets, which are named.
  */
 const moduleView = Effect.fnUntraced(function* (record: AccountKind, module: AccountModule<unknown, unknown>) {
   const { about, fields, label, name, plugin, secrets } = module;
-  const unset: ModuleView = { name, plugin, label, about, fields, enabled: false, settings: null, secrets: [] };
+  const unset: ModuleView = {
+    name,
+    plugin,
+    label,
+    about,
+    fields,
+    enabled: false,
+    isMute: yield* isMuteAs(record, name),
+    settings: null,
+    secrets: [],
+  };
   const found = yield* settingsOf(`${record}:${name}`);
   if (Option.isNone(found)) return unset;
   const { enabled, settings } = found.value;

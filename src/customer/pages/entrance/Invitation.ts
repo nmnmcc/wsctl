@@ -22,7 +22,7 @@ import { CustomerId } from "#domain/Ids";
 import { RecoveryCodes } from "#domain/Password";
 import { InvitationAnswer, InvitationView } from "#domain/Users";
 import { GetBegun } from "#entrance/Begun";
-import { blamed, KeyFields, keyFor, KeyInput } from "#entrance/FirstKey";
+import { KeyFields, keyFor, KeyInput } from "#entrance/FirstKey";
 import { FreshCodes } from "#entrance/FreshCodes";
 import { Steps } from "#entrance/Steps";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
@@ -90,7 +90,6 @@ const AnswerForm = Form.about("AnswerForm", Followed, {
   }),
   command: JoinAnew,
   args: ({ password, ...profile }, followed) => ({ followed, profile, password }),
-  blames: (failure, whole) => blamed(failure, Form.at(whole, "password")),
 });
 
 const args = (token: string) => ({ payload: { token: Redacted.make(token) } });

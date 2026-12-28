@@ -4,7 +4,7 @@
  * that its prices can follow once a registrar asks something else.
  */
 import { and, count, desc, eq, gt, ilike, inArray, isNull, lt, max, type SQL, sql, type SQLWrapper } from "drizzle-orm";
-import { Array, DateTime, Effect, HashMap, Option, Predicate, Record, Stream, Struct } from "effect";
+import { Array, DateTime, Effect, HashMap, HashSet, Option, Predicate, Record, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { type Asked, Kind, marginOf, mostUsed, type PriceRule, stepsOf, type Yearly } from "#domain/Costs";
@@ -248,6 +248,9 @@ export const list = Effect.fn("ExtensionPrices.list")(function* ({ currency, yea
     },
     orderBy: { position: "asc", tld: "asc" },
   });
+  const priced = HashSet.fromIterable(
+    Array.map(yield* read.select({ tld: tlds.tld }).from(tlds).where(Extensions.isPriced), Struct.get("tld")),
+  );
   const changed = yield* read
     .select({ registrar: costChanges.registrar, tld: costChanges.tld, changedAt: max(costChanges.changedAt) })
     .from(costChanges)
@@ -264,6 +267,7 @@ export const list = Effect.fn("ExtensionPrices.list")(function* ({ currency, yea
       extension: tld,
       registrar,
       ...Struct.pick(subject, ["acceptanceRequired", "authCodeRequired", "isOnSale", "label"]),
+      isPriced: HashSet.has(priced, tld),
       categories: Array.map(categories, Struct.get("id")),
       prices,
       costs,

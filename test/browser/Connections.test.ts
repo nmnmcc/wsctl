@@ -22,14 +22,14 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       const row = (name: string) => page.getByRole("row").filter({ hasText: name });
       const test = (name: string) => asked(() => row(name).getByRole("button", { name: "Test", exact: true }).click());
 
-      yield* test("Bank transfer");
-      yield* seen(page, "No test available for Bank transfer");
       yield* test("Orders and tickets");
       yield* seen(page, "Test sent");
 
       yield* asked(() => page.getByLabel("Type", { exact: true }).selectOption({ label: "Payment providers" }));
       yield* asked(() => row("Orders and tickets").waitFor({ state: "detached" }));
       assert.strictEqual(yield* count(page, "Bank transfer"), 1);
+      // Nobody can be asked there, so there is no button that says no more than that.
+      assert.strictEqual(yield* asked(() => row("Bank transfer").getByRole("button").count()), 0);
       assert.include(page.url(), "kind=gateway");
 
       yield* asked(() => page.getByRole("button", { name: "Test all", exact: true }).click());
@@ -51,15 +51,27 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       yield* asked(() => page.getByLabel("API key").first().waitFor());
       assert.include(page.url(), "/admin/connections/gateway/mollie");
 
-      // What is filled in can be tested before it is saved. Of a transfer there is nobody to ask.
+      // What is filled in can be tested before it is saved. Of a transfer there is nobody to ask, so no button says that.
+      yield* asked(() => page.getByLabel("API key").first().fill("test_example"));
+      yield* asked(() => page.getByRole("button", { name: "Test", exact: true }).waitFor());
+      yield* asked(() => page.getByLabel("API key").first().fill(""));
       yield* go(page, "/admin/connections/gateway/banktransfer");
       yield* asked(() => page.getByRole("link", { name: "Edit", exact: true }).click());
       const inFront = page.locator("dialog[open]");
-      yield* asked(() => inFront.getByRole("button", { name: "Test", exact: true }).click());
-      yield* asked(() => inFront.getByText("No test available for Bank transfer").waitFor());
-      yield* asked(() => inFront.getByLabel("Account holder").fill("Somebody else"));
-      yield* asked(() => inFront.getByText("No test available for Bank transfer").waitFor({ state: "detached" }));
+      const account = inFront.getByLabel("Account number");
+      yield* asked(() => account.waitFor());
+      assert.strictEqual(yield* asked(() => page.getByRole("button", { name: "Test", exact: true }).count()), 0);
+      assert.strictEqual(yield* asked(() => page.getByRole("heading", { name: "Last test" }).count()), 0);
+
       assert.deepStrictEqual(problems, []);
+
+      // What is wrong with one field is said there, and it has the focus.
+      yield* asked(() => account.fill("DE02 1203 0000 0000 2020 52"));
+      yield* asked(() => inFront.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => inFront.locator("[aria-invalid=true]:focus").waitFor());
+      assert.strictEqual(yield* asked(() => account.getAttribute("aria-invalid")), "true");
+      yield* asked(() => inFront.getByText("Check digits of the IBAN do not match", { exact: true }).waitFor());
+      assert.strictEqual(yield* asked(() => inFront.getByRole("alert").count()), 1);
     }).pipe(Effect.scoped),
   );
 
@@ -162,7 +174,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       yield* asked(() => front.getByLabel("Send all emails from this account").click());
       yield* asked(() => selector.fill("no key"));
       yield* asked(() => front.getByRole("button", { name: "Save", exact: true }).click());
-      yield* asked(() => front.getByText("A DKIM selector, such as selector1").waitFor());
+      yield* asked(() => front.getByText("Format: selector1", { exact: true }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

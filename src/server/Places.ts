@@ -8,12 +8,31 @@ import { Array, Brand, Effect, Equal, Function, Option, pipe, Record, Result, Sc
 import { Address, addressIn, type Whereabouts } from "#domain/Address";
 import { Refused } from "#domain/Errors";
 import type { Language } from "#domain/Language";
-import { addressLines, hasUsualParts, PartName, type Place, type Recipient, speaks } from "#domain/Places";
+import {
+  addressLines,
+  hasUsualParts,
+  PartName,
+  type Place,
+  type Recipient,
+  speaks,
+  isPostcodeOf,
+} from "#domain/Places";
 import type { Registrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, OptionalLine } from "#domain/Text";
 
 import { library } from "./Countries.ts";
+
+/** The codes of all currencies that people pay with, as far as Node.js knows them. */
+export const everyCurrency: ReadonlyArray<CurrencyCode> = Array.filterMap(Intl.supportedValuesOf("currency"), (code) =>
+  Result.fromOption(Schema.decodeOption(CurrencyCode)(code), Function.constVoid),
+);
+
+/** Refuses a code that is none of a currency, such as one that was mistyped. */
+export const expectCurrency = (code: CurrencyCode): Effect.Effect<void, Refused> =>
+  Array.contains(everyCurrency, code)
+    ? Effect.void
+    : Effect.fail(new Refused({ rule: "currency_unknown", detail: code }));
 
 /** The codes of the countries and regions whose addresses are known. */
 export const countries: ReadonlyArray<CountryCode> = pipe(
@@ -54,6 +73,7 @@ export const placeOf = (country: CountryCode): Place => {
       district: nameOf(data?.sublocality_name_type, "suburb"),
       postcode: postcodes[country] ?? nameOf(data?.zip_name_type, "postal"),
     },
+    postcodes: data?.zip ?? null,
     areas: Array.map(data?.sub_regions ?? [], ({ key, name }) => ({
       code: key,
       name: name.default ?? key,
@@ -157,11 +177,8 @@ const isKnown = ({ area, country }: Located): boolean => {
   return area === "" || Array.isReadonlyArrayEmpty(areas) || Array.some(areas, ({ key }) => key === area);
 };
 
-/** Whether a postcode looks like those of its country, as far as it is known how these look. None at all is left to whoever needs one. */
-const hasFormat = ({ country, postcode = "" }: Located & Partial<Pick<Address, "postcode">>): boolean => {
-  const pattern = dataOf(country)?.zip;
-  return postcode === "" || pattern === undefined || new RegExp(`^(?:${pattern})$`, "iu").test(postcode);
-};
+const hasFormat = ({ country, postcode = "" }: Located & Partial<Pick<Address, "postcode">>): boolean =>
+  isPostcodeOf(postcode, dataOf(country)?.zip ?? null);
 
 /** Answers a place whose area and postcode can be of its country, or refuses what its country does not have. */
 export function verifyPlace<A extends Located>(place: A): Effect.Effect<Placed<A>, Refused>;

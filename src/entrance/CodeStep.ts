@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { Button } from "#components/Button";
 import { Countdown } from "#components/Countdown";
-import { explain, Failure, isRefusal } from "#components/Failure";
+import { explain, Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { failed, idle, Outcome, pending, Submission, Wrong } from "#components/Submission";
@@ -67,7 +67,6 @@ const CodeForm = Form.make("CodeForm", {
   command: EnterCode,
   args: (payload) => ({ params, payload }),
   isFleeting: true,
-  blames: (failure, whole) => (isRefusal(failure, "code_wrong") ? Form.at(whole, "code") : null),
 });
 
 const Message = UiSchema.TaggedEnum({

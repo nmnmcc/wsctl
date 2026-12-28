@@ -78,7 +78,12 @@ export type ConnectionDay = typeof ConnectionDay.Type;
 export const ConnectionView = Schema.Struct({
   /** What it is, with what it is called and the service behind it. */
   what: Schema.TaggedUnion({
-    Module: { ...Connection.cases.Module.fields, label: Words },
+    Module: {
+      ...Connection.cases.Module.fields,
+      label: Words,
+      /** Whether wsctl never speaks to it, so that there is nothing to test. */
+      isMute: Schema.Boolean,
+    },
     Mail: {
       ...Connection.cases.Mail.fields,
       address: Schema.String,

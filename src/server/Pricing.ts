@@ -26,7 +26,7 @@ import type { CartAddon, CartDomain, CartProduct } from "#domain/Cart";
 import type { Choice, Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
-import { Refused } from "#domain/Errors";
+import type { Refused } from "#domain/Errors";
 import { type DomainFees, type DomainPrices, fits, takes, type LateTerm, usualPeriods } from "#domain/Extensions";
 import type { CustomerGroupId, CustomerId, OptionValueId, ProductId, ServiceId } from "#domain/Ids";
 import { canHave, type RegistrarName } from "#domain/Modules";
@@ -46,7 +46,7 @@ import * as tables from "./database/schema/index.ts";
 import * as Search from "./database/Search.ts";
 import type { Content } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
-import { first, known, Office } from "./Operation.ts";
+import { first, inPart, known, Office } from "./Operation.ts";
 import { abilitiesOf, registrarOf } from "./plugins/Registry.ts";
 import * as Premiums from "./Premiums.ts";
 import { standing } from "./Promotions.ts";
@@ -865,20 +865,12 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
 });
 export type PricedDomain = Effect.Success<ReturnType<typeof pricedDomain>>;
 
-/** Says which part of a cart it is that is refused, so that people find what they have to change. */
-export const about =
-  (part: string) =>
-  <A, R>(effect: Effect.Effect<A, Failure | Refused, R>) =>
-    Effect.mapError(effect, (error) =>
-      error._tag === "Refused" ? new Refused({ ...Struct.pick(error, ["rule", "detail"]), part }) : error,
-    );
-
 /** Keeps why it is refused beside what is not, so that the rest of a cart has its price all the same. */
 export const judged =
   (part: string) =>
   <A, R>(effect: Effect.Effect<A, Failure | Refused, R>): Effect.Effect<Result.Result<A, Refused>, Failure, R> =>
     effect.pipe(
-      about(part),
+      inPart(part),
       Effect.map((item) => Result.succeed(item)),
       Effect.catchTag("Refused", (refused) => Effect.succeed(Result.fail(refused))),
     );
