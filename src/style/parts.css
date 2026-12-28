@@ -1606,7 +1606,17 @@ div.empty {
   }
 }
 /* A long word breaks only if it finds no room in any line, and a column has the room of its longest part. */
+/*
+ * It begins in the next line if it finds room there as a whole, and is divided only if it does not. The line below a link
+ * does not reach into such a box by itself.
+ */
+.breaking,
+a > :has(> .breaking) {
+  text-decoration: inherit;
+}
 .breaking {
+  display: inline-block;
+  vertical-align: top;
   min-inline-size: 0;
   max-inline-size: 100%;
   overflow-wrap: break-word;
@@ -2737,6 +2747,9 @@ summary {
   -webkit-line-clamp: 2;
 }
 .copyable {
+  & .breaking {
+    display: inline;
+  }
   /* The last word has room behind it for the button, so that this one never stands in a line of its own. */
   & > :first-child:not(button) {
     padding-inline-end: 1.75rem;
