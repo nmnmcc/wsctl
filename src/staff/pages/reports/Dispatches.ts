@@ -135,6 +135,7 @@ export const Dispatches = Html.component({
                 },
                 {
                   name: own.recipients,
+                  room: 12,
                   cell: ({ addresses, colleagues, toServer }) =>
                     h.ul
                       .class("stack stack-s")

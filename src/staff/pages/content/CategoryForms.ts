@@ -147,7 +147,7 @@ export const CategoryForms = Html.component({
         );
       };
 
-      return h.div.children(
+      return h.div.class("as-is").children(
         Editing(h, edit, categories, {
           adding: {
             title: own.add,

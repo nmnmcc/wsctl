@@ -109,7 +109,7 @@ export const Pictures = Html.component({
             ]),
             Filter(
               h,
-              FilterText({ label: common.search, name: "search", value: search.search }),
+              FilterText({ label: own.name, name: "search", value: search.search }),
               !isUnused &&
                 FilterChoice({
                   label: own.use,

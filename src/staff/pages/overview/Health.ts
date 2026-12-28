@@ -181,6 +181,7 @@ export const Health = Html.component({
                     { name: own.part, cell: ({ name }) => name },
                     {
                       name: texts.setup.state,
+                      isShort: true,
                       cell: ({ state }) =>
                         state === null ? null : Status(h, state, state === "good" ? own.fine : own.wrong),
                     },

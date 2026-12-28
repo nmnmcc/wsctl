@@ -683,7 +683,7 @@ number are filled in where they have not written any, and can be changed. If it 
 the sum with taxes, and that is what they are charged. The answer is kept with the account that the order makes.
 
 Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves
-your question if your own VAT number is in **Settings → Company**. You find them at the customer, under **VAT number**,
+your question if your own VAT number is in **Settings → Company details**. You find them at the customer, under **VAT number**,
 where you can ask again as well. Nobody can change them. The customer reads on each invoice without tax for this reason
 what the authority has last said about the number that is on it: whether it is valid, when that was checked, and the registered name.
 
@@ -1731,7 +1731,7 @@ too, unless their account receives PDF only.
 [Custom fields that are printed](#custom-fields-on-invoices) are in the e-invoice too: those of the customer below the
 notes, as the standard has no place of its own for them, and those of a service as attributes of what its line bills.
 
-What it says of you is in **Settings → Company**: the number in the trade register, and a contact with phone. The bank
+What it says of you is in **Settings → Company details**: the number in the trade register, and a contact with phone. The bank
 account is the one that you have entered for [bank transfers](integrations.md#bank-transfer). Only if you offer none, or pay
 commissions from another account, you enter one under **Bank account** there. **Settings → E-invoices** has what e-invoices call
 the lines that your tax rules do not tax, with the reason. The list **Formats** there says for each format whether

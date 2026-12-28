@@ -253,8 +253,8 @@ export const NewPriceChange = Html.component({
                   ...PriceFields(h, fields, change, words, texts, offered),
                   rest.day,
                   ...rest.spares,
+                  rest.notice,
                 ),
-                rest.notice,
                 fields.submit(edited === null ? own.plan : words.messages.common.save),
               ),
               Reckoned(h, {

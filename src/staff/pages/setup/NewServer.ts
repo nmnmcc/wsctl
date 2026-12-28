@@ -13,6 +13,7 @@ import { Head, Part } from "#components/Record";
 import { Facts, Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
+import { ModuleName, PanelView } from "#domain/Modules";
 import type { ServerTrial } from "#domain/Servers";
 import { moduleName } from "#localization/Cells";
 
@@ -50,9 +51,17 @@ const read = Schema.decodeOption(Entering);
 const told = (trial: ServerTrial, values: Parameters<typeof read>[0]) =>
   Option.getOrUndefined(Option.map(read(values), (access) => Message.Tried({ access, trial })));
 
-export const NewServer = Html.component({
-  name: "NewServer",
-  props: Schema.Struct({ route: StaffRoute.subset(["NewServer"]) }),
+/**
+ * What is asked step by step. It is no part of the page itself: the browser makes whatever holds a secret anew, and a page
+ * that did would be empty for a moment after it had arrived.
+ */
+const Adding = Html.component({
+  name: "Adding",
+  props: Schema.Struct({
+    panels: Schema.Array(PanelView),
+    /** The panel that is chosen before somebody chooses one. */
+    first: ModuleName,
+  }),
   model: Schema.Struct({
     /** What was tried last. */
     tried: Schema.NullOr(Tried),
@@ -61,7 +70,6 @@ export const NewServer = Html.component({
   }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { panels: { query: ListPanels, args: () => ({}) } },
 })
   .make({
     init: () => ({ tried: null, isSettled: false }),
@@ -73,70 +81,87 @@ export const NewServer = Html.component({
     },
     view: (h, { isSettled, tried }) => {
       const { texts, visit, words } = h.reads;
+      const { first, panels } = h.props;
       const own = texts.setup.servers;
       const { trial: texted } = own;
+      if (isSettled && tried !== null) {
+        const { access, trial } = tried;
+        return h.div.class("stack stack-l").children(
+          Part(
+            h,
+            { title: own.access, more: TrialState(h, words, texts, trial) },
+            Facts(h, [
+              [own.panel, moduleName(access.module, words.naming)],
+              [own.hostname, access.hostname],
+              [own.port, `${trial.port}`],
+              [own.username, access.username],
+            ]),
+            Button(h, { label: texted.change, onPress: Message.Reopened() }),
+          ),
+          AddForm(h, {
+            props: { subject: access, initial: { ...foundPlace(trial), disabled: trial.trouble !== null } },
+            onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
+            // The first currency is the default one, in which the operator thinks.
+            view: (form) =>
+              AddInputs(h, words, texts, form, Array.head(visit.site.currencies), StaffRoute.Servers.href()),
+          }),
+        );
+      }
+      return h.div.class("columns columns-l").children(
+        TryForm(h, {
+          props: { subject: null, initial: accessValues(tried?.access ?? null, first), success: null },
+          onEmit: { Sent: ({ result, values }) => told(result, values) },
+          view: (form) => TryInputs(h, words, texts, form, panels, tried && TrialState(h, words, texts, tried.trial)),
+        }),
+        tried &&
+          h.div.class("stack stack-l").children(
+            TrialResult(h, {
+              props: tried,
+              onEmit: { Tried: (again) => Message.Tried({ access: again.access, trial: again.trial }) },
+            }),
+            Button(h, { label: texted.anyway, onPress: Message.Settled() }),
+          ),
+      );
+    },
+  })
+  .pipe(Component.provide([AddServer.layer, TryServer.layer]));
+
+export const NewServer = Html.component({
+  name: "NewServer",
+  props: Schema.Struct({ route: StaffRoute.subset(["NewServer"]) }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts },
+  queries: { panels: { query: ListPanels, args: () => ({}) } },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, words } = h.reads;
       return Page(h, {
         props: { title: texts.titles.NewServer },
         view: (page) =>
           h.section.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1) }),
-            Loaded(h, words, h.queries.panels, (panels) => {
-              const first = Array.findFirst(panels, ({ enabled }) => enabled);
-              if (Option.isNone(first)) {
-                return Notice(
-                  h,
-                  "info",
-                  own.noPanels,
-                  " ",
-                  h.a.attr("href", StaffRoute.Plugins.href()).children(texts.titles.Plugins),
-                );
-              }
-              if (isSettled && tried !== null) {
-                const { access, trial } = tried;
-                return h.div.class("stack stack-l").children(
-                  Part(
-                    h,
-                    { title: own.access, more: TrialState(h, words, texts, trial) },
-                    Facts(h, [
-                      [own.panel, moduleName(access.module, words.naming)],
-                      [own.hostname, access.hostname],
-                      [own.port, `${trial.port}`],
-                      [own.username, access.username],
-                    ]),
-                    Button(h, { label: texted.change, onPress: Message.Reopened() }),
-                  ),
-                  AddForm(h, {
-                    props: { subject: access, initial: { ...foundPlace(trial), disabled: trial.trouble !== null } },
-                    onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
-                    // The first currency is the default one, in which the operator thinks.
-                    view: (form) =>
-                      AddInputs(h, words, texts, form, Array.head(visit.site.currencies), StaffRoute.Servers.href()),
-                  }),
-                );
-              }
-              return h.div.class("columns columns-l").children(
-                TryForm(h, {
-                  props: {
-                    subject: null,
-                    initial: accessValues(tried?.access ?? null, first.value.name),
-                    success: null,
-                  },
-                  onEmit: { Sent: ({ result, values }) => told(result, values) },
-                  view: (form) =>
-                    TryInputs(h, words, texts, form, panels, tried && TrialState(h, words, texts, tried.trial)),
-                }),
-                tried &&
-                  h.div.class("stack stack-l").children(
-                    TrialResult(h, {
-                      props: tried,
-                      onEmit: { Tried: (again) => Message.Tried({ access: again.access, trial: again.trial }) },
-                    }),
-                    Button(h, { label: texted.anyway, onPress: Message.Settled() }),
-                  ),
-              );
-            }),
+            Loaded(h, words, h.queries.panels, (panels) =>
+              Option.match(
+                Array.findFirst(panels, ({ enabled }) => enabled),
+                {
+                  onNone: () =>
+                    Notice(
+                      h,
+                      "info",
+                      texts.setup.servers.noPanels,
+                      " ",
+                      h.a.attr("href", StaffRoute.Plugins.href()).children(texts.titles.Plugins),
+                    ),
+                  onSome: ({ name }) => Adding(h, { props: { panels, first: name } }),
+                },
+              ),
+            ),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListPanels.layer, AddServer.layer, TryServer.layer]));
+  .pipe(Component.provide(ListPanels.layer));

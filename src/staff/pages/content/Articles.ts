@@ -201,7 +201,7 @@ export const Articles = Html.component({
       };
 
       const parts = [
-        FilterText({ label: common.search, name: "search", value: search.search }),
+        FilterText({ label: own.search, name: "search", value: search.search }),
         FilterChoice({
           label: own.readers,
           name: "readers",

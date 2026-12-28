@@ -221,7 +221,7 @@ export const Server = Html.component({
                       { title: own.access, more: ConnectionState(h, { props: { id } }) },
                       Facts(h, [
                         [own.panel, moduleName(module, words.naming)],
-                        [own.hostname, hostname],
+                        [own.hostname, Breaking(h, hostname)],
                         [
                           own.port,
                           server.port === null

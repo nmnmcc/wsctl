@@ -258,4 +258,5 @@ export const logs: StaffTexts["logs"] = {
   today: "今天",
   yesterday: "昨天",
   toList: "全部记录",
+  search: "内容或客户",
 };

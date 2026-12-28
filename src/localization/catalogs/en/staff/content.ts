@@ -27,6 +27,7 @@ export const content = {
     category: "Category",
     body: "Text",
     bodyHint: "Markdown",
+    search: "Title or text",
     readers: "Readers",
     tags: "Tags",
     tagsHint: "Separated by spaces",

@@ -171,7 +171,7 @@ export const DailyTask = Html.component({
 
       const history = () =>
         Loaded(h, words, h.queries.history, ({ entries, weeks }) =>
-          h.div.class("stack").children(
+          h.div.class("as-is").children(
             Array.some(weeks, ({ done }) => done > 0) &&
               Columns(
                 h,
