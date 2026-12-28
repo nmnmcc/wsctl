@@ -840,11 +840,11 @@ fieldset:has([value="sharp"]) > .radios {
   background: white;
 }
 /* A sheet as it leaves the printer, black on white at night as well. */
-.paper-ground {
+.print-ground {
   padding: 1.5rem;
   background: var(--next);
 }
-.paper {
+.print {
   display: block;
   inline-size: 100%;
   block-size: auto;

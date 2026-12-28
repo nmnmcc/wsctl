@@ -3071,7 +3071,7 @@ section:has(> .row-apart > h2) section > .chart > figcaption {
   background: var(--surface);
 }
 /* A text as it was written, with the names of what is filled in later. */
-.compared {
+.tagged {
   white-space: pre-line;
 
   & > .tag {

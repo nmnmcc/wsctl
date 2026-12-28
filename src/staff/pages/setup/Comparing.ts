@@ -53,7 +53,7 @@ const edges = /^\n+|\n+$/gu;
 
 /** A text in which what is filled in later stands by its name, without the empty lines around it. */
 const Tagged = <M>(h: Html.H<M>, short: Readonly<Record<Variable, string>>, text: string) =>
-  h.span.class("compared").children(
+  h.span.class("tagged").children(
     ...Array.map(String.split(tag)(String.replace(edges, "")(text)), (part, index) => {
       const name = String.slice(2, -2)(part);
       return isVariable(name) && tag.test(part)
