@@ -188,7 +188,7 @@ export const Downloads = Html.component({
                       cell: (download) => format.number(download.downloads),
                     },
                     { name: articles.changed, cell: ({ updatedAt }) => Moment(h, words, updatedAt) },
-                    { name: own.link, isBeside: true, cell: stateOf },
+                    { name: own.link, isShort: true, isBeside: true, cell: stateOf },
                   ],
                 }),
                 Pager(h, words, before, nextOf(downloads), (more) => at({ ...search, ...more })),

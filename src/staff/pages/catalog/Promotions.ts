@@ -188,7 +188,11 @@ export const Promotions = Html.component({
                                 },
                               ]
                             : []),
-                          { name: catalog.state, cell: (row, { standing }) => PromotionState(row, catalog, standing) },
+                          {
+                            name: catalog.state,
+                            isShort: true,
+                            cell: (row, { standing }) => PromotionState(row, catalog, standing),
+                          },
                         ],
                       }),
                     ),
