@@ -477,7 +477,15 @@ const struggle = Effect.fnUntraced(function* ({ staff: { setup, staffContent } }
   const [server] = yield* setup.servers();
   const id = yield* staffContent.addNetworkIssue({
     payload: yield* given(NetworkIssueInput, {
-      title: { en: "Websites on Tokyo 1 cannot be reached", de: "Websites auf Tokyo 1 nicht erreichbar" },
+      title: {
+        en: "Websites on Tokyo 1 cannot be reached",
+        de: "Websites auf Tokyo 1 nicht erreichbar",
+        fr: "Sites de Tokyo 1 inaccessibles",
+        "pt-BR": "Sites em Tokyo 1 fora do ar",
+        ja: "Tokyo 1 のサイトに接続できません",
+        "zh-Hans": "Tokyo 1 上的网站无法访问",
+        "zh-Hant": "Tokyo 1 上的網站無法瀏覽",
+      },
       kind: "outage",
       serverId: server?.id ?? null,
       parts: ["web"],
@@ -540,7 +548,15 @@ const announce = Effect.fnUntraced(function* ({ staff: { setup, staffContent } }
   const [server] = yield* setup.servers();
   yield* staffContent.addNetworkIssue({
     payload: yield* given(NetworkIssueInput, {
-      title: { en: "A faster network for Tokyo 1", de: "Ein schnelleres Netz für Tokyo 1" },
+      title: {
+        en: "A faster network for Tokyo 1",
+        de: "Ein schnelleres Netz für Tokyo 1",
+        fr: "Un réseau plus rapide pour Tokyo 1",
+        "pt-BR": "Uma rede mais rápida para Tokyo 1",
+        ja: "Tokyo 1 のネットワークの高速化",
+        "zh-Hans": "Tokyo 1 网络提速",
+        "zh-Hant": "Tokyo 1 網路提速",
+      },
       kind: "maintenance",
       serverId: server?.id ?? null,
       parts: ["web", "mail", "ftp", "panel"],
