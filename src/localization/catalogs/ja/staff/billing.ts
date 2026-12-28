@@ -55,10 +55,6 @@ export const billing: StaffTexts["billing"] = {
     draftTitle: "請求書の下書き",
     issue: "発行して送信する",
     issueQuietly: "メールなしで発行する",
-    fromCredit: (amount: string) => `残高から ${amount} を支払う`,
-    charge: (method: string) => `${method} に請求する`,
-    chargeQuestion: (amount: string, method: string) => `${method} に ${amount} を請求する`,
-    chargeConsequence: "即時に引き落とし",
     waiting: "決済サービスの確認待ち",
     enter: "入金を登録する",
     otherWay: "その他",
@@ -101,7 +97,6 @@ export const billing: StaffTexts["billing"] = {
     merge: "他の請求書とまとめる",
     gather: "他の請求書と一括で支払い",
     groups: { correct: "訂正", collect: "回収", combine: "統合と分割" },
-    moreWays: "その他のお支払い方法",
   },
   corrections: {
     search: "番号、顧客、理由",
@@ -129,6 +124,11 @@ export const billing: StaffTexts["billing"] = {
     hint: "1 通に差し替え、最も早い期限と支払い済みの金額を引き継ぎます",
     submit: "まとめる",
     tooFew: "未払いの請求書は 2 通未満",
+  },
+  collecting: {
+    title: "代金を回収する",
+    submit: (amount: string) => `${amount} を回収する`,
+    send: "リンクを送る",
   },
   gathering: {
     announce: "リンクを顧客にメールで送る",

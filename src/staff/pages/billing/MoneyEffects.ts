@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import type { Effect } from "#components/Effects";
 import type { Failure } from "#components/Failure";
 import { Words } from "#components/Words";
+import { Collection } from "#domain/Collecting";
 import { Consequence, type Consequences as Found } from "#domain/Consequences";
 import { InvoiceId, TransactionId } from "#domain/Ids";
 import { ReceivedPayment, TransactionCorrection } from "#domain/Payments";
@@ -16,6 +17,11 @@ import { queries } from "../../Client.ts";
 import { Consequences } from "../../Consequences.ts";
 import { Texts } from "../../Texts.ts";
 
+class ForeseeCollection extends UiHttpApi.QueryService<ForeseeCollection>()("staff/ForeseeCollection", {
+  ...queries,
+  group: "staffBilling",
+  endpoint: "foreseeCollection",
+}) {}
 class ForeseePayment extends UiHttpApi.QueryService<ForeseePayment>()("staff/ForeseePayment", {
   ...queries,
   group: "staffBilling",
@@ -50,8 +56,31 @@ const read = <A, I>(schema: Schema.Codec<A, I>) => {
   const decode = Schema.decodeUnknownOption(schema);
   return (value: unknown) => Option.getOrNull(decode(value));
 };
+export const readCollection = read(Collection);
 export const readPayment = read(ReceivedPayment);
 export const readCorrection = read(TransactionCorrection);
+
+export const CollectionEffects = Html.component({
+  name: "CollectionEffects",
+  props: Schema.Struct({ id: InvoiceId, collection: Schema.NullOr(Collection) }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts },
+  queries: {
+    found: {
+      query: ForeseeCollection,
+      args: ({ props: { collection, id } }) =>
+        // Nothing comes of a link before somebody pays with it.
+        collection === null || collection._tag === "Link" ? undefined : { params: { id }, payload: collection },
+    },
+  },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => h.div.children(Consequences(h, h.reads.words, h.reads.texts, inOrder(h.queries.found))),
+  })
+  .pipe(Component.provide(ForeseeCollection.layer));
 
 export const PaymentEffects = Html.component({
   name: "PaymentEffects",

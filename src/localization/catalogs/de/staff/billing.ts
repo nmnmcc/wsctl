@@ -57,10 +57,6 @@ export const billing: StaffTexts["billing"] = {
     draftTitle: "Rechnungsentwurf",
     issue: "Ausstellen und senden",
     issueQuietly: "Ohne E-Mail ausstellen",
-    fromCredit: (amount: string) => `${amount} mit Guthaben bezahlen`,
-    charge: (method: string) => `${method} belasten`,
-    chargeQuestion: (amount: string, method: string) => `${amount} von ${method} abbuchen`,
-    chargeConsequence: "Sofortige Abbuchung",
     waiting: "Bestätigung des Zahlungsanbieters steht aus",
     enter: "Zahlung eintragen",
     otherWay: "Anderes",
@@ -107,7 +103,6 @@ export const billing: StaffTexts["billing"] = {
     merge: "Mit anderen zusammenfassen",
     gather: "Eine Zahlung mit anderen",
     groups: { correct: "Korrigieren", collect: "Einziehen", combine: "Zusammenfassen und aufteilen" },
-    moreWays: "Andere Zahlungsmittel",
   },
   corrections: {
     search: "Nummer, Kundschaft oder Grund",
@@ -135,6 +130,11 @@ export const billing: StaffTexts["billing"] = {
     hint: "Eine Rechnung ersetzt sie, mit der frühesten Fälligkeit und allem Gezahlten",
     submit: "Zusammenfassen",
     tooFew: "Weniger als zwei unbezahlte Rechnungen",
+  },
+  collecting: {
+    title: "Einziehen",
+    submit: (amount: string) => `${amount} einziehen`,
+    send: "Link senden",
   },
   gathering: {
     announce: "Den Link per E-Mail senden",

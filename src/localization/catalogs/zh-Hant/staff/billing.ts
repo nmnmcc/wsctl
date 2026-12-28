@@ -55,10 +55,6 @@ export const billing: StaffTexts["billing"] = {
     draftTitle: "帳單草稿",
     issue: "開立並寄送",
     issueQuietly: "開立但不寄郵件",
-    fromCredit: (amount: string) => `以餘額支付 ${amount}`,
-    charge: (method: string) => `從 ${method} 扣款`,
-    chargeQuestion: (amount: string, method: string) => `從 ${method} 扣款 ${amount}`,
-    chargeConsequence: "立即扣款",
     waiting: "等待付款平台確認",
     enter: "登記付款",
     otherWay: "其他",
@@ -101,7 +97,6 @@ export const billing: StaffTexts["billing"] = {
     merge: "與其他帳單合併",
     gather: "與其他帳單一起付款",
     groups: { correct: "更正", collect: "收款", combine: "合併與拆分" },
-    moreWays: "其他付款方式",
   },
   corrections: {
     search: "編號、客戶或原因",
@@ -129,6 +124,11 @@ export const billing: StaffTexts["billing"] = {
     hint: "由一張帳單取代，沿用最早的到期日和已付金額",
     submit: "合併",
     tooFew: "未付帳單不足兩張",
+  },
+  collecting: {
+    title: "收款",
+    submit: (amount: string) => `收款 ${amount}`,
+    send: "寄出連結",
   },
   gathering: {
     announce: "將連結以郵件寄給客戶",

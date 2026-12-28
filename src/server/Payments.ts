@@ -117,6 +117,8 @@ import { wordingFor } from "./Wording.ts";
 /** What is paid, and whose it is. What belongs to someone else is not found. */
 export interface Subject extends Payables.Payment {
   readonly customerId: CustomerId;
+  /** How much of a single invoice is paid, if not all that is left. */
+  readonly part?: Amount.Amount | undefined;
   /** With what somebody else pays for the customer. */
   readonly link?: {
     readonly token: Redacted.Redacted;
@@ -609,8 +611,14 @@ const holder = Effect.map(Account, ({ customer }): Holder => ({
   country: customer.address?.country ?? null,
 }));
 
+/** What is paid of some invoices now: a part, or all that is left. */
+const dueOf = (invoices: ReadonlyArray<Ledger.Invoice>, part: Amount.Amount | undefined) => {
+  const left = Payables.balanceOf(invoices);
+  return part !== undefined && part > left ? Ledger.refuse("amount_exceeds_balance") : Effect.succeed(part ?? left);
+};
+
 /** What is paid, as a processor sees it. */
-const payableOf = Effect.fnUntraced(function* ({ id, link, order }: Subject, gateway: GatewayName) {
+const payableOf = Effect.fnUntraced(function* ({ id, link, order, part }: Subject, gateway: GatewayName) {
   const { settings } = yield* Office;
   const customer = yield* holder;
   const { messages } =
@@ -623,7 +631,7 @@ const payableOf = Effect.fnUntraced(function* ({ id, link, order }: Subject, gat
     payableId: id,
     number,
     turn: yield* Payables.turnOf(invoices),
-    amount: yield* accountMoney(Payables.balanceOf(invoices)),
+    amount: yield* accountMoney(yield* dueOf(invoices, part)),
     description: messages.invoice.payment(number, settings.companyName),
     ...(link === undefined
       ? {
@@ -1154,7 +1162,7 @@ const alone = <A, E, R>(effect: Effect.Effect<A, E, R>, { customerId, id }: Subj
 
 /** Writes into the log that a charge was declined, and does what follows from it. */
 const declined = <E, R>(
-  { customerId, id }: Subject,
+  { customerId, id, part }: Subject,
   { gateway, label: method }: Method,
   { cause, detail: reason }: ModuleError,
   then: Effect.Effect<void, E, R>,
@@ -1167,7 +1175,7 @@ const declined = <E, R>(
         yield* Effect.forEach(
           invoices,
           Effect.fnUntraced(function* (invoice) {
-            const amount = yield* accountMoney(Ledger.balanceOf(invoice));
+            const amount = yield* accountMoney(part ?? Ledger.balanceOf(invoice));
             yield* auditAccount({
               _tag: "ChargeFailed",
               ...Ledger.reference(invoice),
@@ -1276,9 +1284,32 @@ export const pay = Effect.fn("Payments.pay")(function* (subject: Subject, id: Pa
   );
 });
 
-/** Has staff charge a payment method of the customer. */
-export const collect = Effect.fn("Payments.collect")(function* (id: PayableId, methodId: PayMethodId) {
-  return yield* chargeNow({ customerId: yield* Payables.ownerOf(id), id }, methodId, "unscheduled");
+/** Has staff charge a payment method of the customer, for all that is left or a part of it. */
+export const collect = Effect.fn("Payments.collect")(function* (
+  id: PayableId,
+  methodId: PayMethodId,
+  part?: Amount.Amount,
+) {
+  return yield* chargeNow({ customerId: yield* Payables.ownerOf(id), id, part }, methodId, "unscheduled");
+});
+
+/** Books what such a charge takes, as its provider would tell of it. It is there to be foreseen. */
+export const receive = Effect.fn("Payments.receive")(function* (
+  id: InvoiceId,
+  methodId: PayMethodId,
+  part: Amount.Amount,
+) {
+  const { customer } = yield* Account;
+  const { gateway, label } = yield* asked(methodOf(customer.id, methodId));
+  yield* bookPayment(gateway, {
+    _tag: "Paid",
+    payableId: id,
+    reference: methodId,
+    amount: yield* accountMoney(yield* dueOf(yield* Payables.openOf(id), part)),
+    fee: null,
+    kept: null,
+    method: label,
+  });
 });
 
 /**

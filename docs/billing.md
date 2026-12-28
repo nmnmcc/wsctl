@@ -717,8 +717,17 @@ cheques have no number: choose **Other**, say which, and leave the reference emp
 program writes `{ "other": "Cash" }` as the `gateway`, where the name of a provider would stand.
 The day of the payment is the day on which the money arrived, which may be before today, and reports count it there.
 Above the button stands what will come of it: whether the invoice is paid, which automatic charge is called off, what
-becomes credit, and to whom the mail goes. The arrow beside the button has the kept payment methods of the customer, to
-charge one of them.
+becomes credit, and to whom the mail goes.
+
+**Collect** on the page of the invoice takes the money instead. Choose where it comes from, each with what it can pay:
+
+- **A kept payment method**, which is charged at once.
+- **Credit** of the customer. If there is none, it cannot be chosen.
+- **Payment link**, with which [anybody can pay](#when-somebody-else-pays) what is left. The page shows the link once, and with
+  **Send email to** the customer gets it.
+
+The first two can pay a part. Write how much, and collect the rest later, also from somewhere else. Above the button stands
+what comes of it. If a charge is declined, nothing is booked, and [the page of the invoice](#one-invoice-at-a-glance) says why.
 
 For everything else, **Record payment** is on the page of a customer, and in **Billing → Payments**, where you first
 choose the customer. **Direction** says which way the money went:
@@ -1001,8 +1010,8 @@ It charges what a customer owes: renewals, and invoices that staff wrote. It doe
 change of plan or of credit, which the customer pays by themselves or not at all. If a charge is declined, the customer gets
 a mail. A payment that the bank wants the customer to confirm counts as declined.
 
-What came of each attempt to pay stands in the log of the invoice, which the [API](api.md) gives with everything else that
-happened to it: when a customer went on to a provider, which kept payment method was charged with how much, by whom, and what
+What came of each attempt to pay stands on [the page of the invoice](#one-invoice-at-a-glance) and in its log, which the
+[API](api.md) gives as well: when a customer went on to a provider, which kept payment method was charged with how much, by whom, and what
 the provider said if it failed. A customer reads on the page of the invoice which attempts failed, when, and with
 which payment method, and whether its card had expired. The page also names the days ahead on which it is charged, and on
 which something is suspended or ends if nobody pays.
@@ -1169,6 +1178,14 @@ Tick some invoices to do something to all of them. A bar at the lower edge has t
 | **Open as PDF**             | all that have a number  | One file with all of them                                            |
 
 An action is offered only if it fits all that you chose. What is refused stays ticked, with the reason. All others are done.
+
+### One invoice at a glance
+
+The page of an invoice says at its head how many days it is late, and with what it is to be paid. A card that has expired is red
+there, as it cannot be charged. The line below leads from the last reminder, the last overdue notice and the last charge that
+failed to what comes next if nobody pays: a charge, a notice, a late fee, the suspension of what it is for.
+
+**Failed payments** has each attempt with its reason. **Activity log** has who did what, and which mails went to whom.
 
 ### Reminders of your own
 

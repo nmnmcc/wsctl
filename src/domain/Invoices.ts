@@ -106,7 +106,7 @@ export const InvoiceLine = Schema.Struct({
 export type InvoiceLine = typeof InvoiceLine.Type;
 
 /** An attempt to pay that failed. What the provider said about it is for staff. */
-const FailedPayment = Schema.Struct({
+export const FailedPayment = Schema.Struct({
   id: ActivityId,
   at: Schema.DateTimeUtc,
   gateway: Schema.String,

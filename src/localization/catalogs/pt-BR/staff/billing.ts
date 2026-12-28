@@ -69,10 +69,6 @@ export const billing: StaffTexts["billing"] = {
     draftTitle: "Rascunho de fatura",
     issue: "Emitir e enviar",
     issueQuietly: "Emitir sem e-mail",
-    fromCredit: (amount: string) => `Pagar ${amount} com crédito`,
-    charge: (method: string) => `Cobrar em ${method}`,
-    chargeQuestion: (amount: string, method: string) => `Cobrar ${amount} em ${method}`,
-    chargeConsequence: "Cobrança imediata",
     waiting: "Aguardando o provedor de pagamento",
     enter: "Registrar pagamento",
     otherWay: "Outra",
@@ -117,7 +113,6 @@ export const billing: StaffTexts["billing"] = {
     merge: "Juntar com outras",
     gather: "Um só pagamento com outras",
     groups: { correct: "Corrigir", collect: "Receber", combine: "Juntar e dividir" },
-    moreWays: "Outras formas de pagamento",
   },
   corrections: {
     search: "Número, cliente ou motivo",
@@ -145,6 +140,11 @@ export const billing: StaffTexts["billing"] = {
     hint: "Uma fatura as substitui, com o primeiro vencimento e o que já foi pago",
     submit: "Juntar",
     tooFew: "Menos de duas faturas em aberto",
+  },
+  collecting: {
+    title: "Receber",
+    submit: (amount: string) => `Receber ${amount}`,
+    send: "Enviar link",
   },
   gathering: {
     announce: "Enviar o link ao cliente por e-mail",

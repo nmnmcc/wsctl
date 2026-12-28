@@ -59,10 +59,6 @@ export const billing = {
     draftTitle: "Draft invoice",
     issue: "Issue and send",
     issueQuietly: "Issue without email",
-    fromCredit: (amount: string) => `Pay ${amount} from credit`,
-    charge: (method: string) => `Charge ${method}`,
-    chargeQuestion: (amount: string, method: string) => `Charge ${amount} to ${method}`,
-    chargeConsequence: "Debited immediately",
     waiting: "Waiting for the payment provider",
     enter: "Record payment",
     otherWay: "Other",
@@ -107,7 +103,6 @@ export const billing = {
     merge: "Merge with others",
     gather: "One payment with others",
     groups: { correct: "Correct", collect: "Collect", combine: "Combine and split" },
-    moreWays: "Other payment methods",
   },
   corrections: {
     search: "Number, customer or reason",
@@ -135,6 +130,11 @@ export const billing = {
     hint: "One invoice replaces them, with their earliest due date and what was paid",
     submit: "Merge",
     tooFew: "Fewer than two unpaid invoices",
+  },
+  collecting: {
+    title: "Collect",
+    submit: (amount: string) => `Collect ${amount}`,
+    send: "Send link",
   },
   gathering: {
     announce: "Email the link to the customer",

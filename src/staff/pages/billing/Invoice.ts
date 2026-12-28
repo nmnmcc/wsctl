@@ -1,30 +1,37 @@
 /** An invoice: what is open and what can be done about it, what it is for, and beside that the money that came and went. */
 import { Array, Option, pipe, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import { Copyable } from "#components/Copyable";
 import { ElectronicLinks } from "#components/Electronic";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { FieldLines, PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Head, Part } from "#components/Record";
-import { Day, Facts, Status } from "#components/Show";
+import { Day, Facts, Moment, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import { offering, told } from "#components/Toasts";
 import { undone } from "#components/Undo";
 import { Words } from "#components/Words";
+import { daysUntil } from "#domain/CalendarDate";
+import { Collected } from "#domain/Collecting";
 import { Hold, waitsUntil } from "#domain/Hold";
 import { InvoiceId } from "#domain/Ids";
+import type { InvoiceCourse } from "#domain/InvoiceCourse";
 import type { StaffInvoiceView } from "#domain/Invoices";
-import { Outcome, RefundOutcome } from "#domain/Payments";
+import { PaymentLink } from "#domain/PaymentLinks";
+import { RefundOutcome } from "#domain/Payments";
 import { addressIn } from "#domain/Site";
 import { moduleName, wayOf } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 
 import { addresses, queries } from "../../Client.ts";
 import { CustomerBeside, Sticking } from "../../CustomerBar.ts";
+import { History } from "../../History.ts";
 import { CustomerLink, InvoiceLink, OrderLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -35,7 +42,7 @@ import { CorrectionForms } from "./CorrectionForms.ts";
 import { Deliveries } from "./Deliveries.ts";
 import { InvoiceActions } from "./InvoiceActions.ts";
 import { InvoiceForms } from "./InvoiceForms.ts";
-import { InvoiceState } from "./InvoiceState.ts";
+import { InvoiceState, wayText } from "./InvoiceState.ts";
 import { RewritingForms } from "./RewritingForms.ts";
 
 class GetInvoice extends UiHttpApi.QueryService<GetInvoice>()("staff/GetInvoice", {
@@ -44,8 +51,14 @@ class GetInvoice extends UiHttpApi.QueryService<GetInvoice>()("staff/GetInvoice"
   endpoint: "invoice",
 }) {}
 
+class GetInvoiceCourse extends UiHttpApi.QueryService<GetInvoiceCourse>()("staff/GetInvoiceCourse", {
+  ...queries,
+  group: "staffBilling",
+  endpoint: "invoiceCourse",
+}) {}
+
 const Message = UiSchema.TaggedEnum({
-  Charged: Outcome.fields,
+  Collected: { collected: Collected },
   Finished: {},
   Refunded: { outcome: RefundOutcome },
   /** Somebody wants to see the credit note that was just told of. */
@@ -64,23 +77,33 @@ export const Invoice = Html.component({
     isWaiting: Schema.Boolean,
     /** The credit note of the refund that was just made. */
     noted: Schema.NullOr(Schema.String),
+    /** The link that was just made, which is told only once. */
+    link: Schema.NullOr(PaymentLink),
   }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { invoice: { query: GetInvoice, args: ({ props: { route } }) => ({ params: route.params }) } },
+  queries: {
+    invoice: { query: GetInvoice, args: ({ props: { route } }) => ({ params: route.params }) },
+    course: { query: GetInvoiceCourse, args: ({ props: { route } }) => ({ params: route.params }) },
+  },
 })
   .make({
-    init: () => ({ isWaiting: false, noted: null }),
+    init: () => ({ isWaiting: false, noted: null, link: null }),
     update: ($, message) => {
       /** Leads back to the invoice without the form. */
       const back = address.push({ params: $.props.route.params }).pipe(Command.asNoop);
       return Message.match(message, {
-        Charged: ({ isBooked }) => $.evolve({ isWaiting: () => !isBooked }),
+        Collected: ({ collected }) => {
+          const nothing = { ...$.model, isWaiting: false, link: null };
+          if (collected._tag === "Linked") return $.set({ ...nothing, link: collected.link }).run(back);
+          const next = $.set({ ...nothing, isWaiting: !collected.isBooked }).run(back);
+          return collected.isBooked ? next.send(ToastProvider, told($.reads.words.messages.common.saved)) : next;
+        },
         Finished: () => $.run(back),
         Refunded: ({ outcome: { corrections, isBooked } }) => {
           const { refunding } = $.reads.texts.billing;
           const [note] = corrections;
-          const next = $.set({ isWaiting: !isBooked, noted: note?.number ?? null }).run(back);
+          const next = $.set({ ...$.model, isWaiting: !isBooked, noted: note?.number ?? null }).run(back);
           return next.send(
             ToastProvider,
             note === undefined
@@ -96,7 +119,7 @@ export const Invoice = Html.component({
       });
     },
     subscriptions: ({ model: { noted } }) => [noted !== null && undone(noted, () => Message.Followed())],
-    view: (h, { isWaiting }) => {
+    view: (h, { isWaiting, link }) => {
       const { texts, visit, words } = h.reads;
       const { format, messages, today } = words;
       const { document, vocabulary } = messages;
@@ -105,7 +128,7 @@ export const Invoice = Html.component({
       const { form, refund } = h.props.route.search;
 
       /** The form that the address asks for, as long as the invoice is in a state for it. */
-      const openOf = ({ isProforma, payments, status }: StaffInvoiceView) => {
+      const openOf = ({ isProforma, payments, status, ways }: StaffInvoiceView) => {
         if (refund !== undefined && visit.may("billing.refunds")) {
           return pipe(
             Array.findFirst(payments, ({ id, refundable }) => id === refund && refundable > 0),
@@ -119,6 +142,7 @@ export const Invoice = Html.component({
         if (form === "credit" || form === "debit") return isValid ? { _tag: "correction" as const, form } : undefined;
         if (form === "replace") return isValid ? { _tag: "rewriting" as const, form } : undefined;
         if (form === "split") return status === "draft" ? { _tag: "rewriting" as const, form } : undefined;
+        if (form === "collect") return ways === null ? undefined : { _tag: form, ways };
         const isPossible = {
           edit: !isFinal && (status === "draft" || status === "unpaid"),
           cancel: status === "draft" || status === "unpaid",
@@ -199,6 +223,35 @@ export const Invoice = Html.component({
               ),
             ),
           ),
+        );
+
+      /** What was tried in vain to get it paid. */
+      const failed = ({ failures }: InvoiceCourse) =>
+        Array.isReadonlyArrayNonEmpty(failures) &&
+        Part(
+          h,
+          { title: texts.sales.order.checks.failedPayments },
+          Table(h, words, {
+            rows: failures,
+            key: ({ id }) => id,
+            empty: { add: null },
+            columns: [
+              { name: texts.logs.when, cell: ({ at }) => Moment(h, words, at) },
+              {
+                name: document.method,
+                cell: ({ gateway, method }) => (method === "" ? moduleName(gateway, words.naming) : method),
+              },
+              {
+                name: billing.corrections.reason,
+                cell: ({ cause }) => cause !== null && Status(h, "bad", vocabulary.failureCause[cause]),
+              },
+              {
+                name: document.amount,
+                cell: ({ amount }) => amount !== null && format.money(amount),
+                isNumber: true,
+              },
+            ],
+          }),
         );
 
       /** What else it belongs to. */
@@ -307,6 +360,7 @@ export const Invoice = Html.component({
             props: { invoice, open: asked },
             onEmit: {
               Finished: () => Message.Finished(),
+              Collected: ({ collected }) => Message.Collected({ collected }),
               Refunded: ({ outcome }) => Message.Refunded({ outcome }),
             },
           });
@@ -319,7 +373,6 @@ export const Invoice = Html.component({
               actions: [
                 InvoiceActions(h, {
                   props: Struct.pick(invoice, [
-                    "balance",
                     "customer",
                     "dueOn",
                     "einvoice",
@@ -330,7 +383,6 @@ export const Invoice = Html.component({
                     "status",
                     "ways",
                   ]),
-                  onEmit: { Charged: ({ isBooked }) => Message.Charged({ isBooked }) },
                 }),
               ],
             };
@@ -353,6 +405,12 @@ export const Invoice = Html.component({
               return h.article.class("stack stack-l").children(Head(h, { ...head, actions: [] }), writing);
             }
             const isLate = status === "unpaid" && dueOn < today;
+            const course = Option.getOrNull(AsyncResult.value(h.queries.course));
+            const way = course?.way ?? null;
+            const [declined] = course?.failures ?? [];
+            const now = isLate
+              ? billing.invoices.late(format.count(daysUntil(dueOn, today)))
+              : vocabulary.invoiceStatus.unpaid;
             return h.div.class("as-is").children(
               Detail(
                 h,
@@ -361,6 +419,15 @@ export const Invoice = Html.component({
                   notices: [
                     Sticking(h, customer.id),
                     isWaiting && h.p.class("notice notice-warn").attr("role", "status").children(own.waiting),
+                    link !== null &&
+                      h.div
+                        .class("notice")
+                        .attr("role", "status")
+                        .children(
+                          h.div
+                            .class("row")
+                            .children(h.strong(billing.gathering.link), Copyable(h, { props: { text: link.url } })),
+                        ),
                     hold !== null &&
                       h.p.class("notice").children(
                         Hold.match(hold, {
@@ -379,8 +446,12 @@ export const Invoice = Html.component({
                     [document.invoicedOn, status === "draft" ? null : Day(h, words, issuedOn)],
                     [document.dueOn, h.span.class(isLate && "late").children(Day(h, words, dueOn))],
                     [
-                      messages.common.payMethods.way,
-                      invoice.gateway === null ? null : moduleName(invoice.gateway, words.naming),
+                      document.method,
+                      way !== null
+                        ? h.span.class(way.method?.isEnded === true && "late").children(wayText(words, texts, way))
+                        : invoice.gateway === null
+                          ? null
+                          : moduleName(invoice.gateway, words.naming),
                     ],
                     [document.purchaseOrder, invoice.purchaseOrder],
                     [document.total, format.money(total)],
@@ -392,11 +463,23 @@ export const Invoice = Html.component({
                   timeline:
                     status === "draft"
                       ? null
-                      : Timeline(h, words, status === "unpaid" ? vocabulary.invoiceStatus.unpaid : null, [
+                      : Timeline(h, words, status === "unpaid" ? now : null, [
                           [document.invoicedOn, issuedOn],
                           [document.dueOn, dueOn],
+                          [
+                            texts.sales.service.steps.declined,
+                            declined === undefined ? null : format.dayOf(declined.at),
+                          ],
+                          ...Array.map(
+                            course?.mails ?? [],
+                            ({ on, step }) => [vocabulary.pursuitStep[step], on] as const,
+                          ),
                           [own.awaited, waitsUntil(hold)],
                           [document.paidOn, invoice.paidOn],
+                          ...Array.map(
+                            course?.next ?? [],
+                            ({ on, step }) => [vocabulary.pursuitStep[step], on] as const,
+                          ),
                         ]),
                   aside: [
                     Array.isReadonlyArrayNonEmpty(invoice.payments) && payments(invoice),
@@ -408,10 +491,12 @@ export const Invoice = Html.component({
                   ],
                 },
                 lines(invoice),
+                course !== null && failed(course),
                 invoice.notes !== "" &&
                   Part(h, { title: document.notes }, h.p.class("written").children(invoice.notes)),
                 invoice.einvoice === "peppol" && Deliveries(h, { props: { invoiceId: invoice.id } }),
                 ProjectsOf(h, { props: { of: { _tag: "Invoice", invoiceId: invoice.id } } }),
+                History(h, { props: { kind: "Invoice", id: invoice.id } }),
               ),
               forms(open ?? null),
             );
@@ -420,4 +505,4 @@ export const Invoice = Html.component({
       });
     },
   })
-  .pipe(Component.provide(GetInvoice.layer));
+  .pipe(Component.provide([GetInvoice.layer, GetInvoiceCourse.layer]));

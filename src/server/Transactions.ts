@@ -235,7 +235,11 @@ const standingOf = Effect.fnUntraced(function* (id: InvoiceId) {
 });
 
 /** What it would bring with it that something is noted of the money of a customer, which is for some invoices. */
-const foreseen = <A, E, R>(customerId: CustomerId, invoices: ReadonlyArray<InvoiceId>, work: Effect.Effect<A, E, R>) =>
+export const foreseen = <A, E, R>(
+  customerId: CustomerId,
+  invoices: ReadonlyArray<InvoiceId>,
+  work: Effect.Effect<A, E, R>,
+) =>
   Consequences.foretold(
     [customerId],
     withAccount(customerId)(

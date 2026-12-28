@@ -9,10 +9,11 @@ import { Loaded } from "#components/Loaded";
 import { WayField } from "#components/PayMethods";
 import { Words } from "#components/Words";
 import { addDays, max } from "#domain/CalendarDate";
+import { Collected } from "#domain/Collecting";
 import { PaymentAwaited, usualWait } from "#domain/Hold";
 import { InvoiceId } from "#domain/Ids";
 import { Deferral, InvoiceEdit, StaffInvoiceView, usualDays, WayChoice, Withdrawal } from "#domain/Invoices";
-import { ReceivedPayment, RefundOutcome, StaffPaymentView } from "#domain/Payments";
+import { ReceivedPayment, RefundOutcome, StaffPaymentView, WaysToPay } from "#domain/Payments";
 
 import { commands } from "../../Client.ts";
 import { CustomerFront } from "../../CustomerBar.ts";
@@ -21,6 +22,7 @@ import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { CollectForm } from "./CollectForm.ts";
 import { InvoiceFields } from "./InvoiceFields.ts";
 import { PaymentEffects, readPayment } from "./MoneyEffects.ts";
 import { MoneyFields, recording, usualWay } from "./MoneyFields.ts";
@@ -89,7 +91,7 @@ const AwaitForm = Form.about("AwaitForm", InvoiceId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
-const Ended = { Finished: {}, Refunded: { outcome: RefundOutcome } };
+const Ended = { Finished: {}, Collected: { collected: Collected }, Refunded: { outcome: RefundOutcome } };
 const Message = UiSchema.TaggedEnum(Ended);
 const Events = UiSchema.TaggedEnum(Ended);
 
@@ -101,6 +103,7 @@ export const InvoiceForms = Html.component({
     open: Schema.NullOr(
       Schema.TaggedUnion({
         edit: {},
+        collect: { ways: WaysToPay },
         payment: {},
         cancel: {},
         defer: {},
@@ -119,6 +122,7 @@ export const InvoiceForms = Html.component({
     init: () => null,
     update: {
       Finished: ($) => $.emit(Events.Finished()),
+      Collected: ($, { collected }) => $.emit(Events.Collected({ collected })),
       Refunded: ($, { outcome }) => $.emit(Events.Refunded({ outcome })),
     },
     view: (h) => {
@@ -171,6 +175,20 @@ export const InvoiceForms = Html.component({
               fields.finish(common.save, back),
             );
           },
+        });
+
+      const collecting = (ways: WaysToPay) =>
+        ChosenCustomer(h, {
+          props: { chosen: invoice.customer.id },
+          view: ({ card }) =>
+            h.div.children(
+              Loaded(h, words, card, ({ email }) =>
+                CollectForm(h, {
+                  props: { id, balance: invoice.balance, ways, email, back },
+                  onEmit: { Sent: ({ collected }) => Message.Collected({ collected }) },
+                }),
+              ),
+            ),
         });
 
       const paying = () =>
@@ -290,6 +308,7 @@ export const InvoiceForms = Html.component({
         open === null
           ? ([null, null] as const)
           : Match.valueTags(open, {
+              collect: ({ ways }) => [billing.collecting.title, collecting(ways)] as const,
               payment: () => [own.enter, paying()] as const,
               cancel: () => [own.cancel, cancelling()] as const,
               defer: () => [own.defer, deferring()] as const,
