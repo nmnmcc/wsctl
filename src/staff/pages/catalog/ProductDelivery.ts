@@ -27,7 +27,7 @@ import { frameLayers, frameQueries, ProductPage } from "./Frame.ts";
 import { GetCatalogChoices } from "./Parts.ts";
 import { ListPackageServers, Placement, ReadPackages } from "./ServerPackages.ts";
 import { SettingStock, StockLine } from "./Stock.ts";
-import { ListTrials, Trying, TrialTable } from "./Trials.ts";
+import { ListSetups, ListTrials, SetupTable, Trying } from "./Trials.ts";
 
 export const ProductDelivery = Html.component({
   name: "ProductDelivery",
@@ -40,6 +40,7 @@ export const ProductDelivery = Html.component({
     choices: { query: GetCatalogChoices, args: () => ({}) },
     servers: { query: ListPackageServers, args: () => ({}) },
     trials: { query: ListTrials, args: ({ props: { route } }) => ({ params: { id: route.params.id } }) },
+    setups: { query: ListSetups, args: ({ props: { route } }) => ({ params: { id: route.params.id } }) },
   },
 })
   .make({
@@ -47,7 +48,7 @@ export const ProductDelivery = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { choices, servers, trials } = h.queries;
+      const { choices, servers, setups, trials } = h.queries;
       const { params, search } = h.props.route;
       const own = texts.catalog;
       const here = StaffRoute.ProductDelivery.href({ params });
@@ -55,11 +56,11 @@ export const ProductDelivery = Html.component({
         const { arrivesOn, id, status, stock } = product;
         const values = drafted(product, draft);
         const marks: Marks<never> = (parts) => Waiting(h, words, texts, id, draft, parts);
-        return Loaded(h, words, AsyncResult.all({ choices, servers, trials }), (known) => {
+        return Loaded(h, words, AsyncResult.all({ choices, servers, setups, trials }), (known) => {
           const tried = Part(
             h,
             {
-              title: own.trials.title,
+              title: own.trials.setups,
               more: Opening(h, {
                 key: "try",
                 props: {
@@ -70,7 +71,7 @@ export const ProductDelivery = Html.component({
                 },
               }),
             },
-            TrialTable(h, words, texts, { id, trials: known.trials, isBrief: true }),
+            SetupTable(h, words, texts, visit, { id, setups: known.setups, trials: known.trials }),
           );
           return h.div.key(id).children(
             DraftForm(h, {
@@ -136,6 +137,7 @@ export const ProductDelivery = Html.component({
       ListPackageServers.layer,
       ReadPackages.layer,
       ListTrials.layer,
+      ListSetups.layer,
       SaveProductDraft.layer,
       UndoProductDraft.layer,
       PostponeProductPart.layer,

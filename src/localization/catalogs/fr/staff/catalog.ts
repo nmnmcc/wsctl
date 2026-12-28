@@ -104,6 +104,9 @@ export const catalog: StaffTexts["catalog"] = {
   },
   trials: {
     title: "Tests de mise en service",
+    setups: "Mises en service",
+    trial: "Test",
+    never: "Aucune mise en service",
     start: "Tester la mise en service",
     again: "Tester à nouveau",
     saveAndTry: "Enregistrer et tester à nouveau",
@@ -253,6 +256,8 @@ export const catalog: StaffTexts["catalog"] = {
     setup: "Mise en service",
     panel: "Panneau",
     noPanel: "Aucun (à la main)",
+    whereabouts: "Serveur et forfait",
+    sought: "Nom, forfait",
     feature: "Modification du compte du service",
     featureKey: "Réglage dans le panneau",
     featureOther: "Autre réglage",
@@ -322,6 +327,7 @@ export const catalog: StaffTexts["catalog"] = {
   },
   promotions: {
     code: "Code",
+    sought: "Code, notes",
     codeHint: "Majuscules et minuscules équivalentes",
     discount: "Remise",
     kinds: {

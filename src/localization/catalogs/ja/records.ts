@@ -431,6 +431,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainsDiffer: ({ domains }) => `レジストラとの差異を検出：${format.number(domains)} 件のドメイン`,
   AffiliateJoined: () => "アフィリエイトプログラムに参加",
   AffiliateCodeChanged: ({ from, to }) => `アフィリエイトコードを ${from} から ${to} に変更`,
+  AffiliateStopped: () => "アフィリエイトを停止",
+  AffiliateResumed: () => "アフィリエイトを再開",
   PayoutRequested: ({ account, amount, kind }) =>
     `銀行口座 ${account.ending} への ${format.money(amount)} の支払いを申請（${vocabulary.payoutSource[kind]}）`,
   PayoutWithdrawn: ({ amount }) => `${format.money(amount)} の支払い申請を取り下げ`,

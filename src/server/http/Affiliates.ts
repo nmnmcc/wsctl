@@ -43,6 +43,8 @@ export const StaffAffiliatesLive = HttpApiBuilder.group(Api, "staffAffiliates", 
     transfersTable: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Transfers.table(query, session)), send)),
     edit: ({ params, payload }) => operation(Affiliates.withAffiliate(params.id)(Affiliates.change(payload))),
+    turn: ({ params, payload }) =>
+      operation(Affiliates.withAffiliate(params.id)(Affiliates.turn(params.id, payload.enabled))),
     brought: ({ params, query }) => inquiry(Affiliates.brought(params.id, query)),
     commissions: ({ params, query }) => inquiry(Affiliates.staffCommissionList(params.id, query)),
     approve: ({ params }) => operation(Affiliates.withEarnerOf(params.id)(Affiliates.approve(params.id))),

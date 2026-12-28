@@ -250,6 +250,7 @@ export const billing = {
     join: "Join",
     notJoined: "Not joined",
     closed: "Affiliate programme closed",
+    stopped: "Stopped by staff: no commission and no payout",
     byInvitation: "Affiliate programme by invitation only",
     link: "Link",
     code: "Code",

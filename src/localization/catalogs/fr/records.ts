@@ -490,6 +490,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Écarts constatés avec les bureaux d’enregistrement : ${plural(format.count(domains), { one: `${format.number(domains)} domaine`, many: `${format.number(domains)} de domaines`, other: `${format.number(domains)} domaines` })}`,
   AffiliateJoined: () => "Adhésion au programme d’affiliation",
   AffiliateCodeChanged: ({ from, to }) => `Code d’affiliation modifié de ${from} en ${to}`,
+  AffiliateStopped: () => "Affilié suspendu",
+  AffiliateResumed: () => "Affilié réactivé",
   PayoutRequested: ({ account, amount, kind }) =>
     `Demande de versement de ${format.money(amount)} sur le compte bancaire ${account.ending} (${vocabulary.payoutSource[kind]})`,
   PayoutWithdrawn: ({ amount }) => `Retrait de la demande de versement de ${format.money(amount)}`,

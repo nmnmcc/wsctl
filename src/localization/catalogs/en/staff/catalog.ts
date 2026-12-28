@@ -97,6 +97,11 @@ export const catalog = {
   },
   trials: {
     title: "Setup tests",
+    /** The times that a product was set up last, for customers and as a test. */
+    setups: "Setups",
+    /** Tells a test among them from what a customer has got. */
+    trial: "Test",
+    never: "Not set up yet",
     start: "Test setup",
     again: "Test again",
     saveAndTry: "Save and test again",
@@ -239,6 +244,10 @@ export const catalog = {
     setup: "Setup",
     panel: "Panel",
     noPanel: "None (manual)",
+    /** The head of the column that says on which servers it is set up, and as which package there. */
+    whereabouts: "Server and package",
+    /** What the search looks through. */
+    sought: "Name, package",
     feature: "Change to the account of the service",
     featureKey: "Setting at the panel",
     featureOther: "Other setting",
@@ -308,6 +317,8 @@ export const catalog = {
   },
   promotions: {
     code: "Code",
+    /** What the search looks through. */
+    sought: "Code, notes",
     codeHint: "Not case-sensitive",
     discount: "Discount",
     kinds: { Percent: "Percentage off", Fixed: "Amount off", Override: "Special price", FreeSetup: "No setup fee" },

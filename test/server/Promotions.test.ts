@@ -70,7 +70,7 @@ layer(World.layer, { buildPerTest: true })("Promotions", (test) => {
       const { id: customer } = yield* World.addCustomer();
       const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { name: { en: "Starter" } } });
       const other = yield* World.addProduct({ prices: { monthly: 1000 }, values: { name: { en: "Business" } } });
-      const running = yield* add({ products: [product] });
+      const running = yield* add({ products: [product], notes: "For the fair in Köln" });
       yield* add({ code: code("LATER"), startsOn: addDays(World.begin, 1), discount: { _tag: "FreeSetup" } });
       yield* add({ code: code("PAST"), endsOn: addDays(World.begin, -1) });
       yield* add({ code: code("ONCE"), maxUses: 1, products: [other] });
@@ -102,6 +102,7 @@ layer(World.layer, { buildPerTest: true })("Promotions", (test) => {
       assert.deepStrictEqual(yield* codes({ product }), ["STOPPED", "PAST", "LATER", "WINTER"]);
       const [entry] = yield* list({ search: "wint" });
       World.isWith(entry, { id: running, uses: 0, products: [{ en: "Starter" }] });
+      assert.deepStrictEqual(yield* codes({ search: "koln" }), ["WINTER"]);
     }),
   );
 

@@ -9,6 +9,7 @@ import type { Permission } from "#domain/Permission";
 import type { SavedViewInput, ViewConditions, ViewedList } from "#domain/SavedViews";
 import type { ListCondition, ListConditions } from "#domain/TicketConditions";
 import type { IssueKind } from "#domain/Vocabulary";
+import * as Announcements from "#server/Announcements";
 import * as Articles from "#server/Articles";
 import * as Categories from "#server/Categories";
 import { Writer } from "#server/database/Database";
@@ -103,6 +104,15 @@ const news = Effect.gen(function* () {
     message._tag === "StaffView" ? [[message.count, ...message.names]] : [],
   );
 });
+
+const draft = {
+  title: { en: "New data centre" },
+  body: { en: "It opens in May." },
+  publishedAt: null,
+  readers: "everyone",
+  places: ["page"],
+  subject: null,
+} as const;
 
 layer(World.layer, { buildPerTest: true })("Saved views", (test) => {
   test.effect("count what the one who asks sees in each list", () =>
@@ -290,6 +300,28 @@ layer(World.layer, { buildPerTest: true })("Saved views", (test) => {
       yield* TestClock.adjust("1 hour");
       yield* SavedViews.tell;
       assert.deepStrictEqual(yield* news, [[1, "Websites are down"]]);
+    }),
+  );
+
+  test.effect("are there for products and news", () =>
+    Effect.gen(function* () {
+      const ann = yield* addAdmin("Ann");
+      const prices = { monthly: 1000 };
+      yield* World.addProduct({ prices, values: { name: { en: "Large", de: "Groß" } } });
+      yield* World.addProduct({ prices, package: "business", values: { name: { en: "Small" }, status: "unlisted" } });
+      assert.strictEqual(yield* countOf(ann, { _tag: "Products", filter: {} }), 2);
+      assert.strictEqual(yield* countOf(ann, { _tag: "Products", filter: { status: "unlisted" } }), 1);
+      assert.strictEqual(yield* countOf(ann, { _tag: "Products", filter: { search: "gro" } }), 1);
+      assert.strictEqual(yield* countOf(ann, { _tag: "Products", filter: { search: "Busi" } }), 1);
+
+      const drafts: ViewConditions = { _tag: "Announcements", filter: { state: "draft", language: "en" } };
+      yield* keep(ann, { name: "Drafts", conditions: drafts, isWatched: true });
+      yield* SavedViews.tell;
+      yield* operation(Announcements.add(draft)).pipe(asAdmin(ann));
+      assert.deepStrictEqual(yield* countsFor(ann, "Announcements"), [["Drafts", 1]]);
+      yield* TestClock.adjust("1 hour");
+      yield* SavedViews.tell;
+      assert.deepStrictEqual(yield* news, [[1, "New data centre"]]);
     }),
   );
 

@@ -277,11 +277,11 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       assert.strictEqual(yield* answerOf(Backups.save(sftp())), "sftp_key_missing");
       const publicKey = yield* Backups.makeKey();
       assert.isTrue(String.startsWith("ssh-ed25519 ")(publicKey));
-      World.isWith(yield* Effect.flip(Backups.save(sftp())), { reason: "Refused" });
+      World.isWith(yield* Effect.flip(Backups.save(sftp())), { rule: "file_not_written" });
       yield* server.authorize(publicKey);
       // Another server might stand in between.
       const other = "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU";
-      World.isWith(yield* Effect.flip(Backups.save(sftp({ hostKey: other }))), { reason: "Refused" });
+      World.isWith(yield* Effect.flip(Backups.save(sftp({ hostKey: other }))), { rule: "file_not_written" });
       assert.include(yield* tags, "BackupKeyMade");
       assert.notInclude(yield* tags, "BackupsPlanned");
 

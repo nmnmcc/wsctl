@@ -86,7 +86,7 @@ export const Promotions = Html.component({
       const isNarrowed = Struct.keys(Struct.omit(search, ["state"])).length > 0;
 
       const parts = [
-        FilterText({ label: own.code, name: "search", value: search.search }),
+        FilterText({ label: own.sought, name: "search", value: search.search }),
         FilterChoice({
           label: titles.Product,
           name: "product",

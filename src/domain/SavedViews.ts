@@ -3,7 +3,7 @@ import { Schema, Struct } from "effect";
 
 import { CustomerFilter } from "./Accounts.ts";
 import { BillableFilter } from "./Billables.ts";
-import { ArticleFilter } from "./Content.ts";
+import { ArticleFilter, StaffAnnouncementFilter } from "./Content.ts";
 import { StaffCorrectionFilter } from "./Corrections.ts";
 import { StaffDomainFilter } from "./Domains.ts";
 import { SavedViewId } from "./Ids.ts";
@@ -11,6 +11,7 @@ import { StaffInvoiceFilter } from "./Invoices.ts";
 import { NetworkIssueFilter } from "./IssueRecords.ts";
 import { StaffOrderFilter } from "./Orders.ts";
 import type { Permission } from "./Permission.ts";
+import { ProductFilter } from "./Products.ts";
 import { ProjectFilter, ProjectTaskFilter } from "./Projects.ts";
 import { PromotionFilter } from "./Promotions.ts";
 import { Reader } from "./Reader.ts";
@@ -42,9 +43,12 @@ export const ViewConditions = Schema.TaggedUnion({
   Billables: { filter: Schema.Struct(asking(BillableFilter.fields)) },
   Corrections: { filter: Schema.Struct(asking(StaffCorrectionFilter.fields)) },
   Projects: { filter: Schema.Struct(asking(ProjectFilter.fields)) },
+  Products: { filter: Schema.Struct(asking(ProductFilter.fields)) },
   Promotions: { filter: Schema.Struct(asking(PromotionFilter.fields)) },
   /** What staff have written for the help. */
   Articles: { filter: Schema.Struct(asking(ArticleFilter.fields)) },
+  /** What staff have written for the news. */
+  Announcements: { filter: Schema.Struct(asking(StaffAnnouncementFilter.fields)) },
   /** Outages and planned work. */
   NetworkIssues: { filter: Schema.Struct(asking(NetworkIssueFilter.fields)) },
   /** What is still to be done on projects. */
@@ -73,8 +77,10 @@ export const needsOfView: Readonly<Record<ViewedList, Permission | "any">> = {
   Billables: "billing",
   Corrections: "billing",
   Tickets: "support",
+  Products: "catalog",
   Promotions: "catalog",
   Articles: "content",
+  Announcements: "content",
   NetworkIssues: "content",
   Projects: "projects",
   Tasks: "projects",

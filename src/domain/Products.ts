@@ -1,10 +1,11 @@
 /** The products on sale, as staff edit them. */
-import { Array, Schema, Struct } from "effect";
+import { Array, Predicate, Schema, String, Struct } from "effect";
 
 import { Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Recurring } from "./Cycle.ts";
-import { OptionGroupId, ProductGroupId, ProductId, TemplateId } from "./Ids.ts";
+import { OptionGroupId, ProductGroupId, ProductId, ServerId, TemplateId } from "./Ids.ts";
+import { Language } from "./Language.ts";
 import { PanelName, PanelPlan } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { OnetimePrices, PaidCycle, Prices, RecurringPrices } from "./Prices.ts";
@@ -317,13 +318,17 @@ export const ProductEntry = Schema.Struct({
   name: TranslatedLine,
   kind: ProductKind,
   module: Schema.NullOr(PanelName),
+  /** The package that it is at the panel, if it names one. */
+  packageName: Schema.NullOr(Schema.String),
+  /** The servers on which it is set up, of those that take new services. */
+  servers: Schema.Array(Schema.Struct({ id: ServerId, name: Schema.String })),
   /** What it changes in the account of the service that it is for, if it does that instead of having one. */
   feature: Schema.NullOr(Schema.String),
   /** The products that it can be added to. */
   parents: Schema.Array(ProductId),
   payType: PayType,
   setup: Setup,
-  /** What it costs in the default currency. */
+  /** What it costs, in the default currency first. */
   prices: Prices,
   stock: Schema.NullOr(Schema.Int),
   status: ProductStatus,
@@ -331,3 +336,34 @@ export const ProductEntry = Schema.Struct({
   services: Schema.Int,
 });
 export type ProductEntry = typeof ProductEntry.Type;
+
+/** What the list of products is asked. */
+export const ProductFilter = Schema.Struct({
+  /** Part of the name in any language, or of the name of the package. */
+  search: Schema.optionalKey(OptionalLine),
+  groupId: Schema.optionalKey(ProductGroupId),
+  status: Schema.optionalKey(ProductStatus),
+  setup: Schema.optionalKey(Setup),
+  payType: Schema.optionalKey(PayType),
+});
+export type ProductFilter = typeof ProductFilter.Type;
+
+/** The products that the list has when it is asked this. Those that are sold with others have a list of their own. */
+export const inList = (
+  products: ReadonlyArray<ProductEntry>,
+  { groupId, payType, search = "", setup, status }: ProductFilter,
+): ReadonlyArray<ProductEntry> => {
+  const sought = String.toLowerCase(String.trim(search));
+  const has = (text: string | null | undefined) =>
+    Predicate.isNotNullish(text) && String.includes(sought)(String.toLowerCase(text));
+  return Array.filter(
+    products,
+    (product) =>
+      product.place !== null &&
+      (groupId === undefined || product.place.groupId === groupId) &&
+      (status === undefined || product.status === status) &&
+      (setup === undefined || product.setup === setup) &&
+      (payType === undefined || product.payType === payType) &&
+      (has(product.packageName) || Array.some(Language.literals, (language) => has(product.name[language]))),
+  );
+};

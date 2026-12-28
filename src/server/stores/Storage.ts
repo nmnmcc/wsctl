@@ -39,6 +39,8 @@ export interface Place {
   readonly remove: (name: string) => Effect.Effect<void, ModuleError>;
   /** Every file there is, in no order. */
   readonly list: Stream.Stream<Listed, ModuleError>;
+  /** What the right to do each of these is called there, if it has a name. */
+  readonly rights?: Readonly<Record<"list" | "read" | "remove" | "write", string>>;
 }
 
 /** Where files lie that do not lie elsewhere. */

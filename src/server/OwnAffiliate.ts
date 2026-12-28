@@ -85,6 +85,7 @@ export const view = Effect.gen(function* () {
       ),
     },
     payouts: yield* PayoutRequests.own("commission"),
+    isStopped: affiliate.stoppedOn !== null,
   } satisfies AffiliateView;
 }).pipe(Effect.withSpan("OwnAffiliate.view"));
 

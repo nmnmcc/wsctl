@@ -4,7 +4,7 @@
  */
 import { Schema } from "effect";
 
-import { ServerId, TrialId } from "./Ids.ts";
+import { ModuleLogId, ServerId, ServiceId, TrialId } from "./Ids.ts";
 import { HostName } from "./Text.ts";
 
 /** What a panel is asked in a trial, in this order. What it cannot do is left out. */
@@ -51,3 +51,14 @@ export const TrialView = Schema.Struct({
   goneAt: Schema.NullOr(Schema.DateTimeUtc),
 });
 export type TrialView = typeof TrialView.Type;
+
+/** A time that the panel was to set up a service of a product for a customer, as the log has it. */
+export const SetupTaken = Schema.Struct({
+  id: ModuleLogId,
+  serviceId: ServiceId,
+  at: Schema.DateTimeUtc,
+  /** How many milliseconds it took. */
+  took: Schema.Int,
+  failed: Schema.Boolean,
+});
+export type SetupTaken = typeof SetupTaken.Type;
