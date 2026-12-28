@@ -829,7 +829,7 @@ export const Checkout = Html.component({
         const buyer = Option.getOrNull(AsyncResult.value(h.queries.buyer));
         const proposed = registrantOf(
           buyer ?? { name: session?.name ?? "", email: session?.email ?? said?.email ?? "" },
-          reading.region,
+          reading.country,
         );
         // Whoever says here what their own account lacks has nobody to ask.
         const isOther = buyer === null || Option.isSome(ownRegistrant(buyer));

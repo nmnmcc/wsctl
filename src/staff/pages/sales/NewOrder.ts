@@ -132,7 +132,7 @@ export const NewOrder = Html.component({
                 domains: next,
                 registrant: Array.isReadonlyArrayEmpty(next)
                   ? null
-                  : (whole.registrant ?? registrantOf(contact, visit.reading.region)),
+                  : (whole.registrant ?? registrantOf(contact, visit.site.companyCountry)),
               }),
             };
             const chosen = fields.cell("products");

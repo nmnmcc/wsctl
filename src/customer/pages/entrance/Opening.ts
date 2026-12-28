@@ -67,7 +67,7 @@ export const beginningOf = (
     name,
     reading: "",
     company: demands(site, "company") ? "" : null,
-    // No country is proposed that the browser does not tell, as people may not notice that it is wrong.
+    // No country is proposed that they have not chosen, as people may not notice that it is wrong.
     address: demands(site, "address") ? blankAddress(country) : { country: country ?? "", area: "" },
     phone: null,
     taxId: "",

@@ -58,6 +58,7 @@ export const store: CustomerTexts["store"] = {
   untaxed: (taxes: string): string => `另加 ${taxes}`,
   tax: (name: string, rate: string): string => `${name} ${rate}`,
   taxIn: (tax: string, country: string): string => `${tax}（${country}）`,
+  noTaxes: "不收取税费",
   listed: { label: "价格", with_taxes: "含税", without_taxes: "不含税" },
   stages: { configure: "配置", checkout: "结账", done: "订单" },
   bill: {

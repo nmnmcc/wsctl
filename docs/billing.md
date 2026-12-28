@@ -615,9 +615,13 @@ Nothing is invoiced for a service whose end was asked for, and nothing for an ac
 With **Charge taxes** on, wsctl looks for the [tax rules](first-steps.md#2-taxes) that fit the address of the customer.
 There are two levels, for countries where two taxes are due. On each level the most specific rule counts: one for the
 area before one for the country before one for everywhere. As long as the address of a customer is not known, they count
-as someone at the address of your company. Visitors see the taxes of the country that their browser tells, from the first
-page to the checkout, where what they enter counts. The prices name that country, and beside the list of products, a
-product and a search for domains they can choose another one. If their browser tells none, it is that of your company.
+as someone at the address of your company.
+
+So do visitors until they choose a country, which they can beside the list of products, a product and a search for domains.
+From then on their browser remembers it, and the checkout begins with it. Without a choice they are asked there, and what they
+enter counts. The language of a browser decides nothing: who reads English can be anywhere. All prices for visitors say which
+taxes are in them or come on top, and for which country. Where there are none, they say **No taxes**, or the name of the
+[tax rule](first-steps.md#2-taxes) with a rate of 0 %.
 
 - Taxes are charged on the sum of the taxed lines, and each tax is rounded once. Where the law wants it, **Round taxes for
   each line** rounds each tax on each line and adds up the results.

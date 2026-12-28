@@ -111,8 +111,8 @@ export const readingOf = (
     timeZone: Option.getOrElse(ownTime, () => DateTime.zoneToString(settings.timeZone)),
     isOwnTime: Option.isSome(ownTime),
     currency: Option.getOrNull(wishOf("currency", wishes.currency, request, own)),
-    // As long as they say nothing else, visitors are where their browser is, in the store as at the checkout.
-    country: Option.getOrElse(wishOf("country", wishes.country, request, own), () => region),
+    // The region that a browser names is about how somebody writes, and who reads English is anywhere.
+    country: account?.region ?? Option.getOrNull(wishOf("country", wishes.country, request, own)),
     prices: Option.getOrNull(wishOf("prices", wishes.prices, request, own)),
     mode: Option.getOrElse(Option.liftPredicate(request.cookies[cookieNames.mode], isMode), () => "system"),
   };

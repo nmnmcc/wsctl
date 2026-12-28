@@ -80,7 +80,7 @@ export const NewDomain = Html.component({
               agreedExtras: [],
               nameservers: [],
               notes: "",
-              registrant: registrantOf(contact, visit.reading.region),
+              registrant: registrantOf(contact, visit.site.companyCountry),
             },
           },
           onEmit: { Sent: ({ result }) => Message.Entered({ id: result }) },

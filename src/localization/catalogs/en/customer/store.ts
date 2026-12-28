@@ -68,6 +68,7 @@ export const store = {
   tax: (name: string, rate: string): string => `${name} ${rate}`,
   /** With the country that a visitor is taken to be in. */
   taxIn: (tax: string, country: string): string => `${tax}, ${country}`,
+  noTaxes: "No taxes",
   listed: { label: "Prices", with_taxes: "With taxes", without_taxes: "Without taxes" },
   /** What leads to an order, step by step. */
   stages: { configure: "Configuration", checkout: "Checkout", done: "Order" },

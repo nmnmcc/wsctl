@@ -202,8 +202,8 @@ const taxesFor = ({ country, prices, taxes, wording }: Viewer): ListedTaxes => (
   areIncluded: prices === undefined ? taxes.inclusive : prices === "with_taxes",
   levels: pipe(
     [taxes.tax1, taxes.tax2],
-    Array.filter(({ rate }) => rate > 0),
     Array.map(({ name, rate }) => ({ name: wording.translate(name), rate })),
+    Array.filter(({ name }) => name !== ""),
   ),
 });
 

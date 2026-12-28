@@ -83,9 +83,9 @@ export const OwnAddress = <M, Whole extends object>(
   words: Wording,
   fields: Fields<M, Whole>,
   cell: Form.Cell<typeof PayMethodEdit.Encoded.address, Whole>,
-  region: CountryCode | null,
+  country: CountryCode | null,
 ) =>
-  fields.switched(cell, { label: words.messages.common.payMethods.address, start: blankAddress(region) }, (address) =>
+  fields.switched(cell, { label: words.messages.common.payMethods.address, start: blankAddress(country) }, (address) =>
     AddressFields(h, words, fields, address),
   );
 
@@ -94,7 +94,7 @@ export const PayMethodInputs = <M>(
   h: Html.H<M>,
   words: Wording,
   fields: Fields<M, Edit>,
-  { region, back }: { readonly region: CountryCode | null; readonly back: string },
+  { back, country }: { readonly country: CountryCode | null; readonly back: string },
 ) => {
   const { common, document } = words.messages;
   const own = common.payMethods;
@@ -124,7 +124,7 @@ export const PayMethodInputs = <M>(
           ),
         ),
       ),
-    OwnAddress(h, words, fields, address, region),
+    OwnAddress(h, words, fields, address, country),
     fields.finish(common.save, back),
   );
 };

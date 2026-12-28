@@ -402,6 +402,8 @@ layer(services, {
       yield* asked(() => card.getByText("Address not available").waitFor({ state: "detached" }));
       yield* asked(() => stranger.locator("main").getByText("Reminder").waitFor());
       yield* looks(stranger, strangerProblems);
+      // Where they are is nothing that their browser could say for them.
+      yield* asked(() => stranger.locator('main form [name="newcomer.account.address.country"]').selectOption("GB"));
       yield* send(
         stranger,
         { "newcomer.email": "moreau@example.com", "newcomer.account.name": "Camille Moreau" },
@@ -1051,14 +1053,14 @@ layer(services, {
   );
 
   it.effect(
-    "begin at the checkout with the country whose prices they have shown, and offer that of the operator first",
+    "begin at the checkout with the country that a visitor has chosen, and offer that of the operator first",
     () =>
       Effect.gen(function* () {
         const { url } = yield* Installation;
         const browser = yield* browsers;
-        const proposed = Effect.fnUntraced(function* (locale: string) {
-          const page = yield* opened(yield* visitor(browser, { baseURL: url, locale }));
-          yield* asked(() => page.goto(at("/store")));
+        const proposed = Effect.fnUntraced(function* (address: string) {
+          const page = yield* opened(yield* visitor(browser, { baseURL: url, locale: "de-DE" }));
+          yield* asked(() => page.goto(at(address)));
           yield* fillCart(page);
           yield* checkOut(page);
           const country = page.getByRole("combobox", { name: "Land" });
@@ -1067,33 +1069,36 @@ layer(services, {
           const first = yield* asked(() => country.locator("option:not([value=''])").first().textContent());
           return { first, chosen: yield* asked(() => country.inputValue()) };
         });
-        assert.deepStrictEqual(yield* proposed("de"), { first: "Japan", chosen: "" });
-        // The store has shown the prices of Austria already.
-        assert.deepStrictEqual(yield* proposed("de-AT"), { first: "Japan", chosen: "AT" });
-        assert.deepStrictEqual(yield* proposed("de-JP"), { first: "Japan", chosen: "JP" });
+        // Who reads German need not be in Germany, so they are asked.
+        assert.deepStrictEqual(yield* proposed("/store"), { first: "Japan", chosen: "" });
+        assert.deepStrictEqual(yield* proposed("/store?country=AT"), { first: "Japan", chosen: "AT" });
       }).pipe(Effect.scoped),
   );
 
-  it.effect("tell a visitor the taxes of where their browser is from the first page to the checkout", () =>
+  it.effect("tell a visitor the taxes where the operator is until they choose a country, and that there are none", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
       const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "de-DE", viewport: wide }));
-      const said = page.getByText("USt. 19 %, Deutschland", { exact: false }).first();
+      const taxes = (text: string) => page.getByText(text, { exact: false }).first();
+      const said = taxes("Consumption tax 10 %, Japan");
       yield* asked(() => page.goto(at("/")));
       yield* asked(() => said.waitFor());
       yield* asked(() => page.goto(at("/store/web-hosting/starter"), { waitUntil: "networkidle" }));
       yield* asked(() => said.waitFor());
       const land = page.getByRole("combobox", { name: "Land oder Region" });
-      assert.strictEqual(yield* asked(() => land.inputValue()), "DE");
+      assert.strictEqual(yield* asked(() => land.inputValue()), "JP");
       const due = asked(() => page.locator("main .order-due strong").innerText());
       const before = yield* due;
-      yield* asked(() => land.selectOption("JP"));
-      yield* asked(() => page.getByText("Consumption tax 10 %, Japan", { exact: false }).first().waitFor());
+      yield* asked(() => land.selectOption("DE"));
+      yield* asked(() => taxes("USt. 19 %, Deutschland").waitFor());
       yield* asked(() => said.waitFor({ state: "detached" }));
       assert.notStrictEqual(yield* due, before);
       // Domains are taxed as well, and for the country that was chosen.
       yield* asked(() => page.goto(at("/domain-search"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.getByText("Consumption tax 10 %, Japan", { exact: false }).first().waitFor());
+      yield* asked(() => taxes("USt. 19 %, Deutschland").waitFor());
+      // Where nobody pays any, that is said as well.
+      yield* asked(() => page.goto(at("/store?country=US"), { waitUntil: "networkidle" }));
+      yield* asked(() => taxes("Keine Steuern, Vereinigte Staaten").waitFor());
     }).pipe(Effect.scoped),
   );
 

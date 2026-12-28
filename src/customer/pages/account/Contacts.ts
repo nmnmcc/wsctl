@@ -161,7 +161,7 @@ export const Contacts = Html.component({
             set({
               ...value,
               isPayer,
-              address: isPayer ? (value.address ?? blankAddress(visit.reading.region)) : value.address,
+              address: isPayer ? (value.address ?? blankAddress(visit.reading.country)) : value.address,
             }),
         };
         return fields.form(
@@ -175,7 +175,7 @@ export const Contacts = Html.component({
               labels: { ...profile, copies: own.kinds },
               languages: languagesFor(visit.site, value.language),
               payer: mayBill ? { cell: payer, label: own.isPayer } : null,
-              region: visit.reading.region,
+              country: visit.reading.country,
             },
           ),
           fields.finish(common.save, CustomerRoute.Contacts.href()),

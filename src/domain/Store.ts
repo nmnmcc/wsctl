@@ -65,7 +65,7 @@ export type ListLook = typeof ListLook.Type;
 /** The taxes of the reader on what is listed, and whether the prices contain them. */
 export const ListedTaxes = Schema.Struct({
   areIncluded: Schema.Boolean,
-  /** None if the reader pays none. */
+  /** None if the reader pays none. One of nothing at all is there if it has a name, such as the reason for it. */
   levels: Schema.Array(Schema.Struct({ name: Schema.String, rate: Rate })),
   /** Where a visitor is taken to be for that. Nothing for customers, whose account says it. */
   country: Schema.NullOr(CountryCode),

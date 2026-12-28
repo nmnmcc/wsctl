@@ -28,6 +28,7 @@ export type Mode = typeof Mode.Type;
 /** How someone reads: the language, the conventions of a place, and the time that their clocks show. */
 export const Reading = Schema.Struct({
   language: Language,
+  /** Whose way to write numbers and days they are used to. It does not tell where they are. */
   region: Schema.NullOr(CountryCode),
   /** The day with which their week begins, from 0 for Sunday to 6 for Saturday. The server says it, as not every browser knows. */
   firstWeekday: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 6 })),
@@ -37,8 +38,8 @@ export const Reading = Schema.Struct({
   /** In which a visitor wants to see prices. Customers see them in the currency of their account. */
   currency: Schema.NullOr(CurrencyCode),
   /**
-   * Where a visitor is, for the taxes on what they see: where they say that they are, or else where their browser is. Those
-   * of customers follow their account.
+   * Where they are, as far as they have said it: in their account, or for a visitor by a choice in the store. Until then,
+   * a visitor sees the prices of the country of the operator.
    */
   country: Schema.NullOr(CountryCode),
   /** How they want prices to be listed. Otherwise it is as the operator sets them. */

@@ -70,6 +70,7 @@ export const store: CustomerTexts["store"] = {
   untaxed: (taxes: string): string => `Plus ${taxes}`,
   tax: (name: string, rate: string): string => `${name} ${rate}`,
   taxIn: (tax: string, country: string): string => `${tax}, ${country}`,
+  noTaxes: "Aucune taxe",
   listed: { label: "Prix", with_taxes: "Taxes comprises", without_taxes: "Hors taxes" },
   stages: { configure: "Configuration", checkout: "Commande", done: "Suivi" },
   bill: {

@@ -8,23 +8,27 @@ import type { Wording } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import * as Cycle from "#domain/Cycle";
 import { type CartQuote, dueOf } from "#domain/Store";
+import type { CountryCode } from "#domain/Text";
 
 import { toCart } from "../../CartSheet.ts";
 import { type Line, LineEntry, type Removable } from "./Lines.ts";
 import { Entry } from "./Quoted.ts";
 import type { StoreTexts } from "./Shelf.ts";
 
+/** The taxes of a visitor with the country in which they are taken to be. The account of a customer says where they are. */
+export const taxesIn = ({ format }: Wording, { taxIn }: StoreTexts, taxes: string, country: CountryCode | null) =>
+  country === null ? taxes : taxIn(taxes, format.country(country));
+
 /** What the taxes of an order are called, whether they are in its prices or come on top. */
 export const taxName = (
-  { format }: Wording,
+  words: Wording,
   texts: StoreTexts,
   { taxedIn, taxInclusive }: Pick<CartQuote, "taxedIn" | "taxInclusive">,
   { name, rate }: CartQuote["taxes"][number],
 ): string => {
   // The name of one that nobody pays says why.
-  const tax = rate === 0 ? name : texts.tax(name, format.rate(rate));
-  const told = taxInclusive ? texts.taxed(tax) : tax;
-  return taxedIn === null ? told : texts.taxIn(told, format.country(taxedIn));
+  const tax = rate === 0 ? name : texts.tax(name, words.format.rate(rate));
+  return taxesIn(words, texts, taxInclusive ? texts.taxed(tax) : tax, taxedIn);
 };
 
 /** How often something is paid, such as "Monthly". Domains can be had for more years than anything else. */
@@ -76,7 +80,7 @@ export const Later = <M>(
 
 /** What a promotion takes off, if it counts, what the taxes are, and what the credit of the account pays. */
 export const Changes = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, quote: CartQuote) => {
-  const { credit, currency, promotion, taxes } = quote;
+  const { credit, currency, promotion, taxedIn, taxes, total } = quote;
   const money = (amount: Amount.Amount) => words.format.money({ amount, currency });
   return [
     promotion !== null &&
@@ -88,6 +92,9 @@ export const Changes = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, quot
     ...Array.map(taxes, (tax, index) =>
       Entry(h, `tax ${index}`, taxName(words, texts, quote, tax), money(tax.amount)).class("faint"),
     ),
+    Array.isReadonlyArrayEmpty(taxes) &&
+      total > 0 &&
+      Entry(h, "no taxes", taxesIn(words, texts, texts.noTaxes, taxedIn), money(Amount.zero)).class("faint"),
     credit > 0 && Entry(h, "credit", words.messages.document.fromCredit, money(Amount.negate(credit))),
   ] as const;
 };

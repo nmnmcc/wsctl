@@ -221,7 +221,7 @@ export const LeadOrder = Html.component({
             buyer === null ? own.registrant.kept : Option.getOrNull(Option.map(ownRegistrant(buyer), nameOf));
           const proposed = registrantOf(
             buyer ?? { name: session?.name ?? "", email: session?.email ?? "" },
-            visit.reading.region,
+            visit.reading.country,
           );
           return OrderForm(h, {
             props: {
