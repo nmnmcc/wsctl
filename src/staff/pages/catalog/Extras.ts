@@ -13,9 +13,10 @@ import { Head, Part } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
+import * as Amount from "#domain/Amount";
 import { OptionGroupId, ProductId } from "#domain/Ids";
 import type { OptionGroupEntry } from "#domain/Options";
-import type { ProductEntry } from "#domain/Products";
+import type { ProductEntry, ProductIncomes } from "#domain/Products";
 import type { InEach } from "#domain/Translated";
 import { ProductStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -42,7 +43,14 @@ const OptionTable = <M>(
   words: Wording,
   texts: StaffTexts,
   rows: ReadonlyArray<OptionGroupEntry>,
-  products: ReadonlyArray<ProductEntry>,
+  {
+    incomes,
+    products,
+  }: {
+    readonly products: ReadonlyArray<ProductEntry>;
+    /** What each brings in, once that is known. */
+    readonly incomes: ProductIncomes | null;
+  },
 ) => {
   const { catalog, titles } = texts;
   const { format, messages, translate } = words;
@@ -73,6 +81,21 @@ const OptionTable = <M>(
         isNumber: true,
         cell: ({ products: own, services }) => shareOf(words, texts, services, products, own),
       },
+      ...(incomes === null
+        ? []
+        : [
+            {
+              name: catalog.products.income,
+              isNumber: true,
+              cell: ({ id }: OptionGroupEntry) =>
+                format.money(
+                  Option.match(
+                    Array.findFirst(incomes.optionGroups, (one) => one.id === id),
+                    { onNone: () => ({ ...incomes.income, amount: Amount.zero }), onSome: ({ income }) => income },
+                  ),
+                ),
+            },
+          ]),
     ],
   });
 };
@@ -155,6 +178,7 @@ export const Extras = Html.component({
               ({ options, products }) => {
                 const addons = Array.filter(products, ({ place }) => place === null);
                 const hosts = Array.filter(products, ({ place }) => place !== null);
+                const incomes = Option.getOrNull(AsyncResult.value(h.queries.incomes));
                 const wanted = Array.filter(
                   addons,
                   (product) => isFound(product.name) && goesWith(product.parents) && isLike(product),
@@ -193,7 +217,7 @@ export const Extras = Html.component({
                     { title: titles.Addons },
                     ProductTable(h, words, texts, wanted, {
                       visit,
-                      incomes: Option.getOrNull(AsyncResult.value(h.queries.incomes)),
+                      incomes,
                       isWhole: wanted.length === addons.length,
                       empty: { text: catalog.products.none, add: null },
                       hosts,
@@ -213,7 +237,7 @@ export const Extras = Html.component({
                           options,
                           ({ name, options: all, products: own }) => isFound(name, ...all) && goesWith(own),
                         ),
-                        products,
+                        { products, incomes },
                       ),
                     ),
                 );

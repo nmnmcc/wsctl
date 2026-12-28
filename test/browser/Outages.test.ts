@@ -7,7 +7,7 @@ import { open, signIn } from "#demo/Browser";
 import { staffEmail } from "#demo/Sample";
 
 import { Installation } from "./installation.ts";
-import { asked, cutOff, entryIn, listenTo, narrow, obstacles, opened, wide } from "./person.ts";
+import { asked, cutOff, entryIn, listenTo, narrow, obstacles, opened, thereAre, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
 
 const press = (page: Page, name: string) => asked(() => page.getByRole("button", { name, exact: true }).last().click());
@@ -82,7 +82,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("An outage"
         yield* press(page, "Close issue");
         yield* asked(() => front.waitFor({ state: "detached" }));
         yield* asked(() => main.getByText("Resolved", { exact: true }).first().waitFor());
-        assert.strictEqual(yield* asked(() => main.getByText(`Mailed: ${recipients}`).count()), 2);
+        yield* thereAre(main.getByText(`Mailed: ${recipients}`), 2);
 
         yield* asked(() => main.getByRole("link", { name: "Summary" }).click());
         yield* asked(() => front.getByLabel("Text", { exact: true }).first().fill("The queue was full."));
