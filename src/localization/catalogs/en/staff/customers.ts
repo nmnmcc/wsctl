@@ -110,6 +110,8 @@ export const customers = {
   },
   add: {
     save: "Create and invite",
+    known: "Email address belongs to an existing user",
+    link: "Link to this user",
   },
   views: {
     overview: "Overview",

@@ -110,6 +110,8 @@ export const customers: StaffTexts["customers"] = {
   },
   add: {
     save: "建立並邀請",
+    known: "電子郵件地址屬於現有使用者",
+    link: "關聯此使用者",
   },
   views: {
     overview: "總覽",

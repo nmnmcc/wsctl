@@ -121,7 +121,16 @@ export type FirstAccount = typeof FirstAccount.Type;
  * An account that staff make. Whoever has the address owns it, and gets a link to
  * choose a password if they have none.
  */
-export const NewCustomer = reachable(Schema.Struct({ ...profile, ...answers, email: Email, currency: CurrencyCode }));
+export const NewCustomer = reachable(
+  Schema.Struct({
+    ...profile,
+    ...answers,
+    email: Email,
+    currency: CurrencyCode,
+    /** Whether it may belong to somebody who signs in with this address already. Without this it is refused then. */
+    isKnown: Schema.optionalKey(Schema.Boolean),
+  }),
+);
 export type NewCustomer = typeof NewCustomer.Type;
 
 /** What staff write down about a customer, apart from custom fields. */

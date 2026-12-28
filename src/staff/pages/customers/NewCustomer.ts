@@ -19,6 +19,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { AddressInputs, BillingInputs, CommunicationInputs, ContactInputs, StaffProfile } from "./ProfileInputs.ts";
+import { KnownUser } from "./UserAccounts.ts";
 
 class AddCustomer extends UiHttpApi.CommandService<AddCustomer>()("staff/AddCustomer", {
   ...commands,
@@ -85,9 +86,15 @@ export const NewCustomer = Html.component({
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
                   const { value } = form.whole;
+                  const known = fields.cell("isKnown");
                   const all = { ...form.whole, set: (part: Partial<typeof value>) => ({ ...value, ...part }) };
                   return fields.form(
                     fields.text(fields.cell("email"), { label: words.messages.entrance.signIn.email, type: "email" }),
+                    KnownUser(
+                      h,
+                      value.email,
+                      fields.checkbox({ ...known, value: known.value === true }, { label: add.link }),
+                    ),
                     ContactInputs(h, h.reads, fields, all),
                     AddressInputs(h, h.reads, fields, all),
                     BillingInputs(h, h.reads, fields, all, all.value.address?.country),

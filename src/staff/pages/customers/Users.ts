@@ -1,6 +1,6 @@
 /** The people who sign in on the side of customers, and the way to find one of them. */
 import { Schema } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Filter, FilterText } from "#components/Filter";
@@ -10,17 +10,11 @@ import { Status, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 
-import { queries } from "../../Client.ts";
 import { UserLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-
-class ListUsers extends UiHttpApi.QueryService<ListUsers>()("staff/ListUsers", {
-  ...queries,
-  group: "users",
-  endpoint: "list",
-}) {}
+import { ListUsers } from "./UserAccounts.ts";
 
 export const Users = Html.component({
   name: "Users",

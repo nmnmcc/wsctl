@@ -110,6 +110,8 @@ export const customers: StaffTexts["customers"] = {
   },
   add: {
     save: "Anlegen und einladen",
+    known: "E-Mail-Adresse gehört einer vorhandenen Person",
+    link: "Mit dieser Person verknüpfen",
   },
   views: {
     overview: "Übersicht",

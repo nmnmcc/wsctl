@@ -5,7 +5,6 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { limitsIn } from "#components/Contact";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
@@ -17,22 +16,20 @@ import { Detail, Figures, Part } from "#components/Record";
 import { Day, Moment, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { setOf } from "#domain/ContactRights";
 import { SessionId, UserId } from "#domain/Ids";
 import type { SessionView, SignInEvent } from "#domain/Sessions";
 import { UserEdit, type UserView } from "#domain/Users";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { EndingSteps } from "./EndingSteps.ts";
 import { resetting, SendReset } from "./Reset.ts";
+import { GetUser, UserAccounts } from "./UserAccounts.ts";
 
 const group = "users";
 
-class GetUser extends UiHttpApi.QueryService<GetUser>()("staff/GetUser", { ...queries, group, endpoint: "get" }) {}
 class ListSessions extends UiHttpApi.QueryService<ListSessions>()("staff/ListUserSessions", {
   ...queries,
   group,
@@ -110,7 +107,7 @@ export const User = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { common, entrance, rights, vocabulary } = messages;
+      const { common, entrance, vocabulary } = messages;
       const { access, fields: labels, people: own } = texts.customers;
       const { security } = entrance;
       const { params, search } = h.props.route;
@@ -129,43 +126,6 @@ export const User = Html.component({
           [labels.lastLogin, user.lastLoginAt === null ? labels.never : Moment(h, words, user.lastLoginAt)],
           [own.since, Day(h, words, format.dayOf(user.createdAt))],
         ]);
-
-      const accounts = ({ accounts: all }: UserView) =>
-        Part(
-          h,
-          { title: own.accounts },
-          Table(h, words, {
-            rows: all,
-            key: ({ id }) => id,
-            empty: { text: own.none, add: null },
-            columns: [
-              {
-                name: labels.name,
-                cell: ({ company, id, name }) =>
-                  h.div(
-                    CustomerLink(h, words, visit, { id, name, group: null }),
-                    company !== "" && h.div.class("small faint").children(company),
-                  ),
-              },
-              { name: own.role, cell: ({ isOwner }) => (isOwner ? own.owner : own.contact) },
-              {
-                name: rights.permissions,
-                cell: ({ rights: given }) =>
-                  given === null
-                    ? vocabulary.permissionSet.everything
-                    : h.div(
-                        vocabulary.permissionSet[setOf(given.permissions)],
-                        h.div.class("small faint").children(limitsIn(words, given)),
-                      ),
-              },
-              {
-                name: own.lastEntered,
-                cell: ({ lastEnteredAt }) =>
-                  lastEnteredAt === null ? labels.never : Day(h, words, format.dayOf(lastEnteredAt)),
-              },
-            ],
-          }),
-        );
 
       const steps = ({ passkeys, secondStepsEndAt, totpSince }: UserView) => {
         const authenticator = Option.map(Option.fromNullOr(totpSince), (since) => ({
@@ -331,7 +291,7 @@ export const User = Html.component({
                 figures: figures(user),
                 aside: [Loaded(h, words, h.queries.sessions, sessions), details(user)],
               },
-              accounts(user),
+              UserAccounts(h, h.reads, user),
               isTwoStep && steps(user),
               Loaded(h, words, h.queries.signIns, signIns),
               Front(h, {

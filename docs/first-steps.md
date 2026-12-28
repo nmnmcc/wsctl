@@ -265,7 +265,8 @@ Above the customers stand the views **Overdue**, **New**, which are those of the
 [**Duplicates**](billing.md#two-accounts-of-one-customer), **Inactive** and **Closed**.
 Their numbers follow what you search and filter. A search finds a customer by name, company, e-mail address, phone number or
 tax ID, and by the domains and services that they have. If nobody is found for an e-mail address, **New customer** begins
-with it. **Export** has the customers that the list shows, on all its pages.
+with it. If somebody signs in with that address already, the form shows their accounts, and the new customer is only saved once
+you tick **Link to this user**: they then have both accounts, and read what is meant for either. **Export** has the customers that the list shows, on all its pages.
 
 Tick some rows, or all on the page with the box in the head, and a bar shows how many they are and what can be done with
 them. With customers that is **Write email**, **Add to group**, **Mark as inactive** and **Export**. Lists of orders, of

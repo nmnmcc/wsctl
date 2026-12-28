@@ -970,6 +970,39 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("say whose address it is before staff make another customer for it", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const main = page.locator("main");
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/customers/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => main.locator('form [name="address.isWhole"]').uncheck());
+      const email = "selma@example.com";
+      yield* send(page, { name: "Selma Vogt", email }, /\/[\da-f-]{36}$/u);
+      yield* asked(() => page.goto(at("/admin/customers/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => main.locator('form [name="address.isWhole"]').uncheck());
+      yield* asked(() => main.locator("form [name=name]").fill("Vogt Immobilien"));
+      yield* asked(() => main.locator("form [name=email]").fill(email));
+      yield* asked(() => main.getByText("Email address belongs to an existing user").waitFor());
+      yield* asked(() => main.getByRole("link", { name: "Selma Vogt" }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      const save = main.getByRole("button", { name: "Create and invite" });
+      yield* asked(() => save.click());
+      // The server says the same, for whoever goes on without that.
+      yield* asked(() => main.getByText("Email address belongs to an existing user").nth(1).waitFor());
+      yield* asked(() => main.getByRole("checkbox", { name: "Link to this user" }).check());
+      yield* asked(() => save.click());
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "Vogt Immobilien" }).waitFor());
+      // That it was refused at first is no error of the page.
+      assert.deepStrictEqual(
+        Array.filter(problems, (problem) => !String.includes("409")(problem)),
+        [],
+      );
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("go on to where a form leads that was filled in and sent, and hold nobody back", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

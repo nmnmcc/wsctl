@@ -252,6 +252,7 @@ export const rule: Messages["rule"] = {
     "コントロールパネル、レジストラ、決済サービス、メールサーバー、ストレージまたはその他のシステムに接続できません",
   plugin_refused: "プラグインに拒否されました。変更はありません",
   address_not_encrypted: "アドレスが https:// で始まっていません",
+  address_known: "このメールアドレスのユーザーはすでに存在します",
   address_out_of_reach: "インターネット上にないアドレスで、WSCTL_REACHABLE_NETWORKS にもありません",
   only_staff: "スタッフのみが行える操作です",
   number_given: "最後に使われた番号以下です",

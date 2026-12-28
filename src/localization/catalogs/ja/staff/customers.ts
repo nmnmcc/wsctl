@@ -110,6 +110,8 @@ export const customers: StaffTexts["customers"] = {
   },
   add: {
     save: "作成して招待する",
+    known: "このメールアドレスのユーザーはすでに存在します",
+    link: "このユーザーに関連付ける",
   },
   views: {
     overview: "概要",

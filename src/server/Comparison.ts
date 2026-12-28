@@ -484,6 +484,7 @@ const ownerFor = Effect.fnUntraced(function* (
       marketing: "none",
       email,
       currency: code,
+      isKnown: true,
     },
     invites,
   );

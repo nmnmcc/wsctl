@@ -359,7 +359,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
     Effect.gen(function* () {
       yield* World.comeUnproven({ email: ada, password }).pipe(fromHere);
       const { ownerId: id } = yield* customer;
-      const made = operation(Accounts.create({ ...World.newcomer, email: ada, name: "Ada & Co." }));
+      const made = operation(Accounts.create({ ...World.newcomer, email: ada, name: "Ada & Co.", isKnown: true }));
       assert.strictEqual(yield* answer(made), "address_unproven");
       yield* operation(Credentials.sendReset({ _tag: "User", id }));
       yield* World.resetPassword(yield* World.lastLink, other).pipe(fromHere);

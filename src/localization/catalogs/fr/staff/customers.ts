@@ -122,6 +122,8 @@ export const customers: StaffTexts["customers"] = {
   },
   add: {
     save: "Créer et inviter",
+    known: "Adresse e-mail d’un utilisateur existant",
+    link: "Associer à cet utilisateur",
   },
   views: {
     overview: "Vue d’ensemble",
