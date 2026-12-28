@@ -6,6 +6,7 @@ import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { CustomerId, EmailLogId, TemplateId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { StaffMailEntry, StaffMailView } from "../Mail.ts";
+import { SenderRecord } from "../MailAccounts.ts";
 import { Belongings, MailAgain, Mailed, Mailing, MailPreview, Meant, Reach } from "../Mailings.ts";
 import { About, Draft, Purpose, Topic } from "../Message.ts";
 import { Page } from "../Page.ts";
@@ -26,7 +27,7 @@ import {
   TemplateVersion,
   TemplateView,
 } from "../Templates.ts";
-import { Line } from "../Text.ts";
+import { Email, Line } from "../Text.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { UploadLimit, withFiles } from "./Files.ts";
 
@@ -81,6 +82,15 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
     })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(UploadLimit),
+    /**
+     * What the domain of an address has in the DNS by which mail servers tell mails from there from forged ones: SPF, the key
+     * of DKIM, if it is known under which name that is, and DMARC. Nothing if nobody could tell.
+     */
+    HttpApiEndpoint.get("proofs", "/sender-proofs", {
+      query: { address: Email },
+      success: Schema.NullOr(Schema.Array(SenderRecord)),
+      error,
+    }),
     /** The templates of the operator's own, with which any colleague can begin a mail. */
     HttpApiEndpoint.get("own", "/own-mail-templates", {
       success: Schema.Array(OwnTemplateView),

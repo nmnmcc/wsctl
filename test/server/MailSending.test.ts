@@ -8,11 +8,13 @@ import { Email, HostName } from "#domain/Text";
 import { Actor, inPerson } from "#server/Actor";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import { Footing } from "#server/Footing";
 import * as Health from "#server/Health";
 import { Mailer } from "#server/mail/Mailer";
 import * as MailAccounts from "#server/MailAccounts";
 import * as MailSending from "#server/MailSending";
 import { inquiry, operation } from "#server/Operation";
+import * as SenderProofs from "#server/SenderProofs";
 import * as Settings from "#server/Settings";
 
 import * as Post from "../support/mail.ts";
@@ -100,6 +102,29 @@ layer(Post.layer, { buildPerTest: true })("The sending of mails", (test) => {
       World.isWith(yield* state, { sentAt, failed: 1 });
       yield* TestClock.adjust("8 days");
       World.isWith(yield* state, { sentAt, failed: 0 });
+    }),
+  );
+
+  test.effect("knows what a domain has in the DNS, with the key of the account that sends", () =>
+    Effect.gen(function* () {
+      const asked = yield* Ref.make<ReadonlyArray<readonly [string, ReadonlyArray<string>]>>([]);
+      const spf = { proof: "SPF", name: "offers.example", text: "v=spf1 -all" } as const;
+      const look = Effect.flatMap(Footing, (footing) =>
+        Effect.provideService(inquiry(SenderProofs.of(Email.make("news@offers.example"))), Footing, {
+          ...footing,
+          records: (domain, selectors) =>
+            Effect.as(Ref.update(asked, Array.append([domain, selectors] as const)), Option.some([spf])),
+        }),
+      );
+      assert.deepStrictEqual(yield* look, [spf]);
+      yield* MailAccounts.add({ ...own, dkimSelector: "mail" });
+      yield* look;
+      assert.deepStrictEqual(yield* Ref.get(asked), [
+        ["offers.example", []],
+        ["offers.example", ["mail"]],
+      ]);
+      // Nobody could tell.
+      assert.isNull(yield* inquiry(SenderProofs.of(billing)));
     }),
   );
 

@@ -268,7 +268,8 @@ sender of its own. Below its button stand the five messages before it, which `{{
 Those who only [get copies](support.md#what-customers-do-in-a-ticket) do not learn what was said before, as they cannot open the ticket either.
 
 - Your mail server has to accept another **Address of the sender**. Answers go to that address as well, except for mails about
-  tickets.
+  tickets. While you enter it, you see whether its domain has SPF, DKIM and DMARC: without them, mails from there easily count as
+  forged and end up as spam.
 - The readers see who is under **Copies to**, but not who is under **Blind copies to**. When a mail goes to a customer and to their contacts,
   each address gets one copy, in the language of the customer.
 - Copies come without passwords and without links with which someone gets into an account.

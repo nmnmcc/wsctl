@@ -14,6 +14,7 @@ import { inquiry, operation } from "../Operation.ts";
 import * as OwnMails from "../OwnMails.ts";
 import * as Previews from "../Previews.ts";
 import * as Pushes from "../Pushes.ts";
+import * as SenderProofs from "../SenderProofs.ts";
 import { unsubscribePage } from "../Site.ts";
 import * as Templates from "../Templates.ts";
 import { permitted } from "./Access.ts";
@@ -47,6 +48,7 @@ export const MailTemplatesLive = HttpApiBuilder.group(Api, "mailTemplates", (han
         mayWrite(params.template),
         keeping(payload, (input, files) => operation(Templates.deliver(params.template, input, files)), "mails"),
       ),
+    proofs: ({ query }) => inquiry(SenderProofs.of(query.address)),
     own: () => inquiry(Templates.own()),
     getOwn: ({ params }) => inquiry(Templates.viewOwn(params.id)),
     add: ({ payload }) => operation(Templates.add(payload)),
