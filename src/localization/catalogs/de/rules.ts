@@ -206,6 +206,7 @@ export const rule: Messages["rule"] = {
   domain_required: "Domain fehlt",
   download_empty: "Datei oder Adresse fehlt",
   file_missing: "Datei fehlt",
+  file_not_stored: "Datei nicht gespeichert; Dateiablage vorübergehend nicht verfügbar",
   file_not_written: "Eine Testdatei ließ sich nicht schreiben",
   file_not_read: "Die Testdatei ließ sich nicht lesen",
   files_not_listed: "Die Dateien ließen sich nicht auflisten",

@@ -24,6 +24,7 @@ export const health: StaffTexts["health"] = {
       SecretEnding: "接続の認証情報",
       TestMode: "決済サービスとレジストラ",
       BackupLate: "バックアップ",
+      StorageClosed: "ファイルの保存先",
       DiskFull: "ディスクの空き",
       MailServerClosed: "メールサーバーへの接続",
       SenderUnproven: "SPF、DKIM、DMARC",
@@ -81,6 +82,10 @@ export const health: StaffTexts["health"] = {
       `${task}：${count} 件が承認待ちです（上限 ${limit} 件）`,
     OneStepOnly: (admins: Count) =>
       plural(admins, { other: `フルアクセスの管理者 ${admins.text} 人がパスワードだけでログインしています` }),
+    StorageClosed: {
+      here: (detail: string) => `このサーバーにファイルを保存できません（${detail}）`,
+      at: (store: string, detail: string) => `「${store}」にファイルを保存できません（${detail}）`,
+    },
     DiskFull: (free: string, size: string) => `wsctl のファイルがあるディスクの空きは ${size} のうち ${free} だけです`,
     MailServerClosed: (server: string, detail: string) => `メールサーバー ${server} に接続できません（${detail}）`,
     SenderUnproven: (domain: string, records: string) => `${domain} の DNS に ${records} のレコードがありません`,

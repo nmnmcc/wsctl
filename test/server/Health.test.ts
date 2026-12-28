@@ -15,9 +15,11 @@ import * as Health from "#server/Health";
 import { Jobs } from "#server/Jobs";
 import * as Look from "#server/Look";
 import * as Modules from "#server/Modules";
+import { refused } from "#server/modules/ModuleError";
 import { inquiry, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Staff from "#server/Staff";
+import { Storage } from "#server/stores/Storage";
 import * as Templates from "#server/Templates";
 
 import * as Desk from "../support/desk.ts";
@@ -78,6 +80,28 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
       const logo = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"/>');
       yield* Look.take("logo", { name: "logo.svg", content: Stream.make(logo) });
       assert.deepStrictEqual(yield* counted, { files: 1, fileBytes: logo.length });
+    }),
+  );
+
+  test.effect("says that no file can be stored, as whoever sends one is told", () =>
+    Effect.gen(function* () {
+      yield* copiedElsewhere;
+      const id = yield* Desk.addAdmin("Ada");
+      const storage = yield* Storage;
+      const detail = "wsctl cannot write into /var/lib/wsctl/attachments.";
+      const closed = { look: refused(detail), write: () => refused(detail) };
+      const shut = Effect.provideService(Storage, { ...storage, disk: { ...storage.disk, ...closed } });
+      assert.deepInclude(yield* shut(findings), { _tag: "StorageClosed", store: null, detail });
+      const logo = Stream.make(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"/>'));
+      const refusal = yield* Look.take("logo", { name: "logo.svg", content: logo }).pipe(
+        shut,
+        Effect.flip,
+        Desk.asAdmin(id),
+      );
+      // The path is for whoever runs wsctl, and no visitor who attaches a file.
+      World.isWith(refusal, { rule: "file_not_stored" });
+      assert.notProperty(refusal, "detail");
+      assert.include((yield* inquiry(Health.state)).fine, "StorageClosed");
     }),
   );
 

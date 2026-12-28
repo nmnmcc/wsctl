@@ -244,7 +244,10 @@ export const bucketOf = Effect.fnUntraced(function* (client: HttpClient.HttpClie
         ),
       );
 
+    const list = Stream.paginate(Option.none<string>(), page);
     return {
+      title: `The bucket ${bucket.bucket} at ${endpoint.host}`,
+      look: Stream.runDrain(Stream.take(list, 1)),
       write: put,
       read: (name) =>
         requestOf("GET", pathOf(name), []).pipe(
@@ -255,7 +258,7 @@ export const bucketOf = Effect.fnUntraced(function* (client: HttpClient.HttpClie
           Stream.unwrap,
         ),
       remove: (name) => Effect.asVoid(ask("DELETE", pathOf(name), [])),
-      list: Stream.paginate(Option.none<string>(), page),
+      list,
       rights: { write: "s3:PutObject", read: "s3:GetObject", list: "s3:ListBucket", remove: "s3:DeleteObject" },
     };
   };

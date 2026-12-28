@@ -24,6 +24,7 @@ export const health: StaffTexts["health"] = {
       SecretEnding: "连接的凭据",
       TestMode: "支付平台和注册商",
       BackupLate: "备份",
+      StorageClosed: "文件存储",
       DiskFull: "磁盘空间",
       MailServerClosed: "邮件服务器连接",
       SenderUnproven: "SPF、DKIM 和 DMARC",
@@ -76,6 +77,10 @@ export const health: StaffTexts["health"] = {
     TaskHeldBack: (task: string, count: string, limit: string) =>
       `${task}：${count} 项，超过单次上限 ${limit} 项，等待确认`,
     OneStepOnly: (admins: Count) => plural(admins, { other: `${admins.text} 位拥有完全访问权限的管理员仅用密码登录` }),
+    StorageClosed: {
+      here: (detail: string) => `无法在此服务器上保存文件（${detail}）`,
+      at: (store: string, detail: string) => `无法在“${store}”中保存文件（${detail}）`,
+    },
     DiskFull: (free: string, size: string) => `wsctl 文件所在磁盘共 ${size}，仅剩 ${free}`,
     MailServerClosed: (server: string, detail: string) => `无法连接邮件服务器 ${server}（${detail}）`,
     SenderUnproven: (domain: string, records: string) => `${domain} 的 DNS 中没有 ${records} 记录`,

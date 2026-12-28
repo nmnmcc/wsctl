@@ -47,11 +47,18 @@ const backups = Effect.gen(function* () {
   return path.join(yield* Variables.dataDirectory.config, "backups");
 });
 
+/** The names of the files in a directory. The first file makes it. */
+const namesIn = (directory: string) =>
+  FileSystem.FileSystem.use((files) => files.readDirectory(directory)).pipe(
+    Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed(Array.empty<string>())),
+  );
+
 /** Gives all files of a directory a second name in another, if that does not have them. */
 const linkAll = Effect.fnUntraced(function* (from: string, to: string) {
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const lacking = Array.difference(yield* files.readDirectory(from), yield* files.readDirectory(to));
+  const lacking = Array.difference(yield* namesIn(from), yield* namesIn(to));
+  if (Array.isReadonlyArrayNonEmpty(lacking)) yield* files.makeDirectory(to, { recursive: true, mode: 0o700 });
   yield* Effect.forEach(
     lacking,
     (name) => {
@@ -203,8 +210,8 @@ export const goBack = Effect.fn("Versions.goBack")(
     yield* linkAll(kept, inUse);
     yield* Dumper.use(({ restore }) => restore(path.join(directory, backup, "database.dump")));
     const surplus = Array.difference(
-      yield* files.readDirectory(path.join(directory, replaced, "attachments")),
-      yield* files.readDirectory(kept),
+      yield* namesIn(path.join(directory, replaced, "attachments")),
+      yield* namesIn(kept),
     );
     yield* Effect.forEach(surplus, (name) => files.remove(path.join(inUse, name), { force: true }), {
       concurrency: 16,

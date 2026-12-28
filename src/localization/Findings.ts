@@ -30,6 +30,8 @@ export const findingText = (
     TaskHeldBack: ({ count, limit, task }) =>
       own.TaskHeldBack(vocabulary.scheduledTask[task], format.number(count), format.number(limit)),
     JobsWaiting: ({ jobs, since }) => own.JobsWaiting(format.count(jobs), format.instant(since)),
+    StorageClosed: ({ detail, store }) =>
+      store === null ? own.StorageClosed.here(detail) : own.StorageClosed.at(store, detail),
     DiskFull: ({ free, size }) => own.DiskFull(format.fileSize(free), format.fileSize(size)),
     MailsOnlyLogged: () => own.MailsOnlyLogged,
     MailServerClosed: ({ address, detail }) => own.MailServerClosed(address, detail),

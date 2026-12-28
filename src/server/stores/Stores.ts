@@ -20,7 +20,6 @@ import {
   Option,
   Record,
   Result,
-  Schema,
   Stream,
   String,
   Struct,
@@ -41,8 +40,9 @@ import {
 import { Database, Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import { Jobs } from "../Jobs.ts";
-import { isRefusal, ModuleError, unreachable } from "../modules/ModuleError.ts";
+import { isModuleError, isRefusal, type ModuleError, unreachable } from "../modules/ModuleError.ts";
 import { asked, audit, first, known, operation } from "../Operation.ts";
+import * as Outages from "../Outages.ts";
 import { Vault } from "../security/Vault.ts";
 import { type Listed, type Place, Storage } from "./Storage.ts";
 
@@ -124,16 +124,28 @@ export const homeOf = (kind: FileKind) =>
     Effect.map((rows) => Option.getOrNull(Option.map(Array.head(rows), Struct.get("storeId")))),
   );
 
-const isModuleError = Schema.is(ModuleError);
-
-/** A store that failed is no rule of wsctl: the operator learns of it from the log, and jobs try again. */
-const dying = <A, E, R>(effect: Effect.Effect<A, E | ModuleError, R>): Effect.Effect<A, E, R> =>
-  // oxlint-disable-next-line effecttsgo/catch-conditional-refail-to-catch-if -- Of errors that are a parameter, `catchIf` cannot say which remain.
-  Effect.catch(effect, (error) => (isModuleError(error) ? Effect.die(error) : Effect.fail(error)));
+/**
+ * Whoever sends a file that cannot be stored learns no more than that. The log says why, as that is for whoever runs
+ * wsctl.
+ */
+const storedIn =
+  ({ title }: Place) =>
+  <A, E, R>(writing: Effect.Effect<A, E | ModuleError, R>): Effect.Effect<A, E | Refused, R> =>
+    // oxlint-disable-next-line effecttsgo/catch-conditional-refail-to-catch-if -- Of errors that are a parameter, `catchIf` cannot say which remain.
+    Effect.catch(
+      Effect.tap(writing, () => Outages.ended(title)),
+      (error): Effect.Effect<never, E | Refused> =>
+        isModuleError(error)
+          ? Effect.andThen(
+              Outages.began(title, `Files cannot be stored: ${error.detail}`),
+              Effect.fail(new Refused({ rule: "file_not_stored" })),
+            )
+          : Effect.fail(error),
+    );
 
 /** Writes a file, and answers how large it is. */
 export const write = <E, R>({ storeId, storedAs }: Kept, content: Stream.Stream<Uint8Array, E, R>) =>
-  Effect.flatMap(placeOf(storeId), (place) => dying(place.write(storedAs, content)));
+  Effect.flatMap(placeOf(storeId), (place) => storedIn(place)(place.write(storedAs, content)));
 
 /** Writes a file where files of its kind go, and tells where that is and how large it is. */
 export const keep = Effect.fn("Stores.keep")(function* <E, R>(
@@ -163,7 +175,33 @@ export const check = Effect.fn("Stores.check")(function* ({ storeId, storedAs }:
 
 /** Removes a file, if it is there. */
 export const discard = ({ storeId, storedAs }: Kept) =>
-  Effect.flatMap(placeOf(storeId), (place) => dying(place.remove(storedAs)));
+  Effect.flatMap(placeOf(storeId), (place) => place.remove(storedAs));
+
+/** For how long somebody who looks at the page waits for a store. */
+const patience = "3 seconds";
+
+/** The places that take no files now, of those into which new ones go: a store by its name, or the machine without one. */
+export const closed = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const homes = yield* Effect.orDie(
+    read
+      .selectDistinct({ id: stores.id, name: stores.name })
+      .from(fileHomes)
+      .innerJoin(stores, eq(stores.id, fileHomes.storeId)),
+  );
+  const kinds = yield* Effect.orDie(read.$count(fileHomes));
+  const used = [...(kinds < FileKind.literals.length ? [{ id: null, name: null }] : []), ...homes];
+  const looked = yield* Effect.forEach(
+    used,
+    ({ id, name }) =>
+      Effect.flatMap(placeOf(id), ({ look }) => look).pipe(
+        Effect.timeoutOrElse({ duration: patience, orElse: () => unreachable("no answer") }),
+        Effect.match({ onFailure: ({ detail }) => [{ store: name, detail }], onSuccess: () => [] }),
+      ),
+    { concurrency: 5 },
+  );
+  return Array.flatten(looked);
+}).pipe(Effect.withSpan("Stores.closed"));
 
 const sameBytes = Array.makeEquivalence(Equivalence.strictEqual<number>());
 

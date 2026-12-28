@@ -6,7 +6,6 @@ import {
   Array,
   Data,
   Effect,
-  FileSystem,
   Layer,
   Number,
   Option,
@@ -33,6 +32,7 @@ import * as Assets from "./http/Assets.ts";
 import * as Migrations from "./Migrations.ts";
 import * as Installed from "./plugins/Installed.ts";
 import * as Loader from "./plugins/Loader.ts";
+import * as Directory from "./stores/Directory.ts";
 import * as Variables from "./Variables.ts";
 import { newest } from "./VersionHistory.ts";
 
@@ -169,30 +169,16 @@ const ofDatabase = Effect.gen(function* () {
   Effect.catchTag("ConfigError", () => Effect.succeed([])),
 );
 
-/** Only looks: whoever asks may be somebody else than the user that wsctl runs as, and would own what they make. */
 const ofDirectory = Effect.gen(function* () {
-  const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const directory = path.resolve(yield* Variables.dataDirectory.config);
-  /** The part of a path that is there already. */
-  const nearest = (to: string): Effect.Effect<string> =>
-    Effect.flatMap(
-      Effect.orElseSucceed(files.exists(to), () => false),
-      (isThere) => (isThere || path.dirname(to) === to ? Effect.succeed(to) : nearest(path.dirname(to))),
-    );
-  const place = yield* nearest(path.join(directory, "attachments"));
-  const isOpen = yield* Effect.gen(function* () {
-    yield* files.access(place, { writable: true });
-    return (yield* files.stat(place)).type === "Directory";
-  }).pipe(Effect.orElseSucceed(() => false));
-  return [
-    isOpen
-      ? met("DirectoryClosed", `${needs.DirectoryClosed} (${directory})`)
-      : unmet(
-          "DirectoryClosed",
-          `wsctl cannot write into ${place}. Give it to the user that runs wsctl, or correct WSCTL_DATA_DIR.`,
-        ),
-  ];
+  return yield* Directory.openOwn(directory).pipe(
+    Effect.andThen(Directory.openOwn(path.join(directory, "attachments"))),
+    Effect.as([met("DirectoryClosed", `${needs.DirectoryClosed} (${directory})`)]),
+    Effect.catchTag("ModuleError", ({ detail }) =>
+      Effect.succeed([unmet("DirectoryClosed", `${detail} Or correct WSCTL_DATA_DIR.`)]),
+    ),
+  );
 }).pipe(Effect.catchTag("ConfigError", () => Effect.succeed([])));
 
 /** What is to be said of plugins that were read. Those that came with wsctl are only named if something is wrong. */

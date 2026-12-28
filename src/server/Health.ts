@@ -199,6 +199,7 @@ const looked = Effect.gen(function* () {
     DailyWorkLate: daily.isLate ? [{ _tag: "DailyWorkLate", endedAt: daily.endedAt }] : [],
     TaskHeldBack: yield* heldBack,
     JobsWaiting: late === null ? [] : [{ _tag: "JobsWaiting", ...late }],
+    StorageClosed: Array.map(yield* Stores.closed, (one) => ({ _tag: "StorageClosed", ...one })),
     DiskFull: disk === null ? null : disk.free < disk.size * leastFree ? [{ _tag: "DiskFull", ...disk }] : [],
     MailsOnlyLogged: way === "Nowhere" ? [{ _tag: "MailsOnlyLogged" }] : [],
     MailServerClosed:

@@ -204,6 +204,7 @@ export const rule: Messages["rule"] = {
   domain_required: "ドメインがありません",
   download_empty: "ファイルまたは URL がありません",
   file_missing: "ファイルがありません",
+  file_not_stored: "ファイルは保存されていません。保存先を一時的に利用できません",
   file_not_written: "テストファイルを書き込めません",
   file_not_read: "テストファイルを読み取れません",
   files_not_listed: "ファイルの一覧を取得できません",

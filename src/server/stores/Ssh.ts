@@ -110,7 +110,26 @@ const placeOf = (server: SftpTarget, privateKey: Redacted.Redacted): Place => {
     server.directory === "" ? name : `${String.replace(/\/+$/u, "")(server.directory)}/${name}`;
   const title = `The SFTP server ${server.host}:${server.port}`;
   const session = connected(server, privateKey).pipe(Outages.watched(title));
+  const list = Stream.unwrap(
+    Effect.map(session, ({ ask, sftp }) =>
+      Stream.fromEffect(
+        ask<ReadonlyArray<FileEntryWithStats>>((done) =>
+          sftp.readdir(server.directory === "" ? "." : server.directory, done),
+        ),
+      ).pipe(
+        Stream.flattenIterable,
+        Stream.filter(({ attrs }) => attrs.isFile()),
+        Stream.map(({ attrs, filename }): Listed => ({
+          name: filename,
+          size: attrs.size,
+          modified: DateTime.makeUnsafe(attrs.mtime * 1000),
+        })),
+      ),
+    ),
+  );
   return {
+    title,
+    look: Stream.runDrain(Stream.take(list, 1)),
     write: (name, content, draft = `${name}.part`) =>
       Effect.scoped(
         Effect.gen(function* () {
@@ -161,23 +180,7 @@ const placeOf = (server: SftpTarget, privateKey: Redacted.Redacted): Place => {
         ),
       ),
     remove: (name) => Effect.scoped(Effect.flatMap(session, (opened) => removed(opened, pathOf(name)))),
-    list: Stream.unwrap(
-      Effect.map(session, ({ ask, sftp }) =>
-        Stream.fromEffect(
-          ask<ReadonlyArray<FileEntryWithStats>>((done) =>
-            sftp.readdir(server.directory === "" ? "." : server.directory, done),
-          ),
-        ).pipe(
-          Stream.flattenIterable,
-          Stream.filter(({ attrs }) => attrs.isFile()),
-          Stream.map(({ attrs, filename }): Listed => ({
-            name: filename,
-            size: attrs.size,
-            modified: DateTime.makeUnsafe(attrs.mtime * 1000),
-          })),
-        ),
-      ),
-    ),
+    list,
   };
 };
 

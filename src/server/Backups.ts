@@ -375,7 +375,7 @@ export const make = Effect.gen(function* () {
       );
       const place = yield* step(
         "connect",
-        Effect.tap(placeOf(target.value), ({ list }) => Stream.runDrain(Stream.take(list, 1))),
+        Effect.tap(placeOf(target.value), ({ look }) => look),
       );
       const written = yield* Tally.make;
       const content = written.through(Stream.orDie(Stream.pipeThroughChannel(entries, Tar.encode())));

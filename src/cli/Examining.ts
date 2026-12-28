@@ -30,12 +30,13 @@ import * as Installed from "#server/plugins/Installed";
 import * as Requirements from "#server/Requirements";
 import { Reach } from "#server/security/Reach";
 import { Vault } from "#server/security/Vault";
+import { Storage } from "#server/stores/Storage";
 
 import { answer, format, json, table } from "./Answering.ts";
 import { codeOf, codes, Ended } from "./Ending.ts";
 
 /** Less than what works needs: whoever only looks makes no directory, and does no job. */
-const looking = Layer.mergeAll(Ground.layer, Jobs.layer).pipe(
+const looking = Layer.mergeAll(Ground.layer, Jobs.layer, Storage.layer).pipe(
   Layer.provideMerge(Layer.mergeAll(Smtp.layer, NodeDns.layer, Vault.layer, Queue.layer, Installed.layer)),
   Layer.provideMerge(Layer.merge(Undici.layer, Postgres.layer)),
   Layer.provideMerge(Layer.merge(Layer.provide(Reach.layer, NodeDns.layer), Postgres.layerClient)),

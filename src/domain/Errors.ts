@@ -193,6 +193,7 @@ export const ProgramRule = Schema.Literals([
   "domain_required",
   "download_empty",
   "file_missing",
+  "file_not_stored",
   "file_not_written",
   "file_not_read",
   "files_not_listed",

@@ -35,6 +35,7 @@ const placeOf = Finding.match({
   DailyWorkLate: () => ({ tag: "DailyWork" as const, href: StaffRoute.DailyWork.href() }),
   TaskHeldBack: ({ task }) => ({ tag: "DailyTask" as const, href: StaffRoute.DailyTask.href({ params: { task } }) }),
   JobsWaiting: () => ({ tag: "Health" as const, href: StaffRoute.Health.href() }),
+  StorageClosed: () => ({ tag: "Files" as const, href: StaffRoute.Files.href() }),
   DiskFull: () => ({ tag: "Files" as const, href: StaffRoute.Files.href() }),
   MailsOnlyLogged: () => ({ tag: "Log" as const, href: StaffRoute.Log.href({ search: { kind: "Mail" } }) }),
   MailServerClosed: () => null,

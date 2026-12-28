@@ -204,6 +204,7 @@ export const rule: Messages["rule"] = {
   domain_required: "缺少網域",
   download_empty: "缺少檔案或網址",
   file_missing: "缺少檔案",
+  file_not_stored: "檔案未儲存；儲存服務暫時無法使用",
   file_not_written: "無法寫入測試檔案",
   file_not_read: "無法讀取測試檔案",
   files_not_listed: "無法列出檔案",

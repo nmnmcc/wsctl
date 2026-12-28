@@ -24,6 +24,7 @@ export const health = {
       SecretEnding: "Connection credentials",
       TestMode: "Payment providers and registrars",
       BackupLate: "Backups",
+      StorageClosed: "File storage",
       DiskFull: "Disk space",
       MailServerClosed: "Access to the mail server",
       SenderUnproven: "SPF, DKIM and DMARC",
@@ -105,6 +106,10 @@ export const health = {
         one: `${admins.text} administrator with full access signs in with a password alone`,
         other: `${admins.text} administrators with full access sign in with a password alone`,
       }),
+    StorageClosed: {
+      here: (detail: string) => `Files cannot be stored on this server (${detail})`,
+      at: (store: string, detail: string) => `Files cannot be stored in “${store}” (${detail})`,
+    },
     DiskFull: (free: string, size: string) => `Only ${free} of ${size} free on the disk with the files of wsctl`,
     MailServerClosed: (server: string, detail: string) => `No access to the mail server ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `No record for ${records} in the DNS of ${domain}`,

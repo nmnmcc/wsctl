@@ -207,6 +207,7 @@ export const rule: Messages["rule"] = {
   domain_required: "Domaine manquant",
   download_empty: "Fichier ou adresse manquant",
   file_missing: "Fichier manquant",
+  file_not_stored: "Fichier non enregistré ; stockage momentanément indisponible",
   file_not_written: "Échec de l’écriture d’un fichier de test",
   file_not_read: "Échec de la lecture du fichier de test",
   files_not_listed: "Échec de la liste des fichiers",

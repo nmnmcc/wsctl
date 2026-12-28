@@ -160,7 +160,7 @@ const settled: ReadonlyArray<Rule> = [
 ];
 
 /** Rules that may stand against something no more after a while. A payment can be told after what follows from it. */
-const passing: ReadonlyArray<Rule> = ["action_in_progress", "payment_unknown"];
+const passing: ReadonlyArray<Rule> = ["action_in_progress", "file_not_stored", "payment_unknown"];
 
 /** What becomes of a job that did not succeed. */
 type Verdict =
