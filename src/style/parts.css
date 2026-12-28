@@ -2618,6 +2618,10 @@ summary {
   inline-size: fit-content;
   list-style: none;
 
+  &:hover {
+    text-decoration: underline 1px;
+    text-underline-offset: 0.25em;
+  }
   & > .icon:last-child {
     transition: rotate var(--usual) var(--pace);
   }

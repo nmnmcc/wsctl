@@ -580,6 +580,9 @@ textarea {
       clip-path: inset(44% 12%);
     }
   }
+  &:hover > :enabled {
+    border-color: var(--ink);
+  }
   &:has(:disabled) {
     color: var(--off);
     cursor: default;
