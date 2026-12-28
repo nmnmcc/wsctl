@@ -86,6 +86,7 @@ export const logs: StaffTexts["logs"] = {
     unknown: "Nicht angegeben",
     reason: "Grund",
     filter: "Zutreffender Filter",
+    leftOut: "Nicht aufbewahrte Anhänge",
     ticket: "Anfrage",
     answers: "Antwort auf",
     keep: "Absender als Kontakt speichern",

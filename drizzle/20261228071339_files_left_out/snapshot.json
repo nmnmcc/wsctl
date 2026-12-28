@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f7f3032a-eb50-46d3-9dc1-b09fac82cf29",
+  "prevIds": [
+    "871f7b7e-6289-47b7-ad7e-0e995cbfc6c1"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "incoming_mails",
+        "left_out"
+      ],
+      "writes": [
+        "s|col|public.incoming_mails.left_out",
+        "n|col|public.incoming_mails.left_out",
+        "e|col|public.incoming_mails.left_out"
+      ],
+      "reads": [
+        "n|tbl|public.incoming_mails",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "left_out",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -588,7 +588,8 @@ there on the day it is downloaded. **Order in the file** says which column comes
 the grip. **Preview** shows the first rows while you choose, and how many there are. Each filter asks one column for a text that it
 contains, a value that it is, a number or an amount that it reaches or does not exceed, or a day on or after, or on or before,
 which it falls. A day can also be **in the last** or **in the next** days, counted from the day on which the file is made, such as
-the payments of the last 30 days, so that the same export serves every month. An amount is compared in whole units of the currency of its row. A row is in the file when it passes all filters.
+the payments of the last 30 days, so that the same export serves every month. An amount is compared in whole units of the currency of its row. A filter
+that chooses, such as by status, country or payment provider, takes several values, and one of them is enough. A row is in the file when it passes all filters.
 
 Drafts and pro forma invoices are no invoices yet, so that a file of invoices leaves them out and no sum contains them. For a
 file of drafts, filter by **Status**, and for one of pro forma invoices by **Pro forma invoice**. **Total** is what an

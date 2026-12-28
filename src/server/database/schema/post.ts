@@ -15,6 +15,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { Schema } from "effect";
 
 import type {
   DepartmentId,
@@ -62,6 +63,8 @@ export const incomingMails = snakeCase.table(
     filter: text(),
     /** The mail of wsctl that it answers, as far as its headers name one. */
     answers: uuid().$type<MailId>(),
+    /** The names of the files that came with it and were not kept. */
+    leftOut: json(Schema.Array(Schema.String)).notNull().default([]),
     ticketId: uuid()
       .$type<TicketId>()
       .references(() => tickets.id, { onDelete: "cascade" }),

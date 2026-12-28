@@ -52,8 +52,8 @@ export const places = Effect.gen(function* () {
       ),
     ]),
     ...Array.map(sections, (id) => ({ path: CustomerRoute.HelpCategory.href({ params: { id } }) })),
-    ...Array.map(articles, ({ id, updatedAt }) => ({
-      path: CustomerRoute.Article.href({ params: { id } }),
+    ...Array.map(articles, ({ slug, updatedAt }) => ({
+      path: CustomerRoute.Article.href({ params: { slug } }),
       changedAt: updatedAt,
     })),
     ...Array.map(announcements, ({ id, publishedAt }) => ({

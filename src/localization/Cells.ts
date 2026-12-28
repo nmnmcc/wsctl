@@ -173,6 +173,7 @@ export const cellText = (
     Leading: ({ value }) => messages.vocabulary.leading[value],
     Certificate: ({ value }) => messages.vocabulary.certificateState[value],
     Suspension: ({ value }) => Suspension.match(value, messages.suspension),
+    PursuitStep: ({ value }) => messages.vocabulary.pursuitStep[value],
     CreditReason: ({ value }) => CreditReason.match(value, messages.credit(format)),
     Nothing: () => "",
   });

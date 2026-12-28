@@ -5,7 +5,7 @@
  */
 import { Array, Redacted, Schema, String, Struct } from "effect";
 
-import { Activity } from "./Activity.ts";
+import { Activity, RecordKind } from "./Activity.ts";
 import type { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import {
@@ -456,6 +456,76 @@ export const isOf = (area: EventArea, event: EventName): boolean => {
   const needs: Permission = needsOfEvent[event];
   return needs === area || String.startsWith(`${area}.`)(needs);
 };
+
+/** The part of wsctl in which staff look after records of a kind. An event says of each kind alike that one was saved. */
+const areaOfRecord: Readonly<Record<RecordKind, EventArea>> = {
+  accessPoint: "settings",
+  connector: "settings",
+  admin: "admins",
+  affiliate: "billing",
+  announcement: "content",
+  apiKey: "admins",
+  article: "content",
+  block: "settings",
+  trustedNetwork: "settings",
+  identity_provider: "settings",
+  captcha: "settings",
+  application: "settings",
+  authority: "settings",
+  calendarEvent: "projects",
+  campaign: "customers",
+  conditionSet: "customers",
+  cannedReply: "support",
+  category: "content",
+  contact: "customers",
+  currency: "settings",
+  customer: "customers",
+  customerGroup: "customers",
+  department: "settings",
+  dispatch: "billing",
+  deliveryServer: "settings",
+  extensionCategory: "catalog",
+  field: "settings",
+  download: "content",
+  export: "billing",
+  followUp: "customers",
+  gateway: "settings",
+  hook: "settings",
+  domain: "services",
+  mailAccount: "settings",
+  mailFilter: "settings",
+  networkIssue: "content",
+  optionGroup: "catalog",
+  order: "orders",
+  picture: "content",
+  plugin: "settings",
+  product: "catalog",
+  productGroup: "catalog",
+  projectStatus: "projects",
+  promotion: "catalog",
+  quote: "billing",
+  registrar: "settings",
+  role: "admins",
+  savedView: "admins",
+  server: "settings",
+  serverGroup: "settings",
+  service: "services",
+  settings: "settings",
+  staffNote: "customers",
+  store: "settings",
+  taskList: "projects",
+  taxRule: "settings",
+  taxReturn: "billing",
+  template: "settings",
+  ticketRule: "support",
+  ticketStatus: "support",
+  tld: "catalog",
+  user: "customers",
+};
+
+/** The kinds of records that staff look after in a part of wsctl. */
+export const recordsOf = (area: EventArea): ReadonlyArray<RecordKind> =>
+  Array.filter(RecordKind.literals, (kind) => areaOfRecord[kind] === area);
 
 /** What someone who handles a hook must be allowed to see. */
 export const needsOfHook = ({

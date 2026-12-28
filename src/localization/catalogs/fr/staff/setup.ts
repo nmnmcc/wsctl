@@ -295,12 +295,7 @@ export const setup: StaffTexts["setup"] = {
       lanes: { mails: "E-mails", charges: "Prélèvements", services: "Services" },
       daysBefore: (count: Count) => plural(count, { one: `jour avant`, many: `de jours avant`, other: `jours avant` }),
       daysAfter: (count: Count) => plural(count, { one: `jour après`, many: `de jours après`, other: `jours après` }),
-      beforeDeletion: (count: Count) =>
-        plural(count, {
-          one: `jour avant la suppression`,
-          many: `de jours avant la suppression`,
-          other: `jours avant la suppression`,
-        }),
+      fromDeletion: "Comptés à partir de la suppression",
       except: (customers: Count) =>
         plural(customers, {
           one: `Sauf ${customers.text} client`,
@@ -710,6 +705,8 @@ export const setup: StaffTexts["setup"] = {
     sentAt: (moment: string) => `Dernier envoi : ${moment}`,
     never: "Aucun envoi",
     noneFailed: "Aucun échec en 7 jours",
+    today: "Envoyés aujourd’hui",
+    returned: "Retournés en 7 jours",
     label: "Envoyer les e-mails",
     hint: "Désactivé : notés dans le journal seulement",
     stopped: "Envoi suspendu",

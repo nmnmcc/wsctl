@@ -379,7 +379,12 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         due: World.begin,
       };
       const invoice = yield* World.onAccount(id, Invoices.raise(bill));
-      const grouped = ["2\u00a0× Hosting: US$20.00", "Help: US$10.00", "Hosting: US$10.00", "Hosting: US$9.00"];
+      const grouped = [
+        "Hosting: 2: US$10.00: US$20.00",
+        "Help: 1: US$10.00: US$10.00",
+        "Hosting: 1: US$10.00: US$10.00",
+        "Hosting: 1: US$9.00: US$9.00",
+      ];
       assert.deepStrictEqual(yield* rowsOf(invoice.id), grouped);
       const { lines } = yield* inquiry(ofAccount(id)(Billing.view(invoice.id)));
       assert.deepStrictEqual(Array.map(lines, Struct.get("amount")), [2000, 1000, 1000, 900]);
@@ -391,6 +396,34 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       yield* operation(Writer.use((writer) => writer.update(tables.customers).set({ separateLines: false })));
       yield* World.setRules({ groupLines: false });
       assert.lengthOf(yield* rowsOf((yield* World.onAccount(id, Invoices.raise(bill))).id), 5);
+    }),
+  );
+
+  test.effect("an invoice has the time, the number and the price of each in columns, and says none of them twice", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* operation(World.addExtension(".org", { registrar: null }));
+      const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { quantities: "scaling" } });
+      const service = { ...World.cartProduct(product), quantity: 3 };
+      const { invoice } = yield* World.order(id, { products: [service], domains: [World.cartDomain("example.org")] });
+      const { items } = yield* sheetOf(invoicePdf(invoice.id));
+      assert.deepStrictEqual(Array.map(items?.columns ?? [], Struct.get("title")), [
+        "Description",
+        "Period",
+        "Quantity",
+        "Unit price",
+        "Amount",
+      ]);
+      const [hosting, domain] = items?.rows ?? [];
+      assert.deepStrictEqual(Array.remove(hosting ?? [], 1), ["Plan 1\nexample.com", "3", "US$10.00", "US$30.00"]);
+      assert.match(hosting?.[1] ?? "", /Jan.*Feb/u);
+      assert.match(domain?.[0] ?? "", /example\.org/u);
+      assert.match(domain?.[1] ?? "", /2025.*2026/u);
+      assert.strictEqual(domain?.[2], "1");
+      // Words that staff have written stay whole.
+      const own = { ...subscribed((yield* World.running(id, product)).id), description: "Hosting for a friend" };
+      const written = yield* World.onAccount(id, Invoices.raise({ lines: [own], due: World.begin }));
+      assert.deepStrictEqual(yield* rowsOf(written.id), ["Hosting for a friend: 1: US$10.00: US$10.00"]);
     }),
   );
 
@@ -411,10 +444,13 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         Wiederverkauf: "Ja",
         Vermerk: "Bitte\nzweifach",
       });
-      const lines = ["2\u00a0× Server\nSystem: Debian", "Server\nSystem: Ubuntu", "Server"];
       assert.deepStrictEqual(
-        Array.map(sheet.items?.rows ?? [], ([what]) => what),
-        lines,
+        Array.map(sheet.items?.rows ?? [], ([what, quantity]) => [what, quantity]),
+        [
+          ["Server\nSystem: Debian", "2"],
+          ["Server\nSystem: Ubuntu", "1"],
+          ["Server", "1"],
+        ],
       );
       const { fields, lines: seen } = yield* inquiry(ofAccount(id)(Billing.view(invoice.id)));
       assert.lengthOf(fields, 5);
@@ -452,8 +488,11 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         ["0815", "Österreich", "Ja", "Bitte\nzweifach"],
       );
       assert.deepStrictEqual(
-        Array.map(items?.rows ?? [], ([what]) => what),
-        ["3\u00a0× Server\nRenamed: Windows", "Server"],
+        Array.map(items?.rows ?? [], ([what, quantity]) => [what, quantity]),
+        [
+          ["Server\nRenamed: Windows", "3"],
+          ["Server", "1"],
+        ],
       );
     }),
   );

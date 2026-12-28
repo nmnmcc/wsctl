@@ -148,6 +148,7 @@ export const BillingFlow = Html.component({
                 {
                   key: "deletionNoticeBefore",
                   name: said("deletionNoticeBefore").label,
+                  about: own.fromDeletion,
                   except: exceptFor(sparing.terminateAfter),
                   mail: "DeletionAhead",
                   place: (known.terminateAfter ?? 30) - (known.deletionNoticeBefore ?? 7),
@@ -159,7 +160,7 @@ export const BillingFlow = Html.component({
                             { ...announced, value: announced.value },
                             {
                               label: said("deletionNoticeBefore").label,
-                              unit: own.beforeDeletion(count(announced.value)),
+                              unit: own.daysBefore(count(announced.value)),
                             },
                           ),
                         ),

@@ -21,6 +21,7 @@ const input = (moment: Moment, values: Partial<FollowUpInput> = {}): FollowUpInp
   conditions: { moment, customers: anyCustomer },
   draft: { en: { subject: "News", body: "{{greeting}}\n\nSomething is new." } },
   sender: usualSender,
+  substitute: null,
   kind: "notice",
   ...values,
 });
@@ -65,6 +66,16 @@ layer(Post.layer, { buildPerTest: true })("The plan of a follow-up", (test) => {
       yield* World.liveThrough("2025-01-17");
       assert.deepStrictEqual(yield* planOf(id), ["2025-01-21 Grace"]);
       assert.deepStrictEqual(yield* historyOf(id), [["2025-01-17", "Alan", "sent", null]]);
+    }),
+  );
+
+  test.effect("reaches whoever has no text in their language in the one that stands in", () =>
+    Effect.gen(function* () {
+      const { email } = yield* World.addCustomer("Hanako", { ...at("2025-01-15"), language: "ja" });
+      const draft = { en: { subject: "News", body: "New." }, de: { subject: "Neues", body: "Neu." } };
+      yield* operation(FollowUps.add(registered(1, { draft, substitute: "de" })));
+      yield* World.liveThrough("2025-01-16");
+      World.isWith(yield* Post.letterTo(email), { language: "de", subject: "Neues" });
     }),
   );
 
