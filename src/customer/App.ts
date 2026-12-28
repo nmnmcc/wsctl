@@ -6,6 +6,7 @@ import { ToasterRelay } from "effect/ui/kit";
 
 import { AccountMenu } from "#components/AccountMenu";
 import * as Address from "#components/Address";
+import { stepping } from "#components/Behind";
 import { IconButton, LinkButton, LinkIconButton } from "#components/Button";
 import { CustomerEntrance } from "#components/Entrance";
 import { Brand, Telling } from "#components/Frame";
@@ -476,4 +477,5 @@ export const App = Component.provide(Frame, [
   Undo.layer,
   Choose.layer,
   GoingOn.layer,
+  stepping,
 ]);

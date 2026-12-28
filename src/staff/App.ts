@@ -8,6 +8,7 @@ import { ToasterRelay } from "effect/ui/kit";
 import { AccountMenu } from "#components/AccountMenu";
 import * as Action from "#components/Action";
 import * as Address from "#components/Address";
+import { stepping } from "#components/Behind";
 import { IconButton } from "#components/Button";
 import { StaffEntrance } from "#components/Entrance";
 import { Telling } from "#components/Frame";
@@ -459,6 +460,7 @@ const Provided = Component.provide(Frame, [
   Answering.layer.pipe(Layer.provideMerge(Undo.layer)),
   Choose.layer,
   GoingOn.layer,
+  stepping,
 ]);
 
 /** The page as the installation is now. Whoever changes its name or a role sees that at once. */

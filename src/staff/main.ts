@@ -1,5 +1,6 @@
 /** The script of the pages for staff. */
 import { Effect, Layer, Schema } from "effect";
+import { FetchHttpClient } from "effect/http";
 import { Router } from "effect/ui";
 import { BrowserRouter, HtmlHydrate } from "effect/ui/html";
 
@@ -52,7 +53,7 @@ const page = Effect.gen(function* () {
     Layer.provideMerge(Layer.mergeAll(Confirmer.layer, SessionStanding.layer, Rereading.layer)),
   );
   return Layer.effectDiscard(taken).pipe(
-    Layer.provide([BrowserRouter.layer({ routes: StaffRoute, base }), clients, storage]),
+    Layer.provide([BrowserRouter.layer({ routes: StaffRoute, base }), clients, storage, FetchHttpClient.layer]),
   );
 });
 
