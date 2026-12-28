@@ -226,7 +226,7 @@ const Adding = Html.component({
       };
 
       return Page(h, {
-        props: { title, headTitle: texts.domains.pageOf(title, format.host(site)), isPrivate: true },
+        props: { title, headTitle: words.messages.common.about(title, format.host(site)), isPrivate: true },
         view: (page) =>
           h.article.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1) }),
@@ -247,8 +247,12 @@ const Adding = Html.component({
                     isRequired: true,
                     value: source,
                     options: [
-                      { value: "register", label: vocabulary.domainKind.register, isOff: !isOpen.register },
-                      { value: "transfer", label: vocabulary.domainKind.transfer, isOff: !isOpen.transfer },
+                      ...Array.map(["register", "transfer"] as const, (value) => ({
+                        value,
+                        label: vocabulary.domainKind[value],
+                        isOff: !isOpen[value],
+                        about: sought === "" && rights.may("orders") ? own.needsName : "",
+                      })),
                       {
                         value: "own",
                         label: domainTexts.sources.own,

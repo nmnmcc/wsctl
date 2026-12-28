@@ -1,5 +1,6 @@
 /** What happened to something that the customer has, or to their account itself, the latest first. */
-import { Array, Schema, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -37,27 +38,25 @@ export const History = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { format, messages } = words;
+      const told = AsyncResult.map(h.queries.history, ({ entries }) =>
+        Array.map(entries, ({ activity, by, createdAt, id }) => ({
+          key: id,
+          when: format.instant(createdAt),
+          who: by.name ?? messages.vocabulary.actorKind[by.kind],
+          what: activityText(words, activity),
+        })),
+      );
+      const earlier = Array.drop(Option.getOrElse(AsyncResult.value(told), Array.empty), recent);
       return Part(
         h,
         { title: texts.frame.history },
-        Loaded(h, words, h.queries.history, ({ entries }) => {
-          const told = Array.map(entries, ({ activity, by, createdAt, id }) => ({
-            key: id,
-            when: format.instant(createdAt),
-            who: by.name ?? messages.vocabulary.actorKind[by.kind],
-            what: activityText(words, activity),
-          }));
-          const earlier = Array.drop(told, recent);
-          return Array.isReadonlyArrayNonEmpty(told)
-            ? h.div
-                .class("stack")
-                .children(
-                  Log(h, Array.take(told, recent)),
-                  Array.isReadonlyArrayNonEmpty(earlier) &&
-                    Unfold(h, messages.common.moreEffects(format.number(earlier.length)), Log(h, earlier)),
-                )
-            : h.p.class("faint").children(messages.common.nothing);
-        }),
+        Loaded(h, words, told, (all) =>
+          Array.isReadonlyArrayNonEmpty(all)
+            ? Log(h, Array.take(all, recent))
+            : h.p.class("faint").children(messages.common.nothing),
+        ),
+        Array.isReadonlyArrayNonEmpty(earlier) &&
+          Unfold(h, messages.common.moreEffects(format.number(earlier.length)), Log(h, earlier)),
       );
     },
   })

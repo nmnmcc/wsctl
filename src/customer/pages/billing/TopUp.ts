@@ -132,7 +132,7 @@ export const TopUp = Html.component({
         if (maximum === null) return minimum === null ? undefined : own.atLeast(money(minimum));
         return minimum === null ? own.atMost(money(maximum)) : own.between(money(minimum), money(maximum));
       };
-      /** Whether so much cannot be added, of which the range below the field says why. */
+      /** Whether so much cannot be added. The range below the field is what is wrong with it then. */
       const isOut = (sum: Amount.Amount) => sum < (minimum ?? 0) || (maximum !== null && sum > maximum);
       const offered = waysIn(words, offer.ways);
       const first = Option.getOrNull(wayAmong(offered, null));
@@ -175,7 +175,11 @@ export const TopUp = Html.component({
                     ),
                   ),
                 ),
-            fields.amount(cell, currency, { label: document.amount, hint: range() }),
+            fields.amount(cell, currency, {
+              label: document.amount,
+              hint: range(),
+              refused: Option.exists(entered, isOut) ? range() : undefined,
+            }),
             Array.isReadonlyArrayNonEmpty(offered)
               ? fields.select(fields.cell("way"), {
                   label: common.payMethods.method,

@@ -11,7 +11,6 @@ export const home: CustomerTexts["home"] = {
   space: "空间",
   certificate: "证书",
   renewal: "续费",
-  noWebsites: "没有网站",
   noTickets: "没有未解决的工单",
   endsOn: (day: string) => `${day} 终止`,
   allOffers: "全部",

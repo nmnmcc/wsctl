@@ -96,6 +96,36 @@ const Message = UiSchema.TaggedEnum({
   SwitchedCredit: { isOn: Schema.Boolean },
 });
 
+const Paid = UiSchema.TaggedEnum({ Paid: {} });
+/** Tells once that a code was paid. */
+const whenPaid = <M>(scanned: AsyncResult.AsyncResult<{ readonly isPaid: boolean }, unknown>, message: M) =>
+  AsyncResult.isSuccess(scanned) &&
+  scanned.value.isPaid &&
+  Subscription.make("paid", [], () => Stream.fromEffect(Effect.succeed(message)));
+
+/**
+ * Waits for the code to be paid that somebody was given with a link. It asks with that link, which is a secret, and the
+ * server sends nothing of what does: whatever stood around it would be made anew before the eyes of whoever pays.
+ */
+const ScanOfOther = Html.component({
+  name: "ScanOfOther",
+  props: Schema.Struct({ link: SharedLink, gateway: GatewayName }),
+  model: Schema.Null,
+  message: Paid,
+  events: Paid,
+  queries: {
+    scanned: {
+      query: ScannedByOther,
+      args: ({ props: { gateway, link } }) => ({ params: { token: link.token, gateway } }),
+    },
+  },
+}).make({
+  init: () => null,
+  update: { Paid: ($) => $.emit(Paid.Paid()) },
+  subscriptions: ({ queries: { scanned } }) => [whenPaid(scanned, Paid.Paid())],
+  parts: ({ queries: { scanned } }) => scanned,
+});
+
 const Events = UiSchema.TaggedEnum({
   /** The processor tells later what became of it. The page waits as it does for someone who comes back from there. */
   Begun: {},
@@ -139,13 +169,6 @@ export const Payment = Html.component({
       query: Scanned,
       args: ({ model: { gateway, shown }, props: { id, link } }) =>
         shown?._tag === "Scan" && gateway !== null && link === undefined ? { params: { id, gateway } } : undefined,
-    },
-    scannedByOther: {
-      query: ScannedByOther,
-      args: ({ model: { gateway, shown }, props: { link } }) =>
-        shown?._tag === "Scan" && gateway !== null && link !== undefined
-          ? { params: { token: link.token, gateway } }
-          : undefined,
     },
   },
 })
@@ -209,11 +232,8 @@ export const Payment = Html.component({
       Charged: ($, { isBooked }) => $.emit(isBooked ? Events.Done() : Events.Begun()),
     },
     // Once the code is paid, the page shows the invoice as it shows one that was paid elsewhere.
-    subscriptions: ({ queries: { scanned, scannedByOther } }) => [
-      Array.some([scanned, scannedByOther], (asked) => AsyncResult.isSuccess(asked) && asked.value.isPaid) &&
-        Subscription.make("paid", [], () => Stream.fromEffect(Effect.succeed(Message.Charged({ isBooked: false })))),
-    ],
-    view: (h, { shown, usesCredit, way: chosen }) => {
+    subscriptions: ({ queries: { scanned } }) => [whenPaid(scanned, Message.Charged({ isBooked: false }))],
+    view: (h, { gateway: begunAt, shown, usesCredit, way: chosen }) => {
       const { texts, visit, words } = h.reads;
       const { format } = words;
       const { common, document } = words.messages;
@@ -318,7 +338,14 @@ export const Payment = Html.component({
                 onPick: (value) => Message.ChoseWay({ way: value }),
               })
             : h.p(own.noWay)),
-        shown?._tag === "Scan" && scan(shown),
+        shown?._tag === "Scan" &&
+          (link === undefined || begunAt === null
+            ? scan(shown)
+            : ScanOfOther(h, {
+                props: { link, gateway: begunAt },
+                view: () => scan(shown),
+                onEmit: { Paid: () => Message.Charged({ isBooked: false }) },
+              })),
         shown?._tag === "Elsewhere" && Notice(h, "warn", saying(shown.text)),
         shown?._tag === "Embedded" &&
           ProviderForm(h, { key: shown.element.clientSecret, props: { element: shown.element, label } }),

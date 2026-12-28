@@ -4,7 +4,7 @@
  * registry asks for a domain. A field says what its value has to be, and the
  * same checks hold in the form of whoever fills it in and at the server.
  */
-import { Array, Match, Option, pipe, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
+import { Array, Match, Option, pipe, Predicate, Record, Redacted, Schema, SchemaGetter, String, Struct } from "effect";
 
 import { DepartmentId, FieldId, ProductId } from "./Ids.ts";
 import { expects, fitting } from "./Problem.ts";
@@ -86,12 +86,29 @@ const textual = Schema.Union([
 
 const asked = { key: FieldKey, required: Requirement };
 
+/**
+ * A secret that somebody types among other answers. Wherever their form is kept, it is blank: in the page that the
+ * server sends, and for whoever comes back to it. A `Schema.Redacted` would keep the whole form out of both, so that it
+ * would be made anew before the eyes of its reader, although nearly none of them asks for a secret.
+ */
+const Typed = Schema.declare(
+  (value): value is Redacted.Redacted => Redacted.isRedacted(value) && Predicate.isString(Redacted.value(value)),
+  {
+    expected: "a secret",
+    toCodecJson: () =>
+      Schema.link<Redacted.Redacted>()(Schema.Null, {
+        decode: SchemaGetter.transform(() => Redacted.make("")),
+        encode: SchemaGetter.transform(() => null),
+      }),
+  },
+);
+
 /** What a form holds of a field: its rules, and what was filled in. */
 export const Question = Schema.TaggedUnion({
   Text: { ...asked, shape: textual, value: Schema.String },
   Tick: { ...asked, value: Schema.Boolean },
   /** A password that was typed, which is nothing as long as the one that is stored shall stay. */
-  Secret: { ...asked, shape: Shape.cases.Password, value: Schema.Redacted(Schema.String), isStored: Schema.Boolean },
+  Secret: { ...asked, shape: Shape.cases.Password, value: Typed, isStored: Schema.Boolean },
 });
 export type Question = typeof Question.Type;
 

@@ -61,9 +61,7 @@ export const StaffAccess = Html.component({
                     name: own.reason,
                     cell: ({ reason, ticket }) =>
                       ticket === null
-                        ? reason === ""
-                          ? "–"
-                          : reason
+                        ? reason
                         : h.a.attr("href", CustomerRoute.Ticket.href({ params: { number: ticket } })).children(reason),
                   },
                   {
@@ -71,7 +69,7 @@ export const StaffAccess = Html.component({
                     cell: ({ changes, mayChange, others }) =>
                       Array.isReadonlyArrayEmpty(changes) && others === 0
                         ? mayChange
-                          ? "–"
+                          ? null
                           : own.readOnly
                         : h.ul.children(
                             ...Array.map(changes, ({ activity, id }) =>

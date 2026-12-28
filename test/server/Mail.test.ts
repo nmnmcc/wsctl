@@ -654,7 +654,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* World.work;
       const { language, text } = yield* Post.letterTo("grace@example.org");
       assert.strictEqual(language, "de");
-      assert.include(text, "3 × Design: 30,00\u00A0$\nLaunch: 10,00\u00A0$\nUSt.: 5,70\u00A0$\n");
+      assert.include(text, "3\u00a0× Design: 30,00\u00A0$\nLaunch: 10,00\u00A0$\nUSt.: 5,70\u00A0$\n");
       assert.include(text, "Gesamtbetrag: 45,70\u00A0$\n\nGültig bis: 14.02.2025\n");
       assert.notInclude(text, "https://my.example/quotes");
 

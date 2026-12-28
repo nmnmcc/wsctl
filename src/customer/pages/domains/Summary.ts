@@ -15,7 +15,7 @@ import { addYears, type CalendarDate, daysUntil } from "#domain/CalendarDate";
 import type { Money } from "#domain/Money";
 import { OwnDomainView } from "#domain/OwnDomains";
 import { nameOf } from "#domain/Registrant";
-import { isLiveDomain } from "#domain/Vocabulary";
+import { isLiveDomain, isOpenDomain } from "#domain/Vocabulary";
 
 import { History } from "../../History.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -63,6 +63,8 @@ export const Summary = Html.component({
         ? DomainBadge(h, words, status)
         : Status(h, "bad", own.expiredFor(format.count(daysUntil(expired, today))));
 
+    /** Until when it is registered. Nobody here knows that of one that has gone elsewhere. */
+    const lastDay = status === "transferred_away" ? null : expiresOn;
     const invoice = outlook?.invoice ?? null;
     /** What people come to the page for as it stands now. */
     const first =
@@ -108,7 +110,7 @@ export const Summary = Html.component({
         ? Figures(h, [
             [own.registrant, nameOf(registrant)],
             [own.registered, Day(h, words, registeredOn)],
-            [own.expires, dayOf(expiresOn)],
+            [own.expires, dayOf(lastDay)],
             [messages.common.payMethods.method, method],
             [
               own.order,
@@ -120,13 +122,15 @@ export const Summary = Html.component({
             ],
             [
               priceName(texts, visit),
-              h.div(
-                priceOf(recurring),
-                planned !== null &&
-                  h.div
-                    .class("small faint")
-                    .children(messages.common.priceFrom(priceOf(planned.price), format.day(planned.from))),
-              ),
+              !isOpenDomain(status)
+                ? null
+                : h.div(
+                    priceOf(recurring),
+                    planned !== null &&
+                      h.div
+                        .class("small faint")
+                        .children(messages.common.priceFrom(priceOf(planned.price), format.day(planned.from))),
+                  ),
             ],
           ])
         : Figures(h, [
@@ -146,7 +150,7 @@ export const Summary = Html.component({
       [own.registered, registeredOn],
       ...(isLive && phase === null && outlook !== null && outlook.isAutomatic
         ? [[own.renewal(format.money(outlook.price)), outlook.day] satisfies Event]
-        : [[own.expires, expiresOn] satisfies Event]),
+        : [[own.expires, lastDay] satisfies Event]),
       ...(phase === null
         ? []
         : [

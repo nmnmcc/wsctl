@@ -142,7 +142,8 @@ export const Invoice = Html.component({
         };
         const events: ReadonlyArray<Event> = [
           [document.invoicedOn, invoice.issuedOn],
-          [document.dueOn, dueOn],
+          // Once nothing is to be paid any more, nothing is due.
+          [document.dueOn, isUnpaid ? dueOn : null],
           ...Array.map(failedOn, (day): Event => [own.failed, day]),
           [document.paidOn, invoice.paidOn],
           ...(isCancelled
@@ -181,7 +182,7 @@ export const Invoice = Html.component({
                       href: CustomerRoute.BankTransfer.href({ params: { id, gateway: awaited.gateway } }),
                     }),
                   DownloadButton(h, visit.site, {
-                    label: own.pdf,
+                    label: "PDF",
                     path: addresses.documents.invoice({ params: { id } }),
                   }),
                   InvoiceMenu(h, {

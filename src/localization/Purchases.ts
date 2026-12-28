@@ -10,9 +10,13 @@ import type { Words } from "./Words.ts";
 type Wording = Pick<Words<Pick<Messages, "document">>, "format" | "messages" | "translate">;
 
 /** Some names in one line, and how many more there are. */
-export const firstOf = ({ format }: Pick<Wording, "format">, names: ReadonlyArray<string>, count: number): string => {
-  const more = count - names.length;
-  return format.list(more === 0 ? names : [...names, `+${format.number(more)}`]);
+export const firstOf = (
+  { format, messages }: Pick<Wording, "format" | "messages">,
+  names: ReadonlyArray<string>,
+  count: number,
+): string => {
+  const others = count - names.length;
+  return format.list(others === 0 ? names : [...names, messages.document.others(format.count(others))]);
 };
 
 /** A service is called by its domain if it has one, as its customer knows it by that. */

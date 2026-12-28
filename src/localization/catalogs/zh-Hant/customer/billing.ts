@@ -10,7 +10,7 @@ export const billing: CustomerTexts["billing"] = {
     search: "編號、網站、金額",
     download: "下載",
     late: "逾期",
-    ofTotal: (total: string) => `共 ${total}`,
+    ofTotal: (total: string) => `共\u00a0${total}`,
     nextCharge: "下次扣款",
     nextDue: "下次到期",
     paidIn: (year: string) => `${year} 年已付`,
@@ -52,7 +52,6 @@ export const billing: CustomerTexts["billing"] = {
   },
   invoice: {
     title: (number: string) => `帳單 ${number}`,
-    pdf: "下載 PDF",
     payTogether: "與其他帳單合併付款",
     issuer: "開立方",
     pay: "付款",

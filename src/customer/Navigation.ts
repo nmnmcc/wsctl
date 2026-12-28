@@ -309,8 +309,11 @@ export const above = (
 };
 
 /** Whether a page says itself where it stands, as it knows more of that than the menu. */
-export const isPlaced = ({ _tag }: CustomerRoute): boolean =>
-  _tag === "Article" || _tag === "HelpCategory" || _tag === "ServicePart";
+export const isPlaced = (route: CustomerRoute): boolean =>
+  route._tag === "Article" ||
+  route._tag === "HelpCategory" ||
+  route._tag === "ServicePart" ||
+  (route._tag === "Invoice" && route.search.view === "amounts");
 
 /**
  * The pages before the door: they have a form and the name of the company, and no way around them. Most of them are where

@@ -12,7 +12,7 @@ import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { ServiceId } from "#domain/Ids";
 import { OwnServiceView, type ServiceEntry } from "#domain/Services";
-import { isLiveDomain } from "#domain/Vocabulary";
+import { isLiveDomain, isOpenService } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 
 import { CustomerRoute } from "../../routes.ts";
@@ -123,8 +123,8 @@ export const Pieces = Html.component({
       Option.getOrNull(Array.get(addons, index));
 
     const until = (day: CalendarDate | null) => day !== null && own.until(format.day(day));
-    const price = ({ cycle, recurring }: Pick<ServiceEntry, "cycle" | "recurring">) =>
-      recurring.amount > 0 && texts.store.price[cycle](format.money(recurring));
+    const price = ({ cycle, recurring, status }: Pick<ServiceEntry, "cycle" | "recurring" | "status">) =>
+      isOpenService(status) && recurring.amount > 0 && texts.store.price[cycle](format.money(recurring));
 
     const name = (piece: Piece) =>
       Piece.match(piece, {
@@ -142,7 +142,7 @@ export const Pieces = Html.component({
             ? h.a
                 .attr("href", CustomerRoute.Domain.href({ params: { name: registration.name } }))
                 .children(Breaking(h, format.host(registration.name)))
-            : domain !== null && format.host(domain),
+            : domain !== null && Breaking(h, format.host(domain)),
         Hosting: () => {
           const space = spaceIn(words, texts, service.space);
           const plan = planOf(words, service);

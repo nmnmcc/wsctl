@@ -138,7 +138,7 @@ export const account = {
     unpaid: "Unpaid invoices",
     quotes: "Quotes",
     entered: "Last visit",
-    owed: (count: Count, amount: string) => `${count.text}, ${amount}`,
+    owed: (count: Count, amount: string) => `${count.text} · ${amount}`,
     overdue: (count: Count) => `${count.text} overdue`,
     withdrawn: "removed",
     mails: (kind: string) => `${kind} emails`,

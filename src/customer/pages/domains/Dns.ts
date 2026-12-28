@@ -81,7 +81,7 @@ export const Dns = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common, registry } = messages;
-      const { dns: own, pageOf } = texts.domains;
+      const { dns: own } = texts.domains;
       const { domain, search } = h.props;
       const { id, name, nameservers } = domain;
       const rights = rightsOf(visit, domain);
@@ -140,7 +140,7 @@ export const Dns = Html.component({
       );
 
       return Page(h, {
-        props: { title, headTitle: pageOf(title, host), isPrivate: true },
+        props: { title, headTitle: common.about(title, host), isPrivate: true },
         view: (page) =>
           h.article.class("stack stack-l").children(
             Head(h, {
@@ -232,7 +232,7 @@ export const Dns = Html.component({
                           },
                           {
                             name: registry.records.priority,
-                            cell: (record) => ("priority" in record ? format.number(record.priority) : "–"),
+                            cell: (record) => ("priority" in record ? format.number(record.priority) : null),
                             isNumber: true,
                           },
                           { name: own.ttl, cell: ({ ttl }) => format.decimal(ttl), isNumber: true },
@@ -257,19 +257,17 @@ export const Dns = Html.component({
                     ),
                 ),
               ),
-            h.div
-              .class("beside")
-              .children(
-                h.div
-                  .class("stack stack-l")
-                  .children(
-                    records !== null &&
-                      Loaded(h, words, h.queries.history, ({ entries }) =>
-                        Versions(h, { props: { id, records, entries } }),
-                      ),
+            h.div.class("beside").children(
+              h.div.class("stack stack-l").children(
+                // They are all that there is if the records are elsewhere.
+                !can("records") && servers,
+                records !== null &&
+                  Loaded(h, words, h.queries.history, ({ entries }) =>
+                    Versions(h, { props: { id, records, entries } }),
                   ),
-                h.aside.class("stack stack-l").children(servers),
               ),
+              can("records") && h.aside.class("stack stack-l").children(servers),
+            ),
             records !== null &&
               zone !== null &&
               h.div.class("as-is").children(
