@@ -8,6 +8,7 @@ import { OwnInvoiceEntry, type OwnInvoiceFilter, OwnInvoiceSummary, OwnInvoiceVi
 import { HostName } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
 import * as Billing from "#server/Billing";
+import * as Charging from "#server/Charging";
 import { ownInvoicesPdf } from "#server/documents/Documents";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
@@ -114,7 +115,11 @@ layer(World.layer, { buildPerTest: true })("The invoices of a customer", (test) 
         credit: World.dollars(0),
         paidThisYear: World.dollars(1000),
         method,
+        isAutomatic: true,
       });
+      // What is kept is told as well while everything is paid by hand.
+      yield* World.onAccount(id, Charging.setAutomatic(false));
+      World.isWith(yield* summaryOf(id), { method, isAutomatic: false });
 
       const { content } = yield* inquiry(
         ofAccount(id)(OwnInvoices.file(World.contactOf(id, ContactPermission.literals), {})),

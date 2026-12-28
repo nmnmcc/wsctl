@@ -95,7 +95,11 @@ export const HelpCategory = Html.component({
                               key: ({ id }) => id,
                               columns: [
                                 { name: own.kind.article, cell: (article) => ArticleLink(h, words, article) },
-                                { name: own.changed, cell: ({ updatedAt }) => Changed(h, words, updatedAt) },
+                                {
+                                  name: own.changed,
+                                  isBeside: true,
+                                  cell: ({ updatedAt }) => Changed(h, words, updatedAt),
+                                },
                                 { name: own.views, isNumber: true, cell: ({ views }) => format.number(views) },
                               ],
                             }),
@@ -123,7 +127,7 @@ export const HelpCategory = Html.component({
                                     .children(file.body.text),
                               ),
                           },
-                          { name: own.changed, cell: ({ updatedAt }) => Changed(h, words, updatedAt) },
+                          { name: own.changed, isBeside: true, cell: ({ updatedAt }) => Changed(h, words, updatedAt) },
                           { name: own.size, isNumber: true, cell: (file) => sizeOf(h.reads, file) },
                         ],
                       }),

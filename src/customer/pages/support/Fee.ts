@@ -94,6 +94,7 @@ export const Fee = Html.component({
 
       return Loaded(h, words, h.queries.fee, (fee) => {
         const { currency, description, details, dueOn, invoice, proposer, terms, total, validUntil } = fee;
+        const owed = terms._tag === "Hours" ? texts.billing.owing.most : texts.billing.owing.whole;
         return h.div.class("stack stack-l").children(
           Facts(h, [
             [own.work, description],
@@ -116,7 +117,7 @@ export const Fee = Html.component({
           ]),
           h.div.class("row").children(
             AcceptButton(h, {
-              props: { subject, label: own.acceptFor(format.money({ amount: total, currency })), look: "main" },
+              props: { subject, label: owed(format.money({ amount: total, currency })), look: "main" },
               onEmit: { Done: () => Message.Answered() },
             }),
             LinkButton(h, {

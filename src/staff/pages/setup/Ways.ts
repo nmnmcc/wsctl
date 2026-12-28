@@ -101,6 +101,7 @@ export const Ways = Html.component({
               fields.checkbox(fields.cell("atOrder"), { label: own.atOrder }),
               fields.checkbox(fields.cell("atInvoice"), { label: own.atInvoice }),
               keeps && fields.checkbox(fields.cell("atRenewal"), { label: own.atRenewal }),
+              fields.optionalInteger(fields.cell("arrivesIn"), { label: own.arrivesIn, hint: own.arrivesAtOnce }),
               codes.length > 1 &&
                 fields.checks(fields.cell("currencies"), {
                   label: own.currencies,

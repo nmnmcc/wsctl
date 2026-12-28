@@ -400,6 +400,7 @@ export const ProgramRule = Schema.Literals([
   "exemption_unexplained",
   "totp_wrong",
   "upgrade_changes_nothing",
+  "plan_too_small",
   "einvoice_buyer_address",
   "einvoice_buyer_peppol",
   "einvoice_buyer_reference",

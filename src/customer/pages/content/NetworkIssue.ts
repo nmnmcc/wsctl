@@ -16,7 +16,7 @@ import { Rows } from "#components/Table";
 import { Course, type Step } from "#components/Timeline";
 import { type Wording, Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
-import type { IssueUpdate, NetworkIssuePage } from "#domain/NetworkIssues";
+import { type IssueUpdate, type NetworkIssuePage, standingOf } from "#domain/NetworkIssues";
 import { ServerPart } from "#domain/Vocabulary";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
@@ -130,7 +130,8 @@ export const NetworkIssue = Html.component({
       const { format, messages } = words;
       const { status: own } = texts.content;
       return LoadedPage(h, words, h.queries.issue, (issue) => {
-        const { endsAt, id, kind, nextAt, phase, server, services, startsAt, status, summary, title, updates } = issue;
+        const { compensation, endsAt, id, kind, nextAt, phase, server, services, startsAt, summary, title, updates } =
+          issue;
         const isOver = phase === "over";
         const now = AsyncResult.isSuccess(h.queries.issue)
           ? DateTime.makeUnsafe(h.queries.issue.timestamp)
@@ -142,7 +143,7 @@ export const NetworkIssue = Html.component({
             h.section.class("stack stack-l").children(
               Head(h, {
                 title: page.title(h.h1.attr("lang", foreign(words, title))),
-                state: IssueBadge(h, words, status),
+                state: IssueBadge(h, words, standingOf(issue)),
                 actions: [
                   !isOver &&
                     visit.session !== null &&
@@ -165,6 +166,12 @@ export const NetworkIssue = Html.component({
                 [own.duration, isOver && endsAt !== null ? format.duration(DateTime.distance(startsAt, endsAt)) : null],
                 [own.next, nextAt === null ? null : Moment(h, words, nextAt)],
                 [own.services, visit.session === null ? null : (OwnServices(h, words, services) ?? "–")],
+                [
+                  messages.vocabulary.creditCause.compensation,
+                  compensation === null
+                    ? null
+                    : h.a.attr("href", CustomerRoute.Credit.href()).children(format.money(compensation.amount)),
+                ],
               ]),
               Course(h, stepsOf(own, words, issue, now)),
               Beside(

@@ -513,7 +513,9 @@ export const authorizenet = Gateway.make({
         const amount = yield* decimalOf(payable.amount);
         // With a profile, the page offers to save what the customer pays with, which renewals are charged from then.
         const profile =
-          keepMethods && holder !== null ? { profile: { customerProfileId: yield* profileFor(holder) } } : {};
+          keepMethods && payable.keeps && holder !== null
+            ? { profile: { customerProfileId: yield* profileFor(holder) } }
+            : {};
         const { token } = yield* done(Token, "getHostedPaymentPageRequest", {
           transactionRequest: {
             transactionType: "authCaptureTransaction",

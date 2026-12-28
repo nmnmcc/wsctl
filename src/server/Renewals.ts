@@ -552,8 +552,10 @@ export const renewable = Effect.fn("Renewals.renewable")(function* ({ domains, s
     Effect.fnUntraced(function* (domain) {
       const extension = yield* extensionOf(domain);
       const { from, offers } = yield* offersFor(domain, extension, buyer, office);
-      const fee = Option.map(yield* feeNow(domain, extension), (term) =>
-        charged(term.fee, buyer.terms, { taxable: office.settings.taxDomains }),
+      const taxable = office.settings.taxDomains;
+      const fee = Option.map(
+        yield* feeNow(domain, extension),
+        (term) => Tax.compute(buyer.taxes, [{ amount: charged(term.fee, buyer.terms, { taxable }), taxable }]).total,
       );
       return {
         ...Struct.pick(domain, ["id", "name", "status", "expiresOn", "nextDue"]),
@@ -561,8 +563,7 @@ export const renewable = Effect.fn("Renewals.renewable")(function* ({ domains, s
         offers: yield* Effect.forEach(offers, (offer) =>
           Effect.gen(function* () {
             const lines = yield* domainLines(domain, extension, buyer, termFrom(domain, offer));
-            const price = yield* accountMoney(Amount.sumAll(Array.map(lines, Struct.get("amount"))));
-            return { years: offer.years, price };
+            return { years: offer.years, price: yield* accountMoney(totalFor(buyer, lines)) };
           }),
         ),
         fee: yield* accountMoney(Option.getOrElse(fee, () => Amount.zero)),
@@ -811,18 +812,27 @@ export const offers = Effect.fn("Renewals.offers")(function* ({ services: ids }:
   });
   const found = yield* Effect.forEach(yield* Upgrades.asRenewed(services), (service) =>
     ahead(service, buyer).pipe(
-      Effect.map(
-        Array.map(({ line: { amount, period } }): RenewalOffer => ({
-          service: serviceName(service),
-          quantity: service.quantity,
-          price: { amount, currency },
-          period,
-        })),
-      ),
+      Effect.map(Array.map(({ line }) => ({ line, service }))),
       Effect.catchTag("Refused", () => Effect.succeed([])),
     ),
   );
-  return Array.flatten(found);
+  const together = Array.groupBy(
+    Array.flatten(found),
+    ({ line: { period }, service: { id, parentId } }): string => `${parentId ?? id} ${period.start}`,
+  );
+  // The taxes are rounded once for a service with its add-ons, as when they are ordered.
+  return Array.flatMap(Record.values(together), (parts) =>
+    Array.zipWith(
+      parts,
+      Tax.dueByLine(buyer.taxes, Array.map(parts, Struct.get("line"))),
+      ({ line: { period }, service }, amount): RenewalOffer => ({
+        service: serviceName(service),
+        quantity: service.quantity,
+        price: { amount, currency },
+        period,
+      }),
+    ),
+  );
 });
 
 type WantedCart = Pick<Cart, "renewals" | "renewedNames" | "renewedServices"> & Pricing.WantedCart;

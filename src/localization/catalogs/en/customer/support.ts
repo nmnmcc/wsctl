@@ -11,7 +11,6 @@ export const support = {
     search: "Number, subject or text",
   },
   question: {
-    articles: "Related articles",
     department: "Department",
     service: "Service",
     noService: "None",
@@ -34,7 +33,6 @@ export const support = {
   fee: {
     title: "Paid work",
     accept: "Accept paid work",
-    acceptFor: (amount: string): string => `Accept ${amount}`,
     decline: "Decline",
     work: "Work",
     details: "Scope",

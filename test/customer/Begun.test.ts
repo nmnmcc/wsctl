@@ -11,6 +11,7 @@ import { registrantAt } from "#domain/Registrant";
 
 const blank: OrderWritten = {
   way: "banktransfer",
+  keeps: false,
   notes: "",
   purchaseOrder: "",
   isAgreed: false,

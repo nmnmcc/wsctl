@@ -162,14 +162,21 @@ layer(database())("Mollie", (it) => {
     }),
   );
 
-  it.effect("begins no series for somebody who pays for the customer", () =>
-    Effect.gen(function* () {
-      const { calls, gateway } = yield* play(mollie, keeping, { "POST /v2/payments": payment() });
-      yield* gateway.checkout({ ...payable, holder: null }, computer);
-      const [[, only] = []] = yield* calls;
-      assert.notProperty(only, "sequenceType");
-      assert.notProperty(only, "customerId");
-    }),
+  it.effect("begins no series for somebody who pays for the customer, nor for one who has not asked for that", () =>
+    Effect.forEach(
+      [
+        { ...payable, holder: null },
+        { ...payable, keeps: false },
+      ],
+      Effect.fnUntraced(function* (theirs) {
+        const { calls, gateway } = yield* play(mollie, keeping, { "POST /v2/payments": payment() });
+        yield* gateway.checkout(theirs, computer);
+        const [[, only] = []] = yield* calls;
+        assert.notProperty(only, "sequenceType");
+        assert.notProperty(only, "customerId");
+      }),
+      { discard: true },
+    ),
   );
 
   it.effect("tells what a notification names, as Mollie knows it now", () =>

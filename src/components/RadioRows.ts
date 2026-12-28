@@ -5,7 +5,14 @@ import type { Html } from "effect/ui/html";
 import { type Column, Rows } from "./Table.ts";
 import type { Wording } from "./Words.ts";
 
-export const RadioRows = <M, A extends string, Row extends { readonly value: A; readonly label: string }>(
+/** One of them, and why it cannot be chosen, if that is so. */
+interface Choice<A extends string> {
+  readonly value: A;
+  readonly label: string;
+  readonly hindrance?: string | undefined;
+}
+
+export const RadioRows = <M, A extends string, Row extends Choice<A>>(
   h: Html.H<M>,
   words: Wording,
   {
@@ -38,8 +45,11 @@ export const RadioRows = <M, A extends string, Row extends { readonly value: A; 
               h.input
                 .attrs({ type: "radio", name, value: row.value })
                 .checked(row.value === value)
+                .disabled(row.hindrance !== undefined)
                 .on("change", () => onPick(row.value)),
-              h.span.class("check-text").children(row.label),
+              h.span
+                .class("check-text")
+                .children(row.label, row.hindrance !== undefined && h.span.class("field-hint").children(row.hindrance)),
             ),
         },
         ...columns,

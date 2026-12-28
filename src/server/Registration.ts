@@ -280,8 +280,11 @@ export const sync = (subject: Subject) =>
         yield* Findings.note(id, { recorded, found, isTaken });
         if (!isTaken) return;
         const { expiresOn, nameservers, status } = found;
+        // Until it has come, the registry says when it would expire at the former registrar.
+        const days = !isComing || domain.kind !== "transfer" ? Domains.expiring : Domains.arriving;
+        const isOnItsWay = isComing && domain.kind === "transfer" && status !== "active";
         yield* Domains.update(id, {
-          ...(Predicate.isNull(expiresOn) ? {} : Domains.expiring(domain, expiresOn)),
+          ...(Predicate.isNull(expiresOn) ? {} : isOnItsWay ? { expiresOn } : days(domain, expiresOn)),
           nameservers,
         });
         if (status === before) return;

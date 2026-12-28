@@ -54,6 +54,12 @@ export class DocumentsApi extends HttpApiGroup.make("documents")
     electronicOfInvoice.annotate(NeedsOfCustomer, "billing"),
     electronicOfCorrection.annotate(NeedsOfCustomer, "billing"),
     ofQuote.annotate(NeedsOfCustomer, "quotes"),
+    /** The receipt for a payment of the account as PDF. What was paid back has none. */
+    HttpApiEndpoint.get("receipt", "/payments/:id/receipt", {
+      params: { id: TransactionId },
+      success,
+      error,
+    }).annotate(NeedsOfCustomer, "billing"),
   )
   .middleware(CustomerAccess) {}
 

@@ -162,6 +162,7 @@ export const entrance: Entrance = {
       device: "设备",
       network: "网络地址",
       since: "登录",
+      until: "有效期至",
       isHere: "当前设备",
       others: "退出其他设备",
       question: "退出其他设备",

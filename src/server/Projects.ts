@@ -34,6 +34,7 @@ import { pageOf, size } from "#domain/Page";
 import { grants, type Permission } from "#domain/Permission";
 import {
   EntrySpan,
+  hoursOf,
   laidOut,
   lastDay,
   limitOf,
@@ -1153,6 +1154,23 @@ export const billedOf = Effect.fnUntraced(function* (ids: ReadonlyArray<ProjectI
   };
 });
 
+/** What the time comes to that was worked on some projects by the hour and is not billed yet. Each task is one item, as on an invoice. */
+const unbilledOf = Effect.fnUntraced(function* (ids: ReadonlyArray<ProjectId>) {
+  const { read } = yield* Database;
+  const found = yield* read.query.timeEntries.findMany({
+    columns: { projectId: true, taskId: true, minutes: true },
+    where: { projectId: { in: [...ids] }, minutes: { isNotNull: true }, isCharged: true, billableId: { isNull: true } },
+  });
+  return (id: ProjectId, rate: Amount.Amount) => {
+    const own = Array.filter(found, ({ projectId }) => projectId === id);
+    return Amount.sumAll(
+      Array.map(Record.values(Array.groupBy(own, ({ taskId }): string => taskId ?? "")), (task) =>
+        costOf({ _tag: "Hours", hours: hoursOf(minutesOf(task)), rate }),
+      ),
+    );
+  };
+});
+
 /** Who has made an entry of a project. */
 const authorOf = (
   entry: Authors.Said,
@@ -1335,11 +1353,18 @@ const ownEntries = Effect.fnUntraced(function* (ids: ReadonlyArray<ProjectId>) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const billed = yield* billedOf(ids);
+  const unbilled = yield* unbilledOf(ids);
   const { settings } = yield* Office;
   const money = yield* asked(
     read.query.currencies.findFirst({ where: { code: customer.currency }, columns: { code: true, decimals: true } }),
   );
-  const feeOf = ({ hours, id, terms }: Project): ProjectFee | null => {
+  const feeOf = ({ hours, id, shown, terms }: Project): ProjectFee | null => {
+    const limit = limitOf({ hours, terms });
+    const showsTime = Array.contains(shown ?? settings.projectsShown ?? [], "time");
+    const worth =
+      terms._tag === "Hours" && terms.rate !== null && showsTime
+        ? Amount.sum(billed(id).billed, unbilled(id, terms.rate))
+        : null;
     const fee = {
       currency: money,
       price: ProjectTerms.match(terms, {
@@ -1350,8 +1375,9 @@ const ownEntries = Effect.fnUntraced(function* (ids: ReadonlyArray<ProjectId>) {
         Ordered: () => null,
       }),
       rate: terms._tag === "Hours" ? terms.rate : null,
-      limit: limitOf({ hours, terms }),
+      limit,
       ...Struct.pick(billed(id), ["billed", "minutes"]),
+      worked: worth === null || limit === null ? worth : Amount.min(worth, limit),
     };
     return fee.price === null && fee.rate === null && fee.billed === Amount.zero ? null : fee;
   };

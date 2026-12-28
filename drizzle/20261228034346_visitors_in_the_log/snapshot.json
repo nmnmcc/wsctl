@@ -1,0 +1,41 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1e3b82a2-d966-413d-a0ca-4ea296684198",
+  "prevIds": [
+    "67867a7f-b156-4772-961d-ccda03ecad93"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "actor_kind"
+      ],
+      "writes": [
+        "s|enum|public.actor_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"actor_kind\"]",
+      "set": {
+        "values": [
+          "system",
+          "admin",
+          "customer",
+          "visitor",
+          "gateway",
+          "mail"
+        ]
+      }
+    }
+  ]
+}

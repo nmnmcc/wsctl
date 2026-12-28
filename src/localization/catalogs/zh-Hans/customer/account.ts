@@ -128,7 +128,7 @@ export const account: CustomerTexts["account"] = {
     name: "账户",
     secondStep: "设置两步验证",
     add: "新建账户",
-    leave: "退出账户",
+    leave: "离开",
     question: (name: string) => `离开账户 ${name}`,
     consequence: "未经重新邀请无法访问",
     all: "全部账户",

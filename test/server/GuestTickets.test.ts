@@ -15,10 +15,12 @@ import {
   addAdmin,
   addDepartment,
   answer,
+  as,
   asAdmin,
   look,
   mailedKey,
   openAsGuest,
+  staffView,
   telling,
   view,
 } from "../support/desk.ts";
@@ -49,6 +51,34 @@ layer(World.layer, { buildPerTest: true })("The tickets of a guest", (test) => {
       assert.strictEqual(yield* look(number, key), "NotFound");
       yield* TestClock.adjust(Duration.days(30));
       assert.strictEqual(yield* look(number, lasting), "done");
+    }),
+  );
+
+  test.effect("say by name what the guest has done, and what staff have", () =>
+    Effect.gen(function* () {
+      const desk = yield* addDepartment("Desk");
+      const admin = yield* addAdmin("Ada");
+      const visiting = as({ _tag: "Guest", ip: "192.0.2.1" });
+      const { id, key: made, number } = yield* openAsGuest(desk).pipe(visiting);
+      const key = yield* Effect.fromNullishOr(made);
+      yield* operation(Support.asGuest(key)(Support.close(number))).pipe(visiting);
+      yield* answer(admin, id, { status: "open" });
+      const { marks } = yield* inquiry(Support.asGuest(key)(Support.view(number)));
+      assert.deepStrictEqual(
+        Array.map(marks, ({ by, step }) => `${step._tag} by ${by.name} (${by.kind})`),
+        [
+          "Assigned by Ada (admin)",
+          "Reopened by Ada (admin)",
+          "Closed by Grace Hopper (visitor)",
+          "Opened by Grace Hopper (visitor)",
+        ],
+      );
+      const { events } = yield* staffView(admin, id);
+      assert.deepStrictEqual(
+        Array.dedupe(Array.map(events, ({ actor, name }) => `${name} (${actor})`)),
+        ["Ada (admin)", "Grace Hopper (visitor)"],
+        "staff read the same names",
+      );
     }),
   );
 

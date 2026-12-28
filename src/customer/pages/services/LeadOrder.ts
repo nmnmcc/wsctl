@@ -37,7 +37,15 @@ import { TermChoice, TermFields, usualDomain } from "../store/Domains.ts";
 import { linesIn } from "../store/Lines.ts";
 import { arriving, isPaidAtOnce, Onward, PayOrder } from "../store/Onward.ts";
 import { RegistryPart } from "../store/OrderFields.ts";
-import { beginningOrder, Ordering, OrderInput, OrderWay, orderWays, placementOf, wayIn } from "../store/Ordering.ts";
+import {
+  beginningOrder,
+  ChosenWay,
+  Ordering,
+  OrderInput,
+  orderWays,
+  placementOf,
+  wayChosen,
+} from "../store/Ordering.ts";
 import { OrderSum, payLabel } from "../store/OrderSum.ts";
 import { PlaceOrder, wantedFrom } from "../store/PlaceOrder.ts";
 import { inquiryOf, PriceBasket } from "../store/Priced.ts";
@@ -147,7 +155,7 @@ export const LeadOrder = Html.component({
   model: Chosen,
   message: UiSchema.TaggedEnum({
     Changed: { chosen: Chosen },
-    Ordered: { placed: Placed, way: Schema.NullOr(OrderWay) },
+    Ordered: { placed: Placed, way: Schema.NullOr(ChosenWay) },
     Led: { placed: Placed, onward: Onward },
   }),
   events: Events,
@@ -237,7 +245,7 @@ export const LeadOrder = Html.component({
             onEmit: {
               Sent: ({ result, values }) =>
                 Match.valueTags(result, {
-                  Ordered: ({ placed }) => ({ _tag: "Ordered" as const, placed, way: wayIn(paidBy, values.order.way) }),
+                  Ordered: ({ placed }) => ({ _tag: "Ordered" as const, placed, way: wayChosen(paidBy, values.order) }),
                   Quoted: () => undefined,
                 }),
             },

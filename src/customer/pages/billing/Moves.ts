@@ -8,16 +8,25 @@ import { HoldBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { OwnInvoiceView } from "#domain/Invoices";
+import { addressIn, type SiteView } from "#domain/Site";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { moduleName } from "#localization/Cells";
 
+import { addresses } from "../../Client.ts";
 import { methodName } from "./Charged.ts";
 
 export const Moves = <M>(
   h: Html.H<M>,
   words: Wording,
+  site: Pick<SiteView, "url">,
   { billing: { invoices: list } }: CustomerTexts,
-  { awaited, balance, charge, hold, payments, total: { currency } }: OwnInvoiceView,
+  {
+    awaited,
+    balance: { amount: balance, currency },
+    charge,
+    hold,
+    payments,
+  }: Pick<OwnInvoiceView, "awaited" | "balance" | "charge" | "hold" | "payments">,
 ) => {
   const { format, messages, naming } = words;
   const { document, vocabulary } = messages;
@@ -31,7 +40,8 @@ export const Moves = <M>(
             way: awaited.gateway === null ? "" : moduleName(awaited.gateway, naming),
             state: HoldBadge(h, words, hold === "Transfer" ? "Transfer" : "Payment"),
             reference: awaited.reference ?? "",
-            amount: balance.amount,
+            amount: balance,
+            receipt: null,
           },
         ]),
     ...(charge === null
@@ -43,7 +53,8 @@ export const Moves = <M>(
             way: methodName(charge.method),
             state: Status(h, "quiet", list.scheduled),
             reference: "",
-            amount: balance.amount,
+            amount: balance,
+            receipt: null,
           },
         ]),
     ...Array.map(payments, (moved) => ({
@@ -53,6 +64,7 @@ export const Moves = <M>(
       state: h.span(vocabulary.transactionKind[moved.kind]),
       reference: moved.reference,
       amount: moved.amount,
+      receipt: moved.kind === "payment" ? addresses.documents.receipt({ params: { id: moved.id } }) : null,
     })),
   ];
   return (
@@ -74,6 +86,18 @@ export const Moves = <M>(
             cell: ({ amount }) => format.money({ amount, currency }),
             isNumber: true,
           },
+          ...(Array.some(moves, ({ receipt }) => receipt !== null)
+            ? [
+                {
+                  name: null,
+                  cell: ({ receipt }: (typeof moves)[number]) =>
+                    receipt !== null &&
+                    h.a
+                      .attrs({ href: addressIn(site, receipt), rel: "external", download: "" })
+                      .children(document.receipt),
+                },
+              ]
+            : []),
         ],
       }),
     )

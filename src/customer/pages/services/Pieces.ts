@@ -5,14 +5,14 @@ import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Part } from "#components/Record";
-import { Breaking } from "#components/Show";
+import { Breaking, Status } from "#components/Show";
 import { CertificateBadge, DomainBadge, LeadingBadge, ServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { ServiceId } from "#domain/Ids";
 import { OwnServiceView, type ServiceEntry } from "#domain/Services";
-import { isLiveDomain, isOpenService } from "#domain/Vocabulary";
+import { isLiveDomain, isLiveService, isOpenService } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 
 import { CustomerRoute } from "../../routes.ts";
@@ -105,7 +105,10 @@ export const Pieces = Html.component({
     const { format, messages, translate } = words;
     const { pieces: own } = texts.services;
     const { service } = h.props;
-    const { addons, domain, id, look, registration } = service;
+    const { addons, cancellation, domain, id, look, registration } = service;
+    /** The last day of everything that ends with the website. The domain has its own. */
+    const lastDay = isLiveService(service.status) && cancellation !== null ? cancellation.endsOn : null;
+    const ending = lastDay === null ? null : Status(h, "warn", texts.services.service.asked);
     const rights = rightsOf(visit, service);
     const parts = partsOf(rights, service);
     const { may } = rights;
@@ -165,27 +168,33 @@ export const Pieces = Html.component({
       Piece.match(piece, {
         // Where it leads matters more than how it stands, as long as it is there.
         Domain: () =>
-          seen !== null
-            ? LeadingBadge(h, words, seen.leading)
-            : registration !== null && DomainBadge(h, words, registration.status),
-        Hosting: () => ServiceBadge(h, words, service.status),
+          lastDay !== null && registration !== null
+            ? Status(
+                h,
+                registration.autoRenew ? "good" : "warn",
+                registration.autoRenew ? texts.renewals.automatic : texts.services.times.domainEnds,
+              )
+            : seen !== null
+              ? LeadingBadge(h, words, seen.leading)
+              : registration !== null && DomainBadge(h, words, registration.status),
+        Hosting: () => ending ?? ServiceBadge(h, words, service.status),
         Certificate: () => seen !== null && CertificateBadge(h, words, seen.certificateState),
-        Mail: () => null,
-        Backups: () => null,
+        Mail: () => ending,
+        Backups: () => ending,
         Addon: (which) => {
           const addon = addonIn(which);
-          return addon !== null && ServiceBadge(h, words, addon.status);
+          return addon !== null && (ending ?? ServiceBadge(h, words, addon.status));
         },
       });
     const day = (piece: Piece) =>
       Piece.match(piece, {
         Domain: () => registration !== null && until(registration.expiresOn ?? registration.nextDue),
-        Hosting: () => until(service.nextDue),
+        Hosting: () => until(lastDay ?? service.nextDue),
         Certificate: () =>
           seen !== null && seen.certificate._tag === "Shown" && until(format.dayOf(seen.certificate.validUntil)),
-        Mail: () => null,
-        Backups: () => null,
-        Addon: (which) => until(addonIn(which)?.nextDue ?? null),
+        Mail: () => until(lastDay),
+        Backups: () => until(lastDay),
+        Addon: (which) => until(lastDay ?? addonIn(which)?.nextDue ?? null),
       });
     const cost = (piece: Piece) =>
       Piece.match(piece, {

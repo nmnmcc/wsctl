@@ -400,6 +400,7 @@ export const rule: Messages["rule"] = {
   not_for_assignee: "Non visible pour ce collègue",
   work_not_fitting: "Impossible pour cet élément",
   upgrade_changes_nothing: "Service déjà configuré ainsi",
+  plan_too_small: "Formule offrant moins d’espace que celui déjà utilisé",
   einvoice_currency: "Facture électronique dans une devise à plus de deux décimales",
   einvoice_second_tax: "Facture électronique avec une seconde taxe",
   einvoice_untaxed_category: "Motif manquant pour les lignes sans taxe de la facture électronique",

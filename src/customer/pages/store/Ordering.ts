@@ -1,5 +1,5 @@
 /** What an order says besides what is in the cart, as the form of the checkout holds it, and the order that comes of it. */
-import { Array, Option, Record, Result, Schema, Struct } from "effect";
+import { Array, Option, Record, Result, Schema, String, Struct } from "effect";
 
 import type { Wording } from "#components/Words";
 import { Amount } from "#domain/Amount";
@@ -9,7 +9,7 @@ import type { FrameView } from "#domain/Front";
 import { PayMethodId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
 import { type FirstOrder, Placement } from "#domain/Orders";
-import type { PayMethodView, WayToPay } from "#domain/Payments";
+import { Keepable, type PayMethodView, type WayToPay } from "#domain/Payments";
 import { Questions } from "#domain/Questions";
 import type { CartQuote } from "#domain/Store";
 import { OptionalCode } from "#domain/Text";
@@ -17,6 +17,7 @@ import { moduleName, ownWayName } from "#localization/Cells";
 
 import { Agreed } from "../../Agreement.ts";
 import { methodName } from "../billing/Charged.ts";
+import { arrivalOf } from "../billing/Ways.ts";
 import type { Priced } from "./Priced.ts";
 
 export const OrderInput = Schema.Struct({
@@ -25,6 +26,8 @@ export const OrderInput = Schema.Struct({
   purchaseOrder: OptionalCode,
   /** The value of the way by which it is paid. There is none for what costs nothing. */
   way: Schema.NullOr(Schema.String),
+  /** Whether what it is paid with is kept, if that way can do that. */
+  keeps: Schema.Boolean,
   /** What is asked of each product, by its ID in the basket. */
   products: Schema.Record(Schema.String, Schema.Struct({ questions: Questions })),
   /**
@@ -44,6 +47,10 @@ export const OrderWay = Schema.Struct({
   label: Schema.String,
   gateway: GatewayName,
   payMethodId: Schema.NullOr(PayMethodId),
+  /** What can become of what it is paid with. */
+  keeps: Keepable,
+  /** How soon the money is there, if that is known. */
+  about: Schema.Array(Schema.String),
 });
 export type OrderWay = typeof OrderWay.Type;
 
@@ -55,6 +62,9 @@ export const Ordering = Schema.Struct({
   total: Amount,
   ways: Schema.Array(OrderWay),
 });
+
+const aboutOf = (words: Wording, way: Option.Option<WayToPay>): ReadonlyArray<string> =>
+  Array.filter([arrivalOf(words, Option.getOrNull(way)?.arrivesIn ?? null)], String.isNonEmpty);
 
 /** The ways that take the order, and what is kept with any of them, which comes first, as it takes the least work. */
 export const orderWays = (
@@ -69,6 +79,11 @@ export const orderWays = (
       label: methodName(method),
       gateway: method.gateway,
       payMethodId: method.id,
+      keeps: "nothing" as const,
+      about: aboutOf(
+        words,
+        Array.findFirst(ways, ({ gateway }) => gateway === method.gateway),
+      ),
     }),
   ),
   ...Array.map(ways, (way) => ({
@@ -76,11 +91,29 @@ export const orderWays = (
     label: ownWayName(way, words) ?? moduleName(way.gateway, words.naming),
     gateway: way.gateway,
     payMethodId: null,
+    keeps: way.keeps,
+    about: aboutOf(words, Option.some(way)),
   })),
 ];
 
 export const wayIn = (ways: ReadonlyArray<OrderWay>, chosen: string | null): OrderWay | null =>
   Option.getOrNull(Array.findFirst(ways, ({ value }) => value === chosen));
+
+/** The way that an order is paid in, once it was chosen. */
+export const ChosenWay = Schema.Struct({
+  ...OrderWay.fields,
+  /** Whether they want what they pay with to be kept. */
+  isKept: Schema.Boolean,
+});
+export type ChosenWay = typeof ChosenWay.Type;
+
+export const wayChosen = (
+  ways: ReadonlyArray<OrderWay>,
+  { keeps, way }: Pick<typeof OrderInput.Type, "keeps" | "way">,
+): ChosenWay | null => {
+  const chosen = wayIn(ways, way);
+  return chosen === null ? null : { ...chosen, isKept: keeps && chosen.keeps !== "nothing" };
+};
 
 const nothing = { questions: [] };
 
@@ -112,7 +145,8 @@ export const placementOf = (
 });
 
 /** What costs nothing today can still cost something later, such as after a trial. */
-export const isPaidFor = ({ later, total }: CartQuote): boolean => total > 0 || Array.isReadonlyArrayNonEmpty(later);
+export const isPaidFor = ({ later, total }: Pick<CartQuote, "later" | "total">): boolean =>
+  total > 0 || Array.isReadonlyArrayNonEmpty(later);
 
 const asking = (fields: ReadonlyArray<AskedField>) => ({
   questions: Array.map(fields, (field) => questionOf(field)),
@@ -120,7 +154,7 @@ const asking = (fields: ReadonlyArray<AskedField>) => ({
 
 /** What an order begins with. They pay as they did the last time, or in the way that stands first. */
 export const beginningOrder = (
-  { ids, quote }: Priced,
+  { ids, quote }: Pick<Priced, "ids"> & { readonly quote: Pick<CartQuote, "domains" | "later" | "products" | "total"> },
   ways: ReadonlyArray<OrderWay>,
   {
     gateway = null,
@@ -134,7 +168,7 @@ export const beginningOrder = (
   },
 ): OrderWritten => {
   const products = Array.zipWith(ids, quote.products, (id, { fields }) => {
-    const [others, passwords] = Array.partition(fields, (field) =>
+    const [passwords, others] = Array.partition(fields, (field) =>
       field.shape._tag === "Password" ? Result.succeed(field) : Result.fail(field),
     );
     return { id, others, passwords };
@@ -146,6 +180,8 @@ export const beginningOrder = (
           Option.match({ onNone: () => null, onSome: ({ value }) => value }),
         )
       : null,
+    // That is agreed to, and never taken for granted.
+    keeps: false,
     notes: "",
     purchaseOrder: "",
     products: Record.fromEntries(Array.map(products, ({ id, others }) => [id, asking(others)])),

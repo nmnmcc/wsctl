@@ -176,7 +176,7 @@ const stateOf = (name: HostName) =>
   Effect.map(record(name), ({ _tag }) => ({ name, status: states[_tag], isPremium: false, costs: null }));
 
 /** Registries limit how often they are asked. */
-const politely = { concurrency: 4 };
+export const politely = { concurrency: 4 };
 
 /** Whether names are free, as soon as the registry of each says so. */
 export const availability = (names: ReadonlyArray<HostName>) =>
