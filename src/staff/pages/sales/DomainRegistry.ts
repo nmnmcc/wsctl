@@ -78,6 +78,9 @@ export const DomainSettings = Html.component({
       const { actions, autoRenew, id, name, status } = h.props;
       const host = words.format.host(name);
       const isLocked = Option.getOrNull(AsyncResult.value(h.queries.information))?.isLocked ?? null;
+      const canSign = Array.contains(actions, "sign");
+      // One that waits, or is over, has nothing to switch as long as no registrar has it.
+      if (!isLiveDomain(status) && isLocked === null && !canSign) return h.span.attr("hidden", "");
       return Part(
         h,
         { title: texts.titles.Settings },
@@ -112,7 +115,7 @@ export const DomainSettings = Html.component({
               },
             }),
           },
-          Array.contains(actions, "sign") && signingLine(h, words, { id, name }, h.queries.signing),
+          canSign && signingLine(h, words, { id, name }, h.queries.signing),
         ]),
       );
     },

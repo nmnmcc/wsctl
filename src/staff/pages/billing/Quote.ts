@@ -158,11 +158,13 @@ export const Quote = Html.component({
       const actions = ({ id, isExpired, lines, order, recipient, stage, subject }: StaffQuoteView) => {
         const isOpen = stage !== "accepted";
         const isOut = stage === "delivered" || stage === "on_hold";
+        // Whoever changes it saves that first.
+        const isWritten = open === "edit";
         const accepting = isOpen &&
           recipient._tag === "Customer" && {
             label: own.accept,
             icon: "check" as const,
-            isMain: isOut,
+            isMain: isOut && !isWritten,
             href: StaffRoute.Quote.href({ params: { id }, search: { form: "accept" } }),
           };
         return Deeds(h, {
@@ -176,7 +178,7 @@ export const Quote = Html.component({
                   name: "send",
                   label: stage === "draft" ? own.send : own.sendAgain,
                   icon: "send",
-                  isMain: stage === "draft",
+                  isMain: stage === "draft" && !isWritten,
                   success: own.sent,
                 },
               // What a customer made of a cart is theirs, and is accepted as it stands.
