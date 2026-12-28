@@ -22,7 +22,7 @@ import * as Payments from "./Payments.ts";
 import { agreedFor, withPlanned } from "./PlannedPrices.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Reach from "./Reach.ts";
-import { ofProduct, serviceName } from "./Reference.ts";
+import { invoiceName, ofProduct, serviceName } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
 import * as Upgrades from "./Upgrades.ts";
@@ -30,8 +30,7 @@ import * as Upgrades from "./Upgrades.ts";
 /** What waits for its payment for something that is renewed. */
 interface Owed {
   readonly amount: Amount.Amount;
-  readonly invoice: NonNullable<OutlookEntry["invoice"]> & {
-    readonly dueOn: CalendarDate.CalendarDate;
+  readonly invoice: Parameters<typeof invoiceName>[0] & {
     readonly gateway: Parameters<Effect.Success<typeof Payments.charged>>[0];
   };
 }
@@ -113,7 +112,7 @@ const billingFor = Effect.fnUntraced(function* (session: CustomerSession) {
   const chargedFor = yield* Payments.charged;
   return ({ gateway, isAutomatic, owed: [waiting], what }: Known, amount: Amount.Amount): Billing => ({
     method: (isAutomatic ? chargedFor(waiting?.invoice.gateway ?? gateway, amount, what.id) : [])[0] ?? null,
-    invoice: waiting === undefined ? null : Struct.pick(waiting.invoice, ["id", "number", "status"]),
+    invoice: waiting === undefined ? null : invoiceName(waiting.invoice),
   });
 });
 

@@ -90,11 +90,7 @@ const partsOf = <M>(
       ? State(h, "warn", own.affected)
       : phase === "current"
         ? State(h, "bad", own.silent)
-        : State(
-            h,
-            "bad",
-            endsAt === null ? own.affected : own.silentFor(format.duration(DateTime.distance(startsAt, endsAt))),
-          );
+        : State(h, "bad", endsAt === null ? own.affected : own.silentFor(format.lasted(startsAt, endsAt)));
   return Array.flatMap(ServerPart.literals, (part) => {
     const line = { key: part, name: vocabulary.serverPart[part] };
     if (Array.contains(parts, part)) return [{ ...line, end: affected }];
@@ -163,7 +159,7 @@ export const NetworkIssue = Html.component({
                 [own.server, server],
                 [own.begin, Moment(h, words, startsAt)],
                 [isOver ? own.end : own.expected, endsAt === null ? null : Moment(h, words, endsAt)],
-                [own.duration, isOver && endsAt !== null ? format.duration(DateTime.distance(startsAt, endsAt)) : null],
+                [own.duration, isOver && endsAt !== null ? format.lasted(startsAt, endsAt) : null],
                 [own.next, nextAt === null ? null : Moment(h, words, nextAt)],
                 [own.services, visit.session === null ? null : (OwnServices(h, words, services) ?? "–")],
                 [

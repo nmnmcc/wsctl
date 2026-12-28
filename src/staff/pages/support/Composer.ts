@@ -18,7 +18,7 @@ import { Outcome, Submit } from "#components/Submission";
 import { told } from "#components/Toasts";
 import { Holding } from "#components/Unsaved";
 import { Words, type Wording } from "#components/Words";
-import { peopleIn, quotesIn } from "#components/Writing";
+import { quotesIn } from "#components/Writing";
 import { above, blankDraft, DraftInput, DraftView, Sending } from "#domain/Drafts";
 import { ActivityId, AdminId, CannedReplyId, DepartmentId, TicketId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
@@ -32,7 +32,7 @@ import { ticketKeys } from "../../Navigation.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { colleaguesIn, latestOf, ListColleagues, ListStatuses, statusesIn, thoseAt } from "./Desk.ts";
+import { colleaguesIn, latestOf, ListColleagues, ListStatuses, readersOf, statusesIn, thoseAt } from "./Desk.ts";
 import { chosen, ReadyTexts } from "./ReadyTexts.ts";
 
 const pack = packing(StaffReplyInput);
@@ -412,13 +412,13 @@ export const Composer = Html.component({
               submission._tag === "Failed" &&
               submission.failure._tag === "Refused" &&
               submission.failure.rule === "ticket_changed";
-            const ready = (first: "articles" | "replies") =>
+            const ready = () =>
               ReadyTexts(h, {
-                key: first,
+                key: "ready",
                 props: {
                   ticketId: id,
                   text: message.value,
-                  first,
+                  label: own.ready,
                   names: { replies: texts.titles.CannedReplies, articles: texts.titles.Articles },
                 },
                 onEmit: { Inserted: ({ cannedId, text }) => Deed.Chose({ text, cannedId }) },
@@ -487,7 +487,20 @@ export const Composer = Html.component({
                       isOwn: true,
                       lang: isNote ? undefined : language,
                       ready: [
-                        ...(isNote ? [peopleIn(about.mention, thoseAt(colleagues, departmentId), visit.session)] : []),
+                        ...(isNote
+                          ? [
+                              readersOf(
+                                texts,
+                                colleagues,
+                                { assigneeId: ticket.assignee?.id ?? null, departmentId },
+                                visit.session,
+                                {
+                                  label: about.give.label,
+                                  href: StaffRoute.Ticket.href({ params: { id }, search: { form: "hand" } }),
+                                },
+                              ),
+                            ]
+                          : []),
                         quotesIn(
                           words,
                           ticket.replies,
@@ -497,16 +510,14 @@ export const Composer = Html.component({
                       ],
                       enclosures: fields.cell("enclosures"),
                       tools: ({ files, lists, preview }) =>
-                        isNote
-                          ? [...lists, files, preview]
-                          : [ready("replies"), files, ...lists, ready("articles"), preview],
+                        isNote ? [...lists, files, preview] : [ready(), files, ...lists, preview],
                     }),
                     String.isNonEmpty(note.value) && fields.area(note, { label: about.note, rows: 2 }),
                   ),
-                  h.div.class("composer-end").children(
-                    isBehind || isNote
-                      ? null
-                      : h.div.class("composer-filed").children(
+                  isBehind || isNote
+                    ? null
+                    : h.div.class("composer-end").children(
+                        h.div.class("composer-filed").children(
                           fields.optionalSelect(fields.cell("status"), {
                             label: tickets.state,
                             none: Option.match(answered, {
@@ -534,24 +545,31 @@ export const Composer = Html.component({
                             ],
                           }),
                         ),
-                    isBehind && isOvertaken ? null : Outcome(h, words, submission),
-                    h.div
-                      .class("row")
-                      .children(
-                        ...(isBehind
-                          ? [
-                              isNote ? null : Submit(h, texts.support.newTicket.send, submission),
-                              form.sends(Button(h, { label: own.asNote }), internal.set(true)),
-                              Button(h, { label: own.discard, onPress: Deed.Discarded() }),
-                            ]
-                          : isNote
-                            ? [Submit(h, common.save, submission)]
-                            : [
-                                Submit(h, texts.support.newTicket.send, submission),
-                                form.sends(Button(h, { label: own.sendAndClose }), fields.cell("status").set("closed")),
-                              ]),
                       ),
-                  ),
+                  h.div
+                    .class("composer-end composer-send")
+                    .children(
+                      isBehind && isOvertaken ? null : Outcome(h, words, submission),
+                      h.div
+                        .class("row")
+                        .children(
+                          ...(isBehind
+                            ? [
+                                isNote ? null : Submit(h, texts.support.newTicket.send, submission),
+                                form.sends(Button(h, { label: own.asNote }), internal.set(true)),
+                                Button(h, { label: own.discard, onPress: Deed.Discarded() }),
+                              ]
+                            : isNote
+                              ? [Submit(h, common.save, submission)]
+                              : [
+                                  Submit(h, texts.support.newTicket.send, submission),
+                                  form.sends(
+                                    Button(h, { label: own.sendAndClose }),
+                                    fields.cell("status").set("closed"),
+                                  ),
+                                ]),
+                        ),
+                    ),
                 ),
               );
           },

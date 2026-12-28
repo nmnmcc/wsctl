@@ -3,14 +3,17 @@ import { eq, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Record, Redacted, Schema, Stream, String } from "effect";
 import { SqlClient } from "effect/sql";
 
+import type { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
 import { size } from "#domain/Page";
 import type { Permission } from "#domain/Permission";
 import { Phone } from "#domain/Phone";
 import type { SearchFilter } from "#domain/Search";
+import { CountryCode, HostName } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { matching } from "#server/database/Search";
+import * as Filing from "#server/Filing";
 import { inquiry, operation } from "#server/Operation";
 import * as Search from "#server/Search";
 import * as PaymentTokens from "#server/security/PaymentTokens";
@@ -226,6 +229,95 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
     }),
   );
 
+  test.effect("has whoever is called so before what is only named like that", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const lena = yield* someone("Lena Schmidt");
+      yield* World.order(lena, {
+        products: [{ ...World.cartProduct(plan), domain: HostName.make("schmidt.com") }],
+        domains: [World.cartDomain("schmidt-toechter.com")],
+      });
+      yield* Desk.addContact(lena, { name: "Jonas Schmidt" });
+      const ada = Desk.asAdmin(yield* Desk.addAdmin("Ada"));
+      const kinds = (q: string) =>
+        Effect.map(
+          ada(counted(q)),
+          Array.map(([kind]) => kind),
+        );
+      assert.deepStrictEqual(Array.take(yield* kinds("schmidt"), 4), ["Customer", "Contact", "Service", "Domain"]);
+      // Whoever writes the whole name of something else means that.
+      assert.strictEqual((yield* kinds("schmidt-toechter.com"))[0], "Domain");
+    }),
+  );
+
+  test.effect("finds a ticket by the number that it had before it was merged, for whoever sees it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Kim Lee");
+      const [technical, billing] = [yield* Desk.addDepartment("Technical"), yield* Desk.addDepartment("Billing")];
+      const [first, second] = [yield* Desk.open(id, technical), yield* Desk.open(id, technical)];
+      const ada = Desk.asAdmin(yield* Desk.addAdmin("Ada"));
+      const clerk = Desk.asAdmin(yield* Desk.addAdmin("Clara", [billing]));
+      yield* ada(operation(Filing.merge({ tickets: [first.id, second.id], into: first.id })));
+      const [found] = yield* ada(inquiry(Search.find({ q: second.number })));
+      assert.strictEqual(found?.kind, "Ticket");
+      assert.deepStrictEqual(
+        Array.flatMap(found?.entries ?? [], (hit) => (hit._tag === "Ticket" ? [hit.number] : [])),
+        [first.number],
+      );
+      assert.isEmpty(yield* clerk(counted(second.number)));
+    }),
+  );
+
+  test.effect("finds customers by where they live, also together with their name", () =>
+    Effect.gen(function* () {
+      const address: Address = {
+        ...World.registrant.address,
+        country: CountryCode.make("DE"),
+        area: "",
+        locality: "Berlin",
+        postcode: "10115",
+        lines: ["Invalidenstraße 117"],
+      };
+      yield* World.addCustomer("Lena Schmidt", { address });
+      yield* World.addCustomer("Jonas Schmidt", {
+        address: { ...address, locality: "Bonn", postcode: "53111", lines: ["Am Hof 1"] },
+      });
+      const ada = Desk.asAdmin(yield* Desk.addAdmin("Ada"));
+      const expected = {
+        "10115": ["Lena Schmidt"],
+        "invalidenstr 117": ["Lena Schmidt"],
+        "schmidt berlin": ["Lena Schmidt"],
+        "am hof": ["Jonas Schmidt"],
+      };
+      const found = yield* ada(Effect.forEach(Record.keys(expected), named));
+      assert.deepStrictEqual(found, Record.values(expected));
+    }),
+  );
+
+  test.effect("finds invoices, orders and payments by their amount, as anybody writes it", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 123_450 } });
+      const { id } = yield* World.addCustomer("Kim Lee");
+      const { invoice } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+      yield* World.pay(invoice, "ch_1");
+      const ada = Desk.asAdmin(yield* Desk.addAdmin("Ada"));
+      const all = [
+        ["Invoice", 1],
+        ["Order", 1],
+        ["Payment", 1],
+      ] as const;
+      for (const q of ["1234.50", "1,234.50", "1.234,50", "1 234,50", "$1,234.50", "1234,50 €"]) {
+        assert.deepStrictEqual(yield* ada(counted(q)), [...all], q);
+      }
+      // The number of cents is no amount.
+      assert.isEmpty(yield* ada(counted("123.450")));
+      // What is more than an amount can be is found nowhere.
+      assert.isEmpty(yield* ada(counted("9007199254740993.00")));
+      const clerk = yield* Desk.addClerk("Clara", ["orders"]);
+      assert.deepStrictEqual(yield* counted("1234.50").pipe(Desk.asAdmin(clerk)), [["Order", 1]]);
+    }),
+  );
+
   test.effect("finds what customers have by the customer, after all that says it itself", () =>
     Effect.gen(function* () {
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
@@ -238,7 +330,7 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
       const all = yield* ada(searched({ q: "schmidt" }));
       assert.deepStrictEqual(
         Array.map(all.entries, ({ hit }) => hit._tag),
-        ["Domain", "Customer", "Service", "Invoice", "Order"],
+        ["Customer", "Domain", "Service", "Invoice", "Order"],
       );
       assert.deepStrictEqual(all.counts, [
         { kind: "Customer", count: 1 },
@@ -251,7 +343,7 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
       // The quick search has the same.
       assert.deepStrictEqual(
         Array.map(yield* ada(counted("schmidt")), ([kind]) => kind),
-        ["Domain", "Customer", "Service", "Invoice", "Order"],
+        ["Customer", "Domain", "Service", "Invoice", "Order"],
       );
 
       // One kind alone leaves the numbers of the others as they are.
@@ -318,9 +410,16 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
         // An empty table is read as a whole otherwise.
         yield* client`set local enable_seqscan = off`;
         // Servers are too few for an index to be of use.
-        return yield* Effect.forEach(Record.values(Record.remove(Search.places, "Server")), ({ table, text }) =>
+        const texts = Array.flatMap(
+          Record.values(Record.remove(Search.places, "Server")),
+          ({ table, text, ...place }) => [
+            { table, text },
+            ...("also" in place ? [{ table: place.also.from, text: place.also.text }] : []),
+          ],
+        );
+        return yield* Effect.forEach(texts, ({ table, text }) =>
           Stream.runCollect(
-            stream(sql`explain select ${table.id} from ${table} where ${matching("Müller GmbH", text)}`).pipe(
+            stream(sql`explain select from ${table} where ${matching("Müller GmbH", text)}`).pipe(
               Stream.mapEffect((row) => Schema.decodeUnknownEffect(Line)(row)),
               Stream.map((line) => line["QUERY PLAN"]),
             ),
@@ -330,6 +429,7 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
       const names = Array.map(yield* plans, (plan) => /Index Scan on (\w+)/.exec(Array.join(plan, "\n"))?.[1]);
       assert.deepStrictEqual(names, [
         "customers_searchable",
+        "customers_residents",
         "contacts_searchable",
         "services_searchable",
         "domains_searchable",
@@ -337,6 +437,7 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
         "orders_searchable",
         "quotes_searchable",
         "tickets_searchable",
+        "ticket_aliases_searchable",
         "projects_searchable",
         "transactions_searchable",
         "billables_searchable",

@@ -12,6 +12,7 @@ import { Page } from "#components/Page";
 import { FieldLines, PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Part } from "#components/Record";
 import { Day, Facts, Moment, Notice, Recent, Status } from "#components/Show";
+import { InvoiceBadge, lateText } from "#components/Status";
 import { Table } from "#components/Table";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
@@ -21,6 +22,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { isReceived } from "#domain/Electronic";
 import { InvoiceId } from "#domain/Ids";
 import type { OwnInvoiceView } from "#domain/Invoices";
+import { isLate } from "#domain/Reference";
 import { addressIn } from "#domain/Site";
 import { clocksOf, orUtc } from "#domain/Zones";
 import { moduleName, paidWith } from "#localization/Cells";
@@ -39,7 +41,6 @@ import { Moves } from "./Moves.ts";
 import { ObjectionForm } from "./Objection.ts";
 import { OpenLinks } from "./OpenLinks.ts";
 import { OutcomeNotice, outcomeOf } from "./Outcome.ts";
-import { isLate, StandingOf } from "./Owed.ts";
 import { AwaitPayment, canBePaid, GetInvoice } from "./OwnInvoice.ts";
 import { payLink } from "./PayLink.ts";
 import { Payment } from "./Payment.ts";
@@ -79,7 +80,7 @@ export const Invoice = Html.component({
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format, messages, naming, today } = words;
+      const { format, messages, naming } = words;
       const { document, vocabulary } = messages;
       const {
         corrections: ofNotes,
@@ -124,7 +125,7 @@ export const Invoice = Html.component({
         if (view === "amounts") return Amounts(h, words, texts, visit.site, invoice);
         const isUnpaid = status === "unpaid";
         const isCancelled = status === "cancelled";
-        const late = isLate(words, invoice);
+        const late = isLate(invoice, words.today);
         // Whoever waits for a payment shall not pay twice without meaning to.
         const isPayable = canBePaid(invoice) && outcomeOf(payment, invoice) !== "pending";
         // An objection is a ticket, and not everyone who sees the invoices may write one.
@@ -142,7 +143,7 @@ export const Invoice = Html.component({
         /** Where it stands today, as long as anything is still to come. */
         const standing = () => {
           if (invoice.hold !== null) return vocabulary.hold[invoice.hold];
-          if (late) return owed.late(format.count(CalendarDate.daysUntil(dueOn, today)));
+          if (late) return lateText(words, dueOn);
           return isUnpaid ? vocabulary.invoiceStatus.unpaid : null;
         };
         const events: ReadonlyArray<Event> = [
@@ -165,7 +166,7 @@ export const Invoice = Html.component({
               h,
               {
                 title: page.title(h.h1),
-                state: StandingOf(h, words, texts, invoice),
+                state: InvoiceBadge(h, words, invoice),
                 actions: [
                   isPayable &&
                     LinkButton(h, {

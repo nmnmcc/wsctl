@@ -106,10 +106,10 @@ export const CustomersActions = Html.component({
           props: {
             subject: customers,
             entries: [
-              visit.sees("WriteMail") && {
+              visit.sees("NewMail") && {
                 label: about.write,
                 icon: "mail",
-                href: StaffRoute.WriteMail.href({ search: { customers } }),
+                href: StaffRoute.NewMail.href({ search: { customers } }),
               },
               mayGroup && {
                 label: list.join,

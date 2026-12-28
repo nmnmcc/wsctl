@@ -37,6 +37,7 @@ export const overview = {
   notices: {
     title: "Notifications",
     none: "No notifications",
+    given: "Assigned",
     mentions: "Mentions",
     watched: "Watched",
     system: "System",

@@ -85,9 +85,7 @@ export const failed = ({ status, text }: Pick<Http.Answer, "status" | "text">) =
 export const decoded =
   <S extends Schema.Constraint>(schema: S) =>
   (text: string): Effect.Effect<S["Type"], Failure.ModuleError, S["DecodingServices"]> =>
-    Schema.decodeEffect(Schema.fromJsonString(schema))(text).pipe(
-      Effect.catch(() => Failure.unreachable("WeChat Pay sent what makes no sense.")),
-    );
+    Effect.catch(Schema.decodeEffect(Schema.fromJsonString(schema))(text), () => Failure.undocumented);
 
 const encoded = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
 

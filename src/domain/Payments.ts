@@ -4,6 +4,7 @@ import { Array, Predicate, Schema, String, Struct } from "effect";
 import { Address } from "./Address.ts";
 import { Amount, max, min, Positive, Price, subtract, sumAll, zero } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
+import { OpenDispute } from "./Disputes.ts";
 import {
   ActivityId,
   BankAccountId,
@@ -402,6 +403,8 @@ const forStaff = {
   note: Schema.String,
   /** Whether it was taken out of the books, because it never was one. */
   isStruck: Schema.Boolean,
+  /** The dispute about it that is not over. As long as there is one, the bank may take the money back too. */
+  dispute: Schema.NullOr(OpenDispute),
 };
 
 /** A payment of an invoice as staff see it. */
@@ -420,6 +423,8 @@ export const TransactionEntry = Schema.Struct({
   ...PaymentView.fields,
   ...forStaff,
   amount: Money,
+  /** How much of it went back to whoever paid it. */
+  returned: Money,
   fee: Money,
   /** The invoices that got a part of it. */
   invoices: Schema.Array(InvoiceName),

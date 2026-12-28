@@ -11,6 +11,7 @@ import { type Effect as Following, Effects } from "#components/Effects";
 import { changing } from "#components/Everything";
 import { Failure } from "#components/Failure";
 import { Arriving } from "#components/Loaded";
+import { wholly } from "#components/Unattended";
 import { Words } from "#components/Words";
 import { DomainId, ServiceId } from "#domain/Ids";
 import { Lead, passingOn, redirecting } from "#domain/SiteLeads";
@@ -40,15 +41,14 @@ class ChangeLeads extends Command.Service<ChangeLeads>()("customer/ChangeLeads",
   error: Failure,
 }) {
   static readonly layer = this.toLayer(
-    Effect.map(
-      CustomerClient,
-      ({ domains }) =>
-        ({ forwards, id, records }) =>
-          Effect.gen(function* () {
-            const params = { id };
-            if (records !== null) yield* domains.changeRecords({ params, payload: records });
-            if (forwards !== null) yield* domains.changeForwards({ params, payload: forwards });
-          }).pipe(HttpApiClientError.wrap),
+    Effect.flatMap(CustomerClient, ({ domains }) =>
+      wholly(({ forwards, id, records }) =>
+        Effect.gen(function* () {
+          const params = { id };
+          if (records !== null) yield* domains.changeRecords({ params, payload: records });
+          if (forwards !== null) yield* domains.changeForwards({ params, payload: forwards });
+        }).pipe(HttpApiClientError.wrap),
+      ),
     ),
   );
 }

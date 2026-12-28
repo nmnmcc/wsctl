@@ -569,7 +569,8 @@ layer(database())("Notifications of PayPal", (it) => {
         Effect.gen(function* () {
           assert.deepStrictEqual(yield* failureOf(gateway.notified({ url: arrival, body, headers })), {
             reason: "Unreachable",
-            detail: "The notification makes no sense.",
+            detail:
+              "This is no notification as the provider documents them. Check which address and which version of its API it uses.",
           });
         }),
       );

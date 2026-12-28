@@ -10,7 +10,7 @@ import * as More from "#components/More";
 import * as Several from "#components/Several";
 import { Words } from "#components/Words";
 import { OrderId } from "#domain/Ids";
-import { Labelling, OrderLabel, paymentOf, Refusal, StaffOrderEntry } from "#domain/Orders";
+import { Labelling, OrderLabel, type OrderState, paymentOf, Refusal, StaffOrderEntry } from "#domain/Orders";
 import { Refusals } from "#domain/Several";
 import { addressIn } from "#domain/Site";
 
@@ -30,6 +30,11 @@ class Refuse extends UiHttpApi.CommandService<Refuse>()("staff/RefuseOrders", {
   group: "staffOrders",
   endpoint: "refuseSeveral",
 }) {}
+class TryAgain extends UiHttpApi.CommandService<TryAgain>()("staff/TryOrdersAgain", {
+  ...commands,
+  group: "staffOrders",
+  endpoint: "trySeveralAgain",
+}) {}
 class Remove extends UiHttpApi.CommandService<Remove>()("staff/RemoveOrders", {
   ...commands,
   group: "staffOrders",
@@ -47,6 +52,11 @@ const needs = "orders.change";
 
 const Deeds = More.make("OrdersDeeds", Orders, {
   accept: More.doing({ command: Accept, needs, args: (orders: Orders) => ({ payload: { orders } }) }),
+  retry: More.doing({
+    command: TryAgain,
+    needs: "services.commands",
+    args: (orders: Orders) => ({ payload: { orders } }),
+  }),
   remove: More.doing({ command: Remove, needs: "orders.delete", args: (orders: Orders) => ({ payload: { orders } }) }),
 });
 
@@ -92,6 +102,7 @@ export const OrdersActions = Html.component({
       const subject = Array.map(chosen, Struct.get("id"));
       const isAny = (...statuses: ReadonlyArray<StaffOrderEntry["status"]>) =>
         Array.some(chosen, ({ status }) => Array.contains(statuses, status));
+      const areAny = (state: OrderState) => Array.some(chosen, (order) => order.state === state);
       const fitting = Array.filter(labels, ({ status }) => isAny(status));
       const mayLabel =
         visit.may(needs) &&
@@ -152,13 +163,14 @@ export const OrdersActions = Html.component({
           props: {
             subject,
             entries: More.possible([
-              isAny("pending") && { name: "accept", label: deeds.accept, icon: "check" },
+              areAny("pending") && { name: "accept", label: deeds.accept, icon: "check" },
+              areAny("failed") && { name: "retry", label: words.messages.common.retry, icon: "renew" },
               mayRefuse && { label: deeds.refuse, icon: "close", href: at("refusals") },
               mayLabel && { label: giveLabel, icon: "flag", href: at("labellings") },
-              visit.sees("WriteMail") && {
+              visit.sees("NewMail") && {
                 label: sales.writeToCustomers,
                 icon: "mail",
-                href: StaffRoute.WriteMail.href({ search: { orders: subject } }),
+                href: StaffRoute.NewMail.href({ search: { orders: subject } }),
               },
               {
                 label: texts.reports.exports.export,
@@ -182,4 +194,4 @@ export const OrdersActions = Html.component({
       );
     },
   })
-  .pipe(Component.provide([Accept.layer, Refuse.layer, Remove.layer, Label.layer, Close.layer]));
+  .pipe(Component.provide([Accept.layer, TryAgain.layer, Refuse.layer, Remove.layer, Label.layer, Close.layer]));

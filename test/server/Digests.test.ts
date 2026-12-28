@@ -7,8 +7,8 @@ import type { TicketId } from "#domain/Ids";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Digests from "#server/Digests";
-import { asked } from "#server/Operation";
-import * as Support from "#server/Support";
+import * as Filing from "#server/Filing";
+import { asked, operation } from "#server/Operation";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -81,15 +81,18 @@ layer(Post.layer, { buildPerTest: true })("A digest", (test) => {
   test.effect("has also what is given to somebody, and nothing that they do not want to hear of", () =>
     Effect.gen(function* () {
       const [ada, ben, eve] = yield* Effect.all([
-        Desk.addAdmin("Ada", [], { notices: { tickets: "digest" }, digestHour: 7 }),
-        Desk.addAdmin("Ben", [], { notices: { tickets: "now" } }),
-        Desk.addAdmin("Eve", []),
+        Desk.addAdmin("Ada", [], { notices: { assigned: "digest" }, digestHour: 7 }),
+        Desk.addAdmin("Ben", [], { notices: { assigned: "now" } }),
+        Desk.addAdmin("Eve", [], { notices: { tickets: "now" } }),
       ]);
       const { id } = yield* World.addCustomer("Lena");
       const { id: ticketId } = yield* Desk.open(id, yield* Desk.addDepartment("Support"));
       yield* World.Outside.use(({ waiting }) => Ref.set(waiting, []));
+      const boss = yield* Desk.addAdmin("Grace");
       const give = (ticket: TicketId) =>
-        Effect.forEach([ada, ben, eve], (admin) => Support.tellAssignee(ticket, admin), { discard: true });
+        Effect.forEach([ada, ben, eve], (assigneeId) => operation(Filing.edit(ticket, { assigneeId })), {
+          discard: true,
+        }).pipe(Desk.asAdmin(boss));
       yield* give(ticketId);
       yield* Post.send;
       assert.deepStrictEqual(yield* Post.addressesWritten, ["ben@staff.example"]);

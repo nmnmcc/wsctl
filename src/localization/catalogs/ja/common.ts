@@ -131,6 +131,8 @@ export const common: Common = {
   source: "ソースコード (AGPL)",
   save: "保存",
   saved: "保存しました",
+  notSaved: "保存できませんでした",
+  show: "表示",
   returning: {
     renewals: "契約の更新",
     years: (n: Count) => `${n.text} 年ごと`,
@@ -142,6 +144,7 @@ export const common: Common = {
   undone: "元に戻しました",
   effects: "影響",
   moreEffects: (count) => `ほか ${count} 件`,
+  late: (days: Count): string => `${days.text} 日延滞`,
   about: (what, name) => `${what}：${name}`,
   opened: "表示中",
   places: {
@@ -363,6 +366,7 @@ export const common: Common = {
     quote: "引用",
     preview: "プレビュー",
     told: (names) => `${names}にメールを送信`,
+    unseen: (name) => `${name}には閲覧権限がなく、通知されません`,
     nobody: (name) => `「${name}」という名前のスタッフはいません`,
     quoteFrom: "メッセージを引用",
     insert: "挿入",

@@ -5,14 +5,12 @@ import { Html } from "effect/ui/html";
 
 import { Language } from "#domain/Language";
 
-import { commands } from "../../Client.ts";
+import { aside } from "../../Client.ts";
 
-/** Nothing on the page depends on it. */
 class NoteMissed extends UiHttpApi.CommandService<NoteMissed>()("customer/NoteMissed", {
-  ...commands,
+  ...aside,
   group: "content",
   endpoint: "missed",
-  invalidates: () => [],
 }) {}
 
 const Message = UiSchema.TaggedEnum({ Noted: {} });

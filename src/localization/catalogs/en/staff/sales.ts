@@ -4,7 +4,7 @@ const plural = pluralOf("en");
 
 export const sales = {
   customerField: {
-    hint: "Name, company or email address",
+    hint: "Name, company, email address or invoice number",
     nobody: "No customer found",
   },
   selection: {
@@ -442,7 +442,7 @@ export const sales = {
     /** The form with which staff have it end. */
     ending: {
       on: "End",
-      refund: (amount: string) => `Refund ${amount}`,
+      unused: (amount: string) => `Credit ${amount}`,
       due: (day: string) => `${day}, paid until then`,
       today: (day: string) => `${day}, today`,
       chosen: "On another day",
@@ -460,7 +460,6 @@ export const sales = {
     endsOn: (day: string) => `Ends on ${day}`,
     endsNow: "Ends once the account is deleted",
     dismiss: "Keep service",
-    dismissQuestion: (name: string) => `Keep ${name}`,
     dismissConsequence: "Billed again as before",
     parent: "Add-on for",
     noProduct: "Other",
@@ -513,6 +512,8 @@ export const sales = {
     paid: "Once paid",
     renewal: (day: string) => `With the renewal, ${day}`,
     now: "Immediately, without charge",
+    /** What a change waits for. */
+    waits: (balance: string, due: string) => `Takes effect once paid: ${balance}, due ${due}`,
     item: "Item",
     formula: "Calculation",
     share: (price: string, days: string, of: string) => `${price} × ${days} / ${of} days`,

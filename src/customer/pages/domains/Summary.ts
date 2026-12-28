@@ -10,7 +10,7 @@ import { Lines } from "#components/Lines";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
 import { Day, Facts, Status } from "#components/Show";
-import { DomainBadge } from "#components/Status";
+import { DomainBadge, InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
@@ -25,7 +25,6 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Charged } from "../billing/Charged.ts";
-import { StandingOf } from "../billing/Owed.ts";
 import { GetInvoice } from "../billing/OwnInvoice.ts";
 import { payLink } from "../billing/PayLink.ts";
 import { priceName } from "../products/Cells.ts";
@@ -230,7 +229,7 @@ export const Summary = Html.component({
               key: "invoice",
               name: billing.title(unpaid.number ?? ""),
               href: CustomerRoute.Invoice.href({ params: { id: unpaid.id } }),
-              end: StandingOf(h, words, texts, unpaid),
+              end: InvoiceBadge(h, words, unpaid),
             },
             ...(latest === undefined || latest.method === ""
               ? []

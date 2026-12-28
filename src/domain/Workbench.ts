@@ -11,6 +11,7 @@ import { Money } from "./Money.ts";
 import { ordering } from "./Page.ts";
 import { PayoutSource } from "./Payouts.ts";
 import { Need, type Permission } from "./Permission.ts";
+import { Purchases } from "./Purchases.ts";
 import { InvoiceName } from "./Reference.ts";
 import { Hit } from "./Search.ts";
 import { Refusals, some } from "./Several.ts";
@@ -38,7 +39,10 @@ export const Waiting = Schema.TaggedUnion({
   /** A service is to end. */
   Cancellation: { cause: EndCause, reason: Schema.String },
   /** An invoice that should have been paid. */
-  Invoice: {},
+  Invoice: {
+    /** What is still owed of it. */
+    owed: Money,
+  },
   /** The invoices that should have been paid and that the same administrator looks after, or nobody. */
   Invoices: {
     count: Schema.Int,
@@ -70,6 +74,8 @@ export const QueueEntry = Schema.Struct({
   what: Waiting,
   /** The record that it is about. Missing if it is about several or none, or about one that is gone or not for the one who asks. */
   record: Schema.NullOr(Hit),
+  /** What is in an order, or what an invoice is for. Nothing else has such a thing. */
+  contents: Schema.NullOr(Purchases),
   /** Who looks after it, if somebody does. */
   assignee: Schema.NullOr(Colleague),
   due: Schema.NullOr(Due),

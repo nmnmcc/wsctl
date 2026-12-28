@@ -22,6 +22,9 @@ export const logs = {
   when: "When",
   /** Who has got a mail, in the place of whoever did something. */
   mailTo: (address: string): string => `Email to ${address}`,
+  /** The same mail to so many of them. */
+  mailToSeveral: (count: Count): string =>
+    plural(count, { one: `Email to ${count.text} address`, other: `Email to ${count.text} addresses` }),
   entry: "Entry",
   kind: "Type",
   by: "Done by",

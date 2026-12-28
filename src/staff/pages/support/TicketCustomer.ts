@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import { Lines } from "#components/Lines";
 import { Part, PartLink } from "#components/Record";
 import { Breaking, Facts } from "#components/Show";
-import { CustomerBadge, DomainBadge, ServiceBadge, TicketBadge } from "#components/Status";
+import { CustomerBadge, DomainBadge, TicketBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { type CustomerId, TicketId, UserId } from "#domain/Ids";
 import type { StaffInvoiceFilter } from "#domain/Invoices";
@@ -17,6 +17,7 @@ import { Email } from "#domain/Text";
 
 import { CustomerLink, DomainLink, InvoiceLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
+import { SetupBadge } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetCustomer } from "../customers/Frame.ts";
@@ -147,7 +148,7 @@ export const TicketCustomer = Html.component({
               titles.Services,
               some(titles.Services, services, StaffRoute.Services.href({ search }), (service) => [
                 ServiceLink(h, words, visit, service),
-                service.status !== "active" && ServiceBadge(h, words, service.status),
+                service.status !== "active" && SetupBadge(h, words, texts, service),
               ]),
             ],
             [

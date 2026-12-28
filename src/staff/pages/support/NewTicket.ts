@@ -42,6 +42,7 @@ import {
   ListDepartments,
   ListPlaceholders,
   placeholdersIn,
+  readersOf,
   thoseAt,
 } from "./Desk.ts";
 import { TicketCustomer } from "./TicketCustomer.ts";
@@ -320,7 +321,21 @@ export const NewTicket = Html.component({
                           label: own.message,
                           rows: 8,
                           isOwn: true,
-                          ready: [cannedIn(texts, canned, [words.house]), placeholdersIn(words, texts, placeholders)],
+                          ready: [
+                            cannedIn(texts, canned, [words.house]),
+                            placeholdersIn(words, texts, placeholders),
+                            // What goes to nobody else is a note.
+                            ...(value.isMailed
+                              ? []
+                              : [
+                                  readersOf(
+                                    texts,
+                                    colleagues,
+                                    { assigneeId: value.assigneeId, departmentId: department.value },
+                                    visit.session,
+                                  ),
+                                ]),
+                          ],
                           enclosures: fields.cell("enclosures"),
                         }),
                         // Who gets a mail is said before one goes out.

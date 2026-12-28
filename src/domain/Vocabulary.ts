@@ -597,6 +597,7 @@ const way = Schema.optionalKey(NoticeWay);
 
 /** What an administrator has mails about, and how. About what is not named there are none. */
 export const NoticeWays = Schema.Struct({
+  assigned: way,
   tickets: way,
   orders: way,
   cancellations: way,

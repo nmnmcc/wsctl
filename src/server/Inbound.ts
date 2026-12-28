@@ -47,11 +47,12 @@ import { type IgnoredMail, RefusedMail } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import { accepted, languageFor } from "#localization/Negotiation";
 
-import { actingAdmin, Actor, inPerson } from "./Actor.ts";
+import { Actor, inPerson } from "./Actor.ts";
 import { cleanName, isAccepted, largest, type StoredFile, type Upload, withFiles } from "./Attachments.ts";
 import * as Colleagues from "./Colleagues.ts";
 import * as Contacts from "./Contacts.ts";
 import { Database, type Failure, type Writer } from "./database/Database.ts";
+import * as Givings from "./Givings.ts";
 import * as Incoming from "./Incoming.ts";
 import * as Jobs from "./Jobs.ts";
 import { refuse as forbid } from "./Ledger.ts";
@@ -59,7 +60,7 @@ import { isReached, proof } from "./Logins.ts";
 import * as Notices from "./mail/Notices.ts";
 import { answerIn, isForward } from "./mail/Quoted.ts";
 import * as Returns from "./mail/Returns.ts";
-import { Account, audit, Office, office, operation, withAccount } from "./Operation.ts";
+import { Account, audited, Office, office, operation, withAccount } from "./Operation.ts";
 import * as Reach from "./Reach.ts";
 import * as Support from "./Support.ts";
 
@@ -605,13 +606,13 @@ export const openFrom = Effect.fn("Inbound.openFrom")(function* (id: IncomingMai
       );
   const { id: ticketId, number, replyId } = opened;
   yield* Incoming.opened(id, { ticketId, replyId });
-  if (Predicate.isNotNull(assigneeId) && (yield* actingAdmin) !== assigneeId) {
-    yield* Support.tellAssignee(ticketId, assigneeId);
-  }
-  yield* audit(
+  const entry = yield* audited(
     { _tag: "TicketMailAdmitted", ...Support.referenceOf(opened), sender },
     asker._tag === "Guest" ? null : asker.id,
   );
+  if (Predicate.isNotNull(assigneeId)) {
+    yield* Givings.tell({ to: assigneeId, by: entry }, { _tag: "StaffAssignment", ticketId, activityId: entry });
+  }
   return { id: ticketId, number };
 });
 

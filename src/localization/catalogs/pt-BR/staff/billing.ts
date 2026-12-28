@@ -19,12 +19,6 @@ export const billing: StaffTexts["billing"] = {
     search: "Número, cliente ou valor",
     hold: "Suspensa",
     draft: "Rascunho",
-    late: (n: Count) =>
-      plural(n, {
-        one: `${n.text} dia de atraso`,
-        many: `${n.text} de dias de atraso`,
-        other: `${n.text} dias de atraso`,
-      }),
     drafts: "Rascunhos",
     views: "Partes da lista",
     ended: (method: string) => `${method}, vencido`,
@@ -223,7 +217,6 @@ export const billing: StaffTexts["billing"] = {
     done: "Devolvido manualmente",
     goingOn: "Continuam sem alteração",
     noted: (number: string) => `Reembolsado com a nota de crédito ${number}`,
-    show: "Mostrar",
     referenceHint: "Número no provedor de pagamento",
   },
   transactions: {
@@ -329,6 +322,7 @@ export const billing: StaffTexts["billing"] = {
     automatic: "Cobrança automática",
     refundable: "Reembolsável",
     arrived: "Recebido",
+    returned: (amount: string) => `${amount} reembolsados`,
     processor: "Provedor de pagamento",
     struck: "Retirado dos registros",
     strikeQuestion: (reference: string) => `Retirar ${reference} dos registros`,
@@ -506,6 +500,13 @@ export const billing: StaffTexts["billing"] = {
     reason: "Motivo",
     opened: "Aberta em",
     none: "Nenhuma disputa",
+    disputed: "Contestado",
+    open: {
+      answer: (moment: string) => `Pagamento contestado, resposta até ${moment}`,
+      answerNow: "Pagamento contestado, resposta necessária",
+      waits: "Pagamento contestado, decisão pendente",
+    },
+    refundHint: "O banco também pode retomar este dinheiro",
     until: (moment: string) => `até ${moment}`,
     payment: "Pagamento",
     dueBy: "Resposta até",

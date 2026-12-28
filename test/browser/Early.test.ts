@@ -389,6 +389,23 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
       assert.isTrue(yield* asked(() => leading.said.isHidden()));
       leading.release();
       yield* asked(() => leading.page.waitForURL(`**${path}/admin/tickets`));
+      yield* asked(() => context.unroute(scripts));
+
+      // However late it is heard, it was pressed before a key that is pressed meanwhile, which goes on from it.
+      const late = yield* pressing("g");
+      yield* asked(() =>
+        late.page.evaluate(() => {
+          window.addEventListener(
+            "keydown",
+            ({ timeStamp }) => document.body.setAttribute("data-pressed", `${timeStamp}`),
+            { once: true },
+          );
+        }),
+      );
+      const meanwhile = yield* asked(() => late.page.evaluate(() => performance.now()));
+      late.release();
+      const pressed = yield* asked(() => late.page.locator("body[data-pressed]").getAttribute("data-pressed"));
+      assert.isBelow(globalThis.Number(pressed), meanwhile);
     }).pipe(Effect.scoped),
   );
 

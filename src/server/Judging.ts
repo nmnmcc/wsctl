@@ -20,7 +20,7 @@ import * as Hosted from "./Hosted.ts";
 import * as Ledger from "./Ledger.ts";
 import { asked, inquiry, known } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
-import { ofInvoice, ofName } from "./Reference.ts";
+import { disputeAmong, ofDispute, ofInvoice, ofName } from "./Reference.ts";
 import * as Registration from "./Registration.ts";
 import { permitted } from "./Staff.ts";
 
@@ -139,15 +139,14 @@ const owedBy = Effect.fnUntraced(function* ({ customer, invoice }: Judged) {
   const { read } = yield* Database;
   const found = yield* read.query.invoices.findMany({
     ...ofInvoice,
-    columns: { ...ofInvoice.columns, credit: true, paid: true, payable: true, dueOn: true },
+    columns: { ...ofInvoice.columns, credit: true, paid: true, payable: true },
     where: { customerId: customer.id, status: "unpaid", ...(invoice === null ? {} : { id: { ne: invoice.id } }) },
     orderBy: { dueOn: "asc", id: "asc" },
     limit: most,
   });
-  return Array.map(found, ({ credit, dueOn, paid, payable, ...own }) => ({
+  return Array.map(found, ({ credit, paid, payable, ...own }) => ({
     invoice: own,
     balance: { amount: Ledger.balanceOf({ credit, paid, payable }), currency: customer.money },
-    dueOn,
   }));
 });
 
@@ -191,6 +190,10 @@ export const paymentOf = Effect.fn("Judging.paymentOf")(function* ({ customer, i
   const amount = Ledger.heldBy(held);
   if (amount <= 0 || paidOn === null) return null;
   const { allocations, transactions } = tables;
+  const disputes = yield* read.query.disputes.findMany({
+    ...ofDispute,
+    where: { ...ofDispute.where, payment: { allocations: { invoiceId: invoice.id } } },
+  });
   const [last] = yield* read
     .select({ gateway: transactions.gateway, method: transactions.method })
     .from(allocations)
@@ -207,6 +210,7 @@ export const paymentOf = Effect.fn("Judging.paymentOf")(function* ({ customer, i
     paidOn,
     paidBy: last ?? null,
     returnable: { amount: Amount.sumAll(Array.map(parts, Struct.get("amount"))), currency: customer.money },
+    dispute: disputeAmong(disputes, customer.money),
   };
 });
 

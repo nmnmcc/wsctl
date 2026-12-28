@@ -98,10 +98,10 @@ export const ProjectMenu = Html.component({
                 href: StaffRoute.Project.href({ params, search: { form: "link" } }),
               },
             customer !== null &&
-              visit.sees("WriteMail") && {
+              visit.sees("NewMail") && {
                 label: own.mail,
                 icon: "mail",
-                href: StaffRoute.WriteMail.href({ search: { project: id } }),
+                href: StaffRoute.NewMail.href({ search: { project: id } }),
               },
             {
               name: "remove",

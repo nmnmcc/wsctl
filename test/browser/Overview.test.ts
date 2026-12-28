@@ -8,6 +8,7 @@ import { Installation } from "./installation.ts";
 import {
   asked,
   browsers,
+  holding,
   listenTo,
   narrow,
   obstacles,
@@ -275,6 +276,36 @@ layer(services, {
       yield* asked(() => beside.waitFor({ state: "detached" }));
       yield* asked(() => page.reload({ waitUntil: "networkidle" }));
       assert.strictEqual(yield* asked(() => beside.count()), 0);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("do what somebody asked for in the preview once they are at the next one", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const [first, second] = ["Oil the door", "Oil the window"] as const;
+      yield* addTodo(office, first, "2026-12-01");
+      yield* addTodo(office, second);
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      const beside = page.locator(".pane-entry");
+      const showing = (name: string) => asked(() => beside.getByRole("heading", { name }).waitFor());
+      const looks = page.getByRole("group", { name: "View" });
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin?search=oil"), { waitUntil: "networkidle" }));
+      yield* asked(() => looks.getByRole("button", { name: "List with preview" }).click());
+      yield* showing(first);
+      yield* asked(() => page.waitForURL(/[?&]open=/u));
+      const held = yield* holding(page, (request) => request.method() !== "GET");
+      const done = yield* held(asked(() => beside.getByRole("button", { name: "Mark as done" }).click()));
+      yield* asked(() => page.getByRole("link", { name: second }).click());
+      yield* showing(second);
+      yield* asked(() => done.continue());
+      yield* asked(() => page.locator(".pane-list").getByText(first).waitFor({ state: "detached" }));
+      yield* showing(second);
+      yield* asked(() => page.unrouteAll({ behavior: "wait" }));
+      yield* asked(() => looks.getByRole("button", { name: "List", exact: true }).click());
+      yield* asked(() => beside.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -555,6 +586,86 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("see what waits is about without opening it, and a mail to several people as one", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin?kind=Order&assignee=all"), { waitUntil: "networkidle" }));
+      const rows = page.locator(".records tbody tr");
+      yield* asked(() => rows.filter({ hasText: /Starter · souza\.example · US\$15\.40/u }).waitFor());
+
+      yield* asked(() => page.goto(at("/admin/invoices?search=INV-1"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "INV-1", exact: true }).click());
+      yield* asked(() =>
+        page
+          .getByText(/^Email to \d addresses$/u)
+          .first()
+          .waitFor(),
+      );
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("begin to write as soon as they are on a page that makes something, without setting off keys", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const press = (key: string) => asked(() => page.keyboard.press(key));
+      const written = asked(() =>
+        page.evaluate(() => {
+          const { activeElement: field } = document;
+          return field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement ? field.value : null;
+        }),
+      );
+      const main = page.getByRole("main");
+      yield* asked(() => page.setViewportSize(wide));
+      for (const [key, path, text] of [
+        ["u", "/admin/customers/new", "nina"],
+        ["q", "/admin/quotes/new", "nina"],
+        // Its first field is a list to choose from.
+        ["t", "/admin/tickets/new", null],
+      ] as const) {
+        yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
+        yield* press("n");
+        yield* press(key);
+        yield* asked(() => page.waitForURL(`**${path}`));
+        yield* asked(() => main.locator("form :focus").waitFor());
+        yield* asked(() => page.keyboard.type("nina"));
+        assert.strictEqual(yield* written, text, path);
+        assert.include(page.url(), path);
+        // What is empty again holds nobody back.
+        yield* asked(() => page.keyboard.press("Control+a"));
+        yield* asked(() => page.keyboard.press("Delete"));
+      }
+
+      // What is known already is passed over. An invoice is found by what stands on a bank statement.
+      yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
+      yield* press("n");
+      yield* press("p");
+      const front = page.locator("dialog[open]");
+      yield* asked(() => front.getByRole("combobox", { name: "Customer" }).waitFor());
+      yield* asked(() => page.keyboard.type("INV-4"));
+      yield* asked(() => front.getByRole("option", { name: /INV-4/u }).waitFor());
+      yield* press("Enter");
+      yield* asked(() => page.waitForURL(/\/new-transaction\?invoice=/u));
+      yield* asked(() => main.getByRole("checkbox", { name: /INV-4/u }).waitFor());
+      assert.deepStrictEqual(
+        yield* asked(() => main.getByRole("table").getByRole("checkbox", { checked: true }).count()),
+        2,
+      );
+      assert.isTrue(
+        yield* asked(() =>
+          main
+            .getByLabel("Amount")
+            .first()
+            .evaluate((field) => field === document.activeElement),
+        ),
+      );
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("tell staff at the bell where they were named and what they watch, which is read once it is open", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
@@ -580,8 +691,7 @@ layer(services, {
       yield* asked(() => page.keyboard.press("Escape"));
       yield* asked(() => bell.click());
       yield* asked(() => named.waitFor());
-      // The list is asked for anew then.
-      yield* thereAre(inFront.getByRole("img", { name: "Unread" }), 0);
+      yield* asked(() => inFront.getByRole("img", { name: "Unread" }).first().waitFor({ state: "detached" }));
 
       yield* asked(() => named.getByRole("link").click());
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Umlaute im Domainnamen" }).waitFor());
@@ -755,9 +865,10 @@ layer(services, {
       const shelves = theirs.locator("main .views").first();
       yield* asked(() => shelves.getByRole("link", { name: /^Tickets/u }).waitFor());
       assert.strictEqual(yield* asked(() => shelves.getByRole("link", { name: /^Orders/u }).count()), 0);
-      // It was a colleague who was named.
-      yield* asked(() => theirs.getByRole("button", { name: "Notifications" }).waitFor());
-      assert.strictEqual(yield* asked(() => theirs.locator(".told .count").count()), 0);
+      // It was a colleague who was named. What they were given themselves is there.
+      yield* asked(() => theirs.getByRole("button", { name: "Notifications" }).click());
+      const told = theirs.locator("dialog[open]");
+      yield* asked(() => told.getByRole("button", { name: "Mentions 0" }).waitFor());
     }).pipe(Effect.scoped),
   );
 

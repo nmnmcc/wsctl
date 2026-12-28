@@ -491,7 +491,7 @@ const entered: ReadonlyArray<Making> = [
     tag: "NewTransaction",
     page: "NewTransaction",
     icon: "payment",
-    keys: ["p"],
+    keys: ["n", "p"],
     href: forCustomer(StaffRoute.NewTransaction, StaffRoute.Transactions),
   },
   {
@@ -535,12 +535,8 @@ export const nounOf = ({ frame, titles }: StaffTexts, tag: Making["tag"]): strin
   }
 };
 
-/** The keys of a ticket. */
+/** The keys of a ticket. One key alone does something on a page, and what leads elsewhere has two. */
 export const ticketKeys = { bill: "b", merge: "m", pin: "p", plan: "s", reply: "r", watch: "w" } as const;
-
-/** On a page with keys of its own, those go before what the same key does elsewhere. */
-const isTaken = (route: StaffRoute, keys: Keys) =>
-  route._tag === "Ticket" && keys.length === 1 && Array.some(Record.values(ticketKeys), (key) => key === keys[0]);
 
 /** What staff make and enter every day, wherever they are. */
 export const madeBy = (session: Session, route: StaffRoute) => {
@@ -548,11 +544,7 @@ export const madeBy = (session: Session, route: StaffRoute) => {
   const offered = (makings: ReadonlyArray<Making>) =>
     Array.map(
       Array.filter(makings, ({ page: on }) => maySee(session, on)),
-      ({ href, keys, ...making }) => ({
-        ...making,
-        ...(keys === undefined || isTaken(route, keys) ? {} : { keys }),
-        href: () => href(customer),
-      }),
+      ({ href, ...making }) => ({ ...making, href: () => href(customer) }),
     );
   return { made: offered(made), entered: offered(entered) };
 };
@@ -569,6 +561,9 @@ const jumps: ReadonlyArray<Entry & { readonly keys: Keys }> = [
 ];
 
 export const jumpsFor = (session: Session): typeof jumps => Array.filter(jumps, ({ tag }) => maySee(session, tag));
+
+/** Whether a page makes something. Its name says so, as the name of every page is that of its route. */
+export const isMaking = ({ _tag }: StaffRoute): boolean => String.startsWith("New")(_tag);
 
 /**
  * Whether a link leads to the page that is shown, or to the list that it belongs to, unless it has a link of its own.

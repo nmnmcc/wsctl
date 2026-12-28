@@ -13,7 +13,7 @@ import { Database } from "./database/Database.ts";
 import { after } from "./database/Search.ts";
 import * as Ledger from "./Ledger.ts";
 import { asked, Office } from "./Operation.ts";
-import { ofCustomer, ofInvoice, ofName, ofService, serviceName } from "./Reference.ts";
+import { invoiceName, ofCustomer, ofInvoice, ofName, ofService, serviceName } from "./Reference.ts";
 import * as Settings from "./Settings.ts";
 import * as Ways from "./Ways.ts";
 
@@ -110,7 +110,7 @@ export const movedSuspensions = Effect.fn("Simulation.movedSuspensions")(functio
     Array.getSomes(
       Array.map(moved, ({ drafted: then, invoice, now: until }) =>
         Option.map(HashMap.get(customerOf, invoice.customerId), (customer): MovedSuspension => ({
-          ...Struct.pick(invoice, ["id", "number", "status"]),
+          ...invoiceName(invoice),
           customer,
           services: services(invoice),
           now: until,
@@ -134,10 +134,9 @@ export const simulateInvoice = Effect.fn("Simulation.simulateInvoice")(function*
   const isCharged = Ahead.isCharged(unpaid, inUse, today);
   const { money: currency, ...customer } = named.customer;
   return {
-    ...Struct.pick(named, ["id", "number", "status"]),
+    ...Struct.omit(named, ["customer"]),
     customer,
     services: (yield* servicesOf([unpaid]))(unpaid),
-    dueOn: unpaid.dueOn,
     balance: { amount: Ledger.balanceOf(unpaid), currency },
     now: Ahead.plan(unpaid, isCharged, now, today),
     drafted: Ahead.plan(unpaid, isCharged, drafted, today),

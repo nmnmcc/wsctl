@@ -28,12 +28,6 @@ export const billing: CustomerTexts["billing"] = {
     due: "Vencimento",
     charge: "Cobrança automática",
     suspension: "Suspensão",
-    late: (days: Count): string =>
-      plural(days, {
-        one: `${days.text} dia em atraso`,
-        many: `${days.text} dias em atraso`,
-        other: `${days.text} dias em atraso`,
-      }),
   },
   amounts: {
     title: "Cálculo",

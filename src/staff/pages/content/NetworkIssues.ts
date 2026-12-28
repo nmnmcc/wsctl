@@ -1,5 +1,5 @@
 /** Outages and planned work, and how the servers were in the last 90 days. */
-import { Array, DateTime, Option, Schema, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -80,11 +80,7 @@ export const NetworkIssues = Html.component({
 
       /** How long it took, or will if it goes as expected. */
       const lasted = ({ endsAt, stage, startsAt }: NetworkIssueRecord) =>
-        stage === "current"
-          ? setup.servers.ongoing
-          : endsAt === null
-            ? "–"
-            : format.duration(DateTime.distance(startsAt, endsAt));
+        stage === "current" ? setup.servers.ongoing : endsAt === null ? "–" : format.lasted(startsAt, endsAt);
 
       const parts = [
         FilterText({ label: announcements.title, name: "search", value: filter.search }),

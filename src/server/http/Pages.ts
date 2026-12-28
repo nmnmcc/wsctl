@@ -33,9 +33,10 @@ import { RegistrarClient } from "#components/RegistrarClient";
 import { Rereading } from "#components/Rereading";
 import { SessionStanding } from "#components/SessionOver";
 import { SharedClient } from "#components/SharedClient";
+import { Unattended } from "#components/Unattended";
 import { App } from "#customer/App";
 import type { Contents } from "#customer/Basket";
-import { CustomerClient } from "#customer/Client";
+import { clients as customerClients } from "#customer/Client";
 import { lacking } from "#customer/Navigation";
 import { pages as customerPages } from "#customer/Pages";
 import * as Customer from "#customer/routes";
@@ -54,7 +55,7 @@ import { Email } from "#domain/Text";
 import { codeOf, scriptOf, WidgetPreview, widgetPreviewPath } from "#domain/Widgets";
 import type { SharedMessages } from "#localization/Messages";
 import { App as StaffApp } from "#staff/App";
-import { StaffClient } from "#staff/Client";
+import { clients as staffClients } from "#staff/Client";
 import { pages as staffPages } from "#staff/Pages";
 import * as Staff from "#staff/routes";
 import * as StaffTexts from "#staff/Texts";
@@ -425,17 +426,21 @@ interface CustomerViewer extends Pick<CustomerVisit, "closedIssues" | "person" |
  */
 const isShared = ({ isStaff }: CustomerViewer, route: Customer.CustomerRoute) => !isStaff && !Customer.isSecret(route);
 
+/** Nothing is asked for while the server makes a page, so nothing is finished here either. */
+const unattended = Unattended.layer(Effect.succeed(""));
+
 const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloaded(customerPages)), (catalogs) =>
   ready({
     look: sightOf(CustomerRoute, Customer.isOpen),
     routes: CustomerRoute,
     clients: Layer.mergeAll(
-      CustomerClient.layer,
+      customerClients,
       RegistrarClient.forCustomers,
       SharedClient.layer,
       Confirmer.layer,
       SessionStanding.layer,
       Rereading.layer,
+      unattended,
     ),
     viewer: Effect.gen(function* () {
       const token = yield* HttpApiBuilder.securityDecode(customerCookie);
@@ -534,12 +539,13 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     look: sightOf(StaffRoute, Staff.isOpen),
     routes: StaffRoute,
     clients: Layer.mergeAll(
-      StaffClient.layer,
+      staffClients,
       RegistrarClient.forStaff,
       SharedClient.layer,
       Confirmer.layer,
       SessionStanding.layer,
       Rereading.layer,
+      unattended,
     ),
     viewer: Effect.gen(function* () {
       const token = yield* HttpApiBuilder.securityDecode(staffCookie);

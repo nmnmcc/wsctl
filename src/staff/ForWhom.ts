@@ -7,13 +7,13 @@ import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Front } from "#components/Front";
-import { CustomerId } from "#domain/Ids";
+import { CustomerId, InvoiceId } from "#domain/Ids";
 
 import { customerQueries, WhichCustomer } from "./CustomerField.ts";
 import { StaffRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
 
-const Message = UiSchema.TaggedEnum({ Chosen: { id: CustomerId } });
+const Message = UiSchema.TaggedEnum({ Chosen: { id: CustomerId, invoice: Schema.NullOr(InvoiceId) } });
 
 const { CustomerCredit, NewBillable, NewDomain, NewInvoice, NewOrder, NewService, NewTransaction } =
   Router.navigable(StaffRoute);
@@ -40,7 +40,7 @@ export const ForWhom = Html.component({
   .make({
     init: () => null,
     update: {
-      Chosen: ($, { id }) => {
+      Chosen: ($, { id, invoice }) => {
         const params = { params: { id } };
         const ways = {
           CustomerCredit: () => CustomerCredit.push({ ...params, search: { form: "credit" } }),
@@ -49,7 +49,7 @@ export const ForWhom = Html.component({
           NewInvoice: () => NewInvoice.push(params),
           NewOrder: () => NewOrder.push(params),
           NewService: () => NewService.push(params),
-          NewTransaction: () => NewTransaction.push(params),
+          NewTransaction: () => NewTransaction.push({ ...params, search: invoice === null ? {} : { invoice } }),
         };
         return $.run(ways[$.props.of]().pipe(Command.asNoop));
       },
@@ -60,7 +60,11 @@ export const ForWhom = Html.component({
       const title = of === "CustomerCredit" ? customers.credit.change : titles[of];
       return Front(h, {
         props: { title: isOpen ? title : null, name: "edit" },
-        slots: { form: isOpen ? WhichCustomer(h, { onEmit: { Picked: ({ id }) => Message.Chosen({ id }) } }) : null },
+        slots: {
+          form: isOpen
+            ? WhichCustomer(h, { onEmit: { Picked: ({ id, invoice }) => Message.Chosen({ id, invoice }) } })
+            : null,
+        },
       });
     },
   })

@@ -13,13 +13,17 @@ import { provision } from "#server/Jobs";
 import { refused } from "#server/modules/ModuleError";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as OrderList from "#server/OrderList";
+import * as Orders from "#server/Orders";
 import * as OwnServices from "#server/OwnServices";
 import * as Provisioning from "#server/Provisioning";
+import * as Search from "#server/Search";
 import * as ServiceList from "#server/ServiceList";
 import * as Services from "#server/Services";
 import * as Withdrawals from "#server/Withdrawals";
+import * as Workbench from "#server/Workbench";
 import * as Worker from "#server/Worker";
 
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const troubledBy = (detail: string | null) =>
@@ -153,6 +157,59 @@ layer(World.layer, { buildPerTest: true })("A service that could not be set up",
       );
       World.isWith(yield* viewOf(id), { status: "active", failedSetup: null });
       assert.deepStrictEqual(yield* states, [0, 0]);
+    }),
+  );
+
+  test.effect("says the same at its order, in the search and among what waits, and is tried again from there", () =>
+    Effect.gen(function* () {
+      const { due, hurried, trouble } = yield* World.Outside;
+      const { id: customerId } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, package: "business" });
+      const { invoice, order } = yield* World.order(customerId, {
+        products: [{ ...World.cartProduct(plan), domain: HostName.make("ada.example") }],
+      });
+      yield* World.pay(invoice, `order-${order.number}`);
+      yield* Ref.set(trouble, World.unreachable);
+      yield* World.work;
+      const { read } = yield* Database;
+      const { id } = yield* known(read.query.services.findFirst({ where: { orderId: order.id } }));
+      const at = DateTime.add(yield* DateTime.now, { minutes: 1 });
+      yield* Ref.set(due, [{ id: `create:${id}`, at }]);
+
+      // It is tried again by itself.
+      const viewed = yield* inquiry(Orders.staffView(order.id));
+      World.isWith(viewed, { state: "failed", failures: [] });
+      const [retried] = viewed.retried;
+      World.isWith(retried, { task: "create", tries: 1, nextAt: at, matter: { _tag: "Service", id } });
+      World.isWith(retried?.trouble, { _tag: "Elsewhere", detail: "No answer." });
+
+      const ada = yield* Desk.addAdmin("Ada");
+      const { entries } = yield* inquiry(Workbench.list({ kind: "Service" })).pipe(Desk.asAdmin(ada));
+      const [waiting] = entries;
+      World.isWith(waiting?.record ?? undefined, { _tag: "Service", hasFailed: true });
+      const [found] = yield* inquiry(Search.find({ q: order.number })).pipe(Desk.asAdmin(ada));
+      World.isWith(found?.entries[0], { _tag: "Order", state: "failed" });
+
+      const tryAgain = World.onAccount(customerId, Orders.tryAgain(order.id));
+      yield* tryAgain;
+      assert.deepStrictEqual(yield* Ref.get(hurried), [`create:${id}`]);
+
+      // Then wsctl gives it up.
+      yield* Worker.handle(
+        { _tag: "Provision", serviceId: id, work: "create" },
+        { id: `create:${id}`, attempt: 100, occasion: null },
+      );
+      const [failure] = (yield* inquiry(Orders.staffView(order.id))).failures;
+      World.isWith(failure, { task: "create" });
+      yield* tryAgain;
+      assert.deepStrictEqual(yield* World.failures, []);
+      assert.deepStrictEqual(yield* World.waiting, ["create"]);
+
+      yield* Ref.set(trouble, undefined);
+      yield* World.work;
+      World.isWith(yield* World.serviceNow(id), { status: "active" });
+      World.isWith(yield* inquiry(Orders.staffView(order.id)), { state: "active", failures: [], retried: [] });
+      World.isWith(yield* Effect.flip(tryAgain), { rule: "order_has_no_failure" });
     }),
   );
 

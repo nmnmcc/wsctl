@@ -137,6 +137,9 @@ export const common = {
   source: "Source code (AGPL)",
   save: "Save",
   saved: "Saved",
+  /** Of something that failed after somebody has gone on, before the reason. */
+  notSaved: "Not saved",
+  show: "Show",
   /** What is paid again and again: how often, and from which day on. */
   returning: {
     renewals: "Renewals",
@@ -150,6 +153,8 @@ export const common = {
   undone: "Undone",
   effects: "Effects",
   moreEffects: (count: string) => `${count} more`,
+  /** What was to be paid some days ago. */
+  late: (days: Count): string => plural(days, { one: `${days.text} day overdue`, other: `${days.text} days overdue` }),
   /** What is done, or what something is, before the name of what it is about. It is heard where the name is not seen beside it. */
   about: (what: string, name: string) => `${what}: ${name}`,
   /** Beside a list, before the name of what is open now. It is only heard. */
@@ -402,6 +407,8 @@ export const common = {
     preview: "Preview",
     /** Who hears of what is written, as it names them. */
     told: (names: string): string => `Email to ${names}`,
+    /** Behind an @ stands somebody who may not read what is written. */
+    unseen: (name: string): string => `${name} has no access here and is not notified`,
     /** Behind an @ stands a name that nobody has. */
     nobody: (name: string): string => `Nobody is called “${name}”`,
     quoteFrom: "Quote a message",

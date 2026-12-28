@@ -192,7 +192,7 @@ export const Billable = Html.component({
                       columns: [
                         { name: titles.Invoice, cell: (invoice) => InvoiceNumber(h, words, visit, invoice) },
                         { name: document.invoicedOn, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
-                        { name: sales.state, cell: ({ status }) => InvoiceBadge(h, words, status) },
+                        { name: sales.state, cell: (invoice) => InvoiceBadge(h, words, invoice) },
                         { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
                       ],
                     }),

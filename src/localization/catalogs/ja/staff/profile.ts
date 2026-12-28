@@ -20,6 +20,7 @@ export const profile: StaffTexts["profile"] = {
     ways: { now: "すぐに", digest: "まとめて", off: "オフ" },
     digestHour: "まとめの時刻",
     notice: {
+      assigned: "担当になった作業",
       tickets: "お問い合わせの新しいメッセージ",
       orders: "新しい注文と見積書への回答",
       cancellations: "解約申請",

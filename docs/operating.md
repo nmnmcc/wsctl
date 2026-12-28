@@ -220,7 +220,7 @@ They still find all of it on its own page.
 
 Select entries to give them to a colleague who may see them, or to set a day until which they have to be done. For that you need the
 permission to do the work yourself, except for to-dos. The day moves an invoice or a to-do to another day, but not the moment until
-which a bank waits for an answer. Only a ticket or a to-do tells the colleague by mail. **Mark as done** takes to-dos off the list.
+which a bank waits for an answer. The colleague is told [at the bell](#what-you-are-told), and by mail if they want that. **Mark as done** takes to-dos off the list.
 **Undo** in the message below takes back what you have just done to several, so that each has again whom and what day it had. Their own view has [more of each](#to-dos).
 
 **Done** lists what the staff did on a day, from the activity log. Programs have the same in the [API](api.md):
@@ -258,6 +258,8 @@ done once the domain says so.
 The bell at the top of every page opens your notifications, and the number at it says how many are new. Those have a red square.
 You have read them once you close the window. All stay for two weeks, and what you have not read yet stays until then.
 
+- **Assigned** is what a colleague or a rule has given you to look after: a ticket, a to-do, or anything else that waits. It has
+  the note that they left you. A mail says the same, unless you turn off **Assigned work** in your profile.
 - **Mentions** are the notes and messages in which a colleague has named you with an `@` before your name. You get a mail about
   each as well. Colleagues do not see that you have read what they wrote.
 - **Watched** is what others did to the records that you watch. **Watch** is in the menu on the page of a customer, a service, a
@@ -291,14 +293,17 @@ The field **Search everything** stands in the bar at the top of every page of th
 magnifying glass there. The key `/` opens it, and so does Ctrl+K, or ⌘K on a Mac. It shows what it finds while you type,
 the arrows choose, and Enter opens. It knows
 
-- customers and their contacts by name, company, email address, phone or tax number,
+- customers and their contacts by name, company, email address, phone or tax number, and customers also by street, postcode and
+  town, alone or together with their name,
 - services by domain, username or IP address, and domains by name,
-- invoices, orders, quotes and tickets by number, quotes and tickets also by subject and by the name of who has no account,
+- invoices, orders, quotes and tickets by number, quotes and tickets also by subject and by the name of who has no account.
+  The number that a ticket had before it was merged leads to the one that remains,
+- invoices, orders and payments by their amount, written with its decimals or its currency, such as `267.75` or `€80`,
 - payments and disputes by the number that the payment provider gave them, and stored cards by their last four digits,
 - and the pages of the staff by their names.
 
 Parts of words are enough, and capitals and accents do not matter. _Mueller_ finds _Müller_, and the other way round. Everyone finds only what their role may see, and tickets
-only of their departments. Whoever may see customers also finds what a customer has by the customer: a name brings the services,
+only of their departments. People come before what is only named like them. Whoever may see customers also finds what a customer has by the customer: a name brings the services,
 domains, invoices, orders, quotes, tickets, projects and disputes of whoever is called that, after all that says the name itself.
 
 **Show all results** leads to one list of everything, with what fits best first, and so does Enter as long as nothing is chosen.
@@ -311,10 +316,11 @@ has a view of its own with the number of results, of which no more than 1,000 ar
 events and notes. Below stands what is there already and is only entered: a payment that came in, work or anything else to be billed, a service,
 or a domain. On the
 pages of a customer all of it is for that customer. Elsewhere you are asked for whom it is. The keys beside the names lead there too,
-one after the other, such as `N` and then `T` for a ticket. `Ctrl+/`, or `⌘/` on a Mac, lists all keys.
+one after the other, such as `N` and then `T` for a ticket, or `N` and then `P` for a payment. `Ctrl+/`, or `⌘/` on a Mac, lists
+all keys. Where something is made, the cursor stands in the first field that is still empty.
 
 In every list `J` and `K` lead to the next row and the one before, `X` selects a row, and with the shift key all rows from the one that you
-selected last. `A` gives what is selected to a colleague, in **To do** and in the table of tickets. What was done and can be undone tells so
+selected last. `.` leads to what can be done with them, and `A` gives them to a colleague, in **To do** and in the table of tickets. What was done and can be undone tells so
 for some seconds, and `Z` undoes it.
 
 ## Changing the settings

@@ -6,6 +6,7 @@ import { DownloadButton } from "#components/Button";
 import { Page } from "#components/Page";
 import { Path } from "#components/Place";
 import { Figures, Head, Part } from "#components/Record";
+import { InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import { calculated } from "#domain/Calculation";
@@ -18,7 +19,6 @@ import { sumsOf } from "#localization/Sums";
 import { addresses } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Moves } from "./Moves.ts";
-import { StandingOf } from "./Owed.ts";
 
 export const Amounts = <M>(
   h: Html.H<M>,
@@ -48,7 +48,7 @@ export const Amounts = <M>(
         ]),
         Head(h, {
           title: page.title(h.h1),
-          state: StandingOf(h, words, texts, invoice),
+          state: InvoiceBadge(h, words, invoice),
           actions: [
             DownloadButton(h, site, { label: "PDF", path: addresses.documents.invoice({ params: { id } }) }),
             DownloadButton(h, site, { label: "CSV", path: addresses.billing.calculationFile({ params: { id } }) }),

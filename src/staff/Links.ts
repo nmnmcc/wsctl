@@ -70,7 +70,7 @@ export const InvoiceNumber = <M>(
 
 /** The same with its state, where nothing else tells it. */
 export const InvoiceLink = <M>(h: Html.H<M>, words: Wording, reader: Reader, invoice: typeof InvoiceName.Type) =>
-  h.span.class("row").children(InvoiceNumber(h, words, reader, invoice), InvoiceBadge(h, words, invoice.status));
+  h.span.class("row").children(InvoiceNumber(h, words, reader, invoice), InvoiceBadge(h, words, invoice));
 
 /** A service by its product and how many there are of it, with its domain below. */
 export const ServiceLink = <M>(

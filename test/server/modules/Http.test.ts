@@ -6,12 +6,12 @@ import { createServer } from "node:https";
 import { NodeHttpClient, NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Layer, Ref, Schema, Struct } from "effect";
-import { HttpClientRequest, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { Headers, HttpClientRequest, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { IpNetwork } from "effect/net";
 
 import { Fingerprint } from "#domain/Servers";
 import { HostName } from "#domain/Text";
-import { exchange, Http, Visited } from "#server/modules/Http";
+import { exchange, Http, json, Visited } from "#server/modules/Http";
 import * as Undici from "#server/modules/Undici";
 import { Reach } from "#server/security/Reach";
 
@@ -206,3 +206,38 @@ layer(reaching(["127.0.0.0/8"]), { excludeTestServices: true })(
     );
   },
 );
+
+/** What is said of an answer that should have been something else. */
+const said = (type: string, text: string, status = 200) =>
+  Effect.map(
+    Effect.flip(
+      json(Schema.Struct({ data: Schema.Int }))({ status, headers: Headers.fromInput({ "content-type": type }), text }),
+    ),
+    Struct.get("detail"),
+  );
+
+layer(Layer.empty)("An answer that is not one", (test) => {
+  test.effect("is told with what came instead of it, and with what to look at", () =>
+    Effect.gen(function* () {
+      assert.strictEqual(
+        yield* said("text/html; charset=utf-8", "<!doctype html>"),
+        "Expected JSON from an API and got text/html with status 200. Check the host name and the port, and what answers there.",
+      );
+      assert.strictEqual(
+        yield* said("<script>", ""),
+        "Expected JSON from an API and got an answer without a type with status 200. Check the host name and the port, and what answers there.",
+      );
+    }),
+  );
+
+  test.effect("is no other system if it is JSON, whatever type it has", () =>
+    Effect.gen(function* () {
+      const undocumented =
+        "The API did not answer as it is documented to. Check whether the version of the system is one that wsctl supports.";
+      assert.strictEqual(yield* said("application/json", "{}"), undocumented);
+      assert.strictEqual(yield* said("application/problem+json", ""), undocumented);
+      assert.strictEqual(yield* said("text/html", "{}"), undocumented);
+      assert.strictEqual(yield* said("application/json", "{}", 500), "The API answered with status 500.");
+    }),
+  );
+});

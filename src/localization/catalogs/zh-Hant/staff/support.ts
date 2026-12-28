@@ -161,6 +161,7 @@ export const support: StaffTexts["support"] = {
     addCopy: "新增地址",
   },
   composer: {
+    ready: "回覆與文章",
     sendAndClose: "傳送並關閉",
     goesOut: (delay) => `${delay}後寄出`,
     draft: "草稿",
@@ -183,7 +184,8 @@ export const support: StaffTexts["support"] = {
     takeOverFrom: (name: string): string => `接手 ${name} 的草稿`,
   },
   handover: {
-    mail: "轉交通知",
+    mail: "郵件通知",
+    bell: "僅在 wsctl 內通知，不寄郵件",
     unseen: "之後無法再檢視此工單",
     presence: "上線狀態",
     present: "上線",

@@ -3,6 +3,7 @@ import { Array, String } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { IconButton } from "#components/Button";
+import { barKey } from "#components/Several";
 import type { Wording } from "#components/Words";
 import type { StaffSession } from "#domain/Access";
 import { hasCommandKey, type System } from "#domain/Sessions";
@@ -30,10 +31,11 @@ const commandKeys = (texts: StaffTexts, system: System | null, key: string) =>
 export const withCommand = (texts: StaffTexts, system: System | null, key: string): string =>
   Array.join(commandKeys(texts, system, key), " ");
 
-/** What keys do on the page alone that somebody is on, each with its name. */
-const onlyHere = ({ overview, sales, support, titles }: StaffTexts, { _tag: tag }: StaffRoute) => {
+/** What keys do on the page alone that somebody is on, each with its name. A list of tickets has one of them beside it. */
+const onlyHere = ({ overview, sales, support, titles }: StaffTexts, route: StaffRoute) => {
+  const { _tag: tag } = route;
   const { bill, merge, pin, plan, reply, watch } = Navigation.ticketKeys;
-  if (tag === "Ticket") {
+  if (tag === "Ticket" || (route._tag === "Tickets" && route.search.as === undefined)) {
     return {
       title: titles.Ticket,
       rows: [
@@ -107,6 +109,7 @@ export const KeyList = <M>(
               Row(h, keys.open, ["Enter"]),
               Row(h, keys.tick, ["X"]),
               Row(h, keys.range, ["⇧", "X"]),
+              Row(h, common.several.deed, [barKey]),
               Row(h, texts.overview.queue.assign, ["A"]),
               Row(h, common.undo, ["Z"]),
             ),

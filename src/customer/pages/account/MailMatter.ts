@@ -65,7 +65,7 @@ export const wayTo = ({ texts, words }: Reads, matter: OwnMatter): { readonly la
 
 export const MatterBadge = <M>(h: Html.H<M>, words: Wording, matter: OwnMatter) =>
   OwnMatter.match(matter, {
-    Invoice: ({ status }) => InvoiceBadge(h, words, status),
+    Invoice: (invoice) => InvoiceBadge(h, words, invoice),
     Order: ({ status }) => OwnOrderBadge(h, words, status),
     Quote: ({ stage }) => QuoteBadge(h, words, stage),
     Service: ({ status }) => ServiceBadge(h, words, status),

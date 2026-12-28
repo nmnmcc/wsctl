@@ -27,6 +27,14 @@ export type ServiceChange = typeof ServiceChange.Type;
 export const StaffServiceChange = Schema.Struct({ ...ServiceChange.fields, starts: ChangeStart });
 export type StaffServiceChange = typeof StaffServiceChange.Type;
 
+/** The same as they order it. */
+export const DecidedChange = Schema.Struct({
+  ...StaffServiceChange.fields,
+  /** Until when it is to be paid if it is made once that is done. Without it that is 14 days. */
+  dueOn: Schema.optionalKey(CalendarDate),
+});
+export type DecidedChange = typeof DecidedChange.Type;
+
 /** An option of the plan of a running service, with what it can be set to. */
 export const ServiceOption = Schema.Struct({
   id: OptionId,

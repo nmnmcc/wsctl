@@ -48,6 +48,7 @@ import { addressIn } from "#domain/Site";
 import type { Span } from "#domain/Spans";
 import type { TicketNumber } from "#domain/Support";
 import type { HostName, Slug } from "#domain/Text";
+import type { QueueKind } from "#domain/Vocabulary";
 import { StaffRoute } from "#staff/routes";
 import { addressOf } from "#staff/Viewed";
 
@@ -272,6 +273,9 @@ export const staffServicePage = (id: ServiceId) => link(() => StaffRoute.Service
 export const staffQuotePage = (id: QuoteId) => link(() => StaffRoute.Quote.href({ params: { id } }));
 export const staffDailyRunPage = (id: DailyRunId) => link(() => StaffRoute.DailyRun.href({ params: { id } }));
 export const staffViewPage = (conditions: ViewConditions) => link(() => addressOf(conditions));
+/** What of a kind waits for whoever looks, as the place of each of them is another one. */
+export const staffWorkPage = (kind: QueueKind) =>
+  link(() => (kind === "Todo" ? StaffRoute.Todos.href() : StaffRoute.Queue.href({ search: { kind } })));
 export const staffTodoPage = (id: TodoId) => link(() => StaffRoute.Todo.href({ params: { id } }));
 export const staffProjectPage = (id: ProjectId) => link(() => StaffRoute.Project.href({ params: { id } }));
 export const staffCustomerPage = (id: CustomerId) => link(() => StaffRoute.Customer.href({ params: { id } }));

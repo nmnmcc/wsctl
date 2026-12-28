@@ -130,8 +130,6 @@ const mailboxesIn = ({ MAIL_ACCOUNTS, MAIL_DOMAINS }: typeof Package.Type): numb
   return each === null || domains === null ? null : each * domains;
 };
 
-const nonsense = Failure.unreachable("The answer makes no sense.");
-
 interface Outcome {
   readonly code: number;
   readonly text: string;
@@ -173,13 +171,13 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
 
   const read = <S extends Schema.Constraint>(schema: S, command: string, ...values: ReadonlyArray<string>) =>
     Effect.flatMap(run(command, ...values), (text) =>
-      Effect.catch(Schema.decodeEffect(Schema.fromJsonString(schema))(text), () => nonsense),
+      Effect.catch(Schema.decodeEffect(Schema.fromJsonString(schema))(text), () => Failure.undocumented),
     );
 
   /** HestiaCP shows a user under the user's name. */
   const user = (username: string) =>
     Effect.flatMap(read(Schema.Record(Schema.String, Shown), "v-list-user", username, "json"), (users) =>
-      Option.match(Record.get(users, username), { onNone: () => nonsense, onSome: Effect.succeed }),
+      Option.match(Record.get(users, username), { onNone: () => Failure.undocumented, onSome: Effect.succeed }),
     );
 
   /** Has something put into the queue of HestiaCP. What waits there already is not put there twice. */
@@ -319,7 +317,7 @@ export const hestiacp = Panel.make({
             const instant = instantIn(zone);
             const all = yield* Effect.forEach(Record.toEntries(held), ([id, backup]) =>
               Option.match(instant(backup), {
-                onNone: () => nonsense,
+                onNone: () => Failure.undocumented,
                 onSome: (madeAt) =>
                   Effect.succeed({
                     id,

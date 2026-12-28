@@ -52,6 +52,7 @@ import {
   reloaded,
   signIn,
   strays,
+  unbegun,
   untrueFields,
   visitor,
   wide,
@@ -194,6 +195,7 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
   );
   const reloads = yield* reloaded(page);
   const hasFront = (yield* asked(() => page.locator("dialog:modal").count())) > 0;
+  const idle = yield* unbegun(page);
   const strange = yield* strays(page);
   const faint = yield* lost(page);
   const found = yield* obstacles(page);
@@ -208,6 +210,7 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
   const problems = [
     ...(isThere ? [] : ["is never all there"]),
     ...heard,
+    ...idle,
     ...strange,
     ...found,
     ...missing,

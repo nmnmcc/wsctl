@@ -4,11 +4,11 @@
  */
 import { and, desc, eq, inArray, isNotNull, isNull, max, ne, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { Array, DateTime, Effect, Equal, Option, Order, pipe, Predicate, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Equal, Option, Order, pipe, Predicate, Schema, Struct } from "effect";
 
 import type { TicketChange } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
-import type { AdminId, CustomerId, ServiceId, TicketId, TicketReplyId } from "#domain/Ids";
+import type { ActivityId, AdminId, CustomerId, ServiceId, TicketId, TicketReplyId } from "#domain/Ids";
 import { LoggedValue } from "#domain/Logged";
 import { type Redaction, redacted } from "#domain/Redaction";
 import type {
@@ -46,6 +46,7 @@ import {
   colleague,
   copiesNow,
   create,
+  handing,
   leave,
   locking,
   openedOf,
@@ -54,11 +55,11 @@ import {
   record,
   referenceOf,
   Requester,
-  say,
+  requireTaker,
   seenBy,
   settle,
   state as stateShown,
-  tellAssignee,
+  type Taken,
   tellRequester,
   tellWatchers,
   type Ticket,
@@ -136,7 +137,7 @@ const described = Effect.fnUntraced(function* (id: TicketId) {
   } satisfies Described.Said<TicketField>;
 });
 
-/** Changes a ticket, and writes into the log what is different then. */
+/** Changes a ticket, and writes into the log what is different then. It leads on to that entry, if there is one. */
 export const changing = Effect.fnUntraced(function* <A, E, R>(ticket: Ticket, change: Effect.Effect<A, E, R>) {
   const { read } = yield* Database;
   const filedIn = known(
@@ -157,16 +158,25 @@ export const changing = Effect.fnUntraced(function* <A, E, R>(ticket: Ticket, ch
     // What a subject said before may be the very thing that has to go.
     Array.map((field): TicketChange => ({ field, from: field === "subject" ? null : before[field], to: after[field] })),
   );
-  if (Array.isReadonlyArrayNonEmpty(changes)) {
-    yield* record(ticket, {
-      _tag: "TicketEdited",
-      ...referenceOf(ticket),
-      changes,
-      departmentId: departmentId === former.departmentId ? null : departmentId,
-    });
-  } else if (isTurned) yield* tellWatchers(ticket.id);
+  const entry = Array.isReadonlyArrayNonEmpty(changes)
+    ? yield* record(ticket, {
+        _tag: "TicketEdited",
+        ...referenceOf(ticket),
+        changes,
+        departmentId: departmentId === former.departmentId ? null : departmentId,
+      })
+    : null;
+  if (entry === null && isTurned) yield* tellWatchers(ticket.id);
   yield* planOpinion(ticket.id);
+  return entry;
 });
+
+/** Who got a ticket by a change of it, if somebody did. */
+export const takenBy = (
+  { assigneeId: before }: Pick<Ticket, "assigneeId">,
+  now: AdminId | null | undefined,
+  entry: ActivityId | null,
+): Taken | null => (Predicate.isNullish(now) || now === before || entry === null ? null : { to: now, by: entry });
 
 /** Files a ticket in another way, and tells whoever takes care of it now. */
 const file = Effect.fnUntraced(function* (ticket: Ticket, adminId: AdminId, { copies, ...filing }: TicketEdit) {
@@ -175,15 +185,17 @@ const file = Effect.fnUntraced(function* (ticket: Ticket, adminId: AdminId, { co
   if (Predicate.isNotNullish(serviceId) && serviceId !== ticket.serviceId) {
     yield* Predicate.isNull(ticket.customerId) ? new NotFound() : ofAccount(ticket.customerId)(checkService(serviceId));
   }
-  const isGiven = Predicate.isNotNullish(assigneeId) && assigneeId !== ticket.assigneeId;
-  if (isGiven) yield* Colleagues.requireAble(assigneeId, "Ticket");
+  yield* requireTaker(ticket, filing);
   const values = {
     ...filing,
     ...(copies === undefined ? {} : { copies: copiesNow(ticket.copies, "staff", copies) }),
   };
-  yield* changing(ticket, Array.isReadonlyArrayEmpty(Struct.keys(values)) ? Effect.void : update(id, values));
+  const entry = yield* changing(
+    ticket,
+    Array.isReadonlyArrayEmpty(Struct.keys(values)) ? Effect.void : update(id, values),
+  );
   yield* Sendings.follow(id, Struct.pick(values, ["assigneeId", "status"]));
-  if (isGiven && assigneeId !== adminId) yield* tellAssignee(id, assigneeId);
+  yield* handing(ticket, adminId, takenBy(ticket, assigneeId, entry), "");
 });
 
 export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { seen, ...filing }: TicketEditInput) {
@@ -213,13 +225,11 @@ export const handOver = Effect.fn("Filing.handOver")(function* (
   return yield* asStaff(
     id,
     Effect.fnUntraced(function* (ticket, adminId) {
-      const isGiven = Predicate.isNotNull(assigneeId) && assigneeId !== ticket.assigneeId;
-      if (isGiven) yield* Colleagues.requireAble(assigneeId, "Ticket");
+      yield* requireTaker(ticket, { assigneeId });
       if (watches !== undefined) yield* watches ? attend(id, adminId) : leave(id, adminId);
-      yield* changing(ticket, update(id, { assigneeId, departmentId }));
+      const entry = yield* changing(ticket, update(id, { assigneeId, departmentId }));
       yield* Sendings.follow(id, { assigneeId });
-      if (String.isNonEmpty(note)) yield* say(ticket, adminId, { message: note, internal: true }, []);
-      if (isGiven && assigneeId !== adminId) yield* tellAssignee(id, assigneeId);
+      yield* handing(ticket, adminId, takenBy(ticket, assigneeId, entry), note);
     }),
     seen,
   );

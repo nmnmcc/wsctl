@@ -104,6 +104,10 @@ export const RetriedEntry = Schema.Struct({
 });
 export type RetriedEntry = typeof RetriedEntry.Type;
 
+/** The same with when that is. Nothing if it is tried at this moment. */
+export const AwaitedRetry = Schema.Struct({ ...RetriedEntry.fields, nextAt: Schema.NullOr(Schema.DateTimeUtc) });
+export type AwaitedRetry = typeof AwaitedRetry.Type;
+
 /** A job that was given up, how often it was tried, and what it was to do, without any secret. */
 export const FailureView = Schema.Struct({
   ...FailureEntry.fields,

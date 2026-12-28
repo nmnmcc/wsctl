@@ -133,6 +133,8 @@ export const common: Common = {
   source: "Code source (AGPL)",
   save: "Enregistrer",
   saved: "Enregistré",
+  notSaved: "Non enregistré",
+  show: "Afficher",
   returning: {
     renewals: "Renouvellement",
     years: (n: Count) => `Tous les ${n.text} ans`,
@@ -144,6 +146,12 @@ export const common: Common = {
   undone: "Annulé",
   effects: "Effets",
   moreEffects: (count) => `${count} de plus`,
+  late: (days: Count): string =>
+    plural(days, {
+      one: `En retard de ${days.text} jour`,
+      many: `En retard de ${days.text} jours`,
+      other: `En retard de ${days.text} jours`,
+    }),
   about: (what, name) => `${what} : ${name}`,
   opened: "À l’écran",
   places: {
@@ -376,6 +384,7 @@ export const common: Common = {
     quote: "Citation",
     preview: "Aperçu",
     told: (names) => `E-mail à ${names}`,
+    unseen: (name) => `${name} n’a pas accès ici et ne recevra aucune notification`,
     nobody: (name) => `Personne ne s’appelle « ${name} »`,
     quoteFrom: "Citer un message",
     insert: "Insérer",

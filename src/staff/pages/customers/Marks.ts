@@ -1,32 +1,35 @@
 /** What one has to know of a customer before all else: whether the account is in use, what is owed, and how to reach them. */
+import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Copyable } from "#components/Copyable";
 import { Status } from "#components/Show";
-import { CustomerBadge } from "#components/Status";
+import { CustomerBadge, lateText } from "#components/Status";
 import type { Wording } from "#components/Words";
 import type { CustomerView } from "#domain/Accounts";
-import { daysUntil } from "#domain/CalendarDate";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { GroupTag } from "../../Links.ts";
+import { GroupTag, type Reader } from "../../Links.ts";
+import { DisputeMark } from "../billing/Disputed.ts";
 
-/** The state of the account, what is owed, and what group they are in. */
+/** The state of the account, what is owed, which payments are disputed, and what group they are in. */
 export const Marks = <M>(
   h: Html.H<M>,
-  { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
+  reads: { readonly texts: StaffTexts; readonly visit: Reader; readonly words: Wording },
   { group, money, status }: Pick<typeof CustomerView.Type, "group" | "money" | "status">,
 ) => {
-  const { format, today } = words;
+  const { texts, words } = reads;
+  const { format } = words;
   const since = money?.overdueSince ?? null;
   return h.span
     .class("row")
     .children(
       CustomerBadge(h, words, status),
-      since !== null && Status(h, "bad", texts.billing.invoices.late(format.count(daysUntil(since, today)))),
+      since !== null && Status(h, "bad", lateText(words, since)),
       money !== undefined &&
         money.unpaid.amount > 0 &&
         Status(h, since === null ? "warn" : "bad", texts.customers.marks.owed(format.money(money.unpaid))),
+      ...Array.map(money?.disputes ?? [], (dispute) => DisputeMark(h, reads, dispute).key(dispute.id)),
       group !== null && GroupTag(h, group),
     );
 };

@@ -8,10 +8,8 @@ import {
   DisputeBadge,
   DomainBadge,
   InvoiceBadge,
-  OrderBadge,
   ProjectBadge,
   QuoteBadge,
-  ServiceBadge,
   TicketBadge,
 } from "#components/Status";
 import type { Wording } from "#components/Words";
@@ -22,6 +20,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { Recurring } from "./pages/sales/Recurring.ts";
 import { StaffRoute } from "./routes.ts";
+import { SetupBadge, StateBadge } from "./States.ts";
 
 /** The name of each kind is that of its page, if it has one. */
 export const kindNames = ({ logs, search, titles }: StaffTexts): Readonly<Record<HitKind, string>> => ({
@@ -80,7 +79,9 @@ export const iconOfHit: Readonly<Record<HitKind, IconName>> = {
   Mistake: "bug",
 };
 
-const joined = (...parts: ReadonlyArray<string>) => pipe(parts, Array.filter(String.isNonEmpty), Array.join(" · "));
+/** Some things in one line, as far as there is something to say. */
+export const joined = (...parts: ReadonlyArray<string>) =>
+  pipe(parts, Array.filter(String.isNonEmpty), Array.join(" · "));
 
 export interface Shown {
   readonly href: string;
@@ -252,14 +253,14 @@ export const HitLink = <M>(h: Html.H<M>, words: Wording, hit: Hit) => {
 };
 
 /** The state of a hit, for those that have one. */
-export const HitBadge = <M>(h: Html.H<M>, words: Wording, hit: Hit) =>
+export const HitBadge = <M>(h: Html.H<M>, { texts, words }: Reads, hit: Hit) =>
   Hit.match(hit, {
     Customer: ({ status }) => CustomerBadge(h, words, status),
     Contact: () => null,
-    Service: ({ status }) => ServiceBadge(h, words, status),
+    Service: (service) => SetupBadge(h, words, texts, service),
     Domain: ({ status }) => DomainBadge(h, words, status),
-    Invoice: ({ invoice: { status } }) => InvoiceBadge(h, words, status),
-    Order: ({ status }) => OrderBadge(h, words, status),
+    Invoice: ({ invoice }) => InvoiceBadge(h, words, invoice),
+    Order: ({ state }) => StateBadge(h, { texts, words }, state),
     Quote: ({ stage }) => QuoteBadge(h, words, stage),
     Ticket: ({ status }) => TicketBadge(h, words, status),
     Project: ({ status }) => ProjectBadge(h, words, status),

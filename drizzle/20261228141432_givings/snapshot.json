@@ -1,0 +1,325 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2418411f-7c08-4787-a6e4-2f50fe01b805",
+  "prevIds": [
+    "31ba7128-a65d-473a-b6e6-0391baf91ccc"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "givings"
+      ],
+      "writes": [
+        "s|tbl|public.givings",
+        "n|tbl|public.givings",
+        "e|tbl|public.givings",
+        "n|rel|public.givings",
+        "n|type|public.givings",
+        "n|rel|public.givings_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "givings",
+        "givings_admin_id_activity_id_index"
+      ],
+      "writes": [
+        "s|idx|public.givings_admin_id_activity_id_index",
+        "n|idx|public.givings_admin_id_activity_id_index",
+        "e|idx|public.givings_admin_id_activity_id_index",
+        "n|rel|public.givings_admin_id_activity_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.givings",
+        "n|sch|public",
+        "n|col|public.givings.admin_id",
+        "n|col|public.givings.activity_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "givings",
+        "givings_note_id_index"
+      ],
+      "writes": [
+        "s|idx|public.givings_note_id_index",
+        "n|idx|public.givings_note_id_index",
+        "e|idx|public.givings_note_id_index",
+        "n|rel|public.givings_note_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.givings",
+        "n|sch|public",
+        "n|col|public.givings.note_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "givings"
+      ],
+      "writes": [
+        "s|fk|public.givings.givings_activity_id_activities_id_fkey",
+        "n|fk|public.givings.givings_activity_id_activities_id_fkey",
+        "e|fk|public.givings.givings_activity_id_activities_id_fkey",
+        "n|con|public.givings.givings_activity_id_activities_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.givings",
+        "n|sch|public",
+        "n|tbl|public.activities",
+        "n|sch|public",
+        "n|col|public.givings.activity_id",
+        "n|col|public.activities.id",
+        "e|uniqueness|public.activities.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "givings"
+      ],
+      "writes": [
+        "s|fk|public.givings.givings_admin_id_admins_id_fkey",
+        "n|fk|public.givings.givings_admin_id_admins_id_fkey",
+        "e|fk|public.givings.givings_admin_id_admins_id_fkey",
+        "n|con|public.givings.givings_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.givings",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.givings.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "givings"
+      ],
+      "writes": [
+        "s|fk|public.givings.givings_note_id_ticket_replies_id_fkey",
+        "n|fk|public.givings.givings_note_id_ticket_replies_id_fkey",
+        "e|fk|public.givings.givings_note_id_ticket_replies_id_fkey",
+        "n|con|public.givings.givings_note_id_ticket_replies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.givings",
+        "n|sch|public",
+        "n|tbl|public.ticket_replies",
+        "n|sch|public",
+        "n|col|public.givings.note_id",
+        "n|col|public.ticket_replies.id",
+        "e|uniqueness|public.ticket_replies.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "givings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "givings",
+        "name": "activity_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "givings",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "givings",
+        "name": "note_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "givings",
+        "name": "givings_admin_id_activity_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "activity_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "givings",
+        "name": "givings_note_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "note_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "givings",
+        "name": "givings_activity_id_activities_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "activity_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "activities",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "givings",
+        "name": "givings_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "givings",
+        "name": "givings_note_id_ticket_replies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "note_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ticket_replies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "givings",
+        "name": "givings_pkey",
+        "columns": [
+          "activity_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

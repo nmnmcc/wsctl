@@ -172,6 +172,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
   handlers.handleAll({
     invoices: ({ query }) => inquiry(InvoiceList.list(query)),
     invoiceSums: ({ query }) => inquiry(InvoiceList.sums(query)),
+    invoiceFile: ({ query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofInvoices(query, session)), send)),
     addInvoice: (request) => change(Billing.write(request.payload))(request),
     invoice: ({ params }) => inquiry(Billing.staffView(params.id)),
     simulateInvoice: ({ params }) => inquiry(Simulation.simulateInvoice(params.id)),
@@ -191,6 +193,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     gatherInvoices: (request) => change(PaymentLinks.request(request.payload))(request),
     billables: ({ query }) => inquiry(BillableList.list(query)),
     billableSums: ({ query }) => inquiry(BillableList.sums(query)),
+    billableFile: ({ query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofBillables(query, session)), send)),
     payer: ({ params }) => inquiry(ofAccount(params.id)(BillableList.payer)),
     addBillable: (request) => change(Billables.add(request.payload))(request),
     billable: ({ params }) => inquiry(BillableList.view(params.id)),
@@ -241,6 +245,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     foreseeCollection: ({ params, payload }) => Collections.foresee(params.id, payload),
     transactions: ({ query }) => inquiry(Transactions.list(query)),
     transactionSums: ({ query }) => inquiry(Transactions.sums(query)),
+    transactionFile: ({ query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofTransactions(query, session)), send)),
     transaction: ({ params }) => inquiry(Transactions.view(params.id)),
     editTransaction: ({ params, payload }) =>
       operation(Transactions.withOwnerOf(params.id)(Transactions.edit(params.id, payload))),

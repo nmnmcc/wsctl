@@ -56,7 +56,7 @@ import type * as Invoices from "./Invoices.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { Account, accountMoney, accountWording, asked, known, Office } from "./Operation.ts";
-import { ofInvoice } from "./Reference.ts";
+import { invoiceMention, ofInvoice } from "./Reference.ts";
 import * as Taxes from "./Taxes.ts";
 import { termsOf } from "./Terms.ts";
 import * as UsagePrices from "./UsagePrices.ts";
@@ -610,7 +610,12 @@ export const overview = Effect.fn("Metering.overview")(function* (id: ServiceId)
       Effect.fnUntraced(function* ({ lines: [line], ...meter }) {
         const { endsOn, statement } = yield* sumUp(meter);
         const until = CalendarDate.addDays(endsOn, -1);
-        return { ...(yield* shown(meter, statement)), until, invoice: line === undefined ? null : line.invoice };
+        const billed = line?.invoice ?? null;
+        return {
+          ...(yield* shown(meter, statement)),
+          until,
+          invoice: billed === null ? null : invoiceMention(billed),
+        };
       }),
     ),
     cost: yield* accountMoney(yield* costOf(id, running)),

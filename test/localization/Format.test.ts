@@ -161,6 +161,14 @@ describe("Format", () => {
     ]);
   });
 
+  it("tells how long people waited in whole minutes, and in one if it was over sooner", () => {
+    const from = DateTime.makeUnsafe("2026-12-28T14:00:00Z");
+    const told = Array.map(["3 seconds", "80 seconds", "100 seconds", "61 minutes"] as const, (took) =>
+      plain(formatFor("en").lasted(from, DateTime.addDuration(from, took))),
+    );
+    assert.deepStrictEqual(told, ["1 minute", "1 minute", "2 minutes", "1 hour and 1 minute"]);
+  });
+
   it("names days of the week that follow each other", () => {
     // A Monday.
     const from = CalendarDate.make("2001-01-01");

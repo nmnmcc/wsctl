@@ -37,7 +37,7 @@ const quotes = ({ customerId, id }: Pick<Running, "customerId" | "id">, on: stri
   Effect.map(
     World.onAccount(customerId, Endings.quotes(id, on === null ? null : CalendarDate.make(on))),
     ({ chosen, due, today }) =>
-      `${due?.endsOn}: ${due?.refund.amount}, ${today.refund.amount} today, ${chosen?.refund.amount}`,
+      `${due?.endsOn}: ${due?.credit.amount}, ${today.credit.amount} today, ${chosen?.credit.amount}`,
   );
 
 /** What was invoiced for the time of a service: from when to when, for how much, and whether that still counts. */
@@ -126,6 +126,22 @@ layer(World.layer, { buildPerTest: true })("The end of a service", (test) => {
       assert.deepStrictEqual(yield* billed(service), ["2025-01-15 2025-02-15 1000", "2025-02-15 2025-03-15 1000"]);
       const again = World.onAccount(service.customerId, Endings.dismiss(service.id));
       assert.strictEqual(yield* Desk.answerOf(again), "NotFound");
+    }),
+  );
+
+  test.effect("is taken back with a mail to whoever has heard of it, or without a word if staff want that", () =>
+    Effect.gen(function* () {
+      const service = yield* monthly;
+      const { customerId, id } = service;
+      const keep = (isMailed?: boolean) => World.onAccount(customerId, Endings.dismiss(id, isMailed));
+      yield* end(service, "2025-02-05");
+      yield* keep();
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("ServiceKept"), 1);
+      yield* end(service, "2025-02-05", { isMailed: false });
+      yield* keep(false);
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("ServiceKept"), 1);
     }),
   );
 
@@ -259,10 +275,10 @@ layer(World.layer, { buildPerTest: true })("What comes of an end", (test) => {
       yield* World.liveThrough("2025-02-01");
       const [invoice] = yield* World.unpaid(customerId);
       assert.isDefined(invoice);
-      const { id, number } = invoice;
+      const { dueOn, id, number } = invoice;
       const foresee = (day: string) =>
         foreseen([customerId], withAccount(customerId)(Endings.decide(service.id, ending(day))));
-      const relief = { _tag: "Relief", invoice: { id, number, status: "unpaid" } } as const;
+      const relief = { _tag: "Relief", invoice: { id, number, status: "unpaid", dueOn, hold: null } } as const;
       const [whole, mails, suspension] = yield* foresee("2025-02-15");
       assert.deepStrictEqual(whole, { ...relief, by: World.dollars(1000), isWhole: true });
       // The credit note, and the end itself.

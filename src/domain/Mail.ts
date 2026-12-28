@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 
 import { Year } from "./CalendarDate.ts";
-import { EmailLogId } from "./Ids.ts";
+import { EmailLogId, MailId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { MessageName } from "./Message.ts";
 import { OwnMatter } from "./OwnMatter.ts";
@@ -63,6 +63,8 @@ export type MailView = typeof MailView.Type;
 /** A mail to one of its readers in the log of the staff, which also has those that could not be sent. */
 export const StaffMailEntry = Schema.Struct({
   ...entry,
+  /** What was sent. It is the same for all who got it at once, each of whom has an entry. */
+  mailId: MailId,
   recipient: Email,
   /** Whose account it is about. */
   customer: Schema.NullOr(CustomerName),

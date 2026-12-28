@@ -79,6 +79,7 @@ import {
   RefusedMail,
   ServerCheck,
   SignInChange,
+  QueueKind,
   type StaffNotice,
 } from "./Vocabulary.ts";
 
@@ -208,6 +209,8 @@ export const Message = Schema.TaggedUnion({
   OfferDeclined: { customerId: CustomerId, name: Schema.String },
   /** Staff have said on which day the account closes. */
   AccountCloses: { customerId: CustomerId },
+  /** It does not close after all. */
+  AccountStays: { customerId: CustomerId },
   /** The account has closed: its owner wanted that, or its day has come. */
   AccountClosed: { customerId: CustomerId },
   /** Staff want the customer to sign a file. */
@@ -287,6 +290,8 @@ export const Message = Schema.TaggedUnion({
   CancellationReceived: { requestId: CancelRequestId },
   /** Staff have decided on the end, and nobody has asked for it. */
   ServiceEnding: { requestId: CancelRequestId },
+  /** It goes on, although its customer has heard that it was to end. */
+  ServiceKept: { serviceId: ServiceId },
   /** A service ends by itself soon, such as a trial. */
   LastDayAhead: { serviceId: ServiceId },
   ServiceEnded: { serviceId: ServiceId },
@@ -391,7 +396,9 @@ export const Message = Schema.TaggedUnion({
   /** Someone has written to a ticket in which they have no part. */
   StaffHeldMail: { replyId: TicketReplyId },
   /** Goes to the one to whom a colleague has given a ticket. */
-  StaffAssignment: { ticketId: TicketId },
+  StaffAssignment: { ticketId: TicketId, activityId: ActivityId },
+  /** The same for what else waits, by the entry of the log that tells of it. */
+  StaffWork: { activityId: ActivityId, kind: QueueKind },
   /** A customer has changed what they say about themselves. */
   StaffProfileChanged: {
     customerId: CustomerId,
@@ -554,6 +561,7 @@ const mails = {
   AccountsMerged: ["general", "customers"],
   AccountsSplit: ["general", "customers"],
   AccountCloses: ["general", "customers"],
+  AccountStays: ["general", "customers"],
   AccountClosed: ["general", "customers"],
   SignatureWanted: ["general", "customers"],
   AccountOffered: ["general", "customers"],
@@ -597,6 +605,7 @@ const mails = {
   UsageLimitReached: ["product", "services"],
   CancellationReceived: ["product", "services"],
   ServiceEnding: ["product", "services"],
+  ServiceKept: ["product", "services"],
   LastDayAhead: ["product", "services"],
   ServiceEnded: ["product", "services"],
   ServiceDeletedSoon: ["product", "services"],
@@ -652,6 +661,8 @@ const mails = {
   StaffTicket: ["staff", "support"],
   StaffHeldMail: ["staff", "support"],
   StaffAssignment: ["staff", "support"],
+  // It can be about anything that waits.
+  StaffWork: ["staff", "all"],
   StaffCancellation: ["staff", "services"],
   StaffQuoteAnswered: ["staff", "billing"],
   StaffQuoteMessage: ["staff", "billing"],

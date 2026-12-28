@@ -28,6 +28,7 @@ import { GivingHoldings } from "./GivingHoldings.ts";
 import { Relocating } from "./Relocating.ts";
 import { WorkAtPanel } from "./ServiceMenu.ts";
 import { SuspensionFields, usualTerms } from "./Suspending.ts";
+import { KeepingService } from "./TakingBack.ts";
 
 class AnswerFields extends UiHttpApi.CommandService<AnswerFields>()("staff/AnswerServiceFields", {
   ...commands,
@@ -69,7 +70,9 @@ export const ServiceForms = Html.component({
     service: StaffServiceView,
     course: ServiceCourse,
     abilities: PanelAbilities,
-    form: Schema.NullOr(Schema.Literals(["fields", "handover", "suspend", "password", "end", "hand", "server"])),
+    form: Schema.NullOr(
+      Schema.Literals(["fields", "handover", "suspend", "password", "end", "keep", "hand", "server"]),
+    ),
   }),
   model: Schema.Null,
   message: Message,
@@ -214,6 +217,10 @@ export const ServiceForms = Html.component({
         end: {
           title: service.cancellation === null ? own.end : own.changeEnd,
           form: () => EndingService(h, { props: { service, course, abilities }, onEmit: { Finished: onEmit.Sent } }),
+        },
+        keep: {
+          title: own.dismiss,
+          form: () => KeepingService(h, { props: { id, back }, onEmit: { Finished: onEmit.Sent } }),
         },
         hand: {
           title: own.failed.byHand,

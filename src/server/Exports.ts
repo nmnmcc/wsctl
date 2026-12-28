@@ -7,6 +7,7 @@ import { eq, inArray, type SQL, sql, type SQLWrapper, type Table } from "drizzle
 import { Array, DateTime, Effect, Option, Record, Stream, Struct } from "effect";
 
 import type { CustomersInFile } from "#domain/Accounts";
+import type { BillableSumsFilter } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { StaffCorrectionSelection } from "#domain/Corrections";
 import type { DomainsInFile } from "#domain/Domains";
@@ -25,7 +26,10 @@ import {
   previewedRows,
 } from "#domain/Exports";
 import type { ExportId } from "#domain/Ids";
+import type { InvoiceSumsFilter } from "#domain/Invoices";
 import type { OrdersInFile } from "#domain/Orders";
+import type { TransactionSumsFilter } from "#domain/Payments";
+import type { QuoteSelection } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { Cell } from "#domain/Reports";
 import type { ServicesInFile } from "#domain/Services";
@@ -34,6 +38,7 @@ import { normalized } from "#domain/Unicode";
 
 import * as Accounts from "./Accounts.ts";
 import { actingAdmin } from "./Actor.ts";
+import * as BillableList from "./BillableList.ts";
 import * as Billables from "./Billables.ts";
 import * as CorrectionList from "./CorrectionList.ts";
 import { encode } from "./Csv.ts";
@@ -41,13 +46,16 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
 import * as DomainList from "./DomainList.ts";
+import * as InvoiceList from "./InvoiceList.ts";
 import * as Modules from "./Modules.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import * as OrderList from "./OrderList.ts";
+import * as Quotes from "./Quotes.ts";
 import { dayOf, money } from "./ReportQueries.ts";
 import { tableOf } from "./Reports.ts";
 import * as ServiceList from "./ServiceList.ts";
 import { permitted } from "./Staff.ts";
+import * as Transactions from "./Transactions.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
 const {
@@ -556,5 +564,53 @@ export const ofServices = Effect.fn("Exports.ofServices")(function* (
     reader,
     sql`${services.id} in ${yield* ServiceList.thoseThatMatch(filter)}`,
     ...(chosen === undefined ? [] : [inArray(services.id, chosen)]),
+  );
+});
+
+/** The same of the invoices that match. */
+export const ofInvoices = Effect.fn("Exports.ofInvoices")(function* (
+  filter: InvoiceSumsFilter,
+  reader: Omit<Reads, "region">,
+) {
+  return yield* written(
+    { name: "invoices", kind: "invoices", columns: Struct.keys(kinds.invoices), filters: [] },
+    reader,
+    inArray(invoices.id, yield* InvoiceList.thoseThatMatch(filter)),
+  );
+});
+
+/** The same of the payments and refunds that match. */
+export const ofTransactions = Effect.fn("Exports.ofTransactions")(function* (
+  filter: TransactionSumsFilter,
+  reader: Omit<Reads, "region">,
+) {
+  return yield* written(
+    { name: "payments", kind: "transactions", columns: Struct.keys(kinds.transactions), filters: [] },
+    reader,
+    inArray(transactions.id, yield* Transactions.thoseThatMatch(filter)),
+  );
+});
+
+/** The same of the quotes that match. */
+export const ofQuotes = Effect.fn("Exports.ofQuotes")(function* (
+  filter: QuoteSelection,
+  reader: Omit<Reads, "region">,
+) {
+  return yield* written(
+    { name: "quotes", kind: "quotes", columns: Struct.keys(kinds.quotes), filters: [] },
+    reader,
+    inArray(quotes.id, yield* Quotes.thoseThatMatch(filter)),
+  );
+});
+
+/** The same of the billable items that match. */
+export const ofBillables = Effect.fn("Exports.ofBillables")(function* (
+  filter: BillableSumsFilter,
+  reader: Omit<Reads, "region">,
+) {
+  return yield* written(
+    { name: "billable-items", kind: "billables", columns: Struct.keys(kinds.billables), filters: [] },
+    reader,
+    inArray(billables.id, yield* BillableList.thoseThatMatch(filter)),
   );
 });

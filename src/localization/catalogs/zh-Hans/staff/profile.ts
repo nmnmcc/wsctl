@@ -20,6 +20,7 @@ export const profile: StaffTexts["profile"] = {
     ways: { now: "即时", digest: "摘要", off: "关" },
     digestHour: "摘要时间",
     notice: {
+      assigned: "分配的工作",
       tickets: "工单的新消息",
       orders: "新订单和报价单的答复",
       cancellations: "取消申请",

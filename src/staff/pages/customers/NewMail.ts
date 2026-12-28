@@ -112,7 +112,7 @@ const given = ({
   orders,
   project,
   service,
-}: Extract<StaffRoute, { readonly _tag: "WriteMail" }>["search"]): TypedAudience => {
+}: Extract<StaffRoute, { readonly _tag: "NewMail" }>["search"]): TypedAudience => {
   if (customers !== undefined && Array.isReadonlyArrayNonEmpty(customers)) return { _tag: "Customers", ids: customers };
   if (orders !== undefined && Array.isReadonlyArrayNonEmpty(orders)) return { _tag: "Orders", ids: orders };
   if (service !== undefined) return { _tag: "Service", id: service };
@@ -130,9 +130,9 @@ const Message = UiSchema.TaggedEnum({
   Restarted: {},
 });
 
-export const WriteMail = Html.component({
-  name: "WriteMail",
-  props: Schema.Struct({ route: StaffRoute.subset(["WriteMail"]) }),
+export const NewMail = Html.component({
+  name: "NewMail",
+  props: Schema.Struct({ route: StaffRoute.subset(["NewMail"]) }),
   model: Schema.Struct({
     /** The language whose text is open, if it is not the one of the house. */
     language: Schema.NullOr(Language),
@@ -388,7 +388,7 @@ export const WriteMail = Html.component({
       });
 
       return Page(h, {
-        props: { title: texts.titles.WriteMail },
+        props: { title: texts.titles.NewMail },
         view: (page) =>
           h.section.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1) }),

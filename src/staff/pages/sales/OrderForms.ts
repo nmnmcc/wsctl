@@ -17,6 +17,7 @@ import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { OrderForm } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { DisputeNotice } from "../billing/Disputed.ts";
 import { Accepting } from "./Accepting.ts";
 import { ListLabels } from "./Labels.ts";
 import { firstRefusal, RefusalEffects, refusalFields, refusalIn } from "./Refusing.ts";
@@ -127,12 +128,15 @@ export const OrderForms = Html.component({
             const fields = Fields.of(h, words, form);
             const refusal = Option.getOrNull(refusalIn(form.whole.value));
             return fields.form(
+              payment !== null &&
+                payment.dispute !== null &&
+                DisputeNotice(h, h.reads, payment.dispute, form.whole.value.money !== "keep"),
               ...refusalFields(form.whole.value, fields, words, texts, paid),
               Array.some(order.services, ({ status }) => isLiveService(status)) &&
                 visit.may("services.commands") &&
                 fields.checkbox(fields.cell("endsRunning"), { label: own.endsRunning, hint: own.endsRunningHint }),
               refusal !== null && RefusalEffects(h, { props: { orders: [id], refusal, email } }),
-              fields.finish(order.status === "pending" ? own.refuse : own.cancel, back, "bad"),
+              fields.finish(order.state === "pending" ? own.refuse : own.cancel, back, "bad"),
             );
           },
         });

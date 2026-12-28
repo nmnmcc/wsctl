@@ -11,16 +11,16 @@ import { Arriving, Loaded } from "#components/Loaded";
 import { Prose } from "#components/Prose";
 import { Beside, Figures, Part, PartLink } from "#components/Record";
 import { Breaking, Day, Recent } from "#components/Show";
-import { DomainBadge, OrderBadge, ProjectBadge, QuoteBadge, ServiceBadge, TicketBadge } from "#components/Status";
+import { DomainBadge, ProjectBadge, QuoteBadge, TicketBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import { contactName } from "#domain/Accounts";
 import { setOf } from "#domain/ContactRights";
 import { termOf } from "#domain/CustomerProducts";
+import type { OrderState } from "#domain/Orders";
 import { hasEnded } from "#domain/Payments";
 import type { Term } from "#domain/Reports";
-import type { OrderStatus } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
 import { contentsName } from "#localization/Ordered";
@@ -31,6 +31,7 @@ import { History } from "../../History.ts";
 import { InvoiceNumber, OrderLink, UserLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
+import { SetupBadge, StateBadge } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { planText } from "../billing/BillableFields.ts";
@@ -79,7 +80,8 @@ const openFirst = <A>(found: Listed<A>, isOpen: (entry: A) => boolean): Listed<A
     })),
   );
 
-const isPending = ({ status }: { readonly status: OrderStatus }) => status === "pending";
+/** Whether an order waits for staff: to be accepted, or to be tried again. */
+const isForStaff = ({ state }: { readonly state: OrderState }) => state === "pending" || state === "failed";
 
 class GetMerger extends UiHttpApi.QueryService<GetMerger>()("staff/GetMerger", {
   ...queries,
@@ -223,7 +225,7 @@ export const Customer = Html.component({
 
       const ordered = held(
         "Orders",
-        openFirst(orders, isPending),
+        openFirst(orders, isForStaff),
         {
           title: titles.Orders,
           all: StaffRoute.Orders.href({ search: ofCustomer }),
@@ -237,13 +239,13 @@ export const Customer = Html.component({
               { name: titles.Order, cell: (order) => OrderLink(h, visit, order) },
               { name: sales.orders.contents, cell: ({ contents }) => contentsName(words, contents) },
               { name: sales.orderedOn, cell: ({ placedOn }) => Day(h, words, placedOn) },
-              { name: sales.state, cell: ({ status }) => OrderBadge(h, words, status) },
+              { name: sales.state, cell: ({ state }) => StateBadge(h, { texts, words }, state) },
               { name: messages.document.total, isNumber: true, cell: ({ total }) => format.money(total) },
             ],
           }),
       );
       /** An order that waits for staff is what they are here for. */
-      const isOrderFirst = Option.exists(AsyncResult.value(orders), ({ entries }) => Array.some(entries, isPending));
+      const isOrderFirst = Option.exists(AsyncResult.value(orders), ({ entries }) => Array.some(entries, isForStaff));
 
       const holdings = held(
         "CustomerProducts",
@@ -291,7 +293,7 @@ export const Customer = Html.component({
                 cell: (product) =>
                   product._tag === "Domain"
                     ? DomainBadge(h, words, product.status)
-                    : ServiceBadge(h, words, product.status),
+                    : SetupBadge(h, words, texts, product),
               },
               {
                 name: sales.price,

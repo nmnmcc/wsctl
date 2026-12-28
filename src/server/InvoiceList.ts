@@ -15,10 +15,11 @@ import {
   sql,
   type SQLWrapper,
 } from "drizzle-orm";
-import { Array, Effect, HashMap, Number, Option, Schema, String, Struct } from "effect";
+import { Array, Effect, HashMap, Number, Option, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { addDays, type CalendarDate } from "#domain/CalendarDate";
+import type { InvoiceId } from "#domain/Ids";
 import {
   InvoiceOrder,
   InvoiceShelf,
@@ -36,10 +37,11 @@ import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
-import { containing, matching, searchable } from "./database/Search.ts";
+import { comingTo, containing, matching, searchable } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { Office } from "./Operation.ts";
 import { ofPurchase, purchasesBilled } from "./Purchases.ts";
+import { ofDispute } from "./Reference.ts";
 import { worth } from "./Worths.ts";
 
 const { allocations, currencies, customers, invoiceItems, invoices, transactions } = tables;
@@ -61,19 +63,10 @@ export const shelves = (today: CalendarDate): Readonly<Record<InvoiceShelf, SQL 
   };
 };
 
-/** How people write an amount, with one of the usual signs before its decimals. */
-const amount = /^(\d{1,15})(?:[.,](\d{1,3}))?$/;
-
-/** Whether an invoice says exactly what someone has typed, or that is still owed for it, in its currency. */
-export const comingTo = (
-  search: string,
+/** The amounts by which people look for an invoice: what it comes to, and what is still owed for it. */
+export const amountsOf = (
   invoice: Readonly<Record<"credit" | "paid" | "payable" | "total", SQLWrapper>>,
-  decimals: SQLWrapper,
-): SQL | undefined => {
-  const [text, whole = "", fraction = "0"] = amount.exec(String.trim(search)) ?? [];
-  const units = sql`${`${whole}.${fraction}`}::numeric * 10::numeric ^ ${decimals}`;
-  return text === undefined ? undefined : sql`${units} in (${invoice.total}, ${invoice.payable}, ${openOf(invoice)})`;
-};
+): ReadonlyArray<SQLWrapper> => [invoice.total, invoice.payable, openOf(invoice)];
 
 const counted = (condition: SQL | undefined) => sql<number>`(count(*) filter (where ${condition}))::int`;
 
@@ -114,7 +107,7 @@ export const meant = Effect.fnUntraced(function* (filter: InvoiceSumsFilter) {
           .from(customers)
           .where(matching(text, searchable.customer(customers))),
       ),
-      comingTo(text, invoices, currencies.decimals),
+      comingTo(text, amountsOf(invoices), currencies.decimals),
     );
   return and(
     customerId === undefined ? undefined : eq(invoices.customerId, customerId),
@@ -154,38 +147,53 @@ export const lines = (place: SQL<string>) =>
   );
 type Line = Omit<Effect.Success<Effect.Success<ReturnType<typeof lines>>>[number], "place">;
 
+/** What some invoices are for. */
+export const contentsIn = Effect.fnUntraced(function* (ids: ReadonlyArray<InvoiceId>) {
+  const { read } = yield* Database;
+  const found = yield* read.query.invoices.findMany({
+    where: { id: { in: [...ids] } },
+    columns: { id: true, customerId: true },
+    with: { items: { ...ofPurchase, columns: { ...ofPurchase.columns, standing: true }, where: {} } },
+  });
+  return HashMap.fromIterable(
+    Array.map(found, ({ customerId, id, items }) => [id, purchasesBilled(customerId, items)] as const),
+  );
+});
+
 /** The lines as staff read them, with what is ahead of those that are unpaid. */
 export const written = Effect.fnUntraced(function* (found: ReadonlyArray<Line>) {
   const { read } = yield* Database;
   const ids = Array.map(found, Struct.get("id"));
   const ahead = yield* Ahead.of(ids);
-  const items = yield* read.query.invoiceItems.findMany({
-    ...ofPurchase,
-    columns: { ...ofPurchase.columns, invoiceId: true, standing: true },
-    where: { invoiceId: { in: ids } },
+  const contents = yield* contentsIn(ids);
+  const disputed = yield* read.query.allocations.findMany({
+    columns: { invoiceId: true },
+    where: { invoiceId: { in: ids }, transaction: { disputes: ofDispute.where } },
   });
   return Array.map(found, ({ customerId, money, name, ...invoice }): StaffInvoiceEntry => ({
     ...entryOf({ ...invoice, customer: { id: customerId, name, money } }),
-    about: purchasesBilled(
-      customerId,
-      Array.filter(items, ({ invoiceId }) => invoiceId === invoice.id),
-    ),
+    about: HashMap.getUnsafe(contents, invoice.id),
     ...Option.getOrElse(HashMap.get(ahead, invoice.id), () => ({ way: null, next: null })),
+    isDisputed: Array.some(disputed, ({ invoiceId }) => invoiceId === invoice.id),
   }));
 });
 
-/** The IDs of the invoices that match, those of the latest first. */
-export const idsOf = Effect.fn("InvoiceList.idsOf")(function* (filter: InvoiceSumsFilter, most: number) {
+/** The IDs of the invoices that match, for a query about something else of them. */
+export const thoseThatMatch = Effect.fn("InvoiceList.thoseThatMatch")(function* (filter: InvoiceSumsFilter) {
   const { read } = yield* Database;
   const { today } = yield* Office;
-  return yield* read
+  return read
     .select({ id: invoices.id })
     .from(invoices)
     .innerJoin(customers, eq(customers.id, invoices.customerId))
     .innerJoin(currencies, eq(currencies.code, customers.currency))
-    .where(and(yield* meant(filter), being(filter.status, today)))
-    .orderBy(desc(invoices.id))
-    .limit(most);
+    .where(and(yield* meant(filter), being(filter.status, today)));
+});
+
+/** The same as they are, those of the latest first. */
+export const idsOf = Effect.fn("InvoiceList.idsOf")(function* (filter: InvoiceSumsFilter, most: number) {
+  const found = yield* thoseThatMatch(filter);
+  return yield* found.orderBy(desc(invoices.id)).limit(most);
 });
 
 /** The invoices that match, in the order that staff ask for. */

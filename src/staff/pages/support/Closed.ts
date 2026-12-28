@@ -30,7 +30,7 @@ export const ClosedFigures = <M>(
 ) => {
   const { ticket: own, tickets } = texts.support;
   const { format } = words;
-  const lasted = (until: DateTime.Utc) => format.duration(DateTime.distance(createdAt, until));
+  const lasted = (until: DateTime.Utc) => format.lasted(createdAt, until);
   const average = opinion === null ? null : averageOf(opinion);
   return Figures(h, [
     requester._tag === "Customer"

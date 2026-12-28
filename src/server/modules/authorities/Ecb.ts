@@ -33,7 +33,7 @@ export const ecb: Effect.Effect<ExchangeRates["Service"], never, Http> = Effect.
       return yield* unreachable(`The European Central Bank answered with status ${answer.status}.`);
     // The rates of a day are in a cube of their own, inside one that holds it.
     const days = yield* Effect.catch(elementsAt(["*", "Cube", "Cube"], answer.text), () =>
-      unreachable("The answer makes no sense."),
+      unreachable("The European Central Bank answered with something else than its list of rates."),
     );
     const found = Option.flatMap(Array.head(days), (cube) =>
       Option.map(Schema.decodeUnknownOption(CalendarDate)(cube.attributes["time"]), (day) => ({ cube, day })),

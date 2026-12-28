@@ -232,7 +232,7 @@ layer(services, {
       yield* asked(() =>
         office.request.put(at("/api/staff/settings/draft"), { headers, data: { firstInvoiceDays: 45 } }),
       );
-      yield* asked(() => page.goto(at("/admin/settings/company"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/setup/company"), { waitUntil: "networkidle" }));
       yield* asked(() => page.locator(".draft-notice").waitFor());
       // A window of a laptop whose reader has everything four times as large.
       yield* asked(() => page.setViewportSize({ width: 320, height: 256 }));

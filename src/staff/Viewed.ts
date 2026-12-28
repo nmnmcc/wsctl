@@ -101,6 +101,6 @@ export const billablesAsked = ({ state, ...shown }: Shown<"Billables">): Billabl
 
 /** What the list of changes and cancellations is asked. Without anything it has what is still to come. */
 export const changesAsked = (shown: Shown<"Changes">): TransitionFilter => {
-  const asked = Struct.omit(shown, ["open", "saving"]);
+  const asked = Struct.omit(shown, ["form", "open", "saving"]);
   return Array.isReadonlyArrayEmpty(Struct.keys(Struct.omit(asked, ["before"]))) ? { ...asked, state: "open" } : asked;
 };

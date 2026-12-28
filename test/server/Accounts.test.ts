@@ -456,6 +456,26 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.deepStrictEqual(yield* offered(""), ["Ada Lovelace"]);
     }),
   );
+
+  test.effect("are offered by the number of an invoice as well, to whoever sees invoices", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id } = yield* World.addCustomer("Ada Lovelace");
+      const { invoice } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+      yield* World.addCustomer("Grace Hopper");
+      // The first one may do everything.
+      yield* Desk.addAdmin("Barbara");
+      const number = `${invoice.number}`;
+      const found = (permissions: ReadonlyArray<Permission>) =>
+        Effect.gen(function* () {
+          const clerk = yield* Desk.addClerk(`Clerk${permissions.length}`, permissions);
+          const cards = yield* inquiry(Accounts.cards(number)).pipe(Desk.asAdmin(clerk));
+          return Array.map(cards, (card) => [card.name, card.invoice?.number]);
+        });
+      assert.deepStrictEqual(yield* found(["billing", "customers"]), [["Ada Lovelace", number]]);
+      assert.deepStrictEqual(yield* found(["customers"]), []);
+    }),
+  );
 });
 
 const install = Installations.install({

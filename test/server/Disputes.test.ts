@@ -3,16 +3,19 @@ import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Deferred, Effect, Fiber, Redacted, Ref, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import { type CustomerId, InvoiceId } from "#domain/Ids";
+import { type CustomerId, InvoiceId, TransactionId } from "#domain/Ids";
 import { catalogs } from "#localization/Catalogs";
 import { disputeReason } from "#localization/Disputed";
+import * as Accounts from "#server/Accounts";
 import { asThemselves } from "#server/Actor";
 import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
 import * as Disputes from "#server/Disputes";
 import * as Failures from "#server/Failures";
+import * as InvoiceList from "#server/InvoiceList";
 import type { Event } from "#server/modules/Gateway";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as Orders from "#server/Orders";
 import * as OwnCredit from "#server/OwnCredit";
 import * as Sessions from "#server/Sessions";
 import * as Totals from "#server/Totals";
@@ -57,6 +60,46 @@ const invoiceState = (id: InvoiceId) =>
   Effect.map(World.invoiceNow(id), ({ paid: got, status }) => ({ paid: got, status }));
 
 layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
+  test.effect("are told of with the payment, its invoice, its order and its customer until they are over", () =>
+    Effect.gen(function* () {
+      const { customerId, invoiceId } = yield* paid;
+      const { read } = yield* Database;
+      const order = yield* known(read.query.orders.findFirst({ where: { customerId } }));
+      /** What every place says of it that shows the payment. */
+      const told = Effect.gen(function* () {
+        const { payments } = yield* inquiry(Billing.staffView(invoiceId));
+        const [seen] = payments;
+        const listed = yield* inquiry(Transactions.list({ customerId }));
+        const invoices = yield* inquiry(InvoiceList.list({ customerId }));
+        return {
+          invoice: seen?.dispute,
+          payment: (yield* inquiry(Transactions.view(seen?.id ?? TransactionId.make(invoiceId)))).dispute,
+          payments: listed.entries[0]?.dispute,
+          order: (yield* inquiry(Orders.staffView(order.id))).payment?.dispute,
+          customer: (yield* inquiry(ofAccount(customerId)(Accounts.staffView))).money?.disputes[0] ?? null,
+          isListed: invoices.entries[0]?.isDisputed,
+        };
+      });
+      const nowhere = { invoice: null, payment: null, payments: null, order: null, customer: null, isListed: false };
+      assert.deepStrictEqual(yield* told, nowhere);
+
+      yield* World.tell(disputed());
+      const { dueBy, id } = yield* disputeOf(customerId);
+      const open = { id, dueBy, state: "answer", amount: World.dollars(1000) } as const;
+      assert.deepStrictEqual(yield* told, {
+        invoice: open,
+        payment: open,
+        payments: open,
+        order: open,
+        customer: open,
+        isListed: true,
+      });
+
+      yield* World.tell(disputed({ state: "won", dueBy: null }));
+      assert.deepStrictEqual(yield* told, nowhere);
+    }),
+  );
+
   test.effect("are noted once and told to staff, and a lost one takes its payment back with the fee", () =>
     Effect.gen(function* () {
       const { customerId, invoiceId } = yield* paid;

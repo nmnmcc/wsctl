@@ -1,6 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Schema, Stream, String, Struct } from "effect";
 
+import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId, OrderId, ServiceId } from "#domain/Ids";
 import {
   OrderEntry,
@@ -16,6 +17,7 @@ import * as BankTransfers from "#server/BankTransfers";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as History from "#server/History";
+import * as Holds from "#server/Holds";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
@@ -177,13 +179,32 @@ layer(World.layer, { buildPerTest: true })("The orders of a customer", (test) =>
       yield* World.onAccount(id, BankTransfers.announce(invoice.id, "banktransfer"));
       World.isWith(yield* viewOf(id, order.id), { isCancellable: true, givenUpOn: "2025-01-29" });
       // The list says it like the page: the money is waited for.
-      World.isWith((yield* listOf(id))[0]?.invoice ?? undefined, { status: "unpaid", awaits: "Transfer" });
+      World.isWith((yield* listOf(id))[0]?.invoice ?? undefined, { status: "unpaid", hold: "Transfer" });
       yield* World.setRules({ cancelOrdersAfter: 2 });
       // It is not given up before the last day on which the money is waited for.
       World.isWith(yield* viewOf(id, order.id), { givenUpOn: "2025-01-23" });
       yield* cancel(id, order.id);
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "cancelled", hold: null });
       World.isWith(yield* viewOf(id, order.id), { status: "cancelled", isCancellable: false });
+    }),
+  );
+
+  test.effect("say of their invoice that money is on its way, and of no other reason why it is left alone", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice, order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+      const { dueOn } = yield* World.invoiceNow(invoice.id);
+      const holds = Effect.gen(function* () {
+        const [entry] = yield* listOf(id);
+        return [entry?.invoice, (yield* viewOf(id, order.id)).invoice];
+      });
+      const mentioned = { id: invoice.id, number: invoice.number, status: "unpaid", dueOn } as const;
+      // Not everyone who sees the orders may see the invoices.
+      yield* World.onAccount(id, Holds.put(invoice.id, { _tag: "Collections" }));
+      assert.deepStrictEqual(yield* holds, Array.replicate({ ...mentioned, hold: null }, 2));
+      yield* World.onAccount(id, Holds.put(invoice.id, { _tag: "Payment", until: CalendarDate.addDays(dueOn, 9) }));
+      assert.deepStrictEqual(yield* holds, Array.replicate({ ...mentioned, hold: "Payment" as const }, 2));
     }),
   );
 

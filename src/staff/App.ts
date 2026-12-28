@@ -8,6 +8,7 @@ import { ToasterRelay } from "effect/ui/kit";
 import { AccountMenu } from "#components/AccountMenu";
 import * as Action from "#components/Action";
 import * as Address from "#components/Address";
+import { Aftermath } from "#components/Aftermath";
 import { stepping } from "#components/Behind";
 import { IconButton } from "#components/Button";
 import { StaffEntrance } from "#components/Entrance";
@@ -18,6 +19,7 @@ import { Languages } from "#components/Languages";
 import { AskAgain, Leave } from "#components/Leave";
 import { Menu, MenuButton, MenuLink, MenuPart } from "#components/Menu";
 import { Ways } from "#components/Missing";
+import type { Making } from "#components/Neighbour";
 import { titledBy } from "#components/Page";
 import { Around, Path } from "#components/Place";
 import { Choose } from "#components/Rereading";
@@ -58,7 +60,6 @@ const Message = UiSchema.TaggedEnum({
   Unfolded: { area: Area },
   ToggledKeys: { isOpen: Schema.Boolean },
   ChoseLanguage: { language: Language },
-  /** Keys lead to a page. */
   /** Keys were pressed that lead somewhere from the page that is open then. */
   Pressed: { tag: Schema.String },
   ChoseMode: { mode: Mode },
@@ -176,7 +177,10 @@ const Frame = Html.component({
     const path = StaffRoute.printPath(route);
     // The browser follows it by itself, as only it takes the focus along.
     const skip = h.a.class("skip").attrs({ href: "#content", rel: "external" }).children(common.skip);
-    const main = h.main.class("content").attrs({ id: "content", tabindex: "-1" });
+    const mark: Making = "data-making";
+    const main = h.main
+      .class("content")
+      .attrs({ id: "content", tabindex: "-1", [mark]: Navigation.isMaking(route) ? path : undefined });
     const waysOn = Navigation.waysOn(texts, words.messages, visit, route);
 
     if (session === null) {
@@ -438,6 +442,7 @@ const Frame = Html.component({
           },
         ),
         Confirm(h, { props: { realm: "staff" } }),
+        Aftermath(h, {}),
         SessionOver(h, { props: { door: StaffRoute.SignIn.href({ search: { next: StaffRoute.print(route) } }) } }),
       );
     return Telling(h, words, takingBack, office);

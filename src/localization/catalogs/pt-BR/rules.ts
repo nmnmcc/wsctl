@@ -273,6 +273,7 @@ export const rule: Messages["rule"] = {
   order_not_pending: "Pedido já tratado",
   order_not_cancellable: "O pedido não pode mais ser cancelado",
   order_brings_nothing_back: "Nada neste pedido pode ser restaurado",
+  order_has_no_failure: "Nada falhou neste pedido",
   order_is_pending: "Pedido já pendente",
   order_label_unfit: "A etiqueta é para pedidos com outro status",
   order_not_refunded: "Pedido cancelado, valor agora no crédito da conta; reembolso pelo provedor de pagamento falhou",

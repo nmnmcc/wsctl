@@ -345,9 +345,14 @@ const payBack = Effect.fnUntraced(function* (id: TransactionId, amount: Amount.A
   const sources = yield* Ledger.sourcesOf(payment, amount, terms.invoiceId);
   const made = yield* Ledger.payBack(payment, sources, refund, yield* reasonFor(terms));
   if (Option.isSome(made) && terms.notify) {
-    yield* Effect.forEach(made.value, (each) => tell("PaymentRefunded", each), { discard: true });
+    const { parts, refundId: transactionId } = made.value;
+    yield* Effect.forEach(parts, (each) => tell("PaymentRefunded", each), { discard: true });
+    // No invoice tells of money that none had got.
+    if (Array.isReadonlyArrayEmpty(parts)) {
+      yield* mailCustomer(payment.customerId, { _tag: "PayoutRecorded", transactionId });
+    }
   }
-  return Option.map(made, notesOf);
+  return Option.map(made, ({ parts }) => notesOf(parts));
 });
 
 /** Whose some money is, for someone who may see that of every customer. */

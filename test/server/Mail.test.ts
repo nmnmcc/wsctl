@@ -864,17 +864,38 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.deepStrictEqual(yield* give(own, seller), ["StaffAssignment to Colleague"]);
       // Nobody has to be told what they did themselves.
       assert.isEmpty(yield* give(own, own));
+    }),
+  );
+
+  test.effect("tell whoever gets a ticket who gave it, and first of all what they have to know", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer("Kim Lee");
+      const said = { author: "customer", message: "The limit is too low." } as const;
+      const { ticketId } = yield* converse({ customerId }, said);
+      const { departmentId } = yield* Database.use(({ read }) =>
+        known(read.query.tickets.findFirst({ where: { id: ticketId } })),
+      );
+      const ada = yield* Desk.addAdmin("Ada");
+      // That they want no mails about messages says nothing of what they are given.
+      const grace = yield* Desk.addAdmin("Grace", [], { notices: { assigned: "now" } });
+      const bea = yield* Desk.addAdmin("Bea", [], { notices: { tickets: "now" } });
+      const hand = (assigneeId: AdminId, note: string) =>
+        operation(Filing.handOver(ticketId, { departmentId, assigneeId, note })).pipe(Desk.asAdmin(ada));
 
       yield* Post.clear;
-      yield* Post.deliver(
-        { _tag: "Person", person: { _tag: "Admin", id: own } },
-        { _tag: "StaffAssignment", ticketId },
-      );
-      const { text } = yield* Post.onlyLetter;
-      assert.include(text, "ABCD2345");
-      assert.include(text, "Ada");
-      assert.include(text, said.message);
-      assert.include(text, `/admin/tickets/${ticketId}`);
+      yield* hand(grace, "Please raise it to **256 MB**.");
+      yield* Post.send;
+      const { text, to } = yield* Post.onlyLetter;
+      assert.strictEqual(to.address, "grace@staff.example");
+      const parts = ["ABCD2345", "Ada", "raise it to", said.message, `/admin/tickets/${ticketId}`];
+      const places = Array.getSomes(Array.map(parts, (part) => String.indexOf(part)(text)));
+      assert.lengthOf(places, parts.length);
+      assert.deepStrictEqual(places, Array.sort(places, Order.Number));
+
+      yield* Post.clear;
+      yield* hand(bea, "");
+      yield* Post.send;
+      assert.isEmpty(yield* Post.letters);
     }),
   );
 

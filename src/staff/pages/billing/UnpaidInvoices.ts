@@ -8,6 +8,7 @@ import type { Failure } from "#components/Failure";
 import { Loaded } from "#components/Loaded";
 import { Part, PartLink } from "#components/Record";
 import { Breaking, Day } from "#components/Show";
+import { InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
@@ -20,7 +21,6 @@ import { InvoiceNumber, type Reader } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { InvoiceState } from "./InvoiceState.ts";
 
 class ListUnpaid extends UiHttpApi.QueryService<ListUnpaid>()("staff/ListUnpaidInvoices", {
   ...queries,
@@ -81,7 +81,7 @@ export const UnpaidInvoices = Html.component({
               {
                 name: texts.sales.state,
                 isShort: true,
-                cell: (invoice) => InvoiceState(h, words, texts, invoice),
+                cell: (invoice) => InvoiceBadge(h, words, invoice),
               },
               { name: document.balance, isNumber: true, cell: ({ balance }) => format.money(balance) },
             ],

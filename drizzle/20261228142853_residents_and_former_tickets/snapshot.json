@@ -1,0 +1,97 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "88e9aa15-f4fa-4e7b-8da4-81b0985e9c62",
+  "prevIds": [
+    "6303c49f-361a-4655-be2d-ed35b8dd16cb"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "customers",
+        "customers_residents"
+      ],
+      "writes": [
+        "s|idx|public.customers_residents",
+        "n|idx|public.customers_residents",
+        "e|idx|public.customers_residents",
+        "n|rel|public.customers_residents"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ticket_aliases",
+        "ticket_aliases_searchable"
+      ],
+      "writes": [
+        "s|idx|public.ticket_aliases_searchable",
+        "n|idx|public.ticket_aliases_searchable",
+        "e|idx|public.ticket_aliases_searchable",
+        "n|rel|public.ticket_aliases_searchable"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_aliases",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "customers_residents",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "folded(coalesce(\"name\", '') || ' ' || coalesce(\"company\", '') || ' ' || coalesce(jsonb_path_query_array(\"address\", '$.lines[*]')::text, '') || ' ' || coalesce(\"address\" ->> 'postcode', '') || ' ' || coalesce(\"address\" ->> 'locality', '') || ' ' || coalesce(\"address\" ->> 'district', '')) gin_trgm_ops",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_aliases",
+        "name": "ticket_aliases_searchable",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "folded(coalesce(\"number\", '')) gin_trgm_ops",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

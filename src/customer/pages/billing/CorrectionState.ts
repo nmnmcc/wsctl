@@ -17,4 +17,4 @@ export const CorrectionState = <M>(
     ? Status(h, "good", own.states[destination._tag])
     : invoice === null
       ? null
-      : InvoiceBadge(h, words, invoice.status);
+      : InvoiceBadge(h, words, invoice);

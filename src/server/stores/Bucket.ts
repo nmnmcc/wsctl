@@ -36,7 +36,8 @@ const failed = ({ status, text }: Answer) =>
     Effect.flatMap((detail) => (status >= 500 || status === 429 ? unreachable(detail) : refused(detail))),
   );
 
-const senseless = () => unreachable("The answer of the store makes no sense.");
+const senseless = () =>
+  unreachable("The store did not answer as S3 does. Check its address and the name of the bucket.");
 
 /** The root of an answer in XML. */
 const rootOf = (name: string, { text }: Answer) =>

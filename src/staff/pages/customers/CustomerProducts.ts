@@ -11,7 +11,7 @@ import { Pager } from "#components/Pager";
 import { Part, PartLink } from "#components/Record";
 import { Several } from "#components/Several";
 import { Day, Breaking } from "#components/Show";
-import { DomainBadge, ServiceBadge } from "#components/Status";
+import { DomainBadge } from "#components/Status";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { type CustomerProduct, CustomerProductFilter, CustomerProductKind, termOf } from "#domain/CustomerProducts";
@@ -22,7 +22,7 @@ import { counted } from "#localization/Counted";
 import { queries } from "../../Client.ts";
 import { serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
-import { stateViews } from "../../States.ts";
+import { SetupBadge, stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { planText } from "../billing/BillableFields.ts";
@@ -281,7 +281,7 @@ export const CustomerProducts = Html.component({
                         row.div(
                           product._tag === "Domain"
                             ? DomainBadge(row, words, product.status)
-                            : ServiceBadge(row, words, product.status),
+                            : SetupBadge(row, words, texts, product),
                           product.endedOn !== null &&
                             row.div.class("small faint").children(Day(row, words, product.endedOn)),
                         ),

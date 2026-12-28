@@ -53,7 +53,7 @@ import {
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
 import * as ReceiptAddresses from "./ReceiptAddresses.ts";
-import { ofCustomer, ofInvoice, ofOrder } from "./Reference.ts";
+import { disputeAmong, ofCustomer, ofDispute, ofInvoice, ofOrder } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Several from "./Several.ts";
 import * as Taxes from "./Taxes.ts";
@@ -108,7 +108,7 @@ type Listed = Pick<Ledger.Invoice, keyof (typeof ofEntry)["columns"]> & {
 };
 
 /** A line of a list, for staff, without what it is for. Customers get the same without themselves. */
-export const entryOf = (invoice: Listed): Omit<StaffInvoiceEntry, "about" | keyof Ahead.Ahead> => {
+export const entryOf = (invoice: Listed): Omit<StaffInvoiceEntry, "about" | "isDisputed" | keyof Ahead.Ahead> => {
   const { money: currency, ...customer } = invoice.customer;
   return {
     ...Struct.pick(invoice, ["id", "number", "status", "issuedOn", "dueOn"]),
@@ -142,7 +142,10 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
         objection: { columns: { id: true, number: true } },
         items: { orderBy: { id: "asc" } },
         corrections: { orderBy: { id: "asc" } },
-        allocations: { orderBy: { transactionId: "asc" }, with: { transaction: { with: Ledger.withShares } } },
+        allocations: {
+          orderBy: { transactionId: "asc" },
+          with: { transaction: { with: { ...Ledger.withShares, disputes: ofDispute } } },
+        },
         // One that a link is for is made by somebody else.
         jointPayments: { columns: { id: true }, where: { link: false }, orderBy: { id: "desc" }, limit: 1 },
       },
@@ -354,6 +357,7 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
       ...movementFrom(allocation.transaction, allocation.amount),
       ...Struct.pick(allocation.transaction, ["note", "isStruck", "fee"]),
       refundable: refundableOf(invoice, allocation),
+      dispute: disputeAmong(allocation.transaction.disputes, invoice.customer.money),
     })),
   } satisfies StaffInvoiceView;
 });

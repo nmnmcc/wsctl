@@ -5,4 +5,4 @@
  *
  * @since 0.1.0
  */
-export { isRefusal, ModuleError, refused, unreachable, unsupported } from "#server/modules/ModuleError";
+export { isRefusal, ModuleError, refused, undocumented, unreachable, unsupported } from "#server/modules/ModuleError";

@@ -37,11 +37,11 @@ export const CustomerMails = Html.component({
       const { texts, visit, words } = h.reads;
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerMails", ({ id }) =>
         h.div.class("stack").children(
-          visit.sees("WriteMail") &&
+          visit.sees("NewMail") &&
             h.div.children(
               h.a
                 .class("button")
-                .attr("href", StaffRoute.WriteMail.href({ search: { customer: id } }))
+                .attr("href", StaffRoute.NewMail.href({ search: { customer: id } }))
                 .children(texts.customers.customer.write),
             ),
           Loaded(h, words, h.queries.mails, (mails) =>

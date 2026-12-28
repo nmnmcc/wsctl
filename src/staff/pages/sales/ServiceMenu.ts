@@ -119,11 +119,11 @@ export const entriesOf = (
     };
   const resuming: More.Entry | false = mayWork &&
     can.has("unsuspend") && { name: "unsuspend", label: own.unsuspend, icon: "check", isMain: true };
-  const writing: More.Entry | false = visit.sees("WriteMail") && {
+  const writing: More.Entry | false = visit.sees("NewMail") && {
     label: texts.customers.customer.write,
     icon: "mail",
     group: account,
-    href: StaffRoute.WriteMail.href({ search: { service: id } }),
+    href: StaffRoute.NewMail.href({ search: { service: id } }),
   };
   const changing: More.Entry | false = mayChange &&
     status === "active" &&

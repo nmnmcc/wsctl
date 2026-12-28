@@ -134,6 +134,12 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: InvoiceSums,
       error,
     }),
+    /** All invoices that match, for a spreadsheet, in the language of whoever asks. */
+    HttpApiEndpoint.get("invoiceFile", "/invoice-file", {
+      query: InvoiceSumsFilter,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
+      error,
+    }),
     /** Writes a draft. */
     HttpApiEndpoint.post("addInvoice", "/customers/:id/invoices", {
       params: customer,
@@ -233,6 +239,12 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     }),
     /** How much of such work is not planned, planned or invoiced, what it comes to, and who noted any of it. */
     HttpApiEndpoint.get("billableSums", "/billable-sums", { query: BillableSumsFilter, success: BillableSums, error }),
+    /** All such work that matches, for a spreadsheet, in the language of whoever asks. */
+    HttpApiEndpoint.get("billableFile", "/billable-file", {
+      query: BillableSumsFilter,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
+      error,
+    }),
     /** Who pays for work that is about to be noted: in which currency, with which taxes, and when they get an invoice. */
     HttpApiEndpoint.get("payer", "/customers/:id/payer", { params: customer, success: Payer, error }),
     /** Notes work that is to be on an invoice of the customer. */
@@ -443,6 +455,12 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     HttpApiEndpoint.get("transactions", "/transactions", {
       query: TransactionFilter,
       success: Page(TransactionEntry),
+      error,
+    }),
+    /** All payments and refunds that match, for a spreadsheet, in the language of whoever asks. */
+    HttpApiEndpoint.get("transactionFile", "/transaction-file", {
+      query: TransactionSumsFilter,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
     }),
     /** What came in and went out of the money that matches, for each currency by itself. */

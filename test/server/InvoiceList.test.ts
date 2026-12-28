@@ -122,6 +122,8 @@ layer(World.layer, { buildPerTest: true })("The list of invoices", (test) => {
       for (const search of ["39.08", "39,08", " 39.08 "]) assert.deepStrictEqual(yield* found({ search }), [one]);
       assert.deepStrictEqual(yield* found({ search: "3908" }), [two]);
       for (const search of ["39.8", "39.081", "9.08"]) assert.deepStrictEqual(yield* found({ search }), []);
+      // The number of a payment can be more than an amount.
+      assert.deepStrictEqual(yield* found({ search: "9007199254740993" }), []);
       // What is left to pay is looked for as well, as that is what arrives.
       yield* pay(one, 908);
       assert.deepStrictEqual(yield* found({ search: "30" }), [one]);

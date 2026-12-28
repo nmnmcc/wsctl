@@ -5,6 +5,7 @@ import { Command } from "effect/ui";
 
 import { changing } from "#components/Everything";
 import { Failure } from "#components/Failure";
+import { wholly } from "#components/Unattended";
 import { PayMethodId, ServiceId } from "#domain/Ids";
 import { ChangeInvoice, ServiceChange } from "#domain/Upgrades";
 
@@ -21,14 +22,13 @@ export class ChangeNow extends Command.Service<ChangeNow>()("customer/ChangeNow"
   ...changing,
 }) {
   static readonly layer = this.toLayer(
-    Effect.map(
-      CustomerClient,
-      (client) =>
-        ({ change, id, method }) =>
-          Effect.gen(function* () {
-            const invoice = yield* client.services.change({ params: { id }, payload: change });
-            return { invoice, payment: invoice === null ? "paid" : yield* payNow(client, invoice, method) } as const;
-          }).pipe(HttpApiClientError.wrap),
+    Effect.flatMap(CustomerClient, (client) =>
+      wholly(({ change, id, method }) =>
+        Effect.gen(function* () {
+          const invoice = yield* client.services.change({ params: { id }, payload: change });
+          return { invoice, payment: invoice === null ? "paid" : yield* payNow(client, invoice, method) } as const;
+        }).pipe(HttpApiClientError.wrap),
+      ),
     ),
   );
 }
