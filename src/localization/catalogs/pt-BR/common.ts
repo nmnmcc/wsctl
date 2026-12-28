@@ -355,7 +355,7 @@ export const common: Common = {
     nobody: (name) => `Ninguém se chama “${name}”`,
     quoteFrom: "Citar uma mensagem",
     insert: "Inserir",
-    kept: "Rascunho mantido neste navegador",
+    kept: "Rascunhos são mantidos neste navegador",
   },
   change: {
     /** What a service becomes with a renewal, if that is planned. */
