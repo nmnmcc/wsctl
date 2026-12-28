@@ -11,7 +11,7 @@ import { Leave } from "#components/Leave";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
-import { Empty, Moment, Status } from "#components/Show";
+import { Empty, Moment, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { told } from "#components/Toasts";
 import { undoable } from "#components/Undo";
@@ -252,8 +252,14 @@ export const SettingsDraft = Html.component({
                             h.a.attr("href", addressOfRules(sectionOf[rule])).children(settings.setting[rule].label),
                         },
                         { name: own.place, cell: (rule) => placeOf(texts, rule) },
-                        { name: texts.permissions.before, cell: (rule) => ValueLines(h, compare(rule, now, next)[0]) },
-                        { name: texts.permissions.after, cell: (rule) => ValueLines(h, compare(rule, now, next)[1]) },
+                        {
+                          name: texts.permissions.before,
+                          cell: (rule) => ValueLines(h, `${rule} before`, compare(rule, now, next)[0]),
+                        },
+                        {
+                          name: texts.permissions.after,
+                          cell: (rule) => ValueLines(h, `${rule} after`, compare(rule, now, next)[1]),
+                        },
                         {
                           name: setup.roles.staff,
                           cell: (rule) =>
@@ -262,7 +268,7 @@ export const SettingsDraft = Html.component({
                               onSome: ({ admin, changedAt }) =>
                                 h.div.children(
                                   admin ?? "–",
-                                  h.div.class("faint").children(Moment(h, words, changedAt)),
+                                  h.div.class("faint").children(Recent(h, words, changedAt)),
                                 ),
                             }),
                         },

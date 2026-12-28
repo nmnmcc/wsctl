@@ -55,7 +55,7 @@ const Written = <M>(h: Html.H<M>, url: string, { body, language }: MailView) =>
     .class("written")
     .attr("lang", language)
     .children(
-      ...Array.map(String.split(/(https?:\/\/\S+)/u)(body), (part, index) =>
+      ...Array.map(Array.filter(String.split(/(https?:\/\/\S+)/u)(body), String.isNonEmpty), (part, index) =>
         String.startsWith(url)(part)
           ? h.a.key(`${index}`).attr("href", part).children(part)
           : h.span.key(`${index}`).children(part),

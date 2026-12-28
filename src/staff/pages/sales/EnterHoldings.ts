@@ -253,6 +253,7 @@ const EntryTable = <M>(
           ticked(row, (cell) =>
             box.children(
               ChosenCustomer(h, {
+                key: keyOfRow(row),
                 props: { chosen: cell.value.customerId },
                 view: ({ card }) =>
                   fields.optionalAmount(

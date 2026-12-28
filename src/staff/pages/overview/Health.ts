@@ -9,7 +9,7 @@ import { Copyable } from "#components/Copyable";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
-import { Moment, Status } from "#components/Show";
+import { Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { checks, type CheckName, type Finding, Health as State } from "#domain/Health";
@@ -186,7 +186,7 @@ export const Health = Html.component({
                         state === null ? null : Status(h, state, state === "good" ? own.fine : own.wrong),
                     },
                     { name: own.value, cell: valueOf },
-                    { name: own.lastTime, cell: ({ at }) => at && Moment(h, words, at) },
+                    { name: own.lastTime, cell: ({ at }) => at && Recent(h, words, at) },
                   ],
                 }),
               ),

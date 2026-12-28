@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
 import { Part } from "#components/Record";
-import { Breaking, Moment } from "#components/Show";
+import { Breaking, Recent } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
@@ -129,10 +129,11 @@ export const WatchedNames = Html.component({
                         .attr("href", CustomerRoute.Whois.href({ params: { name } }))
                         .children(Breaking(h, format.host(name))),
                   },
-                  { name: watch.since, cell: ({ since }) => Moment(h, words, since) },
+                  { name: watch.since, cell: ({ since }) => Recent(h, words, since) },
                   {
                     name: null,
-                    cell: ({ name }) => StopButton(h, { props: { subject: name, label: watch.end, look: "text" } }),
+                    cell: ({ name }) =>
+                      StopButton(h, { key: name, props: { subject: name, label: watch.end, look: "text" } }),
                   },
                 ],
               }),

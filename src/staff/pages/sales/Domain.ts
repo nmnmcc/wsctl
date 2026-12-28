@@ -11,7 +11,7 @@ import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Part } from "#components/Record";
-import { Breaking, Day, Facts, Moment, Notice } from "#components/Show";
+import { Breaking, Day, Facts, Moment, Notice, Recent } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
@@ -256,9 +256,9 @@ export const Domain = Html.component({
                           [sales.order.kind, vocabulary.domainKind[domain.kind]],
                         ]),
                       ),
+                    domain.notes !== "" && Part(h, { title: sales.notes }, h.p.class("written").children(domain.notes)),
                     CustomerBeside(h, { props: { customer } }),
                     NotesAbout(h, { props: { about: { _tag: "Domain", id: domain.id } } }),
-                    domain.notes !== "" && Part(h, { title: sales.notes }, h.p.class("written").children(domain.notes)),
                   ],
                 },
                 (Array.isReadonlyArrayNonEmpty(domain.nameservers) ||
@@ -312,7 +312,7 @@ export const Domain = Html.component({
                         { name: logs.mails.to, cell: ({ mail }) => mail.recipient },
                         {
                           name: logs.when,
-                          cell: ({ createdAt, mail }) => Moment(h, words, mail.sentAt ?? createdAt),
+                          cell: ({ createdAt, mail }) => Recent(h, words, mail.sentAt ?? createdAt),
                         },
                         { name: logs.calls.result, cell: ({ mail }) => MailBadge(h, texts, mail) },
                       ],

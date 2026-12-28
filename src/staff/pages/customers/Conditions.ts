@@ -372,6 +372,7 @@ export const CustomerInputs = <M, Whole extends object>(
                     .children(
                       fields.changes(set.name, conditions.set(set.conditions)),
                       SetMenu(h, {
+                        key: set.id,
                         props: {
                           subject: set.id,
                           about: set.name,

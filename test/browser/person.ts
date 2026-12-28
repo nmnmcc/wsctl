@@ -717,6 +717,35 @@ const hollow = (page: Page) =>
     Array.map((name) => `has a part with nothing in it: ${name}`),
   );
 
+/**
+ * What shows nothing and still keeps others apart, so that all below it begins lower than on other pages. What stands
+ * beside something else in its row takes no room of its own.
+ */
+const vacant = (page: Page) =>
+  Effect.map(
+    asked(() =>
+      page.locator("main *").evaluateAll((all) =>
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+        all.flatMap((element) => {
+          const { parentElement: above } = element;
+          if (above === null || !element.checkVisibility() || element.getBoundingClientRect().height > 0) return [];
+          const { display, flexDirection, rowGap } = getComputedStyle(above);
+          const isColumn = display === "grid" || (display === "flex" && flexDirection === "column");
+          const { display: own, position } = getComputedStyle(element);
+          if (!isColumn || !(Number.parseFloat(rowGap) > 0) || own === "contents" || position === "absolute") return [];
+          const { top } = element.getBoundingClientRect();
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+          const isBeside = [...above.children].some((other) => {
+            const box = other.getBoundingClientRect();
+            return box.height > 0 && box.top <= top && box.bottom > top;
+          });
+          return isBeside ? [] : [`${above.className} > ${element.outerHTML}`];
+        }),
+      ),
+    ),
+    Array.map((html) => `keeps others apart and shows nothing: ${String.takeLeft(200)(html)}`),
+  );
+
 /** Menus that are called alike, so that nobody who only hears them knows which is which. */
 const namesakes = (page: Page) =>
   Effect.map(
@@ -800,6 +829,7 @@ export const strays = Effect.fn("strays")(function* (page: Page) {
     ...(yield* namesakes(page)),
     ...(yield* nameless(page)),
     ...(yield* hollow(page)),
+    ...(yield* vacant(page)),
     ...pipe(
       texts,
       Array.filter(

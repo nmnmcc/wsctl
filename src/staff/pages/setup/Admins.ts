@@ -14,7 +14,7 @@ import { Page } from "#components/Page";
 import { languages } from "#components/Profile";
 import { Part } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
-import { Breaking, Moment, Stated } from "#components/Show";
+import { Breaking, Recent, Stated } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { covers } from "#domain/Permission";
@@ -173,7 +173,7 @@ export const Admins = Html.component({
                     { name: own.twoStep, cell: ({ secondSteps }) => stepsNamed(words, secondSteps) },
                     {
                       name: own.lastLogin,
-                      cell: ({ lastLoginAt }) => (lastLoginAt === null ? setup.never : Moment(h, words, lastLoginAt)),
+                      cell: ({ lastLoginAt }) => (lastLoginAt === null ? setup.never : Recent(h, words, lastLoginAt)),
                     },
                   ],
                 }),

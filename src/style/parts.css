@@ -274,7 +274,7 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   text-decoration: underline 1px;
   text-underline-offset: 0.25em;
 
-  &:hover:not([aria-disabled]) {
+  &:hover:not(:disabled, [aria-disabled]) {
     text-decoration-thickness: 2px;
   }
 }
@@ -1602,7 +1602,17 @@ div.empty {
   }
 }
 /* A long word breaks only if it finds no room in any line, and a column has the room of its longest part. */
+/*
+ * It begins in the next line if it finds room there as a whole, and is divided only if it does not. The line below a link
+ * does not reach into such a box by itself.
+ */
+.breaking,
+a > :has(> .breaking) {
+  text-decoration: inherit;
+}
 .breaking {
+  display: inline-block;
+  vertical-align: top;
   min-inline-size: 0;
   max-inline-size: 100%;
   overflow-wrap: break-word;
@@ -1626,11 +1636,17 @@ div.empty {
     inset-block-start: 0;
   }
 }
-/* A button with nothing but a sign is higher than a line and wider than its sign. The row and the column go by the sign. */
-.list tbody td .icon-button-bare {
+/*
+ * A button with nothing but a sign is higher than a line and wider than its sign. The row and the column go by the sign. So
+ * is that of a menu, which has a ground only while somebody points at it or it is open.
+ */
+.list tbody td :is(.icon-button-bare, .menu > .icon-button) {
   margin-block: calc((1.5rem - var(--control)) / 2);
   margin-inline: calc((1.25rem - var(--control)) / 2);
   vertical-align: top;
+}
+.list tbody td .menu:not(:has(> :popover-open)) > .icon-button:not(:hover) {
+  background: none;
 }
 /* Two of them beside each other share the room between their signs. */
 .list tbody td :is(.icon-button-bare + .icon-button-bare, .icon-button-bare:has(+ .icon-button-bare)) {
@@ -1638,7 +1654,7 @@ div.empty {
   margin-inline: 0;
 }
 @container list (width >= 40em) {
-  .list tbody td .icon-button:not(.icon-button-bare) {
+  .list tbody td .icon-button:not(.icon-button-bare, .menu > *) {
     margin-block: -0.5rem;
     vertical-align: top;
   }
@@ -2239,8 +2255,12 @@ div.empty {
   font: 400 var(--size-14) var(--mono);
   cursor: pointer;
 
-  &:hover {
+  &:hover:enabled {
     background: var(--head);
+  }
+  &:disabled {
+    color: var(--off);
+    cursor: default;
   }
 }
 /* What stands below a message, by name. It keeps its line, and the marks go to the next one where there is no room. */
@@ -2610,6 +2630,10 @@ summary {
   inline-size: fit-content;
   list-style: none;
 
+  &:hover {
+    text-decoration: underline 1px;
+    text-underline-offset: 0.25em;
+  }
   & > .icon:last-child {
     transition: rotate var(--usual) var(--pace);
   }
@@ -2725,6 +2749,9 @@ summary {
   -webkit-line-clamp: 2;
 }
 .copyable {
+  & .breaking {
+    display: inline;
+  }
   /* The last word has room behind it for the button, so that this one never stands in a line of its own. */
   & > :first-child:not(button) {
     padding-inline-end: 1.75rem;

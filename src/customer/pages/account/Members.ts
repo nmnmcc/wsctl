@@ -11,7 +11,7 @@ import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Cut, Moment, Status } from "#components/Show";
+import { Cut, Recent, Status } from "#components/Show";
 import { ContactBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
@@ -189,7 +189,7 @@ export const Members = Html.component({
                     },
                     {
                       name: own.lastLogin,
-                      cell: ({ lastLoginAt }) => (lastLoginAt === null ? null : Moment(h, words, lastLoginAt)),
+                      cell: ({ lastLoginAt }) => (lastLoginAt === null ? null : Recent(h, words, lastLoginAt)),
                     },
                     {
                       name: rights.until,

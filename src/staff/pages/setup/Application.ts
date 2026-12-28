@@ -12,7 +12,7 @@ import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Breaking, Facts, Moment } from "#components/Show";
+import { Breaking, Facts, Moment, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ApplicationInput, type ApplicationView } from "#domain/Applications";
@@ -202,7 +202,7 @@ export const Application = Html.component({
                           isNumber: true,
                           cell: ({ count }) => format.number(count),
                         },
-                        { name: own.last, cell: ({ lastAt }) => Moment(h, words, lastAt) },
+                        { name: own.last, cell: ({ lastAt }) => Recent(h, words, lastAt) },
                       ],
                     }),
                   ),
@@ -217,7 +217,7 @@ export const Application = Html.component({
                       empty: { add: null },
                       columns: [
                         { name: setup.name, cell: (person) => UserLink(h, visit, person) },
-                        { name: own.lastSignIn, cell: ({ at }) => Moment(h, words, at) },
+                        { name: own.lastSignIn, cell: ({ at }) => Recent(h, words, at) },
                       ],
                     }),
                   ),

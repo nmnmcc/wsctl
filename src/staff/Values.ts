@@ -55,14 +55,15 @@ export const compared = (first: ReadonlyArray<Line>, second: ReadonlyArray<Line>
     : ([left, right] as const);
 };
 
-export const ValueLines = <M>(h: Html.H<M>, lines: ReadonlyArray<Line>) =>
+/** The lines of a value. `place` tells it from every other one on the page, as an address can stand in two of them. */
+export const ValueLines = <M>(h: Html.H<M>, place: string, lines: ReadonlyArray<Line>) =>
   Array.isReadonlyArrayEmpty(lines)
     ? h.span.class("faint").children("–")
     : h.div.class("value-lines").children(
         ...Array.map(lines, (one, index) =>
           h.div.key(`${index}`).children(
             ...("address" in one
-              ? [WrittenAddress(h, { props: one })]
+              ? [WrittenAddress(h, { key: `${place} ${index}`, props: one })]
               : [
                   one.color !== undefined &&
                     h.svg

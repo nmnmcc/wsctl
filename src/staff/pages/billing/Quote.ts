@@ -326,10 +326,10 @@ export const Quote = Html.component({
                               [customers.fields.language, endonyms[prospect.language]],
                             ]),
                           ),
-                        recipient._tag === "Customer" && CustomerBeside(h, { props: { customer: recipient } }),
-                        NotesAbout(h, { props: { about: { _tag: "Quote", id: quote.id } } }),
                         staffNotes !== "" &&
                           Part(h, { title: own.staffNotes }, h.p.class("written").children(staffNotes)),
+                        recipient._tag === "Customer" && CustomerBeside(h, { props: { customer: recipient } }),
+                        NotesAbout(h, { props: { about: { _tag: "Quote", id: quote.id } } }),
                       ],
                     },
                     introduction !== "" && Prose(h, introduction),

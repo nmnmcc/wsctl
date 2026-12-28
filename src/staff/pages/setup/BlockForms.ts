@@ -10,7 +10,7 @@ import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
-import { Facts, Moment } from "#components/Show";
+import { Facts, Moment, Recent } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
 import { BlockedArea, BlockInput, BlockView, TrustedNetworkInput } from "#domain/Blocks";
@@ -97,7 +97,7 @@ const SignedInThere = Html.component({
                       h.a.attr("href", StaffRoute.Customer.href({ params: { id } })).children(name),
                   },
                   { name: own.ip, cell: ({ ip }) => ip },
-                  { name: own.at, cell: ({ at }) => Moment(h, words, at) },
+                  { name: own.at, cell: ({ at }) => Recent(h, words, at) },
                 ],
               }),
             ),

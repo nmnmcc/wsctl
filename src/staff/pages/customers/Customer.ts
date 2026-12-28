@@ -11,7 +11,7 @@ import { Loaded } from "#components/Loaded";
 import { Log } from "#components/Log";
 import { Prose } from "#components/Prose";
 import { Beside, Figures, Part } from "#components/Record";
-import { Breaking, Day, Moment } from "#components/Show";
+import { Breaking, Day, Recent } from "#components/Show";
 import { DomainBadge, OrderBadge, ProjectBadge, QuoteBadge, ServiceBadge, TicketBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
@@ -275,7 +275,7 @@ export const Customer = Html.component({
                   cell: ({ id, subject }) =>
                     h.a.attr("href", StaffRoute.Ticket.href({ params: { id } })).children(subject),
                 },
-                { name: texts.support.tickets.lastReply, cell: ({ lastReplyAt }) => Moment(h, words, lastReplyAt) },
+                { name: texts.support.tickets.lastReply, cell: ({ lastReplyAt }) => Recent(h, words, lastReplyAt) },
                 { name: sales.state, cell: ({ status }) => TicketBadge(h, words, status) },
               ],
             }),

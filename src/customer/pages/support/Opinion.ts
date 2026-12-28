@@ -70,6 +70,7 @@ export const Opinion = Html.component({
             .children(
               h.span.class("field-label").children(name),
               Score(h, {
+                key: adminId,
                 props: {
                   subject: { ticket, adminId },
                   label: name,

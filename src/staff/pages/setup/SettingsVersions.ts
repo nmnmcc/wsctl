@@ -149,11 +149,11 @@ const Version = Html.component({
                   { name: own.rule, cell: (rule) => settings.setting[rule].label },
                   {
                     name: own.version(format.number(current)),
-                    cell: (rule) => ValueLines(h, compare(rule, now, values)[0]),
+                    cell: (rule) => ValueLines(h, `${rule} now`, compare(rule, now, values)[0]),
                   },
                   {
                     name: own.version(format.number(number)),
-                    cell: (rule) => ValueLines(h, compare(rule, now, values)[1]),
+                    cell: (rule) => ValueLines(h, `${rule} then`, compare(rule, now, values)[1]),
                   },
                 ],
               }),
@@ -169,11 +169,11 @@ const Version = Html.component({
                   { name: own.rule, cell: (rule) => settings.setting[rule].label },
                   {
                     name: texts.permissions.before,
-                    cell: (rule) => ValueLines(h, compare(rule, previous, values)[0]),
+                    cell: (rule) => ValueLines(h, `${rule} before`, compare(rule, previous, values)[0]),
                   },
                   {
                     name: texts.permissions.after,
-                    cell: (rule) => ValueLines(h, compare(rule, previous, values)[1]),
+                    cell: (rule) => ValueLines(h, `${rule} after`, compare(rule, previous, values)[1]),
                   },
                 ],
               }),

@@ -8,7 +8,7 @@ import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Moment, Pager, Status } from "#components/Show";
+import { Moment, Pager, Recent, Status } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { type DailyReport, type DailyRun as Run, inOrder } from "#domain/DailyWork";
@@ -75,6 +75,7 @@ export const DailyRun = Html.component({
 
       const order = (label: string, tasks: Run["tasks"], look: "side" | "text") =>
         DailyButton(h, {
+          key: look === "side" ? "all" : Array.join(tasks ?? [], " "),
           props: { subject: tasks, label, look, success: own.ordered },
           onEmit: { Done: ({ result }) => Message.Ordered({ id: result }) },
         });
@@ -191,7 +192,7 @@ export const DailyRun = Html.component({
               { name: own.subject, cell: ({ subject }) => subject && ObjectLink(h, words, visit, subject) },
               { name: own.trouble, cell: ({ trouble }) => trouble && TroubleText(h, { texts, words }, trouble) },
               { name: own.since.tries, isNumber: true, cell: ({ later }) => format.number(later?.tries ?? 0) },
-              { name: own.since.last, cell: ({ later }) => later && Moment(h, words, later.lastAt) },
+              { name: own.since.last, cell: ({ later }) => later && Recent(h, words, later.lastAt) },
               {
                 name: own.since.name,
                 cell: ({ later }) =>

@@ -231,10 +231,14 @@ export const RelocationNotice = Html.component({
           .children(h.h2(own.planned(to.name)), h.p(format.instantWithZone(startsAt)), staying);
       }
       if (step === "fetching") {
-        return h.section.class("notice stack").children(h.h2(own.fetching(to.name)), h.p(own.untilThere), staying);
+        return h.section
+          .class("notice stack")
+          .children(h.h2(own.fetching(to.name)), Facts(h, [[own.stops, own.untilThere]]), staying);
       }
       if (step === "stopping") {
-        return h.section.class("notice stack").children(h.h2(own.stopping(to.name)), h.p(own.untilThere));
+        return h.section
+          .class("notice stack")
+          .children(h.h2(own.stopping(to.name)), Facts(h, [[own.stops, own.untilThere]]));
       }
       if (step === "left") {
         return h.section.class(doubt === null ? "notice stack" : "notice notice-warn stack").children(
