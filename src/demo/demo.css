@@ -160,9 +160,35 @@
     margin-inline-end: auto;
     font-weight: 700;
   }
+  /* On a phone each bar has one row, in which a long date may take two lines. What is told stands above the time. */
   @media (width < 600px) {
+    .stage-places,
+    .stage-time {
+      padding-inline: var(--gap-s);
+    }
+    .stage-places {
+      gap: var(--gap-xs);
+    }
+    .stage-places > .views {
+      gap: var(--gap-m);
+    }
+    .stage-places .views-count,
     .stage-time > p > .icon {
       display: none;
+    }
+    .stage-time {
+      flex-wrap: nowrap;
+    }
+    .stage-time > * {
+      font: 700 var(--size-14) var(--face);
+    }
+    .stage-time > .button {
+      flex: none;
+      padding-inline: 0.75rem;
+      white-space: nowrap;
+    }
+    .toasts {
+      inset-block-end: calc(var(--control) + 2 * var(--gap-s) + var(--gap-m));
     }
   }
   @media (width >= 1000px) {
@@ -197,6 +223,14 @@
       margin-block: var(--gap-s);
       position-area: block-end span-inline-end;
       position-try-fallbacks: flip-inline;
+    }
+  }
+  @media (width < 600px) {
+    .about {
+      inset: 4rem var(--gap-m) auto;
+      max-inline-size: none;
+      margin: 0;
+      position-area: none;
     }
   }
   .about:popover-open {
