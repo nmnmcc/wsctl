@@ -42,7 +42,7 @@ export const document: Messages["document"] = {
   purchaseOrder: "Número do pedido de compra",
   validUntil: "Válido até",
   schedule: "Plano de pagamento",
-  acceptOnline: "Aceitar on-line",
+  acceptOnline: "Aceitar online",
   signedAt: "Local, data",
   signature: "Assinatura",
   description: "Descrição",

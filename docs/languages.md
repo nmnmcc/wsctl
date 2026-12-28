@@ -65,6 +65,9 @@ Documents and mails name your own address in one line or several, as it is usual
 readers in another one. If your address is not in Latin letters, **Settings → Company details** has a second field for it, **Address
 in Latin letters**: readers of any other language than that of your country get that one, on new invoices too.
 
+The name of a customer stands above their address on a document. Where people begin an address with its largest part, as in
+Japan and China, the name stands below it, and the country, if it is another one, above it.
+
 A name is one field. People write it as they do, in any script, and with one part or with five. Only for domains do
 registrars want two parts, so wsctl proposes them there and lets the customer correct that. Whoever has an address in Japan
 is asked for the name in kana too, and may leave it empty. The list of customers is in the order of that where there is

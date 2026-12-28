@@ -3,8 +3,8 @@ import { Array, Effect, Option, Struct } from "effect";
 
 import { Profile } from "#domain/Accounts";
 import type { Address } from "#domain/Address";
-import type { Language } from "#domain/Language";
-import { areaOf, inOneLine } from "#domain/Places";
+import { Language } from "#domain/Language";
+import { areaOf, formOf, inOneLine } from "#domain/Places";
 import { onlyRegistrant } from "#domain/Registrant";
 import { CountryCode } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
@@ -12,7 +12,7 @@ import { Database } from "#server/database/Database";
 import * as Management from "#server/Management";
 import { known, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
-import { companyLines, placeOf, readAddress, verifyChange, verifyPlace } from "#server/Places";
+import { companyLines, countries, placeOf, readAddress, verifyChange, verifyPlace } from "#server/Places";
 import * as Settings from "#server/Settings";
 
 import { answerOf } from "../support/desk.ts";
@@ -103,6 +103,17 @@ describe("The postcode", () => {
   it("has the name that people of a country have for it", () => {
     const names = Array.map(["BR", "US", "IN", "DE"], (code) => placeOf(CountryCode.make(code)).names.postcode);
     assert.deepStrictEqual(names, ["cep", "zip", "pin", "postal"]);
+  });
+});
+
+describe("The form for an address", () => {
+  it("asks for each part once, however often its country writes it", () => {
+    for (const country of countries) {
+      for (const language of Language.literals) {
+        const parts = Array.map(formOf(placeOf(country), language).parts, ({ part }) => part);
+        assert.deepStrictEqual(parts, Array.dedupe(parts), country);
+      }
+    }
   });
 });
 

@@ -9,6 +9,7 @@ import { credit } from "./records.ts";
 export const statement: Messages["statement"] = {
   title: "Relevé de compte",
   period: "Période",
+  what: "Libellé",
   opening: "Solde d’ouverture",
   closing: "Solde de clôture",
   debit: "Débit",
@@ -56,7 +57,8 @@ export const statement: Messages["statement"] = {
               ? `Paiement de la facture ${names(invoices)} annulé`
               : `Paiement des factures ${names(invoices)} annulé`,
         ),
-      Granted: ({ reason }) => CreditReason.match(reason, credit(format)),
+      Granted: ({ reason }) =>
+        reason._tag === "Adjusted" ? `Crédit : ${reason.note}` : CreditReason.match(reason, credit(format)),
     };
   },
 };

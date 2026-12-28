@@ -661,7 +661,7 @@ layer(printer, { timeout: "120 seconds" })("A Factur-X", (it) => {
             heading: `Rechnung ${description.number}`,
             mark: "Noch zu zahlen: 100,00 €",
             seller: { name: "Beispiel GmbH", lines: ["Weg 1", "10115 Berlin"] },
-            buyer: { name: "Stadt Musterhausen", lines: ["Rathausplatz 1", "12345 Musterhausen"] },
+            buyer: ["Stadt Musterhausen", "Rathausplatz 1", "12345 Musterhausen"],
             foot: ["Beispiel GmbH\nWeg 1\n10115 Berlin"],
             facts: [{ label: "Währung", value: "EUR" }],
             subject: "",

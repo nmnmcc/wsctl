@@ -9,6 +9,7 @@ import { credit } from "./records.ts";
 export const statement: Messages["statement"] = {
   title: "Kontoauszug",
   period: "Zeitraum",
+  what: "Beschreibung",
   opening: "Anfangssaldo",
   closing: "Endsaldo",
   debit: "Soll",
@@ -56,7 +57,8 @@ export const statement: Messages["statement"] = {
               ? `Zahlung zu Rechnung ${names(invoices)} storniert`
               : `Zahlung zu den Rechnungen ${names(invoices)} storniert`,
         ),
-      Granted: ({ reason }) => CreditReason.match(reason, credit(format)),
+      Granted: ({ reason }) =>
+        reason._tag === "Adjusted" ? `Guthaben: ${reason.note}` : CreditReason.match(reason, credit(format)),
     };
   },
 };

@@ -5,6 +5,7 @@
 import { Array, HashSet, Option, pipe, Record, Schema, String } from "effect";
 
 import type { Address, Part } from "./Address.ts";
+import { beginsDense, endsDense } from "./Dense.ts";
 import type { Language } from "./Language.ts";
 import { CountryCode, CurrencyCode } from "./Text.ts";
 
@@ -99,8 +100,11 @@ export const formOf = (place: Place, language: Language) => {
     X: { part: "sortingCode", name: "sorting_code", isUsual: isUsual("X") },
   };
   return {
-    /** The parts in the order in which people there write them. The others are not in use. */
-    parts: Array.flatMap(tokensIn(format), (token) => Array.fromOption(Record.get(parts, token))),
+    /**
+     * The parts in the order in which people there write them. The others are not in use. Some countries write one twice,
+     * such as Côte d'Ivoire the number of the post office, which nobody has to fill in again.
+     */
+    parts: Array.flatMap(Array.dedupe(tokensIn(format)), (token) => Array.fromOption(Record.get(parts, token))),
     areas: Array.map(place.areas, ({ code, latinName, name }) => ({
       code,
       name: (isLocal ? null : latinName) ?? name,
@@ -163,10 +167,6 @@ export const areaOf = (address: Address, place: Place): string => {
       );
 };
 
-/** Letters that stand together without a space, where a line ends or begins with one. */
-const endsDense = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]$/u;
-const beginsDense = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
-
 /**
  * The lines of an address as one, such as at the foot of a mail: with commas in Latin letters, and as close together as
  * people write it in Japan and China.
@@ -185,7 +185,7 @@ const beginsDense = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 export const inOneLine = (lines: ReadonlyArray<string>): string =>
   Array.reduce(lines, "", (before, line) => {
     if (before === "") return line;
-    const [isAfter, isBefore] = [endsDense.test(before), beginsDense.test(line)];
+    const [isAfter, isBefore] = [endsDense(before), beginsDense(line)];
     return `${before}${isAfter && isBefore ? "" : isAfter || isBefore ? " " : ", "}${line}`;
   });
 

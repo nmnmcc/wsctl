@@ -4,7 +4,7 @@ import { Schema } from "effect";
 import { CalendarDate } from "#domain/CalendarDate";
 import { Language } from "#domain/Language";
 
-/** Lines about one of the parties. */
+/** Whoever sends it, and the lines of their address. */
 const Party = Schema.Struct({ name: Schema.String, lines: Schema.Array(Schema.String) });
 export type Party = typeof Party.Type;
 
@@ -55,7 +55,8 @@ export const Sheet = Schema.Struct({
   mark: Schema.String,
   /** Who sends it. The name and the address stand in one line above that of the buyer, for whoever has to send it back. */
   seller: Party,
-  buyer: Party,
+  /** Whom it is for and where they are, line by line as the post of their country reads it. */
+  buyer: Schema.Array(Schema.String),
   /** What stands at the foot of every page, in columns beside each other. The first one tells who sends it. */
   foot: Schema.Array(Schema.String),
   facts: Schema.Array(Fact),

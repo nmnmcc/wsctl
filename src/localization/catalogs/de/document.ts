@@ -81,7 +81,7 @@ export const document: Messages["document"] = {
   notes: "Anmerkungen",
   payTo: "Zahlbar an",
   transfer: {
-    holder: "Kontoinhaber/-in",
+    holder: "Zahlungsempfänger",
     iban: "IBAN",
     account: "Kontonummer",
     bank: "Bank",

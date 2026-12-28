@@ -20,7 +20,7 @@ export const document: Messages["document"] = {
   register: "商业登记号",
   invoicedOn: "账单日期",
   dueOn: "付款期限",
-  supplied: "供应期间",
+  supplied: "服务期间",
   currency: "货币",
   contact: "联系人",
   extendedTo: "延期至",
@@ -48,7 +48,7 @@ export const document: Messages["document"] = {
   quantity: "数量",
   unitPrice: "单价",
   // “折扣 10%” could be read as a tenth of the price.
-  discount: "减免",
+  discount: "折扣",
   amount: "金额",
   net: "小计（不含税）",
   tax: (name, rate, base) => `${name}（${rate}，计税金额 ${base}）`,

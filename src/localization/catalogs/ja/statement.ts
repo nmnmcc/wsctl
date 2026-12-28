@@ -9,6 +9,7 @@ import { credit } from "./records.ts";
 export const statement: Messages["statement"] = {
   title: "取引明細書",
   period: "期間",
+  what: "摘要",
   opening: "前期繰越",
   closing: "期末差引残高",
   debit: "ご請求",
@@ -35,7 +36,8 @@ export const statement: Messages["statement"] = {
         rated(taken, invoices.length === 0 ? "お客様への払い戻し" : `請求書 ${names(invoices)} の返金`),
       Struck: ({ invoices, taken }) =>
         rated(taken, invoices.length === 0 ? "お支払いの取り消し" : `請求書 ${names(invoices)} へのお支払いの取り消し`),
-      Granted: ({ reason }) => CreditReason.match(reason, credit(format)),
+      Granted: ({ reason }) =>
+        reason._tag === "Adjusted" ? `残高：${reason.note}` : CreditReason.match(reason, credit(format)),
     };
   },
 };

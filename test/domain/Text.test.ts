@@ -141,7 +141,7 @@ describe("Places", () => {
         address({ country: "JP", area: "13", locality: "千代田区", postcode: "100-8111", lines: ["千代田1-1"] }),
         { name: "山田太郎", company: "" },
       ),
-      ["〒100-8111", "東京都", "千代田区千代田1-1", "山田太郎"],
+      ["〒100-8111", "東京都千代田区千代田1-1", "山田太郎"],
     );
     assert.deepStrictEqual(
       linesOf(address({ country: "US", area: "CA", locality: "Oakland", postcode: "94607", lines: ["1 Broadway"] })),

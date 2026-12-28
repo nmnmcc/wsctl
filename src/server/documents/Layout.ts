@@ -8,6 +8,7 @@
  */
 import { Array, Number, Option, String } from "effect";
 
+import { inOneLine } from "#domain/Places";
 import { scanCode } from "#domain/ScanCode";
 import { catalogs } from "#localization/Catalogs";
 
@@ -375,7 +376,7 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
     const { buyer, seller } = sheet;
     const room = 208;
     const address = 240;
-    const back = Array.join([seller.name, ...seller.lines], " · ");
+    const back = Array.join(Array.filter([seller.name, inOneLine(seller.lines)], String.isNonEmpty), " · ");
     const paragraph = root.add("P");
     return abreast([
       [
@@ -385,7 +386,7 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
           {
             x: margin,
             width: address,
-            entries: Array.flatMap([buyer.name, ...buyer.lines], (line) => write(line, written, address, paragraph)),
+            entries: Array.flatMap(buyer, (line) => write(line, written, address, paragraph)),
           },
         ]),
       ],
@@ -444,8 +445,11 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
     };
   };
 
-  /** What the lines come to at the end of the page, and beside it what is paid when, or where the money goes. */
-  const sums = (): Block => {
+  /**
+   * What the lines come to at the end of the page, and beside it what is paid when, or where the money goes. The sums
+   * stay with the lines where there is no room for both.
+   */
+  const sums = (): Group => {
     const room = 230;
     const place = { x: right - room, room };
     const left = { x: margin, room: width - room - 24 };
@@ -466,24 +470,26 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
           ]
         : [rule(ink, place.x, right, 4, 1), ...amounts([sum], place, parent, { label: strong, value: strong }, 3)];
     });
-    if (aside === null) return joined(rows);
+    if (aside === null) return { apart: sumsApart, blocks: [joined(rows)] };
     const listed = root.add("Table");
-    return abreast([
-      [
-        // As much as is above the first of the sums, so that both stand on one line.
-        space(3),
-        ...beside([{ x: margin, width: left.room, entries: write(aside.title, strong, left.room, root.add("P")) }]),
-        space(6),
-        ...Array.flatMap(aside.rows, (row) => [
-          rule(hairline, margin, margin + left.room, 0, 0),
-          ...amounts([row], left, listed, { label: body, value: body }, 6),
-        ]),
-        ...(aside.code === "" ? [] : [space(6), scanned(aside.code)]),
-      ],
-      rows,
-    ]);
+    const where = [
+      // As much as is above the first of the sums, so that both stand on one line.
+      space(3),
+      ...beside([{ x: margin, width: left.room, entries: write(aside.title, strong, left.room, root.add("P")) }]),
+      space(6),
+      ...Array.flatMap(aside.rows, (row) => [
+        rule(hairline, margin, margin + left.room, 0, 0),
+        ...amounts([row], left, listed, { label: body, value: body }, 6),
+      ]),
+      ...(aside.code === "" ? [] : [space(6), scanned(aside.code)]),
+    ];
+    return {
+      apart: sumsApart,
+      blocks: [abreast([where, rows])],
+      parts: [{ blocks: [joined(rows)] }, { apart: sumsApart, blocks: [joined(where)] }],
+    };
   };
-  const summed = Array.isReadonlyArrayEmpty(sheet.sums) ? [] : each([sums()], sumsApart);
+  const summed = Array.isReadonlyArrayEmpty(sheet.sums) ? [] : [sums()];
 
   const further =
     sheet.further === null ? [] : table(sheet.further.table, { above: titled(sheet.further.title), apart: partsApart });

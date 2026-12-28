@@ -42,6 +42,7 @@ import {
   ownReceiptPdf,
   quotePdf,
   receiptPdf,
+  statementPdf,
   ticketPdf,
 } from "#server/documents/Documents";
 import * as Fonts from "#server/documents/Fonts";
@@ -227,10 +228,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
 
       const sheet = yield* sheetOf(invoicePdf(invoice.id));
       World.isWith(sheet, { language: "de", paper: "A4", title: "Rechnung", number: invoice.number });
-      assert.deepStrictEqual(sheet.buyer, {
-        name: "Analytical Engines",
-        lines: ["Ada Lovelace", "1 Street", "10115 Town"],
-      });
+      assert.deepStrictEqual(sheet.buyer, ["Analytical Engines", "Ada Lovelace", "1 Street", "10115 Town"]);
       World.isWith(factsOf(sheet), { "USt-IdNr.": "DE 987654321", Währung: "USD" });
       assert.deepStrictEqual(sheet.foot, ["Beispiel GmbH\nWeg 1\n10115 Berlin", "USt-IdNr.: DE123456789"]);
       assert.strictEqual(inEuro(sheet.mark), "Noch zu zahlen: 104,00 $");
@@ -271,27 +269,43 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       yield* office;
       const american = yield* sheetFor("US", "en", "12-3456789");
       World.isWith(american, { paper: "LETTER" });
-      assert.include(american.buyer.lines, "United States");
+      assert.include(american.buyer, "United States");
       World.isWith(factsOf(american), { "Tax ID": "12-3456789" });
       assert.include(american.seller.lines, "Germany");
 
       const japanese = yield* sheetFor("JP", "ja", "T1234567890123");
       World.isWith(japanese, { paper: "A4" });
-      World.isWith(japanese.buyer, { name: "Ada　様" });
+      assert.strictEqual(japanese.buyer[0], "Ada　様", "an address in Latin letters begins with the name");
       // A letter to a person at a company has one form of address, and that is the one of the person.
       const { id } = yield* World.addCustomer("山田花子", {
-        address: address("JP"),
+        address: {
+          ...address("JP"),
+          area: "13",
+          locality: "渋谷区",
+          postcode: "150-0001",
+          lines: ["神宮前1-2-3"],
+        },
         company: "青木商店",
         language: "ja",
       });
       const invoice = yield* World.onAccount(id, Invoices.raise({ lines: [line("作業", 100)], due: World.begin }));
       const { buyer } = yield* sheetOf(invoicePdf(invoice.id));
-      World.isWith(buyer, { name: "青木商店" });
-      assert.strictEqual(buyer.lines[0], "山田花子　様");
+      const place = ["〒150-0001", "東京都渋谷区神宮前1-2-3"];
+      assert.deepStrictEqual(buyer, ["日本", ...place, "青木商店", "山田花子　様"]);
       World.isWith(factsOf(japanese), { 登録番号: "T1234567890123" });
 
       const brazilian = yield* sheetFor("BR", "en", "12.345.678/0001-95");
       World.isWith(factsOf(brazilian), { CNPJ: "12.345.678/0001-95" });
+    }),
+  );
+
+  test.effect("an account is in a file that sorts by its days, whatever the language", () =>
+    Effect.gen(function* () {
+      yield* office;
+      const { id } = yield* World.addCustomer("Ada", { language: "fr" });
+      const span = { from: CalendarDate.make("2025-01-01"), until: CalendarDate.make("2025-01-15") };
+      const { name } = yield* inquiry(ofAccount(id)(statementPdf(span)));
+      assert.strictEqual(name, "Relevé-de-compte-2025-01-01-2025-01-15.pdf");
     }),
   );
 
@@ -301,7 +315,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       const { id } = yield* World.addCustomer("Ada", { address: { country: CountryCode.make("FR"), area: "" } });
       const invoice = yield* World.onAccount(id, Invoices.raise({ lines: [line("Work", 100)], due: World.begin }));
       const { buyer } = yield* sheetOf(invoicePdf(invoice.id));
-      assert.deepStrictEqual(buyer, { name: "Ada", lines: ["France"] });
+      assert.deepStrictEqual(buyer, ["Ada", "France"]);
     }),
   );
 
@@ -440,7 +454,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       };
       const invoice = yield* World.onAccount(id, Invoices.raise(bill));
       const sheet = yield* sheetOf(invoicePdf(invoice.id));
-      assert.deepStrictEqual(sheet.buyer.lines, ["1 Street", "10115 Town", "Deutschland"]);
+      assert.deepStrictEqual(Array.drop(sheet.buyer, 1), ["1 Street", "10115 Town", "Deutschland"]);
       World.isWith(factsOf(sheet), {
         Kostenstelle: "4711",
         Rechtsform: "GmbH",
@@ -580,7 +594,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       });
       assert.strictEqual(sheet.further?.title, "スケジュール");
       assert.deepStrictEqual(sheet.further?.table.rows, [["Copy", "Payment", "2 days"]]);
-      World.isWith(sheet.buyer, { name: "青木商店" });
+      assert.include(sheet.buyer, "青木商店");
       assert.deepStrictEqual(sheet.items?.rows, [["デザイン\n三案まで", "3", "￥10,000", "10%", "￥27,000"]]);
       assert.strictEqual(sheet.introduction, "ご提案いたします。");
       assert.deepStrictEqual(sheet.aside, {
@@ -789,7 +803,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         title: "Zahlbar an",
         rows: [
           { label: "Verwendungszweck", value: sheet.number },
-          { label: "Kontoinhaber/-in", value: "Beispiel GmbH" },
+          { label: "Zahlungsempfänger", value: "Beispiel GmbH" },
           { label: "IBAN", value: "DE02 1203 0000 0000 2020 51" },
           { label: "BIC", value: "BYLADEM1001" },
         ],
@@ -836,7 +850,7 @@ const sample: Sheet = {
   mark: "Balance due: $10.00",
   seller: { name: "Example Ltd", lines: ["1 Street"] },
   foot: ["Example Ltd\n1 Street", "Tax ID: 12"],
-  buyer: { name: "Ada", lines: ["直接門骨"] },
+  buyer: ["Ada", "直接門骨"],
   facts: [{ label: "Date", value: "15 Jan 2025" }],
   subject: "",
   introduction: "",
@@ -991,7 +1005,7 @@ layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
             ),
             3,
           ),
-          buyer: { name: long, lines: strange },
+          buyer: [long, ...strange],
           facts: [{ label: long, value: long }],
           aside: { title: long, rows: [{ label: long, value: long }], code: long },
           acceptAt: long,
@@ -1146,13 +1160,13 @@ layer(NodeServices.layer)("A page", (test) => {
   test.effect("has some room between a long address and the title", () =>
     Effect.gen(function* () {
       const lines = Array.makeBy(9, (index) => `Line ${index}`);
-      const drawn = yield* drawnOf({ ...sample, buyer: { name: "Ada", lines } });
+      const drawn = yield* drawnOf({ ...sample, buyer: ["Ada", ...lines] });
       const title = lineWith(drawn, sample.heading);
       const last = lineWith(drawn, "Line 8");
       assert.isAtLeast(title.base - title.size - last.base, last.size);
       // One that ends in the window moves nothing.
       const usual = yield* drawnOf(sample);
-      const short = yield* drawnOf({ ...sample, buyer: { name: "Ada", lines: Array.take(lines, 4) } });
+      const short = yield* drawnOf({ ...sample, buyer: ["Ada", ...Array.take(lines, 4)] });
       assert.strictEqual(lineWith(short, sample.heading).base, lineWith(usual, sample.heading).base);
     }),
   );
@@ -1165,6 +1179,15 @@ layer(NodeServices.layer)("A page", (test) => {
         aside: { title: "Pay to", rows: [{ label: "IBAN", value: "DE00" }], code: "" },
       });
       assert.strictEqual(lineWith(drawn, "Pay to").base, lineWith(drawn, "Net").base);
+    }),
+  );
+
+  test.effect("has the total below the lines, even where only the next one has room for what stands beside it", () =>
+    Effect.gen(function* () {
+      const where = Array.makeBy(20, (index) => ({ label: `Row ${index}`, value: "DE00" }));
+      const drawn = yield* drawnOf({ ...sample, aside: { title: "Pay to", rows: where, code: "" } });
+      const [sum = { label: "" }] = sample.sums;
+      assert.deepStrictEqual([lineWith(drawn, sum.label).page, lineWith(drawn, "Pay to").page], [1, 2]);
     }),
   );
 

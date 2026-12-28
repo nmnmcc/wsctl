@@ -488,7 +488,7 @@ layer(services, { buildPerTest: true })("The address of the company", (test) => 
             postcode: "100-0005",
             lines: ["丸の内1-1-1"],
           },
-          ["〒100-0005", "東京都", "千代田区丸の内1-1-1"],
+          ["〒100-0005", "東京都千代田区丸の内1-1-1"],
         ],
         [
           { ...anywhere, country: "US", area: "CA", locality: "Oakland", postcode: "94607", lines: ["1 Broadway"] },

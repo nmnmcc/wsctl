@@ -64,6 +64,7 @@ import * as OwnAccount from "../OwnAccount.ts";
 import * as Payables from "../Payables.ts";
 import * as PaymentLinks from "../PaymentLinks.ts";
 import * as Payments from "../Payments.ts";
+import { isNameBelow } from "../Places.ts";
 import type { Registry } from "../plugins/Registry.ts";
 import * as Quotes from "../Quotes.ts";
 import type { Vault } from "../security/Vault.ts";
@@ -105,18 +106,23 @@ const letterhead = Effect.fnUntraced(function* ({
   const { companyEmail, companyRegistration, documentFooter, documentHeader, documentPaper } = settings;
   // The country is told to those who are in another one.
   const isAbroad = buyer.country !== seller.country;
-  const written = (party: Party, names: ReadonlyArray<string>) => ({
-    name: names[0] ?? "",
-    lines: [
-      ...Array.drop(names, 1),
-      ...party.address,
-      ...(Predicate.isNotNull(party.country) && isAbroad ? [format.country(party.country)] : []),
-    ],
-  });
+  const placed = ({ address, country }: Party) => {
+    if (country === null || !isAbroad) return address;
+    // What begins with the largest part of an address begins with the country.
+    return isNameBelow(country, address)
+      ? [format.country(country), ...address]
+      : [...address, format.country(country)];
+  };
   const { document } = messages;
   const { addressed } = document;
   const { company, name } = buyer;
-  const sender = written(seller, [seller.name]);
+  const sender = { name: seller.name, lines: placed(seller) };
+  // Only whom the letter is for is addressed: the person, or else the company.
+  const recipient = [
+    ...(company === "" ? [] : [name === "" ? addressed(company, "company") : company]),
+    ...(name === "" ? [] : [addressed(name, "person")]),
+  ];
+  const isBelow = buyer.country !== null && isNameBelow(buyer.country, buyer.address);
   return {
     language,
     paper:
@@ -128,11 +134,7 @@ const letterhead = Effect.fnUntraced(function* ({
     header:
       translate(documentHeader) || Array.join([url.host, ...(companyEmail === null ? [] : [companyEmail])], "   "),
     seller: sender,
-    // Only whom the letter is for is addressed: the person, or else the company.
-    buyer: written(buyer, [
-      ...(company === "" ? [] : [name === "" ? addressed(company, "company") : company]),
-      ...(name === "" ? [] : [addressed(name, "person")]),
-    ]),
+    buyer: isBelow ? [...placed(buyer), ...recipient] : [...recipient, ...placed(buyer)],
     foot: Array.filter(
       [
         under(sender.name, ...sender.lines),
@@ -241,11 +243,13 @@ export const nameOf = (
   { day, number, title }: Pick<Sheet, "day" | "number" | "title">,
 ) => fill(documentFileName, { title, number, date: day, company: companyName });
 
-/** Prints a document alone, with its e-invoice if it has one. */
-const publish = Effect.fnUntraced(function* (electronic: Description | null, sheet: Sheet) {
+/** Prints a document alone, with its e-invoice if it has one, into a file that has a number in its name. */
+const publishAs = Effect.fnUntraced(function* (number: string, electronic: Description | null, sheet: Sheet) {
   const { settings } = yield* Office;
-  return yield* printed(nameOf(settings, sheet), [sheet], electronic);
+  return yield* printed(nameOf(settings, { ...sheet, number }), [sheet], electronic);
 });
+
+const publish = (electronic: Description | null, sheet: Sheet) => publishAs(sheet.number, electronic, sheet);
 
 /** A document as it is printed, and its e-invoice if it has one. */
 interface Issued {
@@ -833,7 +837,7 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
   const creditOf = ({ amount }: (typeof lines)[number]) => Amount.max(Amount.negate(amount.amount), Amount.zero);
   const [debit, credit] = [Amount.sumAll(Array.map(lines, debitOf)), Amount.sumAll(Array.map(lines, creditOf))];
   const buyer = Issuing.buyerOf(customer);
-  return yield* publish(null, {
+  return yield* publishAs(`${span.from}-${span.until}`, null, {
     ...(yield* letterhead({
       buyer,
       seller: Issuing.sellerOf(settings, customer.language),
@@ -866,7 +870,7 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
     items: {
       columns: [
         { title: document.day, kind: "word" },
-        { title: document.description, kind: "text" },
+        { title: own.what, kind: "text" },
         { title: own.debit, kind: "number" },
         { title: own.credit, kind: "number" },
         { title: own.balance, kind: "number" },
@@ -881,7 +885,8 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
           format.money(line.balance),
         ]),
       ],
-      total: [document.total, "", money(debit), money(credit), format.money(closing)],
+      // The sums below have it.
+      total: null,
     },
     sums: [
       { label: own.opening, value: format.money(opening), isTotal: false },

@@ -127,6 +127,7 @@ const inWholeDays = (parts: ReadonlyArray<Intl.DateTimeRangeFormatPart>): string
 const signed = String.replace("-", "−");
 
 const utc = { timeZone: "UTC" } as const;
+const inNumbers = { day: "2-digit", month: "2-digit", year: "numeric" } as const;
 const midnight = (day: CalendarDate.CalendarDate): number => Date.parse(`${day}T00:00:00Z`);
 
 /** How many decimals a currency has, and how many more are written where they are needed. */
@@ -172,8 +173,13 @@ const build = (reader: Reader) => {
   const terabytes = new Intl.NumberFormat(counting, { style: "unit", unit: "terabyte", maximumFractionDigits: 1 });
   const quantities = new Intl.NumberFormat(counting, { style: "unit", unit: "gigabyte", maximumFractionDigits: 3 });
   const minutes = withUnit("minute");
-  const days = new Intl.DateTimeFormat(locale, { dateStyle: "medium", ...utc });
-  const instants = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone });
+  // With a name for the month, a span of days has no room in the tables and documents of these languages.
+  const [dayStyle, instantStyle] =
+    language === "fr" || language === "pt-BR"
+      ? [inNumbers, { ...inNumbers, hour: "2-digit", minute: "2-digit" } as const]
+      : ([{ dateStyle: "medium" }, { dateStyle: "medium", timeStyle: "short" }] as const);
+  const days = new Intl.DateTimeFormat(locale, { ...dayStyle, ...utc });
+  const instants = new Intl.DateTimeFormat(locale, { ...instantStyle, timeZone });
   const times = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone });
   /** What stands between a day and a time. */
   const joint = pipe(

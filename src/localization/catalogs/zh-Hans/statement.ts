@@ -8,7 +8,8 @@ import { credit } from "./records.ts";
 
 export const statement: Messages["statement"] = {
   title: "对账单",
-  period: "时间段",
+  period: "期间",
+  what: "摘要",
   opening: "期初应付",
   closing: "期末应付",
   debit: "应付",
@@ -32,7 +33,8 @@ export const statement: Messages["statement"] = {
         rated(taken, invoices.length === 0 ? "退还给您的款项" : `账单 ${names(invoices)} 的退款`),
       Struck: ({ invoices, taken }) =>
         rated(taken, invoices.length === 0 ? "付款已冲销" : `账单 ${names(invoices)} 的付款已冲销`),
-      Granted: ({ reason }) => CreditReason.match(reason, credit(format)),
+      Granted: ({ reason }) =>
+        reason._tag === "Adjusted" ? `余额：${reason.note}` : CreditReason.match(reason, credit(format)),
     };
   },
 };

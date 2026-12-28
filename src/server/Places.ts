@@ -8,7 +8,7 @@ import { Array, Brand, Effect, Equal, Function, Option, pipe, Record, Result, Sc
 import { Address, addressIn, type Whereabouts } from "#domain/Address";
 import { Refused } from "#domain/Errors";
 import type { Language } from "#domain/Language";
-import { addressLines, hasUsualParts, PartName, type Place, type Recipient, speaks } from "#domain/Places";
+import { addressLines, hasUsualParts, isInLatin, PartName, type Place, type Recipient, speaks } from "#domain/Places";
 import type { Registrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, OptionalLine } from "#domain/Text";
@@ -40,12 +40,15 @@ const nameOf = (type: string | undefined, usualName: PartName): PartName =>
 /** What people call the postcode where the data have a name for it that nobody there uses. */
 const postcodes: Readonly<Record<string, PartName>> = { BR: "cep" };
 
+/** How people write an address where the data have it otherwise: in Japan the prefecture and the rest stand together. */
+const formats: Readonly<Record<string, string>> = { JP: "〒%Z%n%S%A%n%O%n%N" };
+
 /** How the addresses of a country are written, as the data of the package have it. */
 export const placeOf = (country: CountryCode): Place => {
   const data = dataOf(country);
   return {
     language: data?.lang ?? null,
-    format: data?.fmt ?? usual,
+    format: formats[country] ?? data?.fmt ?? usual,
     latinFormat: data?.lfmt ?? null,
     required: data?.require ?? "",
     names: {
@@ -70,6 +73,13 @@ export const linesOf = (address: Address, recipient?: Recipient): ReadonlyArray<
 export const postalOf = (where: Whereabouts | null): ReadonlyArray<string> => {
   const address = addressIn(where);
   return address === null ? [] : linesOf(address);
+};
+
+/** Whether the post of a country reads below the lines of an address whom it is for, as in China, Japan and Korea. */
+export const isNameBelow = (country: CountryCode, lines: ReadonlyArray<string>): boolean => {
+  const { format, latinFormat } = placeOf(country);
+  const written = (isInLatin({ lines, locality: "" }) ? latinFormat : null) ?? format;
+  return /%A.*%N/su.test(written);
 };
 
 /**
