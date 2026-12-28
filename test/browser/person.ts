@@ -246,30 +246,33 @@ const cuts = Effect.fnUntraced(function* (page: Page) {
 });
 
 /**
- * The words of buttons and lists that go on in another line. Chinese and Japanese may do that after nearly every letter, and
- * so may what is no word, such as an address, a domain or a digest. What a list shows only the beginning of ends anywhere.
+ * The words of buttons, choices, lists and facts that go on in another line. Chinese and Japanese may do that after nearly every
+ * letter, and so may what is no word, such as an address, a domain or a digest. What a list shows only the beginning of ends
+ * anywhere.
  */
 export const brokenWords = (page: Page) =>
   asked(() =>
-    page.locator(":is(.button, .list :is(th, td)):visible").evaluateAll((places) =>
-      // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
-      places.flatMap((place) => {
-        const texts = document.createTreeWalker(place, NodeFilter.SHOW_TEXT);
-        const broken: Array<string> = [];
-        for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
-          if (text.parentElement?.closest(".glimpse") !== null) continue;
-          // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
-          for (const { 0: word, index } of (text.textContent ?? "").matchAll(/[\p{Script=Latin}\d.:@_]+/gu)) {
-            if (/[@_]|\p{L}\.\p{L}|(?:[\dA-F]{2}:){3}/u.test(word)) continue;
-            const range = document.createRange();
-            range.setStart(text, index);
-            range.setEnd(text, index + word.length);
-            if (word.length <= 15 && range.getClientRects().length > 1) broken.push(word);
+    page
+      .locator(":is(.button, .radio-box, .list :is(th, td), :is(.facts, .figures) dd):visible")
+      .evaluateAll((places) =>
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+        places.flatMap((place) => {
+          const texts = document.createTreeWalker(place, NodeFilter.SHOW_TEXT);
+          const broken: Array<string> = [];
+          for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+            if (text.parentElement?.closest(".glimpse") !== null) continue;
+            // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
+            for (const { 0: word, index } of (text.textContent ?? "").matchAll(/[\p{Script=Latin}\d.:@_]+/gu)) {
+              if (/[@_]|\p{L}\.\p{L}|(?:[\dA-F]{2}:){3}/u.test(word)) continue;
+              const range = document.createRange();
+              range.setStart(text, index);
+              range.setEnd(text, index + word.length);
+              if (word.length <= 15 && range.getClientRects().length > 1) broken.push(word);
+            }
           }
-        }
-        return broken;
-      }),
-    ),
+          return broken;
+        }),
+      ),
   );
 
 /** What says of itself that it is chosen, or on. */
@@ -532,6 +535,79 @@ const swayed = (page: Page) =>
     ),
   );
 
+/**
+ * What is not level with what stands beside it, or has no place of its own: the cells of a row and the two ends of a line
+ * that have one line each and are not at one height, a name that moves its neighbours once it is chosen, and ground that is
+ * left below a table with which its surface ends.
+ */
+const uneven = `(() => {
+  const found = [];
+  const told = (element) => element.outerHTML.slice(0, 200);
+  const isSeen = (element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  /** The middle of what stands in one line, and how large its text is. */
+  const lineOf = (place) => {
+    let [top, bottom, size] = [Infinity, -Infinity, null];
+    const take = (box) => {
+      if (box.width <= 1) return;
+      [top, bottom] = [Math.min(top, box.top), Math.max(bottom, box.bottom)];
+    };
+    const texts = document.createTreeWalker(place, NodeFilter.SHOW_TEXT);
+    for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+      if (text.textContent.trim() === "" || !isSeen(text.parentElement)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      [...range.getClientRects()].forEach(take);
+      size ??= parseFloat(getComputedStyle(text.parentElement).fontSize);
+    }
+    for (const part of place.querySelectorAll("input, select, svg, .switch")) if (isSeen(part)) take(part.getBoundingClientRect());
+    return bottom > top && bottom - top < 30 ? { middle: (top + bottom) / 2, size } : null;
+  };
+  for (const row of document.querySelectorAll("tr, .row-apart")) {
+    if (!isSeen(row)) continue;
+    const isRow = getComputedStyle(row).display === "table-row";
+    if (row.localName === "tr" && !isRow) continue;
+    const places = isRow ? [...row.children] : [row.firstElementChild, row.lastElementChild];
+    const lines = places.map((place) => place === null ? null : lineOf(place)).filter((line) => line !== null);
+    const middles = lines.map(({ middle }) => middle);
+    const sizes = lines.flatMap(({ size }) => size === null ? [] : [size]);
+    // Of two sizes of text the feet are at one height, and not the middles.
+    if (Math.max(...sizes) - Math.min(...sizes) > 2) continue;
+    const apart = Math.max(...middles) - Math.min(...middles);
+    if (isRow ? apart > 1.5 : apart > 1.5 && apart < 12) found.push("is not level by " + apart.toFixed(1) + "px: " + told(row));
+  }
+  const chosen = ":is(.views, .segments, .within, .site-menu li) > :is([aria-current]:not([aria-current=false]), [aria-pressed=true], label:has(:checked))";
+  for (const one of document.querySelectorAll(chosen)) {
+    if (!isSeen(one)) continue;
+    const { width } = one.getBoundingClientRect();
+    const input = one.querySelector("input");
+    const said = ["aria-current", "aria-pressed"].map((name) => [name, one.getAttribute(name)]);
+    if (input === null) for (const [name] of said) one.removeAttribute(name);
+    else input.checked = false;
+    const { width: otherwise } = one.getBoundingClientRect();
+    if (input === null) for (const [name, value] of said) if (value !== null) one.setAttribute(name, value);
+    if (input !== null) input.checked = true;
+    if (Math.abs(width - otherwise) > 0.1) found.push("is wider by " + (width - otherwise).toFixed(1) + "px once it is chosen: " + told(one));
+  }
+  for (const table of document.querySelectorAll("main :is(.scroll, .records)")) {
+    if (!isSeen(table)) continue;
+    let part = table;
+    while (part !== null && !part.matches("main, dialog, [popover], .card, .message, td, li")) {
+      let next = part.nextElementSibling;
+      while (next !== null && next.getBoundingClientRect().height === 0) next = next.nextElementSibling;
+      if (next !== null) break;
+      const surface = part.parentElement;
+      if (surface.matches(".card, .message, dialog, [popover], td, li")) break;
+      if (getComputedStyle(surface).backgroundColor !== "rgba(0, 0, 0, 0)") {
+        const left = surface.getBoundingClientRect().bottom - table.getBoundingClientRect().bottom;
+        if (left > 1) found.push("leaves " + left.toFixed(0) + "px below a table: " + told(surface));
+        break;
+      }
+      part = surface;
+    }
+  }
+  return found;
+})()`;
+
 /** Titles beside the one of the page. What stands beside a list is a part of the page, and its title says so. */
 const rivals = (page: Page) =>
   Effect.map(
@@ -582,12 +658,23 @@ const namesakes = (page: Page) =>
 export const strays = Effect.fn("strays")(function* (page: Page) {
   const texts = yield* asked(() =>
     page.locator("body :not(script, style, noscript, iframe, option)").evaluateAll((all) => {
-      const found: Array<{ readonly text: string; readonly size: string; readonly weight: string }> = [];
+      const found: Array<{
+        readonly text: string;
+        readonly size: string;
+        readonly weight: string;
+        readonly isEven: boolean;
+        readonly isFigure: boolean;
+      }> = [];
       for (const element of all) {
         if (!element.checkVisibility()) continue;
-        const { fontSize: size, fontWeight: weight } = getComputedStyle(element);
+        const { fontSize: size, fontVariantNumeric, fontWeight: weight } = getComputedStyle(element);
+        const isEven = fontVariantNumeric === "tabular-nums";
+        const isFigure =
+          element.closest("time, output, [role=timer], .number, .check-end, .lines-end, .brief > li > :last-child") !==
+            null && element.closest(".total > *") === null;
         for (const node of element.childNodes) {
-          if (node.nodeType === Node.TEXT_NODE) found.push({ text: node.textContent ?? "", size, weight });
+          if (node.nodeType !== Node.TEXT_NODE) continue;
+          found.push({ text: node.textContent ?? "", size, weight, isEven, isFigure });
         }
       }
       return found;
@@ -611,7 +698,19 @@ export const strays = Effect.fn("strays")(function* (page: Page) {
       return found;
     }),
   );
+  const crooked = yield* asked(() => page.evaluate(uneven)).pipe(
+    Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.String))),
+    Effect.orDie,
+  );
   return [
+    ...Array.dedupe(crooked),
+    ...pipe(
+      texts,
+      Array.filter(({ isEven, isFigure, text }) => (isFigure ? !isEven && /\d/u.test(text) : isEven)),
+      Array.map(({ isFigure, text }) =>
+        isFigure ? `has figures of several widths: ${text}` : `has hyphens as wide as figures: ${text}`,
+      ),
+    ),
     ...Array.dedupe(yield* swayed(page)),
     ...(yield* rivals(page)),
     ...(yield* namesakes(page)),

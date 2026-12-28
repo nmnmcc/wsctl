@@ -25,12 +25,15 @@ export const LookWarnings = <M, C extends View.Children<M>[number] = null>(
   remedy?: C,
 ) => {
   const { hosted: own } = words.messages.registry;
-  return h.div
-    .class("stack")
-    .children(
-      isAstray(look) && (remedy ?? h.p.class("notice notice-warn").children(own.astray)),
-      isUnsafe(look) && h.p.class("notice notice-warn").children(own.unsafe),
-    );
+  return (
+    (isAstray(look) || isUnsafe(look)) &&
+    h.div
+      .class("stack")
+      .children(
+        isAstray(look) && (remedy ?? h.p.class("notice notice-warn").children(own.astray)),
+        isUnsafe(look) && h.p.class("notice notice-warn").children(own.unsafe),
+      )
+  );
 };
 
 /** The same in few words, for a page about more than that. What explains a problem is there only with one. */

@@ -23,6 +23,7 @@ import { Rights } from "#components/Rights";
 import { Lasting } from "#components/Searching";
 import { SessionOver } from "#components/SessionOver";
 import { SiteClosed } from "#components/SiteClosed";
+import { Steady } from "#components/Steady";
 import { Undo } from "#components/Undo";
 import * as Unsent from "#components/Unsent";
 import { Views } from "#components/Views";
@@ -356,7 +357,7 @@ const Frame = Html.component({
                         lang,
                         "aria-current": isCurrent ? (pages.length > 1 ? "true" : "page") : undefined,
                       })
-                      .children(label),
+                      .children(Steady(h, label)),
                     pages.length > 1 &&
                       h.ul.children(
                         ...Array.map(pages, (page) =>

@@ -26,6 +26,16 @@
       background: currentcolor;
     }
   }
+  /* The step after this one begins right at its edge. */
+  .timeline > [aria-current] {
+    box-shadow: none;
+  }
+  /* The one button that stands out does so here as well. */
+  .button-main:not([aria-disabled]) {
+    background: ButtonText;
+    color: ButtonFace;
+    forced-color-adjust: none;
+  }
   /* A row or a day has too much in it for another ground. */
   tr[aria-current],
   [data-chosen] {
@@ -36,6 +46,15 @@
   /* There are few colours, and the days of an outage have the one that stands out. */
   .uptime-maintenance {
     background: GrayText;
+  }
+  /* Two dark colours are easily taken for one, so a day with an outage is lower as well. */
+  .uptime-outage {
+    clip-path: inset(40% 0 0);
+  }
+
+  /* The bar of a stage that is still ahead is as strong as the others there. */
+  .stages > :not(.is-reached) {
+    border-color: GrayText;
   }
 
   /* What has no ground of its own any more has an edge. */

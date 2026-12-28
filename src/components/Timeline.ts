@@ -52,12 +52,12 @@ export const Timeline = <M>(
     at: day,
     time: format.day(day),
   });
+  const past = Array.filter(dated, ({ isAhead }) => !isAhead);
+  // If the last thing that happened is how it stands now, both are one step, with the day since when it is so.
+  const since = Array.filter(Array.takeRight(past, 1), ({ name }) => name === now);
   return Course(h, [
-    ...Array.map(
-      Array.filter(dated, ({ isAhead }) => !isAhead),
-      (event) => step("past", event),
-    ),
-    ...(now === null ? [] : [step("now", { name: now, day: today })]),
+    ...Array.map(Array.dropRight(past, since.length), (event) => step("past", event)),
+    ...(now === null ? [] : [step("now", since[0] ?? { name: now, day: today })]),
     ...Array.map(Array.filter(dated, Struct.get("isAhead")), (event) => step("next", event)),
   ]);
 };

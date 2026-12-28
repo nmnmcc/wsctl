@@ -934,6 +934,7 @@ fieldset:has([value="sharp"]) > .radios {
 /* A person or a company in a picture. */
 .face {
   display: grid;
+  flex: none;
   place-items: center;
   inline-size: 2rem;
   block-size: 2rem;
@@ -1214,6 +1215,16 @@ fieldset:has([value="sharp"]) > .radios {
 .form-beside > .over {
   grid-column: 1 / -1;
 }
+/* What sends the form stands right below it, however long the part beside it is. */
+@media (width >= 37.5rem) {
+  .form-beside:has(> .finish:nth-child(3)) {
+    grid-template-rows: auto 1fr;
+
+    & > :nth-child(2) {
+      grid-area: 1 / 2 / span 2;
+    }
+  }
+}
 /* What comes first stands outside the form, and what is beside the form stands beside that too. */
 .form-rest {
   display: contents;
@@ -1306,6 +1317,7 @@ fieldset:has([value="sharp"]) > .radios {
       grid-column: -2;
       grid-row: 2;
       justify-self: end;
+      padding: 0;
     }
   }
 }
@@ -1400,6 +1412,11 @@ fieldset:has([value="sharp"]) > .radios {
 @media (width >= 37.5rem) {
   .form-beside {
     grid-template-columns: minmax(0, 1fr) clamp(14rem, 33%, 25rem);
+
+    /* As every other page with something beside it has them (`.beside`). */
+    @media (width >= 75rem) {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
   }
   .sum {
     position: sticky;

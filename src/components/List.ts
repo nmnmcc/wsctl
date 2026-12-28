@@ -370,22 +370,24 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
       .class("list")
       .attr("aria-label", label)
       .children(
-        within.thead(
-          within.tr(
-            chosen !== null &&
-              within.td.class("tick").children(
-                BareCheck(within, {
-                  label: chosen.length === choosable.length ? several.none : several.all,
-                  isChecked: chosen.length === choosable.length,
-                  isPartly: chosen.length > 0 && chosen.length < choosable.length,
-                  onToggle: (isChecked) => Message.Chose({ ids: isChecked ? choosable : [] }),
-                }),
-              ),
-            Title(within, first, sorting),
-            ...Array.map(columns, (column) => Title(within, column, sorting)),
-            next !== undefined && within.td(),
+        // One column without anything to do needs nobody to say what it is.
+        (chosen !== null || sorting !== undefined || next !== undefined || Array.isReadonlyArrayNonEmpty(columns)) &&
+          within.thead(
+            within.tr(
+              chosen !== null &&
+                within.td.class("tick").children(
+                  BareCheck(within, {
+                    label: chosen.length === choosable.length ? several.none : several.all,
+                    isChecked: chosen.length === choosable.length,
+                    isPartly: chosen.length > 0 && chosen.length < choosable.length,
+                    onToggle: (isChecked) => Message.Chose({ ids: isChecked ? choosable : [] }),
+                  }),
+                ),
+              Title(within, first, sorting),
+              ...Array.map(columns, (column) => Title(within, column, sorting)),
+              next !== undefined && within.td(),
+            ),
           ),
-        ),
         ...Array.map(blocks, (block) =>
           within.tbody.key(block.id).children(
             ...(block.group === undefined

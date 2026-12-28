@@ -162,7 +162,7 @@ interface Shown<M, A, Cells> {
   readonly moved?: string;
   /** What stands below the last column, which has amounts. */
   readonly sums?: ReadonlyArray<Sum>;
-  /** What all of it comes to, such as time and amounts. */
+  /** What the last columns with numbers come to, such as time and amounts. */
   readonly total?: Array.NonEmptyReadonlyArray<string>;
   /** What the sum is called where "Total" does not say it. */
   readonly totalName?: string;
@@ -197,6 +197,8 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
     Array.findFirstIndex(all, ({ isBeside = false }) => isBeside),
     () => all.length - 1,
   );
+  const before = (choosing === undefined ? 0 : 1) + (sorting === undefined ? 0 : 1);
+  const after = Array.takeWhile(Array.reverse(all), ({ name }) => name === null).length;
   const isChosen = (row: A) => choosing !== undefined && Array.contains(choosing.chosen, row);
   const around =
     isFixed || moved !== undefined
@@ -275,7 +277,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
                 ),
             ),
           ),
-        total !== undefined && TotalRow(h, all.length + (choosing === undefined ? 0 : 1), totalName, total),
+        total !== undefined && TotalRow(h, before + all.length, totalName, total, after),
       ),
   );
 };

@@ -3,6 +3,7 @@ import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Icon, type IconName } from "./Icon.ts";
+import { Steady } from "./Steady.ts";
 
 export type ViewLink<M> = {
   readonly label: string;
@@ -28,8 +29,7 @@ const drawn = <M>(h: Html.H<M>, look: string, label: string, views: ReadonlyArra
         const { count, icon, key = view.label, label: name, mark } = view;
         const inside = [
           icon !== undefined && Icon(h, icon),
-          name,
-          count !== undefined && h.span.class("views-count").children(count),
+          Steady(h, name, count),
           mark !== undefined &&
             h.span
               .class("views-mark")

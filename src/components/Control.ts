@@ -12,6 +12,7 @@ import type { Language } from "#domain/Language";
 import { Alive } from "./Alive.ts";
 import { IconButton } from "./Button.ts";
 import { Icon, type IconName } from "./Icon.ts";
+import { Steady } from "./Steady.ts";
 import { Walking } from "./Walking.ts";
 import type { Wording } from "./Words.ts";
 
@@ -112,6 +113,9 @@ interface Typed<M> extends About {
   readonly unit?: string | undefined;
   readonly icon?: IconName | undefined;
 }
+
+/** More letters than this may not all be seen in a list that is not open. */
+const seen = 16;
 
 /** What stands in the frame of a field: the control, and what belongs to it at the end. */
 const Box = <M, C extends View.Children<M>>(h: Html.H<M>, ...children: C) => h.div.class("box").children(...children);
@@ -256,6 +260,12 @@ const Drawn = <M, A extends string>(
   spoken?: string,
 ) => {
   const { onPick, ...about } = rest;
+  const chosen = pipe(
+    Array.findFirst(options, (option) => option.value === value),
+    Option.map(({ label }) => label),
+    Option.filter((label) => label.length > seen),
+    Option.getOrUndefined,
+  );
   return Box(
     h,
     h.select
@@ -275,7 +285,7 @@ const Drawn = <M, A extends string>(
         ),
       ),
     Icon(h, "down"),
-  );
+  ).attr("title", chosen);
 };
 
 /** Lists with more than this are not sent with the page. */
@@ -501,7 +511,7 @@ export const Segments = <M, A extends string>(
             .attrs({ type: "radio", name, value: option.value })
             .checked(option.value === value)
             .on("change", () => onPick(option.value)),
-          h.span(option.label),
+          Steady(h, option.label),
         ),
       ),
     );
