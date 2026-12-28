@@ -1,5 +1,5 @@
 /** How single values are shown, the same on every page. */
-import { Array, DateTime, String } from "effect";
+import { Array, DateTime, Predicate, String } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -28,6 +28,13 @@ export const Breaking = <M>(h: Html.H<M>, text: string) =>
     .children(
       ...Array.flatMap(String.split(text, /(?<=[@.-])/u), (part, index) => (index === 0 ? [part] : [h.wbr, part])),
     );
+
+/** An address of mail or of a host, with nothing else around it. */
+const isAddress = (text: string): boolean => /^\S*(?:@|\p{L}\.\p{L})\S*$/u.test(text);
+
+/** What a cell or a fact says. An address goes on in the next line as one does, without anybody having to think of it. */
+export const Stated = <M, C extends View.Children<M>[number]>(h: Html.H<M>, content: C) =>
+  Predicate.isString(content) && isAddress(content) ? Breaking(h, content) : content;
 
 /** A text in one line. What finds no room is there for whoever points at it. */
 export const Cut = <M>(h: Html.H<M>, text: string) => h.div.class("cut").attr("title", text).children(text);
@@ -84,7 +91,9 @@ export const Facts = <M, const Values extends ReadonlyArray<View.Children<M>[num
     .class("facts")
     .children(
       ...Array.flatMap(all, ([name, value]) =>
-        value === null || value === "" ? [] : [h.dt.key(`${name} name`).children(name), h.dd.key(name).children(value)],
+        value === null || value === ""
+          ? []
+          : [h.dt.key(`${name} name`).children(name), h.dd.key(name).children(Stated(h, value))],
       ),
     );
 };

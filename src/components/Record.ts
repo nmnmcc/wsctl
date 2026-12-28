@@ -4,6 +4,7 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { Onward, Siblings } from "./Place.ts";
+import { Stated } from "./Show.ts";
 
 /** What is not given has a type of its own, or it would need anything there is. */
 type Content<M> = View.Children<M>[number];
@@ -61,7 +62,7 @@ export const Figures = <M, const Values extends ReadonlyArray<Content<M>>>(
     .class("figures")
     .children(
       ...Array.flatMap(all, ([name, value]) =>
-        value === null || value === "" ? [] : [h.div.key(name).children(h.dt(name), h.dd.children(value))],
+        value === null || value === "" ? [] : [h.div.key(name).children(h.dt(name), h.dd.children(Stated(h, value)))],
       ),
     );
 };

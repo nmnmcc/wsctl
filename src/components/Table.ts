@@ -8,7 +8,7 @@ import type { Sum } from "#localization/Sums";
 import { CalledByHeading } from "./Called.ts";
 import { BareCheck } from "./Control.ts";
 import { Fitting } from "./Fitting.ts";
-import { Empty, type Nothing } from "./Show.ts";
+import { Empty, type Nothing, Stated } from "./Show.ts";
 import { TotalRow } from "./Totals.ts";
 import type { Wording } from "./Words.ts";
 
@@ -258,7 +258,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
                     .style(ownLeast(column.room))
                     // A narrow window has no head. There the name of the column stands before the cell.
                     .attr("data-name", column.name ?? undefined)
-                    .children(column.cell(row)),
+                    .children(Stated(h, column.cell(row))),
                 ),
               ),
           ),
