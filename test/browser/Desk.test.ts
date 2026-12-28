@@ -2730,11 +2730,11 @@ layer(services, {
       const problems = listenTo(page);
       yield* asked(() => page.setViewportSize({ width: 1680, height: 1000 }));
       yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
-      const held = page.locator("main section", { has: page.getByRole("heading", { name: "Services" }) }).last();
+      const held = page.locator("main section", { has: page.getByRole("heading", { name: "Products" }) }).last();
       yield* asked(() => held.getByRole("link", { name: "All", exact: true }).click());
-      const list = `**/admin/services?customerId=${id}`;
+      const list = `**/admin/customers/${id}/products`;
       yield* asked(() => page.waitForURL(list));
-      const service = page.locator("main tbody th a").first();
+      const service = page.locator("main tbody a[href*='/admin/services/']").first();
       yield* asked(() => service.click());
       yield* asked(() => page.waitForURL("**/admin/services/*"));
       const beside = page.locator(".side").getByText(lena);

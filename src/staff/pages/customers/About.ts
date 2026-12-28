@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import { Copyable } from "#components/Copyable";
 import { keptFactsWith } from "#components/CustomFields";
 import * as Revealed from "#components/Revealed";
-import { Status, Breaking, Facts, Moment } from "#components/Show";
+import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerView } from "#domain/Accounts";
 import { FieldKey } from "#domain/CustomFields";
@@ -15,10 +15,8 @@ import { endonyms } from "#domain/Language";
 import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
-import { UserLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { Visit } from "../../Visit.ts";
 import { TaxIdBadge } from "./TaxIdBadge.ts";
 
 class ShowPassword extends UiHttpApi.CommandService<ShowPassword>()("staff/ShowCustomerPassword", {
@@ -40,28 +38,18 @@ export const AboutCustomer = Html.component({
   props: Schema.Struct({ customer: CustomerView }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, visit, words } = h.reads;
+      const { texts, words } = h.reads;
       const { format, messages } = words;
-      const { fields: labels, people } = texts.customers;
+      const { fields: labels } = texts.customers;
       const { customer } = h.props;
-      const { address, email, fields, gateway, id, lastLoginAt, owner, postal, taxId, taxIdState, unwanted } = customer;
+      const { address, fields, gateway, id, postal, taxId, taxIdState, unwanted } = customer;
       return Facts(h, [
-        [
-          people.owner,
-          h.div(
-            UserLink(h, visit, owner),
-            owner.email !== email && h.div.class("faint small").children(Breaking(h, owner.email)),
-          ),
-        ],
-        [people.twoStep, owner.isTwoStep ? Status(h, "good", people.on) : Status(h, "quiet", people.off)],
-        [labels.lastLogin, lastLoginAt === null ? labels.never : Moment(h, words, lastLoginAt)],
-        [labels.since, Moment(h, words, customer.createdAt)],
         [labels.reading, customer.reading],
         [
           labels.company,

@@ -1623,14 +1623,14 @@ Days are those of your time zone.
 
 ### Totals of a customer
 
-**Totals** on the page of a customer count their invoices by standing: paid, unpaid and not due yet, overdue, drafts,
+**Totals** below the statement of a customer count their invoices by standing: paid, unpaid and not due yet, overdue, drafts,
 cancelled and refunded. Of unpaid ones they say what is left to pay, and of all others what they were issued for. Below them are the money received, paid back and kept by
 payment providers as fees, and what is left as net income; a payment that was taken out of the books is in none of them.
 What a payment provider kept of a payment that a dispute took back, and what it kept for the dispute, stay among the fees.
 They also say how many services and domains are active, how many quotes and tickets are open, and for how many months
 the customer has been one.
 
-**Invoice due items** in the menu at the top of that page issues at once what the daily work would invoice today, and
+**Invoice due items** in the menu on the page of the customer issues at once what the daily work would invoice today, and
 asks whether the customer gets the invoices by mail. **Invoice credit** issues an invoice for an amount that becomes
 credit once it is paid.
 

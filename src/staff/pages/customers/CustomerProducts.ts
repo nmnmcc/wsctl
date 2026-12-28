@@ -31,12 +31,12 @@ import { Recurring } from "../sales/Recurring.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
 import { ListCustomerBillables } from "./Records.ts";
 
-class ListProducts extends UiHttpApi.QueryService<ListProducts>()("staff/ListCustomerProducts", {
+export class ListProducts extends UiHttpApi.QueryService<ListProducts>()("staff/ListCustomerProducts", {
   ...queries,
   group: "holdings",
   endpoint: "ofCustomer",
 }) {}
-class SumProducts extends UiHttpApi.QueryService<SumProducts>()("staff/SumCustomerProducts", {
+export class SumProducts extends UiHttpApi.QueryService<SumProducts>()("staff/SumCustomerProducts", {
   ...queries,
   group: "holdings",
   endpoint: "summary",

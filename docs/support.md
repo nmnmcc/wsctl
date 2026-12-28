@@ -268,10 +268,19 @@ still names it. The form with which you give the ticket away says so before.
 ## A customer at a glance
 
 The page of a customer answers what one needs to know while they are on the telephone. Its head has their state, their
-address and their number, which write a mail and call them where a program does that. Below are what they owe, their
-credit and when they last signed in, then what they have and what is open: services, domains, invoices, tickets and
-orders. What there is nothing of has only its name and the way to the first of it. **New order** and [**View as
-customer**](security.md#staff-in-the-account-of-a-customer) are at the top, and the menu beside them has everything else that can be done.
+address and their number, which write a mail and call them where a program does that, and says for how many days the oldest
+invoice is late. Below are what they pay each month, what they owe, their credit, what came in from them, and with what they
+pay: a card that has expired is red. Then come
+
+- the orders that wait for you, if there are any,
+- **Products**: services, add-ons and domains, with their server or registrar, the next due date and the price,
+- **Invoices**: all that is unpaid with what it comes to, or else the latest three,
+- **People**: who may sign in, with which permissions, and when each last did, and
+- what else there is: tickets, orders, quotes, billable items and projects.
+
+Beside that are how to reach them, notes, terms, and the last things that happened, with the mails that went out. **New order** and
+[**View as customer**](security.md#staff-in-the-account-of-a-customer) are at the top, and the menu beside them has everything
+else that can be done, also what there is nothing of yet.
 
 The **Customer details** are in parts, such as **Contact** and **Billing**, and each is changed by itself. If two of you
 change different parts at the same time, both changes stay.

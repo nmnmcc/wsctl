@@ -505,7 +505,7 @@ export const staffView = Effect.gen(function* () {
   const owner = yield* known(
     read.query.users.findFirst({
       where: { id: ownerId },
-      columns: { id: true, name: true, email: true, totpSecret: true },
+      columns: { id: true, name: true, email: true, totpSecret: true, lastLoginAt: true },
       with: { passkeys: { columns: { id: true } } },
     }),
   );
@@ -520,7 +520,9 @@ export const staffView = Effect.gen(function* () {
   const unpaid = yield* read.query.invoices.findMany({
     where: { customerId: customer.id, status: "unpaid" },
     columns: { payable: true, paid: true, credit: true, dueOn: true },
+    orderBy: { dueOn: "asc" },
   });
+  const late = Array.filter(unpaid, ({ dueOn }) => dueOn < today);
   const sumOf = (some: typeof unpaid) => accountMoney(Amount.sumAll(Array.map(some, balanceOf)));
   return {
     ...shown,
@@ -530,11 +532,12 @@ export const staffView = Effect.gen(function* () {
           money: {
             credit: yield* accountMoney(credit),
             unpaid: yield* sumOf(unpaid),
-            overdue: yield* sumOf(Array.filter(unpaid, ({ dueOn }) => dueOn < today)),
+            overdue: yield* sumOf(late),
+            overdueSince: late[0]?.dueOn ?? null,
           },
         }
       : {}),
-    owner: { ...Struct.pick(owner, ["id", "name", "email"]), isTwoStep: isTwoStep(owner) },
+    owner: { ...Struct.pick(owner, ["id", "name", "email", "lastLoginAt"]), isTwoStep: isTwoStep(owner) },
     group,
     terms: Struct.pick(customer, Term.literals),
     payer: Predicate.isNull(payerId)

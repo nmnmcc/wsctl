@@ -7,8 +7,7 @@ import { Html } from "effect/ui/html";
 import { Brief } from "#components/Brief";
 import type { Failure } from "#components/Failure";
 import { Front } from "#components/Front";
-import { Loaded } from "#components/Loaded";
-import { Log } from "#components/Log";
+import { Arriving, Loaded } from "#components/Loaded";
 import { Prose } from "#components/Prose";
 import { Beside, Figures, Part } from "#components/Record";
 import { Breaking, Day, Moment } from "#components/Show";
@@ -16,10 +15,20 @@ import { DomainBadge, OrderBadge, ProjectBadge, QuoteBadge, ServiceBadge, Ticket
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
+import { contactName } from "#domain/Accounts";
+import { setOf } from "#domain/ContactRights";
+import { termOf } from "#domain/CustomerProducts";
+import { hasEnded } from "#domain/Payments";
+import type { Term } from "#domain/Reports";
+import type { OrderStatus } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
+import { counted } from "#localization/Counted";
+import { contentsName } from "#localization/Ordered";
+import { purchasesName } from "#localization/Purchases";
 
 import { queries } from "../../Client.ts";
-import { InvoiceNumber, OrderLink, ServiceLink } from "../../Links.ts";
+import { History } from "../../History.ts";
+import { InvoiceNumber, OrderLink, UserLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -27,12 +36,13 @@ import { Visit } from "../../Visit.ts";
 import { planText } from "../billing/BillableFields.ts";
 import { DueInvoices } from "../billing/DueInvoices.ts";
 import { InvoiceState } from "../billing/InvoiceState.ts";
-import { actorOf, entryName } from "../logs/EntryTexts.ts";
-import { ListTimeline } from "../logs/LogParts.ts";
 import { ListProjects } from "../projects/Queries.ts";
 import { Recurring } from "../sales/Recurring.ts";
 import { AboutCustomer } from "./About.ts";
 import { Calling } from "./Calling.ts";
+import { ListContacts } from "./CustomerContacts.ts";
+import { ListPayMethods } from "./CustomerPayMethods.ts";
+import { ListProducts, SumProducts } from "./CustomerProducts.ts";
 import { Erasing, ErasureOn } from "./Erasing.ts";
 import { ErrandForm } from "./ErrandForm.ts";
 import { type Customer as Found, CustomerPage, GetCustomer } from "./Frame.ts";
@@ -42,15 +52,21 @@ import { Splitting } from "./Splitting.ts";
 import { Standing } from "./Standing.ts";
 import { ListNotes } from "./StickyNotes.ts";
 import { CustomerTerms } from "./Terms.ts";
-import { Totals } from "./Totals.ts";
+import { GetTotals } from "./Totals.ts";
 
 type Listed<A> = AsyncResult.AsyncResult<{ readonly entries: ReadonlyArray<A> }, Failure>;
 
 const isEmpty = (found: Listed<unknown>) =>
   Option.exists(AsyncResult.value(found), ({ entries }) => Array.isReadonlyArrayEmpty(entries));
 
+/** Whether nothing of it is there yet, but will be. What nobody asks for does not come. */
+const isComing = (found: AsyncResult.AsyncResult<unknown, unknown>) => AsyncResult.isInitial(found) && found.waiting;
+
 /** Few enough that the parts below are seen too. */
 const most = 3;
+/** Most customers have no more than that, and see it all at once. */
+const mostProducts = 5;
+const mostUnpaid = 5;
 
 const few = <A>(found: Listed<A>): Listed<A> =>
   AsyncResult.map(found, ({ entries }) => ({ entries: Array.take(entries, most) }));
@@ -62,6 +78,8 @@ const openFirst = <A>(found: Listed<A>, isOpen: (entry: A) => boolean): Listed<A
       entries: [...Array.filter(entries, isOpen), ...Array.filter(entries, Predicate.not(isOpen))],
     })),
   );
+
+const isPending = ({ status }: { readonly status: OrderStatus }) => status === "pending";
 
 class GetMerger extends UiHttpApi.QueryService<GetMerger>()("staff/GetMerger", {
   ...queries,
@@ -79,15 +97,37 @@ export const Customer = Html.component({
     customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) },
     merger: { query: GetMerger, args: ({ props }) => ({ params: props.route.params }) },
     notes: { query: ListNotes, args: ({ props }) => ({ params: props.route.params }) },
-    services: {
-      query: Records.ListCustomerServices,
+    /** Services, their add-ons and domains, as long as they go on. */
+    products: {
+      query: ListProducts,
       args: ({ props: { route }, reads: { visit } }) =>
-        visit.sees("Services") ? { query: { customerId: route.params.id } } : undefined,
+        visit.sees("CustomerProducts") ? { params: route.params, query: { part: "used" as const } } : undefined,
     },
-    domains: {
-      query: Records.ListCustomerDomains,
+    renewing: {
+      query: SumProducts,
       args: ({ props: { route }, reads: { visit } }) =>
-        visit.sees("Domains") ? { query: { customerId: route.params.id } } : undefined,
+        visit.sees("CustomerProducts") ? { params: route.params, query: {} } : undefined,
+    },
+    contacts: { query: ListContacts, args: ({ props }) => ({ params: props.route.params }) },
+    totals: { query: GetTotals, args: ({ props }) => ({ params: props.route.params }) },
+    payMethods: {
+      query: ListPayMethods,
+      args: ({ props: { route }, reads: { visit } }) =>
+        visit.sees("CustomerPayMethods") ? { params: route.params } : undefined,
+    },
+    /** What is still to be paid comes first, also where that is an old one. */
+    unpaid: {
+      query: Records.ListCustomerInvoices,
+      args: ({ props: { route }, reads: { visit } }) =>
+        visit.sees("Invoices")
+          ? {
+              query: {
+                customerId: route.params.id,
+                status: "unpaid" as const,
+                order: { by: "dueOn" as const, isDescending: false },
+              },
+            }
+          : undefined,
     },
     invoices: {
       query: Records.ListCustomerInvoices,
@@ -119,15 +159,6 @@ export const Customer = Html.component({
       args: ({ props: { route }, reads: { visit } }) =>
         visit.sees("Projects") ? { query: { customerId: route.params.id } } : undefined,
     },
-    mails: {
-      query: Records.ListCustomerMails,
-      args: ({ props }) => ({ params: { customerId: props.route.params.id }, query: {} }),
-    },
-    activities: {
-      query: ListTimeline,
-      args: ({ props: { route }, reads: { visit } }) =>
-        visit.sees("Log") ? { query: { kind: "Activity" as const, about: route.params.id } } : undefined,
-    },
   },
 })
   .make({
@@ -137,10 +168,9 @@ export const Customer = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common } = messages;
-      const { call, closure, customer: own, erase, fields: labels, notes: noted } = texts.customers;
+      const { call, closure, customer: own, erase, fields: labels, notes: noted, people } = texts.customers;
       const { billing, sales, titles } = texts;
-      const { activities, billables, customer, domains, invoices, mails, notes, orders, projects, quotes } = h.queries;
-      const { services, tickets } = h.queries;
+      const { billables, contacts, customer, invoices, notes, orders, products, projects, quotes, tickets } = h.queries;
       const { params, search } = h.props.route;
       const ofCustomer = { customerId: params.id };
       const forThem = { customer: params.id };
@@ -150,23 +180,29 @@ export const Customer = Html.component({
 
       const faint = (text: string) => h.div.class("faint small").children(text);
 
-      /** The first few of something. What there is nothing of has its name, and the way to the first of it. */
+      /** The first few of something, with the way to the rest and to a new one. */
       const held = <A, R>(
         page: StaffRoute["_tag"],
         found: Listed<A>,
         {
           all,
+          isKept = false,
+          makes = common.new,
           making: [making, href],
           title,
         }: {
           readonly title: string;
           readonly all: string;
           readonly making: readonly [page: StaffRoute["_tag"], href: string];
+          /** What that is called. */
+          readonly makes?: string;
+          /** Whether it stays with its name while there is nothing of it. */
+          readonly isKept?: boolean;
         },
         view: (entries: ReadonlyArray<A>) => View.Content<never, R>,
       ) =>
         visit.sees(page) &&
-        !(isClosed && isEmpty(found)) &&
+        !(isEmpty(found) && (isClosed || !isKept)) &&
         Part(
           h,
           {
@@ -174,7 +210,7 @@ export const Customer = Html.component({
             more: h.div
               .class("row")
               .children(
-                !isClosed && visit.sees(making) && h.a.attr("href", href).children(common.new),
+                !isClosed && visit.sees(making) && h.a.attr("href", href).children(makes),
                 !isEmpty(found) && h.a.attr("href", all).children(common.all),
               ),
           },
@@ -182,69 +218,115 @@ export const Customer = Html.component({
         );
       const plain = { key: ({ id }: { readonly id: string }) => id, empty: { add: null } } as const;
 
-      const holdings = [
-        held(
-          "Services",
-          few(services),
-          {
-            title: titles.Services,
-            all: StaffRoute.Services.href({ search: ofCustomer }),
-            making: ["NewService", StaffRoute.NewService.href({ params })],
-          },
-          (rows) =>
-            Table(h, words, {
-              ...plain,
-              rows,
-              columns: [
-                { name: titles.Service, cell: (service) => ServiceLink(h, words, visit, service) },
-                {
-                  name: sales.nextDue,
-                  cell: ({ nextDue }) => (nextDue === null ? null : Day(h, words, nextDue)),
-                },
-                { name: sales.state, cell: ({ status }) => ServiceBadge(h, words, status) },
-                {
-                  name: sales.price,
-                  isNumber: true,
-                  cell: ({ cycle, recurring }) => Recurring(h, words, recurring, messages.vocabulary.cycle[cycle]),
-                },
-              ],
-            }),
-        ),
-        held(
-          "Domains",
-          few(domains),
-          {
-            title: titles.Domains,
-            all: StaffRoute.Domains.href({ search: ofCustomer }),
-            making: ["NewDomain", StaffRoute.NewDomain.href({ params })],
-          },
-          (rows) =>
-            Table(h, words, {
-              ...plain,
-              rows,
-              columns: [
-                {
-                  name: titles.Domain,
-                  cell: ({ id, name }) =>
-                    h.a
-                      .attr("href", StaffRoute.Domain.href({ params: { id } }))
-                      .children(Breaking(h, format.host(name))),
-                },
-                {
-                  name: sales.domains.expiresOn,
-                  cell: ({ expiresOn }) => (expiresOn === null ? null : Day(h, words, expiresOn)),
-                },
-                { name: sales.state, cell: ({ status }) => DomainBadge(h, words, status) },
-              ],
-            }),
-        ),
+      const every = (term: Term) =>
+        typeof term === "number" ? sales.order.years(format.count(term)) : messages.vocabulary.cycle[term];
+
+      const ordered = held(
+        "Orders",
+        openFirst(orders, isPending),
+        {
+          title: titles.Orders,
+          all: StaffRoute.Orders.href({ search: ofCustomer }),
+          making: ["NewOrder", StaffRoute.NewOrder.href({ params })],
+        },
+        (rows) =>
+          Table(h, words, {
+            ...plain,
+            rows,
+            columns: [
+              { name: titles.Order, cell: (order) => OrderLink(h, visit, order) },
+              { name: sales.orders.contents, cell: ({ contents }) => contentsName(words, contents) },
+              { name: sales.orderedOn, cell: ({ placedOn }) => Day(h, words, placedOn) },
+              { name: sales.state, cell: ({ status }) => OrderBadge(h, words, status) },
+              { name: messages.document.total, isNumber: true, cell: ({ total }) => format.money(total) },
+            ],
+          }),
+      );
+      /** An order that waits for staff is what they are here for. */
+      const isOrderFirst = Option.exists(AsyncResult.value(orders), ({ entries }) => Array.some(entries, isPending));
+
+      const holdings = held(
+        "CustomerProducts",
+        AsyncResult.map(products, ({ entries }) => ({ entries: Array.take(entries, mostProducts) })),
+        {
+          title: titles.CustomerProducts,
+          isKept: true,
+          all: StaffRoute.CustomerProducts.href({ params }),
+          making: ["NewService", StaffRoute.NewService.href({ params })],
+        },
+        (rows) =>
+          Table(h, words, {
+            ...plain,
+            rows,
+            columns: [
+              {
+                name: titles.Product,
+                cell: (product) =>
+                  product._tag === "Domain"
+                    ? h.div(
+                        h.a
+                          .attr("href", StaffRoute.Domain.href({ params: { id: product.id } }))
+                          .children(titles.Domain),
+                        faint(format.host(product.name)),
+                      )
+                    : h.div(
+                        h.a
+                          .attr("href", StaffRoute.Service.href({ params: { id: product.id } }))
+                          .children(counted(words, words.translate(product.product), product.quantity)),
+                        product.domain !== null && faint(format.host(product.domain)),
+                      ),
+              },
+              {
+                name: titles.Server,
+                cell: (product) =>
+                  product._tag === "Service"
+                    ? (product.server?.name ?? null)
+                    : product.registrar === null
+                      ? null
+                      : moduleName(product.registrar, words.naming),
+              },
+              { name: sales.nextDue, cell: ({ nextDue }) => (nextDue === null ? null : Day(h, words, nextDue)) },
+              {
+                name: sales.state,
+                cell: (product) =>
+                  product._tag === "Domain"
+                    ? DomainBadge(h, words, product.status)
+                    : ServiceBadge(h, words, product.status),
+              },
+              {
+                name: sales.price,
+                isNumber: true,
+                cell: (product) =>
+                  Recurring(
+                    h,
+                    words,
+                    product.recurring,
+                    every(product._tag === "Domain" ? termOf(product.years) : product.cycle),
+                  ),
+              },
+            ],
+          }),
+      );
+
+      const owed = Option.match(AsyncResult.value(h.queries.unpaid), {
+        onNone: () => [],
+        onSome: ({ entries }) => entries,
+      });
+      /** All that is unpaid, with what it comes to, or else the latest. */
+      const bills = ({ money }: Found) =>
         held(
           "Invoices",
-          openFirst(invoices, ({ status }) => status === "unpaid"),
+          Array.isReadonlyArrayNonEmpty(owed)
+            ? AsyncResult.map(h.queries.unpaid, ({ entries }) => ({ entries: Array.take(entries, mostUnpaid) }))
+            : few(invoices),
           {
             title: titles.Invoices,
+            isKept: true,
             all: StaffRoute.Invoices.href({ search: ofCustomer }),
-            making: ["NewInvoice", StaffRoute.NewInvoice.href({ params })],
+            making: Array.isReadonlyArrayNonEmpty(owed)
+              ? ["NewTransaction", StaffRoute.NewTransaction.href({ params })]
+              : ["NewInvoice", StaffRoute.NewInvoice.href({ params })],
+            makes: Array.isReadonlyArrayNonEmpty(owed) ? titles.NewTransaction : common.new,
           },
           (rows) =>
             Table(h, words, {
@@ -252,12 +334,89 @@ export const Customer = Html.component({
               rows,
               columns: [
                 { name: titles.Invoice, cell: (invoice) => InvoiceNumber(h, words, visit, invoice) },
+                { name: sales.orders.contents, cell: ({ about }) => Breaking(h, purchasesName(words, about)) },
+                { name: messages.document.invoicedOn, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
                 { name: messages.document.dueOn, cell: ({ dueOn }) => Day(h, words, dueOn) },
-                { name: sales.state, cell: (invoice) => InvoiceState(h, words, texts, { ...invoice, hold: null }) },
-                { name: messages.document.total, isNumber: true, cell: ({ total }) => format.money(total) },
+                { name: sales.state, cell: (invoice) => InvoiceState(h, words, texts, invoice) },
+                {
+                  name: messages.document.amount,
+                  isNumber: true,
+                  cell: ({ balance, status, total }) => format.money(status === "unpaid" ? balance : total),
+                },
               ],
+              sums:
+                money === undefined || Array.isReadonlyArrayEmpty(owed)
+                  ? []
+                  : [{ label: labels.unpaid, value: format.money(money.unpaid), isTotal: false }],
             }),
-        ),
+        );
+
+      const persons = ({ owner }: Found) =>
+        Part(
+          h,
+          {
+            title: titles.Users,
+            more: h.div
+              .class("row")
+              .children(
+                !isClosed &&
+                  visit.may("customers.access") &&
+                  h.a
+                    .attr("href", StaffRoute.CustomerContacts.href({ params, search: { edit: "new" } }))
+                    .children(common.new),
+                h.a.attr("href", StaffRoute.CustomerContacts.href({ params })).children(common.all),
+              ),
+          },
+          Loaded(h, words, contacts, (others) => {
+            const rows = [
+              {
+                id: owner.id,
+                link: UserLink(h, visit, owner),
+                email: owner.email,
+                role: people.owner,
+                may: messages.vocabulary.permissionSet.everything,
+                isTwoStep: owner.isTwoStep,
+                lastLoginAt: owner.lastLoginAt,
+              },
+              ...Array.map(others, (contact) => ({
+                id: contact.id,
+                link: h.a
+                  .attr("href", StaffRoute.CustomerContacts.href({ params, search: { edit: contact.id } }))
+                  .children(contactName(contact)),
+                email: contact.email,
+                role: people.contact,
+                may:
+                  contact.rights === null ? null : messages.vocabulary.permissionSet[setOf(contact.rights.permissions)],
+                isTwoStep: contact.rights === null ? null : contact.isTwoStep,
+                lastLoginAt: contact.lastLoginAt,
+              })),
+            ];
+            return Table(h, words, {
+              ...plain,
+              rows,
+              columns: [
+                {
+                  name: labels.name,
+                  cell: ({ email, link }) => h.div(link, h.div.class("faint small").children(Breaking(h, email))),
+                },
+                { name: people.role, cell: ({ role }) => role },
+                { name: messages.rights.permissions, cell: ({ may }) => may },
+                {
+                  name: people.twoStep,
+                  cell: ({ isTwoStep }) => (isTwoStep === null ? null : isTwoStep ? people.on : people.off),
+                },
+                {
+                  name: labels.lastLogin,
+                  isNumber: true,
+                  cell: ({ lastLoginAt }) => (lastLoginAt === null ? labels.never : Moment(h, words, lastLoginAt)),
+                },
+              ],
+            });
+          }),
+        );
+
+      /** What else there is of them. What there is nothing of is begun from the menu. */
+      const others = [
         held(
           "Tickets",
           openFirst(tickets, ({ status }) => status.meaning !== "done"),
@@ -282,26 +441,6 @@ export const Customer = Html.component({
             }),
         ),
         held(
-          "Orders",
-          openFirst(orders, ({ status }) => status === "pending"),
-          {
-            title: titles.Orders,
-            all: StaffRoute.Orders.href({ search: ofCustomer }),
-            making: ["NewOrder", StaffRoute.NewOrder.href({ params })],
-          },
-          (rows) =>
-            Table(h, words, {
-              ...plain,
-              rows,
-              columns: [
-                { name: titles.Order, cell: (order) => OrderLink(h, visit, order) },
-                { name: sales.orderedOn, cell: ({ placedOn }) => Day(h, words, placedOn) },
-                { name: sales.state, cell: ({ status }) => OrderBadge(h, words, status) },
-                { name: messages.document.total, isNumber: true, cell: ({ total }) => format.money(total) },
-              ],
-            }),
-        ),
-        held(
           "Quotes",
           few(quotes),
           {
@@ -319,8 +458,13 @@ export const Customer = Html.component({
                   cell: ({ id, number, subject }) =>
                     h.div(h.a.attr("href", StaffRoute.Quote.href({ params: { id } })).children(subject), faint(number)),
                 },
+                {
+                  name: texts.billing.quote.sent,
+                  cell: ({ sentOn }) => (sentOn === null ? null : Day(h, words, sentOn)),
+                },
                 { name: messages.document.validUntil, cell: ({ validUntil }) => Day(h, words, validUntil) },
                 { name: sales.state, cell: ({ stage }) => QuoteBadge(h, words, stage) },
+                { name: messages.document.amount, isNumber: true, cell: ({ sum }) => format.money(sum) },
               ],
             }),
         ),
@@ -372,7 +516,7 @@ export const Customer = Html.component({
       ];
 
       /** What sticks to the customer stands above already. */
-      const others = few(AsyncResult.map(notes, (all) => ({ entries: Array.filter(all, ({ sticky }) => !sticky) })));
+      const loose = few(AsyncResult.map(notes, (all) => ({ entries: Array.filter(all, ({ sticky }) => !sticky) })));
       const beside = (found: Found) =>
         [
           Part(
@@ -383,8 +527,8 @@ export const Customer = Html.component({
             },
             AboutCustomer(h, { props: { customer: found } }),
           ),
-          !isEmpty(others) &&
-            Brief(h, words, others, {
+          !isEmpty(loose) &&
+            Brief(h, words, loose, {
               title: titles.CustomerNotes,
               all: { label: common.all, href: StaffRoute.CustomerNotes.href({ params }) },
               empty: { add: null },
@@ -397,41 +541,7 @@ export const Customer = Html.component({
             }),
           NotesAbout(h, { props: { about: { _tag: "Customer", id: found.id } } }),
           !isClosed && CustomerTerms(h, { props: { id: found.id, terms: found.terms, group: found.group } }),
-          visit.sees("Log") &&
-            Part(
-              h,
-              {
-                title: texts.logs.views.Activity,
-                more: h.a
-                  .attr("href", StaffRoute.Log.href({ search: { kind: "Activity", about: params.id } }))
-                  .children(messages.common.all),
-              },
-              Loaded(h, words, activities, ({ entries }) =>
-                Log(
-                  h,
-                  Array.map(Array.take(entries, most), (entry) => ({
-                    key: entry.id,
-                    when: format.instant(entry.createdAt),
-                    who: actorOf(h.reads, entry),
-                    what: entryName(h.reads)(entry),
-                  })),
-                ),
-              ),
-            ),
-          !isEmpty(mails) &&
-            Brief(h, words, few(mails), {
-              title: titles.CustomerMails,
-              all: { label: common.all, href: StaffRoute.CustomerMails.href({ params }) },
-              empty: { add: null },
-              what: ({ createdAt, id, subject }) =>
-                h.div(
-                  h.a
-                    .attr("href", StaffRoute.CustomerMail.href({ params: { id: params.id, mail: id } }))
-                    .children(subject),
-                  faint(format.instant(createdAt)),
-                ),
-              state: () => null,
-            }),
+          History(h, { props: { kind: "Customer", id: found.id } }),
         ] as const;
 
       /** From the first day of the customer to the one on which nothing tells of them any more. */
@@ -442,19 +552,31 @@ export const Customer = Html.component({
           [closure.erased, closing?.erasesOn ?? null],
         ]);
 
-      const figures = ({ closing, createdAt, gateway, lastLoginAt, money }: Found) => {
-        const owed = money && h.span.class(money.overdue.amount > 0 && "late").children(format.money(money.unpaid));
+      const figures = ({ closing, createdAt, gateway, money }: Found) => {
+        const due = money && h.span.class(money.overdue.amount > 0 && "late").children(format.money(money.unpaid));
         const end = isClosed ? closing : null;
+        const [regular] = Option.match(AsyncResult.value(h.queries.renewing), {
+          onNone: () => [],
+          onSome: ({ recurring }) => recurring,
+        });
+        const received = Option.getOrUndefined(AsyncResult.value(h.queries.totals))?.money?.received;
+        const [method] = Option.getOrElse(AsyncResult.value(h.queries.payMethods), () => []);
         return Figures(h, [
           [closure.closed, end === null ? null : Day(h, words, end.closesOn)],
           [closure.erased, end === null || end.erasesOn === null ? null : Day(h, words, end.erasesOn)],
           [
+            regular === undefined ? "" : every(regular.term),
+            regular === undefined
+              ? null
+              : h.a.attr("href", StaffRoute.CustomerProducts.href({ params })).children(format.money(regular.amount)),
+          ],
+          [
             labels.unpaid,
-            owed !== undefined && visit.sees("Invoices")
+            due !== undefined && visit.sees("Invoices")
               ? h.a
                   .attr("href", StaffRoute.Invoices.href({ search: { ...ofCustomer, status: "unpaid" } }))
-                  .children(owed)
-              : (owed ?? null),
+                  .children(due)
+              : (due ?? null),
           ],
           [
             labels.credit,
@@ -462,8 +584,26 @@ export const Customer = Html.component({
               ? null
               : h.a.attr("href", StaffRoute.CustomerCredit.href({ params })).children(format.money(money.credit)),
           ],
-          [labels.gateway, gateway === null ? null : moduleName(gateway, words.naming)],
-          [labels.lastLogin, lastLoginAt === null ? labels.never : Moment(h, words, lastLoginAt)],
+          [
+            texts.customers.totals.received,
+            received === undefined
+              ? null
+              : h.a.attr("href", StaffRoute.CustomerStatement.href({ params })).children(format.money(received)),
+          ],
+          [
+            messages.document.method,
+            method === undefined
+              ? gateway === null
+                ? null
+                : moduleName(gateway, words.naming)
+              : h.a
+                  .attr("href", StaffRoute.CustomerPayMethods.href({ params }))
+                  .children(
+                    hasEnded(method, words.today)
+                      ? h.span.class("late").children(billing.invoices.ended(method.label))
+                      : method.label,
+                  ),
+          ],
           [labels.since, Day(h, words, format.dayOf(createdAt))],
         ]);
       };
@@ -478,37 +618,64 @@ export const Customer = Html.component({
         return search.form === "erase" ? erase.title(name) : erase.day;
       };
 
+      /** All of it comes at once, so that nothing moves away from under the pointer. */
+      const isArriving = Array.some(
+        [
+          contacts,
+          invoices,
+          orders,
+          products,
+          tickets,
+          h.queries.payMethods,
+          h.queries.renewing,
+          h.queries.totals,
+          h.queries.unpaid,
+        ],
+        isComing,
+      );
+
       return CustomerPage(h, h.reads, customer, "Customer", (found) =>
-        h.div.class("stack-l stack").children(
-          (found.status === "inactive" || found.closing !== null) && Standing(h, { props: found }),
-          merger !== null && Splitting(h, { props: { id: found.id, merger } }),
-          figures(found),
-          isClosed && course(found),
-          Beside(h, beside(found), ...holdings, Totals(h, { props: { id: params.id } })),
-          Front(h, {
-            props: { title: headlineOf(found), name: "form" },
-            slots: {
-              form:
-                search.form === undefined
-                  ? null
-                  : search.form === "due"
-                    ? DueInvoices(h, { props: { id: params.id } })
-                    : search.form === "call"
-                      ? Calling(h, { props: { customer: found } })
-                      : search.form === "erase"
-                        ? Erasing(h, { props: { id: params.id, name: found.name } })
-                        : search.form === "erasing"
-                          ? ErasureOn(h, { props: { id: params.id, day: found.closing?.erasesOn ?? null } })
-                          : ErrandForm(h, {
-                              props: {
-                                customer: found,
-                                as: search.as ?? null,
-                                mayChange: search.form === "act",
-                              },
-                            }),
-            },
-          }),
-        ),
+        isArriving
+          ? Arriving(h, words)
+          : h.div.class("stack-l stack").children(
+              (found.status === "inactive" || found.closing !== null) && Standing(h, { props: found }),
+              merger !== null && Splitting(h, { props: { id: found.id, merger } }),
+              figures(found),
+              isClosed && course(found),
+              Beside(
+                h,
+                beside(found),
+                isOrderFirst && ordered,
+                holdings,
+                bills(found),
+                persons(found),
+                !isOrderFirst && ordered,
+                ...others,
+              ),
+              Front(h, {
+                props: { title: headlineOf(found), name: "form" },
+                slots: {
+                  form:
+                    search.form === undefined
+                      ? null
+                      : search.form === "due"
+                        ? DueInvoices(h, { props: { id: params.id } })
+                        : search.form === "call"
+                          ? Calling(h, { props: { customer: found } })
+                          : search.form === "erase"
+                            ? Erasing(h, { props: { id: params.id, name: found.name } })
+                            : search.form === "erasing"
+                              ? ErasureOn(h, { props: { id: params.id, day: found.closing?.erasesOn ?? null } })
+                              : ErrandForm(h, {
+                                  props: {
+                                    customer: found,
+                                    as: search.as ?? null,
+                                    mayChange: search.form === "act",
+                                  },
+                                }),
+                },
+              }),
+            ),
       );
     },
   })
@@ -516,16 +683,17 @@ export const Customer = Html.component({
     Component.provide([
       GetCustomer.layer,
       GetMerger.layer,
+      GetTotals.layer,
       ListNotes.layer,
       ListProjects.layer,
-      Records.ListCustomerServices.layer,
+      ListProducts.layer,
+      SumProducts.layer,
+      ListContacts.layer,
+      ListPayMethods.layer,
       Records.ListCustomerBillables.layer,
-      Records.ListCustomerDomains.layer,
       Records.ListCustomerInvoices.layer,
       Records.ListCustomerQuotes.layer,
       Records.ListCustomerOrders.layer,
       Records.ListCustomerTickets.layer,
-      Records.ListCustomerMails.layer,
-      ListTimeline.layer,
     ]),
   );

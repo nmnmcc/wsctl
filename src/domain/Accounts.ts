@@ -201,8 +201,9 @@ export const CustomerView = Schema.Struct({
       credit: Money,
       /** What is still to be paid for the invoices that were issued. */
       unpaid: Money,
-      /** What of that should have been paid by now. */
+      /** What of that should have been paid by now, and the first day on which something should have been. */
       overdue: Money,
+      overdueSince: Schema.NullOr(CalendarDate),
     }),
   ),
   owner: Schema.Struct({
@@ -211,6 +212,8 @@ export const CustomerView = Schema.Struct({
     email: Email,
     /** Whether they show more than the password to sign in. */
     isTwoStep: Schema.Boolean,
+    /** When they last signed in, to whichever account. */
+    lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
   }),
   /** To whom invoices are written, if that is not the customer. */
   payer: Schema.NullOr(Schema.Struct({ id: ContactId, name: Schema.String })),

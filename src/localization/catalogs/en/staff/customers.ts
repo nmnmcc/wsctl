@@ -36,7 +36,6 @@ export const customers = {
   },
   marks: {
     owed: (sum: string) => `Owes ${sum}`,
-    overdue: (sum: string) => `${sum} overdue`,
   },
   side: { show: "Open beside the page" },
   profile: {

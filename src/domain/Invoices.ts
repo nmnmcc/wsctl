@@ -230,6 +230,8 @@ export type InvoiceWay = typeof InvoiceWay.Type;
 export const StaffInvoiceEntry = Schema.Struct({
   ...InvoiceEntry.fields,
   customer: CustomerName,
+  /** What it is for. */
+  about: Purchases,
   /** Nothing unless it is unpaid, and if its customer pays as they like. */
   way: Schema.NullOr(InvoiceWay),
   /** What is done about it next if nobody pays it. */

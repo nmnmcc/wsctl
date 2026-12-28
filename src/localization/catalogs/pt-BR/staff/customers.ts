@@ -37,7 +37,6 @@ export const customers: StaffTexts["customers"] = {
   },
   marks: {
     owed: (sum: string) => `${sum} a pagar`,
-    overdue: (sum: string) => `${sum} em atraso`,
   },
   side: { show: "Abrir ao lado da página" },
   profile: {

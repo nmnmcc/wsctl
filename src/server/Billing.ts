@@ -103,8 +103,8 @@ type Listed = Pick<Ledger.Invoice, keyof (typeof ofEntry)["columns"]> & {
   };
 };
 
-/** A line of a list, for staff. Customers get the same without themselves. */
-export const entryOf = (invoice: Listed): Omit<StaffInvoiceEntry, keyof Ahead.Ahead> => {
+/** A line of a list, for staff, without what it is for. Customers get the same without themselves. */
+export const entryOf = (invoice: Listed): Omit<StaffInvoiceEntry, "about" | keyof Ahead.Ahead> => {
   const { money: currency, ...customer } = invoice.customer;
   return {
     ...Struct.pick(invoice, ["id", "number", "status", "issuedOn", "dueOn"]),

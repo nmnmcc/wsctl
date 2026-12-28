@@ -38,6 +38,7 @@ import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, matching, searchable } from "./database/Search.ts";
 import { Office } from "./Operation.ts";
+import { ofPurchase, purchasesBilled } from "./Purchases.ts";
 
 const { allocations, currencies, customerGroups, customers, invoiceItems, invoices, transactions } = tables;
 
@@ -158,9 +159,20 @@ type Line = Omit<Effect.Success<Effect.Success<ReturnType<typeof lines>>>[number
 
 /** The lines as staff read them, with what is ahead of those that are unpaid. */
 export const written = Effect.fnUntraced(function* (found: ReadonlyArray<Line>) {
-  const ahead = yield* Ahead.of(Array.map(found, Struct.get("id")));
+  const { read } = yield* Database;
+  const ids = Array.map(found, Struct.get("id"));
+  const ahead = yield* Ahead.of(ids);
+  const items = yield* read.query.invoiceItems.findMany({
+    ...ofPurchase,
+    columns: { ...ofPurchase.columns, invoiceId: true, standing: true },
+    where: { invoiceId: { in: ids } },
+  });
   return Array.map(found, ({ customerId, group, money, name, ...invoice }): StaffInvoiceEntry => ({
     ...entryOf({ ...invoice, customer: { id: customerId, name, group, money } }),
+    about: purchasesBilled(
+      customerId,
+      Array.filter(items, ({ invoiceId }) => invoiceId === invoice.id),
+    ),
     ...Option.getOrElse(HashMap.get(ahead, invoice.id), () => ({ way: null, next: null })),
   }));
 });
