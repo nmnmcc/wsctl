@@ -30,6 +30,7 @@ import * as Rate from "#domain/Rate";
 import { Cell } from "#domain/Reports";
 import type { ServicesInFile } from "#domain/Services";
 import { companyCountry } from "#domain/Settings";
+import { normalized } from "#domain/Unicode";
 
 import * as Accounts from "./Accounts.ts";
 import { actingAdmin } from "./Actor.ts";
@@ -336,7 +337,8 @@ const asNumber = (value: SQLWrapper, isMoney: boolean) =>
 const conditionOf = (value: SQLWrapper, isMoney: boolean, filter: Filter, today: CalendarDate.CalendarDate): SQL => {
   switch (filter.test) {
     case "contains":
-      return sql`${asText(value)} ilike ${containing(filter.value)}`;
+      // Texts have spaces and signs that look like those that somebody types, and are others.
+      return sql`normalize(${asText(value)}, NFKC) ilike ${containing(normalized("NFKC")(filter.value))}`;
     case "is":
       return inArray(asText(value), [...filter.value]);
     case "atLeast":

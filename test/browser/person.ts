@@ -89,6 +89,9 @@ export const opened = Effect.fnUntraced(function* (context: BrowserContext) {
   return staying(page, requests);
 });
 
+/** The page is taken over by its scripts once what it tells before that is gone. */
+export const ready = (page: Page) => asked(() => page.locator("#early").waitFor({ state: "detached" }));
+
 /** Signs in as the page does, which solves the puzzle that it is answered with first. */
 export const signIn = (context: BrowserContext, url: string, realm: Realm, email: string) => {
   const post = (headers: Readonly<Record<string, string>>) =>

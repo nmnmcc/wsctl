@@ -46,6 +46,7 @@ import {
   narrow,
   obstacles,
   opened,
+  ready,
   reloaded,
   signIn,
   strays,
@@ -130,14 +131,16 @@ const astray = (page: Page) =>
     Array.map((html) => `leads out of the installation: ${String.takeLeft(200)(html)}`),
   );
 
-/** What the address opens in front of a page, if the way back to that page is closed. */
-const deadEnds = Effect.fn("deadEnds")(function* (page: Page, address: string) {
-  yield* asked(() => page.goto(address, { waitUntil: "networkidle" }));
+/** What stands in front of a page, if the way back to that page is closed. Afterwards it stands there again. */
+const deadEnds = Effect.fn("deadEnds")(function* (page: Page) {
   const front = page.locator("dialog:modal").first();
   const title = yield* asked(() => front.locator("h2").first().innerText());
   yield* asked(() => page.keyboard.press("Escape"));
   const closed = yield* Effect.exit(asked(() => front.waitFor({ state: "detached", timeout: 5000 })));
-  return Exit.isSuccess(closed) ? [] : [`cannot be closed with Escape: ${title}`];
+  if (Exit.isFailure(closed)) return [`cannot be closed with Escape: ${title}`];
+  yield* asked(() => page.goBack({ waitUntil: "networkidle" }));
+  yield* asked(() => front.waitFor());
+  return [];
 });
 
 /** Looks at a page for everything that is wrong with it. */
@@ -148,7 +151,12 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
   yield* asked(() => page.goto(address, { waitUntil: "networkidle" }));
   // Some pages lead to another one, which may take its time on a busy machine. One that never gets there says why it did not.
   const isThere = Exit.isSuccess(
-    yield* Effect.exit(asked(() => page.locator(heading).first().waitFor({ state: "attached" }))),
+    yield* Effect.exit(
+      Effect.andThen(
+        asked(() => page.locator(heading).first().waitFor({ state: "attached" })),
+        ready(page),
+      ),
+    ),
   );
   const reloads = yield* reloaded(page);
   const hasFront = (yield* asked(() => page.locator("dialog:modal").count())) > 0;
@@ -160,6 +168,7 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
   const offers = (yield* asked(() => page.locator(changing).count())) > 0;
   const cut = yield* cutOff(page);
   const strayed = yield* astray(page);
+  const closed = hasFront ? yield* deadEnds(page) : [];
   // From here on the page complains, as nothing that it sends arrives.
   const problems = [
     ...(isThere ? [] : ["is never all there"]),
@@ -170,15 +179,11 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
     ...cut,
     ...strayed,
     ...faint,
+    ...closed,
   ];
   return {
     links,
-    problems: [
-      ...problems,
-      ...(yield* untrueFields(page)),
-      // Its fields are empty by now, and whoever leaves them would be asked about that. So it is opened anew.
-      ...(hasFront ? yield* deadEnds(page, address) : []),
-    ],
+    problems: [...problems, ...(yield* untrueFields(page))],
     reloads,
     offers,
   };

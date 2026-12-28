@@ -647,6 +647,18 @@ layer(services, {
 
       yield* asked(() => menu.click());
       yield* asked(() => entryIn(page, "Participants").click());
+      // Whoever leaves with Escape shuts the list of the field first and then the form, and the customer stays.
+      const customer = front.getByRole("combobox", { name: "Customer" });
+      yield* asked(() => customer.click());
+      yield* asked(() => front.getByRole("option").first().waitFor());
+      yield* press("Escape");
+      yield* asked(() => front.getByRole("option").first().waitFor({ state: "hidden" }));
+      assert.notStrictEqual(yield* asked(() => customer.inputValue()), "");
+      yield* press("Escape");
+      yield* asked(() => front.waitFor({ state: "detached" }));
+
+      yield* asked(() => menu.click());
+      yield* asked(() => entryIn(page, "Participants").click());
       yield* asked(() => front.getByRole("button", { name: "Add address" }).click());
       yield* asked(() => front.getByRole("textbox", { name: "Email address" }).last().fill("books@example.com"));
       yield* asked(() => front.getByText("2 of 20").waitFor());
