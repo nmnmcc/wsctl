@@ -18,6 +18,8 @@ import * as Logs from "#server/Logs";
 import * as Modules from "#server/Modules";
 import { refused } from "#server/modules/ModuleError";
 import { auditAccount, inquiry, known, operation } from "#server/Operation";
+import * as Products from "#server/Products";
+import * as Staff from "#server/Staff";
 import * as Timeline from "#server/Timeline";
 import * as Transactions from "#server/Transactions";
 
@@ -130,6 +132,23 @@ layer(World.layer, { buildPerTest: true })("What happened", (test) => {
       assert.include(all, "suspendOverdue");
       assert.include(all, "OrderPlaced");
       assert.deepStrictEqual(yield* timeline({ about: service.id, kind: "Call", search: "room" }), ["change password"]);
+    }),
+  );
+
+  test.effect("to what staff have set up is found by its ID as well, and not by its name", () =>
+    Effect.gen(function* () {
+      yield* Desk.addAdmin("Ada");
+      const role = { name: "Helpers", permissions: ["support"], leavesOut: [] } as const;
+      const id = yield* operation(Staff.addRole(role));
+      const other = yield* operation(Staff.addRole({ ...role, name: "Others" }));
+      yield* operation(Staff.editRole(id, { ...role, name: "Friends" }));
+      assert.deepStrictEqual(yield* timeline({ about: id }), ["RecordSaved", "RecordSaved"]);
+      assert.deepStrictEqual(yield* timeline({ about: other }), ["RecordSaved"]);
+
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const before = yield* timeline({ about: productId });
+      yield* operation(Products.setStock(productId, { stock: 3, arrivesOn: null }));
+      assert.deepStrictEqual(yield* timeline({ about: productId }), ["RecordSaved", ...before]);
     }),
   );
 

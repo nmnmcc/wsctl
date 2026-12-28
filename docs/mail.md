@@ -531,7 +531,8 @@ There are two ways for that. They can be used at the same time, for different de
 ### From a mailbox
 
 Make a mailbox for the department that nothing else reads, and add it as a [mail account](#mail-accounts) with **Tickets
-for department**. wsctl looks into it every two minutes, and takes out up to 50 messages in one go.
+for department**. wsctl looks into it every two minutes, or as
+often as you say under **Check every**, and takes out up to 50 messages in one go.
 
 **Every message is deleted from the mailbox** once wsctl has it in its database. Whatever arrives there is for the
 department, even if it was written to another address. If the department has no address yet, it gets that of the

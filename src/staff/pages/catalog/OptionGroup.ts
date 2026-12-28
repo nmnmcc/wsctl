@@ -14,8 +14,10 @@ import { OptionGroupId } from "#domain/Ids";
 import { OptionGroupInput } from "#domain/Options";
 
 import { commands, queries } from "../../Client.ts";
+import { RecordLog } from "../../History.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { OptionInputs } from "./OptionInputs.ts";
 import { GetCatalogChoices, ListCurrencies, ListProductGroups, ListProducts } from "./Parts.ts";
 import { namesOf } from "./ProductTable.ts";
@@ -57,7 +59,7 @@ export const OptionGroup = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["OptionGroup"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     group: { query: GetOptionGroup, args: ({ props: { route } }) => ({ params: route.params }) },
     groups: { query: ListProductGroups, args: () => ({}) },
@@ -70,7 +72,7 @@ export const OptionGroup = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { catalog: common } = texts;
       const { currencies, group: wanted, groups, others, products } = h.queries;
       const found = AsyncResult.all({ group: wanted, data: AsyncResult.all({ currencies, groups, others, products }) });
@@ -104,6 +106,7 @@ export const OptionGroup = Html.component({
                 props: { subject: group.id, initial: filled(group) },
                 view: (form) => OptionInputs(h, words, texts, form, { ...data, group, search: h.props.route.search }),
               }),
+              visit.sees("Log") && RecordLog(h, { props: { id: group.id } }),
             ),
         });
       });

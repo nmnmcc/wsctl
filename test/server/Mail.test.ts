@@ -398,6 +398,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         departmentId: null,
         sends: true,
         secretEndsOn: null,
+        readEvery: 2,
         dkimSelector: null,
         secret: Redacted.make("secret"),
       } as const;
@@ -762,6 +763,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         departmentId,
         sends: false,
         secretEndsOn: null,
+        readEvery: 2,
         dkimSelector: null,
         secret: Redacted.make("password"),
       });

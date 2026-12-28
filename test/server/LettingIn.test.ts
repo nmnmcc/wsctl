@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Redacted, Ref, Schema, String } from "effect";
+import { Array, Effect, Option, Redacted, Ref, Schema, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { SecondStep } from "#domain/Credentials";
@@ -285,9 +285,12 @@ layer(World.layer, { buildPerTest: true })("An administrator who has lost the se
       yield* asked(token);
       const [request] = yield* inquiry(Staff.letIns(id)).pipe(as(boss));
       World.isWith(request, { ip: away, secondSteps: 1 });
+      const steps = Effect.map(inquiry(Staff.adminViews(id)), Array.map(Struct.get("secondSteps")));
+      assert.deepStrictEqual(yield* steps, [["totp"]]);
       const { id: letIn } = yield* Effect.fromNullishOr(request);
       assert.isTrue(yield* operation(Staff.letIn(id, letIn, yield* shows(token))).pipe(as(boss)));
       const session = yield* Entrance.enterLetIn("staff", token).pipe(at(away));
+      assert.deepStrictEqual(yield* steps, [[]]);
       assert.isTrue(Option.isSome(yield* inquiry(Sessions.holderOf(session))));
       assert.isTrue(Option.isNone(yield* inquiry(Sessions.holderOf(device))));
       assert.isFalse(Logins.isTwoStep(yield* inquiry(Logins.byPerson(person))));

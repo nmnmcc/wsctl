@@ -1,0 +1,2 @@
+ALTER TABLE "mail_accounts" ADD COLUMN "read_every" integer DEFAULT 2 NOT NULL;--> statement-breakpoint
+ALTER TABLE "mail_accounts" ADD CONSTRAINT "mail_accounts_read_every" CHECK ("read_every" BETWEEN 1 AND 60);

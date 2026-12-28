@@ -100,7 +100,7 @@ export const save = Effect.fn("UsagePrices.save")(function* (id: ProductId, inpu
     }),
     { discard: true },
   );
-  return yield* logged("RecordSaved", "product", product.name);
+  return yield* logged("RecordSaved", "product", product.name, id);
 });
 
 /** What is agreed about the use of a product in the currency of a customer. */

@@ -236,7 +236,7 @@ export const MailAccount = Html.component({
 
       return LoadedPage(h, words, h.queries.connection, (known) => {
         const { account, dueAt, returned, secrets, standing, today } = known;
-        const { address: title, departmentId, isOpen, sends, service } = account;
+        const { address: title, departmentId, isOpen, readEvery, sends, service } = account;
         const { imap, smtp } = serversOf(service);
         const reads = departmentId !== null;
         const secretName = secretLabel(texts, service);
@@ -363,6 +363,8 @@ export const MailAccount = Html.component({
                                 )
                               : own.unread,
                           ],
+                          [own.interval, reads ? format.minutes(readEvery) : null],
+                          [own.afterwards, reads ? own.emptied : null],
                           [own.sends, sends ? common.yes : common.no],
                           ...("clientId" in service
                             ? [

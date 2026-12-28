@@ -114,7 +114,7 @@ export const add = Effect.fn("Servers.add")(function* ({ checks, fingerprint, se
     ),
   );
   yield* saveChecks(id, checks);
-  yield* audit({ _tag: "RecordSaved", record: "server", name: input.name });
+  yield* audit({ _tag: "RecordSaved", record: "server", name: input.name, recordId: id });
   if (trusted !== null) yield* audit({ _tag: "CertificateTrusted", name: input.name, fingerprint: trusted });
   return id;
 });
@@ -144,7 +144,7 @@ export const edit = Effect.fn("Servers.edit")(function* (id: ServerId, { checks,
     ),
   );
   yield* saveChecks(id, checks);
-  yield* audit({ _tag: "RecordSaved", record: "server", name: input.name });
+  yield* audit({ _tag: "RecordSaved", record: "server", name: input.name, recordId: id });
 });
 
 /** Takes the certificate as that of the server, where its validity is not checked, and no other from now on. */

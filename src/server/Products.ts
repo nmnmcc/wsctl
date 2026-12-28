@@ -232,7 +232,7 @@ const finish = Effect.fnUntraced(function* (productId: ProductId, input: Product
   yield* connect(productId, input);
   yield* savePrices([{ owner: { productId }, prices: pricesOf(input.payment) }]);
   if (input.place !== null) yield* Traits.learn(input.place.groupId);
-  yield* logged("RecordSaved", "product", input.name);
+  yield* logged("RecordSaved", "product", input.name, productId);
 });
 
 /** A product with everything that staff edit of it. */
@@ -548,7 +548,7 @@ const sell = Effect.fnUntraced(function* (
   const before = yield* locked(id);
   yield* writer.update(products).set(change(before)).where(eq(products.id, id));
   yield* remember(id, before);
-  yield* logged("RecordSaved", "product", before.name);
+  yield* logged("RecordSaved", "product", before.name, id);
 });
 
 /** Puts a product on sale, in the store or only for those who know its address. */
@@ -615,7 +615,7 @@ export const setStock = Effect.fn("Products.setStock")(function* (id: ProductId,
   const { name } = yield* asked(
     first(writer.update(products).set(supply).where(eq(products.id, id)).returning({ name: products.name })),
   );
-  yield* logged("RecordSaved", "product", name);
+  yield* logged("RecordSaved", "product", name, id);
 });
 
 /** What affiliates earn with a product, if it is not what they earn with the others. */
@@ -633,7 +633,7 @@ export const setCommission = Effect.fn("Products.setCommission")(function* (
   const { name } = yield* asked(
     first(writer.update(products).set(choice).where(eq(products.id, id)).returning({ name: products.name })),
   );
-  yield* logged("RecordSaved", "product", name);
+  yield* logged("RecordSaved", "product", name, id);
 });
 
 /** Makes a copy of a product, which nobody sees until staff have changed what shall differ. */

@@ -1,5 +1,5 @@
 /** What the list of the administrators and the page of one of them share. */
-import { DateTime } from "effect";
+import { Array, DateTime } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Icon } from "#components/Icon";
@@ -30,6 +30,12 @@ export const AdminBadge = <M>(
     ? Status(h, "warn", own.invited)
     : Status(h, "bad", own.invitationOver);
 };
+
+/** What they show beside the password when they sign in, by its names. */
+export const stepsNamed = ({ format, messages }: Wording, steps: AdminView["secondSteps"]) =>
+  Array.isReadonlyArrayNonEmpty(steps)
+    ? format.list(Array.map(steps, (step) => messages.vocabulary.signInWay[step]))
+    : messages.common.none;
 
 /** The picture of an administrator, or what stands for one. */
 export const Face = <M>(h: Html.H<M>, { site }: Pick<StaffVisit, "site">, { picture }: Pick<AdminView, "picture">) =>

@@ -7,11 +7,15 @@ import { Loaded } from "#components/Loaded";
 import { Log } from "#components/Log";
 import { Part } from "#components/Record";
 import { Status } from "#components/Show";
-import { Words } from "#components/Words";
+import { type Wording, Words } from "#components/Words";
+import type { TimelineEntry } from "#domain/Logs";
 import { RecordId, RelatedKind } from "#domain/Matter";
+import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "./Client.ts";
+import type { Reader } from "./Links.ts";
 import { actorOf, entryName } from "./pages/logs/EntryTexts.ts";
+import { ListTimeline } from "./pages/logs/LogParts.ts";
 import { StaffRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
@@ -24,6 +28,39 @@ class GetHistory extends UiHttpApi.QueryService<GetHistory>()("staff/GetHistory"
 
 /** So many entries are enough to know what was done last. */
 const most = 5;
+
+interface Reads {
+  readonly words: Wording;
+  readonly texts: StaffTexts;
+  readonly visit: Reader;
+}
+
+/** What the part is called, with the way to all of it for whoever may read the logs. */
+const headOf = <M>(h: Html.H<M>, { texts, visit, words }: Reads, id: RecordId) => ({
+  title: texts.logs.views.Activity,
+  more:
+    visit.sees("Log") &&
+    h.a.attr("href", StaffRoute.Log.href({ search: { about: id } })).children(words.messages.common.all),
+});
+
+const Latest = <M>(h: Html.H<M>, reads: Reads, entries: ReadonlyArray<TimelineEntry>) => {
+  const { common, vocabulary } = reads.words.messages;
+  const what = entryName(reads);
+  return Array.isReadonlyArrayNonEmpty(entries)
+    ? Log(
+        h,
+        Array.map(Array.take(entries, most), (entry) => ({
+          key: entry.id,
+          when: reads.words.format.instant(entry.createdAt),
+          // Of a mail it is of more use to know who has it. One that went to several people is there for each.
+          who: entry._tag === "Mail" ? common.writing.told(entry.recipient) : actorOf(reads, entry),
+          what: h.span
+            .class("row")
+            .children(entry._tag === "Failure" && Status(h, "bad", vocabulary.queueKind.Failure), what(entry)),
+        })),
+      )
+    : h.p.class("faint").children(common.nothing);
+};
 
 export const History = Html.component({
   name: "History",
@@ -38,35 +75,37 @@ export const History = Html.component({
   .make({
     init: () => null,
     update: ($) => $.model,
-    view: (h) => {
-      const { texts, visit, words } = h.reads;
-      const { common, vocabulary } = words.messages;
-      const what = entryName(h.reads);
-      return Part(
+    view: (h) =>
+      Part(
         h,
-        {
-          title: texts.logs.views.Activity,
-          more:
-            visit.sees("Log") &&
-            h.a.attr("href", StaffRoute.Log.href({ search: { about: h.props.id } })).children(common.all),
-        },
-        Loaded(h, words, h.queries.history, ({ entries }) =>
-          Array.isReadonlyArrayNonEmpty(entries)
-            ? Log(
-                h,
-                Array.map(Array.take(entries, most), (entry) => ({
-                  key: entry.id,
-                  when: words.format.instant(entry.createdAt),
-                  // Of a mail it is of more use to know who has it. One that went to several people is there for each.
-                  who: entry._tag === "Mail" ? common.writing.told(entry.recipient) : actorOf(h.reads, entry),
-                  what: h.span
-                    .class("row")
-                    .children(entry._tag === "Failure" && Status(h, "bad", vocabulary.queueKind.Failure), what(entry)),
-                })),
-              )
-            : h.p.class("faint").children(common.nothing),
-        ),
-      );
-    },
+        headOf(h, h.reads, h.props.id),
+        Loaded(h, h.reads.words, h.queries.history, ({ entries }) => Latest(h, h.reads, entries)),
+      ),
   })
   .pipe(Component.provide(GetHistory.layer));
+
+/** What was done to something that staff have set up, for those who may read the logs. */
+export const RecordLog = Html.component({
+  name: "RecordLog",
+  props: Schema.Struct({ id: RecordId }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    entries: {
+      query: ListTimeline,
+      args: ({ props: { id } }) => ({ query: { kind: "Activity" as const, about: id } }),
+    },
+  },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) =>
+      Part(
+        h,
+        headOf(h, h.reads, h.props.id),
+        Loaded(h, h.reads.words, h.queries.entries, ({ entries }) => Latest(h, h.reads, entries)),
+      ),
+  })
+  .pipe(Component.provide(ListTimeline.layer));

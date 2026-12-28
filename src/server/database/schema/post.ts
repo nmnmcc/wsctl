@@ -116,6 +116,8 @@ export const mailAccounts = snakeCase.table(
     sends: boolean().notNull().default(false),
     /** The name of the key with which the service signs, if it is not the usual one. */
     dkimSelector: text(),
+    /** So many minutes pass between two looks into the mailbox. */
+    readEvery: integer().notNull().default(2),
     /** When the mailbox is to be read again. */
     dueAt: instant()
       .notNull()
@@ -133,6 +135,7 @@ export const mailAccounts = snakeCase.table(
     uniqueIndex("mail_accounts_one_sends")
       .on(t.sends)
       .where(sql`${t.sends}`),
+    check("mail_accounts_read_every", sql`${t.readEvery} BETWEEN 1 AND 60`),
     check("mail_accounts_address_lower", sql`${t.address} = lower(${t.address})`),
   ],
 );

@@ -176,7 +176,7 @@ export const stop = Effect.fn("Promotions.stop")(function* (id: PromotionId, { i
       writer.update(promotions).set({ isStopped }).where(eq(promotions.id, id)).returning({ code: promotions.code }),
     ),
   );
-  yield* audit({ _tag: "RecordSaved", record: "promotion", name: code });
+  yield* audit({ _tag: "RecordSaved", record: "promotion", name: code, recordId: id });
 });
 
 type Restrictions = Pick<PromotionInput, "groups" | "products">;
@@ -216,9 +216,10 @@ const insert = Effect.fnUntraced(function* (
 });
 
 export const add = Effect.fn("Promotions.add")(function* ({ code, ...input }: PromotionInput) {
-  const [id] = yield* insert([code], input);
-  yield* audit({ _tag: "RecordSaved", record: "promotion", name: code });
-  return yield* known(Effect.succeed(id));
+  const [added] = yield* insert([code], input);
+  const id = yield* known(Effect.succeed(added));
+  yield* audit({ _tag: "RecordSaved", record: "promotion", name: code, recordId: id });
+  return id;
 });
 
 /** A code that nobody can guess, of signs that nobody takes for others. */
@@ -248,7 +249,7 @@ export const edit = Effect.fn("Promotions.edit")(function* (id: PromotionId, inp
     ),
   );
   yield* restrict([id], input);
-  yield* audit({ _tag: "RecordSaved", record: "promotion", name: input.code });
+  yield* audit({ _tag: "RecordSaved", record: "promotion", name: input.code, recordId: id });
 });
 
 /** A promotion with everything that staff edit of it. */

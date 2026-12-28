@@ -61,6 +61,12 @@ export const isTwoStep = ({
 }: Pick<Login, "totpSecret"> & { readonly passkeys: ReadonlyArray<unknown> }) =>
   Predicate.isNotNull(totpSecret) || Array.isReadonlyArrayNonEmpty(passkeys);
 
+/** What someone has set up to show beside the password. */
+export const secondStepsOf = ({ passkeys, totpSecret }: Parameters<typeof isTwoStep>[0]) => [
+  ...(Array.isReadonlyArrayNonEmpty(passkeys) ? (["passkey"] as const) : []),
+  ...(Predicate.isNotNull(totpSecret) ? (["totp"] as const) : []),
+];
+
 /** What someone has set up with which alone they get in, each as many times as they have it. */
 const ownWays = ({ identities, passkeys, passwordHash }: Login): ReadonlyArray<SignInWay> => [
   ...(Predicate.isNull(passwordHash) ? [] : (["password"] as const)),

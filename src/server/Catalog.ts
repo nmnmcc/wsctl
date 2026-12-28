@@ -5,6 +5,7 @@ import { Array, Effect, HashSet, Option, pipe, String, Struct } from "effect";
 import type { RecordKind } from "#domain/Activity";
 import type { CatalogChoices } from "#domain/Catalog";
 import type { OptionValueId, ProductId } from "#domain/Ids";
+import type { RecordId } from "#domain/Matter";
 import type { Prices } from "#domain/Prices";
 import { Slug, slugOf } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
@@ -15,14 +16,18 @@ import * as Modules from "./Modules.ts";
 import { audit, officeWording } from "./Operation.ts";
 import * as Templates from "./Templates.ts";
 
-/** Writes into the log that a record was saved or deleted, under its name in the language of the operator. */
+/** Writes into the log that a record was saved or deleted, under its name in the language of the operator. By its ID its page finds that. */
 export const logged = Effect.fnUntraced(function* (
   _tag: "RecordDeleted" | "RecordSaved",
   record: RecordKind,
   name: Translated,
+  id?: RecordId,
 ) {
   const { translate } = yield* officeWording;
-  yield* audit({ _tag, record, name: translate(name) });
+  const said = { record, name: translate(name) };
+  yield* audit(
+    _tag === "RecordDeleted" ? { _tag, ...said } : { _tag, ...said, ...(id === undefined ? {} : { recordId: id }) },
+  );
 });
 
 /** Something that has prices: a product or a value of an option. */
