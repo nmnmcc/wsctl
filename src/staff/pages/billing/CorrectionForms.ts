@@ -3,10 +3,11 @@ import { Array, Option, pipe, Result, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
-import { addDays, max } from "#domain/CalendarDate";
+import { addDays, CalendarDate, max } from "#domain/CalendarDate";
 import { CreditNoteInput, DebitNoteInput, restOf } from "#domain/Corrections";
 import { InvoiceId } from "#domain/Ids";
 import { StaffInvoiceView, usualDays } from "#domain/Invoices";
@@ -156,6 +157,7 @@ export const CorrectionForms = Html.component({
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
+            const due = Schema.is(CalendarDate)(form.whole.value.due) ? form.whole.value.due : null;
             return fields.form(
               LineFields(h, { texts, visit, words }, form, fields.cell("lines"), {
                 currency,
@@ -164,6 +166,14 @@ export const CorrectionForms = Html.component({
               fields.text(fields.cell("reason"), reason),
               fields.day(fields.cell("due"), { label: document.dueOn }),
               fields.checkbox(fields.cell("notify"), { label: own.notify }),
+              // An invoice has one day until which all of it is to be paid.
+              invoice.status === "unpaid" &&
+                due !== null &&
+                due !== invoice.dueOn &&
+                Effects(h, words, [
+                  { icon: "calendar", name: own.wholeDue, before: format.day(invoice.dueOn), end: format.day(due) },
+                  { icon: "mail", name: own.reminders, end: own.anew },
+                ]),
               fields.finish(own.debit, back),
             );
           },

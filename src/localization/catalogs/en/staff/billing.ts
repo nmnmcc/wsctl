@@ -116,6 +116,10 @@ export const billing = {
     debit: "Issue debit note",
     reason: "Reason",
     notify: "Send to the customer",
+    /** What a debit note does to the invoice that it adds to. */
+    wholeDue: "Whole invoice due",
+    reminders: "Reminders and overdue notices",
+    anew: "Start again",
     takenBack: "Credited",
     empty: "No credit notes or debit notes",
     by: "Issued by",

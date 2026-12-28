@@ -116,6 +116,10 @@ export const billing: StaffTexts["billing"] = {
     debit: "Nachbelastung ausstellen",
     reason: "Grund",
     notify: "An die Kundschaft senden",
+    /** What a debit note does to the invoice that it adds to. */
+    wholeDue: "Gesamte Rechnung fällig",
+    reminders: "Zahlungserinnerungen und Mahnungen",
+    anew: "Beginnen von vorn",
     takenBack: "Zurückgenommen",
     empty: "Keine Rechnungskorrekturen oder Nachbelastungen",
     by: "Ausgestellt von",

@@ -1489,12 +1489,13 @@ fee a domain can still be renewed beside the prices of its extension, as ICANN d
 ## Refunds
 
 A payment can be paid back whole or in part with **Refund**, from the page of the invoice that got it. What no invoice
-got is paid back from the page of the transaction. There are three ways:
+got is paid back from the page of the transaction. There are three ways, of which the first that the payment allows is chosen
+at first:
 
 | Way                              | What happens                                           |
 | -------------------------------- | ------------------------------------------------------ |
-| As credit                        | The amount becomes credit of the customer              |
 | The name of the payment provider | wsctl asks the payment provider to send the money back |
+| As credit                        | The amount becomes credit of the customer              |
 | Done already                     | wsctl only notes it, with your reference or without    |
 
 If you have sent it back at the provider, enter the number that the refund has there. wsctl then knows it when the provider
@@ -1622,7 +1623,7 @@ documents correct it, with numbers, a reason, lines, taxes and a PDF, and they a
 - A **credit note** takes back lines, or parts of their amounts. With an unpaid invoice, the customer owes less. With a paid
   one, they get it as credit, from which you can pay it back.
 - A **debit note** adds lines. If the invoice was paid already, it is unpaid again for the difference, until the day that you
-  choose.
+  choose. An unpaid invoice is due as a whole on that day then, and its reminders start again. The form says so.
 
 The PDF of either names the invoice and the reason, and below its sums it says what the invoice comes to with everything
 that corrects it, what was paid of it, and what is left.

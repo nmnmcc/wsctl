@@ -126,6 +126,10 @@ export const billing: StaffTexts["billing"] = {
     debit: "Emitir nota de débito",
     reason: "Motivo",
     notify: "Enviar ao cliente",
+    /** What a debit note does to the invoice that it adds to. */
+    wholeDue: "Prazo de toda a fatura",
+    reminders: "Lembretes e avisos de atraso",
+    anew: "Recomeçam",
     takenBack: "Retirado",
     empty: "Nenhuma nota de crédito ou débito",
     by: "Emitido por",

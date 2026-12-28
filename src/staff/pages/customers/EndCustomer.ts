@@ -102,11 +102,12 @@ const ClosureEffects = Html.component({
             Array.filter((each) => !Consequence.guards.Mails(each)),
           ),
           [
-            ...counted("server", own.ends, endlessOf(left.services)),
-            ...counted("globe", own.lapses, endlessOf(left.domains)),
             ...counted("logout", own.signIns, left.members),
             ...(closure.isMailed ? [mailTo(words, texts.frame.consequences.mails, [customer.email])] : []),
             { icon: "invoice", name: own.kept, end: own.stays },
+            // Each of these stands on the page by itself.
+            ...counted("server", own.ends, endlessOf(left.services)),
+            ...counted("globe", own.lapses, endlessOf(left.domains)),
           ],
         ),
       );

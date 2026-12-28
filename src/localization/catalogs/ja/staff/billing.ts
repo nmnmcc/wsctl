@@ -110,6 +110,10 @@ export const billing: StaffTexts["billing"] = {
     debit: "追加請求書を発行する",
     reason: "理由",
     notify: "顧客に送信する",
+    /** What a debit note does to the invoice that it adds to. */
+    wholeDue: "請求書全体の期日",
+    reminders: "支払い案内と督促",
+    anew: "最初から",
     takenBack: "取消額",
     empty: "返還請求書・追加請求書なし",
     by: "発行者",

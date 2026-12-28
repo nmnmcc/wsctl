@@ -110,6 +110,10 @@ export const billing: StaffTexts["billing"] = {
     debit: "开具借项通知单",
     reason: "原因",
     notify: "发送给客户",
+    /** What a debit note does to the invoice that it adds to. */
+    wholeDue: "整张账单的截止日期",
+    reminders: "付款提醒和逾期通知",
+    anew: "重新开始",
     takenBack: "已冲减",
     empty: "没有贷项或借项通知单",
     by: "开具人",

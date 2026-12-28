@@ -78,7 +78,8 @@ export const RefundForm = Html.component({
           subject: id,
           initial: {
             amount: refundable,
-            way: isOfInvoice ? ways.Credit : canSend ? ways.Gateway : ways.External,
+            // Whoever refunds something means the money, unless they say otherwise.
+            way: canSend ? ways.Gateway : isOfInvoice ? ways.Credit : ways.External,
             ...(isOfInvoice ? { invoiceId } : {}),
             reason: "",
             notify: isOfInvoice,
@@ -104,8 +105,8 @@ export const RefundForm = Html.component({
               fields.segments(kind, {
                 label: refunding.way,
                 options: [
-                  ...(isOfInvoice ? [{ value: "Credit" as const, label: money.asCreditNow }] : []),
                   ...(canSend ? [{ value: "Gateway" as const, label: moduleName(gateway, words.naming) }] : []),
+                  ...(isOfInvoice ? [{ value: "Credit" as const, label: money.asCreditNow }] : []),
                   { value: "External" as const, label: refunding.done },
                 ],
               }),
