@@ -247,7 +247,8 @@ export const carriedBy = Effect.fn("Peppol.carriedBy")(function* (accessPoint: A
     ),
     customers: reached?.customers ?? 0,
     latest: Array.flatMap(latest, ({ correction, id, invoice, invoiceId, state, steps }) => {
-      const { kind, number } = documentOf({ correction, invoice });
+      const { description, kind, number } = documentOf({ correction, invoice });
+      const receiver = description?.buyer.endpoint ?? null;
       return Option.match(stepIn(steps, "transit", "delivered", "failed"), {
         onNone: () => [],
         onSome: (givenAt) => [
@@ -257,6 +258,7 @@ export const carriedBy = Effect.fn("Peppol.carriedBy")(function* (accessPoint: A
             kind,
             number,
             customer: invoice.customer,
+            receiver: receiver === null ? null : `${receiver.scheme}:${receiver.value}`,
             state,
             givenAt,
             endedAt: Option.getOrNull(stepIn(steps, "delivered", "failed")),

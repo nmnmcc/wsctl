@@ -236,6 +236,16 @@ export const setup: StaffTexts["setup"] = {
     neededFor: (format: string): string => `${format} に必要`,
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${all} 人中 ${some} 人が設定済み`,
+    scope: {
+      credit: (customers, credit) => plural(customers, { other: `顧客 ${customers.text} 件、${credit}` }),
+      readers: (customers) => plural(customers, { other: `顧客 ${customers.text} 件が受信中` }),
+      pending: (orders) => plural(orders, { other: `注文 ${orders.text} 件が待機中` }),
+      nextTicket: (number) => `次：${number}`,
+      open: "未完了のお問い合わせ",
+      closing: "24 時間以内に終了",
+      extensions: "販売中のドメイン拡張子",
+      coming: "手続き中",
+    },
     /** How much the optional features are used. */
     openProjects: (count) => plural(count, { other: `進行中のプロジェクト ${count.text} 件` }),
     /** The days around the expiry of a domain. */
@@ -1075,6 +1085,7 @@ export const setup: StaffTexts["setup"] = {
     secret: "クライアント シークレット",
     returnUrl: "リダイレクト先アドレス",
     people: "人数",
+    registers: "新規アカウントの作成",
     on: "提供中",
     question: (name: string) => `${name} を削除`,
     consequence: "このサービスでは誰もログインできなくなります",

@@ -1,1 +1,0 @@
-ALTER TABLE "customer_groups" DROP COLUMN "hue";

@@ -98,6 +98,7 @@ export const Systems = Html.component({
               },
               {
                 name: texts.setup.state,
+                isShort: true,
                 cell: ({ secretEndsOn, state, trouble }) =>
                   state === null
                     ? Status(h, "quiet", own.unasked)

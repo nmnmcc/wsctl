@@ -17,7 +17,7 @@ import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import type { StaffAffiliateView } from "#domain/Affiliates";
-import { CommissionId } from "#domain/Ids";
+import { AffiliateId, CommissionId } from "#domain/Ids";
 import { Refusals } from "#domain/Several";
 
 import { commands, queries } from "../../Client.ts";
@@ -63,6 +63,17 @@ const args = (id: CommissionId) => ({ params: { id } });
 const CommissionMenu = More.make("CommissionMenu", CommissionId, {
   approve: More.doing({ command: ApproveCommission, args }),
   reverse: More.doing({ command: ReverseCommission, args }),
+});
+
+class TurnAffiliate extends UiHttpApi.CommandService<TurnAffiliate>()("staff/TurnAffiliate", {
+  ...commands,
+  group: "staffAffiliates",
+  endpoint: "turn",
+}) {}
+const turning = (enabled: boolean) => (id: AffiliateId) => ({ params: { id }, payload: { enabled } });
+const AffiliateMenu = More.make("AffiliateMenu", AffiliateId, {
+  stop: More.doing({ command: TurnAffiliate, needs: "billing.change", args: turning(false) }),
+  resume: More.doing({ command: TurnAffiliate, needs: "billing.change", args: turning(true) }),
 });
 
 const Refused = { refused: Refusals(Schema.String) };
@@ -297,8 +308,19 @@ export const Affiliate = Html.component({
       const back = StaffRoute.Affiliate.href({ params });
 
       return LoadedPage(h, words, h.queries.affiliate, (affiliate) => {
-        const { account, code, commission, createdAt, customer, link, maturing, paidOut, payable, recurring } =
-          affiliate;
+        const {
+          account,
+          code,
+          commission,
+          createdAt,
+          customer,
+          link,
+          maturing,
+          paidOut,
+          payable,
+          recurring,
+          stoppedOn,
+        } = affiliate;
         const open = form === "pay" && payable.amount <= 0 ? undefined : form;
         return Page(h, {
           props: { title: customer.name },
@@ -308,6 +330,10 @@ export const Affiliate = Html.component({
                 h,
                 {
                   title: page.title(h.h1),
+                  state:
+                    stoppedOn === null
+                      ? Status(h, "good", vocabulary.customerStatus.active)
+                      : Status(h, "bad", own.stopped),
                   about: CustomerLink(h, words, visit, customer),
                   actions: [
                     payable.amount > 0 &&
@@ -323,6 +349,23 @@ export const Affiliate = Html.component({
                     Opening(h, {
                       key: "edit",
                       props: { label: common.edit, icon: "edit", href: opening("edit") },
+                    }),
+                    AffiliateMenu(h, {
+                      props: {
+                        subject: affiliate.id,
+                        about: customer.name,
+                        entries: [
+                          stoppedOn === null
+                            ? {
+                                name: "stop",
+                                label: own.stop,
+                                icon: "suspend",
+                                isBad: true,
+                                doubt: { question: own.stopQuestion(customer.name), consequence: own.stopConsequence },
+                              }
+                            : { name: "resume", label: own.resume, icon: "check" },
+                        ],
+                      },
                     }),
                   ],
                   notices: [refusalsOf(h, words, refused, () => null)],
@@ -343,6 +386,7 @@ export const Affiliate = Html.component({
                         [own.commission, commissionText(words, visit.site.currencies, commission)],
                         [own.earnedBy, vocabulary.commissionFor[recurring ? "every" : "first"]],
                         [own.since, Day(h, words, format.dayOf(createdAt))],
+                        [own.stopped, stoppedOn && Day(h, words, stoppedOn)],
                       ]),
                     ),
                     Part(
@@ -395,5 +439,6 @@ export const Affiliate = Html.component({
       ListPayouts.layer,
       ApproveCommission.layer,
       ReverseCommission.layer,
+      TurnAffiliate.layer,
     ]),
   );

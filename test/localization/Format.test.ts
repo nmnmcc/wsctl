@@ -146,6 +146,8 @@ describe("Format", () => {
       Array.makeBy(2, () => "2026年12月27日至2027年1月26日"),
     );
     assert.strictEqual(formatFor("zh-Hans").span({ ...span, until: span.from }), "2026年12月27日");
+    // A line ends beside the dash only.
+    assert.match(formatFor("en").span(span), /^27\u00a0Dec\u00a02026\s–\s26\u00a0Jan\u00a02027$/u);
     const lasting = Array.map(["de", "fr", "zh-Hans", "ja"] as const, (language) =>
       Array.map(["8 hours", "3 days"] as const, (took) =>
         plain(formatFor(language).duration(Duration.fromInputUnsafe(took))),

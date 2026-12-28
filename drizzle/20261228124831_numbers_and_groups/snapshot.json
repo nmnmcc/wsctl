@@ -2,11 +2,9 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "44a77369-29ee-43b3-9ac8-c1e5689a0f37",
+  "id": "8bc0be0f-2ddd-4b77-a3ba-1ae9e00615a9",
   "prevIds": [
-    "f7f3032a-eb50-46d3-9dc1-b09fac82cf29",
-    "eed1c7b9-9ac6-4fe6-827f-eeb7e81011cf",
-    "2fc6c917-ca16-4df6-906f-84bf717a47b3",
+    "d6178fb4-1634-4cd7-b1b1-a486de8e0614",
     "ba3b3956-b698-430f-ace3-6f81e1f46887"
   ],
   "footprints": [
@@ -25,6 +23,24 @@
       ],
       "reads": [
         "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_groups",
+        "hue"
+      ],
+      "writes": [
+        "s|col|public.customer_groups.hue",
+        "n|col|public.customer_groups.hue",
+        "e|col|public.customer_groups.hue"
+      ],
+      "reads": [
+        "n|tbl|public.customer_groups",
         "n|sch|public"
       ]
     },
@@ -109,6 +125,10 @@
         "nullsNotDistinct": false,
         "entityType": "uniques"
       }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"customer_groups\",\"hue\"]"
     },
     {
       "op": "alter",

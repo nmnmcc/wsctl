@@ -23,9 +23,10 @@ import type { CategoryId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
 
 import { commands, queries } from "../../Client.ts";
+import { nothingIn } from "../../Nothing.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
-import { stateViews } from "../../States.ts";
+import { stateCondition, stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { articleStates, Published, readersIn } from "./ArticleFields.ts";
@@ -165,7 +166,7 @@ export const Articles = Html.component({
             Table(h, words, {
               rows: articles.entries,
               key: ({ id }) => id,
-              empty: { add },
+              empty: nothingIn(words, search, { text: texts.frame.none.articles, add }),
               columns: [
                 {
                   name: announcements.title,
@@ -249,7 +250,7 @@ export const Articles = Html.component({
                 }),
                 list: "Articles",
                 asked: { _tag: "Articles", filter: search },
-                parts,
+                parts: [stateCondition("state", announcements.state, states), ...parts],
                 saving,
               },
             }),

@@ -15,7 +15,7 @@ import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { QrCode } from "#components/QrCode";
 import { Figures, Head, Part } from "#components/Record";
-import { Day, Facts, type Mood, Status, Recent } from "#components/Show";
+import { Day, Facts, type Mood, Notice, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { isOnErrand } from "#domain/Access";
@@ -350,6 +350,7 @@ export const Affiliate = Html.component({
 
       const details = (affiliate: AffiliateView, program: AffiliateProgram) =>
         h.div.class("stack stack-l").children(
+          affiliate.isStopped && Notice(h, "warn", own.stopped),
           Figures(h, [
             [own.payable, h.span.class("figure").children(format.money(affiliate.payable))],
             [own.maturing, h.span.class("figure").children(format.money(affiliate.maturing))],
@@ -365,8 +366,8 @@ export const Affiliate = Html.component({
         );
 
       /** Staff who are there for the customer need not wait for the minimum. */
-      const canPayOut = ({ payable }: AffiliateView, { minimum }: AffiliateProgram) =>
-        payable.amount > 0 && (payable.amount >= minimum.amount || isOnErrand(visit.session));
+      const canPayOut = ({ isStopped, payable }: AffiliateView, { minimum }: AffiliateProgram) =>
+        !isStopped && payable.amount > 0 && (payable.amount >= minimum.amount || isOnErrand(visit.session));
 
       const front = (affiliate: AffiliateView, program: AffiliateProgram) => {
         const back = CustomerRoute.Affiliate.href({ search: Struct.omit(search, ["form"]) });

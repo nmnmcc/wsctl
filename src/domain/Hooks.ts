@@ -155,6 +155,8 @@ export const needsOfEvent = {
   CommissionPaid: "billing",
   CommissionSettled: "billing",
   AffiliateCodeChanged: "billing",
+  AffiliateStopped: "billing",
+  AffiliateResumed: "billing",
   PayoutRequested: "billing",
   PayoutWithdrawn: "billing",
   PayoutDeclined: "billing",
@@ -772,6 +774,17 @@ export const Destination = Schema.TaggedUnion({
   Mail: { to: Schema.Array(Email).check(Schema.isNonEmpty(), Schema.isMaxLength(20), Schema.isUnique()) },
 });
 export type Destination = typeof Destination.Type;
+
+const { Discord, Program, Slack, Teams, Telegram } = Destination.cases;
+
+/** What is sent to see whether it arrives, before there is a hook. Mails go out later, so nobody would learn it here. */
+export const HookTrial = Schema.Struct({
+  destination: Schema.Union([Program, Slack, Discord, Teams, Telegram]),
+  /** The language of messages for people. */
+  language: Language,
+});
+export type HookTrial = typeof HookTrial.Type;
+
 export const Channel = Schema.Literals(Struct.keys(Destination.cases));
 export type Channel = typeof Channel.Type;
 

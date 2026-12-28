@@ -348,6 +348,47 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
     }),
   );
 
+  test.effect("earn nothing while staff have stopped them, and get nothing by themselves", () =>
+    Effect.gen(function* () {
+      const { affiliateId, buyer, code, seller } = yield* earned;
+      yield* World.setDay("2025-02-20");
+      const turn = (enabled: boolean) =>
+        operation(Affiliates.withAffiliate(affiliateId)(Affiliates.turn(affiliateId, enabled)));
+      const { id: ownerId } = yield* World.ownerOf(seller);
+      const payOut = World.onAccount(seller, Affiliates.payOut()).pipe(
+        Effect.provideService(Actor, { _tag: "User", id: ownerId, contactId: null, ip: "" }),
+      );
+      const own = Effect.flatMap(inquiry(ofAccount(seller)(OwnAffiliate.view)), Effect.fromNullishOr);
+      const buys = Effect.fnUntraced(function* (who: CustomerId, reference: string) {
+        const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+        const { invoice } = yield* World.order(who, { products: [World.cartProduct(plan)] }, code);
+        yield* World.pay(invoice, reference);
+      });
+
+      yield* turn(false);
+      yield* turn(false);
+      assert.strictEqual((yield* inquiry(Affiliates.staffView(affiliateId))).stoppedOn, "2025-02-20");
+      assert.isTrue((yield* own).isStopped);
+      yield* buys(buyer, "stopped");
+      assert.strictEqual(yield* follows(code), "done");
+      assert.deepStrictEqual(yield* balanceOf(affiliateId), [100, 0, 0]);
+      assert.deepStrictEqual(Array.map((yield* own).lately.visitors, Struct.get("count")), Array.replicate(0, 6));
+      World.isWith(yield* Effect.flip(payOut), { rule: "affiliate_stopped" });
+
+      // What they have earned before is theirs, and they go on where they were.
+      yield* turn(true);
+      yield* buys(buyer, "again");
+      assert.deepStrictEqual(yield* balanceOf(affiliateId), [100, 100, 0]);
+      yield* payOut;
+      assert.strictEqual(yield* World.creditOf(seller), 100);
+      const told = yield* Database.use(({ read }) => read.query.activities.findMany({ where: { customerId: seller } }));
+      assert.lengthOf(
+        Array.filter(told, ({ activity }) => activity._tag === "AffiliateStopped"),
+        1,
+      );
+    }),
+  );
+
   test.effect("have each visitor counted once a day", () =>
     Effect.gen(function* () {
       const { affiliateId, code } = yield* earned;

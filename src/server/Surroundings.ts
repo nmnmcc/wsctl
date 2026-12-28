@@ -33,7 +33,7 @@ export const siteView = (settings: Settings, modules: NamedModules, isClosed: bo
     Effect.all([
       Currencies.list,
       Site,
-      Identities.offered,
+      Identities.offered(settings),
       CustomFields.askedFields({ _tag: "Customers" }, "first"),
       Payments.keepers,
       Extensions.areSold,

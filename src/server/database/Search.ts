@@ -67,7 +67,7 @@ export const searchable = {
   /** Whoever looks for a project knows what it is called. */
   project: ({ title }: Columns<"title">) => joined(title),
   payMethod: ({ label }: Columns<"label">) => joined(label),
-  promotion: ({ code }: Columns<"code">) => joined(code),
+  promotion: ({ code, notes }: Columns<"code" | "notes">) => joined(code, notes),
   quote: ({ number, prospect, subject }: Columns<"number" | "prospect" | "subject">) =>
     joined(number, subject, sql`${prospect} ->> 'name'`, sql`${prospect} ->> 'email'`),
   server: ({ hostname, ip, name }: Columns<"hostname" | "ip" | "name">) => joined(name, hostname, ip),

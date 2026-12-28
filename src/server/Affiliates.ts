@@ -121,7 +121,9 @@ export const referrerOf = Effect.fn("Affiliates.referrerOf")(function* (code: st
   const { customer } = yield* Account;
   const { settings } = yield* Office;
   if (!settings.affiliates || Predicate.isNull(code)) return undefined;
-  return yield* read.query.affiliates.findFirst({ where: { code, customer: { ownerId: { ne: customer.ownerId } } } });
+  return yield* read.query.affiliates.findFirst({
+    where: { code, stoppedOn: { isNull: true }, customer: { ownerId: { ne: customer.ownerId } } },
+  });
 });
 
 export const refer = Effect.fn("Affiliates.refer")(function* (affiliateId: AffiliateId, ids: ReadonlyArray<ServiceId>) {
@@ -190,7 +192,7 @@ export const earn = Effect.fn("Affiliates.earn")(function* (invoice: Ledger.Invo
   if (!settings.affiliates || price <= 0 || referral === undefined) return;
   const { affiliate, commissions, service } = referral;
   // They may have taken over the service, and nobody earns by paying.
-  if (affiliate.customer.ownerId === customer.ownerId) return;
+  if (affiliate.stoppedOn !== null || affiliate.customer.ownerId === customer.ownerId) return;
   const terms = termsFor(affiliate, service?.product ?? null, settings);
   if (terms === null) return;
   // Where the payment was taken back, this one is the first.
@@ -384,7 +386,7 @@ const entryOf = (
   settings: Pick<Settings, "commissionToBank">,
   own: BankDetails | null,
 ): AffiliateEntry => ({
-  ...Struct.pick(affiliate, ["id", "code", "customers", "visitors"]),
+  ...Struct.pick(affiliate, ["id", "code", "customers", "stoppedOn", "visitors"]),
   customer,
   payable: { amount: payableOf(affiliate), currency },
   maturing: { amount: affiliate.maturing, currency },
@@ -702,11 +704,16 @@ export const brought = Effect.fn("Affiliates.brought")(function* (id: AffiliateI
 export const visit = Effect.fn("Affiliates.visit")(function* (code: string) {
   const { read } = yield* Database;
   const { ip } = columns(yield* Actor);
-  const { id } = yield* asked(
-    Effect.orDie(read.query.affiliates.findFirst({ where: { code }, columns: { id: true } })),
+  const { id, stoppedOn } = yield* asked(
+    Effect.orDie(read.query.affiliates.findFirst({ where: { code }, columns: { id: true, stoppedOn: true } })),
   );
   const { settings } = yield* inquiry(Office);
-  if (!settings.affiliates || !(yield* Limits.isFirst(["affiliate", id, Limits.visitorOf(ip)], "1 day"))) return;
+  if (
+    !settings.affiliates ||
+    stoppedOn !== null ||
+    !(yield* Limits.isFirst(["affiliate", id, Limits.visitorOf(ip)], "1 day"))
+  )
+    return;
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -797,6 +804,22 @@ export const change = Effect.fn("Affiliates.change")(function* ({ code, notify, 
     });
 });
 
+/** Stops an affiliate, or has them go on. What they have earned before stays theirs, unless staff take it back. */
+export const turn = Effect.fn("Affiliates.turn")(function* (id: AffiliateId, enabled: boolean) {
+  const writer = yield* Writer;
+  const { today } = yield* Office;
+  const { affiliates } = tables;
+  const { stoppedOn } = yield* asked(
+    writer.query.affiliates.findFirst({ where: { id }, columns: { stoppedOn: true } }),
+  );
+  if (enabled === (stoppedOn === null)) return;
+  yield* writer
+    .update(affiliates)
+    .set({ stoppedOn: enabled ? null : today })
+    .where(eq(affiliates.id, id));
+  yield* auditAccount({ _tag: enabled ? "AffiliateResumed" : "AffiliateStopped" });
+});
+
 /** Lets the affiliate have a commission at once, also one that staff have taken back. */
 export const approve = Effect.fn("Affiliates.approve")(function* (id: CommissionId) {
   const writer = yield* Writer;
@@ -832,7 +855,7 @@ export const reverse = Effect.fn("Affiliates.reverse")(function* (id: Commission
 export const payableNow = Effect.gen(function* () {
   const { customer } = yield* Account;
   const affiliate = yield* asked(first(select({ customerId: customer.id })));
-  return { affiliateId: affiliate.id, payable: payableOf(affiliate) };
+  return { affiliateId: affiliate.id, isStopped: affiliate.stoppedOn !== null, payable: payableOf(affiliate) };
 });
 
 /** Pays what the account has earned as an affiliate into its credit, or a part of it. Only staff pay out less than the minimum. */
@@ -841,8 +864,10 @@ export const payOut = Effect.fn("Affiliates.payOut")(function* (part?: PayoutToC
   const actor = yield* Actor;
   const { today } = yield* Office;
   const { customer } = yield* Account;
-  const { affiliateId, payable } = yield* payableNow;
-  const minimum = actor._tag === "Admin" && !asCustomer(actor) ? Amount.zero : yield* minimumNow;
+  const { affiliateId, isStopped, payable } = yield* payableNow;
+  const isByStaff = actor._tag === "Admin" && !asCustomer(actor);
+  if (isStopped && !isByStaff) return yield* Ledger.refuse("affiliate_stopped");
+  const minimum = isByStaff ? Amount.zero : yield* minimumNow;
   const wanted = part?.amount ?? payable;
   if (wanted <= 0 || wanted < minimum) return yield* Ledger.refuse("payout_below_minimum");
   if (wanted > payable) return yield* Ledger.refuse("payout_exceeds_commission");
@@ -878,6 +903,7 @@ export const untold = Effect.gen(function* () {
     .innerJoin(customers, and(eq(customers.id, affiliates.customerId), ne(customers.status, "closed")))
     .where(
       and(
+        isNull(affiliates.stoppedOn),
         or(isNull(affiliates.toldUntil), lt(affiliates.toldUntil, span.until)),
         or(
           has(referrals),

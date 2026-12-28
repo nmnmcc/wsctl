@@ -47,6 +47,7 @@ export const MatchInputs = <M>(
   const { format, messages, translate } = words;
   const { catalog: common, titles } = texts;
   const own = common.products;
+  const standard = Array.head(currencies);
   const { delivery, place } = form.whole.value;
   const isAlike = ({ feature, module }: ProductEntry) =>
     (feature !== null) === (delivery._tag === "Feature") &&
@@ -146,7 +147,7 @@ export const MatchInputs = <M>(
     cell: (row: Listed) =>
       pipe(
         row.product,
-        Option.flatMap((one) => priceIn(currencies, one, cycle)),
+        Option.flatMap((one) => priceIn(standard, one, cycle)),
         Option.match({ onNone: () => "–", onSome: format.money }),
       ),
   });
@@ -165,7 +166,10 @@ export const MatchInputs = <M>(
     const rows = rowsOf(list);
     const itself = Array.findFirst(products, ({ id }) => id === product.id);
     // Prices are only compared for the same time.
-    const cycles = Array.take(cyclesOf(Array.getSomes([itself, ...Array.map(rows, (row) => row.product)])), 1);
+    const cycles = Array.take(
+      cyclesOf(standard, Array.getSomes([itself, ...Array.map(rows, (row) => row.product)])),
+      1,
+    );
     return Part(
       h,
       {
@@ -192,8 +196,8 @@ export const MatchInputs = <M>(
               cell: (row: Listed) =>
                 pipe(
                   Option.all({
-                    from: Option.flatMap(itself, (one) => priceIn(currencies, one, cycle)),
-                    to: Option.flatMap(row.product, (one) => priceIn(currencies, one, cycle)),
+                    from: Option.flatMap(itself, (one) => priceIn(standard, one, cycle)),
+                    to: Option.flatMap(row.product, (one) => priceIn(standard, one, cycle)),
                   }),
                   Option.match({
                     onNone: () => "–",
@@ -252,7 +256,10 @@ export const MatchInputs = <M>(
         empty: { add: null },
         columns: [
           name,
-          ...Array.map(isOfProduct ? cyclesOf(Array.getSomes(Array.map(rows, (row) => row.product))) : [], priced),
+          ...Array.map(
+            isOfProduct ? cyclesOf(standard, Array.getSomes(Array.map(rows, (row) => row.product))) : [],
+            priced,
+          ),
           ...Array.map(isOfProduct ? Array.fromOption(matches) : [], ({ addons, services }) => ({
             name: titles.Services,
             isNumber: true,

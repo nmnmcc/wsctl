@@ -112,7 +112,7 @@ export const startOfQuarter = (self: CalendarDate): CalendarDate =>
 export const Year = Schema.String.check(Schema.isPattern(/^[12]\d{3}$/, expects("year")));
 
 /** A month of a year, as addresses have it: `2026-11`. */
-export const Month = Schema.String.check(Schema.isPattern(/^[12]\d{3}-(?:0[1-9]|1[0-2])$/));
+export const Month = Schema.String.check(Schema.isPattern(/^[12]\d{3}-(?:0[1-9]|1[0-2])$/, expects("month")));
 export type Month = typeof Month.Type;
 
 /** The month that a day is in. */

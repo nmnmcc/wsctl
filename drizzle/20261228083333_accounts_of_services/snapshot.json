@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d6178fb4-1634-4cd7-b1b1-a486de8e0614",
+  "prevIds": [
+    "08fe4eca-9faa-413d-bcdc-1f21152225ad"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "identity_providers",
+        "registers"
+      ],
+      "writes": [
+        "s|col|public.identity_providers.registers",
+        "n|col|public.identity_providers.registers",
+        "e|col|public.identity_providers.registers"
+      ],
+      "reads": [
+        "n|tbl|public.identity_providers",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "identity_providers",
+        "name": "registers",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -61,11 +61,14 @@ export const all = Effect.gen(function* () {
   return found satisfies ReadonlyArray<PackageServer>;
 }).pipe(Effect.withSpan("PanelPackages.all"));
 
-/** The products of some sections that are set up with a package, each with its name and the servers that can have it. */
-const setUp = Effect.fnUntraced(function* (groupIds: ReadonlyArray<ProductGroupId>) {
+/**
+ * The products of some sections, or all of them, that have an account at a panel: each with the name of its package, which
+ * is empty if it has none, and with the servers that can have it.
+ */
+export const setUp = Effect.fn("PanelPackages.setUp")(function* (groupIds: ReadonlyArray<ProductGroupId> | null) {
   const { read } = yield* Database;
   const products = yield* read.query.products.findMany({
-    where: { groupId: { in: [...groupIds] }, module: { isNotNull: true } },
+    where: { ...(groupIds === null ? {} : { groupId: { in: [...groupIds] } }), module: { isNotNull: true } },
     columns: { id: true, module: true, moduleSettings: true, serverGroup: true },
   });
   const modules = Array.dedupe(Array.filter(Array.map(products, Struct.get("module")), Predicate.isNotNull));
@@ -76,27 +79,20 @@ const setUp = Effect.fnUntraced(function* (groupIds: ReadonlyArray<ProductGroupI
   );
   const servers = yield* read.query.servers.findMany({
     where: { module: { in: modules }, disabled: false },
-    columns: { id: true, module: true, groupName: true },
-    orderBy: { id: "asc" },
+    columns: { id: true, name: true, module: true, groupName: true },
+    orderBy: { name: "asc", id: "asc" },
   });
-  return Array.flatMap(products, ({ id, module, moduleSettings, serverGroup }) => {
-    const name = module === null ? "" : packageOf(settings.get(module) ?? null, moduleSettings);
-    return name === ""
-      ? []
-      : [
-          {
-            id,
-            name,
-            servers: Array.map(
-              Array.filter(
-                servers,
-                (server) => server.module === module && (serverGroup === "" || server.groupName === serverGroup),
-              ),
-              Struct.get("id"),
-            ),
-          },
-        ];
-  });
+  return Array.map(products, ({ id, module, moduleSettings, serverGroup }) => ({
+    id,
+    name: module === null ? "" : packageOf(settings.get(module) ?? null, moduleSettings),
+    servers: Array.map(
+      Array.filter(
+        servers,
+        (server) => server.module === module && (serverGroup === "" || server.groupName === serverGroup),
+      ),
+      Struct.pick(["id", "name"]),
+    ),
+  }));
 });
 
 /**
@@ -113,7 +109,7 @@ export const inGroups = Effect.fn("PanelPackages.inGroups")(function* (groupIds:
     Array.flatMap(products, ({ id, name, servers }) => {
       const limits = pipe(
         told,
-        Array.filter((one) => one.name === name && Array.contains(servers, one.serverId)),
+        Array.filter((one) => one.name === name && Array.some(servers, (server) => server.id === one.serverId)),
         Array.map(Struct.get("limits")),
       );
       return Array.isReadonlyArrayNonEmpty(limits) ? [[id, leastOf(limits)] as const] : [];
@@ -150,6 +146,7 @@ export const spaceAt = Effect.fn("PanelPackages.spaceAt")(function* (
 /** Has the servers asked that did not tell yet what the packages of a section hold. */
 export const ask = Effect.fn("PanelPackages.ask")(function* (groupId: ProductGroupId) {
   const known = yield* inGroups([groupId]);
-  const unknown = Array.filter(yield* setUp([groupId]), ({ id }) => !Record.has(known, id));
-  yield* Effect.forEach(Array.dedupe(Array.flatMap(unknown, Struct.get("servers"))), askAccounts, { discard: true });
+  const unknown = Array.filter(yield* setUp([groupId]), ({ id, name }) => name !== "" && !Record.has(known, id));
+  const servers = Array.map(Array.flatMap(unknown, Struct.get("servers")), Struct.get("id"));
+  yield* Effect.forEach(Array.dedupe(servers), askAccounts, { discard: true });
 });

@@ -18,6 +18,7 @@ import { PictureId } from "#domain/Ids";
 import { PictureOrder, PictureType, PictureUse } from "#domain/Pictures";
 
 import { commands, queries } from "../../Client.ts";
+import { nothingIn } from "../../Nothing.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -159,7 +160,10 @@ export const Pictures = Html.component({
                       },
                       PictureTiles(h, { props: { pictures: entries, route: h.props.route } }),
                     )
-                  : Empty(h, { text: common.nothing, add }),
+                  : Empty(
+                      h,
+                      nothingIn(words, Struct.omit(search, ["order"]), { text: texts.frame.none.pictures, add }),
+                    ),
                 Pager(h, before, { entries, next }, (more) => at({ ...search, ...more })),
               ),
             ),

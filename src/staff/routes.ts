@@ -126,6 +126,7 @@ import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission, PermissionArea } from "#domain/Permission";
 import { PictureFilter } from "#domain/Pictures";
 import { PriceChangeState, RepricedState } from "#domain/PriceChanges";
+import { ProductFilter } from "#domain/Products";
 import { ProjectFilter, ProjectStanding, ProjectStatusId, ProjectTaskFilter, TimeState } from "#domain/Projects";
 import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
@@ -146,7 +147,7 @@ import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
 import { TransitionFilter } from "#domain/Transitions";
 import { UserFilter } from "#domain/Users";
-import { DocumentKind, MailKind, PayType, ProductStatus, ProviderKind, Setup, StaffSource } from "#domain/Vocabulary";
+import { DocumentKind, MailKind, ProductStatus, ProviderKind, StaffSource } from "#domain/Vocabulary";
 import { WidgetKind } from "#domain/Widgets";
 import { DoneFilter, ListedKind, QueueFilter } from "#domain/Workbench";
 
@@ -741,7 +742,7 @@ export const StaffRoute = Route.union({
   TicketRule: Route.make("/admin/ticket-rules/:id", { params: { id: TicketRuleId } }),
   TaskLists: Route.make("/admin/task-lists", { search: { edit: editing(TaskListId) } }),
 
-  Announcements: Route.make("/admin/announcements", { search: StaffAnnouncementFilter.fields }),
+  Announcements: Route.make("/admin/announcements", { search: { ...StaffAnnouncementFilter.fields, saving } }),
   /** With what it shall tell of, if it is begun there. */
   NewAnnouncement: Route.make("/admin/announcements/new", {
     search: {
@@ -792,11 +793,10 @@ export const StaffRoute = Route.union({
     search: {
       /** What is added in front of the list. */
       edit: Schema.optionalKey(Schema.Literals(["new", "group"])),
-      status: Schema.optionalKey(ProductStatus),
-      search: Schema.optionalKey(Schema.String),
-      groupId: Schema.optionalKey(ProductGroupId),
-      setup: Schema.optionalKey(Setup),
-      payType: Schema.optionalKey(PayType),
+      ...ProductFilter.fields,
+      /** In which the prices are shown, if not in the default one. */
+      currency: Schema.optionalKey(CurrencyCode),
+      saving,
     },
   }),
   ImportPackages: Route.make("/admin/products/import", { search: { server: Schema.optionalKey(ServerId) } }),

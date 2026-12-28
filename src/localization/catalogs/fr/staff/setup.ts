@@ -276,6 +276,31 @@ export const setup: StaffTexts["setup"] = {
     neededFor: (format: string): string => `Obligatoire pour ${format}`,
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${some} sur ${all} configurés`,
+    scope: {
+      credit: (customers, credit) =>
+        plural(customers, {
+          one: `${customers.text} client, ${credit}`,
+          many: `${customers.text} de clients, ${credit}`,
+          other: `${customers.text} clients, ${credit}`,
+        }),
+      readers: (customers) =>
+        plural(customers, {
+          one: `${customers.text} client les reçoit`,
+          many: `${customers.text} de clients les reçoivent`,
+          other: `${customers.text} clients les reçoivent`,
+        }),
+      pending: (orders) =>
+        plural(orders, {
+          one: `${orders.text} commande en attente`,
+          many: `${orders.text} de commandes en attente`,
+          other: `${orders.text} commandes en attente`,
+        }),
+      nextTicket: (number) => `Prochain : ${number}`,
+      open: "Demandes ouvertes",
+      closing: "Fermeture sous 24 heures",
+      extensions: "Extensions en vente",
+      coming: "En cours",
+    },
     /** How much the optional features are used. */
     openProjects: (count) =>
       plural(count, {
@@ -1165,6 +1190,7 @@ export const setup: StaffTexts["setup"] = {
     secret: "Secret client",
     returnUrl: "Adresse de retour",
     people: "Personnes",
+    registers: "Nouveaux comptes",
     on: "Proposé",
     question: (name: string) => `Supprimer ${name}`,
     consequence: "Connexion par ce service supprimée pour tous",

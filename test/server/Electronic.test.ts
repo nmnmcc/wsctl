@@ -574,7 +574,8 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("A delivery through
       });
       const [latest, ...others] = seen?.latest ?? [];
       assert.isEmpty(others);
-      World.isWith(latest, { invoiceId: id, kind: "invoice", state: "delivered" });
+      const receiver = `${toTown.scheme}:${toTown.value}`;
+      World.isWith(latest, { invoiceId: id, kind: "invoice", state: "delivered", receiver });
       assert.strictEqual(latest?.customer.id, customerId);
       assert.isNotNull(latest?.endedAt);
       assert.isNull(yield* carried.pipe(asAdmin(yield* addClerk("Ben", ["settings"]))));

@@ -104,6 +104,12 @@ export const numberFrom = (pattern: string, parts: NumberParts): string =>
     pipe(String.split(text, `{{${name}}}`), Array.join(part)),
   );
 
+/** The number of a ticket that is made on a day. */
+export const numberOn = (pattern: string, day: CalendarDate, other: Pick<NumberParts, "code" | "number">): string => {
+  const [year, month = "", dayOfMonth = ""] = String.split(day, "-");
+  return numberFrom(pattern, { ...other, year, month, day: dayOfMonth });
+};
+
 const longest: NumberParts = { year: "2026", month: "12", day: "31", number: "999999", code: "ABCDEFGH" };
 
 /** How the numbers of tickets are made. Something in them has to be different each time. */

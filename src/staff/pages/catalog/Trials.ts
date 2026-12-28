@@ -1,5 +1,5 @@
 /** Trials of the setup of a product: the form that begins one, and the list of those that were. */
-import { Array, Duration, Number, Option, Schema } from "effect";
+import { Array, DateTime, Duration, Number, Option, Order, pipe, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -12,10 +12,11 @@ import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { ProductId, TrialId } from "#domain/Ids";
 import { PanelName } from "#domain/Modules";
-import { TrialInput, type TrialView } from "#domain/Trials";
+import { type SetupTaken, TrialInput, type TrialView } from "#domain/Trials";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
+import type { Reader } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -25,6 +26,11 @@ export class ListTrials extends UiHttpApi.QueryService<ListTrials>()("staff/List
   ...queries,
   group: "trials",
   endpoint: "trials",
+}) {}
+export class ListSetups extends UiHttpApi.QueryService<ListSetups>()("staff/ListSetups", {
+  ...queries,
+  group: "trials",
+  endpoint: "setups",
 }) {}
 export class TryProduct extends UiHttpApi.CommandService<TryProduct>()("staff/TryProduct", {
   ...commands,
@@ -107,7 +113,7 @@ export const Trying = Html.component({
 
 /** How long the panel was at work on a trial, without what came after it. */
 export const durationOf = ({ steps }: TrialView): number =>
-  Number.sumAll(Array.map(steps, ({ step, took }) => (step === "terminate" ? 0 : took)));
+  Number.sumAll(Array.map(steps, ({ step, took }) => (step === "mail" || step === "terminate" ? 0 : took)));
 
 /** The step at which a trial has failed, if it did at one. */
 export const failureOf = ({ steps }: TrialView) =>
@@ -126,15 +132,8 @@ export const TrialTable = <M>(
   {
     current,
     id,
-    isBrief = false,
     trials,
-  }: {
-    readonly id: ProductId;
-    readonly trials: ReadonlyArray<TrialView>;
-    readonly current?: TrialId;
-    /** There is little room, and only when it was and how it went. */
-    readonly isBrief?: boolean;
-  },
+  }: { readonly id: ProductId; readonly trials: ReadonlyArray<TrialView>; readonly current: TrialId },
 ) => {
   const own = texts.catalog.trials;
   const { format } = words;
@@ -153,23 +152,77 @@ export const TrialTable = <M>(
                 .attr("href", StaffRoute.ProductTrial.href({ params: { id, trial: trial.id } }))
                 .children(format.instant(trial.startedAt)),
       },
-      ...(isBrief ? [] : [{ name: own.server, cell: ({ server }: TrialView) => server.name }]),
+      { name: own.server, cell: ({ server }) => server.name },
       {
         name: texts.logs.calls.took,
         isNumber: true,
         room: 4,
         cell: (trial) => format.duration(Duration.millis(durationOf(trial))),
       },
-      ...(isBrief
-        ? []
-        : [
-            {
-              name: own.step,
-              cell: (trial: TrialView) =>
-                Option.match(failureOf(trial), { onNone: () => null, onSome: ({ step }) => own.steps[step] }),
-            },
-          ]),
+      {
+        name: own.step,
+        cell: (trial) => Option.match(failureOf(trial), { onNone: () => null, onSome: ({ step }) => own.steps[step] }),
+      },
       { name: own.result, isShort: true, cell: (trial) => TrialState(h, texts, trial) },
+    ],
+  });
+};
+
+/** The times that a product was set up last, for customers and as a trial, where there is little room. */
+export const SetupTable = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  texts: StaffTexts,
+  visit: Reader,
+  {
+    id,
+    setups,
+    trials,
+  }: {
+    readonly id: ProductId;
+    readonly setups: ReadonlyArray<SetupTaken>;
+    readonly trials: ReadonlyArray<TrialView>;
+  },
+) => {
+  const own = texts.catalog.trials;
+  const { calls } = texts.logs;
+  const { format } = words;
+  const rows = pipe(
+    [
+      ...Array.map(setups, ({ at, failed, id: key, serviceId, took }) => ({
+        key,
+        at,
+        took,
+        isTrial: false,
+        href: visit.sees("Service") ? StaffRoute.Service.href({ params: { id: serviceId } }) : null,
+        state: failed ? Status(h, "bad", calls.failed) : Status(h, "good", calls.succeeded),
+      })),
+      ...Array.map(trials, (trial) => ({
+        key: trial.id,
+        at: trial.startedAt,
+        took: durationOf(trial),
+        isTrial: true,
+        href: StaffRoute.ProductTrial.href({ params: { id, trial: trial.id } }),
+        state: TrialState(h, texts, trial),
+      })),
+    ],
+    Array.sortWith(({ at }) => at, Order.flip(DateTime.Order)),
+  );
+  return Table(h, words, {
+    rows,
+    key: ({ key }) => key,
+    empty: { text: own.never, add: null },
+    columns: [
+      {
+        name: own.startedAt,
+        cell: ({ at, href, isTrial }) =>
+          h.div.children(
+            href === null ? format.instant(at) : h.a.attr("href", href).children(format.instant(at)),
+            isTrial && h.div.class("faint small").children(own.trial),
+          ),
+      },
+      { name: calls.took, isNumber: true, room: 4, cell: ({ took }) => format.duration(Duration.millis(took)) },
+      { name: own.result, isShort: true, cell: ({ state }) => state },
     ],
   });
 };

@@ -54,7 +54,7 @@ export const placeFromElsewhere = Effect.fn("FirstOrders.placeFromElsewhere")(fu
   note: string | null,
   first: FirstOrder,
 ) {
-  const back = yield* inquiry(Identities.newHere(note));
+  const back = yield* inquiry(Identities.registering(note));
   yield* prepare(first);
   const { account, order } = first;
   return yield* orderFor(Identities.welcome(back, { ...account, cart: order.cart }), order, ["service"]);

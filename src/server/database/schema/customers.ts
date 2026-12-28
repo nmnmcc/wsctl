@@ -585,6 +585,7 @@ export const identityProviders = snakeCase.table(
     clientId: text().notNull(),
     secret: bytes().notNull(),
     enabled: boolean().notNull(),
+    registers: boolean().notNull().default(true),
   },
   (t) => [
     unique("identity_providers_slug_taken").on(t.slug),

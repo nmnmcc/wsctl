@@ -272,6 +272,31 @@ export const setup: StaffTexts["setup"] = {
     neededFor: (format: string): string => `Obrigatório para ${format}`,
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${some} de ${all} configurados`,
+    scope: {
+      credit: (customers, credit) =>
+        plural(customers, {
+          one: `${customers.text} cliente, ${credit}`,
+          many: `${customers.text} de clientes, ${credit}`,
+          other: `${customers.text} clientes, ${credit}`,
+        }),
+      readers: (customers) =>
+        plural(customers, {
+          one: `${customers.text} cliente recebe`,
+          many: `${customers.text} de clientes recebem`,
+          other: `${customers.text} clientes recebem`,
+        }),
+      pending: (orders) =>
+        plural(orders, {
+          one: `${orders.text} pedido aguardando`,
+          many: `${orders.text} de pedidos aguardando`,
+          other: `${orders.text} pedidos aguardando`,
+        }),
+      nextTicket: (number) => `Próximo: ${number}`,
+      open: "Chamados abertos",
+      closing: "Fecham em 24 horas",
+      extensions: "Extensões à venda",
+      coming: "Em andamento",
+    },
     /** How much the optional features are used. */
     openProjects: (count) =>
       plural(count, {
@@ -1157,6 +1182,7 @@ export const setup: StaffTexts["setup"] = {
     secret: "Segredo do cliente",
     returnUrl: "Endereço de retorno",
     people: "Pessoas",
+    registers: "Novas contas",
     on: "Oferecido",
     question: (name: string) => `Excluir ${name}`,
     consequence: "O acesso por ele termina para todos",

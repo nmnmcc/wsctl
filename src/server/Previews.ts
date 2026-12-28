@@ -1,8 +1,8 @@
 /** How the words of a mail would look before anybody gets it: with made-up facts, or with those of a mail that went out. */
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
-import { Array, Effect, Option, Predicate, Record, Schema, String, Struct } from "effect";
+import { Array, Effect, Option, Predicate, Record, type Redacted, Schema, String, Struct } from "effect";
 
-import type { EmailLogId } from "#domain/Ids";
+import type { EmailLogId, TemplateId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { isAnswerable, isOpen, letsIn, type Purpose, Topic } from "#domain/Message";
 import { companyCountry } from "#domain/Settings";
@@ -16,6 +16,8 @@ import {
   type Variable,
   variablesOf,
 } from "#domain/Templates";
+import type { HostName } from "#domain/Text";
+import { find, type Translated } from "#domain/Translated";
 
 import * as CustomFields from "./CustomFields.ts";
 import { Database } from "./database/Database.ts";
@@ -25,7 +27,7 @@ import { each, isList, textOf } from "./mail/Facts.ts";
 import { usualPages } from "./mail/Foot.ts";
 import { compose } from "./mail/Letter.ts";
 import * as Samples from "./mail/Samples.ts";
-import { check } from "./mail/Template.ts";
+import { check, inUse } from "./mail/Template.ts";
 import { sendTrial, whoAsks } from "./mail/Trial.ts";
 import { outgoing } from "./MailAccounts.ts";
 import { asked, first, Office } from "./Operation.ts";
@@ -103,7 +105,14 @@ interface Reader {
   readonly timeZone: string | null;
 }
 
-const madeUp = Effect.fnUntraced(function* ({ draft, language, purpose }: Omit<Attempt, "specimen">, reader: Reader) {
+type Facts = Effect.Success<ReturnType<typeof Samples.facts>>;
+
+const madeUp = Effect.fnUntraced(function* (
+  { draft, language, purpose }: Omit<Attempt, "specimen">,
+  reader: Reader,
+  /** What is known to be otherwise than in the sample. */
+  known: Partial<Facts> = {},
+) {
   const { settings } = yield* Office;
   const { url } = yield* Site;
   const isAboutTicket = Array.contains(variablesOf(purpose), "ticket");
@@ -113,7 +122,7 @@ const madeUp = Effect.fnUntraced(function* ({ draft, language, purpose }: Omit<A
     {
       purpose,
       draft,
-      facts: { ...(yield* Samples.facts(wording)), ...(isSentByHand ? Samples.sentByHand : {}) },
+      facts: { ...(yield* Samples.facts(wording)), ...(isSentByHand ? Samples.sentByHand : {}), ...known },
       reader: reader.name,
       ticket: isAboutTicket ? Samples.ticketNumber : undefined,
       isAnswerable: isAboutTicket && isAnswerable(purpose),
@@ -155,6 +164,56 @@ export const sendTest = Effect.fn("Previews.sendTest")(function* (words: Attempt
   const admin = yield* whoAsks;
   const { rendition } = yield* written(words, admin);
   yield* sendTrial(yield* outgoing, admin, words.language, rendition);
+});
+
+/** An account that was made for nobody, as a mail tells of it. */
+export interface TriedAccount {
+  readonly product: Translated;
+  readonly domain: HostName;
+  readonly server: string;
+  readonly ip: string;
+  readonly nameservers: string;
+  readonly username: string;
+  readonly password: Redacted.Redacted;
+}
+
+/** The words with which customers are told that a service of a product is set up, unless they get no such mail. */
+export const welcomeOf = Effect.fn("Previews.welcomeOf")(function* (templateId: TemplateId | null) {
+  const { read } = yield* Database;
+  const usual = yield* read.query.mailTemplates.findFirst({
+    where: { message: "ServiceWelcome" },
+    columns: { disabled: true, drafts: true },
+  });
+  if (usual?.disabled === true) return null;
+  const own =
+    templateId === null
+      ? undefined
+      : yield* read.query.mailTemplates.findFirst({ where: { id: templateId }, columns: { drafts: true } });
+  const { settings } = yield* Office;
+  return (language: Language) =>
+    find(own?.drafts ?? {}, [language, settings.language])?.text ??
+    inUse("ServiceWelcome", usual?.drafts ?? {}, language);
+});
+
+/** Sends such words to the administrator who tries a product, about the account that was made for it. */
+export const sendWelcome = Effect.fn("Previews.sendWelcome")(function* (
+  words: NonNullable<Effect.Success<ReturnType<typeof welcomeOf>>>,
+  { domain, product, ...account }: TriedAccount,
+) {
+  const { settings } = yield* Office;
+  const admin = yield* whoAsks;
+  const { language } = admin;
+  const { format, translate } = wordingFor({ language, region: null, timeZone: null }, settings);
+  const { rendition } = yield* madeUp({ purpose: "ServiceWelcome", language, draft: words(language) }, admin, {
+    ...account,
+    product: translate(product),
+    domain: format.host(domain),
+    // Nobody pays for it, and there is no service that has fields.
+    serviceFields: {},
+    renewsOn: "",
+    price: "",
+  });
+  yield* sendTrial(yield* outgoing, admin, language, rendition);
 });
 
 const entriesOf: Readonly<Record<string, ReadonlyArray<Variable>>> = lists;

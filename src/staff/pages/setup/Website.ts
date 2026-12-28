@@ -156,7 +156,7 @@ export const Website = Html.component({
                   Table(h, words, {
                     rows: all,
                     key: ({ url }) => url,
-                    empty: { add: null },
+                    empty: { text: texts.frame.none.websites, add: null },
                     columns: [
                       { name: own.address, cell: ({ url }) => h.a.attr("href", url).children(url) },
                       {

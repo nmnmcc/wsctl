@@ -590,6 +590,10 @@ an account there that nobody has connected yet chooses:
   as confirmed, and otherwise sends a code there. Microsoft does not do that for every directory, so its addresses always
   get a code.
 
+Untick **New accounts** for a service with which only customers sign in who are with you already, such as the directory of a
+company. Its button is then not on the page to make an account or in the first order, and whoever comes back from it unknown
+connects an account that they have, or makes one without it.
+
 From the checkout they go on with their first order, which makes the account, and connect an existing one from there.
 Customers also connect and disconnect services in **Sign-in and security**.
 

@@ -20,6 +20,7 @@ import { IssueKind } from "#domain/Vocabulary";
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
+import { stateCondition } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 
 class ListNetworkIssues extends UiHttpApi.QueryService<ListNetworkIssues>()("staff/ListNetworkIssues", {
@@ -125,7 +126,7 @@ export const NetworkIssues = Html.component({
                   ],
                   list: "NetworkIssues",
                   asked: { _tag: "NetworkIssues", filter },
-                  parts,
+                  parts: [stateCondition("stage", own.status, own.stages), ...parts],
                   saving,
                 },
               }),

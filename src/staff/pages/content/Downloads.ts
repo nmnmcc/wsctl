@@ -17,6 +17,7 @@ import { Words } from "#components/Words";
 import { DownloadAccess, DownloadProblem, type DownloadRecord } from "#domain/Downloads";
 
 import { queries } from "../../Client.ts";
+import { nothingIn } from "../../Nothing.ts";
 import { StaffRoute } from "../../routes.ts";
 import { stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
@@ -148,7 +149,7 @@ export const Downloads = Html.component({
                 Table(h, words, {
                   rows: downloads.entries,
                   key: ({ id }) => id,
-                  empty: { add },
+                  empty: nothingIn(words, search, { text: texts.frame.none.downloads, add }),
                   columns: [
                     {
                       name: own.file,
@@ -188,7 +189,7 @@ export const Downloads = Html.component({
                       cell: (download) => format.number(download.downloads),
                     },
                     { name: articles.changed, cell: ({ updatedAt }) => Recent(h, words, updatedAt) },
-                    { name: own.link, isBeside: true, cell: stateOf },
+                    { name: own.link, isShort: true, isBeside: true, cell: stateOf },
                   ],
                 }),
                 Pager(h, before, downloads, (more) => at({ ...search, ...more })),

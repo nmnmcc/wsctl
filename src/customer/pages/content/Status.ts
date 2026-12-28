@@ -173,6 +173,7 @@ export const Status = Html.component({
                       ...affected,
                       ...Array.map(asked, (check) => ({
                         name: vocabulary.serverPart[check],
+                        isBeside: false,
                         cell: ({ answers }: NetworkServer) =>
                           Option.match(
                             Array.findFirst(answers, (answer) => answer.check === check),

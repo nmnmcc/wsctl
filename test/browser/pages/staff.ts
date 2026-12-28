@@ -86,6 +86,7 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
     isWanted,
   );
   assert.deepStrictEqual([...strangers.problems, ...staff.problems], []);
+  assert.deepStrictEqual([...strangers.reloads, ...staff.reloads], []);
   assert.deepStrictEqual(Array.difference(Array.intersection(strangers.unseen, staff.unseen), unlinked), []);
 });
 
@@ -95,6 +96,7 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
  * anew, which changes nothing there. Whoever sees a role that may do no more than they do may look at the pages as it does.
  */
 const own = [
+  "Announcements",
   "Articles",
   "Balances",
   "Billables",
@@ -125,6 +127,7 @@ const own = [
   "Notes",
   "Order",
   "Orders",
+  "Products",
   "Profile",
   "Projects",
   "Promotions",

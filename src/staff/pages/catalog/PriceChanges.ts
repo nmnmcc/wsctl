@@ -15,6 +15,7 @@ import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 
 import { queries } from "../../Client.ts";
+import { nothingIn } from "../../Nothing.ts";
 import { StaffRoute } from "../../routes.ts";
 import { stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
@@ -72,7 +73,7 @@ export const PriceChanges = Html.component({
                 Table(h, words, {
                   rows: changes.entries,
                   key: ({ id }) => id,
-                  empty: { add: null },
+                  empty: nothingIn(words, only, { text: texts.frame.none.priceChanges, add }),
                   columns: [
                     {
                       name: own.of,

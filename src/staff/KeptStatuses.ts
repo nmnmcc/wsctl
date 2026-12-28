@@ -60,7 +60,7 @@ export const KeptStatuses = <
     /** What names the one that is removed. */
     readonly uses: ReadonlyArray<Effect>;
   },
-  { editing, isOwn, meanings, nameOf }: Kind<Id, Own, Meaning, S>,
+  { editing, isOwn, meanings, named, nameOf }: Kind<Id, Own, Meaning, S>,
   forms: {
     readonly adding: (inputs: (form: Fields.Parts<Looks<Meaning>>) => Form.Drawn<M>) => Adding;
     readonly changing: (status: S, inputs: (form: Fields.Parts<Looks<Meaning>>) => Form.Drawn<M>) => Changing;
@@ -98,6 +98,7 @@ export const KeptStatuses = <
     { title, more: Opening(h, { props: { label: own.add, href: editing("new"), look: "text" } }) },
     table,
     Editing(h, edit, statuses, {
+      name: named.edit,
       adding: { title: own.add, form: () => forms.adding(inputs(meanings.all)) },
       changing: { title: own.edit, form: (status) => forms.changing(status, inputs(meanings.of(status.id))) },
     }),
@@ -106,6 +107,7 @@ export const KeptStatuses = <
       remove,
       Array.flatMap(statuses, (status) => (isOwn(status.id) ? [{ id: status.id, name: nameOf(words, status) }] : [])),
       {
+        name: named.remove,
         title: ({ name }) => support.succession.remove(name),
         form: ({ id }) =>
           forms.removing(id, (form) =>
