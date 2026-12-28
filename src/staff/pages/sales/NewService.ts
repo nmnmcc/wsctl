@@ -171,7 +171,12 @@ export const NewService = Html.component({
                 ],
               }),
               shared.notes,
-              fields.submit(words.messages.common.save),
+              fields.finish(
+                words.messages.common.save,
+                parentId === null
+                  ? StaffRoute.Services.href({ search: { customerId: id } })
+                  : StaffRoute.Service.href({ params: { id: parentId } }),
+              ),
             );
           },
         });

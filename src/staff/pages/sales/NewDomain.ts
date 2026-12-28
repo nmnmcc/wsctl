@@ -124,7 +124,7 @@ export const NewDomain = Html.component({
               ),
               shared.registrant,
               shared.notes,
-              fields.submit(words.messages.common.save),
+              fields.finish(words.messages.common.save, StaffRoute.Domains.href({ search: { customerId: id } })),
             );
           },
         });

@@ -18,14 +18,13 @@ import { beside, nextAfter, opening, Panes, standingOf, turnedBy, turning, withS
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Day, Empty, Pager, Status } from "#components/Show";
+import { Day, Empty, Pager, Status, Tag } from "#components/Show";
 import { TicketBadge } from "#components/Status";
 import { nextOf } from "#components/Table";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
 import { Choices } from "#components/Views";
 import { Words } from "#components/Words";
-import { yearOf } from "#domain/CalendarDate";
 import type { TicketId } from "#domain/Ids";
 import { type Requester, StaffTicketEntry, type TicketFilter } from "#domain/Support";
 import { statusName } from "#localization/Statuses";
@@ -301,10 +300,7 @@ export const Tickets = Html.component({
           StaffRoute.Tickets.href({ search: { ...Struct.omit(shown, ["before"]), ...more } }),
         );
 
-      const brief = (at: DateTime.Utc) => {
-        const { dayOf, instantInShort } = format;
-        return yearOf(dayOf(at)) === yearOf(dayOf(words.openedAt)) ? instantInShort(at) : format.day(dayOf(at));
-      };
+      const brief = (at: DateTime.Utc) => format.recent(at, words.openedAt);
       // Where the last message is what the list is in the order of, that is the time that a ticket has.
       const isByLast = order === "lastReply" || !isOpenWork;
 
@@ -329,7 +325,7 @@ export const Tickets = Html.component({
                 .class("row small faint")
                 .children(
                   isNew && Status(row, "info", own.unread),
-                  pinned && Status(row, "warn", own.pinned),
+                  pinned && Tag(row, null, own.pinned),
                   Array.isReadonlyArrayNonEmpty(facts) && row.span(Array.join(facts, " · ")),
                 ),
             ]
@@ -463,11 +459,7 @@ export const Tickets = Html.component({
                 about: (row, { isNew, number, pinned }) => [
                   row.div
                     .class("row faint small")
-                    .children(
-                      number,
-                      isNew && Status(row, "info", own.unread),
-                      pinned && Status(row, "warn", own.pinned),
-                    ),
+                    .children(number, isNew && Status(row, "info", own.unread), pinned && Tag(row, null, own.pinned)),
                 ],
                 columns: [
                   { name: texts.titles.Customer, cell: (row, { requester }) => Asking(row, requester) },

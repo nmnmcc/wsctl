@@ -20,7 +20,7 @@ describe("The menu of staff", () => {
     assert.deepStrictEqual(above("new-order"), Option.some(["Sales", "Orders"]));
     assert.deepStrictEqual(above("new-invoice"), Option.some(["Billing", "Invoices"]));
     assert.deepStrictEqual(above("new-billable"), Option.some(["Billing", "Billable items"]));
-    assert.deepStrictEqual(above("new-transaction"), Option.some(["Billing", "Transactions"]));
+    assert.deepStrictEqual(above("new-transaction"), Option.some(["Billing", "Payments"]));
   });
 
   it("has everything else about a customer below the customers", () => {

@@ -95,7 +95,8 @@ export const CustomerProducts = Html.component({
       };
       const every = (term: Term) =>
         typeof term === "number" ? sales.order.years(format.count(term)) : vocabulary.cycle[term];
-      const isAutomatic = (does: boolean | null) => (does === null ? null : does ? common.yes : common.no);
+      const isAutomatic = (does: boolean | null) =>
+        does === null ? null : does ? sales.domain.isOn : sales.domain.isOff;
 
       const nameOf = (product: CustomerProduct) =>
         product._tag === "Domain"
@@ -111,11 +112,11 @@ export const CustomerProducts = Html.component({
             more: h.div
               .class("row")
               .children(
+                visit.sees("NewBillable") &&
+                  h.a.attr("href", StaffRoute.NewBillable.href({ params })).children(common.new),
                 h.a
                   .attr("href", StaffRoute.Billables.href({ search: { customerId: params.id, state: "open" } }))
                   .children(common.all),
-                visit.sees("NewBillable") &&
-                  h.a.attr("href", StaffRoute.NewBillable.href({ params })).children(titles.NewBillable),
               ),
           },
           Loaded(h, words, h.queries.billables, ({ entries }) =>

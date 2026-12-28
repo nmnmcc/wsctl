@@ -223,7 +223,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
           ["Nettobetrag", "105,00 $", false],
           ["USt. (19 % auf 100,00 $)", "19,00 $", false],
           ["Bruttobetrag", "124,00 $", true],
-          ["Bezahlt", "-20,00 $", false],
+          ["Bezahlt", "−20,00 $", false],
           ["Noch zu zahlen", "104,00 $", true],
         ],
       );
@@ -316,7 +316,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       const after = yield* sheetOf(receiptPdf(payment));
       assert.deepStrictEqual(Array.map(after.sums, Struct.get("value")), [
         "15,00\u00a0$",
-        "-2,00\u00a0$",
+        "−2,00\u00a0$",
         "13,00\u00a0$",
       ]);
       // What went back is no payment of a customer, and has none of its own.
@@ -608,7 +608,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       World.isWith(factsOf(sheet), { Reason: "Two hours only" });
       assert.deepStrictEqual(sheet.further?.table.rows, [
         ["Total", "US$100.00"],
-        [`Credit note ${sheet.number}`, "-US$40.00"],
+        [`Credit note ${sheet.number}`, "−US$40.00"],
       ]);
       assert.deepStrictEqual(sheet.further?.table.total, ["Balance due", "US$60.00"]);
 

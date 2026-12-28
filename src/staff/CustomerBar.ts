@@ -10,12 +10,13 @@ import { Html } from "effect/ui/html";
 
 import { Button, IconButton } from "#components/Button";
 import { Front } from "#components/Front";
+import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import type { CustomerId } from "#domain/Ids";
 import { CustomerName } from "#domain/Reference";
 
 import { CustomerLink } from "./Links.ts";
-import { AboutCustomer } from "./pages/customers/About.ts";
+import { AboutCustomer, standingOf } from "./pages/customers/About.ts";
 import { GetCustomer } from "./pages/customers/Frame.ts";
 import { Marks, Ways } from "./pages/customers/Marks.ts";
 import { StickyNotes } from "./pages/customers/StickyNotes.ts";
@@ -88,6 +89,7 @@ export const CustomerBeside = Html.component({
               .children(
                 CustomerLink(h, words, visit, customer),
                 Ways(h, words, found, "side"),
+                Facts(h, standingOf(h, h.reads, found)),
                 AboutCustomer(h, { props: { customer: found } }),
               ),
           ),
