@@ -30,6 +30,7 @@ import { HostName } from "#domain/Text";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as TestDatabase from "../support/database.ts";
+import { leash } from "../support/leash.ts";
 import { build, freePort, release } from "../support/program.ts";
 import { Whm } from "../support/whm.ts";
 
@@ -81,7 +82,7 @@ const program = (
   env: Readonly<Record<string, string | undefined>>,
   options: Pick<ChildProcess.CommandOptions, "stdin"> = {},
 ) =>
-  ChildProcess.make("node", ["src/main.ts", ...args], {
+  ChildProcess.make("node", [...(args[0] === "serve" ? leash : []), "src/main.ts", ...args], {
     ...options,
     cwd: directory,
     env,

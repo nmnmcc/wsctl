@@ -244,14 +244,19 @@ layer(World.layer, { buildPerTest: true })("The services that a customer has", (
       World.isWith(late.owed ?? undefined, owed);
       yield* World.liveThrough("2025-02-18");
       const stopped = yield* page(customerId, id);
-      World.isWith(stopped, { status: "suspended", suspendedOn: "2025-02-18", deletedOn: "2025-02-25" });
+      // They hear of it on the next morning, and have a week from then on.
+      World.isWith(stopped, { status: "suspended", suspendedOn: "2025-02-18", deletedOn: "2025-02-26" });
       World.isWith(stopped.owed ?? undefined, owed);
       // The invoice is for those who see invoices. The others see what becomes of the service.
       const session = World.contactOf(customerId, ["services"]);
       const told = yield* inquiry(ofAccount(customerId)(OwnServices.view(session, id)));
-      World.isWith(told, { status: "suspended", suspendedOn: "2025-02-18", deletedOn: "2025-02-25", owed: null });
+      World.isWith(told, { status: "suspended", suspendedOn: "2025-02-18", deletedOn: "2025-02-26", owed: null });
       World.isWith(told.outlook ?? undefined, { invoice: null, method: null });
+      yield* World.liveThrough("2025-02-19");
+      World.isWith(yield* page(customerId, id), { status: "suspended", deletedOn: "2025-02-26" });
       yield* World.liveThrough("2025-02-25");
+      World.isWith(yield* World.serviceNow(id), { status: "suspended" });
+      yield* World.liveThrough("2025-02-26");
       World.isWith(yield* World.serviceNow(id), { status: "terminated" });
     }),
   );

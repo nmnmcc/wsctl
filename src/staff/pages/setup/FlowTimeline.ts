@@ -15,6 +15,7 @@ const laneOf: Readonly<Record<FlowStep, Lane>> = {
   invoice: "mails",
   reminder: "mails",
   notice: "mails",
+  deletion_notice: "mails",
   charge: "charges",
   late_fee: "charges",
   suspension: "services",

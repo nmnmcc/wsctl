@@ -179,12 +179,13 @@ export const Blocks = Html.component({
                     .attr("href", StaffRoute.Settings.href({ params: { section: "security" } }))
                     .children(titles.Settings),
                 },
-                Loaded(h, words, h.queries.settings, ({ blockStaffAfter, blockStaffFor }) =>
+                Loaded(h, words, h.queries.settings, ({ blockStaffAfter, blockStaffFor, blockStaffWithin }) =>
                   Facts(h, [
                     [
                       said("blockStaffAfter").label,
                       blockStaffAfter === null ? setup.never : format.number(blockStaffAfter),
                     ],
+                    [said("blockStaffWithin").label, blockStaffAfter === null ? null : format.number(blockStaffWithin)],
                     [said("blockStaffFor").label, blockStaffAfter === null ? null : format.number(blockStaffFor)],
                   ]),
                 ),

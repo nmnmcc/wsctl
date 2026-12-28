@@ -144,7 +144,12 @@ layer(World.layer, { buildPerTest: true })("Rules that hold from a time on", (te
     Effect.gen(function* () {
       const [ada, ben] = [yield* Desk.addAdmin("Ada"), yield* Desk.addAdmin("Ben")];
       yield* draft({ suspendAfter: 9, companyName: "Aoi", firstInvoiceDays: 33 }).pipe(Desk.asAdmin(ben));
-      yield* plan({ rules: ["suspendAfter", "companyName"], at: soon, note: "New year" }).pipe(Desk.asAdmin(ada));
+      yield* plan({
+        rules: ["suspendAfter", "companyName"],
+        at: soon,
+        note: "New year",
+        tellsCustomers: true,
+      }).pipe(Desk.asAdmin(ada));
       assert.deepStrictEqual(yield* times, { suspendAfter: soon, companyName: soon, firstInvoiceDays: null });
       // What has its time waits for nobody.
       World.isWith(yield* inquiry(Reports.overview), { settingDrafts: 1 });
@@ -161,6 +166,7 @@ layer(World.layer, { buildPerTest: true })("Rules that hold from a time on", (te
       assert.deepStrictEqual(yield* waiting, { firstInvoiceDays: 33 });
       const [newest] = yield* versions;
       World.isWith(newest, { number: 2, admin: "Ada", note: "New year" });
+      World.isWith(yield* inquiry(Settings.version(2)), { tellsCustomers: true });
     }),
   );
 

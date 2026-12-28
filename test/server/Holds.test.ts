@@ -27,10 +27,14 @@ const tags = Effect.map(
 );
 
 /** A service whose renewal is due on the 15th of February and not paid. */
-const renewed = Effect.fnUntraced(function* (token?: string) {
+const renewed = Effect.fnUntraced(function* (
+  token?: string,
+  rules: Partial<Parameters<typeof World.setRules>[0]> = {},
+) {
   yield* World.setRules({
     terminateAfter: 10,
     lateFee: { after: 2, fee: { _tag: "Fixed", amount: 250 }, minimum: null },
+    ...rules,
   });
   const { id: customerId } = yield* World.addCustomer();
   const service = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
@@ -69,6 +73,16 @@ layer(World.layer, { buildPerTest: true })("While a payment is under way", (test
       // What the processor told before may arrive once more.
       yield* World.tell({ _tag: "Pending", payableId: invoice.id, reference: "charge-INV-2" });
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid", hold: null });
+    }),
+  );
+
+  test.effect("it is waited for as long as the operator says", () =>
+    Effect.gen(function* () {
+      const { invoice } = yield* renewed("bank", { paymentWaitDays: 5 });
+      yield* World.liveThrough("2025-02-15");
+      World.isWith(yield* World.invoiceNow(invoice.id), {
+        hold: { _tag: "Payment", gateway: "stripe", reference: "charge-INV-2", until: "2025-02-20" },
+      });
     }),
   );
 
@@ -183,7 +197,7 @@ layer(World.layer, { buildPerTest: true })("An invoice that somebody else collec
 
       const { entries } = yield* inquiry(InvoiceList.list({ status: "held" }));
       assert.deepStrictEqual(Array.map(entries, Struct.pick(["id", "hold", "next"])), [
-        { id, hold: "Collections", next: { step: "termination", on: CalendarDate.make("2025-02-25") } },
+        { id, hold: "Collections", next: { step: "deletion_notice", on: CalendarDate.make("2025-02-20") } },
       ]);
 
       // The customer may still pay here.

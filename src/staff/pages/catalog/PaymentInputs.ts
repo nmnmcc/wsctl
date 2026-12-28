@@ -30,6 +30,8 @@ export const PaymentInputs = <M, Outcome extends View.Children<M>[number]>(
   marks: Marks<M>,
   /** What comes of it, which stands beside how it is billed. */
   outcome: Outcome,
+  /** Prices in other currencies follow the exchange rates. */
+  isFollowing: boolean,
 ) => {
   const fields = Fields.of(h, words, form);
   const { vocabulary } = words.messages;
@@ -53,6 +55,7 @@ export const PaymentInputs = <M, Outcome extends View.Children<M>[number]>(
           set: (next) => ({ ...whole.value, payment: { ...onetime, prices: next } }),
         },
         currencies,
+        { isFollowing },
       ),
     Recurring: (recurring) =>
       RecurringFields(
@@ -66,6 +69,7 @@ export const PaymentInputs = <M, Outcome extends View.Children<M>[number]>(
           set: (next) => ({ ...whole.value, payment: { ...recurring, prices: next } }),
         },
         currencies,
+        { isFollowing },
       ),
   });
 

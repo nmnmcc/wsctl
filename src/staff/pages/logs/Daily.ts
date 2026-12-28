@@ -24,7 +24,7 @@ export class GetDailyPlan extends UiHttpApi.QueryService<GetDailyPlan>()("staff/
   group: "logs",
   endpoint: "dailyTasks",
 }) {}
-class GetDailyDays extends UiHttpApi.QueryService<GetDailyDays>()("staff/GetDailyDays", {
+export class GetDailyDays extends UiHttpApi.QueryService<GetDailyDays>()("staff/GetDailyDays", {
   ...queries,
   group: "logs",
   endpoint: "dailyDays",

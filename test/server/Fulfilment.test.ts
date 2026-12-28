@@ -155,7 +155,11 @@ layer(World.layer, { buildPerTest: true })("When its payment turns out to be non
       yield* strike(invoice.id, "again");
       yield* World.liveThrough("2025-02-07");
       assert.strictEqual(yield* statusOf(id), "suspended");
+      // Its time is over, but nobody has told its customer of the day so far.
       yield* World.liveThrough("2025-02-08");
+      yield* World.liveThrough("2025-02-14");
+      assert.strictEqual(yield* statusOf(id), "suspended");
+      yield* World.liveThrough("2025-02-15");
       assert.strictEqual(yield* statusOf(id), "terminated");
     }),
   );

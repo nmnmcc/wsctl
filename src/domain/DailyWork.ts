@@ -37,6 +37,7 @@ export const DailyTask = Schema.Literals([
   "delete_kept",
   "resume",
   "suspend",
+  "announce_deletion",
   "terminate",
   "withdraw",
   "expire",
@@ -156,6 +157,8 @@ export type DailySubject = typeof DailySubject.Type;
 
 export const DailyEntry = Schema.Struct({
   id: DailyEntryId,
+  /** When it was done, or had come to nothing. */
+  at: Schema.DateTimeUtc,
   task: DailyTask,
   /** Missing if it was not even found out what there is to do. */
   subject: Schema.NullOr(DailySubject),

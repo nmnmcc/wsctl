@@ -43,10 +43,10 @@ import type { Party } from "#domain/Party";
 import type { ShownDocument } from "#domain/Preview";
 import { companyAccount, companyCountry, type Settings } from "#domain/Settings";
 import type { SpanFilter } from "#domain/Spans";
-import { Change } from "#domain/Statements";
 import * as Tax from "#domain/Tax";
 import type { DocumentKind } from "#domain/Vocabulary";
 import { paymentName, wayOf } from "#localization/Cells";
+import { wholeLine } from "#localization/Contents";
 import type { Messages } from "#localization/Messages";
 import { shownText } from "#localization/Shown";
 import { statusName } from "#localization/Statuses";
@@ -807,7 +807,7 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
   const wording = yield* accountWording;
   const { format, messages } = wording;
   const { document, statement: own } = messages;
-  const said = own.change(format);
+  const naming = { modules: yield* Modules.namedOpenly, translate: wording.translate };
   const period = format.span(span);
   const money = (amount: Amount.Amount) => format.money({ ...closing, amount });
   const written = (amount: Amount.Amount) => (amount === 0 ? "" : money(amount));
@@ -857,7 +857,7 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
         [format.day(span.from), own.opening, "", "", format.money(opening)],
         ...Array.map(lines, (line) => [
           format.day(line.day),
-          Change.match(line.change, said),
+          wholeLine(wording, naming, line),
           written(debitOf(line)),
           written(creditOf(line)),
           format.money(line.balance),

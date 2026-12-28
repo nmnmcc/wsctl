@@ -15,7 +15,7 @@ import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { languages, ZoneField } from "#components/Profile";
 import { Detail, Figures, Part } from "#components/Record";
-import { Facts, Moment, Notice, Recent } from "#components/Show";
+import { Day, Facts, Moment, Notice, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { AnsweredRequest } from "#domain/ContactRights";
@@ -28,7 +28,7 @@ import type { DepartmentView } from "#domain/Support";
 
 import { commands, queries } from "../../Client.ts";
 import { KeyState } from "../../Keys.ts";
-import { neededNames } from "../../Permissions.ts";
+import { neededNames, PermissionList } from "../../Permissions.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -244,10 +244,20 @@ export const Admin = Html.component({
                 cell: ({ description, id }) =>
                   h.a.attr("href", StaffRoute.ApiKey.href({ params: { id } })).children(description),
               },
+              {
+                name: profile.keys.permissions,
+                cell: ({ permissions }) => PermissionList(h, words, texts, permissions, profile.keys.asOwner),
+              },
               { name: setup.state, cell: (key) => KeyState(h, words, texts, key) },
               {
                 name: profile.keys.lastUsedAt,
                 cell: ({ lastUse }) => (lastUse === null ? setup.never : Recent(h, words, lastUse.at)),
+              },
+              {
+                name: profile.keys.expiresAt,
+                isShort: true,
+                cell: ({ expiresAt }) =>
+                  expiresAt === null ? profile.keys.endless : Day(h, words, format.dayOf(expiresAt)),
               },
             ],
           }),
@@ -296,7 +306,8 @@ export const Admin = Html.component({
       });
 
       return LoadedPage(h, words, found, ({ admin, choices }) => {
-        const { disabled, email, hasJoined, id, lastLoginAt, leavesAt, name, request, roleId, secondSteps } = admin;
+        const { createdAt, disabled, email, hasJoined, id, lastLoginAt, leavesAt, name, request, roleId, secondSteps } =
+          admin;
         const role = Array.findFirst(choices.roles, (one) => one.id === roleId);
         const mayChange =
           visit.may(needs) &&
@@ -364,6 +375,7 @@ export const Admin = Html.component({
                   [own.role, h.a.attr("href", StaffRoute.Role.href({ params: { id: roleId } })).children(admin.role)],
                   [own.twoStep, stepsNamed(words, secondSteps)],
                   [own.lastLogin, lastLoginAt === null ? setup.never : Moment(h, words, lastLoginAt)],
+                  [own.addedOn, Day(h, words, format.dayOf(createdAt))],
                 ]),
                 aside: [work(admin), details(admin, choices)],
               },

@@ -10,11 +10,9 @@ import { Day, Pager, Status } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
 import { daysUntil } from "#domain/CalendarDate";
 import { type Debtor, DebtorOrder } from "#domain/Debtors";
-import type { InvoiceContent } from "#domain/InvoiceContents";
 import { Money } from "#domain/Money";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-import { counted } from "#localization/Counted";
-import { firstOf } from "#localization/Purchases";
+import { contentsText } from "#localization/Contents";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -37,18 +35,6 @@ const orderIn = ({ before, order }: (typeof Route.Type)["search"]) => ({
   ...(isOrder(order) && order !== undefined ? { order } : {}),
   ...(isPlace(before) && before !== undefined ? { before } : {}),
 });
-
-/** So many things that an invoice is for are named. */
-const mostNamed = 3;
-
-export const contentsText = (words: Wording, contents: ReadonlyArray<InvoiceContent>): string => {
-  const { format, translate } = words;
-  const names = Array.map(contents, (content) => {
-    if (content._tag === "Service") return counted(words, translate(content.name), content.quantity);
-    return content._tag === "Domain" ? format.host(content.name) : content.description;
-  });
-  return firstOf(words, Array.take(names, mostNamed), names.length);
-};
 
 /** What staff have to know of a customer before they write to them. */
 const factsOf = (words: Wording, texts: StaffTexts, { count, email, way }: Debtor): ReadonlyArray<string> => [

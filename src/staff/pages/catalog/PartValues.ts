@@ -72,8 +72,14 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
           Array.findFirst(pricesOf(payment), (one) => one.currency === currency.code && one.cycle === cycle),
           Option.match({
             onNone: () => [],
-            onSome: ({ price, setupFee }) => [
-              { about: vocabulary.cycle[cycle], text: format.money({ amount: price, currency }) },
+            onSome: ({ isFixed = false, price, setupFee }) => [
+              {
+                about: vocabulary.cycle[cycle],
+                text: format.list([
+                  format.money({ amount: price, currency }),
+                  ...(isFixed ? [common.prices.byHand] : []),
+                ]),
+              },
               ...(setupFee > 0
                 ? [
                     {

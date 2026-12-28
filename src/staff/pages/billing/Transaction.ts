@@ -19,6 +19,7 @@ import type { CalendarDate } from "#domain/CalendarDate";
 import { type BankAccountId, TransactionId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
 import { moduleName, paymentName } from "#localization/Cells";
+import { contentsText } from "#localization/Contents";
 
 import { addresses, queries } from "../../Client.ts";
 import { CustomerBeside, CustomerFront, Sticking } from "../../CustomerBar.ts";
@@ -28,7 +29,6 @@ import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { contentsText } from "./Debtors.ts";
 import { PaymentNote } from "./PaymentNote.ts";
 import { RefundForm } from "./RefundForm.ts";
 import { StrikePayment } from "./StrikePayment.ts";

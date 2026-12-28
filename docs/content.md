@@ -213,7 +213,7 @@ Once it is over, a **summary** can say what had happened and why, with the **mea
 again, and which of them are done. Readers see it as soon as it is published.
 
 The page of an issue has beside its updates what became of [the mails](#mails-about-the-network), and what else happened on that
-server between its begin and its end: jobs that failed for good, and the tickets of customers about their services there. Staff
+server between its begin and its end: jobs that failed for good, as long as it lasts those that did not work yet and are tried again, and the tickets of customers about their services there. Staff
 see of that what they may see elsewhere. The list has also how the servers were in the last 90 days, as customers see it on the
 page about the network.
 

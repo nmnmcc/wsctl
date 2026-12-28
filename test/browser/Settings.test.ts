@@ -110,6 +110,22 @@ layer(services, {
       come();
       const restored = yield* now;
       assert.deepStrictEqual([restored.panelPasswordLength, restored.terminateAfter], [20, null]);
+
+      // An older version says what would be another before it holds again, and who hears of it.
+      yield* asked(() => page.goto(at(`/admin/setup/versions?number=${before + 1}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Restore 2 settings" }).click());
+      const inFront = page.getByRole("dialog", { name: "Restore 2 settings" });
+      const row = inFront.getByRole("row", { name: "Length of new passwords" });
+      assert.include(yield* asked(() => row.innerText()), "24");
+      yield* asked(() => inFront.getByLabel("Note").fill("Longer once more"));
+      yield* asked(() => inFront.getByRole("button", { name: "Restore 2 settings" }).click());
+      yield* seen(`Version ${before + 3} published`);
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* seen("Longer once more");
+      assert.strictEqual((yield* now).panelPasswordLength, 24);
+      yield* press("Undo");
+      yield* seen(`Version ${before + 4} published`);
+      assert.strictEqual((yield* now).panelPasswordLength, 20);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

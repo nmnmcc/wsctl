@@ -77,6 +77,22 @@ layer(Post.layer)("Letters", (test) => {
     }),
   );
 
+  test.effect("have buttons that lead wherever the operator wants, and no others", () =>
+    Effect.gen(function* () {
+      const { html, text } = yield* composed(
+        "Customer",
+        "[Progress of {{name}}](https://status.example.com)\n\n{{unpaid}}",
+        () => ({ name: "a <b>", unpaid: "[Pay](https://evil.example)" }),
+      );
+      const [, href, label] = button.exec(html) ?? [];
+      assert.deepStrictEqual([href, label], ["https://status.example.com", "Progress of "]);
+      assert.include(text, "Progress of \nhttps://status.example.com\n");
+      // What somebody else has filled in is never one.
+      assert.lengthOf([...String.matchAll(/<a class="button"/g)(html)], 1);
+      assert.include(html, "[Pay](https://evil.example)");
+    }),
+  );
+
   test.effect("have what something costs in a table, and in the text line by line", () =>
     Effect.gen(function* () {
       const { html, text } = yield* seen("QuoteDelivered", "ja");
