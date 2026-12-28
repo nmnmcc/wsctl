@@ -82,6 +82,8 @@ export const Leads = Html.component({
       const { can } = rightsOf(visit, domain);
       const look = Option.getOrNull(AsyncResult.value(h.queries.look));
       const leading = look?.leading ?? null;
+      // Without name servers, as after its expiry, no name in it leads anywhere.
+      const isGone = look?.addresses?.length === 0 && look.nameservers?.length === 0;
       const zone = Option.getOrNull(AsyncResult.value(h.queries.records));
       const forwards = Option.getOrNull(AsyncResult.value(h.queries.forwards))?.forwards ?? [];
 
@@ -138,12 +140,15 @@ export const Leads = Html.component({
                       ...Array.map(values, (value) => h.div.key(value).children(h.code(Breaking(h, value)))),
                     ),
             },
-            ...(leading === null
+            ...(leading === null && !isGone
               ? []
               : [
                   {
                     name: texts.domains.list.status,
-                    cell: (lead: Lead) => lead.name === "@" && LeadingBadge(h, words, leading),
+                    cell: (lead: Lead) =>
+                      isGone
+                        ? LeadingBadge(h, words, "nowhere")
+                        : lead.name === "@" && leading !== null && LeadingBadge(h, words, leading),
                   },
                 ]),
             { name: null, cell: deed },
