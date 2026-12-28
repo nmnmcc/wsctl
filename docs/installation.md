@@ -255,6 +255,8 @@ also looks at what wsctl can do without but you should not: whether the mail ser
 your mails has records for SPF, DKIM and DMARC, whether `WSCTL_TRUSTED_PROXIES` fits, and whatever else **Operations → Status
 → Health** shows.
 
+Each of these ends with the page or the variable where you do something about it.
+
 `install`, `migrate` and `serve` look at the same things before they begin, and stop with the same lines. With `--json`,
 `doctor` answers in [JSON](operating.md#on-the-command-line).
 

@@ -146,7 +146,7 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
 
   it.effect("tells how an installation is, to people and to programs alike", () =>
     Effect.gen(function* () {
-      const env = { ...(yield* installed), WSCTL_TRUSTED_PROXIES: "" };
+      const env = { ...(yield* installed), WSCTL_TRUSTED_PROXIES: "", WSCTL_SMTP_HOTS: "mail.example.com" };
       assert.deepStrictEqual(yield* run(["migrate"], env), { out: "The tables are up to date.\n", err: "", code: 0 });
       const status = yield* run(["status", "--json"], env);
       assert.strictEqual(status.err, "");
@@ -163,6 +163,18 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       assert.deepStrictEqual(Array.map(bad, Struct.get("name")), names);
       const forPeople = yield* run(["status"], env);
       for (const { says } of bad) assert.include(forPeople.out, says);
+      // Each comes with what to do about it, on the machine or on a page.
+      const saidOf = (tag: string) =>
+        Array.join(
+          Array.map(
+            Array.filter(bad, ({ name }) => name === tag),
+            Struct.get("says"),
+          ),
+          "\n",
+        );
+      assert.match(saidOf("VariableUnknown"), /WSCTL_SMTP_HOTS\. Correct the name, or take it out$/);
+      assert.match(saidOf("MailsOnlyLogged"), /\. Set WSCTL_SMTP_HOST, or add an email account\. See https:\S+$/);
+      assert.match(saidOf("BackupLate"), /\. See https:\/\/my\.example\.com\/admin\/backups\?do=settings$/);
     }),
   );
 

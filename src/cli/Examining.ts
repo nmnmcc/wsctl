@@ -1,6 +1,6 @@
 /** The commands that look at an installation and change nothing: `doctor` before it runs, and `status` while it does. */
 import { NodeDns } from "@effect/platform-node";
-import { Array, Console, type DateTime, Effect, Layer, Logger } from "effect";
+import { Array, Console, type DateTime, Effect, Layer, Logger, Match, Predicate } from "effect";
 import { Command } from "effect/cli";
 
 import {
@@ -12,6 +12,7 @@ import {
   Status,
   type Update,
 } from "#domain/Health";
+import { addressIn } from "#domain/Site";
 import { resolve } from "#domain/Translated";
 import { catalogs } from "#localization/Catalogs";
 import { texts } from "#localization/catalogs/en/staff/index";
@@ -30,13 +31,15 @@ import * as Installed from "#server/plugins/Installed";
 import * as Requirements from "#server/Requirements";
 import { Reach } from "#server/security/Reach";
 import { Vault } from "#server/security/Vault";
+import { Site } from "#server/Site";
 import { Storage } from "#server/stores/Storage";
+import { placeOf } from "#staff/FindingPlaces";
 
 import { answer, format, json, table } from "./Answering.ts";
 import { codeOf, codes, Ended } from "./Ending.ts";
 
 /** Less than what works needs: whoever only looks makes no directory, and does no job. */
-const looking = Layer.mergeAll(Ground.layer, Jobs.layer, Storage.layer).pipe(
+const looking = Layer.mergeAll(Ground.layer, Jobs.layer, Site.layer, Storage.layer).pipe(
   Layer.provideMerge(Layer.mergeAll(Smtp.layer, NodeDns.layer, Vault.layer, Queue.layer, Installed.layer)),
   Layer.provideMerge(Layer.merge(Undici.layer, Postgres.layer)),
   Layer.provideMerge(Layer.merge(Layer.provide(Reach.layer, NodeDns.layer), Postgres.layerClient)),
@@ -57,8 +60,39 @@ const saying = Effect.gen(function* () {
   return findingText(texts, catalogs.en, yield* format, { modules, translate: (text) => resolve(text, ["en"]) });
 });
 
-const checksOf = Effect.fnUntraced(function* ({ findings, fine }: State) {
+/** What to do about something that no page can change, as it is on a machine and not in wsctl. */
+const onMachine = (finding: Finding): string | null =>
+  Match.value(finding).pipe(
+    Match.tag("ClocksApart", () => "Let both machines set their clocks by NTP"),
+    Match.tag("DiskFull", () => "Make room there, or choose a bucket for the files"),
+    Match.tag(
+      "MailServerClosed",
+      () => "Look at that server, or correct WSCTL_SMTP_HOST, WSCTL_SMTP_PORT, WSCTL_SMTP_USER and WSCTL_SMTP_PASSWORD",
+    ),
+    Match.tag("MailsOnlyLogged", () => "Set WSCTL_SMTP_HOST, or add an email account"),
+    Match.tag("SenderUnproven", () => "Whoever has that DNS adds them as TXT records, with what the mail server says"),
+    Match.tag("VariableUnknown", () => "Correct the name, or take it out"),
+    Match.orElse(() => null),
+  );
+
+/** What was found, and where something can be done about it: on the machine, on a page, or either way. */
+const spoken = Effect.gen(function* () {
   const said = yield* saying;
+  const { url } = yield* Site;
+  return (finding: Finding): string => {
+    const place = placeOf(finding);
+    return Array.join(
+      Array.filter(
+        [said(finding), onMachine(finding), place === null ? null : `See ${addressIn({ url: url.href }, place.href)}`],
+        Predicate.isNotNull,
+      ),
+      ". ",
+    );
+  };
+});
+
+const checksOf = Effect.fnUntraced(function* ({ findings, fine }: State) {
+  const said = yield* spoken;
   return [
     ...Array.map(findings, (finding): Check => ({ name: finding._tag, ok: false, says: said(finding) })),
     ...Array.map(fine, (name): Check => ({ name, ok: true, says: own.check[name] })),
@@ -119,7 +153,7 @@ const written = Effect.fnUntraced(function* (status: Status) {
   ] as const;
   if (!("vitals" in status)) return `${table(general)}\n\n${line(Requirements.ofProgress(migrations))}`;
   const { fine: _, findings, vitals } = status;
-  const said = yield* saying;
+  const said = yield* spoken;
   const moment = (at: DateTime.Utc | null, never: string) => (at === null ? never : instantWithZone(at));
   return `${table([
     ...general,

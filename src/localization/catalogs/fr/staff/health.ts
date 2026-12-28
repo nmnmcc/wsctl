@@ -25,6 +25,7 @@ export const health: StaffTexts["health"] = {
       TestMode: "Prestataires de paiement et bureaux d’enregistrement",
       BackupLate: "Sauvegardes",
       StorageClosed: "Stockage des fichiers",
+      VariableUnknown: "Variables d’environnement",
       DiskFull: "Espace disque",
       MailServerClosed: "Accès au serveur de messagerie",
       SenderUnproven: "SPF, DKIM et DMARC",
@@ -140,6 +141,7 @@ export const health: StaffTexts["health"] = {
       here: (detail: string) => `Impossible d’enregistrer des fichiers sur ce serveur (${detail})`,
       at: (store: string, detail: string) => `Impossible d’enregistrer des fichiers dans « ${store} » (${detail})`,
     },
+    VariableUnknown: (names: string) => `Inconnues de wsctl et sans effet : ${names}`,
     DiskFull: (free: string, size: string) =>
       `Seulement ${free} libres sur ${size} sur le disque des fichiers de wsctl`,
     MailServerClosed: (server: string, detail: string) => `Pas d’accès au serveur de messagerie ${server} (${detail})`,

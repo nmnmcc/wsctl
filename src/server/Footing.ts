@@ -38,6 +38,8 @@ export class Footing extends Context.Service<
     ) => Effect.Effect<Option.Option<ReadonlyArray<SenderRecord>>>;
     /** Whether wsctl believes the web server in front of it, if there has to be one. */
     readonly isProxyKnown: boolean | null;
+    /** The variables of the environment that are called like those of wsctl, and that it does not know. */
+    readonly unknownVariables: ReadonlyArray<string>;
     /** How many seconds the clock of the database is ahead. */
     readonly clockLead: Effect.Effect<number>;
   }
@@ -49,6 +51,7 @@ export class Footing extends Context.Service<
     mailServer: Effect.succeed(null),
     records: () => Effect.succeedNone,
     isProxyKnown: null,
+    unknownVariables: [],
     clockLead: Effect.succeed(0),
   });
 }

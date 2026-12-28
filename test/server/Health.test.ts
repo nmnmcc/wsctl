@@ -116,6 +116,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
             mailServer: Effect.succeed({ address: "mail.example.com:587", from, trouble: null }),
             records: () => Effect.succeedSome([]),
             isProxyKnown: true,
+            unknownVariables: [],
             clockLead: Effect.succeed(-59.4),
             ...ground,
           }),

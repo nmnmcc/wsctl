@@ -429,6 +429,7 @@ somebody who may do everything signs in with a password alone. It also looks at 
 stands on:
 
 - no file can be stored where [new files go](#where-files-are-kept), on this server or in a bucket,
+- a variable begins with `WSCTL_` and wsctl does not know it, as it is misspelt,
 - less than a tenth of the disk is free that has `WSCTL_DATA_DIR`,
 - the mail server in `WSCTL_SMTP_HOST` does not let wsctl in,
 - a domain that mails come from has no record for SPF, DKIM or DMARC in its DNS,
