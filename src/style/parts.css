@@ -475,8 +475,9 @@ fieldset[disabled] .views {
     }
   }
 }
+/* The space before it is as wide as twice that. */
 .views-count {
-  margin-inline-start: 0.375rem;
+  margin-inline-start: 0.125rem;
   color: var(--dim);
   font: 400 var(--size-14) var(--face);
 }
@@ -1260,8 +1261,11 @@ div.empty {
   margin-inline: -1rem;
   padding: 0;
 
-  /* A table ends where its surface does. Below one that is chosen from comes what can be done, if that is asked for. */
-  &:last-child,
+  /*
+   * A table ends where its surface does, and what is only heard or opens in front of the page is not below it. Below one that is chosen from
+   * comes what can be done, if that is asked for.
+   */
+  &:not(:has(~ :not(dialog, .unseen))),
   .several > &:has(+ :last-child:not(.chosen)) {
     margin-block-end: var(--end, 0rem);
   }
@@ -1652,6 +1656,11 @@ a > :has(> .breaking) {
 .list tbody td .menu:not(:has(> :popover-open)) > .icon-button:not(:hover) {
   background: none;
 }
+/* Two of them beside each other share the room between their signs. */
+.list tbody td :is(.icon-button-bare + .icon-button-bare, .icon-button-bare:has(+ .icon-button-bare)) {
+  inline-size: 1.5rem;
+  margin-inline: 0;
+}
 @container list (width >= 40em) {
   .list tbody td .icon-button:not(.icon-button-bare, .menu > *) {
     margin-block: -0.5rem;
@@ -1715,6 +1724,7 @@ a > :has(> .breaking) {
     }
     /* There it is no column that would grow with it. */
     & .number .small {
+      inline-size: auto;
       max-inline-size: none;
     }
     & .number:not(.cell-beside) .small {

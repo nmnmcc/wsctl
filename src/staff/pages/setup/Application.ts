@@ -164,7 +164,9 @@ export const Application = Html.component({
                       [
                         own.returnAddresses,
                         h.ul.children(
-                          ...Array.map(application.returnAddresses, (each) => h.li.key(each).children(each)),
+                          ...Array.map(application.returnAddresses, (each) =>
+                            h.li.key(each).children(Breaking(h, each)),
+                          ),
                         ),
                       ],
                     ]),

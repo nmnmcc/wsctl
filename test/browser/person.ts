@@ -537,7 +537,9 @@ export const untrueFields = Effect.fn("untrueFields")(function* (page: Page) {
         return {
           isSeen: field.checkVisibility(),
           isRefused: field.getAttribute("aria-invalid") === "true",
-          content: isField ? field.value : "",
+          // A choice that has an answer is not blank, also if the answer is that there is none.
+          content:
+            field instanceof HTMLSelectElement ? (field.selectedOptions[0]?.text ?? "") : isField ? field.value : "",
           isOptional: (label?.querySelector(".field-optional") ?? null) !== null,
           label: field.ariaLabel ?? label?.textContent ?? "",
         };
@@ -595,7 +597,9 @@ const uneven = `(() => {
     };
     const texts = document.createTreeWalker(place, NodeFilter.SHOW_TEXT);
     for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
-      if (text.textContent.trim() === "" || !isSeen(text.parentElement)) continue;
+      // What is there for screen readers alone is a point wide.
+      const isHeard = text.parentElement.getBoundingClientRect().width <= 1;
+      if (text.textContent.trim() === "" || isHeard || !isSeen(text.parentElement)) continue;
       const range = document.createRange();
       range.selectNodeContents(text);
       [...range.getClientRects()].forEach(take);
@@ -707,6 +711,35 @@ const hollow = (page: Page) =>
     Array.map((name) => `has a part with nothing in it: ${name}`),
   );
 
+/**
+ * What shows nothing and still keeps others apart, so that all below it begins lower than on other pages. What stands
+ * beside something else in its row takes no room of its own.
+ */
+const vacant = (page: Page) =>
+  Effect.map(
+    asked(() =>
+      page.locator("main *").evaluateAll((all) =>
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+        all.flatMap((element) => {
+          const { parentElement: above } = element;
+          if (above === null || !element.checkVisibility() || element.getBoundingClientRect().height > 0) return [];
+          const { display, flexDirection, rowGap } = getComputedStyle(above);
+          const isColumn = display === "grid" || (display === "flex" && flexDirection === "column");
+          const { display: own, position } = getComputedStyle(element);
+          if (!isColumn || !(Number.parseFloat(rowGap) > 0) || own === "contents" || position === "absolute") return [];
+          const { top } = element.getBoundingClientRect();
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+          const isBeside = [...above.children].some((other) => {
+            const box = other.getBoundingClientRect();
+            return box.height > 0 && box.top <= top && box.bottom > top;
+          });
+          return isBeside ? [] : [`${above.className} > ${element.outerHTML}`];
+        }),
+      ),
+    ),
+    Array.map((html) => `keeps others apart and shows nothing: ${String.takeLeft(200)(html)}`),
+  );
+
 /** Menus that are called alike, so that nobody who only hears them knows which is which. */
 const namesakes = (page: Page) =>
   Effect.map(
@@ -790,6 +823,7 @@ export const strays = Effect.fn("strays")(function* (page: Page) {
     ...(yield* namesakes(page)),
     ...(yield* nameless(page)),
     ...(yield* hollow(page)),
+    ...(yield* vacant(page)),
     ...pipe(
       texts,
       Array.filter(
