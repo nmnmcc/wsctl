@@ -27,7 +27,7 @@ export const DomainRecord = Schema.Union([
     name: HostName,
     ...whole,
     registrar: Schema.NullOr(Said),
-    /** Where the registrar hears of misuse, which is an e-mail address where registries keep to their rules. */
+    /** Where the registrar hears of misuse, which is an email address where registries keep to their rules. */
     abuseContact: Schema.NullOr(Said),
     registrant: Schema.NullOr(Said),
     registeredOn: Schema.NullOr(CalendarDate),

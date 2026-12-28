@@ -76,7 +76,7 @@ export const SiteView = Schema.Struct({
   sourceUrl: Schema.String,
   /** How visitors can make an account: by themselves, only with an order, or not at all. */
   registration: RegistrationMode,
-  /** Whether nobody orders before they have confirmed their e-mail address, for which they need an account first. */
+  /** Whether nobody orders before they have confirmed their email address, for which they need an account first. */
   verifyEmail: Schema.Boolean,
   /** What has to be filled in for an account, and how someone is asked whether they want news and offers. */
   requiredFields: Schema.Array(ProfileField),

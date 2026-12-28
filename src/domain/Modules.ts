@@ -104,7 +104,7 @@ export const Ability = Schema.Literals([
   "authCode",
   /** Tells and changes the contacts that the registry has. */
   "contacts",
-  /** Asks registrants to confirm their e-mail address, and tells whether they did. */
+  /** Asks registrants to confirm their email address, and tells whether they did. */
   "verification",
   /** Answers for the names below a domain. */
   "records",

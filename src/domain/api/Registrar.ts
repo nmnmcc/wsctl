@@ -31,7 +31,7 @@ export const registrarViews = [
   HttpApiEndpoint.get("information", "/domains/:id/information", { params, success: Information, error }),
   /** The contacts as the registry has them. */
   HttpApiEndpoint.get("contacts", "/domains/:id/contacts", { params, success: DomainContacts, error }),
-  /** Whether the registrant has confirmed their e-mail address, as ICANN demands. */
+  /** Whether the registrant has confirmed their email address, as ICANN demands. */
   HttpApiEndpoint.get("verification", "/domains/:id/verification", { params, success: Verification, error }),
   /** Where the names below the domain lead while it uses the name servers of the registrar. An extra of the domain. */
   HttpApiEndpoint.get("records", "/domains/:id/records", { params, success: ZoneView, error }),

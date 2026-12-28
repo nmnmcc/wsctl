@@ -85,7 +85,7 @@ A translation can be deleted, and the original only together with its article.
 
 ### Settings for mail programs
 
-Where a line of an article is `::MailSettings`, readers find what their mail program has to be told: the user name, the servers for
+Where a line of an article is `::MailSettings`, readers find what their mail program has to be told: the username, the servers for
 incoming and outgoing mail, and the ports. Choose it above the text, under **For readers**. Customers who are signed in pick one of
 their mailboxes, and get its values to copy. The mailboxes are those that the [panels](integrations.md) tell. Everybody else reads
 what is the same for all.

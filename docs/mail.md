@@ -252,7 +252,7 @@ here, with the address in full.
 
 Lists of mails show the beginning of a mail beside its subject. wsctl makes that of your text as well: of what it says up to the
 button, without the greeting. It is above the mail beside your text. A password or a link that lets somebody in is never in it, as
-it also stands on the screen of a locked telephone.
+it also stands on the screen of a locked phone.
 
 ### Sender, copies and files
 
