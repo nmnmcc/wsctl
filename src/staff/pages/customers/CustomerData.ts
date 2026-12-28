@@ -43,7 +43,7 @@ export const CustomerData = Html.component({
       const { params, search } = h.props.route;
       const chosen = partsOf(search);
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerData", () =>
-        h.div.class("stack").children(
+        h.section.class("stack").children(
           h.p.children(own.about),
           h.fieldset.class("field").children(
             h.legend.class("field-label").children(own.parts),
