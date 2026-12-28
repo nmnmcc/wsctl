@@ -4,13 +4,13 @@ import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, FileSystem, Layer, Path, Schema, String, Struct } from "effect";
 
-import { DailyForecast, DailySummary } from "#domain/DailyWork";
+import { DailyForecast, DailySummary, DailyTask } from "#domain/DailyWork";
 import { Examination, Status } from "#domain/Health";
 import { ImportReport } from "#domain/Imports";
 import * as Variables from "#server/Variables";
 
 import * as TestDatabase from "../support/database.ts";
-import { complete, freePort, installed, installedBy, meddle, run } from "../support/program.ts";
+import { administrator, complete, freePort, installed, installedBy, meddle, run } from "../support/program.ts";
 
 const examined = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(Examination)));
 const told = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(Status)));
@@ -126,6 +126,17 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
     }),
   );
 
+  it.effect("says of every task of the daily work what it does", () =>
+    Effect.gen(function* () {
+      const { code, out } = yield* run(["work", "--help"], {});
+      assert.strictEqual(code, 0);
+      for (const task of DailyTask.literals) assert.match(out, new RegExp(`^ +${task} +\\S`, "m"));
+      const wrong = yield* run(["work", "invoise"], {});
+      assert.strictEqual(wrong.code, 64);
+      assert.notInclude(wrong.err, "sweep");
+    }),
+  );
+
   it.effect("serves nothing before the tables are up to date, and names what they lack", () =>
     Effect.gen(function* () {
       const { env, name } = yield* behind;
@@ -146,8 +157,12 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
 
   it.effect("tells how an installation is, to people and to programs alike", () =>
     Effect.gen(function* () {
-      const env = { ...(yield* installed), WSCTL_TRUSTED_PROXIES: "" };
-      assert.deepStrictEqual(yield* run(["migrate"], env), { out: "The tables are up to date.\n", err: "", code: 0 });
+      const env = { ...(yield* installed), WSCTL_TRUSTED_PROXIES: "", WSCTL_SMTP_HOTS: "mail.example.com" };
+      assert.deepStrictEqual(yield* run(["migrate"], env), {
+        out: "The tables were up to date already.\n",
+        err: "",
+        code: 0,
+      });
       const status = yield* run(["status", "--json"], env);
       assert.strictEqual(status.err, "");
       assert.strictEqual(status.code, 1);
@@ -163,6 +178,18 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       assert.deepStrictEqual(Array.map(bad, Struct.get("name")), names);
       const forPeople = yield* run(["status"], env);
       for (const { says } of bad) assert.include(forPeople.out, says);
+      // Each comes with what to do about it, on the machine or on a page.
+      const saidOf = (tag: string) =>
+        Array.join(
+          Array.map(
+            Array.filter(bad, ({ name }) => name === tag),
+            Struct.get("says"),
+          ),
+          "\n",
+        );
+      assert.match(saidOf("VariableUnknown"), /WSCTL_SMTP_HOTS\. Correct the name, or take it out$/);
+      assert.match(saidOf("MailsOnlyLogged"), /\. Set WSCTL_SMTP_HOST, or add an email account\. See https:\S+$/);
+      assert.match(saidOf("BackupLate"), /\. See https:\/\/my\.example\.com\/admin\/backups\?do=settings$/);
     }),
   );
 
@@ -223,19 +250,47 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       assert.deepStrictEqual(
         Array.map([first, second], ({ code, out }) => ({ code, out: String.trim(out) })),
         [
-          { code: 0, out: "Done. Sign in at https://my.example.com/admin/first-steps" },
+          {
+            code: 0,
+            out: "Done. As soon as `wsctl serve` runs, sign in at https://my.example.com/admin/first-steps",
+          },
           { code: 0, out: "There is an administrator already." },
         ],
       );
     }),
   );
 
-  it.effect("ends without a word if whoever runs it leaves at a question", () =>
+  it.effect(
+    "names all that it is not told where nobody could answer a question, and asks for nothing that is done",
+    () =>
+      Effect.gen(function* () {
+        const env = yield* installed;
+        const flags = ["--company", "Ada", "--time-zone", "Europe/Berlin", "--currency", "EUR"];
+        assert.deepStrictEqual(yield* run(["install", ...flags], env), {
+          out: "",
+          err: "There is no terminal to ask on. Give --language, --name, --email, WSCTL_ADMIN_PASSWORD with the command.\n",
+          code: 64,
+        });
+        yield* meddle(env, (sql) => sql`insert into settings (key, value) values ('settings', '{}') returning key`);
+        const again = yield* run(["install"], env);
+        assert.deepStrictEqual(again, { out: "There is an administrator already.\n", err: "", code: 0 });
+      }),
+  );
+
+  it.effect("lets an administrator back in, and says that their second steps are gone", () =>
     Effect.gen(function* () {
-      const flags = ["--company", "Ada", "--time-zone", "Europe/Berlin", "--currency", "EUR"];
-      const admin = ["--language", "de", "--name", "Ada", "--email", "ada@example.com"];
-      const { code, err } = yield* run(["install", ...flags, ...admin], yield* installed);
-      assert.deepStrictEqual({ code, err }, { code: 130, err: "" });
+      const { resolve } = yield* Path.Path;
+      const env = yield* installedBy(resolve("."));
+      const plain = yield* run(["recover", administrator.email], env);
+      assert.match(plain.out, /^Choose a new password within an hour: https:\/\/\S+\n$/);
+      yield* meddle(
+        env,
+        (sql) => sql`insert into passkeys (admin_id, credential, public_key, algorithm, name, is_verified, counter)
+          select id, '\\x01', '\\x02', -7, 'Laptop', true, 0 from admins returning name`,
+      );
+      const { code, out } = yield* run(["recover", administrator.email], env);
+      assert.match(out, /\nTwo-step sign-in and all passkeys are removed\. Set them up again after that\.\n$/);
+      assert.strictEqual(code, 0);
     }),
   );
 

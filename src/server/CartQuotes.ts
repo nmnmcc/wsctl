@@ -6,7 +6,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
 import * as Cycle from "#domain/Cycle";
 import { agree, type Agreed, due } from "#domain/Discount";
-import type { Reason, Refused } from "#domain/Errors";
+import { type Reason, reasonOf, type Refused } from "#domain/Errors";
 import type { ProductId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import type { CartQuote } from "#domain/Store";
@@ -298,8 +298,6 @@ const yearOf = (
     ),
   };
 };
-
-const reasonOf = (refused: Refused): Reason => Struct.pick(refused, ["rule", "detail"]);
 
 /** Does it with whatever can be ordered. */
 const wherePriced = <A, B, E, R>(

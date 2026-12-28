@@ -434,6 +434,8 @@ left [at a registrar](integrations.md#what-is-left-at-a-registrar) than the next
 somebody who may do everything signs in with a password alone. It also looks at what wsctl
 stands on:
 
+- no file can be stored where [new files go](#where-files-are-kept), on this server or in a bucket,
+- a variable begins with `WSCTL_` and wsctl does not know it, as it is misspelt,
 - less than a tenth of the disk is free that has `WSCTL_DATA_DIR`,
 - the mail server in `WSCTL_SMTP_HOST` does not let wsctl in,
 - a domain that mails come from has no record for SPF, DKIM or DMARC in its DNS,
@@ -465,6 +467,10 @@ it where everybody reads it.
 **`/healthz`** answers 200 when the database can be reached and pages can be made of what is in it, and 503 otherwise. It does
 not tell whether mails leave or panels answer.
 
+**While the database is away**, visitors and customers read in place of every page that it is not available for now, in their
+language and under the name of your company. Staff read there as well where to look for the cause. The API answers with status 503
+and `Retry-After`. wsctl goes on by itself once the database is back. Nobody has to start it again.
+
 **The log** goes to the standard output, so that systemd keeps it: `journalctl -u wsctl`. Outside of a terminal each
 event is one line of names and values:
 
@@ -472,7 +478,18 @@ event is one line of names and values:
 timestamp=2026-12-20T13:43:49.553Z level=INFO fiber=#190 message="Sent HTTP response" http.span=6ms http.method=GET http.url=/healthz http.status=200
 ```
 
-Addresses are there without what is behind the question mark. `--log-level` after `serve` changes how much is written.
+Addresses are there without what is behind the question mark, and scripts and styles only if they were not there. `--log-level`
+after `serve` changes how much is written.
+
+What does not answer is in the log with one sentence that says what to do about it, whether it is the database, a panel, a
+mail server or a bucket. The sentence comes again every minute in which somebody needs it in vain, and at last how long it took:
+
+```text
+timestamp=2026-12-20T13:44:02.118Z level=ERROR fiber=#62 message="The database cannot be used at 127.0.0.1:5432 (connect ECONNREFUSED 127.0.0.1:5432). Start PostgreSQL there, or correct WSCTL_DATABASE_URL."
+timestamp=2026-12-20T13:47:09.480Z level=INFO fiber=#88 message="The database is back after 3m 7s."
+```
+
+With `--log-level debug` everything that failed for it is there as well, with where in wsctl that was.
 
 **Operations → Logs** has everything that happened in one list, the latest first: what people and wsctl did (**Activity
 log**), what other systems were asked (**Module calls**), which mails were sent (**Sent emails**), and
@@ -521,7 +538,8 @@ a collector, over HTTP and in protobuf. These metrics are its own:
 Queries are sent without their values. The addresses of visitors and the IDs of records are sent, so the collector holds
 personal data.
 
-An alarm is worth having for three things: `/healthz`, jobs that were given up, and a day without the line of the daily work.
+An alarm is worth having for three things: `/healthz`, jobs that were given up (`message="A job was given up"`), and a day
+without `message="The daily work is done"`.
 
 ## On the command line
 
@@ -772,7 +790,7 @@ Three things belong together:
 ### Backups by wsctl
 
 On **Operations → Status → Backups**, wsctl makes a backup of the first two once a day, after the daily work or at an hour that you choose, and sends
-it to a server by SFTP or into a bucket of the [file storage](#where-files-are-kept). **Settings** on that page says
+it to a server by SFTP, into a bucket of the [file storage](#where-files-are-kept) or [into a directory](#into-a-directory). **Settings** on that page says
 where they go. Before wsctl saves it, it writes a file there, reads it, lists it and removes it again, and **Test**
 does the same without saving. wsctl keeps each backup for as many days as you choose, and the newest in any
 case. If you make copies in another way, choose **By other means** there: then nobody is told any more that there are none, and
@@ -804,9 +822,30 @@ after the name prefix of the bucket, apart from the files of wsctl. That bucket 
 there.
 
 A backup that fails is tried again like all [work in the background](#work-in-the-background), and is then in
-**Operations → Status → Health**. Until it is whole, it is called `wsctl-unfinished.tar` on an SFTP server. If the
+**Operations → Status → Health**. Until it is whole, it is called `wsctl-unfinished.tar` on an SFTP server and in a directory. If the
 connection breaks off, that file can stay there, and the next backup replaces it. The old backups are removed after a
 new one is made. If that fails, it is tried again by itself, without another backup.
+
+#### Into a directory
+
+Name a directory of this server in [`WSCTL_BACKUP_DIR`](configuration.md#a-directory-for-backups), such as one on a second disk
+or on a NAS that is mounted here. Then **Settings** on that page offers **Directory of this server**. A copy on the disk that has the
+database is gone together with it, so take another one.
+
+Make the directory while the disk is mounted, for the user that runs wsctl:
+
+```bash
+install -d -o wsctl -g wsctl -m 0700 /mnt/backups/wsctl
+```
+
+wsctl does not make it. If the disk is not mounted one day, the directory is not there, and the backup fails and says so instead of
+filling the disk below. The [unit for systemd](installation.md#run-it-as-a-service) lets wsctl write only into its own directory, so
+add a line to it, and with Docker mount the directory into the containers of wsctl:
+
+```ini
+[Service]
+ReadWritePaths=-/mnt/backups/wsctl
+```
 
 ### Backups by hand
 
@@ -917,6 +956,9 @@ pnpm build
 wsctl migrate
 systemctl restart wsctl
 ```
+
+Do not leave out `pnpm build`. The browser goes on with the page that the server has drawn, and with scripts of another source
+nothing on it would react, so `serve` does not start with them and `doctor` says so.
 
 In all three it is `migrate` that brings the tables up to date, those of the [plugins](plugins.md#tables) after those of
 wsctl. It does nothing if they are, so to add or update a plugin is an update too. It may run while wsctl does:

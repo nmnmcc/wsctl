@@ -9,7 +9,7 @@ import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
 import { agree } from "#domain/Discount";
-import { type NotFound, Refused } from "#domain/Errors";
+import { type NotFound, reasonOf, Refused } from "#domain/Errors";
 import type { RegistrarName } from "#domain/Modules";
 import { ownRegistrant, Registrant } from "#domain/Registrant";
 import { extensionOf, likelyLanguage } from "#domain/Text";
@@ -351,9 +351,7 @@ export const enter = Effect.fn("Unentered.enter")(function* ({ entries, hidden, 
   const left = Array.flatMap(all, ({ index, outcome }) =>
     Option.match(outcome, {
       onNone: () => [],
-      onSome: ({ detail, rule }) => [
-        { entry: index, name: calledIn(entries, index), rule, ...(detail === undefined ? {} : { detail }) },
-      ],
+      onSome: (refusal) => [{ entry: index, name: calledIn(entries, index), ...reasonOf(refusal) }],
     }),
   );
   if (Array.isReadonlyArrayNonEmpty(hidden)) yield* operation(hide({ things: hidden, isHidden: true }));

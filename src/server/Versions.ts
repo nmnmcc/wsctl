@@ -47,11 +47,18 @@ const backups = Effect.gen(function* () {
   return path.join(yield* Variables.dataDirectory.config, "backups");
 });
 
+/** The names of the files in a directory. The first file makes it. */
+const namesIn = (directory: string) =>
+  FileSystem.FileSystem.use((files) => files.readDirectory(directory)).pipe(
+    Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed(Array.empty<string>())),
+  );
+
 /** Gives all files of a directory a second name in another, if that does not have them. */
 const linkAll = Effect.fnUntraced(function* (from: string, to: string) {
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const lacking = Array.difference(yield* files.readDirectory(from), yield* files.readDirectory(to));
+  const lacking = Array.difference(yield* namesIn(from), yield* namesIn(to));
+  if (Array.isReadonlyArrayNonEmpty(lacking)) yield* files.makeDirectory(to, { recursive: true, mode: 0o700 });
   yield* Effect.forEach(
     lacking,
     (name) => {
@@ -127,10 +134,20 @@ const writersEnd = SqlClient.SqlClient.use(
 const record = (values: typeof versions.$inferInsert) =>
   Effect.flatMap(Writer, (writer) => writer.insert(versions).values(values));
 
+/** What came of it. */
+type Upgraded = Data.TaggedEnum<{
+  /** There was nothing in the database before. */
+  Made: { readonly to: string };
+  /** There was nothing to do. */
+  Kept: {};
+  /** The backup has what was there before. */
+  Changed: { readonly from: string | null; readonly to: string; readonly backup: string };
+}>;
+const Upgraded = Data.taggedEnum<Upgraded>();
+
 /**
  * Makes the tables, or brings them up to date with a backup before: those of wsctl, and those of its plugins. Forgets what
- * is kept of the modules that are named, whose plugins are gone. Answers what has happened, or nothing if there was nothing
- * to come from or nothing to do.
+ * is kept of the modules that are named, whose plugins are gone. Answers what has happened.
  */
 export const upgrade = Effect.fn("Versions.upgrade")(function* (named: ReadonlyArray<string>) {
   const sql = yield* SqlClient.SqlClient;
@@ -147,10 +164,10 @@ export const upgrade = Effect.fn("Versions.upgrade")(function* (named: ReadonlyA
     if (applied === 0) {
       yield* Migrations.run(named);
       yield* transaction(record(running));
-      return Option.none();
+      return Upgraded.Made({ to });
     }
     const isDone = Array.isReadonlyArrayEmpty([...pending, ...named]);
-    if (isDone && Option.exists(Array.head(yield* latest), isRunning)) return Option.none();
+    if (isDone && Option.exists(Array.head(yield* latest), isRunning)) return Upgraded.Kept();
 
     yield* writersWait;
     const backup = yield* backUp;
@@ -166,12 +183,12 @@ export const upgrade = Effect.fn("Versions.upgrade")(function* (named: ReadonlyA
     ).pipe(Effect.provideService(Actor, system));
     yield* writersEnd;
     yield* sql.unsafe(announcement);
-    return Option.some({ from, to, backup });
+    return Upgraded.Changed({ from, to, backup });
   }).pipe(
     sql.withTransaction,
     Effect.scoped,
     Effect.catchCause((cause) => Effect.fail(new Unchanged({ to, cause }))),
-    Effect.tap(Option.match({ onNone: () => Effect.void, onSome: () => prune })),
+    Effect.tap(({ _tag }) => (_tag === "Changed" ? prune : Effect.void)),
   );
 });
 
@@ -203,8 +220,8 @@ export const goBack = Effect.fn("Versions.goBack")(
     yield* linkAll(kept, inUse);
     yield* Dumper.use(({ restore }) => restore(path.join(directory, backup, "database.dump")));
     const surplus = Array.difference(
-      yield* files.readDirectory(path.join(directory, replaced, "attachments")),
-      yield* files.readDirectory(kept),
+      yield* namesIn(path.join(directory, replaced, "attachments")),
+      yield* namesIn(kept),
     );
     yield* Effect.forEach(surplus, (name) => files.remove(path.join(inUse, name), { force: true }), {
       concurrency: 16,

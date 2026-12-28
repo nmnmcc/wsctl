@@ -159,6 +159,7 @@ export const letters: LetterWords = {
     StaffVisitorBlocked: "Tentativas demais de acesso como {{email}}",
     StaffDomains: "Diferenças nos registradores",
     StaffKeyEnding: "A chave de API “{{description}}” expira em {{until}}",
+    StaffInvitation: "Convite para a equipe da {{company}}",
   },
   title: {
     TicketOpened: "Chamado {{ticket}} recebido",
@@ -223,6 +224,7 @@ export const letters: LetterWords = {
     included: "Incluído",
     incoming: "Recebimento",
     invited: "Convite para",
+    inviter: "Convidado por",
     invoice: "Fatura",
     invoices: "Faturas",
     ip: "Endereço IP",
@@ -270,6 +272,7 @@ export const letters: LetterWords = {
     rest: "Restante",
     restOn: "Vencimento do restante",
     resumesOn: "Reativação em",
+    role: "Função",
     rule: "Regra",
     server: "Servidor",
     service: "Serviço",
@@ -367,6 +370,7 @@ export const letters: LetterWords = {
     unread: "Ninguém leu a mensagem.",
     waiting:
       "Alguém quer que este endereço seja avisado quando o produto estiver disponível. Sem confirmação, nenhuma outra mensagem é enviada.",
+    unexpected: "Se você não esperava este convite, não faça nada. Ele expira sozinho.",
   },
   item: naming("pt-BR"),
 };

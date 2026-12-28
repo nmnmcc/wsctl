@@ -118,7 +118,7 @@ layer(settled, { excludeTestServices: true })("An update", (it) => {
           Effect.ignore(files.chmod(path.join(backups, stubborn), 0o700)),
         );
         assert.deepStrictEqual(yield* run(["migrate"], env, old), {
-          out: "The tables are up to date.\n",
+          out: "The tables were up to date already.\n",
           err: "",
           code: 0,
         });

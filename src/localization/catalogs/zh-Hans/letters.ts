@@ -159,6 +159,7 @@ export const letters: LetterWords = {
     StaffVisitorBlocked: "以 {{email}} 登录失败次数过多",
     StaffDomains: "与注册商的差异",
     StaffKeyEnding: "API 密钥“{{description}}”将于 {{until}} 到期",
+    StaffInvitation: "加入 {{company}} 员工团队的邀请",
   },
   title: {
     TicketOpened: "工单 {{ticket}}：已收到",
@@ -223,6 +224,7 @@ export const letters: LetterWords = {
     included: "已包含",
     incoming: "收件",
     invited: "受邀人",
+    inviter: "邀请人",
     invoice: "账单",
     invoices: "账单",
     ip: "IP 地址",
@@ -270,6 +272,7 @@ export const letters: LetterWords = {
     rest: "余款",
     restOn: "余款付款期限",
     resumesOn: "恢复日期",
+    role: "角色",
     rule: "规则",
     server: "服务器",
     service: "服务",
@@ -348,6 +351,7 @@ export const letters: LetterWords = {
     unknown: "如果您不知情，请立即联系 {{company}}。",
     unread: "没有人阅读该邮件。",
     waiting: "有人申请在产品到货时通知此邮箱。未经确认，不会再收到任何邮件。",
+    unexpected: "如果您没有料到会收到此邀请，无需任何操作，到期后会自动失效。",
   },
   item: naming("zh-Hans"),
 };

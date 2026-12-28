@@ -199,6 +199,7 @@ const looked = Effect.gen(function* () {
     DailyWorkLate: daily.isLate ? [{ _tag: "DailyWorkLate", endedAt: daily.endedAt }] : [],
     TaskHeldBack: yield* heldBack,
     JobsWaiting: late === null ? [] : [{ _tag: "JobsWaiting", ...late }],
+    StorageClosed: Array.map(yield* Stores.closed, (one) => ({ _tag: "StorageClosed", ...one })),
     DiskFull: disk === null ? null : disk.free < disk.size * leastFree ? [{ _tag: "DiskFull", ...disk }] : [],
     MailsOnlyLogged: way === "Nowhere" ? [{ _tag: "MailsOnlyLogged" }] : [],
     MailServerClosed:
@@ -226,6 +227,9 @@ const looked = Effect.gen(function* () {
     SecretEnding: Array.map(yield* Connections.ending, (secret) => ({ _tag: "SecretEnding", ...secret })),
     FundsShort: funds === null ? null : Array.map(funds, (registrar) => ({ _tag: "FundsShort", registrar })),
     ProxyUnknown: footing.isProxyKnown === null ? null : footing.isProxyKnown ? [] : [{ _tag: "ProxyUnknown" }],
+    VariableUnknown: Array.isReadonlyArrayNonEmpty(footing.unknownVariables)
+      ? [{ _tag: "VariableUnknown", names: footing.unknownVariables }]
+      : null,
     ClocksApart: lead < mostApart ? [] : [{ _tag: "ClocksApart", seconds: lead }],
     TestMode: Array.map(tests, (module) => ({ _tag: "TestMode", module })),
     OneStepOnly: admins > 0 ? [{ _tag: "OneStepOnly", admins }] : [],

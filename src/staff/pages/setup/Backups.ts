@@ -111,6 +111,7 @@ const blank = (kind: Kind, storeId: string): Values["target"] =>
     Match.whenOr("Elsewhere", "None", () => null),
     Match.when("Sftp", () => blankServer),
     Match.when("Bucket", () => ({ _tag: "Bucket" as const, storeId })),
+    Match.when("Directory", () => ({ _tag: "Directory" as const })),
     Match.exhaustive,
   );
 
@@ -219,6 +220,10 @@ const PlanInFront = Html.component({
                       { value: "None", label: own.nowhere },
                       { value: "Sftp", label: own.sftp },
                       { value: "Bucket", label: own.inBucket },
+                      // Only whoever runs wsctl can name one, so that nobody chooses what is not there.
+                      ...(plan.directory === null && target.value?._tag !== "Directory"
+                        ? []
+                        : [{ value: "Directory" as const, label: own.inDirectory }]),
                       { value: "Elsewhere", label: own.elsewhere },
                     ],
                   },
@@ -227,6 +232,15 @@ const PlanInFront = Html.component({
                   ? []
                   : Match.valueTags(target.value, {
                       Sftp: (sftp) => SftpInputs(h, texts, fields, { ...target, value: sftp }),
+                      Directory: () => [
+                        h.p
+                          .class("faint small")
+                          .children(
+                            plan.directory === null
+                              ? words.messages.rule.backup_directory_missing
+                              : own.directoryAt(plan.directory),
+                          ),
+                      ],
                       Bucket: (bucket) => [
                         fields.select(Form.at({ ...target, value: bucket }, "storeId"), {
                           label: own.bucket,

@@ -70,8 +70,8 @@ const usualDays = 14;
 /** The plan as it is stored, if there is one. */
 const stored = Database.use(({ read }) => read.select().from(backupPlan)).pipe(Effect.orDie, Effect.map(Array.head));
 
-const targetOf = ({ sftp, storeId }: typeof backupPlan.$inferSelect): Target | null =>
-  storeId !== null ? { _tag: "Bucket", storeId } : sftp;
+const targetOf = ({ inDirectory, sftp, storeId }: typeof backupPlan.$inferSelect): Target | null =>
+  storeId !== null ? { _tag: "Bucket", storeId } : inDirectory ? { _tag: "Directory" } : sftp;
 
 /** Where the copies go, if they go anywhere. */
 const chosen = Effect.map(stored, (plan) => Option.flatMapNullishOr(plan, targetOf));
@@ -83,6 +83,18 @@ const bucketNamed = Effect.fnUntraced(function* (storeId: StoreId) {
     first(read.select({ name: stores.name }).from(stores).where(eq(stores.id, storeId)).pipe(Effect.orDie)),
   );
   return name;
+});
+
+/** The directory for them on this machine, if whoever runs wsctl names one. */
+const copiesHere = Storage.use(({ copies }) =>
+  copies === null ? new Refused({ rule: "backup_directory_missing" }) : Effect.succeed(copies),
+);
+
+/** Where the copies go, in a word. */
+const wordOf = Effect.fnUntraced(function* (target: Target) {
+  if (target._tag === "Sftp") return target.host;
+  if (target._tag === "Bucket") return yield* bucketNamed(target.storeId);
+  return Option.getOrNull(yield* Effect.option(Effect.map(copiesHere, Struct.get("title"))));
 });
 
 const isVerified = sql`(jsonb_array_length(${backupRuns.steps}) = ${BackupStep.literals.length}
@@ -136,11 +148,8 @@ export const view = Effect.gen(function* () {
     keepDays: Option.match(plan, { onNone: () => usualDays, onSome: Struct.get("keepDays") }),
     restoredOn: Option.getOrNull(Option.flatMapNullishOr(plan, Struct.get("restoredOn"))),
     publicKey: Option.getOrNull(Option.flatMapNullishOr(plan, Struct.get("publicKey"))),
-    place: Option.isNone(target)
-      ? null
-      : target.value._tag === "Sftp"
-        ? target.value.host
-        : yield* bucketNamed(target.value.storeId),
+    place: Option.isNone(target) ? null : yield* wordOf(target.value),
+    directory: (yield* Storage).copies?.title ?? null,
     madeAt: Option.getOrNull(Option.map(last, Struct.get("madeAt"))),
     nextAt: Option.isNone(planned) ? null : yield* nextAt(planned.value),
     failures: yield* read.$count(
@@ -192,6 +201,7 @@ export const state = Effect.gen(function* () {
 /** Where the copies lie. */
 const placeOf = Effect.fnUntraced(function* (target: Target) {
   if (target._tag === "Bucket") return yield* Stores.within(target.storeId, "backups");
+  if (target._tag === "Directory") return yield* copiesHere;
   const plan = yield* stored;
   const sealed = Option.flatMapNullishOr(plan, Struct.get("privateKey"));
   if (Option.isNone(sealed)) return yield* new Refused({ rule: "sftp_key_missing" });
@@ -204,7 +214,7 @@ const whereOf = Effect.fnUntraced(function* (target: Target | null) {
   if (target === null) return null;
   return target._tag === "Sftp"
     ? `sftp://${target.user}@${target.host}:${target.port}/${target.directory}`
-    : yield* bucketNamed(target.storeId);
+    : yield* wordOf(target);
 });
 
 /** Whether copies could go to a place: writes, reads, lists and removes a file there. */
@@ -229,6 +239,7 @@ export const save = Effect.fn("Backups.save")(function* ({
       const values = {
         storeId: target?._tag === "Bucket" ? target.storeId : null,
         sftp: target?._tag === "Sftp" ? target : null,
+        inDirectory: target?._tag === "Directory",
         isElsewhere: target === null && isElsewhere,
         hour,
         keepDays,
@@ -368,14 +379,18 @@ export const make = Effect.gen(function* () {
       const onDisk = yield* Stream.runCollect(disk.list);
       yield* note(id, { databaseBytes, attachmentBytes: Number.sumAll(Array.map(onDisk, (file) => file.size)) });
       const entries = Stream.concat(
-        Stream.make(Tar.fileStream("database.dump", databaseBytes, Stream.orDie(files.stream(dump)), ownersOnly)),
+        Stream.make(
+          Tar.fileStream("database.dump", databaseBytes, Stream.orDie(files.stream(dump)), ownersOnly),
+          // Whoever restores it finds the directory also if there is no file yet.
+          Tar.directory("attachments", { mode: 0o700 }),
+        ),
         Stream.map(Stream.fromIterable(onDisk), (file) =>
           Tar.fileStream(`attachments/${file.name}`, file.size, disk.read(file.name), ownersOnly),
         ),
       );
       const place = yield* step(
         "connect",
-        Effect.tap(placeOf(target.value), ({ list }) => Stream.runDrain(Stream.take(list, 1))),
+        Effect.tap(placeOf(target.value), ({ look }) => look),
       );
       const written = yield* Tally.make;
       const content = written.through(Stream.orDie(Stream.pipeThroughChannel(entries, Tar.encode())));
@@ -398,6 +413,7 @@ export const make = Effect.gen(function* () {
       yield* Jobs.use((jobs) => jobs.offer({ _tag: "Prune" }, { id: "prune" }));
     }),
   );
+  yield* Effect.annotateLogs(Effect.logInfo("A backup was made"), { name, size });
 }).pipe(throughout("backup"), Effect.withSpan("Backups.make"));
 
 /** The copies in a place, the newest first. */

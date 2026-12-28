@@ -131,6 +131,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "Valor não maior que zero",
   attachment_refused: "Tipo ou tamanho de arquivo não aceito",
   attachments_too_many: "Arquivos demais de uma vez",
+  backup_directory_missing: "WSCTL_BACKUP_DIR não definido no servidor",
   sftp_key_missing: "Falta a chave do wsctl",
   delivery_server_missing: "Nenhum servidor SFTP para relatórios",
   delivery_server_in_use: "Relatórios regulares vão para este servidor",
@@ -207,6 +208,7 @@ export const rule: Messages["rule"] = {
   domain_required: "Falta o domínio",
   download_empty: "Falta o arquivo ou o endereço",
   file_missing: "Falta o arquivo",
+  file_not_stored: "Arquivo não armazenado; armazenamento temporariamente indisponível",
   file_not_written: "Falha ao gravar um arquivo de teste",
   file_not_read: "Falha ao ler o arquivo de teste",
   files_not_listed: "Falha ao listar os arquivos",
@@ -453,4 +455,11 @@ export const denial: Messages["denial"] = {
   unproven: "Envio por uma pessoa não confirmado",
   unconfirmed: "Identidade não confirmada; nada alterado",
   broken: (code) => `Erro interno; código ${code}`,
+  elsewhere: {
+    module_refused: (system) => `Recusado por ${system}`,
+    module_unavailable: (system) => `Sem suporte de ${system}`,
+    module_unreachable: (system) => `${system} inacessível`,
+  },
+  unavailable: "Temporariamente indisponível",
+  unavailableHere: "Causa: registro do programa e wsctl doctor",
 };

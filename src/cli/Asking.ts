@@ -1,10 +1,11 @@
 /** What a command needs to know: it is said with the command, or asked for one by one, and refused in words for people. */
-import { DateTime, Effect, Match, Option, Redacted, Schema, String } from "effect";
-import { Flag, Prompt } from "effect/cli";
+import { Array, DateTime, Effect, Match, Option, Redacted, Schema, String } from "effect";
+import { Flag, Prompt, TerminalCapabilities } from "effect/cli";
 
 import * as Problem from "#domain/Problem";
 import { common } from "#localization/catalogs/en/common";
 import * as Format from "#localization/Format";
+import { isSame } from "#server/security/Sameness";
 
 import { codes, Ended } from "./Ending.ts";
 
@@ -24,9 +25,26 @@ const wrongWith = ({ issue }: Schema.SchemaError): string => {
   return problem === undefined ? "Not possible" : Match.valueTags(problem, words);
 };
 
-/** Asks. Whoever leaves at a question has left the command. */
-const ask = <A>(question: Prompt.Prompt<A>) =>
-  Effect.catchTag(Prompt.run(question), "QuitError", () => Effect.fail(new Ended({ code: codes.left })));
+/** Makes sure that somebody can be asked for what is missing, as from a script, where nobody would hear a question. */
+export const canAsk = Effect.fnUntraced(function* (missing: ReadonlyArray<string>) {
+  const { canPrompt } = yield* TerminalCapabilities.TerminalCapabilities;
+  if (canPrompt || Array.isReadonlyArrayEmpty(missing)) return undefined;
+  return yield* new Ended({
+    code: codes.usage,
+    says: `There is no terminal to ask on. Give ${Array.join(missing, ", ")} with the command.`,
+  });
+});
+
+/** Asks for something that could have been given by a name. Whoever leaves at a question has left the command. */
+const ask = <A>(name: string, question: Prompt.Prompt<A>) =>
+  Effect.andThen(
+    canAsk([name]),
+    Effect.catchTag(Prompt.run(question), "QuitError", () => Effect.fail(new Ended({ code: codes.left }))),
+  );
+
+/** Whether somebody means it, unless they have said so already. */
+export const isMeant = (given: boolean, message: string) =>
+  given ? Effect.succeed(true) : ask("--yes", Prompt.Confirm({ message }));
 
 /** Something that can be said with the command. */
 export const flag = (name: string, description: string) =>
@@ -44,6 +62,7 @@ export const answer = Effect.fn("Asking.answer")(function* <A>(
   }: {
     readonly name: string;
     readonly message: string;
+    /** What an answer without a word means. */
     readonly usual?: string;
     /** How it is read, whichever way somebody writes it. */
     readonly tidied?: (text: string) => string;
@@ -53,16 +72,20 @@ export const answer = Effect.fn("Asking.answer")(function* <A>(
     String.trim(text) === ""
       ? Effect.fail(words.Missing({ _tag: "Missing" }))
       : Effect.mapError(Schema.decodeEffect(schema)(tidied(text)), wrongWith);
+  // It stands beside the question and not in the answer, where whoever types their own would have to delete it first.
+  const orUsual = (text: string) => (String.trim(text) === "" ? (usual ?? text) : text);
   const question = Prompt.String({
-    message,
-    ...(usual === undefined ? {} : { default: usual }),
-    validate: (text) => Effect.as(read(text), text),
+    message: usual === undefined ? message : `${message} (${usual})`,
+    validate: (text) => Effect.as(read(orUsual(text)), orUsual(text)),
   });
-  const text = Option.isSome(given) ? given.value : yield* ask(question);
+  const text = Option.isSome(given) ? given.value : yield* ask(`--${name}`, question);
   return yield* Effect.mapError(read(text), (says) => new Ended({ code: codes.usage, says: `--${name}: ${says}` }));
 });
 
-/** A secret, which is never a flag, as everyone on the machine could read it in the list of programs. */
+/**
+ * A secret, which is never a flag, as everyone on the machine could read it in the list of programs. Nobody sees what they
+ * type, so they type it twice.
+ */
 export const secret = Effect.fn("Asking.secret")(function* <A>(
   given: Option.Option<Redacted.Redacted>,
   schema: Schema.Codec<A, Redacted.Redacted>,
@@ -70,7 +93,17 @@ export const secret = Effect.fn("Asking.secret")(function* <A>(
 ) {
   const read = (text: Redacted.Redacted) => Effect.mapError(Schema.decodeEffect(schema)(text), wrongWith);
   const question = Prompt.Password({ message, validate: (text) => Effect.as(read(Redacted.make(text)), text) });
-  const text = Option.isSome(given) ? given.value : yield* ask(question);
+  const typed = Effect.tap(ask(variable, question), (first) =>
+    ask(
+      variable,
+      Prompt.Password({
+        message: `${message}, once more`,
+        validate: (text) =>
+          isSame(Redacted.make(text), first) ? Effect.succeed(text) : Effect.fail("Not the same as before"),
+      }),
+    ),
+  );
+  const text = Option.isSome(given) ? given.value : yield* typed;
   return yield* Effect.mapError(
     read(text),
     (says) => new Ended({ code: codes.configuration, says: `${variable}: ${says}` }),
@@ -80,6 +113,6 @@ export const secret = Effect.fn("Asking.secret")(function* <A>(
 /** One of a few. */
 export const choice = <A extends string>(
   given: Option.Option<A>,
-  message: string,
+  { message, name }: { readonly name: string; readonly message: string },
   choices: ReadonlyArray<{ readonly title: string; readonly value: A }>,
-) => (Option.isSome(given) ? Effect.succeed(given.value) : ask(Prompt.Select({ message, choices })));
+) => (Option.isSome(given) ? Effect.succeed(given.value) : ask(`--${name}`, Prompt.Select({ message, choices })));

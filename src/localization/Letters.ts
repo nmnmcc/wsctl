@@ -35,6 +35,7 @@ const others = {
   firstDue: "dueOn",
   // A payment can be for several at once.
   invoices: "invoice",
+  inviter: "actor",
   key: "description",
   keptUntil: "until",
   lastUsed: "at",
@@ -117,6 +118,7 @@ type Plain = Extract<
   | "resumesOn"
   | "rest"
   | "restOn"
+  | "role"
   | "rule"
   | "server"
   | "startsOn"
@@ -171,6 +173,7 @@ export type Said =
   | "invitation_expired"
   | "invited"
   | "key_replaced"
+  | "unexpected"
   | "locked_password"
   | "locked_step"
   | "mailbox_password"
@@ -502,6 +505,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   StaffVisitorBlocked: [rows("network", "triedAs", "lockedUntil"), say("blocked"), link],
   StaffDomains: [plain("{{items}}"), link],
   StaffKeyEnding: [rows("key", "ending", "endsAt", maybe("lastUsed")), say("key_replaced"), link],
+  StaffInvitation: [rows(maybe("inviter"), "role", "email", "until"), say("unexpected"), link],
 };
 
 /** Whoever reads a mail is called by their name, as far as it is known. */

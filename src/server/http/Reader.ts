@@ -68,6 +68,10 @@ const wishOf = <A extends string>(
 
 const isMode = Schema.is(Mode);
 
+/** Whether whoever asks reads in the light or in the dark. */
+export const modeOf = ({ cookies }: HttpServerRequest.HttpServerRequest): Mode =>
+  Option.getOrElse(Option.liftPredicate(cookies[cookieNames.mode], isMode), () => "system");
+
 const isZone = (name: string): boolean => Option.isSome(DateTime.zoneFromString(name));
 
 /** The language that a request asks for. */
@@ -114,7 +118,7 @@ export const readingOf = (
     // As long as they say nothing else, visitors are where their browser is, in the store as at the checkout.
     country: Option.getOrElse(wishOf("country", wishes.country, request, own), () => region),
     prices: Option.getOrNull(wishOf("prices", wishes.prices, request, own)),
-    mode: Option.getOrElse(Option.liftPredicate(request.cookies[cookieNames.mode], isMode), () => "system"),
+    mode: modeOf(request),
   };
 };
 

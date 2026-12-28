@@ -2541,6 +2541,21 @@ const abouts = {
       }),
     };
   }),
+  StaffInvitation: Effect.fnUntraced(function* ({ adminId, link, until }) {
+    const { read } = yield* Database;
+    const { maker, role } = yield* asked(
+      read.query.admins.findFirst({ where: { id: adminId }, with: { role: true, maker: { columns: { name: true } } } }),
+    );
+    return {
+      facts: ({ format }, { address }) => ({
+        actor: maker?.name ?? "",
+        role: role.name,
+        email: address,
+        until: format.instantWithZone(until),
+        link,
+      }),
+    };
+  }),
   StaffServer: Effect.fnUntraced(function* ({ checks, isAnswering, name, serverId }) {
     const { href: link } = yield* Site.staffServersPage;
     const activity = Activity.cases[isAnswering ? "ServerAnswering" : "ServerSilent"].make({ serverId, name, checks });

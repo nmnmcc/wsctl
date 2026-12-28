@@ -131,6 +131,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "金額が 0 以下です",
   attachment_refused: "ファイルの形式またはサイズは受け付けられません",
   attachments_too_many: "一度に送信できるファイルの数を超えています",
+  backup_directory_missing: "サーバーで WSCTL_BACKUP_DIR が設定されていません",
   sftp_key_missing: "wsctl の鍵がありません",
   delivery_server_missing: "レポート用の SFTP サーバーがありません",
   delivery_server_in_use: "定期レポートの送信先になっています",
@@ -207,6 +208,7 @@ export const rule: Messages["rule"] = {
   domain_required: "ドメインがありません",
   download_empty: "ファイルまたは URL がありません",
   file_missing: "ファイルがありません",
+  file_not_stored: "ファイルは保存されていません。保存先を一時的に利用できません",
   file_not_written: "テストファイルを書き込めません",
   file_not_read: "テストファイルを読み取れません",
   files_not_listed: "ファイルの一覧を取得できません",
@@ -453,4 +455,11 @@ export const denial: Messages["denial"] = {
   unproven: "人による送信であることを確認できませんでした",
   unconfirmed: "本人確認が済んでいません。変更はありません",
   broken: (code) => `内部エラー（コード：${code}）`,
+  elsewhere: {
+    module_refused: (system) => `${system} が拒否しました`,
+    module_unavailable: (system) => `${system} は対応していません`,
+    module_unreachable: (system) => `${system} に接続できません`,
+  },
+  unavailable: "一時的に利用できません",
+  unavailableHere: "原因：プログラムのログ、wsctl doctor",
 };

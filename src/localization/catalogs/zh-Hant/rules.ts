@@ -130,6 +130,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "金額不大於零",
   attachment_refused: "不接受此檔案類型或大小",
   attachments_too_many: "一次傳送的檔案過多",
+  backup_directory_missing: "伺服器上未設定 WSCTL_BACKUP_DIR",
   sftp_key_missing: "缺少 wsctl 的金鑰",
   delivery_server_missing: "沒有用於報表的 SFTP 伺服器",
   delivery_server_in_use: "定期報表正傳送到此伺服器",
@@ -205,6 +206,7 @@ export const rule: Messages["rule"] = {
   domain_required: "缺少網域",
   download_empty: "缺少檔案或網址",
   file_missing: "缺少檔案",
+  file_not_stored: "檔案未儲存；儲存服務暫時無法使用",
   file_not_written: "無法寫入測試檔案",
   file_not_read: "無法讀取測試檔案",
   files_not_listed: "無法列出檔案",
@@ -448,4 +450,11 @@ export const denial: Messages["denial"] = {
   unproven: "未能確認由真人送出",
   unconfirmed: "未確認身分；未作變更",
   broken: (code) => `內部錯誤；代碼 ${code}`,
+  elsewhere: {
+    module_refused: (system) => `遭 ${system} 拒絕`,
+    module_unavailable: (system) => `${system} 不支援`,
+    module_unreachable: (system) => `無法連線至 ${system}`,
+  },
+  unavailable: "暫時無法使用",
+  unavailableHere: "原因：程式紀錄、wsctl doctor",
 };

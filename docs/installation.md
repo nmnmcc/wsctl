@@ -255,6 +255,8 @@ also looks at what wsctl can do without but you should not: whether the mail ser
 your mails has records for SPF, DKIM and DMARC, whether `WSCTL_TRUSTED_PROXIES` fits, and whatever else **Operations → Status
 → Health** shows.
 
+Each of these ends with the page or the variable where you do something about it.
+
 `install`, `migrate` and `serve` look at the same things before they begin, and stop with the same lines. With `--json`,
 `doctor` answers in [JSON](operating.md#on-the-command-line).
 
@@ -262,14 +264,15 @@ your mails has records for SPF, DKIM and DMARC, whether `WSCTL_TRUSTED_PROXIES` 
 
 `install` creates the tables, the settings and the first administrator. If you rather do that in a browser, run `migrate` in its
 place, and `serve` writes [the link](#with-docker) for it into its log. `install` asks for what it is not told: the company,
-its language and time zone, the currency, and your name, address and password. It asks again if an answer cannot be, and
-Ctrl+C leaves everything as it was:
+its language and time zone, the currency, and your name, address and password, which you type twice. It asks again if an
+answer cannot be, and Ctrl+C leaves everything as it was:
 
 ```bash
 wsctl install
 ```
 
-Every answer can be given on the command line as well. Then nothing is asked:
+Every answer can be given on the command line as well. Then nothing is asked. In a script, where nobody could answer, `install`
+ends with code 64 and names what is missing:
 
 ```bash
 export WSCTL_ADMIN_PASSWORD='at least twelve characters'
@@ -287,7 +290,8 @@ wsctl install \
 | `--name`      | Your name. Customers see it beside your answers to their tickets              |
 | `--email`     | The address that you sign in with                                             |
 
-The command ends with the address to sign in at, which leads to the [first steps](first-steps.md). They ask for what `install`
+The command ends with the address to sign in at as soon as [`serve` runs](#run-it-as-a-service), which leads to the [first
+steps](first-steps.md). They ask for what `install`
 does not, such as the address of the company. Run a second time, it changes nothing and says that there is an administrator.
 
 ## Run it as a service

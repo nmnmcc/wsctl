@@ -15,7 +15,7 @@ import type { Activity } from "#domain/Activity";
 import { Address } from "#domain/Address";
 import type * as Amount from "#domain/Amount";
 import { type CalendarDate, ofInstant } from "#domain/CalendarDate";
-import { Forbidden, NotFound, Refused } from "#domain/Errors";
+import { Forbidden, NotFound, reasonOf, Refused } from "#domain/Errors";
 import { type ActivityId, type CustomerId, HookId, type UserId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import type { Person } from "#domain/Person";
@@ -71,6 +71,9 @@ export const decodeSettings = Effect.fnUntraced(function* (stored: ReadonlyArray
   MutableRef.set(decoded, { text, settings });
   return settings;
 }, Effect.orDie);
+
+/** The rules as they were read last, for whoever has to do without the database, or nothing if nobody has read any. */
+export const lastRules = Effect.sync(() => MutableRef.get(decoded)?.settings ?? null);
 
 const officeOf = (settings: KeptSettings) =>
   Effect.map(DateTime.now, (now) =>
@@ -178,11 +181,7 @@ const isRefused = Schema.is(Refused);
 export const inPart =
   (part: string) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | Refused, R> =>
-    Effect.mapError(effect, (error) => {
-      if (!isRefused(error)) return error;
-      const { detail, rule }: Refused = error;
-      return new Refused({ rule, ...(detail === undefined ? {} : { detail }), part });
-    });
+    Effect.mapError(effect, (error) => (isRefused(error) ? new Refused({ ...reasonOf(error), part }) : error));
 
 /** What a query finds because another record refers to it, or because it was just written. */
 export const known = <A, E, R>(query: Effect.Effect<A | undefined, E, R>): Effect.Effect<A, E, R> =>

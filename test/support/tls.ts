@@ -45,7 +45,7 @@ export const selfSigned = (hostname: string) => {
 };
 
 /** Passes on what comes in. */
-const pass = Effect.fnUntraced(function* (from: Socket.Socket, to: Socket.Socket) {
+export const pass = Effect.fnUntraced(function* (from: Socket.Socket, to: Socket.Socket) {
   const { write } = yield* to.writer;
   yield* Stream.runForEach(Socket.toStream(from), write);
 });

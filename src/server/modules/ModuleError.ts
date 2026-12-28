@@ -51,7 +51,7 @@ export const ruleOf = ({ reason }: ModuleError) => rules[reason];
 /** The same for staff, who learn what the other system said, so that they can do something about it. */
 export const refusalOf = (error: ModuleError) => {
   const { detail, system } = error;
-  return new Refused({ rule: ruleOf(error), detail: system === undefined ? detail : `${system} – ${detail}` });
+  return new Refused({ rule: ruleOf(error), detail, ...(system === undefined ? {} : { system }) });
 };
 
 export const isRefusal = ({ reason }: ModuleError): boolean => reason === "Refused";

@@ -12,6 +12,7 @@ import ssh2, { type FileEntryWithStats, type SFTPWrapper } from "ssh2";
 import type { SftpTarget } from "#domain/Backups";
 
 import { ModuleError, refused, unreachable } from "../modules/ModuleError.ts";
+import * as Outages from "../Outages.ts";
 import { Sftp } from "./Sftp.ts";
 import type { Listed, Place } from "./Storage.ts";
 
@@ -20,13 +21,11 @@ const pieceSize = 32 * 1024;
 
 const noSuchFile = 2;
 
-/** How the server says no: an answer of SFTP has a number, and nobody was let in after the last way of signing in. */
-const isRefusal = Schema.is(
-  Schema.Union([
-    Schema.Struct({ code: Schema.Finite }),
-    Schema.Struct({ level: Schema.Literal("client-authentication") }),
-  ]),
-);
+/** How the server says no to a request of SFTP: with a number. */
+const isRefusal = Schema.is(Schema.Struct({ code: Schema.Finite }));
+
+/** Nobody was let in after the last way of signing in. There is only one, the key of wsctl. */
+const isClosed = Schema.is(Schema.Struct({ level: Schema.Literal("client-authentication") }));
 
 /** What went wrong, in the words of ssh2 or of the server, which hold no secret. */
 const failureOf = (error: unknown): ModuleError =>
@@ -59,7 +58,11 @@ const connected = Effect.fnUntraced(function* (server: SftpTarget, privateKey: R
       ended,
       presented !== "" && presented !== server.hostKey
         ? refused(`The server presents the key ${presented}, which is not the one that was given.`)
-        : Effect.fail(failureOf(error)),
+        : isClosed(error)
+          ? refused(
+              `${server.host} does not accept the key of wsctl for ${server.user}. Is its line in ~/.ssh/authorized_keys there?`,
+            )
+          : Effect.fail(failureOf(error)),
     ),
   );
   client.on("close", () => Deferred.doneUnsafe(ended, unreachable("The connection has ended.")));
@@ -107,8 +110,28 @@ const removed = ({ ask, sftp }: Session, path: string) =>
 const placeOf = (server: SftpTarget, privateKey: Redacted.Redacted): Place => {
   const pathOf = (name: string) =>
     server.directory === "" ? name : `${String.replace(/\/+$/u, "")(server.directory)}/${name}`;
-  const session = connected(server, privateKey);
+  const title = `The SFTP server ${server.host}:${server.port}`;
+  const session = connected(server, privateKey).pipe(Outages.watched(title));
+  const list = Stream.unwrap(
+    Effect.map(session, ({ ask, sftp }) =>
+      Stream.fromEffect(
+        ask<ReadonlyArray<FileEntryWithStats>>((done) =>
+          sftp.readdir(server.directory === "" ? "." : server.directory, done),
+        ),
+      ).pipe(
+        Stream.flattenIterable,
+        Stream.filter(({ attrs }) => attrs.isFile()),
+        Stream.map(({ attrs, filename }): Listed => ({
+          name: filename,
+          size: attrs.size,
+          modified: DateTime.makeUnsafe(attrs.mtime * 1000),
+        })),
+      ),
+    ),
+  );
   return {
+    title,
+    look: Stream.runDrain(Stream.take(list, 1)),
     write: (name, content, draft = `${name}.part`) =>
       Effect.scoped(
         Effect.gen(function* () {
@@ -159,23 +182,7 @@ const placeOf = (server: SftpTarget, privateKey: Redacted.Redacted): Place => {
         ),
       ),
     remove: (name) => Effect.scoped(Effect.flatMap(session, (opened) => removed(opened, pathOf(name)))),
-    list: Stream.unwrap(
-      Effect.map(session, ({ ask, sftp }) =>
-        Stream.fromEffect(
-          ask<ReadonlyArray<FileEntryWithStats>>((done) =>
-            sftp.readdir(server.directory === "" ? "." : server.directory, done),
-          ),
-        ).pipe(
-          Stream.flattenIterable,
-          Stream.filter(({ attrs }) => attrs.isFile()),
-          Stream.map(({ attrs, filename }): Listed => ({
-            name: filename,
-            size: attrs.size,
-            modified: DateTime.makeUnsafe(attrs.mtime * 1000),
-          })),
-        ),
-      ),
-    ),
+    list,
   };
 };
 

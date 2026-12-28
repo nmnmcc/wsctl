@@ -2,7 +2,20 @@
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- The files of Effect do not tell how full a disk is.
 import { statfs } from "node:fs/promises";
 
-import { Array, Cache, DateTime, Effect, FileSystem, Layer, Option, Path, Result, Schema, String } from "effect";
+import {
+  Array,
+  Cache,
+  DateTime,
+  Effect,
+  FileSystem,
+  Layer,
+  Option,
+  Path,
+  Result,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import { Dns, IpNetwork, NetAddress } from "effect/net";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { SqlClient } from "effect/sql";
@@ -169,6 +182,7 @@ export const layer = Layer.effect(
         yield* Variables.host.config,
         yield* Variables.trustedProxies.config,
       ),
+      unknownVariables: Variables.unknownAmong(Struct.keys(process.env)),
       clockLead: Effect.gen(function* () {
         const before = yield* DateTime.now;
         const [{ now }] = yield* sql`select floor(extract(epoch from clock_timestamp()) * 1000)::float8 as now`.pipe(

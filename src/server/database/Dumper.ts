@@ -70,7 +70,8 @@ export class Dumper extends Context.Service<
 
         return Dumper.of({
           dump: Effect.fn("Dumper.dump")(function* (file) {
-            const args = ["--format=custom", "--no-owner", `--file=${file}`, database];
+            // Whoever works on something now does not do so where the file is restored, and would keep others from it there.
+            const args = ["--format=custom", "--no-owner", "--exclude-table-data=leases", `--file=${file}`, database];
             yield* ended("pg_dump", yield* start("pg_dump", args));
             // It holds everything, also where the directory is open to others.
             yield* Effect.orDie(files.chmod(file, 0o600));

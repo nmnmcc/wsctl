@@ -1,6 +1,6 @@
 /**
  * Copies of everything that wsctl keeps, made once a day and kept for some
- * days on a server that takes files by SFTP, or in a bucket of an object store.
+ * days on a server that takes files by SFTP, in a bucket of an object store, or in a directory such as a mounted disk.
  */
 import { Array, DateTime, Option, Schema, String } from "effect";
 
@@ -27,6 +27,8 @@ export const Target = Schema.TaggedUnion({
   },
   /** A bucket of the file storage. The copies lie under `backups/` there. */
   Bucket: { storeId: StoreId },
+  /** The directory that `WSCTL_BACKUP_DIR` names on the machine of wsctl, such as a disk that is mounted for them. */
+  Directory: {},
 });
 export type Target = typeof Target.Type;
 
@@ -51,8 +53,10 @@ export const BackupView = Schema.Struct({
   ...BackupPlan.fields,
   /** The key with which wsctl signs in to an SFTP server, as `authorized_keys` takes it, once there is one. */
   publicKey: Schema.NullOr(Schema.String),
-  /** Where the copies go, in a word: the name of the server or of the bucket. */
+  /** Where the copies go, in a word: the name of the server or of the bucket, or the path of the directory. */
   place: Schema.NullOr(Schema.String),
+  /** The directory that whoever runs wsctl has named for them, if there is one. */
+  directory: Schema.NullOr(Schema.String),
   /** When the last copy was made that was found to be whole. */
   madeAt: Schema.NullOr(Schema.DateTimeUtc),
   /** When the next one is made, unless there is nowhere for it to go. */

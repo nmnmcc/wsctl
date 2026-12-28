@@ -43,7 +43,20 @@ export class WrongMediaType extends HttpApiError.Problem<WrongMediaType>()("Wron
   title: "Unsupported Media Type",
 }) {}
 
+/** Nothing can be done at the moment, as the database is away. Nothing was, and the same call goes through later. */
+export class Unavailable extends HttpApiError.Problem<Unavailable>()("Unavailable", {
+  type,
+  status: 503,
+  title: "Service Unavailable",
+}) {}
+
 /** Stands around every call. */
 export class Protocol extends HttpApiMiddleware.Service<Protocol>()("wsctl/api/Protocol", {
-  error: [HttpApiError.BadRequestProblem, TooLarge, WrongMediaType, HttpApiError.InternalServerErrorProblem],
+  error: [
+    HttpApiError.BadRequestProblem,
+    TooLarge,
+    WrongMediaType,
+    HttpApiError.InternalServerErrorProblem,
+    Unavailable,
+  ],
 }) {}

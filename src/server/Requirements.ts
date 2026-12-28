@@ -6,12 +6,10 @@ import {
   Array,
   Data,
   Effect,
-  FileSystem,
   Layer,
   Number,
   Option,
   Path,
-  Redacted,
   Schedule,
   Schema,
   SemVer,
@@ -21,11 +19,12 @@ import {
   Struct,
 } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { SqlClient, type SqlError } from "effect/sql";
+import { SqlClient } from "effect/sql";
 
 import { areCurrent, type Check, type Migrations as Progress } from "#domain/Health";
 
 import packageJson from "../../package.json" with { type: "json" };
+import { troubleAt, whereaboutsOf } from "./database/Address.ts";
 import { extensions } from "./database/Database.ts";
 import * as Postgres from "./database/Postgres.ts";
 import * as Fonts from "./documents/Fonts.ts";
@@ -33,6 +32,7 @@ import * as Assets from "./http/Assets.ts";
 import * as Migrations from "./Migrations.ts";
 import * as Installed from "./plugins/Installed.ts";
 import * as Loader from "./plugins/Loader.ts";
+import * as Directory from "./stores/Directory.ts";
 import * as Variables from "./Variables.ts";
 import { newest } from "./VersionHistory.ts";
 
@@ -105,26 +105,6 @@ export const judged = ({ available, major, version }: (typeof About.Type)[0]): R
         }),
       ];
 
-/** Where a database is, without the user and the password. */
-const placeOf = (address: Redacted.Redacted) => {
-  const { hostname, port, searchParams } = new URL(Redacted.value(address));
-  const host = searchParams.get("host") ?? (hostname === "" ? "localhost" : hostname);
-  const at = port === "" ? "5432" : port;
-  return String.startsWith("/")(host) ? `${host}/.s.PGSQL.${at}` : `${host}:${at}`;
-};
-
-/** A name can lead to several addresses. Then there is an error for each of them, and none for all. */
-const Refusal = Schema.Union([
-  Schema.Struct({ errors: Schema.NonEmptyArray(Schema.Struct({ message: Schema.NonEmptyString })) }),
-  Schema.Struct({ message: Schema.NonEmptyString }),
-]);
-
-const refusalOf = ({ reason }: SqlError.SqlError): string =>
-  Option.match(Schema.decodeUnknownOption(Refusal)(reason.cause), {
-    onNone: () => reason.message,
-    onSome: (refusal) => ("errors" in refusal ? refusal.errors[0].message : refusal.message),
-  });
-
 const firstLine = (text: string): string => Array.headNonEmpty(String.split(text, "\n"));
 
 /** Whether the tables are as this version of wsctl and its plugins know them. */
@@ -167,7 +147,7 @@ const ofPrograms = Effect.fnUntraced(function* (server: number) {
 });
 
 const ofDatabase = Effect.gen(function* () {
-  const place = placeOf(yield* Variables.databaseUrl.config);
+  const address = yield* Variables.databaseUrl.config;
   return yield* Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     const [about] = yield* sql`
@@ -175,20 +155,13 @@ const ofDatabase = Effect.gen(function* () {
         current_setting('server_version_num')::int / 10000 as major,
         array(select name::text from pg_available_extensions) as available
     `.pipe(Effect.flatMap(Schema.decodeUnknownEffect(About)), Effect.catchTag("SchemaError", Effect.die));
-    const checks = [met("DatabaseSilent", `The database answers at ${place}`), ...judged(about)];
+    const checks = [met("DatabaseSilent", `The database answers at ${whereaboutsOf(address).place}`), ...judged(about)];
     return about.major < postgres
       ? checks
       : [...checks, yield* ofPrograms(about.major), ofProgress(yield* Migrations.progress)];
   }).pipe(
     (looks) => Effect.flatMap(Layer.build(Postgres.layerClient), (context) => Effect.provideContext(looks, context)),
-    Effect.catchTag("SqlError", (error) =>
-      Effect.succeed([
-        unmet(
-          "DatabaseSilent",
-          `The database cannot be used at ${place} (${refusalOf(error)}). Start PostgreSQL there, or correct WSCTL_DATABASE_URL.`,
-        ),
-      ]),
-    ),
+    Effect.catchTag("SqlError", (error) => Effect.succeed([unmet("DatabaseSilent", troubleAt(address, error.reason))])),
   );
 }).pipe(
   Effect.scoped,
@@ -196,30 +169,16 @@ const ofDatabase = Effect.gen(function* () {
   Effect.catchTag("ConfigError", () => Effect.succeed([])),
 );
 
-/** Only looks: whoever asks may be somebody else than the user that wsctl runs as, and would own what they make. */
 const ofDirectory = Effect.gen(function* () {
-  const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const directory = path.resolve(yield* Variables.dataDirectory.config);
-  /** The part of a path that is there already. */
-  const nearest = (to: string): Effect.Effect<string> =>
-    Effect.flatMap(
-      Effect.orElseSucceed(files.exists(to), () => false),
-      (isThere) => (isThere || path.dirname(to) === to ? Effect.succeed(to) : nearest(path.dirname(to))),
-    );
-  const place = yield* nearest(path.join(directory, "attachments"));
-  const isOpen = yield* Effect.gen(function* () {
-    yield* files.access(place, { writable: true });
-    return (yield* files.stat(place)).type === "Directory";
-  }).pipe(Effect.orElseSucceed(() => false));
-  return [
-    isOpen
-      ? met("DirectoryClosed", `${needs.DirectoryClosed} (${directory})`)
-      : unmet(
-          "DirectoryClosed",
-          `wsctl cannot write into ${place}. Give it to the user that runs wsctl, or correct WSCTL_DATA_DIR.`,
-        ),
-  ];
+  return yield* Directory.openOwn(directory).pipe(
+    Effect.andThen(Directory.openOwn(path.join(directory, "attachments"))),
+    Effect.as([met("DirectoryClosed", `${needs.DirectoryClosed} (${directory})`)]),
+    Effect.catchTag("ModuleError", ({ detail }) =>
+      Effect.succeed([unmet("DirectoryClosed", `${detail} Or correct WSCTL_DATA_DIR.`)]),
+    ),
+  );
 }).pipe(Effect.catchTag("ConfigError", () => Effect.succeed([])));
 
 /** What is to be said of plugins that were read. Those that came with wsctl are only named if something is wrong. */
@@ -256,11 +215,16 @@ const ofFonts = Fonts.find.pipe(
   Effect.catchTag("ConfigError", () => Effect.succeed([])),
 );
 
-const ofPages = Assets.isBuilt.pipe(
-  Effect.map((isBuilt) => [
-    isBuilt
+const ofPages = Assets.state.pipe(
+  Effect.map((state) => [
+    state === "current"
       ? met("PagesMissing", "The pages are built")
-      : unmet("PagesMissing", "The scripts and styles of the pages are not built. Run `pnpm build`."),
+      : unmet(
+          "PagesMissing",
+          state === "missing"
+            ? "The scripts and styles of the pages are not built. Run `pnpm build`."
+            : "The scripts and styles of the pages were built from another source than this one, so nothing on the pages would react. Run `pnpm build`.",
+        ),
   ]),
   Effect.catchTag("ConfigError", () => Effect.succeed([])),
 );
@@ -302,9 +266,9 @@ export const after = <A, E, R>(dispensable: ReadonlyArray<Lack>, layer: Layer.La
  * this one was started from.
  */
 export const overtaken = Effect.gen(function* () {
-  const own = yield* newest;
+  const own = yield* Postgres.awaiting(newest);
   // One may have come since the tables were looked at.
-  const tables = ofProgress(yield* Migrations.progress);
+  const tables = ofProgress(yield* Postgres.awaiting(Migrations.progress));
   if (!tables.ok) return yield* new Unready({ lacks: [tables] });
   yield* Postgres.announcements.pipe(
     Stream.mapEffect(() => newest),

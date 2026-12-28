@@ -1,7 +1,7 @@
 /**
  * What an operation answers when it is not carried out. None of it is a mistake of wsctl's, which would be reported.
  */
-import { Effect, ErrorReporter, Schema } from "effect";
+import { Effect, ErrorReporter, Schema, Struct } from "effect";
 
 import { Puzzle } from "./Captcha.ts";
 
@@ -124,6 +124,7 @@ export const ProgramRule = Schema.Literals([
   "article_original",
   "attachment_refused",
   "attachments_too_many",
+  "backup_directory_missing",
   "sftp_key_missing",
   /** There is no server that takes the files of reports. */
   "delivery_server_missing",
@@ -194,6 +195,7 @@ export const ProgramRule = Schema.Literals([
   "domain_required",
   "download_empty",
   "file_missing",
+  "file_not_stored",
   "file_not_written",
   "file_not_read",
   "files_not_listed",
@@ -453,8 +455,13 @@ export const Reason = Schema.Struct({
   rule: Rule,
   /** What an outside system said, if it was the one that refused, or the name that is wrong. */
   detail: Schema.optionalKey(Schema.String),
+  /** What staff call that system, if it is known which one it was. */
+  system: Schema.optionalKey(Schema.String),
 });
 export type Reason = typeof Reason.Type;
+
+/** What a refusal says of why, apart from where it was given. */
+export const reasonOf = (refused: Reason): Reason => Struct.pick(refused, Struct.keys(Reason.fields));
 
 /** The operation breaks a rule; nothing was changed. */
 export class Refused extends Schema.TaggedError<Refused, { readonly brand: unique symbol }>()(

@@ -1,7 +1,22 @@
 #!/usr/bin/env node
 /** The program `wsctl`: it serves the installation, and does what only whoever runs it may do. */
 import { NodeCrypto, NodeDns, NodeRuntime, NodeServices } from "@effect/platform-node";
-import { Array, Config, Console, Effect, Layer, Logger, Option, Path, Redacted, Schema, Stdio, String } from "effect";
+import {
+  Array,
+  Config,
+  Console,
+  Effect,
+  Layer,
+  Logger,
+  Option,
+  Path,
+  Record,
+  Redacted,
+  Schema,
+  Stdio,
+  String,
+  Struct,
+} from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
@@ -31,6 +46,7 @@ import * as Inbound from "#server/Inbound";
 import * as Installations from "#server/Installations";
 import * as Imap from "#server/mail/Imap";
 import * as Smtp from "#server/mail/Smtp";
+import * as Migrations from "#server/Migrations";
 import * as Drivers from "#server/modules/Drivers";
 import * as Internet from "#server/modules/Internet";
 import * as Undici from "#server/modules/Undici";
@@ -44,6 +60,7 @@ import * as Scaffold from "#server/plugins/Scaffold";
 import * as Program from "#server/Program";
 import { Releases } from "#server/Releases";
 import * as Requirements from "#server/Requirements";
+import * as SealedSecrets from "#server/SealedSecrets";
 import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
@@ -92,15 +109,24 @@ const outside = Layer.mergeAll(Program.mails, Drivers.layer, Ground.layer).pipe(
 );
 
 const serve = Command.make("serve", {}, () =>
-  Layer.merge(Server.layer, Program.background).pipe(
+  Layer.mergeAll(Server.layer, Program.background, Postgres.returning).pipe(
     Layer.provideMerge(outside),
     // Nobody can have the same happen again to see where it was, as with the other commands.
     Layer.tapCause((cause) => (Ending.isMistake(cause) ? Effect.logError("wsctl ends", cause) : Effect.void)),
     (all) => Requirements.after([], all),
-    Layer.provide(Observability.layer),
+    Layer.provideMerge(Observability.layer),
     Layer.build,
     Effect.flatMap((running) =>
-      Effect.provideContext(Effect.andThen(Effect.forkScoped(Installations.invite), Requirements.overtaken), running),
+      Effect.provideContext(
+        Effect.andThen(
+          // Whoever serves goes on while the database is away, from the first moment on.
+          Effect.forkScoped(
+            Effect.andThen(Postgres.awaiting(SealedSecrets.told), Postgres.awaiting(Installations.invite)),
+          ),
+          Requirements.overtaken,
+        ),
+        running,
+      ),
     ),
     Effect.scoped,
   ),
@@ -134,10 +160,25 @@ const install = Command.make(
   },
   ({ address, code, company, language: spoken, person, zone }) =>
     Effect.gen(function* () {
+      const isDone = "There is an administrator already.";
+      // The database may have no tables yet.
+      const { applied } = yield* Migrations.progress;
+      if (applied > 0 && (yield* Installations.isSetUp)) return yield* Console.log(isDone);
+      const secret = yield* Config.option(Config.Redacted("WSCTL_ADMIN_PASSWORD"));
+      const asked = {
+        "--company": company,
+        "--language": spoken,
+        "--time-zone": zone,
+        "--currency": code,
+        "--name": person,
+        "--email": address,
+        WSCTL_ADMIN_PASSWORD: secret,
+      };
+      yield* Asking.canAsk(Struct.keys(Record.filter<string, Option.Option<unknown>>(asked, Option.isNone)));
       const companyName = yield* Asking.answer(company, Line, { name: "company", message: "Name of the company" });
       const language = yield* Asking.choice(
         spoken,
-        "Language of the company",
+        { name: "language", message: "Language of the company" },
         Array.map(Language.literals, (value) => ({ title: endonyms[value], value })),
       );
       const timeZone = yield* Asking.answer(zone, ZoneName, {
@@ -152,11 +193,10 @@ const install = Command.make(
       });
       const name = yield* Asking.answer(person, Line, { name: "name", message: "Your name" });
       const email = yield* Asking.answer(address, Email, { name: "email", message: "Your email address" });
-      const password = yield* Asking.secret(
-        yield* Config.option(Config.Redacted("WSCTL_ADMIN_PASSWORD")),
-        NewPassword,
-        { message: "Password", variable: "WSCTL_ADMIN_PASSWORD" },
-      );
+      const password = yield* Asking.secret(secret, NewPassword, {
+        message: "Password",
+        variable: "WSCTL_ADMIN_PASSWORD",
+      });
       yield* Versions.upgrade([]);
       const administrator = { name, email, language, password };
       const isNew = Option.isSome(
@@ -166,10 +206,10 @@ const install = Command.make(
       );
       const { url } = yield* Site;
       // What there is to do next is on the page after the sign-in.
-      yield* Console.log(
+      return yield* Console.log(
         isNew
-          ? `Done. Sign in at ${addressIn({ url: url.href }, "/admin/first-steps")}`
-          : "There is an administrator already.",
+          ? `Done. As soon as \`wsctl serve\` runs, sign in at ${addressIn({ url: url.href }, "/admin/first-steps")}`
+          : isDone,
       );
     }),
 ).pipe(
@@ -189,13 +229,27 @@ const recover = Command.make(
   },
   ({ email }) =>
     operation(Credentials.recover(email)).pipe(
-      Effect.flatMap((link) => Console.log(`Choose a new password within an hour: ${Redacted.value(link)}`)),
+      Effect.flatMap(({ hadSecondSteps, link }) =>
+        Console.log(
+          Array.join(
+            [
+              `Choose a new password within an hour: ${Redacted.value(link)}`,
+              ...(hadSecondSteps
+                ? ["Two-step sign-in and all passkeys are removed. Set them up again after that."]
+                : []),
+            ],
+            "\n",
+          ),
+        ),
+      ),
       Effect.catchTag("NotFound", () =>
         Effect.fail(new Ending.Ended({ code: Ending.codes.refused, says: "No administrator has this address." })),
       ),
     ),
 ).pipe(
-  Command.withDescription("Let an administrator back in who has lost the password or the authenticator"),
+  Command.withDescription(
+    "Let an administrator back in who has lost the password or the authenticator. Their two-step sign-in and passkeys are removed",
+  ),
   Command.provide(Requirements.after(Requirements.withoutPages, Layer.merge(core, Layer.succeed(Actor, system)))),
 );
 

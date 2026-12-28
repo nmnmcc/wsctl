@@ -269,6 +269,7 @@ Everything else is for your program, and is the same in every language.
 | 428    | `{"_tag": "Unproven", "puzzle": { … }}`           | You have no key, and wsctl asks for [the solution of a puzzle](#a-puzzle)                  |
 | 429    | `{"_tag": "TooMany", "until": …}`                 | You have tried this too often. See [Rate limits](#rate-limits)                             |
 | 500    | `{"detail": …, "instance": …}`                    | wsctl has made a mistake. `instance` is the [code](#find-a-call-in-the-log) for the log    |
+| 503    | `{"title": …, "detail": …}`                       | The database is away. Nothing was done. Send it again after `Retry-After` seconds          |
 
 Bodies with a `title` are problem details after RFC 9457, with the type `application/problem+json`.
 

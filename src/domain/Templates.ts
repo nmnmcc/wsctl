@@ -103,6 +103,7 @@ export const Variable = Schema.Literals([
   "rest",
   "restOn",
   "resumesOn",
+  "role",
   "rule",
   "server",
   "serviceFields",
@@ -368,6 +369,7 @@ const ofMessages = {
   StaffVisitorBlocked: ["network", "email", "until", "link"],
   StaffDomains: ["items", "link"],
   StaffKeyEnding: ["description", "ending", "until", "at", "link"],
+  StaffInvitation: ["actor", "role", "email", "until", "link"],
 } as const satisfies Record<WordedName, ReadonlyArray<Variable>>;
 
 /**
@@ -554,6 +556,7 @@ const actions = {
   StaffVisitorBlocked: "see_blocks",
   StaffDomains: "see_differences",
   StaffKeyEnding: "replace_key",
+  StaffInvitation: "accept_invitation",
 } as const satisfies Record<Leading, string>;
 export type MailAction = (typeof actions)[Leading];
 const known: Readonly<Record<string, MailAction>> = actions;

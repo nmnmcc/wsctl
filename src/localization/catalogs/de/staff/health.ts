@@ -24,6 +24,8 @@ export const health: StaffTexts["health"] = {
       SecretEnding: "Zugangsdaten der Verbindungen",
       TestMode: "Zahlungsanbieter und Registrare",
       BackupLate: "Sicherungen",
+      StorageClosed: "Dateiablage",
+      VariableUnknown: "Umgebungsvariablen",
       DiskFull: "Speicherplatz",
       MailServerClosed: "Zugang zum Mailserver",
       SenderUnproven: "SPF, DKIM und DMARC",
@@ -109,6 +111,11 @@ export const health: StaffTexts["health"] = {
         one: `${admins.text} Administrationskonto mit vollem Zugriff nur mit Passwort geschützt`,
         other: `${admins.text} Administrationskonten mit vollem Zugriff nur mit Passwort geschützt`,
       }),
+    StorageClosed: {
+      here: (detail: string) => `Dateien lassen sich auf diesem Server nicht speichern (${detail})`,
+      at: (store: string, detail: string) => `Dateien lassen sich in „${store}“ nicht speichern (${detail})`,
+    },
+    VariableUnknown: (names: string) => `wsctl unbekannt und ohne Wirkung: ${names}`,
     DiskFull: (free: string, size: string) =>
       `Nur ${free} von ${size} frei auf dem Datenträger mit den Dateien von wsctl`,
     MailServerClosed: (server: string, detail: string) => `Kein Zugang zum Mailserver ${server} (${detail})`,
@@ -156,7 +163,7 @@ export const health: StaffTexts["health"] = {
       plural(files, { one: `${files.text} Datei, ${size}`, other: `${files.text} Dateien, ${size}` }),
     jobs: "Wartende Aufgaben",
     lastBackup: "Letzte Sicherung",
-    noBackup: "Auf anderem Weg, von wsctl nicht geprüft",
+    noBackup: "Noch keine abgeschlossen",
     planBackups: "Sicherungen einrichten",
     lastUpdate: "Letzte Aktualisierung",
     fromTo: (from: string | null, to: string) =>

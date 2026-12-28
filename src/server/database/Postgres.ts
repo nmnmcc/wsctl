@@ -3,13 +3,29 @@ import { PgClient } from "@effect/sql-pg";
 import * as Drizzle from "drizzle-orm/effect-postgres";
 import { migrate as migrateWith } from "drizzle-orm/effect-postgres/migrator";
 import type { MigrationConfig } from "drizzle-orm/migrator";
-import { Array, Config, Effect, FileSystem, identity, Layer, Order, Path, Stream, Struct } from "effect";
+import {
+  Array,
+  Config,
+  Duration,
+  Effect,
+  FileSystem,
+  identity,
+  Layer,
+  MutableHashMap,
+  Option,
+  Order,
+  Path,
+  Schedule,
+  Stream,
+  Struct,
+} from "effect";
 import { SqlClient } from "effect/sql";
 
 import type { Migrations } from "#domain/Health";
 
+import * as Outages from "../Outages.ts";
 import * as Variables from "../Variables.ts";
-import { Database, Queries } from "./Database.ts";
+import { Database, Queries, silenceIn } from "./Database.ts";
 import * as Queue from "./Queue.ts";
 import { relations } from "./relations.ts";
 import { channel } from "./TableChanges.ts";
@@ -113,3 +129,31 @@ export const progress = Effect.gen(function* () {
 export const announcements = PgClient.PgClient.use((client) =>
   Effect.map(client.listen(channel), (told) => Stream.concat(Stream.make(null), Stream.fromQueue(told))),
 ).pipe(Stream.unwrap);
+
+/** How long it can take until somebody notices that the database is back. */
+const glance = Duration.seconds(5);
+
+/** Does something that nobody would ask for a second time, and for that waits until the database is there. */
+export const awaiting = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
+  Effect.catchCauseIf(
+    effect,
+    (cause) => Option.isSome(silenceIn(cause)),
+    (cause) =>
+      Effect.logWarning("Something waits for the database", cause).pipe(
+        Effect.andThen(Effect.sleep(glance)),
+        Effect.andThen(Effect.suspend(() => awaiting(effect))),
+      ),
+  );
+
+/** Looks whether the database answers again as long as it is away, and tells the log when it does. */
+export const returning = Layer.effectDiscard(
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const away = yield* Outages.Away;
+    const look = Effect.when(
+      Effect.andThen(sql`select`, Outages.ended(Outages.database, glance)),
+      Effect.sync(() => MutableHashMap.has(away, Outages.database)),
+    );
+    yield* Effect.forkScoped(Effect.repeat(Effect.ignore(look), Schedule.spaced(glance)));
+  }),
+);

@@ -44,7 +44,15 @@ import { type HttpApiEndpoint, HttpApiError } from "effect/http-api";
 
 import type { Realm } from "#domain/Access";
 import { accountInAddress, customerCookie, StaffIdentity } from "#domain/api/Access";
-import { exactly, NoSuchCall, Protocol, TooLarge, WrongMediaType, WrongMethod } from "#domain/api/Protocol";
+import {
+  exactly,
+  NoSuchCall,
+  Protocol,
+  TooLarge,
+  Unavailable,
+  WrongMediaType,
+  WrongMethod,
+} from "#domain/api/Protocol";
 import { openapiPath } from "#domain/api/StaffSide";
 import { Denial } from "#domain/Errors";
 import { codeOf } from "#domain/Logs";
@@ -53,7 +61,7 @@ import { addressIn } from "#domain/Site";
 import { catalogs } from "#localization/Catalogs";
 import { denialText } from "#localization/Refusals";
 
-import { Database } from "../database/Database.ts";
+import { Database, silenceIn } from "../database/Database.ts";
 import * as Mistakes from "../Mistakes.ts";
 import { begun } from "../Occasion.ts";
 import { office } from "../Operation.ts";
@@ -233,10 +241,31 @@ export const apology = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>,
   return { code, language, text: catalogs[language].denial.broken(code) };
 }, Effect.withSpan("mistake"));
 
+/** In seconds. Whatever is away for longer is asked for again as often. */
+const pause = 60;
+
+/**
+ * Says that nothing can be done as long as the database is away. That is no mistake of wsctl, and there is nothing to
+ * find under a code: the log says what is away.
+ */
+export const unavailable = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>) {
+  yield* Effect.logError("A request could not be answered", cause);
+  yield* alongside({ "retry-after": `${pause}` });
+  const language = languageOf(yield* HttpServerRequest.HttpServerRequest, "en");
+  return new Unavailable({ detail: catalogs[language].denial.unavailable });
+});
+
 const broken = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>, endpoint: HttpApiEndpoint.Top) {
   const { code: instance, text: detail } = yield* apology(cause, isOfStaff(endpoint) ? "staff" : "customer");
   return yield* new HttpApiError.InternalServerErrorProblem({ instance, detail });
 });
+
+/** Whether a failure has an answer of its own: an error that the contract has, or one that was given as an answer. */
+export const isAnswered = (cause: Cause.Cause<unknown>): boolean =>
+  Result.match(Cause.findDefect(cause), {
+    onFailure: () => Option.isSome(Cause.findErrorOption(cause)),
+    onSuccess: HttpServerResponse.isHttpServerResponse,
+  });
 
 const silent = HttpServerResponse.empty({ status: 500 });
 
@@ -245,13 +274,9 @@ const silent = HttpServerResponse.empty({ status: 500 });
  * body without an end, and say so by themselves.
  */
 const failed = Effect.fnUntraced(function* <E>(cause: Cause.Cause<E>, endpoint: HttpApiEndpoint.Top) {
-  const defect = Cause.findDefect(cause);
-  const isAnswered = Result.match(defect, {
-    onFailure: () => Option.isSome(Cause.findErrorOption(cause)),
-    onSuccess: HttpServerResponse.isHttpServerResponse,
-  });
-  if (isAnswered) return yield* Effect.failCause(cause);
-  const mistake = Result.getOrElse(defect, () => Cause.squash(cause));
+  if (isAnswered(cause)) return yield* Effect.failCause(cause);
+  if (Option.isSome(silenceIn(cause))) return yield* yield* unavailable(cause);
+  const mistake = Result.getOrElse(Cause.findDefect(cause), () => Cause.squash(cause));
   const response = yield* HttpServerRespondable.toResponseOrElseDefect(mistake, silent);
   if (response.status === 413) return yield* new TooLarge();
   return response.status < 500 ? response : yield* broken(cause, endpoint);

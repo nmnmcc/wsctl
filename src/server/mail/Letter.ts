@@ -141,9 +141,6 @@ export interface Words {
 
 const isMessage = Schema.is(TemplateName);
 
-/** The line of a template that only has the address of the page where the reader goes on. */
-const alone = /^[ \t]*\{\{link\}\}[ \t]*$/gmu;
-
 const signing = "{{signature}}";
 
 /** What the operator wants at the end of the mails of wsctl, wherever they do not say it themselves. */
@@ -183,16 +180,22 @@ export const compose = (
     Option.orElse(Option.fromUndefinedOr(ownAction), () => actionOf(purpose)),
     (action) => messages.mail.action[action],
   );
-  // The plain text says before the address what the button says.
-  const { link = "" } = texts;
-  const said = Option.match(
-    Option.filter(label, () => Predicate.isString(link) && isAddress(link)),
-    {
-      onNone: () => template.body,
-      onSome: (says) => String.replaceAll(alone, messages.mail.item(says, "{{link}}"))(template.body),
-    },
+  const { link } = texts;
+  // An address alone does not say where it leads. A copy has none, as the way is only for the reader.
+  const isWay = Predicate.isString(link) && isAddress(link);
+  const leading = Option.match(
+    Option.filter(label, () => isWay),
+    { onNone: () => "{{link}}", onSome: (says) => messages.mail.item(says, "{{link}}") },
   );
-  const inText = { ...template, body: withoutButtons(said) };
+  const inText = {
+    ...template,
+    body: pipe(
+      withoutButtons(template.body),
+      String.split("\n\n"),
+      Array.map((paragraph) => (String.trim(paragraph) === "{{link}}" ? leading : paragraph)),
+      Array.join("\n\n"),
+    ),
+  };
   const { body, subject: title } = fillBoth(inText, texts);
   // The log has what was written earlier with the mails of then, where it is found once it is to be taken out.
   const open = concealed({ ...all, earlier: [] });

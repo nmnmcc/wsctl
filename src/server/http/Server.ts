@@ -96,7 +96,26 @@ const timed = HttpMiddleware.make((httpEffect) =>
   ),
 );
 
-const others = Layer.mergeAll(health, Assets.files, Contract.layer.pipe(Layer.provide(Blocking.layer)));
+/**
+ * What every page loads is only in the log if it was not there. Otherwise nine lines of ten would tell of scripts and
+ * styles, and hide the rest.
+ */
+const inSilence = HttpRouter.middleware((httpEffect) =>
+  httpEffect.pipe(
+    Effect.filterOrElse(
+      ({ status }) => status >= 400,
+      (response) => HttpMiddleware.withLoggerDisabled(Effect.succeed(response)),
+    ),
+    // Whoever goes on to the next page waits for no more of them.
+    Effect.onInterrupt(() => HttpMiddleware.withLoggerDisabled(Effect.void)),
+  ),
+).layer;
+
+const others = Layer.mergeAll(
+  health,
+  Assets.files.pipe(Layer.provide(inSilence)),
+  Contract.layer.pipe(Layer.provide(Blocking.layer)),
+);
 
 const routes = Answers.below(Layer.merge(Answers.layer, others).pipe(Layer.provide(guarded))).pipe(
   Layer.provide([compressed, Websites.shared]),

@@ -1,13 +1,13 @@
 import { defineConfig } from "vite";
 
-import { browsers, smaller } from "./src/style/Bundling.ts";
+import { browsers, noted, smaller } from "./src/style/Bundling.ts";
 
 /** Only what runs in browsers is built. The server runs from its sources. */
 export default defineConfig({
   publicDir: false,
   // The files name each other by where they lie, as an installation may be below any path.
   base: "./",
-  plugins: [smaller],
+  plugins: [smaller, noted],
   build: {
     outDir: "dist/client",
     manifest: true,

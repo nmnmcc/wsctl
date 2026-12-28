@@ -131,6 +131,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "Amount not above zero",
   attachment_refused: "File type or size not accepted",
   attachments_too_many: "Too many files at once",
+  backup_directory_missing: "WSCTL_BACKUP_DIR not set on the server",
   sftp_key_missing: "Key of wsctl missing",
   delivery_server_missing: "No SFTP server for reports",
   delivery_server_in_use: "Regular reports go to this server",
@@ -207,6 +208,7 @@ export const rule: Messages["rule"] = {
   domain_required: "Domain missing",
   download_empty: "File or address missing",
   file_missing: "File missing",
+  file_not_stored: "File not stored; storage temporarily unavailable",
   file_not_written: "Writing a test file failed",
   file_not_read: "Reading the test file failed",
   files_not_listed: "Listing the files failed",
@@ -452,4 +454,11 @@ export const denial: Messages["denial"] = {
   unproven: "Human verification missing",
   unconfirmed: "Identity not confirmed; nothing changed",
   broken: (code) => `Internal error; code ${code}`,
+  elsewhere: {
+    module_refused: (system) => `Rejected by ${system}`,
+    module_unavailable: (system) => `Not supported by ${system}`,
+    module_unreachable: (system) => `${system} not reachable`,
+  },
+  unavailable: "Temporarily unavailable",
+  unavailableHere: "Cause: server log and wsctl doctor",
 };

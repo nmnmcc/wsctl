@@ -106,6 +106,13 @@ export const dataDirectory = variable(
   always,
 );
 
+/** A page may only choose the one that whoever runs the machine has named. Nobody else says where wsctl writes. */
+export const backupDirectory = variable(
+  "WSCTL_BACKUP_DIR",
+  "the whole path of a directory for backups that is there already, such as /mnt/backups/wsctl",
+  (name) => Config.option(Config.schema(Schema.String.check(Schema.isStartingWith("/")), name)),
+);
+
 export const host = variable("WSCTL_HOST", "the address to listen on, such as 127.0.0.1", (name) =>
   Config.String(name).pipe(Config.withDefault("127.0.0.1")),
 );
@@ -187,6 +194,7 @@ export const all: ReadonlyArray<Variable<unknown>> = [
   secretKeys,
   url,
   dataDirectory,
+  backupDirectory,
   host,
   port,
   trustedProxies,
@@ -203,6 +211,23 @@ export const all: ReadonlyArray<Variable<unknown>> = [
   plugins,
   viteUrl,
 ];
+
+/** Those that are for one command each, the one by which `compose.yaml` chooses the image, and the one of the tests. */
+export const others = [
+  "WSCTL_ADMIN_PASSWORD",
+  "WSCTL_IMPORT_ACCESS_KEY",
+  "WSCTL_IMPORT_IDENTIFIER",
+  "WSCTL_IMPORT_SECRET",
+  "WSCTL_TEST_DATABASE_URL",
+  "WSCTL_VERSION",
+];
+
+/** The names among some that look like one of wsctl and are none. Whoever has misspelt one waits for its effect in vain. */
+export const unknownAmong = (names: ReadonlyArray<string>): ReadonlyArray<string> =>
+  Array.difference(Array.filter(names, String.startsWith("WSCTL_")), [
+    ...Array.map(all, ({ name }) => name),
+    ...others,
+  ]);
 
 /** What is there already is never repeated, as it may be a secret. */
 const problemWith = ({ config, isRequired, name, needs }: Variable<unknown>) =>

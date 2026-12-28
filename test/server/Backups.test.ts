@@ -33,6 +33,8 @@ import { Database } from "#server/database/Database";
 import * as Failures from "#server/Failures";
 import * as Health from "#server/Health";
 import { inquiry, operation } from "#server/Operation";
+import * as Directory from "#server/stores/Directory";
+import { Storage } from "#server/stores/Storage";
 import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
 
@@ -105,7 +107,9 @@ const atServer = Effect.gen(function* () {
 const unpacked = <E>(content: Stream.Stream<Uint8Array, E>) =>
   content.pipe(
     Stream.pipeThroughChannel(Tar.decode()),
-    Stream.tap(({ header }) => Effect.sync(() => assert.strictEqual(header.mode, 0o600))),
+    Stream.tap(({ header: { mode, path } }) =>
+      Effect.sync(() => assert.strictEqual(mode, String.endsWith("/")(path) ? 0o700 : 0o600)),
+    ),
     Stream.mapEffect((entry) =>
       Effect.map(Stream.mkUint8Array(entry.body), (bytes) => [entry.header.path, bytes] as const),
     ),
@@ -118,7 +122,7 @@ const tags = Effect.map(
   Array.map(({ activity }) => activity._tag),
 );
 
-/** Restores a dump into an empty database of its own, as the guide says, and answers the names of its customers. */
+/** Restores a dump into an empty database of its own, as the guide says, and answers the names of its customers, and on how much somebody works there. */
 const restore = (dump: Uint8Array) =>
   Effect.gen(function* () {
     const files = yield* FileSystem.FileSystem;
@@ -139,7 +143,8 @@ const restore = (dump: Uint8Array) =>
     );
     const sql = Context.get(restoredDatabase, SqlClient.SqlClient);
     const rows = yield* sql<{ readonly name: string }>`SELECT name FROM customers`;
-    return Array.map(rows, Struct.get("name"));
+    const leases = yield* sql`SELECT FROM leases`;
+    return { customers: Array.map(rows, Struct.get("name")), busy: leases.length };
   });
 
 /** Beside the database of the test, on the same server. */
@@ -184,11 +189,17 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       assert.isDefined(name);
       const entries = yield* unpacked(yield* Backups.copy(name ?? ""));
       const paths = Array.fromIterable(HashMap.keys(entries));
-      const file = Option.getOrElse(Array.findFirst(paths, String.startsWith("attachments/")), () => "");
+      const file = Option.getOrElse(
+        Array.findFirst(paths, (one) => /^attachments\/./u.test(one)),
+        () => "",
+      );
       const content = Option.getOrElse(HashMap.get(entries, file), () => new Uint8Array());
       assert.strictEqual(new TextDecoder().decode(content), "kept on the machine");
       const dump = Option.getOrElse(HashMap.get(entries, "database.dump"), () => new Uint8Array());
-      assert.include(yield* restored(dump), "Ada Lovelace");
+      // What was under way when it was made is not under way where it is restored.
+      const { busy, customers } = yield* restored(dump);
+      assert.include(customers, "Ada Lovelace");
+      assert.strictEqual(busy, 0);
       assert.includeMembers(yield* tags, ["BackupsPlanned", "BackupMade", "BackupTaken"]);
     }),
   );
@@ -277,7 +288,10 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       assert.strictEqual(yield* answerOf(Backups.save(sftp())), "sftp_key_missing");
       const publicKey = yield* Backups.makeKey();
       assert.isTrue(String.startsWith("ssh-ed25519 ")(publicKey));
-      World.isWith(yield* Effect.flip(Backups.save(sftp())), { rule: "file_not_written" });
+      World.isWith(yield* Effect.flip(Backups.save(sftp())), {
+        rule: "file_not_written",
+        detail: "127.0.0.1 does not accept the key of wsctl for backups. Is its line in ~/.ssh/authorized_keys there?",
+      });
       yield* server.authorize(publicKey);
       // Another server might stand in between.
       const other = "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU";
@@ -292,6 +306,40 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       assert.isTrue(HashMap.has(yield* Ref.get(server.files), `backups/${name ?? ""}`));
       const entries = yield* unpacked(yield* Backups.copy(name ?? ""));
       assert.isTrue(HashMap.has(entries, "database.dump"));
+      assert.isTrue(HashMap.has(entries, "attachments/"), "also if there is no file yet");
+    }),
+  );
+
+  test.effect("go into the directory that whoever runs wsctl has named, and into none that a page names", () =>
+    Effect.gen(function* () {
+      const plan: BackupPlan = {
+        target: { _tag: "Directory" },
+        hour: null,
+        keepDays: 7,
+        restoredOn: null,
+        isElsewhere: false,
+      };
+      assert.strictEqual(yield* answerOf(Backups.save(plan)), "backup_directory_missing");
+      assert.isNull((yield* inquiry(Backups.view)).directory);
+
+      const files = yield* FileSystem.FileSystem;
+      const directory = yield* files.makeTempDirectoryScoped();
+      const copies = yield* Directory.placeOf(directory, { isOwn: false });
+      const named = Effect.provideService(Storage, { ...(yield* Storage), copies });
+      yield* named(Backups.save(plan));
+      World.isWith(yield* named(inquiry(Backups.view)), { place: directory, directory, target: { _tag: "Directory" } });
+      yield* named(Backups.make);
+      const [name] = yield* named(names);
+      assert.isDefined(name);
+      assert.deepStrictEqual(yield* files.readDirectory(directory), [name]);
+      assert.isTrue(HashMap.has(yield* unpacked(yield* named(Backups.copy(name ?? ""))), "database.dump"));
+
+      // The disk is not mounted any more.
+      yield* files.remove(directory, { recursive: true });
+      World.isWith(yield* Effect.flip(named(Backups.make)), {
+        reason: "Refused",
+        detail: `${directory} is not there.`,
+      });
     }),
   );
 

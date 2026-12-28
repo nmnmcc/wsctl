@@ -9,9 +9,13 @@ import type { Messages } from "./Messages.ts";
 
 /** With what another system said, if it was the one that refused. */
 export const refusalText = (
-  { detail, rule }: Pick<Refused, "detail" | "rule">,
-  { rule: rules }: Pick<Messages, "rule">,
-): string => (detail === undefined ? rules[rule] : `${rules[rule]} (${detail})`);
+  { detail, rule, system }: Pick<Refused, "detail" | "rule" | "system">,
+  { denial, rule: rules }: Pick<Messages, "denial" | "rule">,
+): string => {
+  const named: Readonly<Record<string, (system: string) => string>> = denial.elsewhere;
+  const says = system === undefined ? rules[rule] : (named[rule]?.(system) ?? rules[rule]);
+  return detail === undefined ? says : `${says} (${detail})`;
+};
 
 /** Why something that wsctl does by itself has not worked, below each other what a rule and another system say. */
 export const troubleText = (trouble: Trouble, { mail, rule: rules }: Pick<Messages, "mail" | "rule">): string =>

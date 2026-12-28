@@ -96,6 +96,8 @@ const offline = HttpClient.make((request) =>
 const http = Layer.succeed(Http, Http.of({ verifying: offline, pinned: () => offline, outward: offline }));
 
 const nowhere: Place = {
+  title: "The network",
+  look: unreached,
   write: () => unreached,
   read: () => Stream.fromEffect(unreached),
   remove: () => unreached,
@@ -106,7 +108,10 @@ const nowhere: Place = {
 const storage = Layer.sync(Storage, () => {
   const all = MutableHashMap.empty<string, { readonly bytes: Uint8Array; readonly writtenAt: DateTime.Utc }>();
   return Storage.of({
+    copies: null,
     disk: {
+      title: "The memory of the browser",
+      look: Effect.void,
       write: (name, content) =>
         Effect.gen(function* () {
           const bytes = yield* Stream.mkUint8Array(content);

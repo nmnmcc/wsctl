@@ -63,7 +63,7 @@ layer(Post.layer)("Letters", (test) => {
     );
   }
 
-  test.effect("lead to a page by a button, and by the same words and its address for whoever cannot see one", () =>
+  test.effect("lead to a page by a button, and by its name and its address for whoever cannot see one", () =>
     Effect.gen(function* () {
       const { html, text } = yield* seen("InvoiceReminder", "de");
       const [, href = "", label] = button.exec(html) ?? [];

@@ -13,23 +13,25 @@ import { asked, browsers, giveDevice, listenTo, obstacles, opened, visitor, wide
 
 const settled = Layer.mergeAll(NodeServices.layer, NodeHttpClient.layerFetch, TestDatabase.copying);
 
-/** Serves what nobody has set up yet, and comes back with the link that it writes for that. */
+/** Serves what nobody has set up yet, and comes back with the link that it writes for that, and with its log. */
 const servingNew = Effect.fnUntraced(function* (env: Environment, directory: string) {
   const running = yield* start(["serve"], env, directory);
   const link = yield* Deferred.make<string>();
+  const log = Array.empty<string>();
   yield* Effect.forkScoped(
     running.stdout.pipe(
       Stream.decodeText,
       Stream.splitLines,
-      Stream.runForEach((line) =>
-        Option.match(Array.findFirst(String.split(line, " "), String.includes("/admin/installation/")), {
+      Stream.runForEach((line) => {
+        log.push(line);
+        return Option.match(Array.findFirst(String.split(line, " "), String.includes("/admin/installation/")), {
           onNone: () => Effect.void,
           onSome: (found) => Deferred.succeed(link, found),
-        }),
-      ),
+        });
+      }),
     ),
   );
-  return { link: yield* Deferred.await(link), end: running.exitCode };
+  return { link: yield* Deferred.await(link), end: running.exitCode, log };
 });
 
 /**
@@ -107,6 +109,15 @@ layer(settled, { excludeTestServices: true })("A browser", (it) => {
         });
         yield* build(old);
         yield* build(next);
+        // Whoever changes the source and builds nothing is told so, before anybody gets a page on which nothing reacts.
+        const part = path.join(next, "src/components/Page.ts");
+        const source = yield* files.readFileString(part);
+        yield* files.writeFileString(part, `${source}\nglobalThis.isLater = true;\n`);
+        const { WSCTL_VITE_URL: __, ...other } = yield* untouched;
+        const outdated = yield* run(["serve"], other, next);
+        assert.include(outdated.err, "built from another source than this one");
+        assert.strictEqual(outdated.code, 78);
+        yield* files.writeFileString(part, source);
         const { WSCTL_VITE_URL: _, ...installed } = yield* untouched;
         const env = {
           ...installed,
@@ -114,7 +125,7 @@ layer(settled, { excludeTestServices: true })("A browser", (it) => {
           WSCTL_REACHABLE_NETWORKS: "127.0.0.1/32",
         };
         assert.strictEqual((yield* run(["migrate"], env, old)).code, 0);
-        const { end, link } = yield* servingNew(env, old);
+        const { end, link, log } = yield* servingNew(env, old);
 
         const browser = yield* browsers;
         const page = yield* opened(yield* visitor(browser, { viewport: wide, locale: "en" }));
@@ -189,6 +200,9 @@ layer(settled, { excludeTestServices: true })("A browser", (it) => {
 
         assert.strictEqual((yield* run(["migrate"], env, next)).code, 0);
         assert.strictEqual(yield* end, 78);
+        // The log has the pages, and not the hundreds of scripts and styles that they have loaded.
+        assert.isNotEmpty(Array.filter(log, String.includes("http.url=/admin/first-steps")));
+        assert.deepStrictEqual(Array.filter(log, String.includes("http.url=/assets/")), []);
         yield* serving(env, next);
 
         // The new version has none of the scripts for this page under the name by which the old one asks for them.

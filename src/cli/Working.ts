@@ -84,13 +84,16 @@ const report = Effect.fnUntraced(function* ({ counts }: DailySummary, failed: Re
   );
 });
 
+const Task = DailyTask.annotate({ expected: "the name of a task" });
+
+/** Every task by its name, with what it does. */
+const all = table(Array.map(DailyTask.literals, (task) => [`  ${task}`, own.tasks[task]]));
+
 export const work = Command.make(
   "work",
   {
-    tasks: Argument.Literals("task", DailyTask.literals).pipe(
-      Argument.withDescription(
-        `Which tasks to do. Without any, all of them are done: ${Array.join(DailyTask.literals, ", ")}`,
-      ),
+    tasks: Argument.withSchema(Argument.String("task"), Task).pipe(
+      Argument.withDescription("Which tasks to do. Without any, all of them are done, in this order"),
       Argument.variadic(),
     ),
     isDry: Flag.Boolean("dry-run").pipe(
@@ -115,4 +118,9 @@ export const work = Command.make(
         : Effect.flatMap(report(summary, entries.entries), (text) => Console.log(text));
       return yield* summary.run.failed > 0 ? Effect.fail(new Ended({ code: codes.attention })) : Effect.void;
     }),
-).pipe(Command.withDescription("Do the daily work at once, all of it or some tasks, or tell what there is to do"));
+).pipe(
+  Command.withDescription(
+    `Do the daily work at once, all of it or some tasks, or tell what there is to do. The tasks:\n\n${all}`,
+  ),
+  Command.withShortDescription("Do the daily work at once, all of it or some tasks, or tell what there is to do"),
+);

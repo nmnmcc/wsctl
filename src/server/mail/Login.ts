@@ -1,9 +1,10 @@
 /** How wsctl gets into a mail server, be it to read mails or to send them. */
-import { Option, Redacted, Schema } from "effect";
+import { Effect, Option, Redacted, Schema } from "effect";
 
 import type { Encryption } from "#domain/MailAccounts";
 
-import { ModuleError } from "../modules/ModuleError.ts";
+import { ModuleError, ofSystem } from "../modules/ModuleError.ts";
+import * as Outages from "../Outages.ts";
 
 export interface Login {
   readonly hostname: string;
@@ -30,6 +31,19 @@ export const authOf = ({ as }: Login) => {
  * How long wsctl waits for a connection, for the first word of the server, and for each further one, in milliseconds.
  */
 export const patience = { connectionTimeout: 30_000, greetingTimeout: 30_000, socketTimeout: 60_000 };
+
+/** How people know a mail server. */
+export const addressOf = ({ hostname, port }: Pick<Login, "hostname" | "port">): string => `${hostname}:${port}`;
+
+/** Has a failure say at which mail server it was, and the log whether that one answers. */
+export const atServer = (login: Login) => {
+  const system = addressOf(login);
+  return <A, R>(asking: Effect.Effect<A, ModuleError, R>) =>
+    asking.pipe(
+      Outages.watched(`The mail server ${system}`),
+      Effect.mapError((error) => ofSystem(error, system)),
+    );
+};
 
 /** What has failed, as the schema of a library says it. */
 export const explainedBy =

@@ -130,6 +130,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "金额不大于零",
   attachment_refused: "不接受此文件类型或大小",
   attachments_too_many: "一次发送的文件过多",
+  backup_directory_missing: "服务器上未设置 WSCTL_BACKUP_DIR",
   sftp_key_missing: "缺少 wsctl 的密钥",
   delivery_server_missing: "没有用于报表的 SFTP 服务器",
   delivery_server_in_use: "定期报表正发送到此服务器",
@@ -205,6 +206,7 @@ export const rule: Messages["rule"] = {
   domain_required: "缺少域名",
   download_empty: "缺少文件或网址",
   file_missing: "缺少文件",
+  file_not_stored: "文件未保存；存储暂时无法使用",
   file_not_written: "无法写入测试文件",
   file_not_read: "无法读取测试文件",
   files_not_listed: "无法列出文件",
@@ -448,4 +450,11 @@ export const denial: Messages["denial"] = {
   unproven: "未能确认由真人发送",
   unconfirmed: "未确认身份；未作更改",
   broken: (code) => `内部错误；代码 ${code}`,
+  elsewhere: {
+    module_refused: (system) => `被 ${system} 拒绝`,
+    module_unavailable: (system) => `${system} 不支持`,
+    module_unreachable: (system) => `无法连接 ${system}`,
+  },
+  unavailable: "暂时无法使用",
+  unavailableHere: "原因：程序日志、wsctl doctor",
 };

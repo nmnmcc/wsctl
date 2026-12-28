@@ -1621,7 +1621,10 @@ const follow = Effect.fnUntraced(function* (id: DailyRunId) {
     Run,
     Run.of({ id, settled, isWanted: run.cause === "staff" && run.tasks !== null }),
   );
-  return yield* operation(end(run));
+  const failures = yield* operation(end(run));
+  // Whoever watches the log misses this line on a day without it.
+  yield* Effect.annotateLogs(Effect.logInfo("The daily work is done"), { day: run.day, failures });
+  return failures;
 });
 
 /** Does what was ordered before, and answers how often something went wrong. */

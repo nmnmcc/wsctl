@@ -9,20 +9,24 @@ import { UrlParams } from "effect/http";
 import { Otlp, OtlpSerialization } from "effect/observability";
 
 import packageJson from "../../package.json" with { type: "json" };
+import { calm, line } from "./LogLines.ts";
+import * as Variables from "./Variables.ts";
 
 /** Writes the lines of a moment at once, as a busy server has many of them. */
-const lines = Logger.batched(Logger.formatLogFmt, {
+const lines = Logger.batched(line, {
   window: "100 millis",
   flush: (several) => Console.log(Array.join(several, "\n")),
 });
 
 /** The log is for people in a terminal, and has one line for each event elsewhere, where programs read it. */
 const log = Layer.unwrap(
-  Stdio.Stdio.use(({ stdoutIsTerminal }) =>
-    Effect.map(stdoutIsTerminal, (isTerminal) =>
-      Logger.layer([isTerminal ? Logger.consolePretty() : lines, Logger.tracerLogger]),
-    ),
-  ),
+  Effect.gen(function* () {
+    const { stdoutIsTerminal } = yield* Stdio.Stdio;
+    const own = (yield* stdoutIsTerminal) ? Logger.consolePretty() : yield* lines;
+    // Without its address there is no database, and whoever starts wsctl is told so.
+    const address = yield* Effect.option(Variables.databaseUrl.config);
+    return Logger.layer([calm(address, [own, Logger.tracerLogger])]);
+  }),
 );
 
 /** Logs what went wrong where the one who asked gets to know only that something did. */

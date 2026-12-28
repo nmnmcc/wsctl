@@ -16,6 +16,7 @@ import { Fingerprint } from "#domain/Servers";
 import type { HostName } from "#domain/Text";
 
 import { calls, measured } from "../Measures.ts";
+import * as Outages from "../Outages.ts";
 import { ModuleError, undocumented, unreachable } from "./ModuleError.ts";
 
 /**
@@ -102,6 +103,7 @@ const observed = <A extends Pick<Answer, "status">, R>(
     Effect.tap(({ status }) => Effect.annotateCurrentSpan("http.response.status_code", status)),
     Effect.provideService(HttpClient.TracerDisabledWhen, Function.constTrue),
     measured(calls, (exit) => ({ host, answered: Exit.isSuccess(exit) ? "yes" : "no" })),
+    Outages.watched(host),
     (observing) =>
       Effect.andThen(Effect.annotateCurrentSpan({ "http.request.method": method, "server.address": host }), observing),
   );
@@ -177,7 +179,7 @@ export const opened = Effect.fn("Http.opened", { kind: "client" })(function* (
   client: HttpClient.HttpClient,
   request: HttpClientRequest.HttpClientRequest,
 ) {
-  const response = yield* timely(client.execute(request));
+  const response = yield* timely(client.execute(request)).pipe(Outages.watched(hostOf(request.url)));
   return isSuccess(response)
     ? Result.succeed(
         Stream.mapError(

@@ -5,12 +5,13 @@ import { Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { StrayAccount } from "./Comparison.ts";
 import { Cycle } from "./Cycle.ts";
+import { Reason } from "./Errors.ts";
 import { CustomerId, ProductId, ServerId } from "./Ids.ts";
 import { PanelName, RegistrarName } from "./Modules.ts";
 import { Currency } from "./Money.ts";
 import { ProductName } from "./Reference.ts";
 import { ServerTrouble } from "./Servers.ts";
-import { few, Refusal, some } from "./Several.ts";
+import { few, some } from "./Several.ts";
 import { HostName } from "./Text.ts";
 
 /** What tells one of them apart from all others. */
@@ -94,7 +95,7 @@ export type Entries = typeof Entries.Type;
 export const EntriesResult = Schema.Struct({
   entered: Schema.Int,
   /** Those that stay as they are, by their place among the entries and by what they are called, and why. */
-  left: Schema.Array(Schema.Struct({ entry: Schema.Int, name: Schema.String, ...Refusal.fields })),
+  left: Schema.Array(Schema.Struct({ entry: Schema.Int, name: Schema.String, ...Reason.fields })),
 });
 export type EntriesResult = typeof EntriesResult.Type;
 

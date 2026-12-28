@@ -4,7 +4,7 @@
  */
 import { and, isNotNull, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
-import { Array, Effect, Layer, Number, Record } from "effect";
+import { Array, Effect, Number, Record } from "effect";
 
 import { type LostSecrets, SecretPlace } from "#domain/Health";
 
@@ -109,13 +109,11 @@ export const lost = Effect.gen(function* () {
   });
 }).pipe(Effect.orDie, Effect.withSpan("SealedSecrets.lost"));
 
-/** Says it in the log when wsctl begins, for whoever has restored a backup and looks there first. */
-export const told = Layer.effectDiscard(
-  Effect.flatMap(lost, (secrets) =>
-    Array.isReadonlyArrayEmpty(secrets)
-      ? Effect.void
-      : Effect.logError(
-          "Some of what is stored cannot be read, as the key that has sealed it is not in WSCTL_SECRET_KEY. Put that key behind the present one, or enter it again: `wsctl doctor` says what is lost",
-        ).pipe(Effect.annotateLogs(Record.fromEntries(Array.map(secrets, ({ count, of }) => [of, count] as const)))),
-  ),
+/** Says it in the log, for whoever has restored a backup and looks there first. */
+export const told = Effect.flatMap(lost, (secrets) =>
+  Array.isReadonlyArrayEmpty(secrets)
+    ? Effect.void
+    : Effect.logError(
+        "Some of what is stored cannot be read, as the key that has sealed it is not in WSCTL_SECRET_KEY. Put that key behind the present one, or enter it again: `wsctl doctor` says what is lost",
+      ).pipe(Effect.annotateLogs(Record.fromEntries(Array.map(secrets, ({ count, of }) => [of, count] as const)))),
 );

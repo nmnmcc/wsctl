@@ -36,6 +36,15 @@ forms from it.
 
 A backup needs `attachments` and nothing else of it.
 
+### A directory for backups
+
+| Variable           | Without it | Meaning                                                                                                                                     |
+| ------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WSCTL_BACKUP_DIR` | none       | A directory into which wsctl can put [its backups](operating.md#into-a-directory), such as `/mnt/backups/wsctl`. It has to be there already |
+
+The pages can choose this directory and name no other, so that nobody who gets into them says where wsctl writes on its
+machine.
+
 ## Where it listens
 
 | Variable                | Without it  | Meaning                                                                                                      |

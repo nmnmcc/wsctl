@@ -57,9 +57,7 @@ layer(NodeServices.layer)("What wsctl needs", (it) => {
           Array.map(Array.fromIterable(String.matchAll(/WSCTL_[A-Z]+(?:_[A-Z]+)*/g)(text)), ([name]) => name),
         ),
       );
-      // Each of these is for one command, which only whoever moves in needs.
-      const once = ["ADMIN_PASSWORD", "IMPORT_IDENTIFIER", "IMPORT_SECRET", "IMPORT_ACCESS_KEY"];
-      assert.sameMembers(Array.dedupe(Array.flatten(named)), [...known, ...Array.map(once, (name) => `WSCTL_${name}`)]);
+      assert.sameMembers(Array.dedupe(Array.flatten(named)), [...known, ...Variables.others]);
     }),
   );
 
@@ -86,6 +84,13 @@ layer(NodeServices.layer)("What wsctl needs", (it) => {
       assert.strictEqual(problems.length, 1);
       assert.match(problems[0] ?? "", new RegExp(`^${name} cannot be used as it is\\. It needs `));
       assert.notInclude(problems[0] ?? "", ` ${value}`);
+    }),
+  );
+
+  it.effect("is told of a name that looks like one of its variables and is none", () =>
+    Effect.sync(() => {
+      const names = ["PATH", "WSCTL_SMTP_HOTS", "WSCTL_SMTP_HOST", "WSCTL_ADMIN_PASSWORD", "WSCTL_VERSION"];
+      assert.deepStrictEqual(Variables.unknownAmong(names), ["WSCTL_SMTP_HOTS"]);
     }),
   );
 

@@ -159,6 +159,7 @@ export const letters: LetterWords = {
     StaffVisitorBlocked: "以 {{email}} 登入失敗次數過多",
     StaffDomains: "與註冊商的差異",
     StaffKeyEnding: "API 金鑰「{{description}}」將於 {{until}} 到期",
+    StaffInvitation: "加入 {{company}} 員工團隊的邀請",
   },
   title: {
     TicketOpened: "工單 {{ticket}}：已收到",
@@ -223,6 +224,7 @@ export const letters: LetterWords = {
     included: "已包含",
     incoming: "收件",
     invited: "受邀人",
+    inviter: "邀請人",
     invoice: "帳單",
     invoices: "帳單",
     ip: "IP 位址",
@@ -270,6 +272,7 @@ export const letters: LetterWords = {
     rest: "餘款",
     restOn: "餘款付款期限",
     resumesOn: "恢復日期",
+    role: "角色",
     rule: "規則",
     server: "伺服器",
     service: "服務",
@@ -348,6 +351,7 @@ export const letters: LetterWords = {
     unknown: "如果您不知情，請立即聯絡 {{company}}。",
     unread: "沒有人閱讀該郵件。",
     waiting: "有人申請在產品到貨時通知此地址。未經確認，不會再收到任何郵件。",
+    unexpected: "如果您沒有預期收到此邀請，無需任何操作，到期後會自動失效。",
   },
   item: naming("zh-Hant"),
 };
