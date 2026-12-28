@@ -395,8 +395,11 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
       const late = yield* pressing("g");
       yield* asked(() =>
         late.page.evaluate(() => {
-          const note = ({ timeStamp }: KeyboardEvent) => document.body.setAttribute("data-pressed", `${timeStamp}`);
-          window.addEventListener("keydown", note, { once: true });
+          window.addEventListener(
+            "keydown",
+            ({ timeStamp }) => document.body.setAttribute("data-pressed", `${timeStamp}`),
+            { once: true },
+          );
         }),
       );
       const meanwhile = yield* asked(() => late.page.evaluate(() => performance.now()));
