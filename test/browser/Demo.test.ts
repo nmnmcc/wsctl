@@ -180,8 +180,6 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       // A click waits until nothing lies above what it is for.
       yield* asked(() => next.click({ trial: true }));
       yield* asked(() => page.getByRole("button", { name: "30 Tage später" }).click({ trial: true }));
-      // Until the typeface has arrived, the words are as wide as in another one.
-      yield* asked(() => page.evaluate(() => document.fonts.ready.then(() => document.fonts.status)));
       const places = yield* asked(() =>
         page.locator(".stage-places .views").evaluate(({ clientWidth, scrollWidth }) => ({ clientWidth, scrollWidth })),
       );
