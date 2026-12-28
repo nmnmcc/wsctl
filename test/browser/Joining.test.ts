@@ -3,8 +3,9 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, pipe, String } from "effect";
 import type { Page } from "playwright-core";
 
-import { password } from "#demo/Browser";
+import { given, open, password, signIn as enter } from "#demo/Browser";
 import { hanako, joao, lena, staffEmail } from "#demo/Sample";
+import { Invitations } from "#domain/Staff";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, giveDevice, listenTo, obstacles, opened, signIn, visitor } from "./person.ts";
@@ -76,8 +77,9 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Whoever is
         }),
       );
       yield* asked(() => page.goto(link, { waitUntil: "networkidle" }));
+      // What a link opens is asked for once more by the page itself, as the server sends nothing along that came with a secret.
+      yield* asked(() => page.locator("main").getByText(account).first().waitFor());
       const text = yield* asked(() => page.locator("main").innerText());
-      assert.include(text, account);
       assert.include(text, "Billing and payments");
       assert.include(text, email);
       assert.deepStrictEqual(yield* obstacles(page), []);
@@ -225,6 +227,40 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Whoever is
       const members = page.locator("main tbody tr");
       assert.include(yield* asked(() => members.filter({ hasText: hanako }).innerText()), "所有者");
       yield* asked(() => members.filter({ hasText: lena }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("reads wsctl in the language in which they have accepted, whoever has written to them in another", () =>
+    Effect.gen(function* () {
+      const { recover, url } = yield* Installation;
+      const browser = yield* browsers;
+      const office = yield* open(url);
+      yield* enter(office, "staff", staffEmail);
+      const { admins } = office.staff;
+      const [role] = yield* admins.roles();
+      const roleId = yield* Effect.fromNullishOr(role?.id);
+      const email = "karl@example.com";
+      yield* admins.invite({
+        payload: yield* given(Invitations, { emails: [email], language: "en", roleId, departments: [], days: 7 }),
+      });
+      const token = pipe(yield* recover(email), String.trim, String.split("/"), Array.lastNonEmpty);
+
+      const page = yield* opened(yield* visitor(browser, { baseURL: url, locale: "de" }));
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at(`/admin/password/${token}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main [name=name]").fill("Karl Weber"));
+      yield* asked(() => page.getByRole("radio", { name: "Passwort" }).check());
+      yield* asked(() => page.locator("main [name=password]").fill(password));
+      yield* asked(() => page.getByRole("button", { name: "Annehmen" }).click());
+      yield* asked(() => page.waitForURL(`${url}/admin`));
+
+      // Their next browser speaks another language, and they do not.
+      const abroad = yield* visitor(browser, { baseURL: url, locale: "fr" });
+      yield* signIn(abroad, url, "staff", email);
+      const queue = yield* opened(abroad);
+      yield* asked(() => queue.goto(at("/admin")));
+      yield* asked(() => queue.getByRole("heading", { name: "Zu erledigen", level: 1 }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

@@ -19,6 +19,7 @@ import { shared, SharedClient } from "#components/SharedClient";
 import { Facts, Moment, Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { LinkToken, SignInAnswer, type StaffLink } from "#domain/Credentials";
+import { Language } from "#domain/Language";
 import { NewPassword as Password, RecoveryCodes } from "#domain/Password";
 import { Line } from "#domain/Text";
 import { FreshCodes } from "#entrance/FreshCodes";
@@ -40,27 +41,27 @@ class GetLink extends UiHttpApi.QueryService<GetLink>()("staff/StaffLink", {
 
 /** Accepts the account. Who chooses no password has their device make a passkey for it. */
 class Join extends Command.Service<Join>()("staff/Join", {
-  args: { token: LinkToken, name: Line, password: Schema.toType(Schema.NullOr(Password)) },
+  args: { token: LinkToken, name: Line, language: Language, password: Schema.toType(Schema.NullOr(Password)) },
   success: RecoveryCodes,
   error: Failure,
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const { entrance } = yield* SharedClient;
-      return ({ name, password, token }) =>
+      return ({ password, token, ...said }) =>
         Effect.gen(function* () {
           const key =
             password === null
               ? { passkey: yield* makePasskey(yield* entrance.proposeColleaguePasskey({ payload: { token } })) }
               : { password };
-          return yield* entrance.join({ payload: { token, name, key } });
+          return yield* entrance.join({ payload: { ...said, token, key } });
         }).pipe(HttpApiClientError.wrap);
     }),
   );
 }
 
 const JoinForm = Form.about("JoinForm", LinkToken, {
-  input: Schema.Struct({ name: Line, password: Schema.NullOr(Password) }),
+  input: Schema.Struct({ name: Line, language: Language, password: Schema.NullOr(Password) }),
   command: Join,
   args: (input, token) => ({ ...input, token }),
   blames: (failure, whole) => {
@@ -133,7 +134,7 @@ export const ChoosePassword = Html.component({
               success: null,
               subject: token,
               // Until somebody says what they are called, they are listed by their address.
-              initial: { name: name === email ? "" : name, password: null },
+              initial: { name: name === email ? "" : name, language: words.language, password: null },
             },
             onEmit: { Sent: ({ result }) => Message.Joined({ codes: result, email }) },
             view: (form) => {
