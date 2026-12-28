@@ -148,6 +148,7 @@ export type Said =
   | "apart"
   | "ask_code"
   | "beyond"
+  | "new_server"
   | "blocked"
   | "closed"
   | "closes"
@@ -372,6 +373,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   MailboxSettings: [mailServers, say("mailbox_password")],
   ServiceSuspended: [rows("service", "reason", maybe("resumesOn")), link],
   ServiceUnsuspended: [rows("service"), link],
+  ServiceMoved: [rows("service", maybe("server"), maybe("ip"), maybe("nameservers")), say("new_server"), link],
   ServiceChanged: [rows("service", maybe("price")), link],
   PricesChanged: [plain("{{items}}"), rows(maybe("reason")), say("new_price"), link],
   UsageWarning: [rows("service", "metric", "used", "included"), say("beyond"), link],

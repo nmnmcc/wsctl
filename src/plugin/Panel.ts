@@ -28,6 +28,7 @@ import type { PanelKind, Services, Settings, Way } from "./Kinds.ts";
 export type { MachineAddress, MachineState } from "#domain/Machines";
 export { addonPrefix, type Limit, limits, type MachineAction, type Shortcut } from "#domain/Modules";
 export type { PanelPackage as Package } from "#domain/Packages";
+export type { ArrivalCheck } from "#domain/Relocations";
 export type { Usage } from "#domain/Services";
 export type { BackupPart, BackupTime, SiteBackup } from "#domain/SiteBackups";
 export {
@@ -43,17 +44,21 @@ export { SiteRedirect } from "#domain/SiteRedirects";
 export type {
   Account,
   Created,
+  Fetched,
   Held,
   Link,
   LinkKind,
   Listed,
   Mailed,
+  Origin,
   Owner,
   Panel,
   PanelBackups,
   PanelDriver,
   PanelMail,
   PanelRedirects,
+  PanelRelocation,
+  Presence,
   Reached,
   RestoreState,
   Server,
