@@ -81,7 +81,7 @@ export const tedb: Effect.Effect<StandardRates["Service"], never, Http> = Effect
     );
     if (!isSuccess(answer)) return yield* unreachable(`TEDB answered with status ${answer.status}.`);
     const results = yield* Effect.catch(elementsAt(["*", "*", "*", "vatRateResults"], answer.text), () =>
-      unreachable("The answer makes no sense."),
+      unreachable("TEDB answered with something else than the rates of a day. Its service may have changed."),
     );
     const standard = Array.getSomes(
       Array.map(results, (result) => Schema.decodeUnknownOption(Standard)(contentOf(result))),

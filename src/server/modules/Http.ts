@@ -190,12 +190,25 @@ export const opened = Effect.fn("Http.opened", { kind: "client" })(function* (
 
 export const isSuccess = ({ status }: Pick<Answer, "status">): boolean => status >= 200 && status < 300;
 
+/** The type of an answer in one word. It comes from outside, so only what looks like one is told. */
+const typeOf = ({ headers }: Pick<Answer, "headers">): string | null =>
+  /^[a-z]+\/[\w.+-]{1,60}/i.exec(headers["content-type"] ?? "")?.[0] ?? null;
+
+/**
+ * What is wrong with an answer that is none, and where to look. Something else than JSON mostly comes from a website or a
+ * page for signing in, which is at the address or the port in place of the API.
+ */
+const unlike = ({ headers, status }: Pick<Answer, "headers" | "status">): string => {
+  const type = typeOf({ headers });
+  return type !== null && /json$/i.test(type)
+    ? `The API answered with status ${status}, and not as it is documented to. Check whether the version of the system is one that wsctl supports.`
+    : `Expected JSON from an API and got ${type ?? "an answer without a type"} with status ${status}. Check the host name and the port, and what answers there.`;
+};
+
 /** Reads an answer in JSON. */
 export const json =
   <S extends Schema.Constraint>(schema: S) =>
-  ({ status, text }: Answer): Effect.Effect<S["Type"], ModuleError, S["DecodingServices"]> =>
+  ({ headers, status, text }: Answer): Effect.Effect<S["Type"], ModuleError, S["DecodingServices"]> =>
     Schema.decodeEffect(Schema.fromJsonString(schema))(text).pipe(
-      Effect.mapError(
-        () => new ModuleError({ reason: "Unreachable", detail: `The answer makes no sense (status ${status}).` }),
-      ),
+      Effect.mapError(() => new ModuleError({ reason: "Unreachable", detail: unlike({ headers, status }) })),
     );

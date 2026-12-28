@@ -35,7 +35,14 @@ export const notice =
   <S extends Schema.Constraint>(schema: S) =>
   ({ body }: Pick<Notification, "body">): Effect.Effect<S["Type"], ModuleError, S["DecodingServices"]> =>
     Schema.decodeEffect(Schema.fromJsonString(schema))(body).pipe(
-      Effect.mapError(() => new ModuleError({ reason: "Unreachable", detail: "The notification makes no sense." })),
+      Effect.mapError(
+        () =>
+          new ModuleError({
+            reason: "Unreachable",
+            detail:
+              "This is no notification as the provider documents them. Check which address and which version of its API it uses.",
+          }),
+      ),
     );
 
 /** What became of several attempts to pay the same, all of which were asked about: one that was paid counts, and no other. */
