@@ -879,31 +879,33 @@ const covered = (page: Page) =>
   );
 
 /**
- * What says something and was taken out of its place all the same, as if it said nothing, so that it lies on what comes after
- * it. What is said in front of it, or only heard, has a place of its own.
+ * What says something and has no box all the same, as if it said nothing, so that all in it stands without the space around
+ * it. Some have none on purpose, and what is in front of the page has a place of its own.
  */
-const adrift = (page: Page) =>
+export const adrift = (page: Page) =>
   Effect.map(
     asked(() =>
-      page.locator(".stack, .field > div, .order-labels > div").evaluateAll((all) =>
-        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
-        all.flatMap((element) => {
-          if (getComputedStyle(element).position !== "absolute") return [];
-          const front = element.closest("dialog");
-          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
-          const isSaying = [element, ...element.querySelectorAll("*")].some(
-            (part) =>
-              part.closest("dialog") === front &&
-              part.closest(".unseen") === null &&
-              part.checkVisibility() &&
-              // oxlint-disable-next-line effecttsgo/prefer-effect-array, effecttsgo/prefer-effect-string -- As above.
-              [...part.childNodes].some((child) => child.nodeType === 3 && child.nodeValue?.trim() !== ""),
-          );
-          return isSaying ? [element.outerHTML] : [];
-        }),
-      ),
+      page
+        .locator(
+          ":is(.row, .composer, .stack, .field > div, .order-labels > div, .stack > div):not(.as-is, .content-setup > *, .form-rest)",
+        )
+        .evaluateAll((all) =>
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+          all.flatMap((element) => {
+            if (getComputedStyle(element).display !== "contents") return [];
+            const range = document.createRange();
+            // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+            const isSaying = [...element.childNodes].some((child) => {
+              if (child instanceof HTMLDialogElement) return false;
+              range.selectNode(child);
+              // The box of what is only heard is as high as a pixel, and its text would be as high as a line.
+              return (child instanceof Element ? child : range).getBoundingClientRect().height > 1;
+            });
+            return isSaying ? [element.outerHTML] : [];
+          }),
+        ),
     ),
-    Array.map((html) => `is out of its place: ${String.takeLeft(200)(html)}`),
+    Array.map((html) => `has no box and says something: ${String.takeLeft(200)(html)}`),
   );
 
 /** The first of what reaches beyond the edge of the window. */
