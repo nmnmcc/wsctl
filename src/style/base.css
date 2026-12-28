@@ -194,7 +194,7 @@ small {
  * size of a text would take this back.
  */
 :is(time, output, [role="timer"], .number, .check-end, .lines-end, .brief > li > :last-child):not(.total > *),
-:is(.number, .check-end, .lines-end, .brief > li > :last-child):not(.total > *) * {
+:is(time, .number, .check-end, .lines-end, .brief > li > :last-child):not(.total > *) * {
   font-variant-numeric: tabular-nums !important;
 }
 

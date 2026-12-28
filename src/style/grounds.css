@@ -118,7 +118,7 @@
       --end: 0rem;
     }
     /* What only puts things below each other ends with the last of them. */
-    &:is(.stack, .several, div:not([class]), :has(> .scroll:last-child)):last-child > * {
+    &:is(.stack, .several, div:not([class]), :has(> .scroll:last-child)):not(:has(~ :not(dialog, .unseen))) > * {
       --end: inherit;
     }
   }

@@ -520,6 +520,10 @@
     color: var(--dim);
     font: 400 var(--size-12) var(--face);
   }
+  /* An entry has a ground, and its words begin a little below the edge of that. */
+  & tbody > :not(.calendar-hours) > th {
+    padding-block-start: 0.375rem;
+  }
   & .calendar-entry + .calendar-entry {
     margin-block-start: 0.25rem;
   }
