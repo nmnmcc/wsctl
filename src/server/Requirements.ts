@@ -11,7 +11,6 @@ import {
   Number,
   Option,
   Path,
-  Redacted,
   Schedule,
   Schema,
   SemVer,
@@ -21,11 +20,12 @@ import {
   Struct,
 } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { SqlClient, type SqlError } from "effect/sql";
+import { SqlClient } from "effect/sql";
 
 import { areCurrent, type Check, type Migrations as Progress } from "#domain/Health";
 
 import packageJson from "../../package.json" with { type: "json" };
+import { troubleAt, whereaboutsOf } from "./database/Address.ts";
 import { extensions } from "./database/Database.ts";
 import * as Postgres from "./database/Postgres.ts";
 import * as Fonts from "./documents/Fonts.ts";
@@ -105,26 +105,6 @@ export const judged = ({ available, major, version }: (typeof About.Type)[0]): R
         }),
       ];
 
-/** Where a database is, without the user and the password. */
-const placeOf = (address: Redacted.Redacted) => {
-  const { hostname, port, searchParams } = new URL(Redacted.value(address));
-  const host = searchParams.get("host") ?? (hostname === "" ? "localhost" : hostname);
-  const at = port === "" ? "5432" : port;
-  return String.startsWith("/")(host) ? `${host}/.s.PGSQL.${at}` : `${host}:${at}`;
-};
-
-/** A name can lead to several addresses. Then there is an error for each of them, and none for all. */
-const Refusal = Schema.Union([
-  Schema.Struct({ errors: Schema.NonEmptyArray(Schema.Struct({ message: Schema.NonEmptyString })) }),
-  Schema.Struct({ message: Schema.NonEmptyString }),
-]);
-
-const refusalOf = ({ reason }: SqlError.SqlError): string =>
-  Option.match(Schema.decodeUnknownOption(Refusal)(reason.cause), {
-    onNone: () => reason.message,
-    onSome: (refusal) => ("errors" in refusal ? refusal.errors[0].message : refusal.message),
-  });
-
 const firstLine = (text: string): string => Array.headNonEmpty(String.split(text, "\n"));
 
 /** Whether the tables are as this version of wsctl and its plugins know them. */
@@ -167,7 +147,7 @@ const ofPrograms = Effect.fnUntraced(function* (server: number) {
 });
 
 const ofDatabase = Effect.gen(function* () {
-  const place = placeOf(yield* Variables.databaseUrl.config);
+  const address = yield* Variables.databaseUrl.config;
   return yield* Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     const [about] = yield* sql`
@@ -175,20 +155,13 @@ const ofDatabase = Effect.gen(function* () {
         current_setting('server_version_num')::int / 10000 as major,
         array(select name::text from pg_available_extensions) as available
     `.pipe(Effect.flatMap(Schema.decodeUnknownEffect(About)), Effect.catchTag("SchemaError", Effect.die));
-    const checks = [met("DatabaseSilent", `The database answers at ${place}`), ...judged(about)];
+    const checks = [met("DatabaseSilent", `The database answers at ${whereaboutsOf(address).place}`), ...judged(about)];
     return about.major < postgres
       ? checks
       : [...checks, yield* ofPrograms(about.major), ofProgress(yield* Migrations.progress)];
   }).pipe(
     (looks) => Effect.flatMap(Layer.build(Postgres.layerClient), (context) => Effect.provideContext(looks, context)),
-    Effect.catchTag("SqlError", (error) =>
-      Effect.succeed([
-        unmet(
-          "DatabaseSilent",
-          `The database cannot be used at ${place} (${refusalOf(error)}). Start PostgreSQL there, or correct WSCTL_DATABASE_URL.`,
-        ),
-      ]),
-    ),
+    Effect.catchTag("SqlError", (error) => Effect.succeed([unmet("DatabaseSilent", troubleAt(address, error.reason))])),
   );
 }).pipe(
   Effect.scoped,

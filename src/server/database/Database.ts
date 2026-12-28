@@ -88,6 +88,12 @@ export const complaintOf = (error: unknown): Option.Option<string> =>
     Option.map(({ message }) => message),
   );
 
+const Coded = Schema.Struct({ code: Schema.String });
+
+/** The code by which PostgreSQL tells why it did not do something, or nothing if it was not PostgreSQL that said so. */
+export const codeOf = ({ cause }: SqlError.SqlErrorReason): string =>
+  Option.match(Schema.decodeUnknownOption(Coded)(cause), { onNone: () => "", onSome: ({ code }) => code });
+
 const isOwn = <E>(error: E): error is Exclude<E, Failure> => !isFailure(error);
 
 /** An error of the operation itself passes; one of the database is a broken rule or a defect. */
