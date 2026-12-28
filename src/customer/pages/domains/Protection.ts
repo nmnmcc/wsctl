@@ -27,14 +27,14 @@ export const Protection = Html.component({
   view: (h) => {
     const { texts, visit, words } = h.reads;
     const { domain } = h.props;
-    const { pageOf, parts } = texts.domains;
+    const { parts } = texts.domains;
     const rights = rightsOf(visit, domain);
     const settings = Settings(h, { props: { domain, isWhole: false } });
     const history = History(h, { props: { about: domain.id } });
     return Page(h, {
       props: {
         title: parts.security,
-        headTitle: pageOf(parts.security, words.format.host(domain.name)),
+        headTitle: words.messages.common.about(parts.security, words.format.host(domain.name)),
         isPrivate: true,
       },
       view: (page) =>
