@@ -188,7 +188,13 @@ layer(World.layer, { buildPerTest: true })("Lines that staff write", (test) => {
         { amount: Amount.make(1000), taxable: true },
         { amount: Amount.make(500), taxable: false },
       ];
-      const summed = yield* inquiry(Billing.sumLines({ payer: { _tag: "Customer", id }, lines }));
+      const summed = yield* inquiry(
+        Billing.sumLines({
+          payer: { _tag: "Customer", id },
+          deposit: { share: Rate.make(30_000), restAfter: 14 },
+          lines,
+        }),
+      );
       const { subtotal, total } = yield* World.onAccount(
         id,
         Invoices.raise({
@@ -197,6 +203,8 @@ layer(World.layer, { buildPerTest: true })("Lines that staff write", (test) => {
         }),
       );
       World.isWith(summed, { subtotal, total });
+      // 30 % of each line with its taxes, and all the rest.
+      assert.deepStrictEqual(summed.deposit, { share: 30_000, restAfter: 14, now: 507, rest: 1183 });
       assert.deepStrictEqual(Array.map(summed.taxes, Struct.pick(["name", "amount", "base"])), [
         { name: "VAT", amount: Amount.make(190), base: Amount.make(1000) },
       ]);
@@ -209,6 +217,7 @@ layer(World.layer, { buildPerTest: true })("Lines that staff write", (test) => {
               taxId: "",
               language: "de",
             },
+            deposit: null,
             lines,
           }),
         );

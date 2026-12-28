@@ -6,7 +6,6 @@
 import { and, between, count, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { Array, DateTime, Effect, Number, Option, pipe, Predicate, Struct } from "effect";
 
-import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound, Refused } from "#domain/Errors";
 import type { CustomerId, QuoteId } from "#domain/Ids";
@@ -16,6 +15,7 @@ import { pageOf, size } from "#domain/Page";
 import {
   amountOf,
   type Deposit,
+  divided,
   type OwnQuoteAcceptance,
   type OwnQuoteEntry,
   type OwnQuoteFilter,
@@ -453,15 +453,6 @@ export const quoteOrder = Effect.fn("Quotes.quoteOrder")(function* (customerId: 
 /** The deposit that a quote asks for, if any. */
 const depositOf = ({ depositShare: share, restAfter }: Pick<Quote, "depositShare" | "restAfter">): Deposit | null =>
   Predicate.isNull(share) || Predicate.isNull(restAfter) ? null : { share, restAfter };
-
-/** Divides each line, so that the deposit and the rest are together what it costs. */
-const divided = <One extends Pick<Tax.Line, "amount">>(lines: ReadonlyArray<One>, { share }: Deposit) => ({
-  now: Array.map(lines, (line) => ({ ...line, amount: Rate.of(line.amount, share) })),
-  rest: Array.map(lines, (line) => ({
-    ...line,
-    amount: Amount.subtract(line.amount, Rate.of(line.amount, share)),
-  })),
-});
 
 /** Raises what a quote of the account becomes: one invoice, or one for the deposit and one for the rest. */
 const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify, purchaseOrder }: Omit<QuoteAcceptance, "version">) {

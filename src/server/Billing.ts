@@ -12,8 +12,6 @@ import {
   type InvoiceInput,
   type InvoiceView,
   type JointPaymentView,
-  LinesInput,
-  type LinesSum,
   type StaffInvoiceEntry,
   type StaffInvoiceView,
   type UnderWay,
@@ -23,8 +21,10 @@ import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import { kindOf, type OfferedWay, type WaysToPay } from "#domain/Payments";
+import { divided } from "#domain/Quotes";
 import * as Tax from "#domain/Tax";
 import { resolve, type Translated } from "#domain/Translated";
+import { LinesInput, type LinesSum } from "#domain/WrittenLines";
 import { shown } from "#localization/Sums";
 
 import type * as Ahead from "./Ahead.ts";
@@ -490,10 +490,20 @@ export const removeDraft = Effect.fn("Billing.removeDraft")(function* (id: Invoi
 });
 
 /** What lines come to with the taxes of whoever is to pay them. */
-export const sumLines = Effect.fn("Billing.sumLines")(function* ({ lines, payer }: LinesInput) {
+export const sumLines = Effect.fn("Billing.sumLines")(function* ({ deposit, lines, payer }: LinesInput) {
   const summed = (taxes: Tax.Policy, { translate }: Wording): LinesSum => {
     const { subtotal, total } = Tax.compute(taxes, lines);
-    return { subtotal, taxes: Tax.charges(taxes, lines, translate), taxInclusive: taxes.inclusive, total };
+    const parts = Predicate.isNull(deposit) ? null : divided(lines, deposit);
+    return {
+      subtotal,
+      taxes: Tax.charges(taxes, lines, translate),
+      taxInclusive: taxes.inclusive,
+      total,
+      deposit:
+        Predicate.isNull(deposit) || Predicate.isNull(parts)
+          ? null
+          : { ...deposit, now: Tax.compute(taxes, parts.now).total, rest: Tax.compute(taxes, parts.rest).total },
+    };
   };
   return yield* LinesInput.fields.payer.match(payer, {
     Customer: ({ id }) =>

@@ -66,8 +66,6 @@ import {
   InvoiceSplit,
   InvoiceSums,
   InvoiceSumsFilter,
-  LinesInput,
-  LinesSum,
   StaffInvoiceEntry,
   StaffInvoiceFilter,
   StaffInvoiceView,
@@ -105,6 +103,7 @@ import { DeliveryView } from "../Peppol.ts";
 import { RenewalChoice, UpcomingRenewals } from "../Renewals.ts";
 import { Refusals, some } from "../Several.ts";
 import { InvoiceSimulation, MovedSuspension, MovedSuspensionFilter } from "../Simulation.ts";
+import { LinesInput, LinesSum } from "../WrittenLines.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];

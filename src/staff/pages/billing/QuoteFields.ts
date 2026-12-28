@@ -9,13 +9,13 @@ import * as Form from "#components/Form";
 import { currencies, languages } from "#components/Profile";
 import type { Wording } from "#components/Words";
 import type * as Amount from "#domain/Amount";
-import { LinesInput } from "#domain/Invoices";
 import type { Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
-import { amountOf, type QuoteInput, QuoteLine } from "#domain/Quotes";
+import { amountOf, Deposit, type QuoteInput, QuoteLine } from "#domain/Quotes";
 import type { StaffVisit } from "#domain/Site";
 import * as Translated from "#domain/Translated";
+import { LinesInput } from "#domain/WrittenLines";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { taxIdField } from "#localization/TaxId";
 
@@ -44,6 +44,8 @@ export const blankLine = (taxable: boolean): Written["lines"][number] => ({
 
 /** Where somebody is, as soon as that is written. The rest of their address says nothing of their taxes. */
 const knownPlace = Schema.decodeUnknownOption(LinesInput.fields.payer.cases.Prospect.fields.address);
+
+const knownDeposit = Schema.decodeUnknownOption(Deposit);
 
 /** What a line costs as soon as its numbers are there. */
 const costOf = (line: Written["lines"][number]) =>
@@ -169,6 +171,7 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
               amount: Option.getOrElse(costOf(line), () => noNumber),
               taxable: line.taxable,
             })),
+            Option.getOrNull(knownDeposit(deposit.value)),
           ),
         },
       }),

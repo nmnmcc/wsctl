@@ -6,9 +6,9 @@ import { Html } from "effect/ui/html";
 
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
-import { LinesInput } from "#domain/Invoices";
 import { Currency } from "#domain/Money";
-import { sumsOf } from "#localization/Sums";
+import { LinesInput } from "#domain/WrittenLines";
+import { depositOf, sumsOf } from "#localization/Sums";
 
 import { queries } from "../../Client.ts";
 
@@ -24,12 +24,13 @@ const isLine = Schema.is(LinesInput.fields.lines.value);
 export const summable = (
   payer: LinesInput["payer"],
   lines: ReadonlyArray<{ readonly amount: number; readonly taxable: boolean }>,
+  deposit: LinesInput["deposit"] = null,
 ): LinesInput | null => {
   const written = Array.filter(
     Array.map(lines, ({ amount, taxable }) => ({ amount, taxable })),
     isLine,
   );
-  return Array.isReadonlyArrayNonEmpty(written) ? { payer, lines: written } : null;
+  return Array.isReadonlyArrayNonEmpty(written) ? { payer, deposit, lines: written } : null;
 };
 
 export const LinesTotal = Html.component({
@@ -57,10 +58,10 @@ export const LinesTotal = Html.component({
           Option.map(AsyncResult.value(h.queries.sum), (sum) =>
             Facts(
               h,
-              Array.map(sumsOf({ ...sum, currency }, words), ({ isTotal, label, value }) => [
-                label,
-                isTotal ? h.strong(value) : value,
-              ]),
+              Array.map(
+                [...sumsOf({ ...sum, currency }, words), ...depositOf({ ...sum, currency }, words)],
+                ({ isTotal, label, value }) => [label, isTotal ? h.strong(value) : value],
+              ),
             ),
           ),
         ),
