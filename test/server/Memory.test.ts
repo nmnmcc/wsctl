@@ -58,9 +58,11 @@ layer(services)("A page", (test) => {
         // Then each is made anew.
         Effect.andThen(TestClock.adjust("2 minutes")),
       );
+      const requests = objectsOf(requestOf("/").constructor);
+      const before = yield* requests;
       yield* Effect.repeat(round, { times: 9 });
       // The last of them may still be on their way out. If a single page were kept, there would be ten.
-      assert.isBelow(yield* objectsOf(requestOf("/").constructor), pages.length);
+      assert.isBelow((yield* requests) - before, pages.length);
     }),
   );
 });
