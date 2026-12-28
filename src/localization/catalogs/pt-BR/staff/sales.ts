@@ -298,7 +298,7 @@ export const sales: StaffTexts["sales"] = {
       met: "Disponível",
       missing: "Ausente",
       unknown: "desconhecido",
-      space: (needed, free) => `${needed} necessários, ${free} livres`,
+      space: (needed, free) => `Necessário: ${needed}, livre: ${free}`,
       stops: "Alterações na conta",
       untilThere: "Indisponíveis até o fim da mudança",
       former: (server) => `Conta antiga em ${server}`,

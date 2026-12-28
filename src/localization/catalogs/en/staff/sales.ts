@@ -285,7 +285,7 @@ export const sales = {
       met: "Available",
       missing: "Missing",
       unknown: "unknown",
-      space: (needed: string, free: string): string => `${needed} needed, ${free} free`,
+      space: (needed: string, free: string): string => `Needed: ${needed}, free: ${free}`,
       stops: "Changes to the account",
       untilThere: "Not possible until the move is over",
       former: (server: string): string => `Old account on ${server}`,
