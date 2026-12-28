@@ -110,8 +110,12 @@ export const Invoice = Html.component({
           ),
         );
 
-      const triedWith = ({ gateway, method }: Pick<OwnInvoiceView["failures"][number], "gateway" | "method">) =>
-        method === "" ? moduleName(gateway, naming) : method;
+      const triedWith = ({ gateway, method, payMethodId }: OwnInvoiceView["failures"][number]) =>
+        payMethodId === null
+          ? method === ""
+            ? moduleName(gateway, naming)
+            : method
+          : h.a.attr("href", CustomerRoute.PayMethods.href({ search: { edit: payMethodId } })).children(method);
 
       return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.invoice, (invoice) => {
         const { awaited, charge, corrections, dueOn, failures, id, lines, number, orders, status } = invoice;

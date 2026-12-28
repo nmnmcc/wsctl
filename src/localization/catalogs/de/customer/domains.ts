@@ -151,6 +151,7 @@ export const domains: CustomerTexts["domains"] = {
     registrar: "Registrar",
     other: "Anderer Anbieter",
     nth: (number) => `Nameserver ${number}`,
+    recordsEnd: "Einträge beim Registrar gelten nicht mehr",
     saved: "Nameserver gespeichert; wirksam innerhalb eines Tages",
   },
   comparison: {

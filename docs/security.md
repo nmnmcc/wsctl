@@ -551,7 +551,7 @@ names the administrator for all that is done that way.
 ### Texts that were not sent
 
 The browser of a customer keeps the subject and the message of a ticket until they are sent, for up to 14 days, so that they
-are not lost with the page. wsctl does not get them before. They are gone once the customer signs out, or somebody else signs in
+are not lost with the page. Of a new ticket it also keeps the department, the service and the priority. wsctl does not get them before. They are gone once the customer signs out, or somebody else signs in
 to the same browser. What visitors write is not kept, and neither are files or what is entered in any other field.
 
 ### With other services

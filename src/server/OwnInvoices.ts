@@ -172,13 +172,14 @@ export const failuresOf = Effect.fnUntraced(function* (id: InvoiceId) {
     orderBy: { id: "desc" },
     limit: size,
   });
-  const causeOf = yield* OwnCharges.causes;
+  const explain = yield* OwnCharges.explained;
   return Array.flatMap(found, ({ activity, createdAt: at, id: key }): OwnInvoiceView["failures"] => {
     if (activity._tag === "PaymentFailed") {
-      return [{ id: key, at, ...Struct.pick(activity, ["gateway", "cause"]), method: "", amount: null }];
+      const { cause, gateway } = activity;
+      return [{ id: key, at, gateway, cause, method: "", payMethodId: null, amount: null }];
     }
     if (activity._tag !== "ChargeFailed") return [];
-    return [{ id: key, at, ...Struct.pick(activity, ["gateway", "method", "amount"]), cause: causeOf(activity, at) }];
+    return [{ id: key, at, ...Struct.pick(activity, ["gateway", "method", "amount"]), ...explain(activity, at) }];
   });
 });
 

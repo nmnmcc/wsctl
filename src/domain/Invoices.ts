@@ -16,6 +16,7 @@ import {
   InvoiceId,
   InvoiceItemId,
   JointPaymentId,
+  PayMethodId,
   ServiceId,
   TicketId,
 } from "./Ids.ts";
@@ -122,6 +123,8 @@ const FailedPayment = Schema.Struct({
   gateway: Schema.String,
   /** The name of the kept payment method, or empty if none was charged. */
   method: Schema.String,
+  /** The same if it is still kept. */
+  payMethodId: Schema.NullOr(PayMethodId),
   /** What was charged, as far as it is known. */
   amount: Schema.NullOr(Money),
   /** Why, if anybody tells. */

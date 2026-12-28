@@ -191,7 +191,8 @@ export const Invoices = Html.component({
                               }),
                             ),
                           }).attrs({ rel: "external", download: "" }),
-                          PayInvoices(h, { props: { invoices: chosen } }),
+                          PayInvoices(h, { key: "pay", props: { invoices: chosen } }),
+                          PayInvoices(h, { key: "share", props: { invoices: chosen, isShared: true } }),
                         ],
                       },
                       List(h, words, {
