@@ -878,6 +878,36 @@ const covered = (page: Page) =>
     }),
   );
 
+/**
+ * What says something and has no box all the same, as if it said nothing, so that all in it stands without the space around
+ * it. Some have none on purpose, and what is in front of the page has a place of its own.
+ */
+export const adrift = (page: Page) =>
+  Effect.map(
+    asked(() =>
+      page
+        .locator(
+          ":is(.row, .composer, .stack, .field > div, .order-labels > div, .stack > div):not(.as-is, .content-setup > *, .form-rest)",
+        )
+        .evaluateAll((all) =>
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+          all.flatMap((element) => {
+            if (getComputedStyle(element).display !== "contents") return [];
+            const range = document.createRange();
+            // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+            const isSaying = [...element.childNodes].some((child) => {
+              if (child instanceof HTMLDialogElement) return false;
+              range.selectNode(child);
+              // The box of what is only heard is as high as a pixel, and its text would be as high as a line.
+              return (child instanceof Element ? child : range).getBoundingClientRect().height > 1;
+            });
+            return isSaying ? [element.outerHTML] : [];
+          }),
+        ),
+    ),
+    Array.map((html) => `has no box and says something: ${String.takeLeft(200)(html)}`),
+  );
+
 /** The first of what reaches beyond the edge of the window. */
 const beyond = (page: Page) =>
   asked(() =>
@@ -910,6 +940,7 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "ma
     new AxeBuilder({ page }).options({ iframes: false, rules }).analyze(),
   );
   const coveredWhenWide = yield* covered(page);
+  const astray = yield* adrift(page);
   yield* asked(() => page.setViewportSize(narrow));
   const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth"));
   return [
@@ -924,6 +955,7 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "ma
       Array.union(coveredWhenWide, yield* covered(page)),
       (html) => `lies below something else: ${String.takeLeft(200)(html)}`,
     ),
+    ...astray,
     ...(overflow === true ? [`does not fit on a small screen: ${String.takeLeft(200)(yield* beyond(page))}`] : []),
   ];
 });

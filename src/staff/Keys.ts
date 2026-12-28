@@ -108,7 +108,7 @@ export const KeyList = <M>(
     Table(h, words, {
       rows: those(filter),
       key: ({ id }) => id,
-      empty: { add: null },
+      empty: { text: filter === undefined ? texts.frame.none.keys : words.messages.common.notFound, add: null },
       columns: [
         {
           name: own.description,

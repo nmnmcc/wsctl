@@ -241,7 +241,7 @@ export const MergeCustomers = Html.component({
             columns: [
               { name: own.fact, cell: (row) => rows[row] },
               { name: own.this, cell: (row) => one[row] },
-              { name: own.other, cell: (row) => other[row] },
+              { name: own.other, isBeside: false, cell: (row) => other[row] },
             ],
           }),
         );
@@ -300,6 +300,7 @@ export const MergeCustomers = Html.component({
                           { name: own.fact, cell: ({ name }) => name },
                           ...Array.map(sides, (side) => ({
                             name: own[side],
+                            isBeside: false,
                             cell: (row: typeof which) =>
                               within.label.class("check cell-field").children(
                                 within.input

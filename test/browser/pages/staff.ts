@@ -86,6 +86,7 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
     isWanted,
   );
   assert.deepStrictEqual([...strangers.problems, ...staff.problems], []);
+  assert.deepStrictEqual([...strangers.reloads, ...staff.reloads], []);
   assert.deepStrictEqual(Array.difference(Array.intersection(strangers.unseen, staff.unseen), unlinked), []);
 });
 

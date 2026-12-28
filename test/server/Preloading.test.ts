@@ -20,9 +20,31 @@ it("loads the pages of its own side only, although both have pages of the same n
       "src/localization/catalogs/en/customer/index.ts": chunk("english.js"),
     },
     new URL("https://example.com/billing/"),
-  ).tags({ side: "customer", page: "SignIn", language: "de" });
+  ).tags({ side: "customer", page: "SignIn", language: "de", typeface: null });
   const loaded = Array.map(Array.fromIterable(String.matchAll(/\w+\.js/gu)(tags)), ([file]) => file);
   assert.deepStrictEqual(Array.sort(loaded, String.Order), ["german.js", "main.js", "theirs.js"]);
+});
+
+it("asks for the typeface of a page before the page is drawn, be it that of wsctl or of the operator", () => {
+  const { tags } = fromBuild(
+    {
+      "src/staff/main.ts": chunk("main.js"),
+      "node_modules/inter/files/inter-latin-opsz-normal.woff2": chunk("letters.woff2"),
+      "node_modules/inter/files/inter-greek-opsz-normal.woff2": chunk("greek.woff2"),
+    },
+    new URL("https://example.com/billing/"),
+  );
+  const facesWith = (typeface: string | null) =>
+    Array.map(
+      Array.fromIterable(
+        String.matchAll(/<link rel="preload" as="font" type="font\/woff2" href="([^"]+)" crossorigin>/gu)(
+          tags({ side: "staff", page: "Setup", language: "ja", typeface }),
+        ),
+      ),
+      ([, address]) => address,
+    );
+  assert.deepStrictEqual(facesWith(null), ["/billing/letters.woff2"]);
+  assert.deepStrictEqual(facesWith("/billing/look/own.woff2"), ["/billing/look/own.woff2"]);
 });
 
 layer(NodeServices.layer)("The page of a route", (test) => {

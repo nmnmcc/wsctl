@@ -242,7 +242,7 @@ export const SettingsDraft = Html.component({
                   })),
                 ]),
               Array.isReadonlyArrayEmpty(changes)
-                ? Empty(h, { text: common.nothing })
+                ? Empty(h, { text: texts.frame.none.changes })
                 : h.div.children(
                     Table(h, words, {
                       rows: Array.filter(names, (rule) => view === undefined || stateOf(rule) === view),

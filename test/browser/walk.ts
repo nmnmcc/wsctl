@@ -130,6 +130,16 @@ const astray = (page: Page) =>
     Array.map((html) => `leads out of the installation: ${String.takeLeft(200)(html)}`),
   );
 
+/** What the address opens in front of a page, if the way back to that page is closed. */
+const deadEnds = Effect.fn("deadEnds")(function* (page: Page, address: string) {
+  yield* asked(() => page.goto(address, { waitUntil: "networkidle" }));
+  const front = page.locator("dialog:modal").first();
+  const title = yield* asked(() => front.locator("h2").first().innerText());
+  yield* asked(() => page.keyboard.press("Escape"));
+  const closed = yield* Effect.exit(asked(() => front.waitFor({ state: "detached", timeout: 5000 })));
+  return Exit.isSuccess(closed) ? [] : [`cannot be closed with Escape: ${title}`];
+});
+
 /** Looks at a page for everything that is wrong with it. */
 export const look = Effect.fn("look")(function* (context: BrowserContext, address: string) {
   const page = yield* opened(context);
@@ -141,6 +151,7 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
     yield* Effect.exit(asked(() => page.locator(heading).first().waitFor({ state: "attached" }))),
   );
   const reloads = yield* reloaded(page);
+  const hasFront = (yield* asked(() => page.locator("dialog:modal").count())) > 0;
   const strange = yield* strays(page);
   const faint = yield* lost(page);
   const found = yield* obstacles(page);
@@ -162,7 +173,12 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
   ];
   return {
     links,
-    problems: [...problems, ...(yield* untrueFields(page))],
+    problems: [
+      ...problems,
+      ...(yield* untrueFields(page)),
+      // Its fields are empty by now, and whoever leaves them would be asked about that. So it is opened anew.
+      ...(hasFront ? yield* deadEnds(page, address) : []),
+    ],
     reloads,
     offers,
   };

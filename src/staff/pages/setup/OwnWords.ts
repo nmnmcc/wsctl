@@ -139,7 +139,7 @@ export const OwnWords = Html.component({
                   rows: found,
                   key: ({ id }) => id,
                   empty: {
-                    text: area === undefined && search === undefined ? common.nothing : common.notFound,
+                    text: area === undefined && search === undefined ? texts.frame.none.texts : common.notFound,
                     add: null,
                   },
                   columns: [
