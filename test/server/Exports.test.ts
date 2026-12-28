@@ -265,13 +265,20 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
         id,
         Effect.andThen(
           Billables.add({ ...item, description: "Help", worth: { _tag: "Hours", hours: 1.25, rate } }),
-          Billables.add({ ...item, description: "Move", worth: { _tag: "Fixed", amount: Amount.Amount.make(500) } }),
+          Billables.add({
+            ...item,
+            description: "Move on 3\u00a0Jan\u00a02025",
+            worth: { _tag: "Fixed", amount: Amount.Amount.make(500) },
+          }),
         ),
       );
       assert.deepStrictEqual(yield* rowsOf("billables")(["description", "hours", "invoice", "amount"]), [
         "Help,1.25,,100.06",
-        "Move,,,5.00",
+        "Move on 3\u00a0Jan\u00a02025,,,5.00",
       ]);
+      // Nobody types the spaces that keep a day in one line.
+      const onDay = [{ column: "description", test: "contains", value: "3 Jan 2025" }] as const;
+      assert.deepStrictEqual(yield* rowsOf("billables")(["amount"], onDay), ["5.00"]);
 
       const line = {
         description: "Setup",
