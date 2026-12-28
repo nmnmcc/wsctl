@@ -5,6 +5,7 @@ import { Array, Effect, FileSystem, Layer, Option, String } from "effect";
 import type { FrameLocator, Locator, Page } from "playwright-core";
 
 import * as Demo from "#demo/Demo";
+import { lena, staffEmail } from "#demo/Sample";
 
 import { Host } from "./Host.ts";
 import { asked, browsers, listenTo, narrow, obstacles, opened, visitor, wide } from "./person.ts";
@@ -89,11 +90,9 @@ const passMonth = Effect.fnUntraced(function* (page: Page) {
   yield* asked(() => page.getByText(/^Meanwhile – invoices: [1-9]/u).waitFor());
 });
 
-/** Opens a mail as the one who got it, and presses its button. */
-const follow = Effect.fnUntraced(function* (page: Page, reader: string, subject: RegExp) {
-  yield* asked(() =>
-    page.locator(".mails-list li", { hasText: reader }).getByRole("button", { name: subject }).first().click(),
-  );
+/** Opens the latest of some mails as the one who got it, and presses its button. */
+const follow = Effect.fnUntraced(function* (page: Page, mails: Locator) {
+  yield* asked(() => mails.getByRole("button").first().click());
   yield* asked(() => page.frameLocator("article iframe").locator("a.button").click());
 });
 
@@ -138,7 +137,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
 
       // A month brings bills, and a customer from Japan reads hers in her language.
       yield* passMonth(page);
-      yield* follow(page, "aoi@example.com", /請求書/u);
+      yield* follow(page, page.locator(".mails-list li", { hasText: "aoi@example.com" }).filter({ hasText: "請求書" }));
       yield* asked(() => shop.getByRole("heading", { level: 1, name: /請求書/u }).waitFor());
 
       yield* asked(() => places.filter({ hasText: "Staff" }).click());
@@ -159,7 +158,16 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       // Every day ends the sessions and begins new ones.
       const days = 3;
       yield* Effect.replicateEffect(passDay(page), days, { discard: true });
-      yield* follow(page, "miguel@example.com", /^Invoice INV-.* overdue/u);
+      // Who is written to about an invoice on which day depends on the calendar. It takes some days at most.
+      const others = page
+        .locator(".mails-list li", { hasText: "INV-", hasNotText: lena })
+        .filter({ hasNotText: staffEmail });
+      yield* Effect.gen(function* () {
+        const isTold = (yield* asked(() => others.count())) > 0;
+        if (!isTold) yield* passDay(page);
+        return isTold;
+      }).pipe(Effect.repeat({ until: (isTold) => isTold }));
+      yield* follow(page, others);
       yield* asked(() => shop.getByRole("heading", { level: 1, name: /INV-/u }).waitFor());
       const { answers, refused } = yield* stop;
       assert.isAtLeast(answers, days);

@@ -4,6 +4,7 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import { CustomerClient } from "#customer/Client";
 import { type Payment, payNow } from "#customer/pages/billing/PayNow";
+import { CalendarDate } from "#domain/CalendarDate";
 import { Refused } from "#domain/Errors";
 import { InvoiceId, PayMethodId } from "#domain/Ids";
 import type { InvoiceName } from "#domain/Reference";
@@ -13,6 +14,8 @@ const invoice: typeof InvoiceName.Type = {
   id: InvoiceId.make("0198f000-0000-7000-8000-000000000002"),
   number: "1001",
   status: "unpaid",
+  dueOn: CalendarDate.make("2025-01-15"),
+  hold: null,
 };
 
 const booked = () => Response.json({ isBooked: true });

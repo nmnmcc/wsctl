@@ -41,8 +41,6 @@ const Link = Schema.URLFromString.check(
   Schema.makeFilter(({ protocol }) => protocol === "https:" || protocol === "http:", { expected: "a web address" }),
 );
 
-const nonsense = Failure.unreachable("The answer makes no sense.");
-
 const valueOf = (values: Values, name: string): string | undefined =>
   Option.getOrUndefined(Option.flatMap(Record.get(values, name), Array.head));
 
@@ -148,7 +146,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     Effect.flatMap(list({ domain }), (servers) =>
       Option.match(
         Array.findFirst(servers, ({ name }) => name === domain),
-        { onNone: () => nonsense, onSome: ({ values }) => Effect.succeed(values) },
+        { onNone: () => Failure.undocumented, onSome: ({ values }) => Effect.succeed(values) },
       ),
     );
 
@@ -316,7 +314,7 @@ export const virtualmin = Panel.make({
           const output = yield* write("create-login-link", { domain });
           const links = Array.map(String.split("\n")(output), (line) => Schema.decodeOption(Link)(String.trim(line)));
           return yield* Option.match(Array.head(Array.getSomes(links)), {
-            onNone: () => nonsense,
+            onNone: () => Failure.undocumented,
             onSome: Effect.succeed,
           });
         }),

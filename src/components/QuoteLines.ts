@@ -9,7 +9,7 @@ import { depositOf, sumsOf } from "#localization/Sums";
 import { Table } from "./Table.ts";
 import type { Wording } from "./Words.ts";
 
-export const QuoteLines = <M>(h: Html.H<M>, words: Wording, quote: QuoteView) => {
+export const QuoteLines = <M>(h: Html.H<M>, words: Wording, quote: Omit<QuoteView, "dueOn">) => {
   const { format, messages } = words;
   const { document } = messages;
   const money = (amount: Amount) => format.money({ amount, currency: quote.currency });

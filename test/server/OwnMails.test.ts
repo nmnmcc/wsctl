@@ -127,9 +127,18 @@ layer(Post.layer, { buildPerTest: true })("The mails of an account", (test) => {
     Effect.gen(function* () {
       const { id, invoice, member, owner } = yield* furnished;
       const { id: last } = yield* newest(owner);
-      const { id: invoiceId, number } = invoice;
+      const { dueOn, id: invoiceId, number } = invoice;
+      // The day says whether it is late, as in the list of the invoices.
       World.isWith(yield* read(owner, last), {
-        about: { _tag: "Invoice", id: invoiceId, number, status: "unpaid", total: World.dollars(1250) },
+        about: {
+          _tag: "Invoice",
+          id: invoiceId,
+          number,
+          status: "unpaid",
+          dueOn,
+          hold: null,
+          total: World.dollars(1250),
+        },
       });
       assert.isNull((yield* read(memberOf(id, member, ["mails"]), last)).about);
     }),

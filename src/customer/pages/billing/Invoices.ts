@@ -13,9 +13,11 @@ import { Pager } from "#components/Pager";
 import { Figures, Head, Part } from "#components/Record";
 import { Several } from "#components/Several";
 import { Day, Empty, Status } from "#components/Show";
+import { InvoiceBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { IssuedStatus, type OwnInvoiceEntry } from "#domain/Invoices";
+import { isLate } from "#domain/Reference";
 import { addressIn } from "#domain/Site";
 import { paidWith } from "#localization/Cells";
 import { purchasesName } from "#localization/Purchases";
@@ -26,7 +28,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Charged, methodName } from "./Charged.ts";
 import { InvoiceViews } from "./InvoiceViews.ts";
-import { GetOwed, isLate, isPayable, StandingOf } from "./Owed.ts";
+import { GetOwed, isPayable } from "./Owed.ts";
 import { PayInvoices } from "./PayInvoices.ts";
 import { payLink } from "./PayLink.ts";
 import { ListScheduled, ScheduledTable } from "./Scheduled.ts";
@@ -79,7 +81,7 @@ export const Invoices = Html.component({
           // It is what the list of unpaid invoices adds up to, so what somebody has sent already is a part of it.
           const unpaid = format.money({ ...balance, amount: Amount.sum(balance.amount, underWay.amount) });
           const paying = underWay.amount > 0 ? format.money(underWay) : null;
-          const late = Array.countBy(invoices, (invoice) => isLate(words, invoice));
+          const late = Array.countBy(invoices, (invoice) => isLate(invoice, words.today));
           const suspension = pipe(
             invoices,
             Array.flatMap(({ suspendsOn }) => (suspendsOn === null ? [] : [suspendsOn])),
@@ -210,7 +212,7 @@ export const Invoices = Html.component({
                             name: document.dueOn,
                             cell: (within, invoice) =>
                               within.span
-                                .class(isLate(words, invoice) && "late")
+                                .class(isLate(invoice, words.today) && "late")
                                 .children(Day(within, words, invoice.dueOn)),
                           },
                           { name: open.contents, cell: (_, { about }) => purchasesName(words, about) },
@@ -223,7 +225,7 @@ export const Invoices = Html.component({
                           },
                           {
                             name: own.status,
-                            cell: (within, invoice) => StandingOf(within, words, texts, invoice),
+                            cell: (within, invoice) => InvoiceBadge(within, words, invoice),
                           },
                           isOwed && {
                             name: open.suspension,

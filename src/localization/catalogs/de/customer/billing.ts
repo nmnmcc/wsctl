@@ -1,7 +1,5 @@
-import { type Count, pluralOf } from "../../../Plural.ts";
+import type { Count } from "../../../Plural.ts";
 import type { CustomerTexts } from "../../en/customer/index.ts";
-
-const plural = pluralOf("de");
 
 export const billing: CustomerTexts["billing"] = {
   invoices: {
@@ -28,8 +26,6 @@ export const billing: CustomerTexts["billing"] = {
     due: "Fällig",
     charge: "Automatische Abbuchung",
     suspension: "Sperrung",
-    late: (days: Count): string =>
-      plural(days, { one: `${days.text} Tag überfällig`, other: `${days.text} Tage überfällig` }),
   },
   amounts: {
     title: "Berechnung",

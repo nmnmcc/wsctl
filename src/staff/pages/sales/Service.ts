@@ -15,10 +15,10 @@ import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
 import * as Revealed from "#components/Revealed";
 import { BareNotice, Breaking, Day, Facts, Notice, Status } from "#components/Show";
-import { ServiceBadge } from "#components/Status";
+import { lateText, ServiceBadge } from "#components/Status";
 import { Timeline } from "#components/Timeline";
 import { type Wording, Words } from "#components/Words";
-import { type CalendarDate, daysUntil } from "#domain/CalendarDate";
+import type { CalendarDate } from "#domain/CalendarDate";
 import { FieldKey } from "#domain/CustomFields";
 import { isRecurring } from "#domain/Cycle";
 import { ServiceId } from "#domain/Ids";
@@ -52,7 +52,7 @@ import { ServiceContents } from "./ServiceContents.ts";
 import { ServiceForms } from "./ServiceForms.ts";
 import { entriesOf, GetAbilities, ServiceDeeds, SignInButton } from "./ServiceMenu.ts";
 import { ServiceLeniency } from "./ServiceOverdue.ts";
-import { DismissButton, KeepButton } from "./TakingBack.ts";
+import { WaitingChange } from "./WaitingChange.ts";
 
 class ShowAnswer extends UiHttpApi.CommandService<ShowAnswer>()("staff/ShowServiceAnswer", {
   ...commands,
@@ -132,7 +132,7 @@ export const Service = Html.component({
       return LoadedPage(h, words, found, ({ abilities, course, service }) => {
         const { cancellation, customer, domain, failedSetup, id, nextDue, order, parent, registration, status } =
           service;
-        const { renewsAs, suspension } = service;
+        const { suspension } = service;
         const { cost, overdueSince, paidUntil, steps, suspendAfter, suspendedBy, tickets, way } = course;
         const product = counted(words, translate(service.product), service.quantity);
         const title = domain === null ? product : sales.named(product, format.host(domain));
@@ -227,9 +227,7 @@ export const Service = Html.component({
 
         // One that staff have suspended stays so whatever is paid.
         const isGoingOn = isOpenService(status) && (!isSuspended || suspension?._tag === "Overdue");
-        const now = isLate
-          ? billing.invoices.late(format.count(daysUntil(overdueSince, words.today)))
-          : vocabulary.serviceStatus[status];
+        const now = isLate ? lateText(words, overdueSince) : vocabulary.serviceStatus[status];
         const timeline = Timeline(h, words, isGoingOn ? now : null, [
           ...(isLate ? [] : [[own.since, service.registeredOn] as const]),
           ...(isGoingOn ? Array.map(steps, (step) => [stepText(words, texts, step), step.on] as const) : []),
@@ -357,27 +355,7 @@ export const Service = Html.component({
                       place.relocation !== null &&
                       RelocationNotice(h, { props: { id, relocation: place.relocation } }),
                     failedSetup !== null && Notice(h, "bad", TroubleText(h, { texts, words }, failedSetup.trouble)),
-                    renewsAs !== null &&
-                      BareNotice(h, "info")
-                        .class("stack")
-                        .children(
-                          h.h2(
-                            common.change.coming(
-                              counted(words, words.translate(renewsAs.product.name), renewsAs.quantity),
-                            ),
-                          ),
-                          h.p(
-                            sales.change.renewal(format.day(renewsAs.from)),
-                            " · ",
-                            format.money(renewsAs.recurring),
-                            " · ",
-                            vocabulary.cycle[renewsAs.cycle],
-                          ),
-                          !renewsAs.isBilled &&
-                            KeepButton(h, {
-                              props: { subject: id, label: sales.change.keep, success: sales.change.withdrawn },
-                            }),
-                        ),
+                    WaitingChange(h, h.reads, service),
                     cancellation !== null &&
                       BareNotice(h, "warn")
                         .class("stack")
@@ -389,13 +367,11 @@ export const Service = Html.component({
                           ),
                           h.p(words.messages.vocabulary.endCause[cancellation.cause]),
                           cancellation.reason !== "" && h.p.class("written").children(cancellation.reason),
-                          DismissButton(h, {
-                            props: {
-                              subject: id,
+                          mayChange &&
+                            LinkButton(h, {
                               label: own.dismiss,
-                              doubt: { question: own.dismissQuestion(title), consequence: own.dismissConsequence },
-                            },
-                          }),
+                              href: StaffRoute.Service.href({ params: { id }, search: { form: "keep" } }),
+                            }),
                         ),
                   ],
                   figures: failedSetup === null ? figures : FailedFigures(h, h.reads, service, failedSetup),
@@ -459,7 +435,12 @@ export const Service = Html.component({
                 !isInTrouble && history,
               ),
               ServiceForms(h, {
-                props: { service, course, abilities, form: isAboutUse ? null : form },
+                props: {
+                  service,
+                  course,
+                  abilities,
+                  form: isAboutUse || (form === "keep" && cancellation === null) ? null : form,
+                },
                 onEmit: { Finished: () => Message.Finished() },
               }),
             ),

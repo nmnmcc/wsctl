@@ -279,7 +279,18 @@ export const Changes = Html.component({
                     ),
                     pager({ entries, next }),
                   ),
-                entry: open === null ? null : TransitionPage(h, { key: open, props: { id: open } }),
+                entry:
+                  open === null
+                    ? null
+                    : TransitionPage(h, {
+                        key: open,
+                        props: {
+                          id: open,
+                          isKeeping: search.form === "keep",
+                          keeping: StaffRoute.Changes.href({ search: { ...asked, open, form: "keep" } }),
+                          back: StaffRoute.Changes.href({ search: { ...asked, open } }),
+                        },
+                      }),
               });
             }),
           ),

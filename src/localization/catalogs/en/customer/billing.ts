@@ -29,8 +29,6 @@ export const billing = {
     due: "Due",
     charge: "Automatic charge",
     suspension: "Suspension",
-    late: (days: Count): string =>
-      plural(days, { one: `Overdue by ${days.text} day`, other: `Overdue by ${days.text} days` }),
   },
   /** How an amount comes about. */
   amounts: {

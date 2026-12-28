@@ -144,6 +144,12 @@ export const common: Common = {
   undone: "Annulé",
   effects: "Effets",
   moreEffects: (count) => `${count} de plus`,
+  late: (days: Count): string =>
+    plural(days, {
+      one: `En retard de ${days.text} jour`,
+      many: `En retard de ${days.text} jours`,
+      other: `En retard de ${days.text} jours`,
+    }),
   about: (what, name) => `${what} : ${name}`,
   places: {
     name: "Ordre",

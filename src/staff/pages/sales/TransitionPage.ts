@@ -1,10 +1,11 @@
 /** A change or cancellation beside the list of them: what it is about, why, what ends with it, and how it is taken back. */
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
+import { Close } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Figures, Head, Part } from "#components/Record";
 import { Day, Facts, Moment } from "#components/Show";
@@ -16,26 +17,23 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { counted } from "#localization/Counted";
 
 import { queries } from "../../Client.ts";
-import { CustomerLink, DomainLink, InvoiceLink, ServiceLink, serviceTitle } from "../../Links.ts";
+import { CustomerFront } from "../../CustomerBar.ts";
+import { CustomerLink, DomainLink, InvoiceLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { DisputeMark } from "../billing/Disputed.ts";
 import { GetCustomer } from "../customers/Frame.ts";
 import { GetTotals } from "../customers/Totals.ts";
 import { optionTexts } from "./Differences.ts";
 import { Recurring } from "./Recurring.ts";
-import { DismissButton, KeepButton } from "./TakingBack.ts";
+import { KeepButton, KeepingService } from "./TakingBack.ts";
 import { TransitionBadge, transitionTitle } from "./Transitions.ts";
 
 class GetTransition extends UiHttpApi.QueryService<GetTransition>()("staff/GetTransition", {
   ...queries,
   group: "staffServices",
   endpoint: "transition",
-}) {}
-class ListTheirDisputes extends UiHttpApi.QueryService<ListTheirDisputes>()("staff/ListTheirDisputes", {
-  ...queries,
-  group: "staffBilling",
-  endpoint: "disputes",
 }) {}
 
 /** What one has to know of the customer before anything is done about it: for how long they are one, and what they owe. */
@@ -54,11 +52,6 @@ const Standing = Html.component({
       query: GetTotals,
       args: ({ props: { id }, reads: { visit } }) => (visit.sees("Customer") ? { params: { id } } : undefined),
     },
-    disputes: {
-      query: ListTheirDisputes,
-      args: ({ props: { id }, reads: { visit } }) =>
-        visit.sees("Disputes") ? { query: { customerId: id } } : undefined,
-    },
   },
 })
   .make({
@@ -66,14 +59,11 @@ const Standing = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { billing, customers, titles } = texts;
+      const { customers, titles } = texts;
       const customer = Option.getOrNull(AsyncResult.value(h.queries.customer));
       const totals = Option.getOrNull(AsyncResult.value(h.queries.totals));
-      const disputes = Option.match(AsyncResult.value(h.queries.disputes), {
-        onNone: () => [],
-        onSome: ({ entries }) => Array.filter(entries, ({ state }) => state === "answer" || state === "waits"),
-      });
       if (customer === null || totals === null) return h.span.attr("hidden", "");
+      const disputes = customer.money?.disputes ?? [];
       return Part(
         h,
         { title: titles.Customer },
@@ -86,25 +76,14 @@ const Standing = Html.component({
             Array.isReadonlyArrayEmpty(disputes)
               ? null
               : h.div(
-                  ...Array.map(disputes, ({ amount, dueBy, id, reference }) =>
-                    h.div
-                      .key(id)
-                      .children(
-                        h.a
-                          .attr("href", StaffRoute.Dispute.href({ params: { id } }))
-                          .children(billing.disputes.title(reference)),
-                        " · ",
-                        words.format.money(amount),
-                        dueBy !== null && [" · ", billing.disputes.until(words.format.instant(dueBy))],
-                      ),
-                  ),
+                  ...Array.map(disputes, (dispute) => h.div.key(dispute.id).children(DisputeMark(h, h.reads, dispute))),
                 ),
           ],
         ]),
       );
     },
   })
-  .pipe(Component.provide([GetCustomer.layer, GetTotals.layer, ListTheirDisputes.layer]));
+  .pipe(Component.provide([GetCustomer.layer, GetTotals.layer]));
 
 /** What a service had and what it gets, part by part. */
 const Comparison = <M>(h: Html.H<M>, words: Wording, texts: StaffTexts, from: ServicePlan, to: ServicePlan) => {
@@ -145,19 +124,28 @@ const Comparison = <M>(h: Html.H<M>, words: Wording, texts: StaffTexts, from: Se
   });
 };
 
+const Message = UiSchema.TaggedEnum({ Kept: {} });
+
 export const TransitionPage = Html.component({
   name: "TransitionPage",
-  props: Schema.Struct({ id: TransitionId }),
+  props: Schema.Struct({
+    id: TransitionId,
+    /** Whether the form is open with which a service is kept, and where it is and is not. */
+    isKeeping: Schema.Boolean,
+    keeping: Schema.String,
+    back: Schema.String,
+  }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { transition: { query: GetTransition, args: ({ props: { id } }) => ({ params: { id } }) } },
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: { Kept: ($) => $.run(Close.make({ name: "form" }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
+      const { back, isKeeping, keeping } = h.props;
       const { format, messages } = words;
       const { vocabulary } = messages;
       const { sales, titles } = texts;
@@ -215,21 +203,10 @@ export const TransitionPage = Html.component({
                 label: ofService.changeEnd,
                 href: StaffRoute.Service.href({ params: { id: service.id }, search: { form: "end" } }),
               }),
-            mayChange &&
-              isRevocable &&
-              DismissButton(h, {
-                props: {
-                  subject: service.id,
-                  label: ofService.dismiss,
-                  doubt: {
-                    question: ofService.dismissQuestion(serviceTitle(words, texts, service)),
-                    consequence: ofService.dismissConsequence,
-                  },
-                },
-              }),
+            mayChange && isRevocable && LinkButton(h, { label: ofService.dismiss, href: keeping }),
           ],
         });
-        return h.article.class("stack stack-l").children(
+        const page = h.article.class("stack stack-l").children(
           Head(h, {
             title: h.h2(transitionTitle(words, texts, transition)),
             state: TransitionBadge(h, texts, state),
@@ -293,7 +270,20 @@ export const TransitionPage = Html.component({
           }),
           Standing(h, { props: { id: customer.id } }),
         );
+        // Once it is taken back, or has happened, there is nothing to ask.
+        const isAsked = isKeeping && mayChange && isRevocable && what._tag === "Cancellation";
+        return h.div.class("as-is").children(
+          page,
+          CustomerFront(h, customer.id, {
+            props: { name: "form", title: isAsked ? ofService.dismiss : null },
+            slots: {
+              form: isAsked
+                ? KeepingService(h, { props: { id: service.id, back }, onEmit: { Finished: () => Message.Kept() } })
+                : null,
+            },
+          }),
+        );
       });
     },
   })
-  .pipe(Component.provide(GetTransition.layer));
+  .pipe(Component.provide([GetTransition.layer, Close.layer]));

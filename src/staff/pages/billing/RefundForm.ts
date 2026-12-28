@@ -9,6 +9,7 @@ import * as Form from "#components/Form";
 import { Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
+import { OpenDispute } from "#domain/Disputes";
 import { InvoiceId, TransactionId } from "#domain/Ids";
 import { Currency } from "#domain/Money";
 import { Refund, RefundOutcome } from "#domain/Payments";
@@ -16,6 +17,8 @@ import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { DisputeNotice } from "./Disputed.ts";
 
 class PayBack extends UiHttpApi.CommandService<PayBack>()("staff/PayBack", {
   ...commands,
@@ -54,12 +57,14 @@ export const RefundForm = Html.component({
     invoiceId: Schema.NullOr(InvoiceId),
     /** Whether that is paid, so that a credit note is written over what goes back. Otherwise it is owed as before. */
     isPaid: Schema.Boolean,
+    /** The dispute about the payment, which gives the same money back if it is lost. */
+    dispute: Schema.NullOr(OpenDispute),
     back: Schema.String,
   }),
   model: Schema.Null,
   message: Message,
   events: Events,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
@@ -69,7 +74,7 @@ export const RefundForm = Html.component({
       const { document, vocabulary } = words.messages;
       const { customers, titles } = texts;
       const { money, refunding } = texts.billing;
-      const { back, currency, gateway, id, invoiceId, isPaid, refundable } = h.props;
+      const { back, currency, dispute, gateway, id, invoiceId, isPaid, refundable } = h.props;
       const isOfInvoice = invoiceId !== null;
       // Money that was transferred to the account of the operator can only be sent back from there.
       const named = words.naming.modules[gateway];
@@ -83,7 +88,7 @@ export const RefundForm = Html.component({
             way: canSend ? ways.Gateway : isOfInvoice ? ways.Credit : ways.External,
             ...(isOfInvoice ? { invoiceId } : {}),
             reason: "",
-            notify: isOfInvoice,
+            notify: true,
           },
           // The page tells of it, as only it can lead to the credit note.
           success: null,
@@ -100,6 +105,7 @@ export const RefundForm = Html.component({
             set: (tag) => way.set(ways[tag]),
           };
           return fields.form(
+            dispute !== null && DisputeNotice(h, h.reads, dispute, true),
             fields.amount(fields.cell("amount"), currency, { label: document.amount }),
             // What no invoice got and no processor took can only be noted.
             (isOfInvoice || canSend) &&
@@ -119,7 +125,7 @@ export const RefundForm = Html.component({
                 hint: canSend ? refunding.referenceHint : undefined,
               }),
             isOfInvoice && fields.text(fields.cell("reason"), { label: refunding.reason }),
-            isOfInvoice && fields.checkbox(fields.cell("notify"), { label: refunding.notify }),
+            fields.checkbox(fields.cell("notify"), { label: refunding.notify }),
             sum !== null &&
               Effects(h, words, [
                 ...(isPaid

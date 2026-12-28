@@ -59,6 +59,7 @@ export {
   notice,
   Page,
   payableIn,
+  undocumentedNotice,
 } from "#server/modules/gateways/Processor";
 
 /**

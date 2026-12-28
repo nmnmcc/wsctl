@@ -67,7 +67,6 @@ export const customers = {
     search: "Name, company, email, number, domain or tax ID",
     status: "Status",
     fresh: "New",
-    late: (n: Count) => plural(n, { one: `${n.text} day overdue`, other: `${n.text} days overdue` }),
     owing: "Owes money",
     product: "Has product",
     join: "Add to group",

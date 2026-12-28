@@ -8,6 +8,7 @@ import { Loaded } from "#components/Loaded";
 import { Pager } from "#components/Pager";
 import { Several } from "#components/Several";
 import { Day, Status } from "#components/Show";
+import { InvoiceBadge } from "#components/Status";
 import { type Wording, Words } from "#components/Words";
 import { daysUntil } from "#domain/CalendarDate";
 import { type Debtor, DebtorOrder } from "#domain/Debtors";
@@ -18,7 +19,7 @@ import { contentsText } from "#localization/Contents";
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { InvoiceState, wayText } from "./InvoiceState.ts";
+import { wayText } from "./InvoiceState.ts";
 import { InvoicesActions } from "./ManyInvoices.ts";
 
 class ListDebtors extends UiHttpApi.QueryService<ListDebtors>()("staff/ListDebtors", {
@@ -117,7 +118,7 @@ export const Debtors = Html.component({
                   cell: (row, entry) =>
                     entry.hold === null
                       ? Status(row, "bad", own.days(format.count(daysUntil(entry.dueOn, words.today))))
-                      : InvoiceState(row, words, texts, entry),
+                      : InvoiceBadge(row, words, entry),
                 },
                 {
                   name: own.last,

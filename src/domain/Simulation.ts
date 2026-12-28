@@ -37,7 +37,6 @@ export const InvoiceSimulation = Schema.Struct({
   ...InvoiceName.fields,
   customer: CustomerName,
   services: Schema.Array(ServiceName),
-  dueOn: CalendarDate,
   /** What is still to be paid. */
   balance: Money,
   /** By the rules that hold. */

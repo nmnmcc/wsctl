@@ -72,8 +72,15 @@ export const ServiceEnding = Schema.Struct({
 });
 export type ServiceEnding = typeof ServiceEnding.Type;
 
+/** What there is to say if a service goes on that was to end. */
+export const ServiceKeeping = Schema.Struct({
+  /** Whether the customer is told by mail. */
+  isMailed: Schema.Boolean,
+});
+export type ServiceKeeping = typeof ServiceKeeping.Type;
+
 /** A day on which a service could end, and what is paid for the time after it, with taxes. */
-export const EndingQuote = Schema.Struct({ endsOn: CalendarDate, refund: Money });
+export const EndingQuote = Schema.Struct({ endsOn: CalendarDate, credit: Money });
 export type EndingQuote = typeof EndingQuote.Type;
 
 /** The days on which a service could end. */
@@ -478,6 +485,9 @@ export type ServiceView = typeof ServiceView.Type;
 export const ServicePart = Schema.Literals(["mail", "backups", "usage", "access", "console", "plan", "cancel"]);
 export type ServicePart = typeof ServicePart.Type;
 
+/** A change that was ordered for a service, and waits for its payment. */
+const AwaitedChange = Schema.Struct({ from: PlanInOrder, to: PlanInOrder, order: OrderName });
+
 /** A service as its customer sees it, with all that depends on it: its domain, its panel, and what is paid for it next. */
 export const OwnServiceView = Schema.Struct({
   ...Struct.omit(ServiceView.fields, ["cancellation", "planned", "registration"]),
@@ -516,9 +526,7 @@ export const OwnServiceView = Schema.Struct({
   /** The change that was ordered for it, and is made once it is paid. */
   awaitedChange: Schema.NullOr(
     Schema.Struct({
-      from: PlanInOrder,
-      to: PlanInOrder,
-      order: OrderName,
+      ...AwaitedChange.fields,
       /** Whether its customer can still take it back. */
       isCancellable: Schema.Boolean,
       /** What is to be paid for it, for whoever sees the invoices. */
@@ -644,6 +652,14 @@ export type ByHandInput = typeof ByHandInput.Type;
 /** A service as staff see it. */
 export const StaffServiceView = Schema.Struct({
   ...ServiceView.fields,
+  /** The change that was ordered for it, and is made once it is paid. Another one takes its place. */
+  awaitedChange: Schema.NullOr(
+    Schema.Struct({
+      ...AwaitedChange.fields,
+      /** What is to be paid for it. */
+      owed: Schema.Struct({ ...InvoiceName.fields, balance: Money }),
+    }),
+  ),
   /** On which day it ends, why, and what comes with that, if it was asked for. */
   cancellation: Schema.NullOr(
     Schema.Struct({

@@ -12,14 +12,14 @@ import { Page } from "#components/Page";
 import { FieldLines, PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Head, Part } from "#components/Record";
 import { Day, Facts, Notice, Recent, Stated, Status } from "#components/Show";
+import { lateText } from "#components/Status";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import { offering, told } from "#components/Toasts";
 import { undone } from "#components/Undo";
 import { Words } from "#components/Words";
-import { daysUntil } from "#domain/CalendarDate";
 import { Collected } from "#domain/Collecting";
-import { Hold, waitsUntil } from "#domain/Hold";
+import { Hold, isRemindable, waitsUntil } from "#domain/Hold";
 import { InvoiceId } from "#domain/Ids";
 import type { InvoiceCourse } from "#domain/InvoiceCourse";
 import type { StaffInvoiceView } from "#domain/Invoices";
@@ -40,6 +40,7 @@ import { Visit } from "../../Visit.ts";
 import { ProjectsOf } from "../projects/ProjectsOf.ts";
 import { CorrectionForms } from "./CorrectionForms.ts";
 import { Deliveries } from "./Deliveries.ts";
+import { DisputeNotice } from "./Disputed.ts";
 import { InvoiceActions } from "./InvoiceActions.ts";
 import { InvoiceForms } from "./InvoiceForms.ts";
 import { InvoiceState, wayText } from "./InvoiceState.ts";
@@ -128,7 +129,7 @@ export const Invoice = Html.component({
       const { form, refund } = h.props.route.search;
 
       /** The form that the address asks for, as long as the invoice is in a state for it. */
-      const openOf = ({ isProforma, payments, status, ways }: StaffInvoiceView) => {
+      const openOf = ({ hold, isProforma, payments, status, ways }: StaffInvoiceView) => {
         if (refund !== undefined && visit.may("billing.refunds")) {
           return pipe(
             Array.findFirst(payments, ({ id, refundable }) => id === refund && refundable > 0),
@@ -150,6 +151,7 @@ export const Invoice = Html.component({
           defer: status === "unpaid",
           way: status === "draft" || status === "unpaid",
           await: status === "unpaid",
+          remind: status === "unpaid" && isRemindable(hold?._tag),
         };
         return isPossible[form] ? { _tag: form } : undefined;
       };
@@ -161,7 +163,7 @@ export const Invoice = Html.component({
           { title: document.payments },
           h.ul.class("brief").children(
             ...Array.map(all, (payment) => {
-              const { amount, fee, isStruck, note, paidOn, reference, refundable } = payment;
+              const { amount, dispute, fee, isStruck, note, paidOn, reference, refundable } = payment;
               return h.li
                 .key(payment.id)
                 .children(
@@ -174,6 +176,7 @@ export const Invoice = Html.component({
                           .children(format.day(paidOn)),
                         wayOf(payment, messages, words.naming),
                         isStruck && Status(h, "quiet", billing.money.struck),
+                        dispute !== null && Status(h, "bad", billing.disputes.disputed),
                       ),
                     h.div.class("faint small").children(reference),
                     fee !== 0 && h.div.class("faint small").children(`${billing.fee}: ${money(fee)}`),
@@ -379,6 +382,9 @@ export const Invoice = Html.component({
       return LoadedPage(h, words, h.queries.invoice, (invoice) => {
         const { balance, customer, dueOn, hold, isProforma, issuedOn, number, status, total } = invoice;
         const open = openOf(invoice);
+        const disputes = Array.flatMap(invoice.payments, ({ dispute }) => (dispute === null ? [] : [dispute]));
+        // What gives the money of an invoice back needs to know of them as well.
+        const disputed = Array.map(disputes, (dispute) => DisputeNotice(h, h.reads, dispute).key(dispute.id));
         const title = isProforma
           ? document.numbered(vocabulary.documentKind.proforma, number ?? "")
           : own.title(number ?? "");
@@ -397,7 +403,12 @@ export const Invoice = Html.component({
           view: (page) => {
             const head = {
               title: page.title(h.h1),
-              state: InvoiceState(h, words, texts, { dueOn, hold: hold?._tag ?? null, status }),
+              state: InvoiceState(h, words, texts, {
+                dueOn,
+                hold: hold?._tag ?? null,
+                isDisputed: Array.isReadonlyArrayNonEmpty(disputes),
+                status,
+              }),
               actions: [
                 InvoiceActions(h, {
                   props: Struct.pick(invoice, [
@@ -430,15 +441,13 @@ export const Invoice = Html.component({
                         onEmit: { Written: ({ id }) => Message.Written({ id }) },
                       })
                     : forms(open);
-              return h.article.class("stack stack-l").children(Head(h, { ...head, actions: [] }), writing);
+              return h.article.class("stack stack-l").children(Head(h, { ...head, actions: [] }), ...disputed, writing);
             }
             const isLate = status === "unpaid" && dueOn < today;
             const course = Option.getOrNull(AsyncResult.value(h.queries.course));
             const way = course?.way ?? null;
             const [declined] = course?.failures ?? [];
-            const now = isLate
-              ? billing.invoices.late(format.count(daysUntil(dueOn, today)))
-              : vocabulary.invoiceStatus.unpaid;
+            const now = isLate ? lateText(words, dueOn) : vocabulary.invoiceStatus.unpaid;
             return h.div.class("as-is").children(
               Detail(
                 h,
@@ -446,6 +455,7 @@ export const Invoice = Html.component({
                   ...head,
                   notices: [
                     Sticking(h, customer.id),
+                    ...disputed,
                     isWaiting && Notice(h, "warn", own.waiting).attr("role", "status"),
                     link !== null &&
                       Notice(

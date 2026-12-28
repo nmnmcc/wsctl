@@ -19,6 +19,7 @@ import { Account, accountMoney, known, Office } from "./Operation.ts";
 import * as OwnAccount from "./OwnAccount.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
+import { invoiceName } from "./Reference.ts";
 
 type Invoices = Array.NonEmptyReadonlyArray<Ledger.Invoice>;
 
@@ -79,10 +80,8 @@ const viewOf = Effect.fnUntraced(function* (subject: Subject, gateway: GatewayNa
     owed,
     reference: Payables.nameOf(invoices),
     invoices: Array.map(invoices, (invoice) => ({
-      id: invoice.id,
+      ...invoiceName(invoice),
       number: Ledger.nameOf(invoice),
-      status: invoice.status,
-      dueOn: invoice.dueOn,
       balance: { ...owed, amount: Ledger.balanceOf(invoice) },
     })),
     isAnnounced,

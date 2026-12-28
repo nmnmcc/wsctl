@@ -67,15 +67,17 @@ import {
   auditAccount,
   first,
   known,
+  ofAccount,
   Office,
   operation,
   withAccount,
 } from "./Operation.ts";
 import { verifyPlace } from "./Places.ts";
-import { ofCustomer, ofService, serviceName } from "./Reference.ts";
+import { invoiceMention, invoiceName, ofCustomer, ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Services from "./Services.ts";
 import * as Taxes from "./Taxes.ts";
+import * as TimeToPay from "./TimeToPay.ts";
 import * as Upgrades from "./Upgrades.ts";
 import { wordingFor } from "./Wording.ts";
 import { newestYear, yearOf } from "./Years.ts";
@@ -465,7 +467,6 @@ const fulfil = Effect.fnUntraced(function* (
   const { today } = yield* Office;
   if (Predicate.isNotNull(wanted) && wanted < today) return yield* Ledger.refuse("due_too_early");
   if (Predicate.isNotNull(told) && told.on > today) return yield* Ledger.refuse("time_in_future");
-  const dueOn = wanted ?? today;
   const wording = yield* accountWording;
   const { format, messages } = wording;
   const items = yield* writer.query.quoteItems.findMany({ where: { quoteId: quote.id }, orderBy: { id: "asc" } });
@@ -489,6 +490,7 @@ const fulfil = Effect.fnUntraced(function* (
       purchaseOrder,
       announce: notify,
     });
+  const dueOn = wanted ?? (yield* TimeToPay.forOrder(change?.gateway ?? null));
   const notes = messages.invoice.quote(quote.number, quote.subject);
   // It comes before the invoices, of which it speaks.
   if (notify) yield* mailCustomer(customer.id, { _tag: "QuoteAccepted", quoteId: quote.id });
@@ -794,7 +796,7 @@ const inState = (state: OwnQuoteState | undefined): Pick<Wanted, "isExpired" | "
       ? { stages: ["delivered"], isExpired: state === "expired" }
       : { stages: [state] };
 
-type Raised = Pick<Ledger.Invoice, "id" | "number" | "status">;
+type Raised = Parameters<typeof invoiceName>[0];
 
 /** What a quote has become. One invoice may have taken the place of both. */
 const invoicesOf = (raised: { readonly depositInvoice: Raised | null; readonly invoice: Raised | null }) =>
@@ -802,7 +804,7 @@ const invoicesOf = (raised: { readonly depositInvoice: Raised | null; readonly i
     [raised.depositInvoice, raised.invoice],
     Array.filter(Predicate.isNotNull),
     Array.dedupeWith((one, other) => one.id === other.id),
-    Array.map(Struct.pick(["id", "number", "status"])),
+    Array.map((invoice) => invoiceMention(invoiceName(invoice))),
   );
 
 /** The quotes that the account has received, the newest first. */
@@ -861,7 +863,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
         invoice: true,
         depositInvoice: true,
         items: { columns: { id: false, quoteId: false }, orderBy: { id: "asc" } },
-        change: { with: { service: ofService } },
+        change: { with: { service: { ...ofService, columns: { ...ofService.columns, gateway: true } } } },
         order: { columns: { held: true } },
         sender: { columns: { name: true } },
         messages: {
@@ -885,7 +887,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
   const { subtotal, total } = Tax.compute(policy, lines);
   const deposit = depositOf(quote);
   const parts = Predicate.isNull(deposit) ? null : { ...deposit, ...divided(lines, deposit) };
-  const own: Omit<QuoteView, "order"> = {
+  const own: Omit<QuoteView, "dueOn" | "order"> = {
     id,
     number: quote.number,
     subject: quote.subject,
@@ -942,11 +944,15 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
 const orderIn = ({ held }: Pick<Effect.Success<ReturnType<typeof find>>, "held">) =>
   Predicate.isNull(held) ? Effect.succeed(null) : Effect.flatMap(HeldOrders.open(held), HeldOrders.tell);
 
+/** The day on which it is to be paid if the account accepts it now, and nobody names another. */
+const usualDue = ({ service }: Pick<Effect.Success<ReturnType<typeof find>>, "service">) =>
+  TimeToPay.forOrder(service?.gateway ?? null);
+
 /** A quote of the account as its customer sees it. */
 export const view = Effect.fn("Quotes.view")(function* (id: QuoteId) {
   const { customer } = yield* Account;
   const found = yield* find(id, customer.id);
-  return { ...found.own, order: yield* orderIn(found) } satisfies QuoteView;
+  return { ...found.own, order: yield* orderIn(found), dueOn: yield* usualDue(found) } satisfies QuoteView;
 });
 
 /** A quote as staff see it. */
@@ -955,6 +961,7 @@ export const staffView = Effect.fn("Quotes.staffView")(function* (id: QuoteId) {
   return {
     ...own,
     order: yield* orderIn({ held }),
+    dueOn: side._tag === "Customer" ? yield* ofAccount(side.customer.id)(usualDue({ service })) : null,
     recipient: recipientOf(side),
     staffNotes,
     told,

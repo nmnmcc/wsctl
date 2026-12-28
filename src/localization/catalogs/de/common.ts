@@ -144,6 +144,8 @@ export const common: Common = {
   undone: "Rückgängig gemacht",
   effects: "Auswirkungen",
   moreEffects: (count) => `${count} weitere`,
+  late: (days: Count): string =>
+    plural(days, { one: `${days.text} Tag überfällig`, other: `${days.text} Tage überfällig` }),
   about: (what, name) => `${what}: ${name}`,
   places: {
     name: "Reihenfolge",

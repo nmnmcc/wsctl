@@ -357,7 +357,8 @@ layer(database())("HestiaCP", (it) => {
       const garbled = yield* open({ "v-list-user": exit(0, '{ "joshop": { "NAME": "Jo "Shop"" } }') });
       assert.deepStrictEqual(yield* failureOf(garbled.panel.usage?.(account) ?? Effect.die("There is no usage.")), {
         reason: "Unreachable",
-        detail: "The answer makes no sense.",
+        detail:
+          "The API did not answer as it is documented to. Check whether the version of the system is one that wsctl supports.",
       });
     }),
   );

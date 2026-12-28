@@ -8,6 +8,7 @@ import * as Form from "#components/Form";
 import { Close, Front } from "#components/Front";
 import { Chosen, Worked } from "#components/Several";
 import { Facts } from "#components/Show";
+import { lateText } from "#components/Status";
 import { Words } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
 import {
@@ -109,13 +110,7 @@ export const Postponing = Html.component({
                               InvoiceNumber(h, words, visit, one.invoice),
                               one.dueOn !== null &&
                                 one.dueOn < words.today &&
-                                h.span
-                                  .class("late")
-                                  .children(
-                                    texts.customers.list.late(
-                                      format.count(CalendarDate.daysUntil(one.dueOn, words.today)),
-                                    ),
-                                  ),
+                                h.span.class("late").children(lateText(words, one.dueOn)),
                             ),
                       ],
                       [plan.amount, one.amount && format.money(one.amount)],

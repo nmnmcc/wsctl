@@ -11,7 +11,7 @@ import { Language } from "./Language.ts";
 import { Currency, Money } from "./Money.ts";
 import { Party } from "./Party.ts";
 import * as Rate from "./Rate.ts";
-import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
+import { CustomerName, InvoiceMention, ServiceName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
 import { SshKey } from "./SshKey.ts";
 import * as Tax from "./Tax.ts";
@@ -258,7 +258,7 @@ export const OwnQuoteEntry = Schema.Struct({
   /** With the taxes of today, or with those of its invoices. */
   total: Money,
   /** What it has become, the one that is due first before the other. */
-  invoices: Schema.Array(InvoiceName),
+  invoices: Schema.Array(InvoiceMention),
 });
 export type OwnQuoteEntry = typeof OwnQuoteEntry.Type;
 
@@ -293,9 +293,11 @@ export const QuoteView = Schema.Struct({
   taxInclusive: Schema.Boolean,
   total: Amount.Amount,
   deposit: DividedDeposit,
+  /** The day on which its invoice is due if it is accepted now, or that for the deposit. */
+  dueOn: CalendarDate,
   steps: Schema.Array(QuoteStep),
   /** What it has become, the one that is due first before the other. */
-  invoices: Schema.Array(InvoiceName),
+  invoices: Schema.Array(InvoiceMention),
   /** What is ordered once it is accepted, if the customer has made it of a cart. */
   order: Schema.NullOr(QuotedOrder),
   /** What both sides have written about it, the first one first. */
@@ -317,6 +319,8 @@ export type StaffQuoteEntry = typeof StaffQuoteEntry.Type;
 /** A quote as staff see it. */
 export const StaffQuoteView = Schema.Struct({
   ...QuoteView.fields,
+  /** The day on which its invoice is due if it is accepted now and staff name no other. Without an account there is none. */
+  dueOn: Schema.NullOr(CalendarDate),
   recipient: Recipient,
   staffNotes: Schema.String,
   /** What staff wrote down when they accepted it for the customer. Nothing if the customer did so. */

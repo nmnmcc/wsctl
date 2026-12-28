@@ -9,6 +9,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import * as Action from "#components/Action";
 import { Button, LinkButton } from "#components/Button";
 import { explain, Failure } from "#components/Failure";
 import { Loaded, LoadedPage } from "#components/Loaded";
@@ -32,16 +33,17 @@ import { History } from "../../History.ts";
 import { CustomerLink, InvoiceNumber } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { OrderForm, StaffRoute } from "../../routes.ts";
+import { StateBadge } from "../../States.ts";
 import { taken } from "../../Taken.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
-import { RetrySomeButton } from "../logs/Retry.ts";
+import { DisputeNotice } from "../billing/Disputed.ts";
 import { AcceptOrder } from "./Accepting.ts";
 import { LabelTag } from "./Labels.ts";
 import { OrderCourse } from "./OrderCourse.ts";
 import { Ending, OrderForms } from "./OrderForms.ts";
-import { Checks, Items, StateBadge } from "./OrderParts.ts";
+import { Checks, Items } from "./OrderParts.ts";
 
 const group = "staffOrders";
 
@@ -63,6 +65,11 @@ class ReopenOrder extends UiHttpApi.CommandService<ReopenOrder>()("staff/ReopenO
   ...commands,
   group,
   endpoint: "reopen",
+}) {}
+class TryAgain extends UiHttpApi.CommandService<TryAgain>()("staff/TryOrderAgain", {
+  ...commands,
+  group,
+  endpoint: "tryAgain",
 }) {}
 class RemoveOrder extends UiHttpApi.CommandService<RemoveOrder>()("staff/RemoveOrder", {
   ...commands,
@@ -116,6 +123,13 @@ const Message = UiSchema.TaggedEnum({
   Reopened: { of: Told },
 });
 
+/** Has all of it done again that a server or a registrar did not do. */
+const AgainButton = Action.make("TryOrderAgainButton", OrderId, {
+  command: TryAgain,
+  needs: "services.commands",
+  args: (id) => ({ params: { id } }),
+}).pipe(Component.provide(TryAgain.layer));
+
 const { Order: address, Orders: list } = Router.navigable(StaffRoute);
 
 const waitingIn = ({ waiting }: StaffOrderView) => [...waiting.services, ...waiting.domains];
@@ -168,7 +182,7 @@ export const OrderWork = Html.component({
       query: LookUpNames,
       args: ({ props: { id }, queries: { order } }) => {
         const found = Option.getOrNull(AsyncResult.value(order));
-        return id !== null && found?.id === id && found.status === "pending" ? { params: { id } } : undefined;
+        return id !== null && found?.id === id && found.state === "pending" ? { params: { id } } : undefined;
       },
     },
   },
@@ -181,7 +195,7 @@ export const OrderWork = Html.component({
       const { rights, texts, words } = $.reads;
       const own = texts.sales.order;
       const order = Option.getOrNull(AsyncResult.value($.queries.order));
-      const isWaiting = order !== null && order.id === id && order.status === "pending" && rights.may("orders.change");
+      const isWaiting = order !== null && order.id === id && order.state === "pending" && rights.may("orders.change");
 
       /** Shows an order of the queue. The way back leads out of the queue, and not through all that was looked at. */
       const goTo = (open: OrderId | null) => list.replace({ search: showing(queue, open) }).pipe(Command.asNoop);
@@ -288,7 +302,7 @@ export const OrderWork = Html.component({
           : StaffRoute.Orders.href({ search: { ...queue.search, open: id, ...search } });
       };
 
-      const more = ({ domains, number, services, status, waiting }: StaffOrderView) =>
+      const more = ({ domains, number, services, state, status, waiting }: StaffOrderView) =>
         OrderMenu(h, {
           props: {
             subject: {
@@ -297,18 +311,20 @@ export const OrderWork = Html.component({
             },
             entries: [
               mayChange &&
-                status === "pending" &&
+                state === "pending" &&
                 waiting.services.length + waiting.domains.length > 0 && {
                   label: own.choose,
                   icon: "settings",
                   href: at("accept"),
                 },
-              mayChange && status === "active" && { label: own.cancel, icon: "close", href: at("refuse"), isBad: true },
+              mayChange &&
+                state !== "pending" &&
+                !isWithdrawn(status) && { label: own.cancel, icon: "close", href: at("refuse"), isBad: true },
               mayChange && { label: own.label, icon: "coupon", href: at("label") },
               watchEntryOf(texts, h.queries.watched, id),
               // On its own page an accepted order has a button for that.
               visit.sees("NewMail") &&
-                (queue !== null || status === "pending") && { label: write, icon: "mail", href: writing },
+                (queue !== null || state === "pending") && { label: write, icon: "mail", href: writing },
               mayChange &&
                 visit.may("billing") &&
                 Array.isReadonlyArrayNonEmpty(services) && {
@@ -407,27 +423,25 @@ export const OrderWork = Html.component({
           NotesAbout(h, { props: { about: { _tag: "Order", id: order.id } } }),
         ] as const;
 
-      /** Has all of it done again that a server or a registrar did not do. */
-      const again = ({ failures, status }: StaffOrderView) => {
-        const ids = Array.map(failures, Struct.get("id"));
-        return (
-          Array.isReadonlyArrayNonEmpty(ids) &&
-          RetrySomeButton(h, {
-            key: id,
-            props: { subject: { ids }, label: common.retry, look: status === "pending" ? "side" : "main" },
-          })
-        );
-      };
+      const again = ({ failures, id: failed, retried, state }: StaffOrderView) =>
+        failures.length + retried.length > 0 &&
+        AgainButton(h, {
+          key: failed,
+          props: { subject: failed, label: common.retry, look: state === "pending" ? "side" : "main" },
+        });
+
+      const disputed = ({ payment }: StaffOrderView) =>
+        payment !== null && payment.dispute !== null && DisputeNotice(h, h.reads, payment.dispute);
 
       /** The forms in front of it. One for which it is too late is not there. */
       const front = (order: StaffOrderView) => {
         const isOffered =
           form !== undefined &&
           mayChange &&
-          (form === "accept" ? order.status === "pending" : form === "refuse" ? !isWithdrawn(order.status) : true);
+          (form === "accept" ? order.state === "pending" : form === "refuse" ? !isWithdrawn(order.status) : true);
         const titleOf = {
           accept: own.accept,
-          refuse: order.status === "pending" ? own.refuse : own.cancel,
+          refuse: order.state === "pending" ? own.refuse : own.cancel,
           label: own.label,
           affiliate: titles.Affiliate,
         };
@@ -456,17 +470,17 @@ export const OrderWork = Html.component({
           .children(StateBadge(h, h.reads, order.state), queue !== null && LabelTag(h, order.label)),
         actions: [
           mayChange &&
-            order.status === "pending" &&
+            order.state === "pending" &&
             Button(h, { label: orders.deeds.accept, look: "main", onPress: Message.Accepted() })
               .key("accept")
               .attr("aria-keyshortcuts", "a"),
           again(order),
           mayChange &&
-            order.status === "pending" &&
+            order.state === "pending" &&
             LinkButton(h, { label: orders.deeds.refuse, href: at("refuse") }).attr("aria-keyshortcuts", "r"),
           visit.sees("NewMail") &&
             queue === null &&
-            order.status !== "pending" &&
+            order.state !== "pending" &&
             LinkButton(h, { label: write, href: writing }),
           more(order),
         ],
@@ -503,7 +517,7 @@ export const OrderWork = Html.component({
                   {
                     ...head(order),
                     title: page.title(h.h1),
-                    notices: [Sticking(h, order.customer.id)],
+                    notices: [Sticking(h, order.customer.id), disputed(order)],
                     figures: figures(order),
                     timeline: OrderCourse(h, h.reads, order),
                     across: Items(h, h.reads, order, names),
@@ -528,9 +542,10 @@ export const OrderWork = Html.component({
               ),
             }),
             Sticking(h, order.customer.id),
+            disputed(order),
             figures(order),
             Items(h, h.reads, order, names),
-            order.status === "pending" && Checks(h, h.reads, order),
+            order.state === "pending" && Checks(h, h.reads, order),
             notesOf(order),
           ),
           front(order),

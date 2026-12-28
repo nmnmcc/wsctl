@@ -232,7 +232,7 @@ export const view = Effect.fn("BillableList.view")(function* (id: BillableId) {
         ...ofEntry.with,
         lines: {
           columns: { invoiceId: true, amount: true },
-          with: { invoice: { columns: { ...ofInvoice.columns, issuedOn: true } } },
+          with: { invoice: { ...ofInvoice, columns: { ...ofInvoice.columns, issuedOn: true } } },
         },
       },
     }),
@@ -251,13 +251,9 @@ export const view = Effect.fn("BillableList.view")(function* (id: BillableId) {
       Array.map(lines, Struct.get("invoice")),
       Array.dedupeWith((one, other) => one.id === other.id),
       Array.sortBy(Order.flip(Order.mapInput(Order.String, Struct.get("id")))),
-      Array.map(({ id: invoiceId, issuedOn, number, status }) => ({
-        id: invoiceId,
-        number,
-        status,
-        issuedOn,
-        amount: { amount: onInvoice(invoiceId), currency: entry.cost.currency },
-      })),
+      Array.map((invoice) =>
+        Struct.assign(invoice, { amount: { amount: onInvoice(invoice.id), currency: entry.cost.currency } }),
+      ),
     ),
   } satisfies BillableView;
 });

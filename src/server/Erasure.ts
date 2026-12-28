@@ -43,6 +43,7 @@ import * as Ledger from "./Ledger.ts";
 import { isProven, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
 import { Account, accountWording, auditAccount, Office } from "./Operation.ts";
+import { ofDispute } from "./Reference.ts";
 import * as Services from "./Services.ts";
 
 const { contacts, customers, users } = tables;
@@ -169,9 +170,6 @@ const deleteOwned = Effect.fnUntraced(function* (
   return Array.map(gone, Struct.get("id"));
 });
 
-/** Disputes that are not decided. */
-export const isDisputed = { state: { in: ["answer" as const, "waits" as const] } };
-
 /** Money that the customer waits for. */
 export const isWaiting = { outcome: { isNull: true as const } };
 
@@ -224,7 +222,12 @@ export const forgettable = Effect.fnUntraced(function* (months: number | null, i
         atRest,
         {
           NOT: {
-            OR: [{ disputes: isDisputed }, { payoutRequests: isWaiting }, { services: isKept }, { services: isLeft }],
+            OR: [
+              { disputes: ofDispute.where },
+              { payoutRequests: isWaiting },
+              { services: isKept },
+              { services: isLeft },
+            ],
           },
         },
       ],
@@ -338,7 +341,7 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
   const { customer } = yield* Account;
   const customerId = customer.id;
   const disputed = yield* read.query.disputes.findFirst({
-    where: { customerId, ...isDisputed },
+    where: { customerId, ...ofDispute.where },
     columns: { id: true },
   });
   if (disputed !== undefined) return yield* Ledger.refuse("account_disputed");

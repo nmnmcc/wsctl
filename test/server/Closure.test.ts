@@ -147,6 +147,8 @@ layer(World.layer, { buildPerTest: true })("An account that staff close", (test)
       assert.strictEqual(yield* answerOf(World.onAccount(id, Closure.withdraw)), "NotFound");
       yield* plan(id, closing("2025-02-15"));
       assert.strictEqual(yield* answerOf(World.onAccount(id, Closure.withdraw)), "done");
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("AccountStays"), 1, "whoever has heard of the day hears that it is off");
       assert.isNull((yield* recordOf(id)).closing);
       assert.deepStrictEqual(Array.map((yield* viewOf(id)).services, Struct.get("isEnding")), [true]);
       yield* World.liveThrough("2025-02-15");

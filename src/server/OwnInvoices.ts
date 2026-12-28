@@ -491,7 +491,7 @@ export const scheduled = Effect.fn("OwnInvoices.scheduled")(function* (session: 
   const unpaid = Array.flatMap(
     invoices,
     ({ balance: amount, charge, dueOn, hold, id, number, status }): ReadonlyArray<Scheduled> => {
-      const about = { _tag: "Invoice", id, number, status } as const;
+      const about = { _tag: "Invoice", id, number, status, dueOn, hold } as const;
       if (charge !== null) return [{ ...charge, step: "charge", about, amount }];
       return hold === null && dueOn >= today
         ? [{ day: dueOn, step: "due", about, method: null, next: null, amount }]

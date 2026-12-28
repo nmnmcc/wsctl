@@ -1,6 +1,7 @@
 /** The states of things, each in the colour that says whether someone has to care. */
 import type { Html } from "effect/ui/html";
 
+import { type CalendarDate, daysUntil } from "#domain/CalendarDate";
 import type { DisputeState } from "#domain/Disputes";
 import type { FeeStanding } from "#domain/Fees";
 import type { HoldKind } from "#domain/Hold";
@@ -8,6 +9,7 @@ import type { CertificateState, Leading } from "#domain/Hosted";
 import type { PayoutState } from "#domain/Payouts";
 import type { DeliveryState } from "#domain/Peppol";
 import type { ProjectStatus } from "#domain/Projects";
+import { type InvoiceName, isLate } from "#domain/Reference";
 import { type TicketTurn, turnOf } from "#domain/Support";
 import type { TicketStatus } from "#domain/TicketStatus";
 import type {
@@ -54,7 +56,8 @@ export const ContactBadge = badge<ContactState>((names) => names.contactState, {
   copies: "quiet",
 });
 
-export const InvoiceBadge = badge<InvoiceStatus>((names) => names.invoiceStatus, {
+/** The status alone, for whoever is told nothing else of an invoice. */
+export const InvoiceStatusBadge = badge<InvoiceStatus>((names) => names.invoiceStatus, {
   draft: "quiet",
   unpaid: "warn",
   paid: "good",
@@ -107,6 +110,22 @@ export const HoldBadge = badge<HoldKind>((names) => names.hold, {
   Objection: "quiet",
   Collections: "bad",
 });
+
+/** For how long something should have been paid. */
+export const lateText = ({ format, messages, today }: Wording, dueOn: CalendarDate): string =>
+  messages.common.late(format.count(daysUntil(dueOn, today)));
+
+/** How an invoice stands: why it is left alone, or since when it is late. */
+export const InvoiceBadge = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  invoice: Pick<typeof InvoiceName.Type, "dueOn" | "hold" | "status">,
+) =>
+  invoice.hold !== null
+    ? HoldBadge(h, words, invoice.hold)
+    : isLate(invoice, words.today)
+      ? Status(h, "bad", lateText(words, invoice.dueOn))
+      : InvoiceStatusBadge(h, words, invoice.status);
 
 export const QuoteBadge = badge<QuoteStage>((names) => names.quoteStage, {
   draft: "quiet",

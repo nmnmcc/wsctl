@@ -142,6 +142,7 @@ export const common: Common = {
   undone: "已撤销",
   effects: "影响",
   moreEffects: (count) => `还有 ${count} 项`,
+  late: (days: Count): string => `逾期 ${days.text} 天`,
   about: (what, name) => `${what}：${name}`,
   places: {
     name: "顺序",

@@ -31,14 +31,13 @@ import { CustomerLink } from "../../Links.ts";
 import { OrderForm, StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
-import { stateViews } from "../../States.ts";
+import { StateBadge, stateNames, stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { ordersAsked } from "../../Viewed.ts";
 import { Visit } from "../../Visit.ts";
 import { LabelTag, ListLabels } from "./Labels.ts";
 import { OrdersActions } from "./ManyOrders.ts";
 import { OrderLabels } from "./OrderLabels.ts";
-import { StateBadge, stateNames } from "./OrderParts.ts";
 import { OrderWork, refetchInterval } from "./OrderWork.ts";
 
 class ListOrders extends UiHttpApi.QueryService<ListOrders>()("staff/ListOrders", {

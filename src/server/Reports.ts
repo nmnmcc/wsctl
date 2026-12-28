@@ -33,6 +33,7 @@ import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
+import { isToCheck } from "./OrderStates.ts";
 import { queries, type Question } from "./ReportQueries.ts";
 import { permitted } from "./Staff.ts";
 import * as Taxes from "./Taxes.ts";
@@ -308,7 +309,7 @@ export const overview = Effect.gen(function* () {
   } = tables;
   const [ofOrders, ofBilling, ofServices, ofCustomers, ofLogs, ofSettings] = yield* Effect.all(
     [
-      may("orders") ? Effect.all({ pendingOrders: read.$count(orders, eq(orders.status, "pending")) }) : nothing,
+      may("orders") ? Effect.all({ pendingOrders: read.$count(orders, isToCheck) }) : nothing,
       may("billing")
         ? Effect.all({
             overdueInvoices: read.$count(invoices, and(eq(invoices.status, "unpaid"), lt(invoices.dueOn, today))),

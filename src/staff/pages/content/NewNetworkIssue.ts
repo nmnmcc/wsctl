@@ -140,7 +140,7 @@ export const NewNetworkIssue = Html.component({
                   told.value.value.isMailed &&
                   Audience(h, {
                     key: `${asked.kind} ${asked.serverId ?? "all"}`,
-                    props: { asked, isBrief: false },
+                    props: { asked, parts: [value.issue.title, told.value.value.body] },
                   }),
                 h.div.class("stack").children(
                   Option.isSome(told) && mailField(h.reads, fields, told.value),

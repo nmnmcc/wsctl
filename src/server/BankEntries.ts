@@ -52,7 +52,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import { requireProvider } from "./plugins/Registry.ts";
-import { bankAccountOf, ofCustomer, ofInvoice, ofName } from "./Reference.ts";
+import { bankAccountOf, invoiceName, ofCustomer, ofInvoice, ofName } from "./Reference.ts";
 import * as Settlements from "./Settlements.ts";
 
 const { bankAccounts, bankEntries, bankLayouts, bankPayers, customers, transactions } = tables;
@@ -413,7 +413,7 @@ export const targets = Effect.fn("BankEntries.targets")(function* ({ entryId, se
       Array.filter(found, (invoice) => invoice.status === status),
       ({ customer: { money: own, ...customer }, ...invoice }): BankTarget => ({
         _tag: "Invoice",
-        ...Struct.pick(invoice, ["id", "number", "status"]),
+        ...invoiceName(invoice),
         customer,
         balance: { amount: Ledger.balanceOf(invoice), currency: own },
         isNamed: Array.contains(named, invoice.id),

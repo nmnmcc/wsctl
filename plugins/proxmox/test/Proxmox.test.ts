@@ -162,8 +162,16 @@ layer(database())("Proxmox", (it) => {
   it.effect.each([
     [{ status: 401, body: "" }, "Refused", "Proxmox does not accept the token."],
     [{ status: 595, body: "no route to host" }, "Unreachable", "Proxmox answered with status 595."],
-    [yes('{"version":""}'), "Unreachable", "The answer makes no sense (status 200)."],
-    [{ body: "<html></html>" }, "Unreachable", "The answer makes no sense (status 200)."],
+    [
+      yes('{"version":""}'),
+      "Unreachable",
+      "The API did not answer as it is documented to. Check whether the version of the system is one that wsctl supports.",
+    ],
+    [
+      { headers: { "content-type": "text/html" }, body: "<html></html>" },
+      "Unreachable",
+      "Expected JSON from an API and got text/html with status 200. Check the host name and the port, and what answers there.",
+    ],
     [no("Permission check failed (/, Sys.Audit)"), "Refused", "Permission check failed (/, Sys.Audit)"],
   ] as const)("says with %j that it is not ready", ([reply, reason, detail]) =>
     Effect.gen(function* () {

@@ -13,6 +13,7 @@ import { inquiry, operation } from "../Operation.ts";
 import * as OrderLabels from "../OrderLabels.ts";
 import * as OrderList from "../OrderList.ts";
 import * as Orders from "../Orders.ts";
+import { invoiceName } from "../Reference.ts";
 import * as Several from "../Several.ts";
 import * as StockWaits from "../StockWaits.ts";
 import * as Store from "../Store.ts";
@@ -26,7 +27,7 @@ import { send } from "./Sheets.ts";
 export const told = ({ invoice, order: { id, number } }: Effect.Success<ReturnType<typeof Orders.place>>) => ({
   id,
   number,
-  invoice,
+  invoice: invoiceName(invoice),
 });
 
 export const OrdersLive = HttpApiBuilder.group(Api, "orders", (handlers) =>
@@ -76,6 +77,7 @@ export const StaffOrdersLive = HttpApiBuilder.group(Api, "staffOrders", (handler
     get: ({ params }) => inquiry(Orders.staffView(params.id)),
     names: ({ params }) => Judging.namesIn(params.id),
     accept: ({ params: { id }, payload }) => on(id, Acceptance.accept(id, payload)),
+    tryAgain: ({ params: { id } }) => on(id, Orders.tryAgain(id)),
     refuse: ({ params, payload }) =>
       Effect.andThen(mayRefuse(payload), explained(Withdrawals.refuse(params.id, payload))),
     reopen: ({ params: { id } }) => on(id, Withdrawals.reopen(id)),
@@ -83,6 +85,7 @@ export const StaffOrdersLive = HttpApiBuilder.group(Api, "staffOrders", (handler
     label: ({ params: { id }, payload }) => on(id, OrderLabels.give(id, payload.labelId)),
     attribute: ({ params: { id }, payload }) => on(id, Orders.attribute(id, payload)),
     acceptSeveral: ({ payload }) => Several.each(payload.orders, (id) => on(id, Acceptance.accept(id))),
+    trySeveralAgain: ({ payload }) => Several.each(payload.orders, (id) => on(id, Orders.tryAgain(id))),
     refuseSeveral: ({ payload: { orders, ...refusal } }) =>
       Effect.andThen(
         mayRefuse(refusal),

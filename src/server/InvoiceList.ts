@@ -41,6 +41,7 @@ import { comingTo, containing, matching, searchable } from "./database/Search.ts
 import * as Invoices from "./Invoices.ts";
 import { Office } from "./Operation.ts";
 import { ofPurchase, purchasesBilled } from "./Purchases.ts";
+import { ofDispute } from "./Reference.ts";
 import { worth } from "./Worths.ts";
 
 const { allocations, currencies, customers, invoiceItems, invoices, transactions } = tables;
@@ -161,13 +162,19 @@ export const contentsIn = Effect.fnUntraced(function* (ids: ReadonlyArray<Invoic
 
 /** The lines as staff read them, with what is ahead of those that are unpaid. */
 export const written = Effect.fnUntraced(function* (found: ReadonlyArray<Line>) {
+  const { read } = yield* Database;
   const ids = Array.map(found, Struct.get("id"));
   const ahead = yield* Ahead.of(ids);
   const contents = yield* contentsIn(ids);
+  const disputed = yield* read.query.allocations.findMany({
+    columns: { invoiceId: true },
+    where: { invoiceId: { in: ids }, transaction: { disputes: ofDispute.where } },
+  });
   return Array.map(found, ({ customerId, money, name, ...invoice }): StaffInvoiceEntry => ({
     ...entryOf({ ...invoice, customer: { id: customerId, name, money } }),
     about: HashMap.getUnsafe(contents, invoice.id),
     ...Option.getOrElse(HashMap.get(ahead, invoice.id), () => ({ way: null, next: null })),
+    isDisputed: Array.some(disputed, ({ invoiceId }) => invoiceId === invoice.id),
   }));
 });
 

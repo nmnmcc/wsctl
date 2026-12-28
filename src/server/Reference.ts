@@ -1,15 +1,20 @@
 /** What the lists and views read of the records that others belong to. */
+import { sql } from "drizzle-orm";
 
 import type { Amount } from "#domain/Amount";
 import { type Agreed, due, type Taxable, type Terms } from "#domain/Discount";
+import type { OpenDispute } from "#domain/Disputes";
+import { type HoldKind, isPaying } from "#domain/Hold";
 import type { BankAccountId } from "#domain/Ids";
 import type { Currency, Money } from "#domain/Money";
 import * as Rate from "#domain/Rate";
-import type { CustomerName, ProductName, ServiceName } from "#domain/Reference";
+import type { CustomerName, InvoiceMention, InvoiceName, ProductName, ServiceName } from "#domain/Reference";
 import type { CustomItem } from "#domain/Services";
 import * as Tax from "#domain/Tax";
 import type { Taxation, Taxed } from "#domain/TaxRules";
 import type { Translated } from "#domain/Translated";
+
+import type * as tables from "./database/schema/index.ts";
 
 /** A customer by name. */
 export const ofName = {
@@ -59,7 +64,23 @@ export const payerFrom = ({ group, id, money: currency, name, ...taxed }: Payer,
   };
 };
 
-export const ofInvoice = { columns: { id: true, number: true, status: true } } as const;
+export const ofInvoice = {
+  columns: { id: true, number: true, status: true, dueOn: true },
+  extras: { hold: ({ hold }: typeof tables.invoices) => sql<HoldKind | null>`${hold} ->> '_tag'` },
+} as const;
+/** Disputes that are not over, the one that has to be answered first before the others. */
+export const ofDispute = {
+  columns: { id: true as const, amount: true as const, state: true as const, dueBy: true as const },
+  where: { state: { in: ["answer" as const, "waits" as const] } },
+  orderBy: { dueBy: "asc" as const, id: "asc" as const },
+};
+
+/** The first of them, which are about a payment in some currency. */
+export const disputeAmong = (
+  [first]: ReadonlyArray<Pick<typeof tables.disputes.$inferSelect, "amount" | "dueBy" | "id" | "state">>,
+  currency: Currency,
+): OpenDispute | null => (first === undefined ? null : { ...first, amount: { amount: first.amount, currency } });
+
 export const ofOrder = { columns: { id: true, number: true } } as const;
 export const ofProduct = { columns: { id: true, name: true } } as const;
 
@@ -105,3 +126,33 @@ export const bankAccountOf = ({ id, name, number }: BankAccountName) => ({
   id,
   name: name === "" ? number : name,
 });
+
+type Known = Pick<typeof tables.invoices.$inferSelect, "dueOn" | "hold" | "id" | "number" | "status">;
+
+/** What an invoice is called, of all that is known of it. */
+export const invoiceName = ({
+  dueOn,
+  hold,
+  id,
+  number,
+  status,
+}: Pick<
+  typeof tables.invoices.$inferSelect,
+  "dueOn" | "hold" | "id" | "number" | "status"
+>): typeof InvoiceName.Type => ({
+  id,
+  number,
+  status,
+  dueOn,
+  hold: hold?._tag ?? null,
+});
+
+/** The same for whoever sees what the invoice bills, and perhaps no invoices. */
+export const invoiceMention = ({ hold, ...invoice }: typeof InvoiceName.Type): typeof InvoiceMention.Type => ({
+  ...invoice,
+  hold: isPaying(hold) ? hold : null,
+});
+
+/** The name of one that is only raised if there is something to pay. */
+export const raisedName = (invoice: Known | null | undefined): typeof InvoiceName.Type | null =>
+  invoice === null || invoice === undefined ? null : invoiceName(invoice);

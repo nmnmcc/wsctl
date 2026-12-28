@@ -3,7 +3,6 @@ import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Part } from "#components/Record";
-import { ServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { ServiceCourse } from "#domain/ServiceCourse";
@@ -14,6 +13,7 @@ import { counted } from "#localization/Counted";
 
 import { type Reader, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
+import { SetupBadge } from "../../States.ts";
 import { optionsText } from "./Differences.ts";
 
 interface Reads {
@@ -29,7 +29,7 @@ type Row = Pick<ServiceEntry, "cycle" | "id" | "product" | "quantity" | "recurri
 export const ServiceContents = <M>(
   h: Html.H<M>,
   { texts, visit, words }: Reads,
-  { addons, customer, cycle, id, options, parent, product, quantity, recurring, status }: StaffServiceView,
+  { addons, customer, cycle, failedSetup, id, options, parent, product, quantity, recurring, status }: StaffServiceView,
   cost: ServiceCourse["cost"],
 ) => {
   const { sales, titles } = texts;
@@ -66,7 +66,12 @@ export const ServiceContents = <M>(
               : ServiceLink(h, words, visit, { ...row, domain: null }),
         },
         ...(hasOptions ? [{ name: own.options, cell: (row: Row) => optionsText(words, row) }] : []),
-        { name: sales.state, isShort: true, cell: (row) => ServiceBadge(h, words, row.status) },
+        {
+          name: sales.state,
+          isShort: true,
+          cell: (row) =>
+            SetupBadge(h, words, texts, { status: row.status, hasFailed: row.id === id && failedSetup !== null }),
+        },
         {
           name: vocabulary.cycle[cycle],
           isNumber: true,

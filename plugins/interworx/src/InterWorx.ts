@@ -153,12 +153,10 @@ const keyIn = (secret: string): string => {
   return Array.join([begin, ...lines, end], "\n");
 };
 
-const nonsense = Failure.unreachable("The answer makes no sense.");
-
 const decoded =
   <S extends Schema.Constraint>(schema: S) =>
   (payload: unknown): Effect.Effect<S["Type"], Failure.ModuleError, S["DecodingServices"]> =>
-    Effect.catch(Schema.decodeUnknownEffect(schema)(payload), () => nonsense);
+    Effect.catch(Schema.decodeUnknownEffect(schema)(payload), () => Failure.undocumented);
 
 /** What a package allows, in megabytes and in numbers. */
 const toldOf = (details: (typeof Details.Type)[number]): Panel.Package => {
@@ -209,7 +207,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
       HttpClientRequest.post(`${base}/xmlrpc`).pipe(HttpClientRequest.bodyText(body, "text/xml")),
     );
     if (!Http.isSuccess(answer)) return yield* Failure.unreachable(`InterWorx answered with status ${answer.status}.`);
-    const { payload = null, status } = yield* Effect.flatMap(Elements.Rpc.valueIn(answer.text), decoded(Reply));
+    const { payload = null, status } = yield* Effect.flatMap(Elements.Rpc.valueIn(answer), decoded(Reply));
     if (status === 0) return payload;
     const reason = `${typeof payload === "string" && String.isNonEmpty(payload) ? payload : "InterWorx refused."} (status ${status})`;
     return yield* Array.contains(later, status) ? Failure.unreachable(reason) : Failure.refused(reason);

@@ -26,7 +26,6 @@ export const billing: CustomerTexts["billing"] = {
     due: "到期",
     charge: "自动扣款",
     suspension: "暂停日期",
-    late: (days: Count): string => `逾期 ${days.text} 天`,
   },
   amounts: {
     title: "金额明细",

@@ -45,6 +45,7 @@ import * as InvoiceList from "./InvoiceList.ts";
 import * as Logs from "./Logs.ts";
 import { asked, audit, audited, Office, officeWording, operation } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
+import { isToCheck } from "./OrderStates.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 import * as Search from "./Search.ts";
 import * as Several from "./Several.ts";
@@ -142,7 +143,7 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
     Order: {
       id: orders.id,
       from: sql`${orders} left join ${invoices} on ${invoices.id} = ${orders.invoiceId}`,
-      where: eq(orders.status, "pending"),
+      where: isToCheck,
       about: related("Order", orders.id),
       customerId: orders.customerId,
       text: searchable.order(orders),
@@ -150,7 +151,8 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       // One that is paid has nobody to wait for.
       day: sql`case when ${invoices.status} = 'unpaid' then ${invoices.dueOn} end`,
       said: sql`'invoice', case when ${invoices.id} is not null then jsonb_build_object(
-        'id', ${invoices.id}, 'number', ${invoices.number}, 'status', ${invoices.status}) end`,
+        'id', ${invoices.id}, 'number', ${invoices.number}, 'status', ${invoices.status},
+        'dueOn', ${invoices.dueOn}, 'hold', ${invoices.hold} ->> '_tag') end`,
     },
     Service: {
       id: services.id,

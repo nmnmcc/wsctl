@@ -7,7 +7,8 @@ import { Array, Effect, Option, Predicate, Record, Schema, String } from "effect
 import type { Xml } from "effect/encoding";
 
 import { element, elementsAt, elementsIn, write } from "./Elements.ts";
-import { type ModuleError, refused, unreachable } from "./ModuleError.ts";
+import { type Answer, unreadable } from "./Http.ts";
+import { type ModuleError, refused, undocumented } from "./ModuleError.ts";
 
 /** What a call can give. */
 export type Value = string | number | boolean | ReadonlyArray<Value> | { readonly [name: string]: Value };
@@ -94,21 +95,20 @@ const contentOf = (value: Xml.Element): Option.Option<Schema.Json> => {
 
 const Fault = Schema.Struct({ faultCode: Schema.Int, faultString: Schema.String });
 
-const nonsense = unreachable("The answer makes no sense.");
-
 /** The value that a method answered with. A fault is a refusal, in the words of the server. */
-export const valueIn = Effect.fn("XmlRpc.valueIn")(function* (text: string) {
-  const [response] = yield* Effect.catch(elementsAt(["methodResponse"], text), () => nonsense);
-  const [part, ...others] = response === undefined ? [] : elementsIn(response);
-  if (part === undefined || others.length > 0) return yield* nonsense;
+export const valueIn = Effect.fn("XmlRpc.valueIn")(function* (answer: Answer) {
+  const [response] = yield* Effect.catch(elementsAt(["methodResponse"], answer.text), () => unreadable("XML")(answer));
+  if (response === undefined) return yield* unreadable("XML")(answer);
+  const [part, ...others] = elementsIn(response);
+  if (part === undefined || others.length > 0) return yield* undocumented;
   const [value, ...rest] = Array.flatMap(part.name === "params" ? named("param")(part) : [part], named("value"));
   const content = value === undefined || rest.length > 0 ? Option.none() : contentOf(value);
-  if (Option.isNone(content)) return yield* nonsense;
+  if (Option.isNone(content)) return yield* undocumented;
   if (part.name === "params") return content.value;
-  if (part.name !== "fault") return yield* nonsense;
+  if (part.name !== "fault") return yield* undocumented;
   const { faultCode, faultString } = yield* Effect.catch(
     Schema.decodeUnknownEffect(Fault)(content.value),
-    () => nonsense,
+    () => undocumented,
   );
   return yield* refused(`${faultString} (fault ${faultCode})`);
 });

@@ -64,7 +64,7 @@ export const mailOf = (
   const restOf = ({ domain, username }: Panel.Mailed) =>
     Effect.flatMap(read(Domains, "v-list-mail-domain", username, domain, "json"), (all) =>
       Option.match(Record.get(all, domain), {
-        onNone: () => Failure.unreachable("The answer makes no sense."),
+        onNone: () => Failure.undocumented,
         onSome: ({ CATCHALL }) => Effect.succeed(CATCHALL),
       }),
     );

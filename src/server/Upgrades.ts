@@ -12,12 +12,13 @@ import { and, eq, isNull } from "drizzle-orm";
 import { Array, Effect, Equal, HashSet, Option, pipe, Predicate, Record, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import type * as CalendarDate from "#domain/CalendarDate";
+import * as CalendarDate from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
 import { agree, type Agreed, charged, due } from "#domain/Discount";
 import { NotFound } from "#domain/Errors";
 import type { OptionValueId, ProductId, ServiceId, UpgradeId } from "#domain/Ids";
+import { usualDays } from "#domain/Invoices";
 import type { Currency } from "#domain/Money";
 import { rangeFrom } from "#domain/Options";
 import * as Proration from "#domain/Proration";
@@ -27,6 +28,7 @@ import type {
   CycleShare,
   AddonOffer,
   ChangeQuote,
+  DecidedChange,
   OwnPlans,
   PlanOffer,
   ServiceChange,
@@ -55,6 +57,7 @@ import { namedNow } from "./Purchases.ts";
 import { ofProduct } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Stock from "./Stock.ts";
+import * as TimeToPay from "./TimeToPay.ts";
 import * as Traits from "./Traits.ts";
 import * as UsagePrices from "./UsagePrices.ts";
 
@@ -761,8 +764,9 @@ const ordered = Effect.fn("Upgrades.order")(function* (
   serviceId: ServiceId,
   { starts, ...asked }: StaffServiceChange,
   by: ExchangeBy,
+  /** Until when it is to be paid. Without it as long as any other order. */
+  dueOn?: CalendarDate.CalendarDate,
 ) {
-  const { today } = yield* Office;
   const service = yield* Services.serviceOf(serviceId);
   yield* Blocks.admitOrder(service.customerId);
   const situation = yield* situationOf(service, by);
@@ -790,7 +794,13 @@ const ordered = Effect.fn("Upgrades.order")(function* (
     amount: owed,
     taxable: product.taxable,
   });
-  const raised = yield* Invoices.raise({ ...invoice, orderId, lines: [line], due: today, announce: true });
+  const raised = yield* Invoices.raise({
+    ...invoice,
+    orderId,
+    lines: [line],
+    due: dueOn ?? (yield* TimeToPay.forOrder(service.gateway)),
+    announce: true,
+  });
   return { ...raised, order: orderId };
 });
 
@@ -798,8 +808,14 @@ const ordered = Effect.fn("Upgrades.order")(function* (
 export const order = (serviceId: ServiceId, asked: ServiceChange) =>
   ordered(serviceId, { ...asked, starts: "paid" }, "customer");
 
-/** Staff say when it is made. */
-export const decide = (serviceId: ServiceId, asked: StaffServiceChange) => ordered(serviceId, asked, "staff");
+/** Staff say when it is made, and until when it is to be paid. Its customer has not asked for it, and needs time for that. */
+export const decide = Effect.fn("Upgrades.decide")(function* (
+  serviceId: ServiceId,
+  { dueOn, ...asked }: DecidedChange,
+) {
+  const { today } = yield* Office;
+  return yield* ordered(serviceId, asked, "staff", dueOn ?? CalendarDate.addDays(today, usualDays));
+});
 
 /** A change as a quote offers it, with what it costs today. Nobody has to accept what costs nothing. */
 export const offer = Effect.fn("Upgrades.offer")(function* (serviceId: ServiceId, asked: ServiceChange) {

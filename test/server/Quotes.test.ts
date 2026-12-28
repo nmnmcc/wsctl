@@ -3,7 +3,7 @@ import { Array, Effect, Exit, Ref, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { CustomerId, QuoteId } from "#domain/Ids";
+import type { CustomerId, InvoiceId, QuoteId } from "#domain/Ids";
 import type { Prospect, QuoteAcceptance, QuoteInput, QuoteLine } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { CountryCode, CurrencyCode, Email } from "#domain/Text";
@@ -70,6 +70,8 @@ const missing = <A, E extends object, R>(effect: Effect.Effect<A, E, R>) =>
 
 /** What staff write down of a call in which a quote was accepted. */
 const told = { way: "phone", name: "Ada Lovelace", on: World.begin, note: "" } as const;
+
+const dueOf = (invoice: InvoiceId) => Effect.map(World.invoiceNow(invoice), Struct.get("dueOn"));
 
 /** Accepts a quote as it was at first, or in a later version. */
 const accept = (customerId: CustomerId, id: QuoteId, version = 1) =>
@@ -336,6 +338,32 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* operation(Quotes.edit(id, input(toCustomer(customerId))));
       const invoice = yield* World.invoiceNow(yield* accept(customerId, id, 2));
       World.isWith(invoice, { total: 3713, tax1: 513 });
+    }),
+  );
+
+  test.effect("say on which day they are to be paid before they are accepted, as orders do", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ firstInvoiceDays: 3 });
+      const { id: customerId } = yield* World.addCustomer();
+      const [one, divided, called] = yield* Effect.all([
+        delivered(customerId),
+        delivered(customerId, { deposit: { share: Rate.Rate.make(50_000), restAfter: 14 } }),
+        delivered(customerId),
+      ]);
+      const seen = yield* view(customerId, one);
+      assert.strictEqual(seen.dueOn, "2025-01-18");
+      assert.strictEqual((yield* staffView(one)).dueOn, seen.dueOn);
+      assert.strictEqual(yield* dueOf(yield* accept(customerId, one)), seen.dueOn);
+
+      // The rest is due after the deposit, and never before it.
+      yield* accept(customerId, divided);
+      const { invoices } = yield* view(customerId, divided);
+      assert.deepStrictEqual(Array.map(invoices, Struct.get("dueOn")), [seen.dueOn, "2025-02-01"]);
+
+      const byStaff = yield* operation(
+        Quotes.acceptFor(called, { notify: false, version: 1, purchaseOrder: "", due: null, told }),
+      );
+      assert.strictEqual(yield* dueOf(byStaff), seen.dueOn);
     }),
   );
 

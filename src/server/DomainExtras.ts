@@ -27,6 +27,7 @@ import { refuse } from "./Ledger.ts";
 import { Account, accountMoney, accountWording, auditAccount, known, Office } from "./Operation.ts";
 import { abilitiesOf } from "./plugins/Registry.ts";
 import * as Pricing from "./Pricing.ts";
+import * as TimeToPay from "./TimeToPay.ts";
 
 const { domainExtras } = tables;
 
@@ -132,7 +133,6 @@ const catchUp = Effect.fnUntraced(function* (
 /** Orders an extra for a domain. Nothing is to be paid for one that is free, or that was about to end. */
 export const order = Effect.fn("DomainExtras.order")(function* (id: DomainId, extra: DomainExtra) {
   const { customer } = yield* Account;
-  const { today } = yield* Office;
   yield* Blocks.admitOrder(customer.id);
   const domain = yield* Domains.domainOf(id);
   const offer = Array.findFirst(yield* offered(domain), (one) => one.extra === extra);
@@ -153,7 +153,11 @@ export const order = Effect.fn("DomainExtras.order")(function* (id: DomainId, ex
     yield* follow(domain, extra, true);
     return undefined;
   }
-  return yield* Invoices.raise({ lines: [{ ...line, domainExtraId }], due: today, announce: true });
+  return yield* Invoices.raise({
+    lines: [{ ...line, domainExtraId }],
+    due: yield* TimeToPay.forOrder(domain.gateway),
+    announce: true,
+  });
 });
 
 /** Switches an extra on that is paid for, or off again if nothing of it is paid for after all. */

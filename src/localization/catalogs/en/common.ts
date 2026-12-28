@@ -150,6 +150,8 @@ export const common = {
   undone: "Undone",
   effects: "Effects",
   moreEffects: (count: string) => `${count} more`,
+  /** What was to be paid some days ago. */
+  late: (days: Count): string => plural(days, { one: `${days.text} day overdue`, other: `${days.text} days overdue` }),
   /** What is done, or what something is, before the name of what it is about. It is heard where the name is not seen beside it. */
   about: (what: string, name: string) => `${what}: ${name}`,
   /** The places of things in an order that people make. */
