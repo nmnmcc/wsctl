@@ -35,7 +35,6 @@
 
   & > * {
     --next: var(--surface);
-    --end: 0rem;
   }
 }
 
@@ -112,14 +111,24 @@
     --bleed: 0rem;
     --between: 1.5rem;
     --sections: 1.5rem;
-    --end: -1rem;
-
-    & > * {
-      --end: 0rem;
-    }
-    /* What only puts things below each other ends with the last of them. */
-    &:is(.stack, .several, div:not([class]), :has(> .scroll:last-child)):not(:has(~ :not(dialog, .unseen))) > * {
-      --end: inherit;
-    }
+  }
+  /*
+   * What ends with a list ends with its last row, however deep it lies. What is only heard, or opens in front of the page, is
+   * not below it. The space is left out here and not taken back at the list, as Chromium loses all that is in a container
+   * whose own margin changes when something comes in beside what holds it.
+   */
+  &:has(
+    > :is(.scroll, .records):nth-last-child(1 of :not(dialog, .unseen, .several > :last-child:not(.chosen, .scroll))),
+    > :is(.stack, .several, .targets, .unfold[open], div:not([class])):nth-last-child(1 of :not(dialog, .unseen))
+      > :is(.scroll, .records):nth-last-child(1 of :not(dialog, .unseen, .several > :last-child:not(.chosen, .scroll))),
+    > :is(.stack, .several, .targets, .unfold[open], div:not([class])):nth-last-child(1 of :not(dialog, .unseen))
+      > :is(.stack, .several, .targets, .unfold[open], div:not([class])):nth-last-child(1 of :not(dialog, .unseen))
+      > :is(.scroll, .records):nth-last-child(1 of :not(dialog, .unseen, .several > :last-child:not(.chosen, .scroll))),
+    > :is(.stack, .several, .targets, .unfold[open], div:not([class])):nth-last-child(1 of :not(dialog, .unseen))
+      > :is(.stack, .several, .targets, .unfold[open], div:not([class])):nth-last-child(1 of :not(dialog, .unseen))
+      > :is(.stack, .several, .targets, .unfold[open], div:not([class])):nth-last-child(1 of :not(dialog, .unseen))
+      > :is(.scroll, .records):nth-last-child(1 of :not(dialog, .unseen, .several > :last-child:not(.chosen, .scroll)))
+  ) {
+    padding-block-end: 0;
   }
 }
