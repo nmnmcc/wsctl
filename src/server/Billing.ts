@@ -1,17 +1,15 @@
 /** Invoices, payments and credit as customers and staff see them, and what staff do with them by hand. */
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Order, pipe, Predicate, Record, Struct } from "effect";
+import { Array, Effect, Option, Order, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { type CreditNoteInput, type DebitNoteInput, restOf, type TimeLeft } from "#domain/Corrections";
-import { NotFound } from "#domain/Errors";
 import { type Hold, isPaying } from "#domain/Hold";
-import type { ActivityId, CustomerId, InvoiceId, JointPaymentId, PayableId } from "#domain/Ids";
+import type { ActivityId, CustomerId, InvoiceId, PayableId } from "#domain/Ids";
 import type {
   InvoiceEdit,
   InvoiceInput,
   InvoiceView,
-  JointPaymentView,
   StaffInvoiceEntry,
   StaffInvoiceView,
   UnderWay,
@@ -51,7 +49,6 @@ import {
 } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
-import { ofPurchase, purchasesIn } from "./Purchases.ts";
 import { ofCustomer, ofInvoice, ofOrder } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Several from "./Several.ts";
@@ -75,7 +72,7 @@ export const onEach = <A, E, R>(ids: ReadonlyArray<InvoiceId>, does: (id: Invoic
   Several.each(ids, (id) => operation(withOwnerOf(id)(does(id))));
 
 /** What the customer is asked for, which is nothing once an invoice is settled. */
-const balanceOf = (invoice: Pick<Ledger.Invoice, "credit" | "paid" | "payable" | "status">): Amount.Amount =>
+export const balanceOf = (invoice: Pick<Ledger.Invoice, "credit" | "paid" | "payable" | "status">): Amount.Amount =>
   invoice.status === "unpaid" ? Ledger.balanceOf(invoice) : Amount.zero;
 
 /** Customers do not see what has no number yet, or never got one. */
@@ -282,49 +279,6 @@ export const sharesOf = Effect.fnUntraced(function* (invoices: ReadonlyArray<Sha
       ),
     })),
   );
-});
-
-/** Several invoices of the account that are paid at once. */
-export const jointView = Effect.fn("Billing.jointView")(function* (id: JointPaymentId) {
-  const { customer } = yield* Account;
-  const { read } = yield* Database;
-  const found = yield* read.query.invoices.findMany({
-    ...ofEntry,
-    where: { customerId: customer.id, ...issued, jointPayments: { id } },
-    with: {
-      ...ofEntry.with,
-      items: ofPurchase,
-      allocations: { orderBy: { transactionId: "asc" }, with: { transaction: { with: Ledger.withShares } } },
-    },
-    orderBy: { id: "desc" },
-  });
-  if (Array.isReadonlyArrayEmpty(found)) return yield* new NotFound();
-  const open = yield* Payables.openOf(id).pipe(
-    Effect.catchTag("Refused", () => Effect.succeed(Array.empty<Ledger.Invoice>())),
-  );
-  // Where nothing can be paid any more, what is on its way is still not there.
-  const owed = Array.isReadonlyArrayEmpty(open) ? Amount.sumAll(Array.map(found, balanceOf)) : Payables.balanceOf(open);
-  const balance = yield* accountMoney(owed);
-  const moved = Array.groupBy(
-    Array.flatMap(found, ({ allocations }) => allocations),
-    ({ transaction }): string => transaction.id,
-  );
-  return {
-    id,
-    invoices: Array.map(found, (invoice) => ({
-      ...Struct.omit(entryOf(invoice), ["customer"]),
-      about: purchasesIn(customer.id, invoice.items),
-    })),
-    balance,
-    // One payment has a part for each of them.
-    payments: Array.map(Record.values(moved), (parts) =>
-      movementFrom(parts[0].transaction, Amount.sumAll(Array.map(parts, Struct.get("amount")))),
-    ),
-    awaited: Option.getOrNull(Array.head(Array.flatMap(found, ({ hold }) => Array.fromNullishOr(awaitedOf(hold))))),
-    shares: yield* sharesOf(open),
-    ways: Array.isReadonlyArrayEmpty(open) ? null : yield* waysFor(customer, id, open, balance),
-    lastFailed: yield* Payables.lastFailed(id),
-  } satisfies JointPaymentView;
 });
 
 /** Whether a line is for a time that would be billed again if nobody has to pay for it any more. */

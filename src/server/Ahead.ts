@@ -9,8 +9,9 @@ import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { waitsUntil } from "#domain/Hold";
 import type { CustomerId, InvoiceId, ServiceId } from "#domain/Ids";
-import type { InvoiceWay } from "#domain/Invoices";
+import type { InvoiceWay, Stake } from "#domain/Invoices";
 import { hasEnded } from "#domain/Payments";
+import { keyOf } from "#domain/Purchases";
 import { chargeDays, following, givenUpOn, lateBy, noticeDays, type Pursuit, reachedBy } from "#domain/Pursuit";
 import type { Settings } from "#domain/Settings";
 import type { Planned } from "#domain/Simulation";
@@ -24,6 +25,7 @@ import * as Mergers from "./Mergers.ts";
 import { Account, asked, Office } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { movedBy, ofPostponements } from "./Postponements.ts";
+import { aboutDomain, aboutNamed } from "./Purchases.ts";
 import * as Services from "./Services.ts";
 import { isUnreached } from "./Unreached.ts";
 import * as Ways from "./Ways.ts";
@@ -75,7 +77,7 @@ export const find = Effect.fnUntraced(function* (
           service: ofLate,
           upgrade: { with: { service: ofLate } },
           meter: { with: { service: ofLate } },
-          domain: { columns: { expiresOn: true, status: true } },
+          domain: { columns: { id: true, name: true, customerId: true, expiresOn: true, status: true } },
         },
       },
       orders: {
@@ -532,6 +534,56 @@ export const stepsOf = Effect.fn("Ahead.stepsOf")(function* (id: InvoiceId) {
       step !== "invoice" && step !== "reminder" && step !== "notice" && step !== "deletion_notice" && on > today
         ? [{ step, on }]
         : [],
+  );
+});
+
+/**
+ * The services and domains of the account for which some invoices are, beginning with the one that is due first: what
+ * happens to each of them if nobody pays, and until when it is paid for otherwise.
+ */
+export const stakesOf = Effect.fn("Ahead.stakesOf")(function* (ids: ReadonlyArray<InvoiceId>) {
+  const { settings, today } = yield* Office;
+  const { customer } = yield* Account;
+  const found = Array.sortWith(yield* find({ id: { in: [...ids] } }), Struct.get("dueOn"), Order.String);
+  const all = Array.flatMap(found, (invoice): ReadonlyArray<Stake> => {
+    const from = resumedOn(invoice, today);
+    const stopsOf = (step: Pursuit["step"], stops: ReadonlyArray<Stop>) =>
+      Array.map(stops, ({ id, on }) => ({ id, step, on: CalendarDate.max(on, from) }));
+    const stops = [
+      ...stopsOf("suspension", suspensions(invoice, settings.suspendAfter)),
+      ...stopsOf("termination", terminations(invoice, settings, today)),
+    ];
+    return Array.flatMap(invoice.items, (item): ReadonlyArray<Stake> => {
+      const { about, domain, periodEnd } = item;
+      const service = serviceIn(item);
+      if (service?.customerId === customer.id && about !== null) {
+        const next = Array.findFirst(stops, ({ id }) => id === service.id);
+        return [
+          {
+            what: aboutNamed(service, about),
+            next: Option.getOrNull(Option.map(next, Struct.pick(["step", "on"]))),
+            until: periodEnd,
+          },
+        ];
+      }
+      if (domain?.customerId !== customer.id) return [];
+      const { expiresOn, status } = domain;
+      const expires = isLiveDomain(status) && expiresOn !== null && expiresOn >= today;
+      return [
+        { what: aboutDomain(domain), next: expires ? { step: "expiry", on: expiresOn } : null, until: periodEnd },
+      ];
+    });
+  });
+  // Several lines and several invoices can be for the same.
+  return Array.filter(
+    Array.map(Record.values(Array.groupBy(all, ({ what }) => keyOf(what))), ([first, ...others]) =>
+      Array.reduce(others, first, (one, { next, until }): Stake => ({
+        what: one.what,
+        next: one.next === null || (next !== null && next.on < one.next.on) ? next : one.next,
+        until: one.until === null || (until !== null && until > one.until) ? until : one.until,
+      })),
+    ),
+    ({ next, until }) => next !== null || until !== null,
   );
 });
 

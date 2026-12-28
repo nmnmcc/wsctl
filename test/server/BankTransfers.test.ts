@@ -90,7 +90,7 @@ layer(World.layer, { buildPerTest: true })("A bank transfer", (test) => {
       const { id: customerId } = yield* World.addCustomer();
       const invoices = [yield* billed(customerId, 1000), yield* billed(customerId, 500)];
       const id = yield* World.onAccount(customerId, Payables.gatherOwn({ invoices }));
-      const seen = inquiry(ofAccount(customerId)(Billing.jointView(id)));
+      const seen = inquiry(ofAccount(customerId)(OwnInvoices.jointView(id)));
       World.isWith(yield* seen, { awaited: null, payments: [], balance: World.dollars(1500) });
       yield* announce(customerId, id);
       // Nobody can pay it now, and still nothing of it has come.

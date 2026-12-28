@@ -84,7 +84,7 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(OwnCorrections.file(session, query)), send)),
     correction: ({ params }) => readOwn(OwnCorrections.view(params.id)),
     gatherInvoices: ({ payload }) => changeOwn(Payables.gatherOwn(payload)),
-    jointPayment: ({ params }) => readOwn(Billing.jointView(params.id)),
+    jointPayment: ({ params }) => readOwn(OwnInvoices.jointView(params.id)),
     checkOut: ({ params, payload }) =>
       Effect.gen(function* () {
         const subject = { ...(yield* own(params.id)), ...Struct.pick(payload, ["keeps", "order"]) };

@@ -18,18 +18,18 @@ import { foreign, Prose } from "#components/Prose";
 import { QrCode } from "#components/QrCode";
 import { Facts, Notice } from "#components/Show";
 import { Finish } from "#components/Submission";
-import { Words } from "#components/Words";
+import { type Wording, Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { OrderId, PayableId, PayMethodId } from "#domain/Ids";
 import { OwnInvoiceEntry } from "#domain/Invoices";
 import { GatewayName } from "#domain/Modules";
 import { Money } from "#domain/Money";
-import { Checkout, WaysToPay } from "#domain/Payments";
+import { Checkout, Receivers, WaysToPay } from "#domain/Payments";
+import { firstOf } from "#localization/Purchases";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { Visit } from "../../Visit.ts";
 import { Entry } from "../store/Quoted.ts";
 import { CheckOut } from "./CheckOut.ts";
 import { OtherPayment, SharedLink } from "./OtherPayment.ts";
@@ -62,6 +62,10 @@ class PayFromCredit extends UiHttpApi.CommandService<PayFromCredit>()("customer/
 }) {}
 
 const { BankTransfer, SharedTransfer } = Router.navigable(CustomerRoute);
+
+/** The first of those who get the receipt, and how many more do. */
+const receivedBy = (words: Wording, { others, to }: Receivers): string =>
+  firstOf(words, Array.take(to, 1), to.length + others);
 
 /** For what somebody has just ordered, if it is that. They come back to it from the page of a provider. */
 const order = Schema.optionalKey(OrderId);
@@ -146,6 +150,8 @@ export const Payment = Html.component({
     ways: WaysToPay,
     /** What would be charged by itself, which nothing is any more once this is paid. */
     charge: OwnInvoiceEntry.fields.charge,
+    /** Who gets the receipt, if that is known. Whoever pays with a link says so themselves. */
+    receipt: Schema.optionalKey(Receivers),
     /** What was begun already, and goes on here. */
     begun: Schema.optionalKey(Begun),
     order,
@@ -169,7 +175,7 @@ export const Payment = Html.component({
   }),
   message: Message,
   events: Events,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts },
   queries: {
     scanned: {
       query: Scanned,
@@ -242,11 +248,11 @@ export const Payment = Html.component({
     // Once the code is paid, the page shows the invoice as it shows one that was paid elsewhere.
     subscriptions: ({ queries: { scanned } }) => [whenPaid(scanned, Message.Charged({ isBooked: false }))],
     view: (h, { gateway: begunAt, keeps, shown, usesCredit, way: chosen }) => {
-      const { texts, visit, words } = h.reads;
+      const { texts, words } = h.reads;
       const { format } = words;
       const { common, document } = words.messages;
       const { invoice: own } = texts.billing;
-      const { about, back, balance, charge, id, link, order: ordered, ways } = h.props;
+      const { about, back, balance, charge, id, link, order: ordered, receipt, ways } = h.props;
       const money = (amount: Amount.Amount) => format.money({ ...balance, amount });
 
       const offered = waysIn(words, ways);
@@ -386,7 +392,9 @@ export const Payment = Html.component({
             ...(charge !== null && (way === null || "payMethodId" in way.by)
               ? [{ icon: "schedule" as const, name: own.chargeOn(format.day(charge.day)), end: own.chargeOff }]
               : []),
-            ...(visit.session === null ? [] : [{ icon: "mail" as const, name: own.receipt, end: visit.session.email }]),
+            ...(receipt !== undefined && Array.isReadonlyArrayNonEmpty(receipt.to)
+              ? [{ icon: "mail" as const, name: own.receipt, end: receivedBy(words, receipt) }]
+              : []),
           ]),
         link === undefined &&
           (back === null

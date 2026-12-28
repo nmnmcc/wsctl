@@ -129,6 +129,7 @@ export const billing: CustomerTexts["billing"] = {
   joint: {
     paid: "お支払い済み",
     over: "お支払いは不要です",
+    unpaid: "未払いの場合",
   },
   credit: {
     balance: "残高",

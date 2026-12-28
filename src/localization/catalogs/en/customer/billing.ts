@@ -140,6 +140,7 @@ export const billing = {
   joint: {
     paid: "Paid",
     over: "Nothing to pay",
+    unpaid: "If unpaid",
   },
   credit: {
     balance: "Credit",

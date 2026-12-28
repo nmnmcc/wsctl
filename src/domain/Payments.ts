@@ -21,7 +21,7 @@ import { PositiveOwnAmount } from "./OwnAmount.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { SettlementOfPayment } from "./Settlements.ts";
-import { CurrencyCode, Line, OptionalLine } from "./Text.ts";
+import { CurrencyCode, Email, Line, OptionalLine } from "./Text.ts";
 import { TranslatedNotes } from "./Translated.ts";
 import { TransactionKind } from "./Vocabulary.ts";
 
@@ -271,6 +271,10 @@ export const WaysToPay = Schema.Struct({
   credit: Amount,
 });
 export type WaysToPay = typeof WaysToPay.Type;
+
+/** Who gets a receipt by email: the addresses as far as the reader may see them, and how many others there are. */
+export const Receivers = Schema.Struct({ to: Schema.Array(Email), others: Schema.Int });
+export type Receivers = typeof Receivers.Type;
 
 /** What the customer does to pay. */
 export const Checkout = Schema.TaggedUnion({

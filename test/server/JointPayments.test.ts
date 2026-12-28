@@ -4,17 +4,24 @@ import { Array, Effect, Ref, Struct } from "effect";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId, JointPaymentId } from "#domain/Ids";
+import { keyOf } from "#domain/Purchases";
+import { Email } from "#domain/Text";
+import type { AccountMailKind, ContactPermission } from "#domain/Vocabulary";
 import { computer } from "#plugin/Testing";
+import { Actor } from "#server/Actor";
 import * as Billing from "#server/Billing";
+import { Writer } from "#server/database/Database";
+import { mailTemplates } from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
-import { inquiry, known, ofAccount } from "#server/Operation";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as OwnInvoices from "#server/OwnInvoices";
 import * as Payables from "#server/Payables";
 import * as PaymentLinks from "#server/PaymentLinks";
 import * as Payments from "#server/Payments";
 import * as Transactions from "#server/Transactions";
 
-import { answerOf } from "../support/desk.ts";
+import { addContact, addMember, answerOf } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const invoiceFor = (customerId: CustomerId, amount: number, due = World.begin) =>
@@ -32,7 +39,8 @@ const invoiceFor = (customerId: CustomerId, amount: number, due = World.begin) =
 const gather = (customerId: CustomerId, invoices: ReadonlyArray<InvoiceId>) =>
   World.onAccount(customerId, Payables.gatherOwn({ invoices }));
 
-const viewOf = (customerId: CustomerId, id: JointPaymentId) => inquiry(ofAccount(customerId)(Billing.jointView(id)));
+const viewOf = (customerId: CustomerId, id: JointPaymentId) =>
+  inquiry(ofAccount(customerId)(OwnInvoices.jointView(id)));
 
 /** A customer with three unpaid invoices, and what is to be paid for all of them. */
 const joint = Effect.gen(function* () {
@@ -95,6 +103,66 @@ layer(World.layer, { buildPerTest: true })("Several invoices", (test) => {
       assert(one !== undefined);
       yield* World.pay(yield* World.invoiceNow(one), "payment-0", 400);
       World.isWith(yield* viewOf(customerId, id), { balance: World.dollars(5600), shares: null });
+    }),
+  );
+
+  test.effect("say what happens to that which they are for if nobody pays, and until when it is paid otherwise", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      yield* World.setRules({ terminateAfter: 12 });
+      const { id: serviceId } = yield* World.running(
+        customerId,
+        yield* World.addProduct({ prices: { monthly: 1000 } }),
+      );
+      yield* World.liveThrough("2025-02-01");
+      const [renewal] = yield* World.unpaid(customerId);
+      assert(renewal !== undefined);
+      const work = yield* invoiceFor(customerId, 2000);
+      const id = yield* gather(customerId, [renewal.id, work]);
+      const stakes = Effect.map(viewOf(customerId, id), (view) =>
+        Array.map(view.stakes, ({ next, until, what }) => ({ about: keyOf(what), next, until })),
+      );
+      const until = CalendarDate.make("2025-03-15");
+      const suspended = CalendarDate.make("2025-02-18");
+      // Work by hand is for nothing that goes on.
+      assert.deepStrictEqual(yield* stakes, [{ about: serviceId, next: { step: "suspension", on: suspended }, until }]);
+
+      yield* World.liveThrough(suspended);
+      assert.strictEqual((yield* World.serviceNow(serviceId)).status, "suspended");
+      const deleted = CalendarDate.make("2025-02-27");
+      assert.deepStrictEqual(yield* stakes, [{ about: serviceId, next: { step: "termination", on: deleted }, until }]);
+      yield* World.pay(yield* World.invoiceNow(renewal.id), "payment-0");
+      assert.deepStrictEqual(yield* stakes, []);
+    }),
+  );
+
+  test.effect("name whoever gets the receipts by mail, and tell a member of others only if they may see them", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* joint;
+      const books = yield* addContact(customerId, { email: Email.make("books@example.com"), copies: ["invoice"] });
+      const receipt = Effect.map(viewOf(customerId, id), (view) => view.receipt);
+      const owner = "customer0@example.com";
+      assert.deepStrictEqual(yield* receipt, { to: [owner, books.email], others: 0 });
+
+      const asMember = (permissions: ReadonlyArray<ContactPermission>, copies: ReadonlyArray<AccountMailKind>) =>
+        Effect.gen(function* () {
+          const email = Email.make(`${Array.join(permissions, "-")}@example.com`);
+          const member = yield* addMember(customerId, { email, rights: World.rightsTo(...permissions), copies });
+          const actor = { _tag: "User", id: member.userId, contactId: member.id, ip: "" } as const;
+          return yield* Effect.provideService(receipt, Actor, actor);
+        });
+      assert.deepStrictEqual(yield* asMember(["billing"], []), { to: [], others: 2 });
+      assert.deepStrictEqual(yield* asMember(["billing", "contacts"], ["invoice"]), {
+        to: [owner, books.email, "billing-contacts@example.com"],
+        others: 0,
+      });
+
+      yield* operation(
+        Writer.use((writer) =>
+          writer.insert(mailTemplates).values({ message: "InvoicePaid", disabled: true, drafts: {} }),
+        ),
+      );
+      assert.deepStrictEqual(yield* receipt, { to: [], others: 0 });
     }),
   );
 

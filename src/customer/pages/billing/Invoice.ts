@@ -227,6 +227,7 @@ export const Invoice = Html.component({
                             balance: invoice.balance,
                             ways,
                             charge,
+                            receipt: invoice.receipt,
                             back: CustomerRoute.Invoice.href({ params: { id } }),
                           },
                           onEmit: { Begun: () => Message.Begun(), Done: () => Message.Finished() },
