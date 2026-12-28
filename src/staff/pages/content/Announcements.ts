@@ -17,6 +17,7 @@ import { endonyms, Language } from "#domain/Language";
 import { spanOfMonth } from "#domain/Spans";
 
 import { queries } from "../../Client.ts";
+import { nothingIn } from "../../Nothing.ts";
 import { StaffRoute } from "../../routes.ts";
 import { stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
@@ -108,7 +109,7 @@ export const Announcements = Html.component({
                 Table(h, words, {
                   rows: announcements.entries,
                   key: ({ id }) => id,
-                  empty: { add },
+                  empty: nothingIn(words, search, { text: texts.frame.none.announcements, add }),
                   columns: [
                     {
                       name: own.title,

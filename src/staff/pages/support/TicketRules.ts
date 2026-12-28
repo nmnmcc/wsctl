@@ -108,7 +108,7 @@ export const TicketRules = Html.component({
                 name: ({ name }) => name,
                 onOrder: (keys) => Message.Moved({ ids: Array.filter(keys, isId) }),
                 isOff: !visit.may("settings.change"),
-                empty: { add },
+                empty: { text: texts.frame.none.rules, add },
                 columns: [
                   {
                     name: own.name,

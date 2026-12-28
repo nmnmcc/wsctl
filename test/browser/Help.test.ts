@@ -137,6 +137,19 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The help",
     }).pipe(Effect.scoped),
   );
 
+  it.effect("says that nothing fits a search, and offers no first article to whoever looks for one", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const nothing = page.getByRole("main").locator(".empty");
+      for (const list of ["articles", "announcements", "downloads", "pictures"]) {
+        yield* asked(() => page.goto(at(`/admin/${list}?search=zebra`), { waitUntil: "networkidle" }));
+        assert.strictEqual(yield* asked(() => nothing.innerText()), "Nothing found", list);
+      }
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("begins with the answer in a ticket, and stays linked to it", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
