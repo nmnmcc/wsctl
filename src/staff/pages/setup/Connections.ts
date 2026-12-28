@@ -11,7 +11,7 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { Breaking, Notice } from "#components/Show";
+import { Notice, Stated } from "#components/Show";
 import { Table } from "#components/Table";
 import { told } from "#components/Toasts";
 import { Views } from "#components/Views";
@@ -121,7 +121,7 @@ export const Connections = Html.component({
                         const name = nameOf(words, what);
                         const service = serviceOf(words, texts, what);
                         return h.div(
-                          h.a.attr("href", placeOf(what)).children(Breaking(h, name)),
+                          h.a.attr("href", placeOf(what)).children(Stated(h, name)),
                           ...Array.map([...(name === service ? [] : [service]), ...usesOf(texts, what)], (text) =>
                             h.div.key(text).class("faint small").children(text),
                           ),
