@@ -524,6 +524,19 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
     }),
   );
 
+  effect("says nothing of what was right when somebody tried to send it, until they try again", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(OrderPage, {});
+      const days = HtmlLocator.role("group", { name: "Tage" });
+      yield* play.click(save);
+      yield* play.expect(HtmlLocator.role("textbox", { name: "Titel" })).toHaveAttribute("aria-invalid", "true");
+      yield* play.click(HtmlLocator.role("checkbox", { name: "Montag" }));
+      yield* play.expect(days).toHaveAttribute("aria-invalid", false);
+      yield* play.click(save);
+      yield* play.expect(days).toHaveAttribute("aria-invalid", "true");
+    }),
+  );
+
   effect("reads an amount as its reader writes it", () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(FeePage, { initial: { name: "Setup", price: 1, aliases: [] } });
