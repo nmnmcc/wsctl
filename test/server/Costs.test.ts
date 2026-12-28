@@ -11,6 +11,8 @@ import { OwnAmount } from "#domain/OwnAmount";
 import { Rate } from "#domain/Rate";
 import { CurrencyCode, Extension } from "#domain/Text";
 import * as Currencies from "#server/Currencies";
+import { Writer } from "#server/database/Database";
+import { tldPrices } from "#server/database/schema/index";
 import * as ExtensionPrices from "#server/ExtensionPrices";
 import * as Extensions from "#server/Extensions";
 import { inquiry, operation } from "#server/Operation";
@@ -444,6 +446,24 @@ layer(World.layer, { buildPerTest: true })("Several extensions at once", (test) 
       const buyer = { currency: World.usd, groupId: null };
       const { prices } = yield* inquiry(Pricing.findExtension(buyer, domain.extension));
       World.isWith(prices[0], { register: null, transfer: null, renew: 1200 });
+    }),
+  );
+
+  test.effect("are not sold before they have a price, and the list says so", () =>
+    Effect.gen(function* () {
+      const isPriced = Effect.map(inquiry(ExtensionPrices.list({})), (all) =>
+        Array.flatMap(all, (one) => (one.extension === com ? [[one.isOnSale, one.isPriced]] : [])),
+      );
+      yield* operation(Writer.use((writer) => writer.delete(tldPrices)));
+      assert.isFalse(yield* inquiry(Extensions.areSold));
+      assert.deepStrictEqual(yield* isPriced, [[true, false]]);
+      yield* operation(
+        Extensions.putPrices([
+          { tld: com, currency: World.usd, years: 1, register: Amount.make(1000), transfer: null, renew: null },
+        ]),
+      );
+      assert.isTrue(yield* inquiry(Extensions.areSold));
+      assert.deepStrictEqual(yield* isPriced, [[true, true]]);
     }),
   );
 

@@ -190,11 +190,17 @@ export const Extensions = Html.component({
               href: ({ extension }) => StaffRoute.Extension.href({ params: { extension } }),
               empty: own.nothing,
               first: { name: own.extension },
-              about: (within, { isOnSale, label }) => [
+              about: (within, { isOnSale, isPriced, label }) => [
                 label === null
                   ? null
                   : within.div.class("small faint").children(messages.vocabulary.extensionLabel[label]),
-                isOnSale ? null : within.div.class("small").children(Status(within, "quiet", own.views.off)),
+                isOnSale && isPriced
+                  ? null
+                  : within.div
+                      .class("small")
+                      .children(
+                        isOnSale ? Status(within, "warn", own.views.unpriced) : Status(within, "quiet", own.views.off),
+                      ),
               ],
               columns: [
                 {
@@ -267,6 +273,7 @@ export const Extensions = Html.component({
         Record<Exclude<typeof ExtensionsShown.Type, "unsold"> | "onSale", (one: ExtensionEntry) => boolean>
       > = {
         onSale: Struct.get("isOnSale"),
+        unpriced: ({ isOnSale, isPriced }) => isOnSale && !isPriced,
         changed: ({ changedAt }) => changedAt !== null && DateTime.isGreaterThan(changedAt, since),
         byStaff: (one) => one.registrar === null,
         off: ({ isOnSale }) => !isOnSale,
@@ -330,12 +337,16 @@ export const Extensions = Html.component({
                 const count = (view: keyof typeof isIn) => format.number(Array.filter(extensions, isIn[view]).length);
                 const rest = Struct.omit(search, ["show"]);
                 const withoutRate = Array.dedupe(Array.flatMap(registrars, Struct.get("withoutRate")));
-                const views = Array.map(["onSale", "changed", "byStaff", "off"] as const, (view) => ({
-                  label: own.views[view],
-                  count: count(view),
-                  isCurrent: (show ?? "onSale") === view,
-                  href: at(view === "onSale" ? rest : { ...rest, show: view }),
-                }));
+                const isMissed = show === "unpriced" || Array.some(extensions, isIn.unpriced);
+                const views = Array.map(
+                  ["onSale", ...(isMissed ? (["unpriced"] as const) : []), "changed", "byStaff", "off"] as const,
+                  (view) => ({
+                    label: own.views[view],
+                    count: count(view),
+                    isCurrent: (show ?? "onSale") === view,
+                    href: at(view === "onSale" ? rest : { ...rest, show: view }),
+                  }),
+                );
                 const [first] = registrars;
                 return h.div.class("stack").children(
                   Figures(h, [

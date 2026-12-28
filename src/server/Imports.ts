@@ -98,7 +98,7 @@ const unassignedIn = (files: Tables, entries: ReadonlyArray<ImportEntry>): Impor
 const attempt = Effect.fnUntraced(function* (files: Files, plan: ImportPlan, mode: ImportMode) {
   const { settings } = yield* Office;
   const { source, timeZone = settings.timeZone } = plan;
-  const { faults, ignored, tables: rows } = yield* read(files, plan, timeZone);
+  const { faults, guessed, ignored, tables: rows } = yield* read(files, plan, timeZone);
   const nothing: ImportReport = {
     source,
     ...mode,
@@ -106,6 +106,7 @@ const attempt = Effect.fnUntraced(function* (files: Files, plan: ImportPlan, mod
     id: null,
     faults,
     ignored,
+    guessed,
     unassigned: [],
     met: [],
     counts: [],

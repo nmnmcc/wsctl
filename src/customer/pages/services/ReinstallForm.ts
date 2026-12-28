@@ -134,7 +134,7 @@ export const ReinstallForm = Html.component({
                   ? [{ icon: "copy" as const, name: snapshotUntil(format.day(addDays(words.today, snapshotFor))) }]
                   : []),
               ]),
-              form.blamed === null && Outcome(h, words, form.submission),
+              Outcome(h, words, form.submission),
               Finish(
                 h,
                 words,

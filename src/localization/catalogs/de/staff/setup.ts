@@ -779,8 +779,6 @@ export const setup: StaffTexts["setup"] = {
   currencies: {
     add: "Neue Währung",
     currency: "Währung",
-    code: "Kürzel",
-    codeHint: "Drei Buchstaben, zum Beispiel EUR",
     decimals: "Nachkommastellen",
     decimalsHint: "Nach der ersten Verwendung nicht änderbar",
     rate: "Wechselkurs",

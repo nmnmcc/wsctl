@@ -479,6 +479,7 @@ export const catalog: StaffTexts["catalog"] = {
     views: {
       onSale: "在售",
       changed: "成本变化",
+      unpriced: "未定价",
       byStaff: "手动注册",
       off: "停售",
       unsold: "未出售",

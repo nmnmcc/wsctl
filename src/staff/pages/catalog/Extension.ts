@@ -185,7 +185,11 @@ export const Extension = Html.component({
             h.article.class("stack stack-l").children(
               Head(h, {
                 title: page.title(h.h1),
-                state: isOnSale ? Status(h, "good", own.views.onSale) : Status(h, "quiet", own.views.off),
+                state: !isOnSale
+                  ? Status(h, "quiet", own.views.off)
+                  : Array.some(edited.prices, ({ register, transfer }) => register !== null || transfer !== null)
+                    ? Status(h, "good", own.views.onSale)
+                    : Status(h, "warn", own.views.unpriced),
                 actions: [
                   SellButton(h, {
                     props: {

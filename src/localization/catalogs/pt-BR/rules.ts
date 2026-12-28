@@ -171,6 +171,7 @@ export const rule: Messages["rule"] = {
   credit_needs_order: "Nenhum pedido ativo",
   correction_exceeds_invoice: "Valor acima do que resta da fatura",
   currency_not_offered: "Moeda indisponível",
+  currency_unknown: "Moeda desconhecida",
   currency_without_rate: "Moeda do registrador sem taxa de câmbio",
   cycle_not_offered: "Ciclo de cobrança indisponível",
   datev_not_set_up: "Números de consultor e de cliente do DATEV não definidos",

@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Option } from "effect";
 
+import { RulesPage } from "#domain/Settings";
 import { texts } from "#localization/catalogs/en/staff/index";
 import * as Navigation from "#staff/Navigation";
 import { StaffRoute } from "#staff/routes";
@@ -25,6 +26,13 @@ describe("The menu of staff", () => {
 
   it("has everything else about a customer below the customers", () => {
     assert.deepStrictEqual(above("renewals"), Option.some(["Customers"]));
+  });
+
+  it("has every page of the settings below the first one, also by its address", () => {
+    const first = StaffRoute.Setup.href();
+    for (const section of RulesPage.literals) {
+      assert.strictEqual(StaffRoute.Settings.href({ params: { section } }), `${first}/${section}`);
+    }
   });
 
   it("has a connection below those of its kind, or below all if only a plugin brings the kind", () => {

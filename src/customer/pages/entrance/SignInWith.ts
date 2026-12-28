@@ -11,7 +11,7 @@ import { Html } from "effect/ui/html";
 import { Button, LinkButton } from "#components/Button";
 import { Segments } from "#components/Control";
 import { changing } from "#components/Everything";
-import { explain, Failure, isRefusal } from "#components/Failure";
+import { explain, Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave, within } from "#components/Leave";
@@ -22,7 +22,6 @@ import { Facts, Notice } from "#components/Show";
 import { failed, idle, Outcome, pending, Submission, Wrong } from "#components/Submission";
 import { Words } from "#components/Words";
 import type { BegunSignIn } from "#domain/Credentials";
-import { passwordPolicy } from "#domain/Errors";
 import { type Newcomer as Described, ReturnAnswer } from "#domain/Identities";
 import { Password } from "#domain/Password";
 import { Email } from "#domain/Text";
@@ -81,12 +80,6 @@ const WhoseForm = Form.make("WhoseForm", {
   command: ShowWhose,
   args: (input) => input,
   isFleeting: true,
-  blames: (failure, whole) => {
-    const { set, value } = Form.at(whole, "password");
-    const isAbout =
-      isRefusal(failure, "credentials_wrong") || (failure._tag === "TooMany" && failure.policy === passwordPolicy);
-    return value !== null && isAbout ? { path: "password", set, value } : null;
-  },
 });
 
 const { Checkout, SignIn, SignInWith: Self } = Router.navigable(CustomerRoute);

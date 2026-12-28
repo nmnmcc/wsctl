@@ -1,4 +1,4 @@
-import { Array, Number, Option, Schema, String } from "effect";
+import { Array, Number, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -12,6 +12,7 @@ import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { currencies as named } from "#components/Profile";
 import { Part } from "#components/Record";
 import { Status } from "#components/Show";
 import { Table } from "#components/Table";
@@ -113,7 +114,7 @@ export const Currencies = Html.component({
       const said = saying(texts);
       const rateText = (rate: number) => format.decimal(exactly(rate));
 
-      const forms = (currencies: ExchangeView["currencies"], main: CurrencyView) => {
+      const forms = ({ currencies, others }: ExchangeView, main: CurrencyView) => {
         const rate = { label: own.rate, hint: own.rateHint(main.code) };
         return Editing(
           h,
@@ -130,18 +131,27 @@ export const Currencies = Html.component({
                     const fields = Fields.of(h, words, form);
                     const { whole } = form;
                     return fields.form(
-                      fields.text(
+                      fields.select(
                         {
                           ...fields.cell("code"),
-                          set: (typed) => {
-                            const code = String.toUpperCase(typed);
-                            // The standard knows the decimals of each currency.
-                            return Schema.is(CurrencyCode)(code)
-                              ? { ...whole.value, code, decimals: usualDecimals(code) }
-                              : { ...whole.value, code };
-                          },
+                          // The standard knows the decimals of each currency.
+                          set: (code) => ({
+                            ...whole.value,
+                            code,
+                            ...(Schema.is(CurrencyCode)(code) ? { decimals: usualDecimals(code) } : {}),
+                          }),
                         },
-                        { label: own.code, hint: own.codeHint },
+                        {
+                          label: own.currency,
+                          options: Array.sortWith(
+                            named(
+                              words,
+                              Array.map(others, (code) => ({ code })),
+                            ),
+                            ({ label }) => label,
+                            format.order,
+                          ),
+                        },
                       ),
                       fields.decimal(fields.cell("rate"), rate),
                       fields.integer(fields.cell("decimals"), decimals),
@@ -321,7 +331,7 @@ export const Currencies = Html.component({
                         ({ code, isDefault }) => code === standard && !isDefault,
                       );
                       return h.div.class("stack stack-l").children(
-                        forms(currencies, main),
+                        forms(exchange, main),
                         Front(h, {
                           props: {
                             title: Option.match(next, {

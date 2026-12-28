@@ -103,12 +103,15 @@ export const services = Effect.fn("Holdings.services")(function* (ground: Ground
       const account = accountOf(record);
       const gateway = gatewayOf(ground, record.gateway);
       return Result.gen(function* () {
-        const owner = yield* must("customer", owners.find(record.customer));
+        // What nobody here knows is told at once, also of a line whose customer is rejected.
+        const { owner, product, server } = yield* all({
+          owner: must("customer", owners.find(record.customer)),
+          product: may("product", record.product, catalog.product),
+          server: may("server", record.server, catalog.server),
+        });
         const price = priceIn(line, owner.decimals);
         const found = yield* all({
           parent: may("parent", record.parent, ofOwner(owner, "services", parentOf)),
-          product: may("product", record.product, catalog.product),
-          server: may("server", record.server, catalog.server),
           name: record.product === undefined ? given("name", record.name) : Result.succeed(null),
           recurring: isRecurring
             ? Result.flatMap(given("recurringAmount", record.recurringAmount), (text) => price("recurringAmount", text))
@@ -129,7 +132,7 @@ export const services = Effect.fn("Holdings.services")(function* (ground: Ground
             () => problem("username", { _tag: "Taken", value: username }),
           ),
         });
-        const { name, paidUntil, parent, product, server } = found;
+        const { name, paidUntil, parent } = found;
         yield* all({
           depth: unless(parent !== null && parent.parentId !== null, () =>
             problem("parent", { _tag: "Rule", rule: "services_depth" }),
@@ -223,11 +226,13 @@ export const domains = Effect.fn("Holdings.domains")(function* (ground: Ground, 
     const gateway = gatewayOf(ground, record.gateway);
     const nothing = (): ImportFault => ({ _tag: "Unassigned", value: name });
     return Result.gen(function* () {
-      const owner = yield* must("customer", owners.find(record.customer));
-      const price = priceIn(line, owner.decimals);
-      const found = yield* all({
+      const { owner, registrar } = yield* all({
+        owner: must("customer", owners.find(record.customer)),
         extension: must("name", Result.flatMap(Result.fromOption(extensionOf(name), nothing), catalog.extension)),
         registrar: may("registrar", record.registrar, catalog.registrar),
+      });
+      const price = priceIn(line, owner.decimals);
+      const found = yield* all({
         registrant: must(
           "customer",
           Result.fromOption(registrantOf(owner), () => ({ _tag: "NoRegistrant" })),
@@ -244,7 +249,7 @@ export const domains = Effect.fn("Holdings.domains")(function* (ground: Ground, 
         id: DomainId.make(recordId),
         customerId: owner.id,
         name,
-        registrar: found.registrar,
+        registrar,
         kind: "register",
         status,
         years: record.years ?? 1,

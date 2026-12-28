@@ -113,6 +113,7 @@ import {
   TrialId,
   UserId,
 } from "#domain/Ids";
+import { ImportFile } from "#domain/Imports";
 import { StaffInvoiceFilter } from "#domain/Invoices";
 import { NetworkIssueFilter } from "#domain/IssueRecords";
 import { Language } from "#domain/Language";
@@ -156,7 +157,7 @@ const text = Schema.optional(Schema.String);
 const New = Schema.Literal("new");
 
 /** Which extensions are shown instead of those that are on sale. */
-export const ExtensionsShown = Schema.Literals(["changed", "byStaff", "off", "unsold"]);
+export const ExtensionsShown = Schema.Literals(["unpriced", "changed", "byStaff", "off", "unsold"]);
 
 /** Whether it is asked for whom something new in a list is. */
 const asked = Schema.optionalKey(New);
@@ -900,7 +901,7 @@ export const StaffRoute = Route.union({
   Extension: Route.make("/admin/extensions/:extension", { params: { extension: Extension } }),
 
   Setup: Route.make("/admin/setup", { search: { find: text } }),
-  Settings: Route.make("/admin/settings/:section", { params: { section: RulesPage } }),
+  Settings: Route.make("/admin/setup/:section", { params: { section: RulesPage } }),
   Servers: Route.make("/admin/servers"),
   NewServer: Route.make("/admin/servers/new"),
   Server: Route.make("/admin/servers/:id", {
@@ -950,7 +951,12 @@ export const StaffRoute = Route.union({
     search: { before: Schema.optionalKey(BackupRunId), do: Schema.optionalKey(Schema.Literal("settings")) },
   }),
   Imports: Route.make("/admin/imports"),
-  NewImport: Route.make("/admin/imports/new"),
+  NewImport: Route.make("/admin/imports/new", {
+    search: {
+      /** The file of which it is told what it can have. */
+      columns: Schema.optionalKey(ImportFile),
+    },
+  }),
   Currencies: Route.make("/admin/currencies", {
     search: {
       edit: Schema.optionalKey(Schema.Union([New, CurrencyCode])),
@@ -1060,7 +1066,7 @@ export const StaffRoute = Route.union({
   }),
   /** The browser of a colleague that waits to be let in without the second step. */
   LettingIn: Route.make("/admin/admins/:id/recovery", { params: { id: AdminId } }),
-  FlowSimulation: Route.make("/admin/settings/flow/simulation", {
+  FlowSimulation: Route.make("/admin/setup/flow/simulation", {
     search: {
       invoice: Schema.optionalKey(InvoiceId),
       /** No invoice of a customer, but any for a renewal that is due on a day. */

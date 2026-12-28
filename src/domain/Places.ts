@@ -51,6 +51,8 @@ export const Place = Schema.Struct({
   required: Schema.String,
   /** What the parts are called there. */
   names: Schema.Struct({ area: PartName, locality: PartName, district: PartName, postcode: PartName }),
+  /** What postcodes there look like, as a regular expression. Nothing if they have none, or nobody knows. */
+  postcodes: Schema.NullOr(Schema.String),
   /** The areas to choose from. Without any they are written freely. */
   areas: Schema.Array(
     Schema.Struct({
@@ -70,6 +72,10 @@ export const PlaceList = Schema.Struct({
   currencies: Schema.Record(Schema.String, CurrencyCode),
   timeZones: Schema.Array(Schema.String),
 });
+
+/** Whether a postcode is like those of a place. None at all is left to whoever needs one. */
+export const isPostcodeOf = (postcode: string, pattern: string | null): boolean =>
+  postcode === "" || pattern === null || new RegExp(`^(?:${pattern})$`, "iu").test(postcode);
 
 /** A part of an address as its form asks for it. */
 export type FormPart =
@@ -109,6 +115,7 @@ export const formOf = (place: Place, language: Language) => {
       code,
       name: (isLocal ? null : latinName) ?? name,
     })),
+    postcodes: place.postcodes,
   };
 };
 
@@ -120,6 +127,7 @@ export const usualForm: ReturnType<typeof formOf> = {
     { part: "locality", name: "city", isUsual: true },
   ],
   areas: [],
+  postcodes: null,
 };
 
 /** Whether an address has all that those of its country usually have. */

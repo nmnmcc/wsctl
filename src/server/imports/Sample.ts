@@ -6,12 +6,15 @@ import { columnsOf, type ImportFile, type ImportPlan } from "#domain/Imports";
 import * as Csv from "../Csv.ts";
 import type { Lines } from "./Reading.ts";
 
+/** What the sample calls one of its columns, to show how the plan says that. */
+const vatNumber = "VAT number";
+
 /** The plan that goes with them. It says of what stands in the files what it means here. */
 export const plan: typeof ImportPlan.Encoded = {
   source: "old-system",
   days: "ymd",
   decimal: ".",
-  columns: { customers: { taxId: "VAT number" } },
+  columns: { customers: { taxId: vatNumber } },
   values: { services: { product: { "Basic 5 GB": "Starter" } } },
 };
 
@@ -151,9 +154,8 @@ const lines: Readonly<Record<ImportFile, Lines>> = {
 export const files = Effect.all(
   Record.map(lines, (rows, file) => {
     const columns = columnsOf(file);
-    const titles = plan.columns?.[file] ?? {};
     return Csv.plain([
-      Array.map(columns, (column) => titles[column] ?? column),
+      Array.map(columns, (column) => (file === "customers" && column === "taxId" ? vatNumber : column)),
       ...Array.map(rows, (row) => Array.map(columns, (column) => row[column] ?? "")),
     ]);
   }),

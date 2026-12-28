@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import {
   Array,
   Effect,
+  flow,
   Layer,
   MutableRef,
   Number,
@@ -608,7 +609,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
 
       const { id } = yield* World.addCustomer();
       yield* missing(inquiry(ofAccount(id)(ownQuotePdf(quote))));
-      const enclosuresOf = yield* Enclosures;
+      const enclosuresOf = flow(yield* Enclosures, Effect.flatten);
       const enclosed = [
         yield* enclosuresOf({ _tag: "QuoteDelivered", quoteId: quote }),
         yield* enclosuresOf({ _tag: "QuoteAccepted", quoteId: quote }),
@@ -745,7 +746,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         );
       const invoices = Array.make(yield* raised("Work"), yield* raised("More work"));
       yield* World.setRules({ mailsCarryDocuments: false });
-      const enclosuresOf = yield* Enclosures;
+      const enclosuresOf = flow(yield* Enclosures, Effect.flatten);
       const reminder = { _tag: "PaymentReminder", invoices, payableId: null } as const;
       assert.lengthOf(yield* enclosuresOf({ ...reminder, isEnclosed: true }), 2);
       assert.deepStrictEqual(yield* enclosuresOf({ ...reminder, isEnclosed: false }), []);
@@ -774,7 +775,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
           notify: true,
         }),
       );
-      const enclosuresOf = yield* Enclosures;
+      const enclosuresOf = flow(yield* Enclosures, Effect.flatten);
       assert.lengthOf(yield* enclosuresOf({ _tag: "PaymentRecorded", transactionId }), 1);
     }),
   );

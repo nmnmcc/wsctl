@@ -31,7 +31,7 @@ import { mayRead } from "#domain/Vocabulary";
 
 import { enclosed } from "./Attachments.ts";
 import * as CustomFields from "./CustomFields.ts";
-import { Database, Writer } from "./database/Database.ts";
+import { atOnce, Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Digests from "./Digests.ts";
 import * as JobStore from "./JobStore.ts";
@@ -390,31 +390,59 @@ export const wouldReach = Effect.fn("Postman.wouldReach")((mail: Draft) =>
   ).pipe(Effect.catchTag("NotFound", () => Effect.succeed(false))),
 );
 
-/** The files that go along with a message, for each who reads it. An invoice is for those who get the mails about invoices. */
+/** What the files say that go along with a message. An invoice is for those who get the mails about invoices. */
 const enclosuresOf = Effect.fnUntraced(function* (
   { message, recipient }: Draft,
   subject: Subject,
   { files }: Template,
 ) {
-  const made = yield* Enclosures;
+  const read = yield* Enclosures;
   const { enclosures = [], invoiceId } = subject;
-  const all = [...enclosures, ...(yield* made(message)), ...(yield* Effect.forEach(files, enclosed))];
-  if (invoiceId === undefined) return () => all;
+  const all = { enclosures, own: yield* read(message), files };
+  if (invoiceId === undefined) return { ...all, invoice: Effect.succeed([]), payers: [] };
   const aboutInvoice = { _tag: "InvoiceCreated", invoiceId } as const;
-  const invoice = yield* made(aboutInvoice);
+  const invoice = yield* read(aboutInvoice);
   const payers = Array.map(yield* readersOf(recipient, aboutInvoice, subject), Struct.get("address"));
-  return ({ address }: Reader) => (Array.contains(payers, address) ? [...invoice, ...all] : all);
+  return { ...all, invoice, payers };
 });
+
+/** Makes the files from what was read, for each who reads the message. */
+const madeFrom = Effect.fnUntraced(function* ({
+  enclosures,
+  files,
+  invoice,
+  own,
+  payers,
+}: Effect.Success<ReturnType<typeof enclosuresOf>>) {
+  const all = [...enclosures, ...(yield* own), ...(yield* Effect.forEach(files, enclosed))];
+  const withInvoice = [...(yield* invoice), ...all];
+  return ({ address }: Reader) => (Array.contains(payers, address) ? withInvoice : all);
+});
+
+/**
+ * All that the mails about a message say, and their files with them, as it is at one moment: no mail says half of what
+ * somebody changes just then, or something else than its file. Reports ask while they are read, and no other file says
+ * the same as they do.
+ */
+const gathered = <Meant extends Draft>(mail: Meant) => {
+  const reading = Effect.gen(function* () {
+    const found = yield* begun(mail);
+    if (Option.isNone(found)) return Option.none();
+    const { subject, template } = found.value;
+    return Option.some({ ...found.value, files: yield* enclosuresOf(mail, subject, template) });
+  });
+  return mail.message._tag === "StaffReports" ? reading : atOnce(reading);
+};
 
 /** What the first who gets a message would read if it was sent now, without what is secret in it. */
 export const preview = Effect.fn("Postman.preview")(function* (mail: Draft) {
-  const found = yield* begun(mail);
+  const found = yield* gathered(mail);
   if (Option.isNone(found)) return Option.none();
-  const { readers, ...work } = found.value;
+  const { files, readers, ...work } = found.value;
   const [reader] = readers;
   if (reader === undefined) return Option.none();
   const { language, record } = yield* written(work, reader, "reader");
-  const filesFor = yield* enclosuresOf(mail, work.subject, work.template);
+  const filesFor = yield* madeFrom(files);
   return Option.some<MailPreview>({
     recipient: reader.address,
     language,
@@ -440,9 +468,9 @@ const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
   const { id, message } = mail;
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const found = yield* begun(mail);
+  const found = yield* gathered(mail);
   if (Option.isNone(found)) return undefined;
-  const { readers, ...common } = found.value;
+  const { files, readers, ...common } = found.value;
   const { delivery } = common.template;
   const copies = yield* copiesFor(delivery.copies, readers);
   const blind = yield* copiesFor([...delivery.blindCopies, ...Array.fromNullishOr(settings.copyOfAll)], readers);
@@ -454,7 +482,7 @@ const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
     ...common,
     copies,
     matter: yield* matterOf(message),
-    enclosuresFor: yield* enclosuresOf(mail, common.subject, common.template),
+    enclosuresFor: yield* madeFrom(files),
     way: yield* way,
   };
   const all = [

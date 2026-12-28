@@ -525,6 +525,7 @@ export const catalog: StaffTexts["catalog"] = {
     views: {
       onSale: "À venda",
       changed: "Custo alterado",
+      unpriced: "Sem preço",
       byStaff: "Registradas pela equipe",
       off: "Fora de venda",
       unsold: "Não oferecidas aqui",

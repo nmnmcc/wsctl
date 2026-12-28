@@ -41,6 +41,8 @@ export const ExchangeView = Schema.Struct({
       published: Schema.NullOr(Schema.Finite),
     }),
   ),
+  /** The codes of all others that there are, any of which can be added. */
+  others: Schema.Array(CurrencyCode),
   /** The day of the rates of the bank. */
   publishedOn: Schema.NullOr(CalendarDate),
   /**

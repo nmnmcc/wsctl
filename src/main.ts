@@ -36,6 +36,7 @@ import * as Internet from "#server/modules/Internet";
 import * as Undici from "#server/modules/Undici";
 import * as Observability from "#server/Observability";
 import { operation } from "#server/Operation";
+import { everyCurrency } from "#server/Places";
 import { PluginReleases } from "#server/PluginReleases";
 import * as Installed from "#server/plugins/Installed";
 import * as Loader from "#server/plugins/Loader";
@@ -113,9 +114,9 @@ const atWork = Layer.merge(outside, Layer.succeed(Actor, system)).pipe(
 /** Asks for what is not given as a flag, until it fits. */
 const ownZone = calledToday(new Intl.DateTimeFormat().resolvedOptions().timeZone);
 
-/** The currencies that Node.js knows. A company thinks in one that is there. */
+/** A company thinks in a currency that there is. */
 const Currency = CurrencyCode.check(
-  Schema.makeFilter((code) => Array.contains(Intl.supportedValuesOf("currency"), code), expects("currency")),
+  Schema.makeFilter((code) => Array.contains(everyCurrency, code), expects("currency")),
 );
 
 const install = Command.make(

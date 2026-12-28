@@ -700,12 +700,43 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
   effect("says why it was refused, and holds what was typed", () =>
     Effect.gen(function* () {
       const { answer } = yield* Fees;
-      yield* Deferred.fail(answer, new Refused({ rule: "roles_name_taken" }));
+      yield* Deferred.fail(answer, new Refused({ rule: "in_use" }));
       const play = yield* HtmlPlay.make(FeePage, { initial: setup });
       yield* play.type(name, "Setup 2");
       yield* play.click(save);
-      yield* play.expect(Locator.inside(problem, Locator.text(shared.rule.roles_name_taken))).toExist();
+      yield* play.expect(Locator.inside(problem, Locator.text(shared.rule.in_use))).toExist();
       yield* play.expect(name).toHaveValue("Setup 2");
+      yield* play.expect(name).toHaveAttribute("aria-invalid", false);
+    }),
+  );
+
+  effect("says at a field what was refused because of it, and nowhere else", () =>
+    Effect.gen(function* () {
+      const { answer } = yield* Fees;
+      yield* Deferred.fail(answer, new Refused({ rule: "roles_name_taken" }));
+      const play = yield* HtmlPlay.make(FeePage, { initial: setup });
+      yield* play.click(save);
+      yield* play.expect(name).toHaveAttribute("aria-invalid", "true");
+      yield* play.expect(price).toHaveAttribute("aria-invalid", false);
+      yield* play.expect(Locator.text(shared.rule.roles_name_taken)).toExist();
+      yield* play.expect(problem).toHaveCount(1);
+      yield* play.expect(name).toHaveValue("Setup");
+      // It says so of what was sent, and of nothing else that stands there later.
+      yield* play.type(price, "1,00");
+      yield* play.expect(problem).toHaveCount(1);
+      yield* play.type(name, "Move");
+      yield* play.expect(problem).toBeAbsent();
+    }),
+  );
+
+  effect("says it at the field that the server names, whatever the rule is about", () =>
+    Effect.gen(function* () {
+      const { answer } = yield* Fees;
+      yield* Deferred.fail(answer, new Refused({ rule: "module_settings_unfit", part: "fee.price" }));
+      const play = yield* HtmlPlay.make(FeePage, { initial: setup });
+      yield* play.click(save);
+      yield* play.expect(price).toHaveAttribute("aria-invalid", "true");
+      yield* play.expect(problem).toHaveCount(1);
     }),
   );
 

@@ -656,7 +656,8 @@ A company in the European Union that sells to consumers in other member states c
 sells enough there. **Add EU rules** in **Settings → Taxes** adds a rule on the first level for every member state that
 has none for the whole country. The rates come from TEDB, the database in which the European Commission publishes what
 the states report. Spain gets rules of 0 % for the Canary Islands, Ceuta and Melilla as well, which are outside of the
-common tax area. A company that sells less than that charges everyone the tax of its own country: choose its rate in place of
+common tax area. The list shows your own country and those where you have customers, and has all others of the union in one row,
+which opens and closes. A company that sells less than that charges everyone the tax of its own country: choose its rate in place of
 the **Rate of each country**, and all of the rules get it.
 
 Such a rule has a **Published rate** as its **Source**, that of its own country or of yours. With a **Fixed rate** it keeps what
@@ -1317,7 +1318,8 @@ With **New domain extension** you write one or several extensions at once, such 
 knows of each: the registrar that has it, what it costs there, and prices by the rule that most of your extensions have. Where
 no registrar tells the cost, enter it, and the rule makes the prices from that. If you leave them as they are, the extension
 keeps the rule. If you change one, the prices are yours, and those in your other currencies are made from them by the [exchange
-rates](#several-currencies).
+rates](#several-currencies). An extension with **No price** is marked in the list, and nobody can get a domain with it. The store has
+no search for domains before one extension has a price.
 
 **Shortest name** and **Longest name** say how many characters a new name may have before the extension, counted as people
 write them: `bücher` has six. The search marks names that are shorter or longer, and they cannot be ordered. Transfers bring

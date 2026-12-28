@@ -49,6 +49,8 @@ export const Sheet = Schema.Struct({
   /** What it is, and its number. The file is named after both. */
   title: Schema.String,
   number: Schema.String,
+  /** What stands for the number in the name of the file, where files would not sort by what the reader sees. */
+  sorted: Schema.optionalKey(Schema.String),
   /** What is printed as its title. */
   heading: Schema.String,
   /** What matters most of it, such as what is to be paid. It stands beside the title. */

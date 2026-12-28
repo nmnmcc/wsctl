@@ -1,8 +1,10 @@
 import { assert, it } from "@effect/vitest";
-import { Array, DateTime, Struct } from "effect";
+import { Array, DateTime, Effect, Struct } from "effect";
 
 import * as Format from "#localization/Format";
 import { timeZone, timeZones } from "#localization/Names";
+
+import { stillThere } from "../support/held.ts";
 
 const format = Format.make({ language: "en", region: null, timeZone: DateTime.zoneMakeNamedUnsafe("UTC") });
 const labels = (at: string) =>
@@ -33,3 +35,11 @@ it("tells whoever reads elsewhere on whose clocks a time is", () => {
   assert.strictEqual(timeZone(french, "Asia/Tokyo", now), "heure normale du Japon · UTC+09:00");
   assert.strictEqual(timeZone(format, "America/Nowhere", now), "America/Nowhere");
 });
+
+it.effect("keeps the lists that were asked for last, and not each that ever was", () =>
+  Effect.gen(function* () {
+    const now = yield* DateTime.now;
+    const lists = Array.makeBy(1000, (index) => new WeakRef(timeZones(format, [`Zone/${index}`], now)));
+    assert.isAtMost(yield* stillThere(lists), 200);
+  }),
+);

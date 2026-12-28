@@ -10,27 +10,34 @@ import { ToastProvider } from "effect/ui/kit";
 
 import * as Action from "#components/Action";
 import { OptionalCountryField } from "#components/Address";
-import { IconButton } from "#components/Button";
+import { IconButton, LinkButton } from "#components/Button";
 import { BareSelect } from "#components/Control";
 import * as Fields from "#components/Fields";
 import { Files } from "#components/Files";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { ZoneField } from "#components/Profile";
+import { Head } from "#components/Record";
 import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { told } from "#components/Toasts";
+import { Choices } from "#components/Views";
 import { type Wording, Words } from "#components/Words";
 import { importMegabytes, ImportOrder } from "#domain/api/Imports";
 import { besideFiles } from "#domain/Files";
-import { choiceIn, columnsOf, ImportFile, type ImportNames, ImportPlan, ImportReport } from "#domain/Imports";
+import { choiceIn, columnsOf, ImportFile, type ImportNames, ImportPlan, ImportReport, neededIn } from "#domain/Imports";
+import { addressIn, type SiteView } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { importColumnText } from "#localization/ImportReports";
 
-import { commands, queries } from "../../Client.ts";
+import { addresses, commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { dayChoices, decimalChoices } from "../../Writing.ts";
 import { addedIn, ImportCounts, ImportFindings, ImportStateMark, isRefusing, telling } from "./ImportFindings.ts";
 import { freeFor, PlanInput, type PlanValues, withUnknown } from "./ImportPlanning.ts";
@@ -163,12 +170,47 @@ const Meaning = <M>(
   });
 };
 
+/** What each file can have, and a file to go on from. */
+const Columns = <M>(h: Html.H<M>, words: Wording, texts: StaffTexts, site: SiteView, shown: ImportFile) => {
+  const own = texts.imports;
+  const needed = neededIn(shown);
+  return h.div.class("stack").children(
+    Choices(
+      h,
+      own.contents,
+      Array.map(ImportFile.literals, (file) => ({
+        label: own.file[file],
+        isCurrent: file === shown,
+        href: StaffRoute.NewImport.href({ search: { columns: file } }),
+      })),
+    ),
+    h.div.class("row").children(
+      LinkButton(h, {
+        label: own.sample,
+        icon: "download",
+        look: "side",
+        href: addressIn(site, addresses.imports.sample({ params: { file: shown } })),
+      }).attrs({ rel: "external", download: "" }),
+    ),
+    Table(h, words, {
+      rows: columnsOf(shown),
+      empty: { add: null },
+      key: (column) => column,
+      columns: [
+        { name: own.column, cell: (column) => own.columnNames[column] },
+        { name: own.here, cell: (column) => h.code(column) },
+        { name: null, cell: (column) => Array.contains(needed, column) && own.needed },
+      ],
+    }),
+  );
+};
+
 export const NewImport = Html.component({
   name: "NewImport",
   props: Schema.Struct({ route: StaffRoute.subset(["NewImport"]) }),
   model: Model,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: { names: { query: ListNames, args: () => ({}) } },
 })
   .make({
@@ -223,10 +265,11 @@ export const NewImport = Html.component({
       },
     },
     view: (h, { files, initial, kinds, plan, tried }) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { imports: own, titles } = texts;
       const { format, messages } = words;
       const { common } = messages;
+      const { columns: shown } = h.props.route.search;
       const tables = Array.map(files, (file, index) => ({ file, index, kind: kinds[index] ?? null }));
       const known = Array.filter(kinds, Predicate.isNotNull);
       const isKnown = Array.isReadonlyArrayNonEmpty(files) && known.length === files.length;
@@ -241,7 +284,22 @@ export const NewImport = Html.component({
         props: { title: titles.NewImport },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            page.title(h.h1),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                Opening(h, {
+                  props: {
+                    label: own.columns,
+                    href: StaffRoute.NewImport.href({ search: { columns: ImportFile.literals[0] } }),
+                    look: "side",
+                  },
+                }),
+              ],
+            }),
+            Front(h, {
+              props: { title: shown === undefined ? null : own.columns, name: "columns" },
+              slots: { form: shown !== undefined && Columns(h, words, texts, visit.site, shown) },
+            }),
             h.section
               .class("card stack")
               .on("drop", ({ files: dropped }) => Message.Added({ files: dropped }), dropping)
@@ -326,6 +384,11 @@ export const NewImport = Html.component({
                     const values = Form.entriesOf(cell("values"));
                     const same = cell("same");
                     const met = tried?.report.met ?? [];
+                    const isGuessed = ({ file, here, there }: PlanValues["columns"][number]) =>
+                      Array.some(
+                        tried?.report.guessed ?? [],
+                        (one) => one.file === file && one.column === there && one.here === here,
+                      );
                     return fields.sheet(
                       fields.group(
                         "writing",
@@ -353,7 +416,14 @@ export const NewImport = Html.component({
                             key: ({ value: { file, there } }) => `${file} ${there}`,
                             columns: [
                               { name: own.name, cell: ({ value: { file } }) => nameOf(file) },
-                              { name: own.there, cell: ({ value: { there } }) => h.code(there) },
+                              {
+                                name: own.there,
+                                cell: ({ value }) =>
+                                  h.div.children(
+                                    h.code(value.there),
+                                    isGuessed(value) && h.div.class("faint small").children(own.guessed),
+                                  ),
+                              },
                               {
                                 name: own.here,
                                 cell: (entry) =>
@@ -363,7 +433,7 @@ export const NewImport = Html.component({
                                       none: own.unread,
                                       options: Array.map(
                                         freeFor(form.whole.value, entry.value, columnsOf(entry.value.file)),
-                                        (value) => ({ value, label: value }),
+                                        (value) => ({ value, label: own.columnNames[value] }),
                                       ),
                                     }),
                                   ),
@@ -380,7 +450,7 @@ export const NewImport = Html.component({
                             key: ({ value: { column, file, there } }) => `${file} ${column} ${there}`,
                             columns: [
                               { name: own.name, cell: ({ value: { file } }) => nameOf(file) },
-                              { name: own.column, cell: ({ value: { column } }) => h.code(column) },
+                              { name: own.column, cell: ({ value: { column } }) => importColumnText(column, own) },
                               { name: own.there, cell: ({ value: { there } }) => there },
                               {
                                 name: own.here,

@@ -171,6 +171,7 @@ export const rule: Messages["rule"] = {
   credit_needs_order: "有効な注文がありません",
   correction_exceeds_invoice: "金額が請求書の残額を超えています",
   currency_not_offered: "この通貨は利用できません",
+  currency_unknown: "この通貨は存在しません",
   currency_without_rate: "レジストラの通貨に為替レートがありません",
   cycle_not_offered: "この請求周期は利用できません",
   datev_not_set_up: "DATEV のコンサルタント番号とクライアント番号が設定されていません",
