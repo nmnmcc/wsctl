@@ -23,7 +23,7 @@ import { blankCharge, ChargeFields } from "./ChargeFields.ts";
 import { type DayStep, DaySteps, stepFields } from "./DaySteps.ts";
 import { FlowTimeline, nameOfRenewed } from "./FlowTimeline.ts";
 import { MovedSuspensions } from "./MovedSuspensions.ts";
-import { GetSettings, GetSettingsDraft } from "./Parts.ts";
+import { GetSettingsDraft } from "./Parts.ts";
 import { DraftSettings, filled, SaveSettings, saying, SectionForm, type Values } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
 
@@ -49,7 +49,6 @@ export const BillingFlow = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    settings: { query: GetSettings, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
     terms: { query: GetTerms, args: ({ reads: { visit } }) => (visit.sees("Customers") ? {} : undefined) },
   },
@@ -62,7 +61,6 @@ export const BillingFlow = Html.component({
       const { settings: labels, setup, titles } = texts;
       const own = setup.settings.flow;
       const { count, days: daysOf } = words.format;
-      const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       const changes = Option.match(AsyncResult.value(h.queries.draft), {
         onNone: () => [],
         onSome: (draft) => draft.changes,
@@ -254,7 +252,7 @@ export const BillingFlow = Html.component({
                 }),
               ],
             }),
-            Loaded(h, words, needed, ({ draft: { rules }, settings }) => {
+            Loaded(h, words, h.queries.draft, ({ now: settings, rules }) => {
               const wanted = { ...settings, ...rules };
               const known = filled(wanted);
               return h.div.class("stack stack-l").children(
@@ -322,12 +320,4 @@ export const BillingFlow = Html.component({
       });
     },
   })
-  .pipe(
-    Component.provide([
-      GetSettings.layer,
-      GetSettingsDraft.layer,
-      GetTerms.layer,
-      DraftSettings.layer,
-      SaveSettings.layer,
-    ]),
-  );
+  .pipe(Component.provide([GetSettingsDraft.layer, GetTerms.layer, DraftSettings.layer, SaveSettings.layer]));

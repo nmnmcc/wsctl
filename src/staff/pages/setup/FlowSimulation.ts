@@ -27,7 +27,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { nameOfRenewed, stepName } from "./FlowTimeline.ts";
-import { GetSettings, GetSettingsDraft, GetSetupState } from "./Parts.ts";
+import { GetSettingsDraft, GetSetupState } from "./Parts.ts";
 
 class SimulateInvoice extends UiHttpApi.QueryService<SimulateInvoice>()("staff/SimulateInvoice", {
   ...queries,
@@ -97,7 +97,6 @@ export const FlowSimulation = Html.component({
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    settings: { query: GetSettings, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
     state: { query: GetSetupState, args: () => ({}) },
     unpaid: {
@@ -132,11 +131,7 @@ export const FlowSimulation = Html.component({
       const sees = visit.may("billing");
       const { by, due = addDays(words.today, soon), invoice, paid, what = "months" } = search;
       const isByDay = !sees || by === "day";
-      const rules = AsyncResult.all({
-        settings: h.queries.settings,
-        draft: h.queries.draft,
-        state: h.queries.state,
-      });
+      const rules = AsyncResult.all({ draft: h.queries.draft, state: h.queries.state });
 
       const Outlook = (
         { draft, state }: { readonly draft: SettingsDraft; readonly state: SetupState },
@@ -252,10 +247,11 @@ export const FlowSimulation = Html.component({
             ),
             isByDay
               ? Loaded(h, words, rules, (all) => {
-                  const next: SettingsForm = { ...all.settings, ...all.draft.rules };
+                  const { now } = all.draft;
+                  const next: SettingsForm = { ...now, ...all.draft.rules };
                   return Outlook(
                     all,
-                    { dueOn: due, now: planBy(all.settings, what, due), drafted: planBy(next, what, due) },
+                    { dueOn: due, now: planBy(now, what, due), drafted: planBy(next, what, due) },
                     null,
                   );
                 })
@@ -269,7 +265,6 @@ export const FlowSimulation = Html.component({
   })
   .pipe(
     Component.provide([
-      GetSettings.layer,
       GetSettingsDraft.layer,
       GetSetupState.layer,
       FindUnpaid.layer,
