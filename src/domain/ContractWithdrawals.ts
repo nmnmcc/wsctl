@@ -158,7 +158,7 @@ export const ContractPart = Schema.Struct({
   kind: ContractPartKind,
   what: Purchase,
   standing: ContractPartStanding,
-  /** What was paid for it. */
+  /** What was paid for it. Of an invoice that is not paid in full nobody can say what it was paid for. */
   paid: Money,
   /** What stays paid of that, as the customer has had it already. */
   kept: Money,

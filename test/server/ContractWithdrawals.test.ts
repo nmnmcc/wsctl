@@ -281,6 +281,48 @@ layer(World.layer, { buildPerTest: true })("A contract from which a private cust
     }),
   );
 
+  test.effect("pays back what has come for an invoice that is not paid in full", () =>
+    Effect.gen(function* () {
+      const { id } = yield* consumer;
+      const { invoice, order } = yield* place(id, { products: [World.cartProduct(yield* plan)] }, true);
+      yield* payOnline(invoice, "card-1", 700);
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid", paid: 700 });
+      World.isWith((yield* view(id, order.id)).refund, { total: World.dollars(700), provider: World.dollars(700) });
+      World.isWith(yield* withdraw(id, order.id), { refund: World.dollars(700) });
+      yield* World.work;
+      assert.deepStrictEqual(yield* refunds, ["refund card-1"]);
+      assert.strictEqual(yield* World.creditOf(id), 0);
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "cancelled", payable: 0 });
+    }),
+  );
+
+  test.effect("pays with what has come for the rest of an order first, and foretells to the cent what is left", () =>
+    Effect.gen(function* () {
+      const { id } = yield* consumer;
+      const productId = yield* World.addProduct({ prices: { monthly: 333 }, values: { taxable: true } });
+      const { invoice, order } = yield* place(id, { products: Array.replicate(World.cartProduct(productId), 3) }, true);
+      yield* payOnline(invoice, "card-1", 700);
+      const { parts } = yield* view(id, order.id);
+      const back = yield* Effect.forEach(
+        parts,
+        Effect.fnUntraced(function* ({ id: part }) {
+          const { refund } = yield* view(id, order.id, [part]);
+          const made = yield* World.onAccount(
+            id,
+            ContractWithdrawals.withdraw(order.id, { parts: [part], account: null }),
+          ).pipe(World.asCustomer(id));
+          assert.deepStrictEqual(made.refund, refund.total);
+          yield* World.work;
+          return { refund: made.refund.amount, status: (yield* World.invoiceNow(invoice.id)).status };
+        }),
+      );
+      assert.deepStrictEqual(Array.map(back, Struct.get("status")), ["unpaid", "paid", "refunded"]);
+      assert.strictEqual(Amount.sumAll(Array.map(back, Struct.get("refund"))), 700);
+      assert.strictEqual(yield* World.creditOf(id), 0);
+      assert.deepStrictEqual(yield* refunds, ["refund card-1", "refund card-1"]);
+    }),
+  );
+
   test.effect("can be withdrawn from in parts, which come to no more than all of it", () =>
     Effect.gen(function* () {
       const { id } = yield* consumer;

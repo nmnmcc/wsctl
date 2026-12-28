@@ -126,14 +126,16 @@ const billed = Effect.fnUntraced(function* (condition: SQL | undefined) {
   return Array.map(found, ({ item, status }): Billed => ({ item, isPaid: status === "paid" }));
 });
 
-/** What of some lines goes back to somebody who has had what they are for since a day. */
+/**
+ * What of some lines goes back to somebody who has had what they are for since a day. Nobody is asked for what is not paid
+ * yet, except for what was measured.
+ */
 const taking =
   (use: Parameters<typeof returnedOf>[1], period: (item: Invoices.Item) => Period | null = periodOf) =>
-  ({ isPaid, item }: Billed): Taken => ({
-    item,
-    isPaid,
-    amount: returnedOf({ kind: item.kind, amount: restOf(item), period: period(item) }, use),
-  });
+  ({ isPaid, item }: Billed): Taken => {
+    const line = { kind: item.kind, amount: restOf(item), period: period(item) };
+    return { item, isPaid, amount: isPaid || item.kind === "usage" ? returnedOf(line, use) : line.amount };
+  };
 
 /** The time that a service was paid for with its order, which is a later one than its invoice says if the order has waited. */
 const givenTo =
@@ -385,35 +387,43 @@ const takenFrom = (parts: ReadonlyArray<Part>): ReadonlyArray<Taken> =>
     isOpen(part) ? part.lines : Array.map(part.lines, (line) => ({ ...line, amount: Amount.zero })),
   );
 
-/** The paid lines of some, by their invoices. */
+/** Some lines, by their invoices. */
 const byInvoice = (taken: ReadonlyArray<Taken>) =>
   Effect.forEach(
-    Array.dedupe(Array.flatMap(taken, ({ isPaid, item }) => (isPaid ? [item.invoiceId] : []))),
+    Array.dedupe(Array.map(taken, ({ item }) => item.invoiceId)),
     Effect.fnUntraced(function* (id) {
       const { read } = yield* Database;
       const invoice = yield* known(read.query.invoices.findFirst({ where: { id }, with: Ledger.withLines }));
-      const own = Array.filter(taken, ({ item }) => item.invoiceId === id);
-      return { invoice, taken: Array.filter(own, ({ amount }) => amount !== 0), whole: own };
+      return { invoice, lines: Array.filter(taken, ({ item }) => item.invoiceId === id) };
     }),
   );
+type Affected = Effect.Success<ReturnType<typeof byInvoice>>[number];
 
-/** What some paid lines come to with their taxes: what goes back, and what was paid for all of them. */
-const worthOf = Effect.fnUntraced(function* (taken: ReadonlyArray<Taken>) {
-  const sums = Array.map(yield* byInvoice(taken), ({ invoice, taken: back, whole }) => ({
-    refund: Corrections.worthOf(invoice, back).total,
-    paid: Corrections.worthOf(
-      invoice,
-      Array.map(whole, ({ item }) => ({ item, amount: restOf(item) })),
-    ).total,
-  }));
-  return {
-    refund: Amount.sumAll(Array.map(sums, Struct.get("refund"))),
-    paid: Amount.sumAll(Array.map(sums, Struct.get("paid"))),
-  };
-});
+/** The lines of which nothing is left, also those that cost nothing. */
+const wholeIn = (lines: ReadonlyArray<Taken>) =>
+  Array.flatMap(lines, ({ amount, item }) => (amount === restOf(item) ? [item] : []));
 
+/** What an invoice holds beyond its price once some lines are taken back. What was not paid of them pays for that first. */
+const surplusOf = ({ invoice, lines }: Affected): Amount.Amount => {
+  const isOver = invoice.status === "unpaid" && Invoices.isOnlyFor(invoice, wholeIn(lines));
+  const worth = isOver ? invoice.payable : Corrections.worthOf(invoice, lines).total;
+  return Amount.max(Amount.zero, Amount.subtract(worth, Ledger.balanceOf(invoice)));
+};
+
+/** A part with what was paid for it on invoices that are paid in full, all with taxes. */
 const partView = Effect.fnUntraced(function* (part: Part) {
-  const { paid, refund } = yield* worthOf(takenFrom([part]));
+  const sums = Array.map(
+    yield* byInvoice(Array.filter(takenFrom([part]), Struct.get("isPaid"))),
+    ({ invoice, lines }) => ({
+      refund: Corrections.worthOf(invoice, lines).total,
+      paid: Corrections.worthOf(
+        invoice,
+        Array.map(lines, ({ item }) => ({ item, amount: restOf(item) })),
+      ).total,
+    }),
+  );
+  const refund = Amount.sumAll(Array.map(sums, Struct.get("refund")));
+  const paid = Amount.sumAll(Array.map(sums, Struct.get("paid")));
   return {
     ...Struct.pick(part, ["id", "kind", "what", "standing"]),
     paid: yield* accountMoney(paid),
@@ -426,9 +436,9 @@ const partView = Effect.fnUntraced(function* (part: Part) {
 const waysOf = Effect.fnUntraced(function* (taken: ReadonlyArray<Taken>) {
   const all = yield* Effect.forEach(
     yield* byInvoice(taken),
-    Effect.fnUntraced(function* ({ invoice, taken: back }) {
-      const { total } = Corrections.worthOf(invoice, back);
-      const { provider, transfer } = yield* Payments.waysBack(invoice, total);
+    Effect.fnUntraced(function* (affected) {
+      const total = surplusOf(affected);
+      const { provider, transfer } = yield* Payments.waysBack(affected.invoice, total);
       return { total, provider: Amount.sumAll(Array.map(provider, Struct.get("amount"))), transfer };
     }),
   );
@@ -507,17 +517,24 @@ export const view = Effect.fn("ContractWithdrawals.view")(function* (
   } satisfies OrderWithdrawalView;
 });
 
-/** Takes back with credit notes what was paid. It becomes credit for the moment in which nobody has paid it back yet. */
+/**
+ * Takes some lines back, with credit notes where there is an invoice. What was paid for them becomes credit for the moment
+ * in which nobody has paid it back yet.
+ */
 const giveBack = Effect.fnUntraced(function* (order: Order, taken: ReadonlyArray<Taken>) {
   const { messages } = yield* accountWording;
+  const reason = messages.invoice.contractWithdrawn;
   const made = yield* Effect.forEach(
     yield* byInvoice(taken),
-    Effect.fnUntraced(function* ({ invoice, taken: back }) {
-      if (Corrections.worthOf(invoice, back).total <= 0) return [];
-      const correctionId = yield* Corrections.credit(invoice, back, messages.invoice.contractWithdrawn, "withdrawn");
-      yield* Invoices.announce("CreditNoteIssued", correctionId);
-      const amount = yield* Ledger.giveBack(yield* Ledger.again(invoice), order.number);
-      return [{ invoiceId: invoice.id, amount, ...(yield* Payments.waysBack(invoice, amount)) }];
+    Effect.fnUntraced(function* ({ invoice, lines }) {
+      const back = Array.filter(lines, ({ amount }) => amount !== 0);
+      if (invoice.status === "unpaid") yield* Invoices.unbill(wholeIn(lines), reason);
+      else if (Corrections.worthOf(invoice, back).total > 0) {
+        yield* Invoices.announce("CreditNoteIssued", yield* Corrections.credit(invoice, back, reason, "withdrawn"));
+        yield* Ledger.giveBack(yield* Ledger.again(invoice), order.number);
+      }
+      const amount = Amount.subtract(Ledger.heldBy(invoice), Ledger.heldBy(yield* Ledger.again(invoice)));
+      return amount === 0 ? [] : [{ invoiceId: invoice.id, amount, ...(yield* Payments.waysBack(invoice, amount)) }];
     }),
   );
   return Array.flatten(made);
@@ -575,18 +592,13 @@ const settle = Effect.fnUntraced(function* (
   const { customer } = yield* Account;
   const { now: createdAt } = yield* Office;
   const wording = yield* accountWording;
-  const { order, parts, right } = contract;
+  const { order, parts } = contract;
   const chosen = yield* Effect.forEach(wanted, (id) =>
     asked(Effect.succeed(Option.getOrUndefined(Array.findFirst(parts, (part) => part.id === id)))),
   );
   if (!Array.every(chosen, isOpen)) return yield* Ledger.refuse("contract_part_not_open");
   const all = [...chosen, ...(yield* addonsWith(contract, chosen, informedOn))];
-  const taken = takenFrom(all);
-  const owed = Array.flatMap(taken, ({ isPaid, item }) =>
-    isPaid || (item.kind === "usage" && isCharged(right)) ? [] : [item],
-  );
-  yield* Invoices.unbill(owed, wording.messages.invoice.contractWithdrawn);
-  const back = yield* giveBack(order, taken);
+  const back = yield* giveBack(order, takenFrom(all));
   yield* finish(chosen);
   const refund = Amount.sumAll(Array.map(back, Struct.get("amount")));
   const { id } = yield* known(
