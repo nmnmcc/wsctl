@@ -273,7 +273,7 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   text-decoration: underline 1px;
   text-underline-offset: 0.25em;
 
-  &:hover:not([aria-disabled]) {
+  &:hover:not(:disabled, [aria-disabled]) {
     text-decoration-thickness: 2px;
   }
 }
@@ -2237,8 +2237,12 @@ div.empty {
   font: 400 var(--size-14) var(--mono);
   cursor: pointer;
 
-  &:hover {
+  &:hover:enabled {
     background: var(--head);
+  }
+  &:disabled {
+    color: var(--off);
+    cursor: default;
   }
 }
 /* What stands below a message, by name. It keeps its line, and the marks go to the next one where there is no room. */
