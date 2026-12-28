@@ -13,6 +13,7 @@ import {
   Redacted,
   References,
   Schema,
+  String,
   Struct,
 } from "effect";
 import { HttpEffect, HttpRouter, HttpServer } from "effect/http";
@@ -63,10 +64,7 @@ const stateOf = (host: string, answered: string) =>
   Effect.map(Metric.value(Metric.withAttributes(calls, { host, answered })), Struct.pick(["count", "sum"]));
 
 /** What the log has at a level of what is said, if something stands between the two. */
-const toldAt = (
-  level: LogLevel.LogLevel,
-  between: (loggers: Parameters<typeof Observability.calm>[1]) => Logger.Logger<unknown, void>,
-) =>
+const toldAt = (level: LogLevel.LogLevel, between: typeof Observability.discreet) =>
   Effect.fnUntraced(function* <A, E, R>(saying: Effect.Effect<A, E, R>) {
     const lines = Array.empty<string>();
     const log = Logger.make(({ logLevel, message }) => void lines.push(`${logLevel} ${globalThis.String(message)}`));
@@ -100,6 +98,28 @@ describe("Whoever runs wsctl", () => {
     }),
   );
 
+  it.effect("reads one message in each line, and beside it by their names what else is said", () =>
+    Effect.gen(function* () {
+      const lines = Array.empty<string>();
+      const log = Logger.map(
+        Observability.line,
+        (line) => void lines.push(String.replace(/^.* fiber=\S+ /u, "")(line)),
+      );
+      yield* Effect.gen(function* () {
+        yield* Effect.logWarning("Nobody answered", { reason: "Unreachable", detail: "No route." });
+        yield* Effect.logWarning("Something failed", new Error("Why not"));
+        yield* Effect.logInfo("A mail", { to: "ada@example.com" });
+        yield* Effect.annotateLogs(Effect.logInfo("The daily work is done"), { failures: 0 });
+      }).pipe(Effect.provideService(Logger.CurrentLoggers, new Set([log])));
+      assert.deepStrictEqual(lines, [
+        'message="Nobody answered" reason=Unreachable detail="No route."',
+        'message="Something failed" reason="Why not"',
+        'message="A mail" to=ada@example.com',
+        'message="The daily work is done" failures=0',
+      ]);
+    }),
+  );
+
   it.effect("reads that the database is away, and with the details also what has failed for it", () =>
     Effect.gen(function* () {
       const cause = { message: "connect ECONNREFUSED 127.0.0.1:5432" };
@@ -117,6 +137,17 @@ describe("Whoever runs wsctl", () => {
       const whole = yield* read("Debug");
       assert.lengthOf(whole, 4);
       assert.deepStrictEqual(Array.take(whole, 2), [away, "Debug A job could not be taken up"]);
+    }),
+  );
+
+  it.effect("hears of a warning that is for whoever writes pages only with the details", () =>
+    Effect.gen(function* () {
+      const said = Effect.andThen(Effect.logWarning("Its state holds a secret"), Effect.logError("It failed"));
+      assert.deepStrictEqual(yield* said.pipe(toldAt("Info", Observability.discreet)), ["Error It failed"]);
+      assert.deepStrictEqual(yield* said.pipe(toldAt("Debug", Observability.discreet)), [
+        "Debug Its state holds a secret",
+        "Error It failed",
+      ]);
     }),
   );
 });

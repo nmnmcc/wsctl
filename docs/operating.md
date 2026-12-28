@@ -470,7 +470,8 @@ event is one line of names and values:
 timestamp=2026-12-20T13:43:49.553Z level=INFO fiber=#190 message="Sent HTTP response" http.span=6ms http.method=GET http.url=/healthz http.status=200
 ```
 
-Addresses are there without what is behind the question mark. `--log-level` after `serve` changes how much is written.
+Addresses are there without what is behind the question mark, and scripts and styles only if they were not there. `--log-level`
+after `serve` changes how much is written.
 
 What does not answer is in the log with one sentence that says what to do about it, whether it is the database, a panel, a
 mail server or a bucket. The sentence comes again every minute in which somebody needs it in vain, and at last how long it took:
@@ -529,7 +530,8 @@ a collector, over HTTP and in protobuf. These metrics are its own:
 Queries are sent without their values. The addresses of visitors and the IDs of records are sent, so the collector holds
 personal data.
 
-An alarm is worth having for three things: `/healthz`, jobs that were given up, and a day without the line of the daily work.
+An alarm is worth having for three things: `/healthz`, jobs that were given up (`message="A job was given up"`), and a day
+without `message="The daily work is done"`.
 
 ## On the command line
 

@@ -1,5 +1,5 @@
 /** The API as one effect, which the server calls for requests from outside, and for the pages it renders. */
-import { Array, Context, Deferred, Effect, Function, Layer, Number, Ref, Scope, Struct } from "effect";
+import { Array, Context, Deferred, Effect, Function, Layer, Logger, Number, Ref, Scope, Struct } from "effect";
 import {
   Headers,
   HttpClient,
@@ -14,6 +14,7 @@ import { HttpApi } from "effect/http-api";
 import { Api as Contract } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
 
+import { discreet } from "../Observability.ts";
 import { Site } from "../Site.ts";
 import * as Api from "./Api.ts";
 import * as Exemplary from "./Exemplary.ts";
@@ -109,6 +110,8 @@ class Visitor extends Context.Service<
   {
     readonly request: HttpServerRequest.HttpServerRequest;
     readonly scope: Scope.Scope;
+    /** Who writes down what comes of what the page asks for, as of any other request. */
+    readonly loggers: ReadonlySet<Logger.Logger<unknown, void>>;
     /**
      * The highest status of all answers, which is that of the page for which
      * they were asked. What the rules do not allow at the moment, such as a
@@ -177,6 +180,7 @@ export const client = Effect.gen(function* () {
       const response = yield* ((yield* IsPicture) ? example : answer).pipe(
         Effect.provideService(HttpServerRequest.HttpServerRequest, asked),
         Effect.provideService(Scope.Scope, visitor.scope),
+        Effect.provideService(Logger.CurrentLoggers, visitor.loggers),
         together(visitor.open),
       );
       if (response.status !== refused) yield* Ref.update(visitor.status, Number.max(response.status));
@@ -196,9 +200,13 @@ export const inTheNameOf = Effect.fnUntraced(function* <A, E, R>(
   const visitor = {
     request,
     scope: yield* Scope.Scope,
+    loggers: yield* Logger.CurrentLoggers,
     status: yield* Ref.make(200),
     open: yield* Ref.make(yield* none),
   };
-  const made = yield* Effect.provideService(page, Visitor, visitor);
+  const made = yield* page.pipe(
+    Effect.provideService(Visitor, visitor),
+    Effect.provideService(Logger.CurrentLoggers, new Set([discreet([...visitor.loggers])])),
+  );
   return { made, status: yield* Ref.get(visitor.status) };
 });

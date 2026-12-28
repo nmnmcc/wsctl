@@ -1,11 +1,12 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Option, Struct } from "effect";
+import { Array, DateTime, Effect, Logger, Option, String, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { type DailyCount, type DailyEntry, inOrder } from "#domain/DailyWork";
 import * as Daily from "#server/Daily";
 import * as DailyHistory from "#server/DailyHistory";
 import * as Endings from "#server/Endings";
+import * as Observability from "#server/Observability";
 import { inquiry, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 
@@ -49,6 +50,17 @@ layer(World.layer, { buildPerTest: true })("The history of the daily work", (tes
       World.isWith(suspension.subject, { status: "suspended" });
       assert.strictEqual(suspension.subject.service.id, service.id);
       assert.deepStrictEqual(Array.map(yield* runs, Struct.get("day")), ["2025-02-20", "2025-02-10", "2025-02-10"]);
+    }),
+  );
+
+  test.effect("ends with a line in the log, which whoever watches it can miss", () =>
+    Effect.gen(function* () {
+      const lines = Array.empty<string>();
+      const logger = Logger.map(Observability.line, (line) => void lines.push(line));
+      yield* World.liveThrough("2025-02-10").pipe(Effect.provideService(Logger.CurrentLoggers, new Set([logger])));
+      const [line = "", ...others] = Array.filter(lines, String.includes('message="The daily work is done"'));
+      assert.include(line, " day=2025-02-10 failures=0");
+      assert.isEmpty(others);
     }),
   );
 

@@ -398,6 +398,7 @@ export const make = Effect.gen(function* () {
       yield* Jobs.use((jobs) => jobs.offer({ _tag: "Prune" }, { id: "prune" }));
     }),
   );
+  yield* Effect.annotateLogs(Effect.logInfo("A backup was made"), { name, size });
 }).pipe(throughout("backup"), Effect.withSpan("Backups.make"));
 
 /** The copies in a place, the newest first. */

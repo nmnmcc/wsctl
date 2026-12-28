@@ -10,12 +10,16 @@ import {
   Console,
   Effect,
   ErrorReporter,
+  Formatter,
   Layer,
   Logger,
   LogLevel,
   Option,
+  Predicate,
+  Record,
   type Redacted,
   References,
+  Result,
   Stdio,
 } from "effect";
 import { UrlParams } from "effect/http";
@@ -27,8 +31,30 @@ import { silenceIn } from "./database/Database.ts";
 import * as Outages from "./Outages.ts";
 import * as Variables from "./Variables.ts";
 
+const written = (value: unknown): string => {
+  const text = Predicate.isString(value) ? value : Formatter.format(value, { space: 0 });
+  return /^[^\s"=]+$/u.test(text) ? text : Formatter.formatJson(text);
+};
+
+/** What is said beside a sentence, by the names that its parts have. Of an error that is why something went wrong. */
+const fieldsOf = (detail: unknown): ReadonlyArray<string> =>
+  Predicate.isError(detail)
+    ? [`reason=${written(detail.message)}`]
+    : Predicate.isObject(detail)
+      ? Array.map(Record.toEntries({ ...detail }), ([name, value]) => `${name}=${written(value)}`)
+      : [`detail=${written(detail)}`];
+
+/** A line of names and values, in which each name stands once: programs that read such lines know one message. */
+export const line = Logger.make((entry): string => {
+  const [sentences, details] = Array.partition(Array.ensure(entry.message), (part) =>
+    Predicate.isString(part) ? Result.succeed(part) : Result.fail(part),
+  );
+  const message = Array.join(sentences, " ");
+  return Array.join([Logger.formatLogFmt.log({ ...entry, message }), ...Array.flatMap(details, fieldsOf)], " ");
+});
+
 /** Writes the lines of a moment at once, as a busy server has many of them. */
-const lines = Logger.batched(Logger.formatLogFmt, {
+const lines = Logger.batched(line, {
   window: "100 millis",
   flush: (several) => Console.log(Array.join(several, "\n")),
 });
@@ -65,6 +91,11 @@ export const calm = (address: Option.Option<Redacted.Redacted>, loggers: Loggers
 
 /**
  * For what makes a page. What Effect warns of there is for whoever writes its parts, such as that one with a secret is made
+ * anew in the browser, and is told once for each. Whoever runs wsctl can do nothing about it.
+ */
+export const discreet = (loggers: Loggers) =>
+  Logger.make((entry) => (entry.logLevel === "Warn" ? whisper(loggers, entry) : tell(loggers, entry)));
+
 /** The log is for people in a terminal, and has one line for each event elsewhere, where programs read it. */
 const log = Layer.unwrap(
   Effect.gen(function* () {
