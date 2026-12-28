@@ -53,6 +53,7 @@ import {
 } from "../Payments.ts";
 import { PayoutWish } from "../Payouts.ts";
 import { MadeTicket } from "../Support.ts";
+import { Email } from "../Text.ts";
 import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer } from "./Access.ts";
 import { UploadLimit, withFiles } from "./Files.ts";
 
@@ -63,6 +64,8 @@ const payable = { id: PayableId };
 const transfer = { ...payable, gateway: GatewayName };
 /** How much the credit of the account pays first, so that this way pays only the rest. */
 const credit = Schema.optionalKey(Positive);
+/** Where whoever pays wants the receipt as well. Those of the account who get its receipts get this one too. */
+const receiptTo = Schema.optionalKey(Email);
 const payMethod = { id: PayMethodId };
 
 export class BillingApi extends HttpApiGroup.make("billing")
@@ -86,6 +89,15 @@ export class BillingApi extends HttpApiGroup.make("billing")
     HttpApiEndpoint.get("owed", "/owed-invoices", { success: Owed, error }),
     /** An invoice with its lines, its payments, the ways to pay it, and what comes next if nobody does. */
     HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: OwnInvoiceView, error }),
+    /**
+     * How the amounts of an invoice come about, as a file for a spreadsheet: a row for each line, or for each part of a
+     * cycle that adds up to it.
+     */
+    HttpApiEndpoint.get("calculationFile", "/invoices/:id/calculation/file", {
+      params: invoice,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
+      error,
+    }),
     /** The credit notes and debit notes to them, and money that went back without one, the latest first. */
     HttpApiEndpoint.get("corrections", "/corrections", {
       query: OwnCorrectionFilter,
@@ -124,6 +136,7 @@ export class BillingApi extends HttpApiGroup.make("billing")
       payload: Schema.Struct({
         gateway: GatewayName,
         credit,
+        receiptTo,
         /** The order that the invoice is the first payment of, if they are to come back to that and not to the invoice. */
         order: Schema.optionalKey(OrderId),
         /** Whether whoever pays has agreed that what they pay with is kept. Without that, nothing is. */
@@ -202,15 +215,16 @@ export class BillingApi extends HttpApiGroup.make("billing")
      */
     HttpApiEndpoint.post("pay", "/payables/:id/payments", {
       params: payable,
-      payload: Schema.Struct({ payMethodId: PayMethodId, credit }),
+      payload: Schema.Struct({ payMethodId: PayMethodId, credit, receiptTo }),
       success: Outcome,
       error: limited,
     }).annotate(NeedsOfCustomer, "billing"),
     /** Pays with the credit of the account, as far as it goes. */
-    HttpApiEndpoint.post("payFromCredit", "/payables/:id/credit", { params: payable, error }).annotate(
-      NeedsOfCustomer,
-      "billing",
-    ),
+    HttpApiEndpoint.post("payFromCredit", "/payables/:id/credit", {
+      params: payable,
+      payload: Schema.Struct({ receiptTo }),
+      error,
+    }).annotate(NeedsOfCustomer, "billing"),
     /** Each change of the credit of the account, the latest first, with the credit that there was after it. */
     HttpApiEndpoint.get("credit", "/credit", { query: OwnCreditFilter, success: Page(OwnCreditEntry), error }),
     /** The credit of the account now, what this year has brought, and how much can be bought in which ways. */

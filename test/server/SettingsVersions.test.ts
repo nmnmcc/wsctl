@@ -96,8 +96,9 @@ layer(World.layer, { buildPerTest: true })("The draft of the rules", (test) => {
       // A form sends all of its rules. Ben changed only one.
       yield* draft({ suspendAfter: 9, companyName: "Midori" }).pipe(Desk.asAdmin(ben));
 
-      const { changes, rules } = yield* drafted;
+      const { changes, now, rules } = yield* drafted;
       assert.deepStrictEqual(rules, { suspendAfter: 9, companyName: "Midori" });
+      World.isWith(now, { suspendAfter: 3, companyName: "wsctl" });
       assert.deepStrictEqual(
         Array.map(changes, ({ admin, rule }) => [rule, admin]),
         [
@@ -112,6 +113,8 @@ layer(World.layer, { buildPerTest: true })("The draft of the rules", (test) => {
 
       yield* save({ suspendAfter: 9 }).pipe(Desk.asAdmin(ada));
       assert.deepStrictEqual(yield* waiting, { companyName: "Midori" });
+      // What waits no more holds in the same answer, so that no form goes back to what was before.
+      World.isWith((yield* drafted).now, { suspendAfter: 9, companyName: "wsctl" });
       World.isWith(yield* inquiry(Reports.overview), { settingDrafts: 1 });
     }),
   );

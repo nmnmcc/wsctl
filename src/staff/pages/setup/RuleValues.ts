@@ -8,7 +8,7 @@ import { Recurring } from "#domain/Cycle";
 import { LimitedTask } from "#domain/DailyWork";
 import { FramePart } from "#domain/Front";
 import type { DepartmentId } from "#domain/Ids";
-import { endonyms } from "#domain/Language";
+import { endonyms, Language } from "#domain/Language";
 import type { LookFile } from "#domain/Look";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
@@ -106,6 +106,10 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     pageHeader: translated,
     pageHeaderUntil: perhaps(format.day),
     pageFooter: translated,
+    ownWords: (said) =>
+      Array.flatMap(Language.literals, (language) =>
+        Array.map(Record.values(said[language] ?? {}), (word) => ({ about: endonyms[language], text: word.text })),
+      ),
 
     documentPaper: named(setup.documents.paper),
     documentLogoWidth: (width) => line(`${format.number(width)} mm`),

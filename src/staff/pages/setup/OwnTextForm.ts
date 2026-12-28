@@ -71,7 +71,7 @@ export const OwnTextForm = <M>(
           text === null ? some : { ...some, [language]: text },
         ),
       },
-      success: texts.setup.versions.holds,
+      success: texts.setup.versions.waits,
     },
     onEmit: { Sent: () => sent },
     view: (form) => {

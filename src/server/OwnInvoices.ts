@@ -1,13 +1,17 @@
 /** The invoices of an account as its customer goes through them, with how each is paid and what comes next. */
 import { and, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Order, pipe, Result, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Order, pipe, Record, Result, String, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
+import { calculated, CalculationColumn } from "#domain/Calculation";
 import * as CalendarDate from "#domain/CalendarDate";
+import { NotFound } from "#domain/Errors";
 import { isPaying } from "#domain/Hold";
-import type { CustomerId, InvoiceId } from "#domain/Ids";
+import type { CustomerId, InvoiceId, JointPaymentId, PayableId } from "#domain/Ids";
 import {
+  type FromCredit,
+  type JointPaymentView,
   type Owed,
   OwnInvoiceColumn,
   type OwnInvoiceEntry,
@@ -18,6 +22,7 @@ import {
   type Scheduled,
 } from "#domain/Invoices";
 import { pageOf, size } from "#domain/Page";
+import type { Receivers } from "#domain/Payments";
 import { chargeDays } from "#domain/Pursuit";
 import type { Cell } from "#domain/Reports";
 import * as TaxId from "#domain/TaxId";
@@ -27,24 +32,29 @@ import { purchasesName } from "#localization/Purchases";
 
 import * as Ahead from "./Ahead.ts";
 import * as Billing from "./Billing.ts";
+import * as Contacts from "./Contacts.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, folded, given, matching, naming, searchable } from "./database/Search.ts";
 import * as Holds from "./Holds.ts";
 import * as InvoiceList from "./InvoiceList.ts";
 import * as Ledger from "./Ledger.ts";
+import { addressesOf } from "./mail/Readers.ts";
 import * as Modules from "./Modules.ts";
 import * as Objections from "./Objections.ts";
 import { Account, accountMoney, asked, Office } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import * as OwnCharges from "./OwnCharges.ts";
 import * as OwnFiles from "./OwnFiles.ts";
+import * as Payables from "./Payables.ts";
 import * as PaymentLinks from "./PaymentLinks.ts";
 import * as Payments from "./Payments.ts";
-import { ofPurchase, purchasesBilled } from "./Purchases.ts";
+import { ofPurchase, purchasesBilled, purchasesIn } from "./Purchases.ts";
+import type * as ReceiptAddresses from "./ReceiptAddresses.ts";
 import { ofOrder } from "./Reference.ts";
 import { staleAt } from "./TaxIds.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
+import { movementFrom } from "./Transactions.ts";
 
 /** What is still for something of the account that is called like this. */
 const isAbout = (customerId: CustomerId, site: HostName) => {
@@ -170,13 +180,14 @@ export const failuresOf = Effect.fnUntraced(function* (id: InvoiceId) {
     orderBy: { id: "desc" },
     limit: size,
   });
-  const causeOf = yield* OwnCharges.causes;
+  const explain = yield* OwnCharges.explained;
   return Array.flatMap(found, ({ activity, createdAt: at, id: key }): OwnInvoiceView["failures"] => {
     if (activity._tag === "PaymentFailed") {
-      return [{ id: key, at, ...Struct.pick(activity, ["gateway", "cause"]), method: "", amount: null }];
+      const { cause, gateway } = activity;
+      return [{ id: key, at, gateway, cause, method: "", payMethodId: null, amount: null }];
     }
     if (activity._tag !== "ChargeFailed") return [];
-    return [{ id: key, at, ...Struct.pick(activity, ["gateway", "method", "amount"]), cause: causeOf(activity, at) }];
+    return [{ id: key, at, ...Struct.pick(activity, ["gateway", "method", "amount"]), ...explain(activity, at) }];
   });
 });
 
@@ -197,6 +208,60 @@ const taxIdCheckOf = Effect.fnUntraced(function* ({
     ...Struct.pick(last, ["number", "isValid", "name", "checkedAt"]),
     nextOn: isAskedAgain ? CalendarDate.ofInstant(DateTime.setZone(staleAt(last), settings.timeZone)) : null,
   };
+});
+
+/** The addresses of the account that get the receipts of some invoices by mail. */
+const everyReceiverOf = Effect.fnUntraced(function* (invoices: ReadonlyArray<InvoiceId>) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const template = yield* read.query.mailTemplates.findFirst({
+    where: { message: "InvoicePaid" },
+    columns: { disabled: true },
+  });
+  if (template?.disabled === true) return [];
+  const each = yield* Effect.forEach(invoices, (invoiceId) =>
+    addressesOf(customer.id, { _tag: "InvoicePaid", invoiceId }),
+  );
+  return Array.dedupe(Array.flatten(each));
+});
+
+/** The same for whoever asks. A member who may not see the contacts is only told of themselves. */
+const receiversOf = Effect.fnUntraced(function* (invoices: ReadonlyArray<InvoiceId>) {
+  const all = yield* everyReceiverOf(invoices);
+  const member = yield* Contacts.acting;
+  const seesAll = member === null || Array.contains(member.rights?.permissions ?? [], "contacts");
+  const to = seesAll ? all : Array.filter(all, (address) => address === member.email);
+  return { to, others: all.length - to.length } satisfies Receivers;
+});
+
+/** Where whoever pays wants the receipt as well. Nothing if that address of the account gets it anyway. */
+export const receiptFor = Effect.fn("OwnInvoices.receiptFor")(function* (
+  id: PayableId,
+  wanted: ReceiptAddresses.ReceiptAddress,
+) {
+  const { customer } = yield* Account;
+  const invoices = yield* Payables.invoicesOf(id, customer.id);
+  const all = yield* everyReceiverOf(Array.map(invoices, Struct.get("id")));
+  return Array.contains(all, wanted.email) ? null : wanted;
+});
+
+/** What credit went to some invoices, and what of it came back. What tops it up is no payment from it. */
+const fromCreditOf = Effect.fnUntraced(function* (ids: ReadonlyArray<InvoiceId>) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const entries = yield* read.query.creditEntries.findMany({
+    columns: { id: true, amount: true, reason: true, createdAt: true },
+    where: { invoiceId: { in: [...ids] } },
+    orderBy: { id: "asc" },
+  });
+  const used = Array.filter(entries, ({ reason }) => reason._tag !== "FundsAdded");
+  // What pays several invoices at once is one payment.
+  const together = Array.groupBy(used, ({ createdAt, reason }) => `${DateTime.formatIso(createdAt)} ${reason._tag}`);
+  return Array.map(Record.values(together), (parts): FromCredit => ({
+    id: parts[0].id,
+    day: CalendarDate.ofInstant(DateTime.setZone(parts[0].createdAt, settings.timeZone)),
+    amount: Amount.negate(Amount.sumAll(Array.map(parts, Struct.get("amount")))),
+  }));
 });
 
 /** An invoice of the account with everything that its customer is told of it. */
@@ -223,7 +288,92 @@ export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
     failures: yield* failuresOf(id),
     lastFailed: invoice.lastFailed,
     steps: yield* Ahead.stepsOf(id),
+    fromCredit: yield* fromCreditOf([id]),
+    receipt: yield* receiversOf([id]),
   } satisfies OwnInvoiceView;
+});
+
+/** How the amounts of an invoice come about, as a file for a spreadsheet. */
+export const calculation = Effect.fn("OwnInvoices.calculation")(function* (session: CustomerSession, id: InvoiceId) {
+  const { lines, number, taxes, total } = yield* Billing.view(id);
+  const money = (amount: Amount.Amount): Cell => ({ _tag: "Money", value: { ...total, amount } });
+  const nothing: Cell = { _tag: "Nothing" };
+  const [tax, ...others] = taxes;
+  return yield* OwnFiles.table(
+    session,
+    number === null ? "invoice" : String.replace(/[^\p{L}\p{N}-]+/gu, "-")(number),
+    CalculationColumn.literals,
+    ({ format }) =>
+      Array.map(
+        calculated(lines),
+        ({ amount, days, name, period, price, taxable }): Readonly<Record<CalculationColumn, Cell>> => ({
+          contents: { _tag: "Text", value: name },
+          periodStart: period === null ? nothing : { _tag: "Day", value: period.start },
+          // The last day that is paid for, as the invoice has it.
+          periodEnd: period === null ? nothing : { _tag: "Day", value: CalendarDate.addDays(period.end, -1) },
+          price: money(price),
+          days: days === null ? nothing : { _tag: "Count", value: days.days },
+          periodDays: days === null ? nothing : { _tag: "Count", value: days.of },
+          rate:
+            !taxable || tax === undefined
+              ? nothing
+              : Array.isReadonlyArrayEmpty(others)
+                ? { _tag: "Rate", value: tax.rate }
+                : { _tag: "Text", value: format.list(Array.map(taxes, ({ rate }) => format.rate(rate))) },
+          amount: money(amount),
+        }),
+      ),
+  );
+});
+
+/** Several invoices of the account that are paid at once. */
+export const jointView = Effect.fn("OwnInvoices.jointView")(function* (id: JointPaymentId) {
+  const { customer } = yield* Account;
+  const { read } = yield* Database;
+  const found = yield* read.query.invoices.findMany({
+    ...Billing.ofEntry,
+    where: { customerId: customer.id, ...Billing.issued, jointPayments: { id } },
+    with: {
+      ...Billing.ofEntry.with,
+      items: ofPurchase,
+      allocations: { orderBy: { transactionId: "asc" }, with: { transaction: { with: Ledger.withShares } } },
+    },
+    orderBy: { id: "desc" },
+  });
+  if (Array.isReadonlyArrayEmpty(found)) return yield* new NotFound();
+  const open = yield* Payables.openOf(id).pipe(
+    Effect.catchTag("Refused", () => Effect.succeed(Array.empty<Ledger.Invoice>())),
+  );
+  // Where nothing can be paid any more, what is on its way is still not there.
+  const owed = Array.isReadonlyArrayEmpty(open)
+    ? Amount.sumAll(Array.map(found, Billing.balanceOf))
+    : Payables.balanceOf(open);
+  const balance = yield* accountMoney(owed);
+  const moved = Array.groupBy(
+    Array.flatMap(found, ({ allocations }) => allocations),
+    ({ transaction }): string => transaction.id,
+  );
+  return {
+    id,
+    invoices: Array.map(found, (invoice) => ({
+      ...Struct.omit(Billing.entryOf(invoice), ["customer"]),
+      about: purchasesIn(customer.id, invoice.items),
+    })),
+    balance,
+    stakes: yield* Ahead.stakesOf(Array.map(open, Struct.get("id"))),
+    // One payment has a part for each of them.
+    payments: Array.map(Record.values(moved), (parts) =>
+      movementFrom(parts[0].transaction, Amount.sumAll(Array.map(parts, Struct.get("amount")))),
+    ),
+    awaited: Option.getOrNull(
+      Array.head(Array.flatMap(found, ({ hold }) => Array.fromNullishOr(Billing.awaitedOf(hold)))),
+    ),
+    shares: yield* Billing.sharesOf(open),
+    ways: Array.isReadonlyArrayEmpty(open) ? null : yield* Billing.waysFor(customer, id, open, balance),
+    lastFailed: yield* Payables.lastFailed(id),
+    fromCredit: yield* fromCreditOf(Array.map(found, Struct.get("id"))),
+    receipt: yield* receiversOf(Array.map(open, Struct.get("id"))),
+  } satisfies JointPaymentView;
 });
 
 /** Moves the next charge of an invoice to another day, or back to the one on which it would be by itself. */

@@ -50,7 +50,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     PaymentReminder: "Rappel envoyé par l’équipe",
     PaymentRequested: "Plusieurs factures à payer ensemble",
     PaymentShared: "Payer pour un client avec un lien",
-    SharedPaid: "Reçu pour la personne qui a payé avec un lien",
+    PaymentReceipt: "Reçu envoyé à une autre adresse",
     MethodRequested: "Demande de moyen de paiement",
     PaymentRefunded: "Paiement remboursé",
     PaymentCredited: "Paiement converti en crédit",

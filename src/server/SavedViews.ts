@@ -1,7 +1,21 @@
 /** Lists that staff have narrowed down and kept. What is in one, and how much, is what the one who asks sees. */
 import { and, eq, isNull as isMissing, lte, or } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Equal, HashMap, HashSet, Number, Option, pipe, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Duration,
+  Effect,
+  Equal,
+  HashMap,
+  HashSet,
+  Number,
+  Option,
+  Order,
+  pipe,
+  Struct,
+} from "effect";
 
+import type { MailingsFilter } from "#domain/Campaigns";
 import type { AdminId, SavedViewId } from "#domain/Ids";
 import type { Matter } from "#domain/Matter";
 import { grants } from "#domain/Permission";
@@ -21,10 +35,12 @@ import { Actor, inPerson } from "./Actor.ts";
 import * as Announcements from "./Announcements.ts";
 import * as Articles from "./Articles.ts";
 import * as BillableList from "./BillableList.ts";
+import * as Campaigns from "./Campaigns.ts";
 import * as CorrectionList from "./CorrectionList.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as DomainList from "./DomainList.ts";
+import * as FollowUps from "./FollowUps.ts";
 import * as InvoiceList from "./InvoiceList.ts";
 import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
@@ -74,6 +90,17 @@ const called = Effect.fnUntraced(function* (rows: ReadonlyArray<{ readonly id: s
   return Array.map(rows, ({ id, title }): Match => ({ id, about: null, title: translate(title) }));
 });
 
+/** The mails to many, whether they go out once or by themselves. */
+const mailings = Effect.fnUntraced(function* ({ view, ...filter }: MailingsFilter, most: number) {
+  const campaigns =
+    view === "followUps"
+      ? []
+      : yield* Campaigns.newest({ ...filter, ...(view === undefined ? {} : { stage: view }) }, most);
+  const followUps = view === undefined || view === "followUps" ? yield* FollowUps.list(filter) : [];
+  const all = Array.map([...campaigns, ...followUps], ({ id, name }): Match => ({ id, about: null, title: name }));
+  return Array.take(Array.sortWith(all, Struct.get("id"), Order.flip(Order.String)), most);
+});
+
 /** What a view has in it for the one who asks, that which was made last first. */
 const matches = (conditions: ViewConditions, most: number) =>
   ViewConditions.match(conditions, {
@@ -101,6 +128,7 @@ const matches = (conditions: ViewConditions, most: number) =>
         })),
       ),
     Tickets: ({ filter }) => Effect.map(Support.idsOf(filter, most), being("Ticket")),
+    Mailings: ({ filter }) => mailings(filter, most),
     Products: ({ filter }) => Effect.flatMap(Products.newest(filter, most), called),
     Promotions: ({ filter }) =>
       Effect.map(Promotions.newest(filter, most), (found) =>

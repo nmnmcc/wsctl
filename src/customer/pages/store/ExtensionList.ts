@@ -8,7 +8,7 @@ import * as Amount from "#domain/Amount";
 import type { StoreExtension, StoreExtensions } from "#domain/Store";
 import type { DomainKind } from "#domain/Vocabulary";
 
-import { firstTerm, LabelBadge, termPrice } from "./Domains.ts";
+import { firstTerm, LabelBadge, lettersOf, termPrice } from "./Domains.ts";
 import type { StoreTexts } from "./Shelf.ts";
 
 export const ExtensionList = <M>(
@@ -77,7 +77,7 @@ export const ExtensionList = <M>(
         { name: domain.grace, cell: grace, isNumber: true },
         {
           name: domain.letters,
-          cell: ({ international }) => (international ? domain.allLetters : domain.plainLetters),
+          cell: (extension) => lettersOf(words, texts, extension),
         },
         { name: domain.yearsOffered, cell: terms, isNumber: true },
       ],

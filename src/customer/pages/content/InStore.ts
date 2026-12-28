@@ -1,4 +1,7 @@
-/** What the store has that is called like what somebody looks for: products, and the domain if they have written one. */
+/**
+ * What the store has that is called like what somebody looks for: products, and the domain if they have written one. If it
+ * has nothing and nothing else was found either, it says so.
+ */
 import { Array, Option, pipe, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
@@ -6,6 +9,7 @@ import { Html } from "effect/ui/html";
 
 import { Lines } from "#components/Lines";
 import { Part } from "#components/Record";
+import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
 import { extensionOf, HostName } from "#domain/Text";
 
@@ -20,7 +24,7 @@ const readHost = Schema.decodeUnknownOption(HostName);
 
 export const InStore = Html.component({
   name: "InStore",
-  props: Schema.Struct({ search: Schema.String }),
+  props: Schema.Struct({ search: Schema.String, isLastHope: Schema.Boolean }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -31,7 +35,7 @@ export const InStore = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { search } = h.props;
+      const { isLastHope, search } = h.props;
       const products = Option.match(AsyncResult.value(h.queries.front), {
         onNone: () => [],
         onSome: ({ groups }) => Array.filter(listedIn(groups), (one) => isNamed(one, search)),
@@ -57,8 +61,11 @@ export const InStore = Html.component({
       return h.div
         .attr("aria-live", "polite")
         .children(
-          Array.isReadonlyArrayNonEmpty(lines) &&
-            Part(h, { title: Navigation.nameOf(texts, visit.session, "Store") }, Lines(h, null, lines)),
+          Array.isReadonlyArrayNonEmpty(lines)
+            ? Part(h, { title: Navigation.nameOf(texts, visit.session, "Store") }, Lines(h, null, lines))
+            : isLastHope &&
+                !AsyncResult.isInitial(h.queries.front) &&
+                Empty(h, { text: words.messages.common.notFound }),
         );
     },
   })

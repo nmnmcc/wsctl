@@ -230,7 +230,7 @@ which a bank waits for an answer. Only a ticket or a to-do tells the colleague b
 ### Saved views
 
 **Save current view** beside the views of a list keeps it under a name as you have narrowed it down. What waits, customers, orders,
-services, domains, invoices, tickets, projects and their tasks, products, promotions, help articles, news and network issues have such views. In the form you give the view a name, change its conditions and add others, and
+services, domains, invoices, tickets, projects and their tasks, mailings, products, promotions, help articles, news and network issues have such views. In the form you give the view a name, change its conditions and add others, and
 see how many entries it has. The order of the list is kept as well. **Edit view** changes the one that is open.
 
 A view is yours alone unless you may change settings: then you can also make one for everybody with a role, or for all staff. Everyone
@@ -358,8 +358,8 @@ version and leaves the old ones as they are. It changes the rules and nothing th
 that has gone out and a service that was terminated stay so. **Undo** in the message after you published does the same for what
 has just been changed.
 
-Some of what is under **Settings** is no rule but a list, such as currencies, tax rules, departments, mail accounts, roles and
-page texts, and the files of the look. That holds as soon as it is saved, and is in no version. The numbers of documents hold
+Some of what is under **Settings** is no rule but a list, such as currencies, tax rules, departments, mail accounts and roles, and
+the files of the look. That holds as soon as it is saved, and is in no version. The numbers of documents hold
 at once as well, and are in a version. So does what the first steps
 ask for, and what [another program](api.md) saves, which makes a version as well.
 

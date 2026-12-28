@@ -5,6 +5,7 @@ import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { DownloadButton } from "#components/Button";
+import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Page } from "#components/Page";
@@ -20,7 +21,7 @@ import { Visit } from "../../Visit.ts";
 import { hrefOf, visit as going } from "./Address.ts";
 import { Comparison } from "./Comparison.ts";
 import { Tabs } from "./Frame.ts";
-import { GetDomainLook, GetInformation } from "./Queries.ts";
+import { GetDomainLook, GetInformation, GetRecords } from "./Queries.ts";
 import { rightsOf } from "./Rights.ts";
 
 class SetNameservers extends UiHttpApi.CommandService<SetNameservers>()("customer/SetNameservers", {
@@ -75,6 +76,11 @@ export const Servers = Html.component({
       args: ({ props: { domain }, reads: { visit } }) =>
         visit.site.looksAtDomains ? { params: { id: domain.id } } : undefined,
     },
+    zone: {
+      query: GetRecords,
+      args: ({ props: { domain }, reads: { visit } }) =>
+        rightsOf(visit, domain).can("records") ? { params: { id: domain.id } } : undefined,
+    },
   },
 })
   .make({
@@ -106,6 +112,12 @@ export const Servers = Html.component({
           : Array.isReadonlyArrayNonEmpty(usual) && Equal.equals(Array.filter(names, String.isNonEmpty), usual)
             ? "host"
             : "other";
+
+      /** How many records at the registrar answer for the domain now, and would not at another provider. */
+      const served = Option.match(AsyncResult.value(h.queries.zone), {
+        onNone: () => 0,
+        onSome: ({ isServed, others, records }) => (isServed ? (records?.length ?? 0) + others.length : 0),
+      });
 
       const form = ServersForm(h, {
         props: { subject: id, initial, success: own.saved },
@@ -161,6 +173,9 @@ export const Servers = Html.component({
             h.aside
               .class("stack stack-l")
               .children(
+                provider !== "registrar" &&
+                  served > 0 &&
+                  Effects(h, words, [{ icon: "close", name: own.recordsEnd, end: format.number(served) }]),
                 rights.can("records") &&
                   Option.isSome(wanted) &&
                   Comparison(h, { props: { id, nameservers: wanted.value } }),
@@ -189,4 +204,4 @@ export const Servers = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetInformation.layer, GetDomainLook.layer, SetNameservers.layer]));
+  .pipe(Component.provide([GetInformation.layer, GetDomainLook.layer, GetRecords.layer, SetNameservers.layer]));

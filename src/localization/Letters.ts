@@ -379,7 +379,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   PaymentReminder: [rows("invoice", "balance", "dueOn", maybe("daysLate"), maybe("awaitedUntil")), transfer, link],
   PaymentRequested: [rows("invoice", "balance", "firstDue"), transfer, link],
   PaymentShared: [say("shared"), message, rows("invoice", "balance", "dueOn", "linkUntil"), link],
-  SharedPaid: [rows("customer", "invoice", "total")],
+  PaymentReceipt: [rows("customer", "invoice", "total")],
   MethodRequested: [rows("account", maybe("chargedNow"), maybe("balance"), "linkUntil"), say("unseen"), link],
   PaymentRefunded: [rows("amount", "invoice"), link],
   PaymentCredited: [rows("amount", "invoice"), link],

@@ -12,7 +12,7 @@ import { CartWithdrawal } from "./ContractWithdrawals.ts";
 import { AskedField } from "./CustomFields.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { Reason } from "./Errors.ts";
-import { DomainPrices, LateTerm, NameLength } from "./Extensions.ts";
+import { DomainPrices, LateTerm, NameLength, NameLetters } from "./Extensions.ts";
 import {
   DomainId,
   ExtensionCategoryId,
@@ -259,6 +259,8 @@ export const StoreExtension = Schema.Struct({
   longest: NameLength,
   /** Whether names in other letters than a to z can be had. */
   international: Schema.Boolean,
+  /** Which of them it takes. Nothing if nobody says that. */
+  letters: Schema.NullOr(NameLetters),
   label: Schema.NullOr(ExtensionLabel),
   categories: Schema.Array(ExtensionCategoryId),
   prices: Schema.Array(DomainPrices),
@@ -296,8 +298,9 @@ export type Narrowing = typeof Narrowing.Type;
  * `unknown` ones are checked by staff, and those `not_offered` have an
  * extension that is not on sale. `stuck` ones are taken as well, and cannot
  * come here today: only a list is told that. `misfit` names are shorter or longer than
- * names of their extension may be, and `ascii_only` ones have other letters
- * than a to z where nobody sells such.
+ * names of their extension may be, `ascii_only` ones have other letters
+ * than a to z where nobody sells such, and those with the state `letters` have
+ * some that their extension does not take.
  */
 export const DomainState = Schema.Literals([
   "available",
@@ -308,6 +311,7 @@ export const DomainState = Schema.Literals([
   "not_offered",
   "misfit",
   "ascii_only",
+  "letters",
 ]);
 export type DomainState = typeof DomainState.Type;
 

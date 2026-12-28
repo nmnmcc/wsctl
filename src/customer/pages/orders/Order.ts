@@ -357,6 +357,7 @@ export const Order = Html.component({
                       balance: invoice.balance,
                       ways: invoice.ways,
                       charge: invoice.charge,
+                      receipt: invoice.receipt,
                       back: null,
                       order: params.id,
                       begins: hasBegun,

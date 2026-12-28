@@ -53,7 +53,7 @@ export const letters: LetterWords = {
     PaymentReminder: "付款提醒：{{invoice}}，{{balance}}",
     PaymentRequested: "{{invoice}}，{{balance}}，合并付款",
     PaymentShared: "{{customer}} 的 {{invoice}}，{{balance}}",
-    SharedPaid: "{{customer}} 的 {{invoice}}，{{total}}，已付款",
+    PaymentReceipt: "{{customer}} 的 {{invoice}}，{{total}}，已付款",
     MethodRequested: "{{customer}} 的付款方式{{#invoice}}，{{invoice}}{{/invoice}}",
     PaymentRefunded: "账单 {{invoice}} 的退款，{{amount}}",
     PaymentCredited: "账单 {{invoice}} 转为余额，{{amount}}",

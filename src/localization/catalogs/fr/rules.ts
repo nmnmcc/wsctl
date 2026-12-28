@@ -200,6 +200,7 @@ export const rule: Messages["rule"] = {
   notices_not_allowed: "Le navigateur n’a pas autorisé les notifications",
   premium_yearly: "Domaine premium : un an à la fois",
   domain_ascii_only: "Uniquement les lettres a à z, chiffres et traits d’union avec cette extension",
+  domain_letters: "Caractères non admis avec cette extension",
   domain_language: "Langue réservée aux noms avec d’autres lettres que a à z",
   domain_misfit: "Nom trop court ou trop long pour cette extension",
   domain_not_offered: "Domaine non disponible pour cette durée",

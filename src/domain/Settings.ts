@@ -348,6 +348,8 @@ const usual = {
     { _tag: "Page", page: "News" },
     { _tag: "Page", page: "Status" },
   ]),
+  /** What is said on the pages for customers in place of the texts of wsctl. */
+  ownWords: setting(inEach(OwnWords), {}),
   /** Links at the foot of each page, such as a legal notice where the law demands one. */
   footerLinks: setting(Schema.Array(OwnLink).check(Schema.isMaxLength(20)), []),
   socialAccounts: setting(Schema.Array(SocialAccount).check(Schema.isMaxLength(24)), []),
@@ -644,8 +646,6 @@ const rules = { ...usual, ...safeguards };
 
 export const Settings = Schema.Struct({
   ...rules,
-  /** What is said in place of the texts of wsctl. */
-  ownWords: setting(inEach(OwnWords), {}),
   /** Otherwise all mails are only written down. This is switched by itself, so that no form that is saved later undoes it. */
   sendMails: setting(Schema.Boolean, true),
 }).check(...fits);
@@ -696,6 +696,7 @@ export const Section = Schema.Literals([
   "company",
   "look",
   "pages",
+  "words",
   "web",
   "website",
   "documents",
@@ -722,7 +723,7 @@ export const Section = Schema.Literals([
 export type Section = typeof Section.Type;
 
 /** Sections whose rules stand on a page of another kind, such as that of the records that they are about. */
-const Embedded = Section.pick(["pages", "website", "numbers", "currencies", "taxes", "affiliates"]);
+const Embedded = Section.pick(["pages", "words", "website", "numbers", "currencies", "taxes", "affiliates"]);
 /** Sections with a page of rules and nothing else. */
 export const RulesPage = Schema.Literals(
   Array.filter(
@@ -771,6 +772,7 @@ export const sectionOf: Readonly<
   pageHeader: "pages",
   pageHeaderUntil: "pages",
   pageFooter: "pages",
+  ownWords: "words",
   indexed: "web",
   statistics: "web",
   statisticsAsks: "web",

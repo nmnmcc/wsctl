@@ -250,7 +250,7 @@ export const Message = Schema.TaggedUnion({
   /** Asks somebody to pay for a customer, with a link that lets them do nothing else. */
   PaymentShared: { linkId: JointPaymentId, link: Link, isEnclosed: Schema.Boolean },
   /** The receipt for somebody who has paid with such a link. */
-  SharedPaid: { linkId: JointPaymentId },
+  PaymentReceipt: { payableId: PayableId },
   /** Asks a customer for a payment method, with a link that lets whoever has it do nothing else. */
   MethodRequested: { linkId: MethodLinkId, link: Link },
   /** A payment went back, or became credit, with the credit note if there had to be one. */
@@ -579,7 +579,7 @@ const mails = {
   PaymentReminder: ["invoice", "billing"],
   PaymentRequested: ["invoice", "billing"],
   PaymentShared: ["invoice", "billing"],
-  SharedPaid: ["invoice", "billing"],
+  PaymentReceipt: ["invoice", "billing"],
   MethodRequested: ["invoice", "billing"],
   PaymentRefunded: ["invoice", "billing"],
   PaymentCredited: ["invoice", "billing"],

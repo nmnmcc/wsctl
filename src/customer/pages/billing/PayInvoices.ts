@@ -1,4 +1,7 @@
-/** The way to pay some unpaid invoices: one of them on its page, and several with one payment, if the operator wants that. */
+/**
+ * The way to pay some unpaid invoices: one of them on its page, and several with one payment, if the operator wants that. It
+ * can also lead to the link with which somebody else pays them.
+ */
 import { Array, pipe, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -35,24 +38,42 @@ const { JointPayment: address } = Router.navigable(CustomerRoute);
 
 export const PayInvoices = Html.component({
   name: "PayInvoices",
-  props: Schema.Struct({ invoices: Schema.Array(OwnInvoiceEntry), look: Schema.optionalKey(Look) }),
+  props: Schema.Struct({
+    invoices: Schema.Array(OwnInvoiceEntry),
+    look: Schema.optionalKey(Look),
+    /** Whether it is to be paid by somebody else. */
+    isShared: Schema.optionalKey(Schema.Boolean),
+  }),
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
-    update: { Gathered: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)) },
+    update: {
+      Gathered: ($, { id }) =>
+        $.run(
+          address
+            .push({ params: { id }, search: $.props.isShared === true ? { form: "share" } : {} })
+            .pipe(Command.asNoop),
+        ),
+    },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { invoices, look = "side" } = h.props;
+      const { invoices, isShared = false, look = "side" } = h.props;
       const payable = pipe(invoices, Array.filter(isPayable), Array.take(mostGathered));
       if (!Array.isReadonlyArrayNonEmpty(payable)) return h.span.attr("hidden", "");
       const [{ balance, id }] = payable;
       const sum = Amount.sumAll(Array.map(payable, (invoice) => invoice.balance.amount));
-      const label = texts.billing.invoice.payAmount(words.format.money({ ...balance, amount: sum }));
+      const label = isShared
+        ? texts.billing.share.title
+        : texts.billing.invoice.payAmount(words.format.money({ ...balance, amount: sum }));
       if (payable.length === 1) {
-        return LinkButton(h, { label, look, href: payLink(id) });
+        return LinkButton(h, {
+          label,
+          look,
+          href: isShared ? CustomerRoute.Invoice.href({ params: { id }, search: { form: "share" } }) : payLink(id),
+        });
       }
       return visit.site.jointPayments
         ? GatherButton(h, {

@@ -113,9 +113,11 @@ export const store: CustomerTexts["store"] = {
       not_offered: "取り扱いなし",
       misfit: "長さが対象外",
       ascii_only: "a～z の文字のみ",
+      letters: "使えない文字",
     },
     lengths: (extension: string, shortest: number, longest: number): string =>
       `${extension} の名前は、拡張子の前が ${shortest}～${longest} 文字です`,
+    takes: (extension: string, letters: string): string => `${extension} で使える文字：${letters}`,
     whois: "WHOIS",
     whoisWays: {
       register: (price: string): string => `登録 ${price}`,

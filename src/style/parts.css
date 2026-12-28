@@ -265,7 +265,8 @@
 }
 
 /* What is done with a row, a line or a part looks like the links to what else is done with one. */
-:is(tbody, .lines-end, :is(section, .message) > .row-apart, .whose, .facts, .counterpart) .button-text {
+:is(tbody, .lines-end, :is(section, .message) > .row-apart, .whose, .facts, .counterpart, .order-part-head)
+  .button-text {
   min-block-size: 0;
   padding-block: 0;
   border: 0;

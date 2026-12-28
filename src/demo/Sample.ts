@@ -28,7 +28,7 @@ import { NewField } from "#domain/CustomFields";
 import { DispatchInput } from "#domain/Dispatches";
 import { DownloadInput, pathOf } from "#domain/Downloads";
 import { ExportInput } from "#domain/Exports";
-import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
+import { ExtensionCategoryInput, ExtensionInput, type NameLetters } from "#domain/Extensions";
 import { TicketBill } from "#domain/Fees";
 import { besideFiles } from "#domain/Files";
 import { FollowUpInput } from "#domain/FollowUps";
@@ -922,6 +922,14 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     }),
   });
   const labels: Readonly<Record<string, ExtensionLabel>> = { com: "hot", org: "sale" };
+  /** What these registries take beside a to z. */
+  const letters: Readonly<Record<string, typeof NameLetters.Encoded>> = {
+    de: {
+      single: "äöüßàáâãåæçèéêëìíîïðñòóôõøùúûýþÿāăąćĉċčďđēĕėęěĝğġģĥħĩīĭįıĵķĸĺļľłńņňŋōŏőœŕŗřśŝşšţťŧũūŭůűųŵŷźżž",
+      scripts: [],
+    },
+    jp: { single: "", scripts: ["Hani", "Hira", "Kana"] },
+  };
   yield* Effect.forEach(["com", "de", "jp", "org"], (extension, index) =>
     Effect.flatMap(
       given(ExtensionInput, {
@@ -939,6 +947,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         // Some registries hold back names of one and two characters.
         shortest: extension === "org" ? 3 : 1,
         longest: 63,
+        letters: letters[extension] ?? null,
         lookup: null,
         fees: Array.map(["EUR", "USD", "JPY"], (currency) => ({
           currency,

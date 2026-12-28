@@ -2,22 +2,9 @@
 import { Array, Record, Schema, String, Struct } from "effect";
 
 import { Language } from "./Language.ts";
+import { expects } from "./Problem.ts";
 import { Notes } from "./Text.ts";
 import { inEach } from "./Translated.ts";
-
-/** What is said instead, and what wsctl said there when that was written, unless nobody noted it. */
-export const OwnWord = Schema.Struct({ text: Schema.String, usual: Schema.NullOr(Schema.String) });
-export type OwnWord = typeof OwnWord.Type;
-
-/** By the key of the text, which says where it stands in the catalogs. */
-export const OwnWords = Schema.Record(Schema.String, OwnWord);
-export type OwnWords = typeof OwnWords.Type;
-
-/** The same as the pages need it, which only say it. */
-export const WordsInUse = Schema.Record(Schema.String, Schema.String);
-export type WordsInUse = typeof WordsInUse.Type;
-
-export const inUse = (own: OwnWords | undefined): WordsInUse => Record.map(own ?? {}, Struct.get("text"));
 
 const place = /\{\{(\d+)\}\}/g;
 
@@ -31,6 +18,22 @@ export const placesIn = (text: string): ReadonlyArray<string> =>
 /** Whether a text can stand for another one: what changes in it has to have a place in both. */
 export const fits = (own: string, usual: string): boolean =>
   Array.join(placesIn(own), " ") === Array.join(placesIn(usual), " ");
+
+/** What is said instead, and what wsctl said there when that was written, unless nobody noted it. */
+export const OwnWord = Schema.Struct({ text: Schema.String, usual: Schema.NullOr(Schema.String) }).check(
+  Schema.makeFilter(({ text, usual }) => usual === null || fits(text, usual), expects("text_places")),
+);
+export type OwnWord = typeof OwnWord.Type;
+
+/** By the key of the text, which says where it stands in the catalogs. */
+export const OwnWords = Schema.Record(Schema.String, OwnWord);
+export type OwnWords = typeof OwnWords.Type;
+
+/** The same as the pages need it, which only say it. */
+export const WordsInUse = Schema.Record(Schema.String, Schema.String);
+export type WordsInUse = typeof WordsInUse.Type;
+
+export const inUse = (own: OwnWords | undefined): WordsInUse => Record.map(own ?? {}, Struct.get("text"));
 
 /** Characters that no browser shows. Each stands for the one of ASCII that is so much before it, and the last one ends a key. */
 const unseen = 0xe0000;

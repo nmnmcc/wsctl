@@ -22,7 +22,7 @@ import { catalogs } from "#localization/Catalogs";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { textsIn } from "#localization/OwnWords";
 
-import { audit, Office } from "./Operation.ts";
+import { audit, type KeptSettings } from "./Operation.ts";
 import * as Settings from "./Settings.ts";
 
 /** Where the texts of each part of the catalogs are read. */
@@ -98,8 +98,7 @@ export const list = Effect.fn("OwnWords.list")(function* ({
   search = "",
   view = "own",
 }: typeof TextSearch.Type) {
-  const { settings } = yield* Office;
-  const { ownWords } = settings;
+  const { ownWords } = yield* Settings.proposed;
   const catalog = yield* Effect.forEach(Array.dedupe(languages), (language) =>
     Effect.map(usualTexts(language), (texts) => ({
       language,
@@ -145,7 +144,7 @@ export const list = Effect.fn("OwnWords.list")(function* ({
   } satisfies TextsFound;
 });
 
-/** Says a text in the words of the operator, in some languages at once. */
+/** Has a text wait in the draft in the words of the operator, in some languages at once. */
 export const save = Effect.fn("OwnWords.save")(function* ({ id, words }: OwnTextInput) {
   const written = Array.flatMap(Language.literals, (language) => {
     const { [language]: text } = words;
@@ -163,19 +162,29 @@ export const save = Effect.fn("OwnWords.save")(function* ({ id, words }: OwnText
       return { language, usual, own: own === usual ? "" : own };
     }),
   );
-  const { ownWords: before } = yield* Settings.change(({ ownWords, ...settings }) => ({
-    ...settings,
+  // Of two who change texts at the same time, none undoes what the other did.
+  yield* Settings.locked;
+  const { ownWords } = yield* Settings.proposed;
+  yield* Settings.draft({
     ownWords: Array.reduce(given, ownWords, (all, { language, own, usual }) => {
-      const those = all[language] ?? {};
-      return {
-        ...all,
-        [language]: own === "" ? Record.remove(those, id) : Record.set(those, id, { text: own, usual }),
-      };
+      const { [language]: those = {}, ...others } = all;
+      const next = own === "" ? Record.remove(those, id) : Record.set(those, id, { text: own, usual });
+      return Record.isEmptyRecord(next) ? others : { ...others, [language]: next };
     }),
-  }));
-  yield* Effect.forEach(
-    Array.filter(given, ({ language, own }) => (before[language]?.[id]?.text ?? "") !== own),
-    ({ language, usual }) => audit({ _tag: "TextReworded", language, text: usual }),
-    { discard: true },
-  );
+  });
+});
+
+type Words = KeptSettings["ownWords"];
+
+/** Writes into the log which texts say something else than before. */
+export const note = Effect.fn("OwnWords.note")(function* (before: Words, after: Words) {
+  const reworded = Array.flatMap(Language.literals, (language) => {
+    const [former, now] = [before[language] ?? {}, after[language] ?? {}];
+    return pipe(
+      Array.dedupe([...Record.keys(former), ...Record.keys(now)]),
+      Array.filter((id) => former[id]?.text !== now[id]?.text),
+      Array.map((id) => ({ language, text: now[id]?.usual ?? former[id]?.usual ?? id })),
+    );
+  });
+  yield* Effect.forEach(reworded, (text) => audit({ _tag: "TextReworded", ...text }), { discard: true });
 });

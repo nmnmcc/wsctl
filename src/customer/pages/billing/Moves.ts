@@ -1,5 +1,5 @@
 /** What was paid for an invoice and what went back, below what is awaited and what comes by itself. */
-import { Array } from "effect";
+import { Array, Order } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Part } from "#components/Record";
@@ -7,6 +7,7 @@ import { Day, Status } from "#components/Show";
 import { HoldBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
+import type { CalendarDate } from "#domain/CalendarDate";
 import type { OwnInvoiceView } from "#domain/Invoices";
 import { addressIn, type SiteView } from "#domain/Site";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
@@ -14,6 +15,8 @@ import { moduleName } from "#localization/Cells";
 
 import { addresses } from "../../Client.ts";
 import { methodName } from "./Charged.ts";
+
+const byDay = Order.mapInput(Order.String, ({ day }: { readonly day: CalendarDate }) => day);
 
 export const Moves = <M>(
   h: Html.H<M>,
@@ -24,9 +27,10 @@ export const Moves = <M>(
     awaited,
     balance: { amount: balance, currency },
     charge,
+    fromCredit,
     hold,
     payments,
-  }: Pick<OwnInvoiceView, "awaited" | "balance" | "charge" | "hold" | "payments">,
+  }: Pick<OwnInvoiceView, "awaited" | "balance" | "charge" | "fromCredit" | "hold" | "payments">,
 ) => {
   const { format, messages, naming } = words;
   const { document, vocabulary } = messages;
@@ -57,15 +61,29 @@ export const Moves = <M>(
             receipt: null,
           },
         ]),
-    ...Array.map(payments, (moved) => ({
-      key: moved.id,
-      day: moved.paidOn,
-      way: moved.method === "" ? moduleName(moved.gateway, naming) : moved.method,
-      state: h.span(vocabulary.transactionKind[moved.kind]),
-      reference: moved.reference,
-      amount: moved.amount,
-      receipt: moved.kind === "payment" ? addresses.documents.receipt({ params: { id: moved.id } }) : null,
-    })),
+    ...Array.sort(
+      [
+        ...Array.map(payments, (moved) => ({
+          key: moved.id,
+          day: moved.paidOn,
+          way: moved.method === "" ? moduleName(moved.gateway, naming) : moved.method,
+          state: h.span(vocabulary.transactionKind[moved.kind]),
+          reference: moved.reference,
+          amount: moved.amount,
+          receipt: moved.kind === "payment" ? addresses.documents.receipt({ params: { id: moved.id } }) : null,
+        })),
+        ...Array.map(fromCredit, ({ amount, day, id }) => ({
+          key: id,
+          day,
+          way: document.credit,
+          state: h.span(vocabulary.transactionKind[amount > 0 ? "payment" : "refund"]),
+          reference: "",
+          amount,
+          receipt: null,
+        })),
+      ],
+      byDay,
+    ),
   ];
   return (
     Array.isReadonlyArrayNonEmpty(moves) &&

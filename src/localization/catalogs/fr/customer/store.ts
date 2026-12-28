@@ -126,9 +126,11 @@ export const store: CustomerTexts["store"] = {
       not_offered: "Non proposé",
       misfit: "Longueur non admise",
       ascii_only: "Lettres a à z seulement",
+      letters: "Caractères non admis",
     },
     lengths: (extension: string, shortest: number, longest: number): string =>
       `Les noms en ${extension} comptent de ${shortest} à ${longest} caractères avant l’extension`,
+    takes: (extension: string, letters: string): string => `Possibles avec ${extension} : ${letters}`,
     whois: "WHOIS",
     whoisWays: {
       register: (price: string): string => `Enregistrer pour ${price}`,

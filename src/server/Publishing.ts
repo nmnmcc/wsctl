@@ -9,6 +9,7 @@ import type { GuardedPublication } from "#domain/SettingsVersions";
 import { counting } from "./Consequences.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { Office } from "./Operation.ts";
+import * as OwnWords from "./OwnWords.ts";
 import * as Settings from "./Settings.ts";
 import * as Simulation from "./Simulation.ts";
 
@@ -23,8 +24,9 @@ const corrected = (now: number | null, { suspendAfter = now, tellsCustomers = fa
 
 /** Has some rules hold from now on, and answers the number of the version that holds then. */
 export const publish = Effect.fn("Publishing.publish")(function* (publication: GuardedPublication) {
-  const { suspendAfter } = yield* Settings.locked;
+  const { ownWords, suspendAfter } = yield* Settings.locked;
   const number = yield* Settings.save(publication);
+  yield* OwnWords.note(ownWords, publication.ownWords ?? ownWords);
   yield* Stream.runForEach(corrected(suspendAfter, publication), ({ invoice: { customerId, id }, now }) =>
     mailCustomer(customerId, { _tag: "SuspensionMoved", invoiceId: id, was: now }),
   );

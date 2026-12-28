@@ -117,6 +117,20 @@ layer(World.layer, { buildPerTest: true })("Names in other letters than a to z",
     }),
   );
 
+  test.effect("are sold only in the letters that their extension takes, where staff say which", () =>
+    Effect.gen(function* () {
+      const letters = { single: "äöü", scripts: ["Hira"] } as const;
+      yield* operation(World.addExtension(".net", { registrar: "resellerclub", letters }));
+      const kanji = "xn--wgv71a";
+      assert.deepStrictEqual(yield* statesOf("bücher"), [`${books}.com ascii_only`, `${books}.net available`]);
+      assert.deepStrictEqual(yield* statesOf("日本"), [`${kanji}.com ascii_only`, `${kanji}.net letters`]);
+      assert.strictEqual(yield* quote(World.cartDomain(`${books}.net`, { language: "de" })), "none");
+      assert.strictEqual(yield* quote(World.cartDomain(`${kanji}.net`, { language: "ja" })), "domain_letters");
+      const transfer = World.cartDomain(`${kanji}.net`, { kind: "transfer", authCode: "code" });
+      assert.strictEqual(yield* quote(transfer), "none");
+    }),
+  );
+
   test.effect("tell their registry their language, which staff can correct", () =>
     Effect.gen(function* () {
       yield* operation(World.addExtension(".net", { registrar: "resellerclub" }));

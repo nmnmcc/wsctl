@@ -322,9 +322,12 @@ export const setup: StaffTexts["setup"] = {
     page: "頁面",
     pages: {
       home: "首頁",
+      overview: "首頁（已登入）",
       store: "產品",
+      cart: "購物車",
       signIn: "登入",
       signUp: "註冊",
+      invoice: "帳單",
       mail: "郵件",
     },
     width: "螢幕",

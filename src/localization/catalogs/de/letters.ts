@@ -53,7 +53,7 @@ export const letters: LetterWords = {
     PaymentReminder: "Zahlungserinnerung: {{invoice}}, {{balance}}",
     PaymentRequested: "{{invoice}}, {{balance}}, in einer Zahlung",
     PaymentShared: "{{invoice}} von {{customer}}, {{balance}}",
-    SharedPaid: "{{invoice}} von {{customer}}, {{total}}, bezahlt",
+    PaymentReceipt: "{{invoice}} von {{customer}}, {{total}}, bezahlt",
     MethodRequested: "Zahlungsmittel für {{customer}}{{#invoice}}, {{invoice}}{{/invoice}}",
     PaymentRefunded: "Erstattung zu Rechnung {{invoice}}, {{amount}}",
     PaymentCredited: "Guthaben aus Rechnung {{invoice}}, {{amount}}",

@@ -1890,11 +1890,32 @@ export const paymentLinks = snakeCase.table(
     note: text().notNull(),
     /** Who has got a mail with it. */
     recipient: text().$type<Email>(),
-    /** Where whoever pays with it wants the receipt. It is forgotten once that was sent. */
-    receiptTo: text().$type<Email>(),
     createdAt: instant().notNull(),
   },
   (t) => [uniqueIndex().on(t.digest), index().on(t.senderId)],
+);
+
+/**
+ * Where whoever pays wants the receipt as well, beside those of the account who always get it. It belongs to what is paid
+ * with one attempt, and is forgotten once the receipt was sent, or somebody tries to pay in another way.
+ */
+export const receiptAddresses = snakeCase.table(
+  "receipt_addresses",
+  {
+    /** An invoice, or several that are paid at once. */
+    payableId: uuid().$type<PayableId>().primaryKey(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    email: text().$type<Email>().notNull(),
+    /** In which they are written to. */
+    language: text().$type<Language>().notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.customerId)],
 );
 
 /**

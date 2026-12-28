@@ -11,7 +11,7 @@ import type { Item } from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { auditAccount } from "./Operation.ts";
-import * as PaymentLinks from "./PaymentLinks.ts";
+import * as ReceiptAddresses from "./ReceiptAddresses.ts";
 import * as RenewalsForOthers from "./RenewalsForOthers.ts";
 import * as Services from "./Services.ts";
 import * as Upgrades from "./Upgrades.ts";
@@ -88,7 +88,7 @@ const consequences: ReadonlyArray<Consequence<[Ledger.Invoice]>> = [
       if (invoice.payable > 0 && (yield* Ledger.TellsOfPaid)) {
         yield* mailCustomer(invoice.customerId, yield* Ledger.receiptOf(invoice.id));
       }
-      yield* PaymentLinks.settled(invoice.id);
+      yield* ReceiptAddresses.settled(invoice.id);
     }),
     // The ledger says itself which payment it has lost, and what is owed again is reminded of as before.
     takeBack: stays,

@@ -29,7 +29,7 @@ import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { GetSettings, GetSettingsDraft } from "./Parts.ts";
+import { GetSettingsDraft } from "./Parts.ts";
 import { DraftSafeguards, filled, SafeguardsForm, SaveSafeguards, saying } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
 
@@ -64,7 +64,6 @@ export const Website = Html.component({
   queries: {
     products: { query: ListProducts, args: () => ({}) },
     websites: { query: ListWebsites, args: () => ({}) },
-    settings: { query: GetSettings, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
   },
 })
@@ -82,7 +81,7 @@ export const Website = Html.component({
       const { cycle: cycles } = words.messages.vocabulary;
       const { search } = h.props.route;
       const kind = search.widget ?? "product";
-      const { draft: waiting, products: sold, settings, websites } = h.queries;
+      const { draft: waiting, products: sold, websites } = h.queries;
       const { currency, cycle, part } = model;
       const choose = (next: Partial<typeof Chosen.Type>) => Message.Chose({ chosen: { ...model, ...next } });
 
@@ -263,11 +262,11 @@ export const Website = Html.component({
             Front(h, {
               props: { title: search.edit === "websites" ? own.websites : null, name: "edit" },
               slots: {
-                form: Loaded(h, words, AsyncResult.all({ draft: waiting, settings }), ({ draft, settings: held }) =>
+                form: Loaded(h, words, waiting, ({ now, rules }) =>
                   SafeguardsForm(h, {
                     props: {
                       subject: { section: "website" },
-                      initial: filled({ ...held, ...draft.rules }),
+                      initial: filled({ ...now, ...rules }),
                       success: texts.setup.versions.waits,
                     },
                     onEmit: { Sent: () => Message.Saved() },
@@ -290,7 +289,6 @@ export const Website = Html.component({
     Component.provide([
       ListProducts.layer,
       ListWebsites.layer,
-      GetSettings.layer,
       GetSettingsDraft.layer,
       DraftSafeguards.layer,
       SaveSafeguards.layer,

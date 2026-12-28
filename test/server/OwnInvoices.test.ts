@@ -12,7 +12,7 @@ import * as Charging from "#server/Charging";
 import { ownInvoicesPdf } from "#server/documents/Documents";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
-import { inquiry, known, ofAccount } from "#server/Operation";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as OwnInvoices from "#server/OwnInvoices";
 import * as Payments from "#server/Payments";
 
@@ -136,6 +136,20 @@ layer(World.layer, { buildPerTest: true })("The invoices of a customer", (test) 
         "15.00",
         "0.00",
       ]);
+    }),
+  );
+
+  test.effect("name on their page what credit paid of them, and what of it came back", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* World.onAccount(id, Ledger.grant(Amount.make(500), { _tag: "Adjusted", note: "" }));
+      const invoice = yield* invoiceFor(id, "2025-01-31", 1500, "Website work");
+      const moved = Effect.map(inquiry(ofAccount(id)(OwnInvoices.view(invoice))), ({ fromCredit }) =>
+        Array.map(fromCredit, Struct.get("amount")),
+      );
+      assert.deepStrictEqual(yield* moved, [500]);
+      yield* operation(Billing.withOwnerOf(invoice)(Billing.cancel(invoice, { time: null, reason: "" })));
+      assert.deepStrictEqual(yield* moved, [500, -500]);
     }),
   );
 

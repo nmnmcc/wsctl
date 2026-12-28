@@ -137,6 +137,7 @@ export const billing: CustomerTexts["billing"] = {
   joint: {
     paid: "Pagas",
     over: "Nada a pagar",
+    unpaid: "Sem pagamento",
   },
   credit: {
     balance: "Crédito",

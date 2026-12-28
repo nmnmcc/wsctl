@@ -51,8 +51,6 @@ export const SitePreview = Html.component({
     chosen: Chosen,
     /** What waits. Whenever that is something else, the pages come anew. */
     changes: SettingsDraft.fields.changes,
-    /** The same for what does not wait: another number brings the pages anew. */
-    edition: Schema.optionalKey(Schema.Int),
     /** What is worked on, if the form is about a part or a text. Then all of the page is seen, and another can be chosen. */
     marked: Schema.optionalKey(Marked),
   }),
@@ -103,7 +101,7 @@ export const SitePreview = Html.component({
   },
   view: (h, { height, page, shown, width }) => {
     const { texts, visit, words } = h.reads;
-    const { changes, edition, language, languages = [], marked, pages } = h.props;
+    const { changes, language, languages = [], marked, pages } = h.props;
     const { preview: own } = texts.setup;
     const { modes } = words.messages.common;
     const waiting = Array.map(changes, ({ changedAt, rule }) => `${rule} ${DateTime.formatIso(changedAt)}`);
@@ -152,7 +150,7 @@ export const SitePreview = Html.component({
             );
             const picture = h.iframe
               // Another one comes in its place, so that the way back does not lead through all that was tried.
-              .key(Array.join([address, `${edition ?? ""}`, ...waiting], "\n"))
+              .key(Array.join([address, ...waiting], "\n"))
               .attrs({
                 src: address,
                 sandbox: "allow-same-origin",

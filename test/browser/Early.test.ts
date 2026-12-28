@@ -204,6 +204,14 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
           yield* asked(() => context.unroute(scripts));
         }),
       );
+
+      // Of a new ticket what was chosen is there again as well.
+      const urgent = known.locator('main input[type=radio][value="high"]');
+      yield* asked(() => known.goto(`${path}/tickets/new`, { waitUntil: "networkidle" }));
+      yield* asked(() => urgent.check());
+      yield* isKept(known, '"high"');
+      yield* asked(() => known.reload({ waitUntil: "networkidle" }));
+      assert.isTrue(yield* asked(() => urgent.isChecked()));
     }).pipe(Effect.scoped),
   );
 

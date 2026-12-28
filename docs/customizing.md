@@ -13,10 +13,11 @@ dark ones, and with more contrast for people whose system asks for that. So ever
 take. A very light colour becomes darker on a light page for that reason.
 
 **Shades** says how far the others may go from your colour, and **Corners** how round buttons, fields and panels are.
-Beside the form stand pages of your own installation as visitors would see them, and a mail, in the light and in the dark, on
-a wide screen or on a phone. They follow the colour while you choose it. All else is in them as soon as you have saved
-it into the draft, and nobody but staff sees any of it before you publish. What the pages have on them, and the page for the
-time of a maintenance, are shown beside their forms in the same way.
+Beside the form stand pages of your own installation, and a mail, in the light and in the dark, on a wide screen or on a
+phone. They follow the colour while you choose it. All else is in them as soon as you have saved it into the draft, and nobody
+but staff sees any of it before you publish. The cart has the first product of your store that costs something. The invoice, and
+all else that only a customer sees, belongs to Kim Lee, who does not exist, so no preview shows anything of your customers. What
+the pages have on them, and the page for the time of a maintenance, are shown beside their forms in the same way.
 
 ## Logos, icon and typeface
 
@@ -54,7 +55,8 @@ wrong, the way back is always open. Pictures and fonts from other addresses do n
 
 **Settings → Pages and menus** lists what your pages are made of, beside a picture of them. Choose a part in the list or
 press on it in the picture: there it gets a frame, and what you can write for it stands below. The switch takes a part off the pages,
-and it keeps what you wrote. All of this waits in the draft until you publish it.
+and it keeps what you wrote. All of this waits in the draft until you publish it. **Home, signed in** shows what customers find in
+place of the start page.
 
 These stand around every page:
 
@@ -138,9 +140,11 @@ all of it can be ordered. A promotion code that is not valid keeps nobody from o
 
 Every text on the pages for customers and on invoices can be yours, from the label of a button to the note below a
 field. The short way is **Edit text** in **Settings → Pages and menus**: click the text in the preview, which shows the start
-page, the products and signing in, in each language, and write yours beside it. All others are under **Settings → Page
-texts**: search for the text under **All**, and write your own. It shows at once, and the language keeps the text of wsctl
-wherever you have none. Clear the field to go back.
+page before and after signing in, the products, the cart, an invoice and the forms of the entrance, in each language, and write
+yours beside it. All others are under **Settings → Page texts**: search for the text under **All**, and write your own. The
+language keeps the text of wsctl wherever you have none. Clear
+the field to go back. What you write waits in the [draft](operating.md#changing-the-settings) with everything else on these pages, and customers
+read it once you publish it. An earlier version brings the texts of its time back.
 
 Some texts have places like `{{1}}`, where wsctl puts a name, a number or an amount. Yours needs the same ones, in any
 order, and wsctl turns it down otherwise. A text that depends on a number is there once for each form that the language
