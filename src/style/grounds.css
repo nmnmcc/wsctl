@@ -119,10 +119,14 @@
    */
   &:has(
     > :is(.scroll, .records):nth-last-child(1 of :not(dialog, .unseen, .several > :last-child:not(.chosen, .scroll))),
-    > :is(.stack, .several, .targets, div:not([class])):nth-last-child(1 of :not(dialog, .unseen))
+    > :is(.stack, .several, .targets, .unfold[open], div:not([class])):nth-last-child(1 of :not(dialog, .unseen))
       > :is(.scroll, .records):nth-last-child(1 of :not(dialog, .unseen, .several > :last-child:not(.chosen, .scroll))),
-    > :is(.stack, .several, .targets, div:not([class])):nth-last-child(1 of :not(dialog, .unseen))
-      > :is(.stack, .several, .targets, div:not([class])):nth-last-child(1 of :not(dialog, .unseen))
+    > :is(.stack, .several, .targets, .unfold[open], div:not([class])):nth-last-child(1 of :not(dialog, .unseen))
+      > :is(.stack, .several, .targets, .unfold[open], div:not([class])):nth-last-child(1 of :not(dialog, .unseen))
+      > :is(.scroll, .records):nth-last-child(1 of :not(dialog, .unseen, .several > :last-child:not(.chosen, .scroll))),
+    > :is(.stack, .several, .targets, .unfold[open], div:not([class])):nth-last-child(1 of :not(dialog, .unseen))
+      > :is(.stack, .several, .targets, .unfold[open], div:not([class])):nth-last-child(1 of :not(dialog, .unseen))
+      > :is(.stack, .several, .targets, .unfold[open], div:not([class])):nth-last-child(1 of :not(dialog, .unseen))
       > :is(.scroll, .records):nth-last-child(1 of :not(dialog, .unseen, .several > :last-child:not(.chosen, .scroll)))
   ) {
     padding-block-end: 0;
