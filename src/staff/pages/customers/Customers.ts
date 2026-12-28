@@ -242,7 +242,6 @@ export const Customers = Html.component({
           search: isAddress(filter.search) ? { email: filter.search } : {},
         }),
         look: "main",
-        icon: "add",
       } as const;
       const exported = LinkButton(h, {
         label: texts.reports.exports.export,
@@ -374,7 +373,10 @@ export const Customers = Html.component({
                             },
                             {
                               name: common.country,
-                              cell: (_, { country }) => (country === null ? null : words.format.country(country)),
+                              cell: (row, { country }) =>
+                                country === null
+                                  ? null
+                                  : row.span.class("words").children(words.format.country(country)),
                             },
                             ...holdings,
                             {

@@ -121,9 +121,7 @@ export const CustomerPayMethods = Html.component({
                 canAdd &&
                   h.div
                     .class("row")
-                    .children(
-                      LinkButton(h, { label: own.add, icon: "add", look: "main", href: here({ form: "add" }) }),
-                    ),
+                    .children(LinkButton(h, { label: own.add, look: "main", href: here({ form: "add" }) })),
                 open !== null &&
                   h.div.class("notice row-apart").children(
                     h.span(staffs.open(open.recipient, words.format.day(open.until))),

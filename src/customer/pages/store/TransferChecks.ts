@@ -85,7 +85,7 @@ export const TransferChecks = <M>(
                     : day === null
                       ? check === "lock"
                         ? arrival.none
-                        : "–"
+                        : null
                       : format.day(day),
               },
               {

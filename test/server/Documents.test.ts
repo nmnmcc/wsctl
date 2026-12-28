@@ -223,12 +223,29 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
           ["Nettobetrag", "105,00 $", false],
           ["USt. (19 % auf 100,00 $)", "19,00 $", false],
           ["Bruttobetrag", "124,00 $", true],
-          ["Bezahlt", "-20,00 $", false],
+          ["Bezahlt", "−20,00 $", false],
           ["Noch zu zahlen", "104,00 $", true],
         ],
       );
       assert.strictEqual(sheet.further?.table.rows.length, 1);
       assert.strictEqual(sheet.notes?.text, "Danke!");
+    }),
+  );
+
+  test.effect("an invoice says when it is charged by itself and with what, as long as that is to happen", () =>
+    Effect.gen(function* () {
+      yield* office;
+      const { id } = yield* World.addCustomer();
+      yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* World.liveThrough("2025-02-10");
+      const [invoice] = yield* World.unpaid(id);
+      assert(invoice !== undefined);
+      const facts = Effect.map(sheetOf(invoicePdf(invoice.id)), factsOf);
+      assert.notProperty(yield* facts, "Charged automatically on");
+      yield* World.addPayMethod(id);
+      World.isWith(yield* facts, { "Charged automatically on": "15 Feb 2025", "Payment method": "4242" });
+      yield* World.pay(invoice, "pi_1");
+      assert.notProperty(yield* facts, "Charged automatically on");
     }),
   );
 
@@ -316,7 +333,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       const after = yield* sheetOf(receiptPdf(payment));
       assert.deepStrictEqual(Array.map(after.sums, Struct.get("value")), [
         "15,00\u00a0$",
-        "-2,00\u00a0$",
+        "−2,00\u00a0$",
         "13,00\u00a0$",
       ]);
       // What went back is no payment of a customer, and has none of its own.
@@ -608,7 +625,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       World.isWith(factsOf(sheet), { Reason: "Two hours only" });
       assert.deepStrictEqual(sheet.further?.table.rows, [
         ["Total", "US$100.00"],
-        [`Credit note ${sheet.number}`, "-US$40.00"],
+        [`Credit note ${sheet.number}`, "−US$40.00"],
       ]);
       assert.deepStrictEqual(sheet.further?.table.total, ["Balance due", "US$60.00"]);
 

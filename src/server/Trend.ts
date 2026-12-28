@@ -4,7 +4,6 @@ import { Array, DateTime, Effect, Number, pipe, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import { convert } from "#domain/Money";
 import { type Step, stepsShown, type Trend } from "#domain/Trend";
 
 import * as Currencies from "./Currencies.ts";
@@ -12,8 +11,9 @@ import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { within } from "./database/Search.ts";
 import { Office } from "./Operation.ts";
+import { converted, worths } from "./Worths.ts";
 
-const { currencies, customers, orders, transactions } = tables;
+const { customers, orders, transactions } = tables;
 
 /** The first days of the steps that are shown. The last one has begun and is not over. */
 const beginnings = (step: Step, today: CalendarDate.CalendarDate): Array.NonEmptyArray<CalendarDate.CalendarDate> =>
@@ -35,6 +35,13 @@ export const of = Effect.fn("Trend.of")(function* (step: Step) {
   const period = { from: Array.headNonEmpty(steps), until: today, zone };
   const beginning = (moment: typeof orders.createdAt | typeof transactions.createdAt) =>
     sql<CalendarDate.CalendarDate>`date_trunc(${sql.raw(`'${step}'`)}, ${moment} at time zone ${zone})::date::text`;
+  const isMeant = and(eq(transactions.isPast, false), within(transactions.createdAt, period));
+  const day = sql`(${transactions.createdAt} at time zone ${zone})::date`;
+  const days = worths(
+    sql`select ${day} as day, ${customers.currency} as currency
+      from ${transactions} join ${customers} on ${customers.id} = ${transactions.customerId} where ${isMeant}`,
+    zone,
+  );
   const { ordered, paid } = yield* Effect.all(
     {
       ordered: read
@@ -45,14 +52,14 @@ export const of = Effect.fn("Trend.of")(function* (step: Step) {
       paid: read
         .select({
           from: beginning(transactions.createdAt).as("from"),
-          currency: { code: currencies.code, decimals: currencies.decimals, rate: currencies.rate },
-          amount: sql`sum(${transactions.amount})`.mapWith(transactions.amount),
+          amount: sql`sum(${converted(sql`${transactions.amount}`)})`.mapWith(transactions.amount),
+          isForeign: sql`bool_or(${customers.currency} <> ${own.code})`.mapWith(globalThis.Boolean),
         })
         .from(transactions)
         .innerJoin(customers, eq(customers.id, transactions.customerId))
-        .innerJoin(currencies, eq(currencies.code, customers.currency))
-        .where(and(eq(transactions.isPast, false), within(transactions.createdAt, period)))
-        .groupBy(sql`1`, currencies.code),
+        .innerJoin(sql`(${days}) as worths`, sql`worths.day = ${day} and worths.currency = ${customers.currency}`)
+        .where(isMeant)
+        .groupBy(sql`1`),
     },
     { concurrency: 2 },
   );
@@ -70,12 +77,12 @@ export const of = Effect.fn("Trend.of")(function* (step: Step) {
         amount: pipe(
           paid,
           Array.filter((one) => one.from === from),
-          Array.map(({ amount, currency }) => convert(amount, currency, own)),
+          Array.map(Struct.get("amount")),
           Amount.sumAll,
         ),
         currency: Struct.pick(own, ["code", "decimals"]),
       },
     })),
-    isConverted: Array.some(paid, ({ currency }) => currency.code !== own.code),
+    isConverted: Array.some(paid, Struct.get("isForeign")),
   } satisfies Trend;
 });

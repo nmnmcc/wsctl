@@ -270,6 +270,11 @@ export const ProductIncomes = Schema.Struct({
   income: Money,
   /** Those that bring in nothing are not here. */
   products: Schema.Array(Schema.Struct({ id: ProductId, ...brought })),
+  /**
+   * How much of it is for the options of each group. A service has one price for all that it has, so they count as they cost
+   * now. Those that add nothing are not here.
+   */
+  optionGroups: Schema.Array(Schema.Struct({ id: OptionGroupId, income: Money })),
 });
 export type ProductIncomes = typeof ProductIncomes.Type;
 

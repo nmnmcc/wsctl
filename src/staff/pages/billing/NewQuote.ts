@@ -73,7 +73,10 @@ export const NewQuote = Html.component({
               view: (form) =>
                 Fields.of(h, words, form).form(
                   QuoteFields(h, { texts, visit, words }, form),
-                  Fields.of(h, words, form).submit(texts.billing.quote.save),
+                  Fields.of(h, words, form).finish(
+                    texts.billing.quote.save,
+                    StaffRoute.Quotes.href({ search: customer === undefined ? {} : { customerId: customer } }),
+                  ),
                 ),
             }),
           ),

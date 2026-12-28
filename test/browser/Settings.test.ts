@@ -20,6 +20,7 @@ import {
   obstacles,
   opened,
   signIn,
+  thereAre,
   visitor,
   wide,
 } from "./person.ts";
@@ -692,7 +693,7 @@ layer(services, {
       // Several rules go at once.
       yield* asked(() => page.goto(at("/admin/block-list"), { waitUntil: "networkidle" }));
       const rules = page.getByRole("link", { name: /^(spam\.example|192\.0\.2\.64\/27)$/u });
-      assert.strictEqual(yield* asked(() => rules.count()), 2);
+      yield* thereAre(rules, 2);
       yield* asked(() => page.getByRole("checkbox", { name: "spam.example" }).check());
       yield* asked(() => page.getByRole("checkbox", { name: "192.0.2.64/27" }).check());
       const chosen = page.getByRole("group", { name: "Selection" });
@@ -880,7 +881,7 @@ layer(services, {
       const { url } = yield* Installation;
       const stranger = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
       yield* asked(() => stranger.goto(at("/"), { waitUntil: "networkidle" }));
-      assert.strictEqual(yield* asked(() => stranger.locator("[data-part=products]").count()), 1);
+      yield* thereAre(stranger.locator("[data-part=products]"), 1);
 
       // What is written for one part is not lost for another.
       yield* asked(() => list.getByRole("link", { name: "Announcement" }).click());

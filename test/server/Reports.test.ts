@@ -15,6 +15,7 @@ import type { TicketStatusId } from "#domain/TicketStatus";
 import type { Translated } from "#domain/Translated";
 import { cellText } from "#localization/Cells";
 import * as Corrections from "#server/Corrections";
+import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Headlines from "#server/Headlines";
@@ -152,6 +153,11 @@ const moved = (invoiceId: InvoiceId, on: string, value: number, fee = 0, at = `$
     }),
   );
 
+/** What stands at the end of each row. */
+const last = (rows: ReadonlyArray<ReadonlyArray<string>>) => Array.map(rows, (cells) => cells.at(-1));
+
+const inOwn = (value: number) => ({ _tag: "Money", value: World.dollars(value) }) as const;
+
 /** The rows of a report as an English reader sees them. */
 const tableOf = (name: ReportName, filter = {}) =>
   inquiry(
@@ -256,6 +262,63 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
     }),
   );
 
+  test.effect("tell what came in other currencies by the rate of its day, whichever currency is the default now", () =>
+    Effect.gen(function* () {
+      const { id: ada } = yield* World.addCustomer();
+      const { id: aiko } = yield* World.addCustomer("青木 愛子", { currency: yen });
+      const [dollars, yens] = [yield* invoiced(ada, [line(1_000_000)]), yield* invoiced(aiko, [line(1_000_000)])];
+      const dollar = CurrencyCode.make("USD");
+      const since = (moment: string, yensForOne: number) =>
+        Array.map(
+          [
+            { currency: dollar, rate: 1 },
+            { currency: yen, rate: yensForOne },
+          ],
+          (each) => ({ ...each, since: DateTime.makeUnsafe(moment) }),
+        );
+      yield* Writer.use((writer) =>
+        writer
+          .insert(tables.currencyRates)
+          .values([...since("2025-01-01T00:00:00Z", 100), ...since("2025-01-10T12:00:00Z", 150)]),
+      ).pipe(operation);
+
+      yield* moved(yens, "2024-12-20", 3000);
+      yield* moved(yens, "2025-01-09", 3000, 200);
+      yield* moved(yens, "2025-01-10", 3000);
+      yield* moved(dollars, "2025-01-14", 500);
+      yield* moved(yens, "2025-01-15", -600);
+      const January = { from: CalendarDate.make("2025-01-01"), until: CalendarDate.make("2025-01-31") };
+      const worthOf = (filter: typeof January) =>
+        Effect.map(tableOf("payments", filter), Array.map(String.split(" | ")));
+      // What was paid back was paid on the same day here, and a day has the last of its rates.
+      assert.deepStrictEqual(last(yield* worthOf(January)), ["-$4.00", "$4.00", "", "$20.00", "$30.00"]);
+
+      const headlines = Effect.map(
+        inquiry(Headlines.of("income", January)),
+        Array.map(({ beside, name, value }) => [name, value, beside]),
+      );
+      assert.deepStrictEqual(yield* headlines, [
+        // Nothing is known of the rates of December, so the first that are known hold.
+        ["received", inOwn(5900), inOwn(3000)],
+        ["refunded", inOwn(400), inOwn(0)],
+        ["fees", inOwn(200), inOwn(0)],
+        ["net", inOwn(5300), inOwn(3000)],
+      ]);
+      const { total } = yield* inquiry(Reports.income);
+      assert.deepStrictEqual(total.month.now, World.dollars(5500));
+      // With one currency only, the sums of the report say it already.
+      assert.deepStrictEqual(
+        yield* inquiry(
+          Headlines.of("income", { from: CalendarDate.make("2025-01-14"), until: CalendarDate.make("2025-01-14") }),
+        ),
+        [],
+      );
+
+      yield* operation(Currencies.makeStandard(yen));
+      assert.deepStrictEqual(last(yield* worthOf(January)), ["", "", "¥750", "", ""]);
+    }),
+  );
+
   test.effect("sort what is unpaid by how late it is", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -337,7 +400,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       const period = { from: CalendarDate.make("2025-01-01"), until: CalendarDate.make("2025-03-31") };
       const months = [
         "January 2025 | VAT | 20% | USD | 1 | $10.00 | $2.00",
-        "February 2025 | VAT | 20% | USD | 1 | -$2.50 | -$0.50",
+        "February 2025 | VAT | 20% | USD | 1 | −$2.50 | −$0.50",
         "March 2025 | VAT | 20% | USD | 1 | $1.00 | $0.20",
       ];
       assert.deepStrictEqual(yield* tableOf("taxes", period), months);
@@ -505,7 +568,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
         ),
       );
       assert.deepStrictEqual(yield* tableOf("servers"), [
-        "One | cPanel & WHM | 1 | 0 | 0 | 40 | $10.00 | $25.00 | -$15.00 |  | 3 | $375.00",
+        "One | cPanel & WHM | 1 | 0 | 0 | 40 | $10.00 | $25.00 | −$15.00 |  | 3 | $375.00",
       ]);
       assert.deepStrictEqual(yield* tableOf("server_products"), ["One | Plan 1 | 1 | 0 | $10.00"]);
       assert.deepStrictEqual(yield* tableOf("support", period), ["Hilfe | 1 | 1 | 1.5 | 100% | "]);

@@ -266,6 +266,10 @@ export const reports = {
     tickets: { label: "New", beside: (value: string) => value },
     still_open: { label: "Not closed", beside: (value: string) => value },
     rating: { label: "Rating", beside: (value: string) => `Ratings: ${value}` },
+    received: { label: "Received", beside: (value: string) => `Before: ${value}` },
+    refunded: { label: "Refunded", beside: (value: string) => `Before: ${value}` },
+    fees: { label: "Fees", beside: (value: string) => `Before: ${value}` },
+    net: { label: "Net", beside: (value: string) => `Before: ${value}` },
   },
   chart: {
     inCurrency: (what: string, currency: string) => `${what} (${currency})`,

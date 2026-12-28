@@ -327,7 +327,6 @@ export const Queue = Html.component({
                     open,
                     isOffered: opened === undefined,
                     back: { label: own.back, href: StaffRoute.Queue.href({ search: shown }) },
-                    none: overview.quiet,
                     list: (hasBeside) => h.div.class("stack").children(narrowing, list(hasBeside)),
                     // Where there is no room beside the list, what nobody has opened is not even loaded.
                     entry:

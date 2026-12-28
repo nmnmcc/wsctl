@@ -17,7 +17,7 @@ import { linksOf } from "#domain/Markdown";
 import type { SiteView } from "#domain/Site";
 
 import { Basket, Change, changing } from "../../Basket.ts";
-import { cartHref } from "../../CartSheet.ts";
+import { toCart } from "../../CartSheet.ts";
 import { CustomerRoute, pageAt } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -116,7 +116,7 @@ export const Offered = Html.component({
               h.div.class("row").children(
                 price !== null && h.strong(price),
                 Array.some(basket.contents.domains, ({ name }) => name === found.name)
-                  ? h.a.attr("href", cartHref).children(store.cart.inside)
+                  ? h.a.attrs(toCart).children(store.cart.inside)
                   : canOrder(found) &&
                       Button(h, {
                         label: store.put,

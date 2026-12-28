@@ -5,10 +5,10 @@ import { Html } from "effect/ui/html";
 
 import { Button } from "#components/Button";
 import { Countdown } from "#components/Countdown";
-import { Failure, isRefusal } from "#components/Failure";
+import { explain, Failure, isRefusal } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { failed, idle, Outcome, pending, Submission } from "#components/Submission";
+import { failed, idle, Outcome, pending, Submission, Wrong } from "#components/Submission";
 import { Words } from "#components/Words";
 import { BegunSignIn, CodeEntry, CodeRequest, SignInAnswer } from "#domain/Credentials";
 import { Language } from "#domain/Language";
@@ -79,6 +79,9 @@ const Message = UiSchema.TaggedEnum({
 
 const Events = UiSchema.TaggedEnum({ Entered: {} });
 
+/** Whether nobody can try the code any more, however long it would have been valid. */
+const isSpent = (failure: Failure): boolean => failure._tag === "Refused" && failure.triesLeft === 0;
+
 /** Before that, a mail may still be on its way. */
 const patience = { minutes: 1 };
 
@@ -121,6 +124,8 @@ export const CodeStep = Html.component({
       const { email, expiresAt, purpose, sender, sentAt } = sent;
       const { format, messages } = words;
       const { code: own, signIn } = messages.entrance;
+      const sendAgain = (look: "main" | "text") =>
+        Button(h, { label: own.send, look, isBusy: another._tag === "Pending", onPress: Message.SendAgain() });
       return Step(h, {
         slots: {
           step: h.div.class("stack").children(
@@ -133,42 +138,46 @@ export const CodeStep = Html.component({
               props: { success: null, subject: null, initial: { code: Redacted.make("") } },
               onEmit: { Sent: ({ result }) => Message.Answered({ answer: result }) },
               view: (form) => {
+                const { submission } = form;
+                if (submission._tag === "Failed" && isSpent(submission.failure)) {
+                  return h.div.class("stack").children(Wrong(h, explain(submission.failure, words)), sendAgain("main"));
+                }
                 const fields = Fields.of(h, words, form);
                 const label = purpose === "sign_in" ? messages.common.signIn : own.goOn;
-                return fields.form(
-                  fields.digits(fields.cell("code"), { label: signIn.mailCode, isNamed: true }),
-                  back === null ? fields.submit(label) : fields.finish(label, back),
+                return h.div.class("stack").children(
+                  fields.form(
+                    fields.digits(fields.cell("code"), { label: signIn.mailCode, isNamed: true }),
+                    back === null ? fields.submit(label) : fields.finish(label, back),
+                  ),
+                  h.dl.class("facts").children(
+                    h.dt(own.valid),
+                    Countdown(h, {
+                      key: "valid",
+                      props: { until: expiresAt },
+                      view: ({ seconds }) =>
+                        h.dd
+                          .attr("role", "timer")
+                          .children(
+                            seconds !== null && (seconds === 0 ? own.isOver : own.left(format.countdown(seconds))),
+                          ),
+                    }),
+                    sender !== null && [h.dt(own.sender), h.dd(sender)],
+                    h.dt(own.again),
+                    Countdown(h, {
+                      key: "again",
+                      props: { until: DateTime.addDuration(sentAt, patience) },
+                      view: ({ seconds }) =>
+                        h.dd.children(
+                          seconds === 0
+                            ? sendAgain("text")
+                            : seconds !== null &&
+                                h.span.class("faint").children(own.againIn(format.countdown(seconds))),
+                        ),
+                    }),
+                  ),
                 );
               },
             }),
-            h.dl.class("facts").children(
-              h.dt(own.valid),
-              Countdown(h, {
-                key: "valid",
-                props: { until: expiresAt },
-                view: ({ seconds }) =>
-                  h.dd
-                    .attr("role", "timer")
-                    .children(seconds !== null && (seconds === 0 ? own.isOver : own.left(format.countdown(seconds)))),
-              }),
-              sender !== null && [h.dt(own.sender), h.dd(sender)],
-              h.dt(own.again),
-              Countdown(h, {
-                key: "again",
-                props: { until: DateTime.addDuration(sentAt, patience) },
-                view: ({ seconds }) =>
-                  h.dd.children(
-                    seconds === 0
-                      ? Button(h, {
-                          label: own.send,
-                          look: "text",
-                          isBusy: another._tag === "Pending",
-                          onPress: Message.SendAgain(),
-                        })
-                      : seconds !== null && h.span.class("faint").children(own.againIn(format.countdown(seconds))),
-                  ),
-              }),
-            ),
             Outcome(h, words, another),
           ),
         },

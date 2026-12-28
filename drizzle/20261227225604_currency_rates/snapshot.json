@@ -1,0 +1,146 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "879592f8-886c-4755-9ac9-af13e9418856",
+  "prevIds": [
+    "67867a7f-b156-4772-961d-ccda03ecad93"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "currency_rates"
+      ],
+      "writes": [
+        "s|tbl|public.currency_rates",
+        "n|tbl|public.currency_rates",
+        "e|tbl|public.currency_rates",
+        "n|rel|public.currency_rates",
+        "n|type|public.currency_rates",
+        "n|rel|public.currency_rates_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "currency_rates"
+      ],
+      "writes": [
+        "s|fk|public.currency_rates.currency_rates_currency_currencies_code_fkey",
+        "n|fk|public.currency_rates.currency_rates_currency_currencies_code_fkey",
+        "e|fk|public.currency_rates.currency_rates_currency_currencies_code_fkey",
+        "n|con|public.currency_rates.currency_rates_currency_currencies_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.currency_rates",
+        "n|sch|public",
+        "n|tbl|public.currencies",
+        "n|sch|public",
+        "n|col|public.currency_rates.currency",
+        "n|col|public.currencies.code",
+        "e|uniqueness|public.currencies.code"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "currency_rates",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "currency_rates",
+        "name": "currency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "currency_rates",
+        "name": "since",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "currency_rates",
+        "name": "rate",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "currency_rates",
+        "name": "currency_rates_currency_currencies_code_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "currency"
+        ],
+        "schemaTo": "public",
+        "tableTo": "currencies",
+        "columnsTo": [
+          "code"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "currency_rates",
+        "name": "currency_rates_pkey",
+        "columns": [
+          "currency",
+          "since"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

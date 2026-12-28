@@ -22,6 +22,7 @@ import {
   obstacles,
   opened,
   signIn,
+  thereAre,
   visitor,
   wide,
 } from "./person.ts";
@@ -194,7 +195,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* asked(() => typed(/^Targets/u).fill("lena@example.com\nkim@example.com"));
       // Kim is nobody of the account, and is asked before anything comes.
       yield* asked(() => inFront.getByRole("listitem").getByText("kim@example.com").waitFor());
-      assert.strictEqual(yield* asked(() => inFront.getByRole("listitem").count()), 1);
+      yield* thereAre(inFront.getByRole("listitem"), 1);
       yield* looksRight;
       yield* asked(() => inFront.getByRole("button", { name: "Add" }).click());
       yield* asked(() => edits("team@toechter.example").waitFor());
@@ -238,7 +239,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* go(page, "/sites/toechter.example/backups");
       const each = main.getByRole("link", { name: /^Restore: /u });
       yield* asked(() => each.first().waitFor());
-      assert.strictEqual(yield* asked(() => each.count()), 5);
+      yield* thereAre(each, 5);
       yield* looksRight;
       yield* asked(() => each.first().click());
       yield* asked(() => inFront.getByText("Restored in any case: Files and Email").waitFor());
@@ -395,7 +396,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       const inFront = page.getByRole("dialog");
       yield* asked(() => page.getByRole("link", { name: "Renew: toechter.example" }).click());
       yield* asked(() => inFront.getByRole("button", { name: /^Pay /u }).waitFor());
-      assert.strictEqual(yield* asked(() => inFront.getByRole("radio").count()), 1, "its add-on goes with it");
+      // There are 1: its add-on goes with it.
+      yield* thereAre(inFront.getByRole("radio"), 1);
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page)), ...(yield* cutOff(page))], []);
       yield* asked(() => inFront.getByRole("button", { name: /^Pay /u }).click());
       yield* asked(() => page.waitForURL("**/invoices/*"));
@@ -502,7 +504,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* asked(() => page.locator("body:not(:has(.loading)) main .empty").first().waitFor());
       const parts = yield* asked(() => page.locator("main .empty").count());
       assert.strictEqual(parts, 4, "every part of the first page keeps its place");
-      assert.strictEqual(yield* asked(() => page.locator(outstanding).count()), 1);
+      yield* thereAre(page.locator(outstanding), 1);
       const leads = Effect.forEach(["/services", "/domains", "/tickets"], (address) =>
         Effect.gen(function* () {
           yield* go(page, address);
@@ -549,7 +551,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
 
       yield* shown(running);
       const bars = main.locator("progress");
-      assert.strictEqual(yield* asked(() => bars.count()), 3, "the processors, the memory and the disk");
+      // There are 3: the processors, the memory and the disk.
+      yield* thereAre(bars, 3);
       yield* asked(() => main.getByText("2001:db8:24::/64").waitFor());
       yield* asked(() => page.getByRole("button", { name: "Restart", exact: true }).waitFor());
       assert.strictEqual(yield* asked(() => page.getByRole("button", { name: "Start", exact: true }).count()), 0);

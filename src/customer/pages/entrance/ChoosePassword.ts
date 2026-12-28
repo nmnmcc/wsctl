@@ -8,6 +8,7 @@ import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { shared } from "#components/SharedClient";
+import { Wrong } from "#components/Submission";
 import { Words } from "#components/Words";
 import { SignInAnswer } from "#domain/Credentials";
 import { NewPassword } from "#entrance/NewPassword";
@@ -56,7 +57,7 @@ export const ChoosePassword = Html.component({
             Loaded(h, words, h.queries.choice, (choice) =>
               choice === null
                 ? h.div.class("stack").children(
-                    h.p.class("notice notice-bad").children(words.messages.rule.link_expired),
+                    Wrong(h, words.messages.rule.link_expired),
                     LinkButton(h, {
                       label: words.messages.entrance.signIn.reset,
                       look: "main",

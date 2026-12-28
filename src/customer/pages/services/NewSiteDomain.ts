@@ -164,11 +164,11 @@ const Adding = Html.component({
         Option.orElse(() => Array.head(held)),
       );
 
-      const priceOf = (currency: Currency, one: FoundDomain): string => {
-        if (!canBring(one)) return newPrice(words, texts.store, currency, one) ?? "–";
+      const priceOf = (currency: Currency, one: FoundDomain): string | null => {
+        if (!canBring(one)) return newPrice(words, texts.store, currency, one);
         const { extension } = one;
         return Option.match(extension === null ? Option.none() : firstTerm(extension.prices, "transfer"), {
-          onNone: () => "–",
+          onNone: () => null,
           onSome: (term) => termPrice(words, texts.store, currency, term),
         });
       };
@@ -187,7 +187,7 @@ const Adding = Html.component({
               ? [
                   {
                     name: domainTexts.code,
-                    cell: ({ name }: FoundDomain) => (isInternational(name) ? h.code(name) : "–"),
+                    cell: ({ name }: FoundDomain) => isInternational(name) && h.code(name),
                   },
                 ]
               : []),

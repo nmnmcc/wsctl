@@ -11,7 +11,7 @@ import { Settled } from "#components/Settled";
 import { failed, idle, pending, Submission, Wrong } from "#components/Submission";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
-import { Cart } from "#domain/Cart";
+import { KeptCart } from "#domain/Cart";
 import { Refused } from "#domain/Errors";
 import { PromotionCode } from "#domain/Promotions";
 import { CartQuote, Look } from "#domain/Store";
@@ -26,7 +26,7 @@ import { cartOf } from "./Quoted.ts";
 
 /** The server says whether a code is good for the cart, before it is kept. */
 class TryCode extends Command.Service<TryCode>()("customer/TryCode", {
-  args: { cart: Cart, code: PromotionCode, look: Look },
+  args: { cart: KeptCart, code: PromotionCode, look: Look },
   error: Failure,
 }) {
   static readonly layer = this.toLayer(

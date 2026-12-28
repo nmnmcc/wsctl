@@ -17,6 +17,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { shared, SharedClient } from "#components/SharedClient";
 import { Facts, Moment } from "#components/Show";
+import { Wrong } from "#components/Submission";
 import { Words } from "#components/Words";
 import { LinkToken, SignInAnswer, type StaffLink } from "#domain/Credentials";
 import { NewPassword as Password, RecoveryCodes } from "#domain/Password";
@@ -183,7 +184,7 @@ export const ChoosePassword = Html.component({
                     ? h.div
                         .class("stack")
                         .children(
-                          h.p.class("notice notice-bad").children(words.messages.rule.link_expired),
+                          Wrong(h, words.messages.rule.link_expired),
                           LinkButton(h, { label: texts.titles.Recover, look: "main", href: StaffRoute.Recover.href() }),
                         )
                     : found._tag === "Invitation"

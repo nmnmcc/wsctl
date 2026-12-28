@@ -432,8 +432,8 @@ const Frame = Html.component({
               props: waysOn,
               view: () =>
                 main.children(
-                  !Navigation.isPlaced(route) && Path(h, words, Navigation.above(words, texts, places, route)),
                   ...pending,
+                  !Navigation.isPlaced(route) && Path(h, words, Navigation.above(words, texts, places, route)),
                   lacked === null
                     ? show(h, words, route, session)
                     : deny(h, words, route, { title: titles[lacked.tag], needed: lacked.needed }),

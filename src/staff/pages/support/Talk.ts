@@ -22,7 +22,7 @@ import { Around } from "#components/Place";
 import { Prose, Unlinked } from "#components/Prose";
 import { Beside, Detail, Figures, Part } from "#components/Record";
 import { Rights } from "#components/Rights";
-import { Facts, Moment, Status } from "#components/Show";
+import { Breaking, Facts, Moment, Status, Tag } from "#components/Show";
 import { TicketBadge } from "#components/Status";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
@@ -250,7 +250,12 @@ export const Talk = Html.component({
       const { colleagues, departments, placeholders, statuses } = h.queries;
       const { id, requester } = ticket;
       const seen = latestOf(ticket);
-      const sending = answering.sent?.ticketId === id ? answering.sent.sending : drafts.sending;
+      const sent = answering.sent?.ticketId === id ? answering.sent.sending : null;
+      // Once the server tells of the same answer, it also knows how the ticket was filed since then.
+      const sending =
+        sent === null || (drafts.sending !== null && DateTime.Equivalence(drafts.sending.sendsAt, sent.sendsAt))
+          ? drafts.sending
+          : sent;
       const asking = requester._tag === "Customer" ? (requester.contact ?? requester) : requester;
       const roles = { staff: own.staff, customer: own.customer, guest: own.guest };
       const filed = filingOf(ticket);
@@ -544,7 +549,7 @@ export const Talk = Html.component({
               .children(
                 TicketBadge(h, words, status),
                 filing.priority === "high" && Status(h, "bad", tickets.urgency.high),
-                filing.pinned && Status(h, "warn", tickets.pinned),
+                filing.pinned && Tag(h, null, tickets.pinned),
                 ...Array.map(answering.present, ({ id: colleague, name, writes }) =>
                   writes === null
                     ? null
@@ -580,7 +585,7 @@ export const Talk = Html.component({
                     [
                       texts.support.newTicket.email,
                       requester._tag === "Guest"
-                        ? h.a.attr("href", `mailto:${requester.email}`).children(requester.email)
+                        ? h.a.attr("href", `mailto:${requester.email}`).children(Breaking(h, requester.email))
                         : null,
                     ],
                     [own.answerBy, ticket.dueAt === null ? null : DueBy(h, words, ticket.dueAt)],

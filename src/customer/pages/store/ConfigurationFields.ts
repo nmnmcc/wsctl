@@ -182,8 +182,9 @@ const Found = <M, Whole extends object>(
   const { name, wanted } = cell.value;
   const taking = (label: string, next: Partial<DomainWritten>, isOff = false) =>
     form.changes(Button(h, { label, isOff }), cell.set({ ...cell.value, ...next }));
-  const action = (found: FoundDomain) => {
+  const action = (found: FoundDomain, isAwaited: boolean) => {
     const host = format.host(found.name);
+    if (isAwaited) return taking(domain.take, {}, true);
     if (canOrder(found)) return taking(host === name ? domain.chosen : domain.take, { name: host }, host === name);
     return found.state === "taken" && Array.contains(sources, "transfer")
       ? taking(domain.bring, { source: "transfer", name: host })

@@ -1,5 +1,6 @@
 /** Someone with a browser, who notices what is wrong with a page. */
 import { AxeBuilder } from "@axe-core/playwright";
+import { assert } from "@effect/vitest";
 import { Array, Cause, Effect, MutableRef, pipe, Record, Schedule, Schema, String, Struct } from "effect";
 import {
   type Browser,
@@ -189,6 +190,14 @@ new MutationObserver(() => { window.wsctlChanged = performance.now(); })
 const stillSince = `performance.now() - window.wsctlChanged > 300 && document.getAnimations().every((animation) =>
   animation.playState !== "running" || animation.timeline !== document.timeline
     || animation.effect?.getTiming().iterations === Infinity) ? window.wsctlChanged : null`;
+
+/** Waits until there are so many of something. A page draws its parts one after the other, and a count alone does not wait. */
+export const thereAre = Effect.fnUntraced(function* (found: Locator, many: number) {
+  const counted = yield* asked(() => found.count()).pipe(
+    Effect.repeat({ while: (now) => now !== many, schedule: Schedule.spaced("50 millis"), times: 200 }),
+  );
+  assert.strictEqual(counted, many);
+});
 
 /** Waits until the page is still, and says since when. One that never is has nothing to say after a while. */
 export const settled = Effect.fnUntraced(function* (page: Page) {
@@ -431,6 +440,31 @@ export const cutOff = Effect.fn("cutOff")(function* (page: Page) {
   return [...narrowly, ...between, ...(yield* unreadable(page))];
 });
 
+/**
+ * Notes what a page begins to load although the server has sent it already, so that it goes and comes back before
+ * people's eyes. The script makes anew whatever the server says nothing of: what may hold a secret, and all that is in it.
+ */
+const watchLoading = `window.wsctlReloaded = new Set();
+document.addEventListener("readystatechange", () => {
+  const loading = () => document.querySelector("main .loading");
+  if (document.readyState !== "interactive" || loading() !== null) return;
+  new MutationObserver(() => {
+    const part = loading()?.parentElement?.closest("section, main");
+    if (part) window.wsctlReloaded.add(part.innerText);
+  }).observe(document, { subtree: true, childList: true });
+});`;
+
+/** Has a page note that from the next one on. */
+export const watchReloads = (page: Page) => asked(() => page.addInitScript(watchLoading));
+
+export const reloaded = Effect.fnUntraced(function* (page: Page) {
+  const parts = yield* asked(() => page.evaluate("[...window.wsctlReloaded]")).pipe(
+    Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(Schema.String))),
+    Effect.orDie,
+  );
+  return Array.map(parts, (text) => `loads what the server has sent already: ${String.takeLeft(200)(text)}`);
+});
+
 /** Has the browser of a page keep passkeys, as a laptop does whose owner has just shown a finger. */
 export const giveDevice = Effect.fnUntraced(function* (page: Page) {
   const devices = yield* asked(() => page.context().newCDPSession(page));
@@ -633,6 +667,35 @@ const nameless = (page: Page) =>
     Array.map((html) => `has a table without a name: ${String.takeLeft(200)(html)}`),
   );
 
+/**
+ * Parts of a page that have a name and nothing else, as nothing is known yet of what they would tell. What is done with
+ * the buttons and fields beside its name is something.
+ */
+const hollow = (page: Page) =>
+  Effect.map(
+    asked(() =>
+      page.locator("section:visible").evaluateAll((all) =>
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+        all.flatMap((section) => {
+          const heading = section.querySelector("h2, h3");
+          if (heading === null || heading.closest("section") !== section) return [];
+          const head = heading.closest(".row-apart") ?? heading;
+          if (head.querySelector("button, input, select") !== null) return [];
+          for (const element of section.querySelectorAll("*")) {
+            if (head.contains(element) || element.contains(head) || !element.checkVisibility()) continue;
+            if (element.matches("a, button, input, select, textarea, svg, img, iframe")) return [];
+            for (const node of element.childNodes) {
+              // oxlint-disable-next-line effecttsgo/prefer-effect-string -- As above.
+              if (node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "") return [];
+            }
+          }
+          return [heading.textContent ?? ""];
+        }),
+      ),
+    ),
+    Array.map((name) => `has a part with nothing in it: ${name}`),
+  );
+
 /** Menus that are called alike, so that nobody who only hears them knows which is which. */
 const namesakes = (page: Page) =>
   Effect.map(
@@ -715,6 +778,7 @@ export const strays = Effect.fn("strays")(function* (page: Page) {
     ...(yield* rivals(page)),
     ...(yield* namesakes(page)),
     ...(yield* nameless(page)),
+    ...(yield* hollow(page)),
     ...pipe(
       texts,
       Array.filter(

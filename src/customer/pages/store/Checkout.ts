@@ -42,7 +42,7 @@ import { refusalText } from "#localization/Refusals";
 
 import { Agreement } from "../../Agreement.ts";
 import { Basket, Change, changing, type Contents, countOf } from "../../Basket.ts";
-import { cartHref } from "../../CartSheet.ts";
+import { toCart } from "../../CartSheet.ts";
 import { Elsewhere, GetNewcomer } from "../../Elsewhere.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -360,7 +360,7 @@ export const Checkout = Html.component({
             isWaiting,
             referral:
               contents.referral === null ? null : { code: contents.referral.code, removed: Message.Unreferred() },
-            toEdit: cartHref,
+            isCart: true,
           },
           Option.match(AsyncResult.error(quoted), {
             onNone: () => null,
@@ -659,7 +659,7 @@ export const Checkout = Html.component({
               onRemove: (taken) => Message.Removed({ removal: taken }),
               quote,
               isWaiting,
-              toEdit: cartHref,
+              isCart: true,
             },
             Button(h, { label: orderLabel, isOff: true }),
           ),
@@ -780,7 +780,7 @@ export const Checkout = Html.component({
               .class("stack")
               .children(
                 Wrong(h, Match.valueTags(problem, common.problem(format))),
-                h.div(LinkButton(h, { label: own.toCart, href: cartHref })),
+                h.div(LinkButton(h, { label: own.toCart, href: toCart.href }).attrs(toCart)),
               ),
           onSuccess: order,
         });

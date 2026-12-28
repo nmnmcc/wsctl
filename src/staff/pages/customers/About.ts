@@ -6,12 +6,13 @@ import { Html } from "effect/ui/html";
 import { Copyable } from "#components/Copyable";
 import { keptFactsWith } from "#components/CustomFields";
 import * as Revealed from "#components/Revealed";
-import { Status, Breaking, Facts, Moment } from "#components/Show";
-import { Words } from "#components/Words";
+import { Breaking, Day, Facts, Moment, Status } from "#components/Show";
+import { type Wording, Words } from "#components/Words";
 import { CustomerView } from "#domain/Accounts";
 import { FieldKey } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
+import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
@@ -35,6 +36,18 @@ const FieldPassword = Revealed.make("CustomerFieldPassword", Schema.Struct({ id:
   secretOf: ({ password }) => password,
 });
 
+/** How somebody pays, when they were here last and since when: figures on their own page, and facts on that of another thing. */
+export const standingOf = <M>(
+  h: Html.H<M>,
+  { texts: { customers }, words }: { readonly texts: StaffTexts; readonly words: Wording },
+  { createdAt, gateway, lastLoginAt }: Pick<typeof CustomerView.Type, "createdAt" | "gateway" | "lastLoginAt">,
+) =>
+  [
+    [customers.fields.gateway, gateway === null ? null : moduleName(gateway, words.naming)],
+    [customers.fields.lastLogin, lastLoginAt === null ? customers.fields.never : Moment(h, words, lastLoginAt)],
+    [customers.fields.since, Day(h, words, words.format.dayOf(createdAt))],
+  ] as const;
+
 export const AboutCustomer = Html.component({
   name: "AboutCustomer",
   props: Schema.Struct({ customer: CustomerView }),
@@ -50,7 +63,7 @@ export const AboutCustomer = Html.component({
       const { format, messages } = words;
       const { fields: labels, people } = texts.customers;
       const { customer } = h.props;
-      const { address, email, fields, gateway, id, lastLoginAt, owner, postal, taxId, taxIdState, unwanted } = customer;
+      const { address, email, fields, id, owner, postal, taxId, taxIdState, unwanted } = customer;
       return Facts(h, [
         [
           people.owner,
@@ -60,8 +73,6 @@ export const AboutCustomer = Html.component({
           ),
         ],
         [people.twoStep, owner.isTwoStep ? Status(h, "good", people.on) : Status(h, "quiet", people.off)],
-        [labels.lastLogin, lastLoginAt === null ? labels.never : Moment(h, words, lastLoginAt)],
-        [labels.since, Moment(h, words, customer.createdAt)],
         [labels.reading, customer.reading],
         [
           labels.company,
@@ -95,7 +106,6 @@ export const AboutCustomer = Html.component({
           }),
         ),
         [labels.payer, customer.payer?.name ?? null],
-        [labels.gateway, gateway === null ? null : moduleName(gateway, words.naming)],
         [
           labels.unwanted,
           Array.isReadonlyArrayEmpty(unwanted)

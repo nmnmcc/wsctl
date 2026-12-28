@@ -7,6 +7,7 @@ import * as Action from "#components/Action";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Facts, Moment } from "#components/Show";
+import { Wrong } from "#components/Submission";
 import { Words } from "#components/Words";
 
 import { commands, queries } from "../../Client.ts";
@@ -83,7 +84,7 @@ export const ForwardConsent = Html.component({
                   .children(agreed ? own.agreed : own.declined);
               }
               if (request === null) {
-                return h.p.class("notice notice-bad").children(words.messages.rule.link_expired);
+                return Wrong(h, words.messages.rule.link_expired);
               }
               const { addresses, customer, reader, until } = request;
               return h.div.class("stack").children(
