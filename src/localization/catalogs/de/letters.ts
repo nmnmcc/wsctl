@@ -67,6 +67,7 @@ export const letters: LetterWords = {
     MailboxSettings: "Postfach {{mailbox}}",
     ServiceSuspended: `${service}, gesperrt`,
     ServiceUnsuspended: `${service}, wieder aktiv`,
+    ServiceMoved: `${service}, neuer Server`,
     ServiceChanged: `Dienst geändert: ${service}`,
     PricesChanged: "Neue Preise ab {{day}}",
     UsageWarning: `{{share}} der enthaltenen Menge verbraucht: ${service}`,
@@ -289,6 +290,7 @@ export const letters: LetterWords = {
     ask_code:
       "Der Code gilt nur in dem Browser, in dem er angefordert wurde. Bei {{company}} fragt niemand danach. Geben Sie ihn deshalb an niemanden weiter.",
     beyond: "Was über die enthaltene Menge hinausgeht, wird zu den Preisen des Tarifs berechnet.",
+    new_server: "Wird das DNS Ihrer Domain an anderer Stelle verwaltet, tragen Sie dort die neue Adresse ein.",
     blocked:
       "Bis dahin kann sich von dort niemand mit einem Passwort anmelden. Wenn das weder Sie noch jemand aus dem Team war, sperren Sie das Netz länger.",
     closed:

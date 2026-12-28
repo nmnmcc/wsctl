@@ -1,0 +1,17 @@
+/** How single values are shown. */
+import { assert, describe, it } from "@effect/vitest";
+
+import { partsOf } from "#components/Show";
+
+describe("A text in a narrow cell", () => {
+  it("goes on in the next line before an amount, which stays whole", () => {
+    assert.deepStrictEqual(partsOf("注文 2033435543、￥2,464"), ["注文 2033435543、", "￥2,464"]);
+    assert.deepStrictEqual(partsOf("订单 2033435543，¥2,464，已支付"), ["订单 2033435543，", "¥2,464，已支付"]);
+  });
+
+  it("needs no help where the browser goes on by itself", () => {
+    assert.deepStrictEqual(partsOf("Order 9246252439, €96.39, Lena Schmidt"), [
+      "Order 9246252439, €96.39, Lena Schmidt",
+    ]);
+  });
+});

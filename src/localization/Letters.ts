@@ -149,6 +149,7 @@ export type Said =
   | "apart"
   | "ask_code"
   | "beyond"
+  | "new_server"
   | "blocked"
   | "closed"
   | "closes"
@@ -334,10 +335,19 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   InvoiceCreated: [cost, rows("issuedOn", "dueOn", "balance", maybe("chargeOn"), maybe("payMethod")), transfer, link],
   InvoiceReminder: [rows("balance", "dueOn", maybe("chargeOn"), maybe("payMethod")), transfer, link],
   InvoiceOverdue: [rows("balance", "dueOn", maybe("holdings"), maybe("suspendOn")), transfer, link],
-  InvoicePaid: [rows("total", "paidOn", maybe("payMethod")), link],
+  InvoicePaid: [cost, rows("paidOn", maybe("payMethod")), link],
   PaymentPending: [rows("invoice", "balance", "awaitedUntil"), link],
   PaymentFailed: [
-    rows("balance", "dueOn", maybe("payMethod"), maybe("reason"), maybe("chargeOn"), maybe("suspendOn")),
+    rows(
+      maybe("holdings"),
+      "balance",
+      "dueOn",
+      maybe("payMethod"),
+      maybe("at"),
+      maybe("reason"),
+      maybe("chargeOn"),
+      maybe("suspendOn"),
+    ),
     link,
   ],
   ChargeAhead: [rows("balance", "chargedOn", "payMethod"), link],
@@ -350,7 +360,10 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   MethodRequested: [rows("account", maybe("chargedNow"), maybe("balance"), "linkUntil"), say("unseen"), link],
   PaymentRefunded: [rows("amount", "invoice"), link],
   PaymentCredited: [rows("amount", "invoice"), link],
-  PaymentRecorded: [rows("amount", "dated", maybe("transaction"), maybe("invoice"), maybe("credit")), link],
+  PaymentRecorded: [
+    rows("amount", "dated", maybe("transaction"), maybe("invoice"), maybe("balance"), maybe("credit")),
+    link,
+  ],
   PayoutRecorded: [rows("amount", "dated", maybe("transaction"), maybe("credit")), link],
   CreditChanged: [rows("changedBy", "reason", "credit"), link],
   CreditNoteIssued: [rows("note", "invoice", "total", "reason"), link],
@@ -373,6 +386,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   MailboxSettings: [mailServers, say("mailbox_password")],
   ServiceSuspended: [rows("service", "reason", maybe("resumesOn")), link],
   ServiceUnsuspended: [rows("service"), link],
+  ServiceMoved: [rows("service", maybe("server"), maybe("ip"), maybe("nameservers")), say("new_server"), link],
   ServiceChanged: [rows("service", maybe("price")), link],
   PricesChanged: [plain("{{items}}"), rows(maybe("reason")), say("new_price"), link],
   UsageWarning: [rows("service", "metric", "used", "included"), say("beyond"), link],

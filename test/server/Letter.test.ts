@@ -91,7 +91,10 @@ layer(Post.layer)("Letters", (test) => {
     Effect.gen(function* () {
       const usual = yield* seen("InvoicePaid");
       assert.strictEqual(titleIn(usual.html), usual.subject);
-      assert.match(usual.text, new RegExp(`^${RegExp.escape(usual.subject)}\\n\\nHello [^\\n]*,\\n\\nTotal: `, "u"));
+      assert.match(
+        usual.text,
+        new RegExp(`^${RegExp.escape(usual.subject)}\\n\\nHello [^\\n]*,\\n\\n[^]*\\nTotal: `, "u"),
+      );
       // The subject is that of the ticket, by which a mail program knows the conversation.
       const answer = yield* seen("TicketReplied");
       assert.strictEqual(answer.subject, "[#ABCD2345] Question about my website");

@@ -220,6 +220,7 @@ export const report: Messages["report"] = {
     refunded: "Reembolsado",
     fees: "Tarifas",
     net: "Líquido",
+    converted: "Convertido",
     gateway: "Forma de pagamento",
     product: "Produto",
     order: "Pedido",

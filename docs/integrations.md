@@ -144,7 +144,8 @@ The page of a machine tells its customer how to sign in to it, and at Proxmox VE
 
 At cPanel & WHM, Enhance and HestiaCP customers [restore backups](#the-backups-of-a-website) themselves.
 
-Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its accounts.
+Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its accounts, and takes them
+[to another server](#another-server-for-a-service).
 
 **Packages become products.** cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, Plesk and Virtualmin tell wsctl which
 packages or plans they have. **Import packages** in **Products → Products** lists those of a server, with what each allows, how many
@@ -217,6 +218,73 @@ without a second step, and the log has an entry for that. Otherwise they come to
 whoever can sign in to the account at cPanel can then do in wsctl what its owner can: switch those links on only if that
 is what you want. The links of other programs in cPanel stay as they are. The API token needs the right to manage
 integration links.
+
+#### Another server for a service
+
+If you have several servers of cPanel & WHM, staff move a service from one to another with **Change server** on its page.
+The new server gets the account from the old one by itself, with the transfer tool of WHM, and the service follows once the
+account is there.
+
+> **This was never tried with a real server.** It is written from the public reference of WHM and tested against a server that
+> answers as that reference says. Try it with an account of your own first, and read what WHM says of it.
+
+The new server signs in to the old one as `root` with an SSH key, which wsctl neither has nor sees. Prepare that once:
+
+1. In WHM of the new server, open **Manage root’s SSH Keys** in the **Security Center**, and generate a key with the name
+   `wsctl` and without a passphrase.
+2. Import its public part in WHM of the old server at the same place, and authorize it there.
+3. Let the new server reach the old one on the port of SSH and on port 2087. The old one must take `root` by SSH with a key.
+
+Whoever has the private key of a server gets into the others as `root`. Take the authorization back when you are done.
+
+Before a move is ordered, and once more when its time comes, wsctl asks the new server for what it needs. If anything is
+missing or unknown, nothing begins:
+
+| Requirement    | What it means                                                                                |
+| -------------- | -------------------------------------------------------------------------------------------- |
+| **Package**    | The package of the product is there by the same name                                         |
+| **Disk space** | Twice as much is free as the account uses, since WHM packs it before it unpacks it           |
+| **Username**   | No account has the username there, and no service in wsctl stands for one that is to have it |
+| **SSH key**    | The key `wsctl` is there. Whether the old server takes it shows only when the copy begins    |
+
+A move begins at once or at the time under **Start**. Until then it can be cancelled without a trace. Once it has begun,
+**Cancel move** tells the new server to stop, and the service stays locked until that has ended. If the copy was finished
+before, the service has moved.
+
+What happens then is up to WHM, whose _live transfer_ copies and switches in one go. That is why **Start** is the time at which
+the copy begins, and why wsctl cannot say for how long the website is interrupted:
+
+- **Visitors**: Once the account is there, the old server changes the DNS records in its own zone and sends on to the new one
+  whoever still comes to it.
+- **Mail** that arrives during the move is taken by the old server. At the end WHM copies the mailboxes once more. After that the
+  old server sends new mail on to the new one, until the domain leads there. Mail at another provider is not touched.
+- **DNS elsewhere**: If the zone is not at the old server, nobody changes it. The customer has to enter the new address,
+  which the page of the service and the mail about the move say.
+- **Passwords** stay as they are, and so do the username and the plan. An address of its own changes.
+
+While an account is copied, nobody can change it in wsctl: not its state, its plan, its password, its mailboxes, its redirects nor its backups. A move whose time comes while a backup is restored waits until that is over. If
+the copy fails, the service stays at the old server and goes on there. That is also so if the servers do not both confirm that the
+account runs at the new one and is suspended at the old one, or if the service was changed in the meantime. After 48
+hours wsctl gives up. The page says why, and whoever ordered it hears of it at the bell. Look then whether the DNS zone at the old
+server is as it was, and delete what was copied to the new one before you try again.
+
+The old account is kept for as many days as you say, 7 if you say nothing. wsctl then deletes it, but not as long as
+
+- any service in wsctl stands for this account at that server, whosever it is,
+- the domain does not lead to the new server, or that is not known, for example because **Check domains every day** is off,
+- the account is not found at the new server, for example because somebody deleted it there, or that server does not answer.
+  The old one may be the only one left then,
+- the old account is not suspended, or its server does not answer.
+
+It looks again every day, and the page says what is in the way. With **Delete old account** staff delete it at once, wherever the
+domain leads, but not if anything else of this list is so. The zone stays at the old server, so that nobody who still asks it is left without
+an answer. Until the old account is gone, neither the service nor one of the servers can be deleted in wsctl.
+
+A service cannot move while it is suspended, while it has a [temporary address](billing.md#temporary-addresses), or if
+several services have the same account. A **Reseller account** cannot either, as the accounts that it has made would stay
+behind. The add-ons of a service that are in its account move with it. The tokens of both servers have to be those of `root`.
+
+Ordering a move and deleting the old account ask for the password again, and the log has both.
 
 ### DirectAdmin
 
@@ -961,7 +1029,7 @@ Registrars, and whoever sells for them, have to tell people before a domain of t
 generic domains ICANN demands a notice about a month before, one about a week before, and one within 5 days after the
 expiry, also if the domain is renewed automatically. So wsctl sends one 30 and one 7 days before and one 3 days after.
 **Settings → Domains** draws them along the days around the expiry, with the invoice for the renewal, and says whether
-they are what ICANN demands. In the table below each has its day and its email: change the days there, add notices before
+they are what ICANN demands. While a renewal is unpaid, the button in them leads to paying it. In the table below each has its day and its email: change the days there, add notices before
 or after the expiry, or remove some. When nobody can renew a domain any more, wsctl says that as well.
 
 The notices go to the customer, to the contacts who get copies about domains, and to the registrant, if that is somebody

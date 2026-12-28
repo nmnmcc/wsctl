@@ -23,7 +23,7 @@ const isOutside = ({ address }: MachineAddress): boolean => !isOfOwnNetwork(Stri
  */
 const ask = Effect.fn("Machines.ask")(
   function* (subject: Provisioning.Subject) {
-    const { panel, serverId, service } = yield* Provisioning.running(subject);
+    const { panel, serverId, service } = yield* Provisioning.running(subject, "look");
     if (panel.machine === undefined) return yield* refuse("module_unavailable");
     if (!(yield* Limits.isWithin(["machines", serverId], often))) return null;
     const state = yield* panel.machine(Provisioning.heldOf(service));

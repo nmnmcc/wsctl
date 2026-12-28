@@ -90,6 +90,7 @@ import * as PasswordLinks from "./PasswordLinks.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
 import * as Registry from "./plugins/Registry.ts";
 import * as Reach from "./Reach.ts";
+import * as RelocationRecords from "./RelocationRecords.ts";
 import { isOfOwnNetwork } from "./security/Reach.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
@@ -207,7 +208,7 @@ export const panelOf = Effect.fnUntraced(function* <S extends Pick<Services.Serv
 });
 
 /** The account of a service as its panel has to make it. */
-const accountOf = Effect.fnUntraced(function* (service: Services.Service, switched?: Switched) {
+export const accountOf = Effect.fnUntraced(function* (service: Services.Service, switched?: Switched) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const vault = yield* Vault;
@@ -327,7 +328,9 @@ const carryOut = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action
     const errand = yield* operation(
       withAccount(customerId)(
         Effect.gen(function* () {
-          yield* begin(yield* Services.serviceOf(id));
+          const service = yield* Services.serviceOf(id);
+          yield* RelocationRecords.requireAtRest([id, ...Array.fromNullishOr(service.parentId)]);
+          yield* begin(service);
           return yield* errandOf(id, action);
         }),
       ),
@@ -794,10 +797,24 @@ export const unsuspend = (subject: Subject, which: Lifted) =>
       }),
   });
 
+/**
+ * What somebody goes to a panel for. A change would be lost while another server gets the account, so that it is refused
+ * then. Everybody can look, and sign in there.
+ */
+export type Errand = "change" | "look";
+
 /** A service in one of some states with its panel. */
 const placed = (fits: (status: ServiceStatus) => boolean) =>
-  Effect.fnUntraced(function* ({ customerId, id }: Subject) {
-    const { place, service } = yield* inquiry(ofAccount(customerId)(Effect.flatMap(Services.serviceOf(id), panelOf)));
+  Effect.fnUntraced(function* ({ customerId, id }: Subject, errand: Errand) {
+    const { place, service } = yield* inquiry(
+      ofAccount(customerId)(
+        Effect.gen(function* () {
+          const found = yield* Services.serviceOf(id);
+          if (errand === "change") yield* RelocationRecords.requireAtRest([id]);
+          return yield* panelOf(found);
+        }),
+      ),
+    );
     if (!fits(service.status)) return yield* refuse("service_not_active");
     return place === undefined ? yield* refuse("module_unavailable") : { service, ...place };
   });
@@ -864,7 +881,7 @@ export const clear = (panel: Panel.Panel, account: Panel.Account) =>
  * of calls would hide all others under it.
  */
 export const measure = Effect.fn("Provisioning.measure")(function* (subject: Subject) {
-  const { panel, service } = yield* live(subject);
+  const { panel, service } = yield* live(subject, "look");
   if (panel.usage === undefined) return yield* refuse("module_unavailable");
   const usage = yield* panel.usage(heldOf(service));
   return yield* operation(Services.withOwnerOf(subject.id)(Metering.record(subject.id, usage)));
@@ -1005,7 +1022,7 @@ export const setPassword = Effect.fn("Provisioning.setPassword")(function* (
   subject: Subject,
   { isMailed, password: chosen }: PasswordChange,
 ) {
-  const { panel } = yield* running(subject);
+  const { panel } = yield* running(subject, "change");
   const { newPassword: make, setPassword: give } = panel;
   const next =
     chosen === null && make !== undefined
@@ -1155,7 +1172,7 @@ export const act = Effect.fn("Provisioning.act")(function* (
   /** With what it is made anew, if not with what it has. */
   anew: (service: Services.Service) => Anew = Function.identity,
 ) {
-  const { panel } = yield* running(subject);
+  const { panel } = yield* running(subject, "change");
   const run = panel.act?.[action];
   if (run === undefined) return yield* refuse("module_unavailable");
   return yield* perform(subject, {
@@ -1184,7 +1201,7 @@ const consoles: Limits.Limit = { limit: 20, window: "1 hour" };
  * and sees nothing of what comes through there.
  */
 export const openConsole = Effect.fn("Provisioning.openConsole")(function* (subject: Subject) {
-  const { module, panel, serverId, service } = yield* running(subject);
+  const { module, panel, serverId, service } = yield* running(subject, "look");
   if (panel.console === undefined) return yield* refuse("module_unavailable");
   yield* Limits.allow(["console", subject.id], consoles);
   const access = yield* panel
@@ -1217,7 +1234,7 @@ export const consoleHosts = remembering<ReadonlyArray<string>>()(
 
 /** A link that signs someone in to the panel of a service. Whoever asks for it notes for whom. */
 export const admit = Effect.fn("Provisioning.admit")(function* (subject: Subject, to: Shortcut | null) {
-  const { module, panel, serverId, service } = yield* running(subject);
+  const { module, panel, serverId, service } = yield* running(subject, "look");
   const { nature } = yield* Registry.panelOf(module);
   if (panel.login === undefined || (to !== null && !Array.contains(nature.shortcuts, to))) {
     return yield* refuse("module_unavailable");
@@ -1246,7 +1263,7 @@ export const nameAddress = Effect.fn("Provisioning.nameAddress")(function* (
   subject: Subject,
   { address, name }: ReverseName,
 ) {
-  const { module, panel, serverId, service } = yield* running(subject);
+  const { module, panel, serverId, service } = yield* running(subject, "change");
   if (panel.nameAddress === undefined) return yield* refuse("module_unavailable");
   yield* panel
     .nameAddress(heldOf(service), address, name)
@@ -1262,7 +1279,7 @@ export const nameAddress = Effect.fn("Provisioning.nameAddress")(function* (
 
 /** What a service uses at this moment, for somebody who looks at it. A suspended one takes up its space too. */
 export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject) {
-  const { module, panel, serverId, service } = yield* live(subject);
+  const { module, panel, serverId, service } = yield* live(subject, "look");
   if (panel.usage === undefined) return yield* refuse("module_unavailable");
   return yield* panel
     .usage(heldOf(service))
