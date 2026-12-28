@@ -371,8 +371,9 @@
 
 /*
  * A name that is bold while it is chosen has the room for that from the beginning (`Steady.ts`). In its place stands the
- * same once more as it is then, which nobody sees, so that a long one also has all of its lines. With a number it stands
- * below it without any height, as both have a width of their own.
+ * same once more as it is then, which nobody sees, so that a long one also has all of its lines, and once more as it is
+ * otherwise: a few names, such as VAT, are wider when they are not bold. With a number it stands below it without any
+ * height, as both have a width of their own.
  */
 .steady {
   display: inline-grid;
@@ -400,8 +401,13 @@
     grid-template-columns: auto;
 
     & > span,
-    &::before {
+    &::before,
+    &::after {
       grid-area: 1 / 1;
+    }
+    &::after {
+      content: attr(data-name) / "";
+      font-weight: 400;
     }
   }
   &[data-count]::before,
@@ -2388,6 +2394,8 @@ a > :has(> .breaking) {
   margin: 0;
   padding: 0;
   list-style: none;
+  /* A column of them is never narrower than its longest word. */
+  overflow-wrap: break-word;
 
   & .faint {
     margin-inline-end: 0.25rem;
@@ -2510,6 +2518,10 @@ tr[data-drop-position="after"] > * {
 
   & > .task-heads {
     margin-inline-start: var(--grip);
+  }
+  /* Without a label there is nothing to keep apart from what follows. */
+  &:not(:has(li)) {
+    display: contents;
   }
 }
 .order-label {
@@ -3199,7 +3211,6 @@ section:has(> .row-apart > h2) section > .chart > figcaption {
 }
 .toast-action > kbd {
   margin-inline-start: 0.5rem;
-  color: var(--ink);
 }
 /* A key says nothing to whoever has only a finger. */
 @media (hover: none) {

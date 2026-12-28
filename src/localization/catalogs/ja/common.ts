@@ -320,7 +320,6 @@ export const common: Common = {
     nextInvoice: "次回の請求書",
     progress: (done: Count, tasks: Count): string => `${tasks.text} 件中 ${done.text} 件のタスクが完了`,
     noTasks: "タスクはありません",
-    worked: (hours: string, minutes: string): string => `${hours} 時間 ${minutes} 分`,
     dueOn: "期日",
     done: "完了",
     task: "タスク",

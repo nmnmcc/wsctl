@@ -1091,7 +1091,7 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       }
       for (const kind of ["invoices", "lines"] as const) {
         assert.notInclude(yield* exported(kind, []), "A-50");
-        assert.include(yield* exported(kind, [{ column: "past", test: "is", value: "true" }]), "A-50");
+        assert.include(yield* exported(kind, [{ column: "past", test: "is", value: ["true"] }]), "A-50");
       }
 
       const paid = yield* known(read.query.invoices.findFirst({ where: { number: "A-50" } }));

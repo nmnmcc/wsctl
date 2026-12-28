@@ -86,6 +86,7 @@ export const logs: StaffTexts["logs"] = {
     unknown: "Non indiqué",
     reason: "Raison",
     filter: "Filtre correspondant",
+    leftOut: "Pièces jointes non conservées",
     ticket: "Demande",
     answers: "Réponse à",
     keep: "Enregistrer l’expéditeur comme contact",

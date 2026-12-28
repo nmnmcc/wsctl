@@ -2,7 +2,7 @@
  * The messages wsctl sends. Each names the records it is about, and its
  * template gets those and nothing else.
  */
-import { Array, Record, type Redacted, Schema, Struct } from "effect";
+import { Array, Effect, Record, type Redacted, Schema, Struct } from "effect";
 
 import { Realm } from "./Access.ts";
 import { CalendarDate } from "./CalendarDate.ts";
@@ -104,6 +104,12 @@ export const Sender = Schema.Struct({ name: Schema.NullOr(Line), address: Schema
 export type Sender = typeof Sender.Type;
 
 export const usualSender: Sender = { name: null, address: null };
+
+/**
+ * The language that readers get for whom there is no text in theirs. Without one, or without a text in it, they get that of
+ * the operator, or else any that there is.
+ */
+export const Substitute = Schema.NullOr(Language).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null)));
 
 /** What a mail that staff write is about. Its text can name the facts of that. */
 export const topics = Struct.pick(matters, ["Customer", "Service", "Domain", "Invoice", "Project"]);

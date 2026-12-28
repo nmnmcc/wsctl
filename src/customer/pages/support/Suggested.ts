@@ -48,12 +48,12 @@ export const Suggested = Html.component({
           h.div.class("stack stack-s").children(
             h.p.class("small faint").children(texts.support.question.articles),
             h.ul.class("lines").children(
-              ...Array.map(articles, ({ id, title }) =>
+              ...Array.map(articles, ({ id, slug, title }) =>
                 h.li.key(id).children(
                   // What is written already stays where it is.
                   h.a
                     .attrs({
-                      href: CustomerRoute.Article.href({ params: { id } }),
+                      href: CustomerRoute.Article.href({ params: { slug } }),
                       target: "_blank",
                       lang: foreign(words, title),
                     })

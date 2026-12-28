@@ -43,6 +43,7 @@ export const document: Messages["document"] = {
   signedAt: "場所、日付",
   signature: "署名",
   description: "品目",
+  period: "期間",
   quantity: "数量",
   unitPrice: "単価",
   discount: "割引",

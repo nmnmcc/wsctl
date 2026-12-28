@@ -1,4 +1,4 @@
-/** What both sides show of a project: how far it has come, how long was worked on it, and what was written about it. */
+/** What both sides show of a project: how far it has come, and what was written about it. */
 import { Array } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -31,10 +31,6 @@ export const ProgressLine = <M>(h: Html.H<M>, { format, messages }: Wording, { d
         }),
         h.span(`${format.number(done)} / ${format.number(tasks)}`),
       );
-
-/** Hours and minutes, which read more easily than minutes alone. */
-export const worked = ({ format, messages }: Wording, minutes: number): string =>
-  messages.common.project.worked(format.number(Math.floor(minutes / 60)), format.number(minutes % 60));
 
 /** What the customer has said of a task, with what they have ticked. */
 const Answered = <M>(h: Html.H<M>, words: Wording, { checklist, isConfirmed, task, wishedFor }: TaskAnswer) => {

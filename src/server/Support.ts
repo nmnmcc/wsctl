@@ -1928,9 +1928,18 @@ export const dismissMail = Effect.fn("Support.dismissMail")(function* (id: Ticke
     id,
     Effect.fnUntraced(function* (ticket) {
       const sender = yield* heldIn(id, replyId);
+      // Its files go with the message.
+      const gone = sql`(
+        select jsonb_agg(${attachments.name} order by ${attachments.id}) from ${attachments}
+        where ${attachments.replyId} = ${replyId}
+      )`;
       yield* writer
         .update(incomingMails)
-        .set({ outcome: "ignored", reason: "dismissed" })
+        .set({
+          outcome: "ignored",
+          reason: "dismissed",
+          leftOut: sql`${incomingMails.leftOut} || coalesce(${gone}, '[]')`,
+        })
         .where(eq(incomingMails.replyId, replyId));
       yield* writer.delete(ticketReplies).where(eq(ticketReplies.id, replyId));
       yield* record(ticket, { _tag: "TicketMailDismissed", ...referenceOf(ticket), sender });

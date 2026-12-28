@@ -274,8 +274,7 @@ export const setup = {
       /** Behind a number that somebody types. */
       daysBefore: (count: Count) => plural(count, { one: `day before`, other: `days before` }),
       daysAfter: (count: Count) => plural(count, { one: `day after`, other: `days after` }),
-      beforeDeletion: (count: Count) =>
-        plural(count, { one: `day before termination`, other: `days before termination` }),
+      fromDeletion: "Counted from the termination",
       /** For whom a step is not done, below its name. */
       except: (customers: Count) =>
         plural(customers, { one: `Except ${customers.text} customer`, other: `Except ${customers.text} customers` }),
@@ -669,6 +668,8 @@ export const setup = {
     sentAt: (moment: string) => `Last sent ${moment}`,
     never: "None sent",
     noneFailed: "No failures in 7 days",
+    today: "Sent today",
+    returned: "Bounced in 7 days",
     label: "Send emails",
     hint: "Off: only recorded in the log",
     stopped: "Sending stopped",

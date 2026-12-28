@@ -12,6 +12,7 @@ import type { Language } from "#domain/Language";
 import { Alive } from "./Alive.ts";
 import { IconButton } from "./Button.ts";
 import { Icon, type IconName } from "./Icon.ts";
+import { Said } from "./Show.ts";
 import { Steady } from "./Steady.ts";
 import { Walking } from "./Walking.ts";
 import type { Wording } from "./Words.ts";
@@ -48,7 +49,7 @@ export const Note = <M>(h: Html.H<M>, { hint, id, problem }: Pick<About, "hint" 
         .class("field-problem")
         .attrs({ id: noteOf(id), role: "alert" })
         .children(problem)
-    : hint !== undefined && h.p.class("field-hint").id(noteOf(id)).children(hint);
+    : hint !== undefined && h.p.class("field-hint").id(noteOf(id)).children(Said(h, hint));
 
 /** What a field is called, and whether it can be left out. */
 export const nameOf = <M>(

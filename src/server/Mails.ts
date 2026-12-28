@@ -27,6 +27,7 @@ import { find } from "#domain/Translated";
 import type { NewsChoice } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
+import type { StoredFile } from "./Attachments.ts";
 import * as CustomerFiles from "./CustomerFiles.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -44,6 +45,7 @@ import { following } from "./Occasion.ts";
 import { Account, asked, audit, Office, operation, present, withAccount } from "./Operation.ts";
 import * as Postman from "./Postman.ts";
 import { ofName } from "./Reference.ts";
+import * as Senders from "./Senders.ts";
 import * as Sight from "./Sight.ts";
 import { ownTemplate } from "./Templates.ts";
 
@@ -112,18 +114,25 @@ const belong = Effect.fnUntraced(function* (
 });
 
 /** Sends what staff have written to everyone whom it is for. Answers how many that are. */
-export const send = Effect.fn("Mails.send")(function* (mailing: Mailing) {
+export const send = Effect.fn("Mails.send")(function* (mailing: Mailing, added: ReadonlyArray<StoredFile> = []) {
   const { audience, ...written } = mailing;
   const { settings } = yield* Office;
   const topic = topicOf(audience._tag);
   yield* checkAll(written.draft, variablesOf(topic));
   if (written.templateId !== null) yield* ownTemplate(written.templateId, topic);
+  if (written.sender !== undefined) yield* Senders.check(written.sender);
   const meant = yield* readersOf(mailing);
   const admitted = yield* admit(Array.map(meant, Struct.get("id")), mailing.kind);
   const readers = Array.filter(meant, ({ id }) => HashSet.has(admitted, id));
   const one = isAbout(audience) ? audience : undefined;
-  const { files = [], to } = one ?? {};
-  if (one !== undefined) yield* Effect.forEach(readers, ({ id }) => belong(id, to ?? [], files), { discard: true });
+  const { files: chosen = [], to } = one ?? {};
+  if (one !== undefined) yield* Effect.forEach(readers, ({ id }) => belong(id, to ?? [], chosen), { discard: true });
+  const [reader] = readers;
+  if (one === undefined && Array.isReadonlyArrayNonEmpty(added)) return yield* refuse("files_for_one_customer");
+  const files =
+    reader === undefined
+      ? chosen
+      : [...chosen, ...(yield* withAccount(reader.id)(Effect.forEach(added, CustomerFiles.enclose)))];
   yield* Effect.forEach(
     readers,
     ({ id }) => {
@@ -238,6 +247,7 @@ export const belongings = Effect.fn("Mails.belongings")(function* (about: About)
     })),
   );
   return {
+    customerId: customer.id,
     people: [
       { addressee: { _tag: "Owner" }, name: customer.name, email: customer.email, isUsual: true, mayKnow: true },
       ...others,

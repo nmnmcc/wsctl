@@ -53,6 +53,7 @@ import * as Form from "./Form.ts";
 import { Icon, type IconName } from "./Icon.ts";
 import { Lookup, type Offer } from "./Lookup.ts";
 import { Secret } from "./Secret.ts";
+import { Said } from "./Show.ts";
 import { Finish, Outcome, type Submission, Submit } from "./Submission.ts";
 import { Unfold } from "./Unfold.ts";
 import type { Wording } from "./Words.ts";
@@ -413,7 +414,7 @@ export const of = <M, Whole extends object>(
           .class("row")
           .children(
             fileButton(enclosures, { label, look: "button", hintId }),
-            h.p.class("field-hint").id(hintId).children(hint),
+            h.p.class("field-hint").id(hintId).children(Said(h, hint)),
           ),
       );
   };

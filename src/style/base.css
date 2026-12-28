@@ -234,6 +234,8 @@ kbd {
   min-inline-size: 1.375rem;
   padding-inline: 0.3125rem;
   background: var(--key);
+  /* It is read on a ground of its own, on which what is dim around it would be too faint. */
+  color: var(--ink);
   font: 400 var(--size-14) var(--face);
   text-align: center;
   white-space: nowrap;

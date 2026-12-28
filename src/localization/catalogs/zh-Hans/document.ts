@@ -44,6 +44,7 @@ export const document: Messages["document"] = {
   signedAt: "地点，日期",
   signature: "签字",
   description: "项目",
+  period: "期间",
   quantity: "数量",
   unitPrice: "单价",
   // “折扣 10%” could be read as a tenth of the price.

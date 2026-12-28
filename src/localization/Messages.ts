@@ -251,6 +251,8 @@ export interface DocumentWords {
   readonly signedAt: string;
   readonly signature: string;
   readonly description: string;
+  /** The time that a line covers. */
+  readonly period: string;
   readonly quantity: string;
   readonly unitPrice: string;
   readonly discount: string;

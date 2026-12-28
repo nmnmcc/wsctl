@@ -58,6 +58,10 @@ The list has a view for each state, and says of each article in which languages 
 Texts are written in [Markdown](https://commonmark.org/help/). The buttons above the field set its marks and show how it will
 look. Products, news and the state of the network have the same.
 
+**Page address** is the end of its address below `/help`, made of the first title: an article about umlauts in domains is at
+`/help/umlauts-in-domains`. You can choose another one, such as `terms` for the page to which **Settings** lead as your terms of
+service. Whoever has the former address finds nothing there any more.
+
 **Tags** are single words. The search finds an article by them as by its title, and an article leads to the five others that share
 the most tags with it.
 

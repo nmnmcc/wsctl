@@ -81,6 +81,7 @@ export const logs = {
     unknown: "Not given",
     reason: "Reason",
     filter: "Matching filter",
+    leftOut: "Attachments not kept",
     ticket: "Ticket",
     answers: "Reply to",
     keep: "Save the sender as a contact",

@@ -29,9 +29,10 @@ import type { AdminId, ArticleId, TicketId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import { pageOf, size } from "#domain/Page";
 import type { TicketNumber } from "#domain/Support";
-import type { Translated } from "#domain/Translated";
+import { resolve, type Translated } from "#domain/Translated";
 
 import { actingAdmin } from "./Actor.ts";
+import { freeSlug } from "./Catalog.ts";
 import { Database, Writer } from "./database/Database.ts";
 import {
   admins,
@@ -195,11 +196,12 @@ export const add = Effect.fn("Articles.add")(function* ({ ticketId, ...given }: 
   const writer = yield* Writer;
   const { now, settings } = yield* Office;
   const input = settled(given);
+  const slug = input.slug ?? (yield* freeSlug(articles, resolve(input.title, [settings.language])));
   const { id } = yield* known(
     first(
       writer
         .insert(articles)
-        .values({ ...input, searchable: searchableOf(input), updatedAt: now })
+        .values({ ...input, slug, searchable: searchableOf(input), updatedAt: now })
         .returning({ id: articles.id }),
     ),
   );

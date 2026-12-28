@@ -168,9 +168,9 @@ export const Help = Html.component({
       const results = (search: string) =>
         Loaded(h, words, h.queries.found, ({ articles, downloads }) => {
           const found: Record<FindingKind, ReadonlyArray<Finding>> = {
-            articles: Array.map(articles, ({ category, id, title, updatedAt }) => ({
+            articles: Array.map(articles, ({ category, id, slug, title, updatedAt }) => ({
               id,
-              name: ArticleLink(h, words, { id, title }),
+              name: ArticleLink(h, words, { slug, title }),
               sort: own.kind.article,
               category: h.span.attr("lang", foreign(words, category)).children(category.text),
               at: updatedAt,
