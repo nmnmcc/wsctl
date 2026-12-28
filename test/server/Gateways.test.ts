@@ -340,7 +340,10 @@ layer(services, { buildPerTest: true })("The way back from a processor", (test) 
       const invoice = yield* invoiced;
       const { customerId, id } = invoice;
       const joint = yield* World.onAccount(customerId, Payables.gather({ invoices: [id] }));
-      const jointly = Effect.map(inquiry(ofAccount(customerId)(Billing.jointView(joint))), Struct.get("lastFailed"));
+      const jointly = Effect.map(
+        inquiry(ofAccount(customerId)(OwnInvoices.jointView(joint))),
+        Struct.get("lastFailed"),
+      );
       yield* Payments.checkout({ customerId, id: joint }, "stripe", computer);
       yield* notify([declined(joint)]);
       assert.isTrue(yield* jointly);

@@ -27,15 +27,7 @@ import type { Period } from "#domain/Cycle";
 import { type InvoicesInFile, mostInFile, type OwnInvoicesInFile } from "#domain/Documents";
 import type { BankDetails, Description, Syntax } from "#domain/Electronic";
 import { NotFound } from "#domain/Errors";
-import type {
-  CorrectionId,
-  CustomerId,
-  InvoiceId,
-  JointPaymentId,
-  QuoteId,
-  TicketId,
-  TransactionId,
-} from "#domain/Ids";
+import type { CorrectionId, CustomerId, InvoiceId, PayableId, QuoteId, TicketId, TransactionId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { type LookFile, paperLogoOf } from "#domain/Look";
 import { plainOf } from "#domain/Markdown";
@@ -69,6 +61,7 @@ import { fill } from "../mail/Template.ts";
 import * as Modules from "../Modules.ts";
 import { Account, accountWording, asked, inquiry, Office, officeWording, ofAccount } from "../Operation.ts";
 import * as OwnAccount from "../OwnAccount.ts";
+import * as Payables from "../Payables.ts";
 import * as PaymentLinks from "../PaymentLinks.ts";
 import * as Payments from "../Payments.ts";
 import type { Registry } from "../plugins/Registry.ts";
@@ -1095,12 +1088,10 @@ export const ownReceiptPdf = (id: TransactionId) =>
 
 const invoiceFiles = (id: InvoiceId) => Effect.flatMap(invoiceSheet(id), filesOf);
 
-/** The files of all invoices that somebody pays with a link. */
-const filesOfLink = Effect.fnUntraced(function* (id: JointPaymentId) {
+/** The files of all invoices that somebody pays at once. */
+const filesOfPayable = Effect.fnUntraced(function* (id: PayableId) {
   const { read } = yield* Database;
-  const { invoices } = yield* asked(
-    read.query.jointPayments.findFirst({ where: { id }, with: { invoices: { columns: { id: true } } } }),
-  );
+  const invoices = yield* read.query.invoices.findMany({ where: Payables.paidWith(id), columns: { id: true } });
   return Array.flatten(yield* Effect.forEach(invoices, (invoice) => invoiceFiles(invoice.id)));
 });
 
@@ -1162,8 +1153,8 @@ export const enclosures = Layer.effect(
           // Whoever sends it has said whether it has files.
           PaymentReminder: ({ invoices, isEnclosed }) =>
             isEnclosed ? made(Effect.map(Effect.forEach(invoices, invoiceFiles), Array.flatten)) : Effect.succeed([]),
-          PaymentShared: ({ isEnclosed, linkId }) => (isEnclosed ? made(filesOfLink(linkId)) : Effect.succeed([])),
-          SharedPaid: ({ linkId }) => some(filesOfLink(linkId)),
+          PaymentShared: ({ isEnclosed, linkId }) => (isEnclosed ? made(filesOfPayable(linkId)) : Effect.succeed([])),
+          PaymentReceipt: ({ payableId }) => some(filesOfPayable(payableId)),
           // What staff write about an invoice takes it along as the mails of wsctl do.
           Custom: ({ about }) => (about._tag === "Invoice" ? invoiceOf({ invoiceId: about.id }) : Effect.succeed([])),
           PaymentRecorded: ({ transactionId }) => some(filesOfMoney(transactionId)),

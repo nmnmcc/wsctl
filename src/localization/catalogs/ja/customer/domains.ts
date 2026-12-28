@@ -147,6 +147,7 @@ export const domains: CustomerTexts["domains"] = {
     registrar: "レジストラ",
     other: "他社",
     nth: (number) => `ネームサーバー ${number}`,
+    recordsEnd: "レジストラのレコードは使われなくなります",
     saved: "ネームサーバーを保存しました。1 日以内に反映されます",
   },
   comparison: {

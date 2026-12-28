@@ -26,7 +26,7 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { DefaultCurrency } from "./DefaultCurrency.ts";
-import { GetSettings, GetSettingsDraft } from "./Parts.ts";
+import { GetSettingsDraft } from "./Parts.ts";
 import { DraftSettings, filled, SaveSettings, saying, SectionForm } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
 
@@ -97,7 +97,6 @@ export const Currencies = Html.component({
   reads: { words: Words, texts: Texts },
   queries: {
     exchange: { query: GetExchange, args: () => ({}) },
-    settings: { query: GetSettings, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
   },
 })
@@ -296,7 +295,6 @@ export const Currencies = Html.component({
           Array.isReadonlyArrayNonEmpty(prices) ||
           Array.some(currencies, ({ published, rate }) => published !== null && published !== rate),
       );
-      const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
 
       return Page(h, {
         props: { title: titles.Currencies },
@@ -357,7 +355,7 @@ export const Currencies = Html.component({
                 ),
               );
             }),
-            Loaded(h, words, needed, ({ draft: { rules }, settings }) =>
+            Loaded(h, words, h.queries.draft, ({ now: settings, rules }) =>
               SectionForm(h, {
                 props: {
                   subject: { section: "currencies" },
@@ -386,7 +384,6 @@ export const Currencies = Html.component({
   .pipe(
     Component.provide([
       GetExchange.layer,
-      GetSettings.layer,
       GetSettingsDraft.layer,
       DraftSettings.layer,
       SaveSettings.layer,

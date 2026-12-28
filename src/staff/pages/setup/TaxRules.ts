@@ -29,14 +29,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { At, State } from "./ConnectionParts.ts";
-import {
-  GetSettings,
-  GetSettingsDraft,
-  GetUnionRules,
-  ListAuthorities,
-  ListConnections,
-  ListTaxRules,
-} from "./Parts.ts";
+import { GetSettingsDraft, GetUnionRules, ListAuthorities, ListConnections, ListTaxRules } from "./Parts.ts";
 import { DraftSettings, filled as filledRules, SaveSettings, saying, SectionForm } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
 import { AddForm, blank, EditForm, filled, layers, ruleFields, unionFields, UnionForm } from "./TaxRuleForms.ts";
@@ -103,7 +96,6 @@ export const TaxRules = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     rules: { query: ListTaxRules, args: () => ({}) },
-    settings: { query: GetSettings, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
     missing: { query: GetUnionRules, args: () => ({}) },
     authorities: { query: ListAuthorities, args: () => ({}) },
@@ -322,11 +314,7 @@ export const TaxRules = Html.component({
       const missing = Option.filter(AsyncResult.value(h.queries.missing), ({ countries }) =>
         Array.isReadonlyArrayNonEmpty(countries),
       );
-      const ruled = AsyncResult.all({
-        rules: h.queries.rules,
-        draft: h.queries.draft,
-        settings: h.queries.settings,
-      });
+      const ruled = AsyncResult.all({ rules: h.queries.rules, draft: h.queries.draft });
 
       return Page(h, {
         props: { title: titles.TaxRules },
@@ -357,8 +345,8 @@ export const TaxRules = Html.component({
                 }),
               ],
             }),
-            Loaded(h, words, ruled, ({ draft, rules, settings }) => {
-              const now = { ...settings, ...draft.rules };
+            Loaded(h, words, ruled, ({ draft, rules }) => {
+              const now = { ...draft.now, ...draft.rules };
               const { companyAddress } = now;
               const home = companyAddress?.country ?? null;
               return h.div.class("stack stack-l").children(
@@ -440,7 +428,6 @@ export const TaxRules = Html.component({
   .pipe(
     Component.provide([
       ListTaxRules.layer,
-      GetSettings.layer,
       GetSettingsDraft.layer,
       DraftSettings.layer,
       SaveSettings.layer,

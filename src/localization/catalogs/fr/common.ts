@@ -99,6 +99,7 @@ const shape: Readonly<Record<Shape, string>> = {
   bic: "Format : BYLADEM1001, 8 ou 11 lettres et chiffres",
   peppol_id: "Identifiant Peppol du compte manquant",
   buyer_reference: "Leitweg-ID ou référence de l’acheteur obligatoire pour ce format",
+  text_places: "Les mêmes variables entre doubles accolades que dans le texte d’origine",
   number_pattern: "Majuscules, chiffres, tirets et {{number}} ou {{code}} ; 20 caractères au maximum",
   web_address: "Format : https://example.com",
   page_address: "Format : https://example.com ou /help/terms",

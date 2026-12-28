@@ -24,7 +24,7 @@ import type { Amount } from "#domain/Amount";
 import { Asked, Cost, Kind, PriceRule } from "#domain/Costs";
 import { Cycle } from "#domain/Cycle";
 import { Discount } from "#domain/Discount";
-import { Lookup } from "#domain/Extensions";
+import { Lookup, NameLetters } from "#domain/Extensions";
 import type {
   AdminId,
   CustomerGroupId,
@@ -741,6 +741,7 @@ export const tlds = snakeCase.table(
     /** How many characters names have before the extension, to be registered. */
     shortest: integer().notNull().default(1),
     longest: integer().notNull().default(63),
+    letters: json(NameLetters),
     /** Where wsctl asks about names itself. Without it, IANA's list of RDAP servers says where. */
     lookup: json(Lookup),
     label: extensionLabel(),

@@ -40,7 +40,7 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("choose invoices in their list, and pay for these or keep them in one file", () =>
+  it.effect("choose invoices in their list, and pay for these, let somebody else pay or keep them in one file", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
       const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
@@ -54,15 +54,26 @@ layer(services, {
       assert.isAbove(all, 1);
       const bar = page.locator("main .chosen");
 
-      // One is paid on its page.
+      // One is paid on its page, also by somebody else.
       yield* asked(() => boxes.first().click());
-      yield* asked(() => bar.locator("a[href*='/invoices/']").waitFor());
+      yield* asked(() => bar.locator("a[href*='/invoices/'][href$='?form=pay']").waitFor());
+      yield* asked(() => bar.locator("a[href*='/invoices/'][href$='?form=share']").waitFor());
       yield* asked(() => boxes.nth(1).click());
       const file = page.waitForEvent("download");
       yield* asked(() => bar.locator("a[download]").click());
       assert.match((yield* asked(() => file)).suggestedFilename(), /\.pdf$/);
       yield* asked(() => bar.getByRole("button").filter({ hasText: "€" }).click());
       yield* asked(() => page.waitForURL("**/joint-payments/*"));
+
+      yield* asked(() => page.goto(at("/invoices"), { waitUntil: "networkidle" }));
+      // A name that may be divided keeps the space behind it.
+      assert.include(yield* asked(() => page.locator("main .several tbody").innerText()), "toechter.example, ");
+      const unpaid = page.locator("main .several tbody tr").filter({ has: page.locator("a[href$='?form=pay']") });
+      yield* asked(() => unpaid.nth(0).getByRole("checkbox").click());
+      yield* asked(() => unpaid.nth(1).getByRole("checkbox").click());
+      yield* asked(() => bar.getByRole("button", { name: "Zahlungslink" }).click());
+      yield* asked(() => page.waitForURL("**/joint-payments/*?form=share"));
+      yield* asked(() => page.locator("dialog[open]").getByRole("heading", { name: "Zahlungslink" }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -84,6 +95,14 @@ layer(services, {
       const form = page.locator("dialog[open]");
       const pay = form.locator(".button-main");
       const withCredit = yield* asked(() => pay.innerText());
+      // The field for the receipt has whoever gets it anyway. Another address gets it as well, if it is one.
+      const receipt = form.locator('[name="receiptTo"]');
+      assert.strictEqual(yield* asked(() => receipt.inputValue()), lena);
+      yield* asked(() => receipt.fill("books"));
+      yield* asked(() => pay.click());
+      yield* asked(() => form.locator('[name="receiptTo"][aria-invalid="true"]').waitFor());
+      yield* asked(() => receipt.fill("books@example.net"));
+      yield* asked(() => form.getByText("books@example.net").waitFor());
       yield* asked(() => form.getByRole("switch").click());
       yield* asked(() => pay.filter({ hasNotText: withCredit }).waitFor());
       yield* asked(() => form.getByRole("switch").click());

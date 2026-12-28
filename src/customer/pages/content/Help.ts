@@ -206,19 +206,20 @@ export const Help = Html.component({
             ]),
             Array.isReadonlyArrayEmpty([...articles, ...downloads]) &&
               Missed(h, { key: search, props: { search, language: words.language } }),
-            Table(h, words, {
-              rows: only === undefined ? all : found[only],
-              key: ({ id }) => id,
-              empty: { text: messages.common.notFound, add: null },
-              columns: [
-                { name: own.name, cell: ({ name }) => name },
-                { name: own.sort, cell: ({ sort }) => sort },
-                { name: own.category, cell: ({ category }) => category },
-                { name: own.changed, cell: ({ at }) => Changed(h, words, at) },
-              ],
-            }),
+            (only !== undefined || Array.isReadonlyArrayNonEmpty(all)) &&
+              Table(h, words, {
+                rows: only === undefined ? all : found[only],
+                key: ({ id }) => id,
+                empty: { text: messages.common.notFound, add: null },
+                columns: [
+                  { name: own.name, cell: ({ name }) => name },
+                  { name: own.sort, cell: ({ sort }) => sort },
+                  { name: own.category, cell: ({ category }) => category },
+                  { name: own.changed, cell: ({ at }) => Changed(h, words, at) },
+                ],
+              }),
             // Whoever looks for a page that is missing comes here too.
-            InStore(h, { props: { search } }),
+            only === undefined && InStore(h, { props: { search, isLastHope: Array.isReadonlyArrayEmpty(all) } }),
           );
         });
 

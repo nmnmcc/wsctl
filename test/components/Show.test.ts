@@ -1,7 +1,11 @@
 /** How single values are shown. */
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, it, layer } from "@effect/vitest";
+import { Array, Effect, Schema } from "effect";
+import { Html } from "effect/ui/html";
+import { HtmlPlay } from "effect/ui/html/testing";
+import { Locator, TestHost } from "effect/ui/testing";
 
-import { partsOf, wordsOf } from "#components/Show";
+import { partsOf, Stated } from "#components/Show";
 
 describe("A text in a narrow cell", () => {
   it("goes on in the next line before an amount, which stays whole", () => {
@@ -13,21 +17,35 @@ describe("A text in a narrow cell", () => {
     assert.deepStrictEqual(partsOf("各 20 MB まで：.jpg、.zip"), ["各 20 MB まで：", ".jpg、", ".zip"]);
   });
 
-  it("keeps the space behind an address, which is no part of its box", () => {
-    assert.deepStrictEqual(wordsOf("“ada@example.com” already in wsctl"), [
-      "“ada@example.com”",
-      " ",
-      "already",
-      " ",
-      "in",
-      " ",
-      "wsctl",
-    ]);
-  });
-
   it("needs no help where the browser goes on by itself", () => {
     assert.deepStrictEqual(partsOf("Order 9246252439, €96.39, Lena Schmidt"), [
       "Order 9246252439, €96.39, Lena Schmidt",
     ]);
   });
+});
+
+/** What a cell says, as the table draws it. */
+const Cell = Html.component({
+  name: "Cell",
+  props: Schema.Struct({ text: Schema.String }),
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) => h.main(Stated(h, h.props.text)),
+});
+
+layer(TestHost.layer(), { buildPerTest: true })("An address in a narrow cell", (test) => {
+  test.effect.each([
+    ["Starter · toechter.example, 3 × More storage", ["toechter.example,"]],
+    ["toechter.example, toechter.de and 1 more", ["toechter.example,", "toechter.de"]],
+  ] as const)("keeps the space beside it out of its box, where a browser shows none: %s", ([text, boxes]) =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Cell, { text });
+      yield* play.expect(Locator.tag("main")).toHaveText(text);
+      const found = play.root.all(Locator.className("breaking"));
+      assert.deepStrictEqual(Array.map(found, Locator.textOf), [...boxes]);
+    }),
+  );
 });

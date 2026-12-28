@@ -266,7 +266,7 @@ export const services: CustomerTexts["services"] = {
     end: "終了日",
     endOfTerm: (day: string) => `${day}、期間満了`,
     atOnce: (day: string) => `${day}、即時`,
-    refund: (amount: string) => `返金 ${amount}`,
+    noRefund: "この解約による返金はありません",
     renewal: "ドメインの更新",
     renews: "自動",
     expires: "なし",

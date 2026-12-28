@@ -856,7 +856,8 @@ An invoice says how its amounts come about: **Calculation** beside its contents 
 is for a part of a billing period only, the full price and the days of it. That is so for a first period that ends on a fixed
 day of the month, for a change of plan, where the unused days of the old plan stand below the new one, for a last period
 before a service ends, and for a due date that was moved. Below the lines are the net amount and the sum of each tax. A line
-that stands [for several alike](#customer-groups) has only its amount.
+that stands [for several alike](#customer-groups) has only its amount. The payments beside them name also what credit paid, and
+what of it came back. The lines can be kept as a CSV file.
 
 **Scheduled** below the list says what comes next by itself: the day on which each renewal is invoiced, the day on which its
 [payment method is charged](#kept-payment-methods) or, without one, on which it is due, and the same for what is unpaid now.
@@ -872,7 +873,11 @@ tick in the list which. They pay the sum with one payment, in any way that you o
 what brings the invoices together has no number, and neither lists nor reports know it. If one of them is paid in
 another way meanwhile, only the rest is asked for, and what arrives too much becomes credit. The page shows the net sum and
 each tax of all of them, as long as nothing of any was paid or corrected. It also lists the payments that have come for them, and
-says which one is on its way, so that nobody pays twice.
+says which one is on its way, so that nobody pays twice. For each product that waits for them it says what happens next if nobody
+pays, such as its suspension, and until when it is paid otherwise. Every form that pays names who gets the receipt by mail.
+There they can enter another address for the receipt, such as that of their bookkeeping. It gets this one receipt in addition,
+with the invoices as files and no link into the account. Those of the account still get theirs, nothing about the account or its contacts changes,
+and wsctl forgets the address once the receipt is sent, when the payment fails or another one is begun, and after 60 days at the latest.
 
 Staff can ask for it as well. **One payment with others** on the page of an invoice makes a [link](#when-somebody-else-pays)
 that is good for 14 days, and asks the customer by mail to pay if you want. You can switch this off for customers under
@@ -1318,6 +1323,10 @@ no search for domains before one extension has a price.
 **Shortest name** and **Longest name** say how many characters a new name may have before the extension, counted as people
 write them: `bücher` has six. The search marks names that are shorter or longer, and they cannot be ordered. Transfers bring
 names that their registry has already, of any length.
+
+**Other characters than a–z** says what else such a name may have, as far as a registry takes less than your registrar
+offers: single characters such as `äöüß`, and whole scripts such as Cyrillic or Han. If you choose neither, only the letters a to z,
+digits and hyphens are left. The store names them beside the extension, and marks names that have others.
 
 A **label** (popular, new, sale) draws attention to an extension in the store. **Categories**, such as countries, let
 customers narrow the list down. You name them in every language in **Extension categories**, say which extensions are in each,

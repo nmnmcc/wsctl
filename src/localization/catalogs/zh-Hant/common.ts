@@ -97,6 +97,7 @@ const shape: Readonly<Record<Shape, string>> = {
   bic: "格式：BYLADEM1001，8 或 11 位字母和數字",
   peppol_id: "缺少帳戶的 Peppol ID",
   buyer_reference: "此格式需要 Leitweg-ID 或買方參考編號",
+  text_places: "與原文相同的雙大括號預留位置",
   number_pattern: "大寫字母、數字、連字號，以及 {{number}} 或 {{code}}；最多 20 個字元",
   web_address: "格式：https://example.com",
   page_address: "格式：https://example.com 或 /help/terms",

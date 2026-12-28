@@ -9,7 +9,7 @@ import { BillableFilter, BillableShelf } from "#domain/Billables";
 import { BooksEntryFilter, BooksYearFilter } from "#domain/Books";
 import { CalendarKind } from "#domain/Calendar";
 import { CalendarDate, Month } from "#domain/CalendarDate";
-import { CampaignStage, MailingFilter, MailState, ReaderKind } from "#domain/Campaigns";
+import { MailingsFilter, MailState, ReaderKind } from "#domain/Campaigns";
 import { ComparisonView } from "#domain/Comparison";
 import { ConnectionKind } from "#domain/Connections";
 import { ArticleFilter, StaffAnnouncementFilter } from "#domain/Content";
@@ -197,10 +197,6 @@ export type TicketForm = typeof TicketForm.Type;
 export const ProjectForm = Schema.Literals(["edit", "costs", "price", "bill", "keep", "list", "link", "files"]);
 export type ProjectForm = typeof ProjectForm.Type;
 
-/** What the list of mailings can show alone: campaigns at some stage, or those that go out by themselves. */
-export const MailingView = Schema.Literals([...CampaignStage.literals, "followUps"]);
-export type MailingView = typeof MailingView.Type;
-
 /** The change of prices with which a form begins: another one like it is planned, or it is edited itself. */
 export const PlannedBefore = Schema.Struct({
   like: Schema.optionalKey(PriceChangeId),
@@ -376,9 +372,9 @@ export const StaffRoute = Route.union({
   /** The mails to many: campaigns, and those that go out by themselves. */
   Mailings: Route.make("/admin/mailing", {
     search: {
-      ...MailingFilter.fields,
-      view: Schema.optionalKey(MailingView),
+      ...MailingsFilter.fields,
       before: Schema.optionalKey(CampaignId),
+      saving,
     },
   }),
   /** A mail to one customer, to that of a record which the mail is about, or to some at once. */

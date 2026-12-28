@@ -15,6 +15,7 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { isPaying } from "#domain/Hold";
 import type { JointPaymentView } from "#domain/Invoices";
+import { keyOf } from "#domain/Purchases";
 import { purchasesName } from "#localization/Purchases";
 import { owedOf } from "#localization/Sums";
 
@@ -25,6 +26,7 @@ import { Visit } from "../../Visit.ts";
 import { Moves } from "./Moves.ts";
 import { OutcomeNotice, outcomeOf } from "./Outcome.ts";
 import { Payment } from "./Payment.ts";
+import { PurchaseLinks } from "./PurchaseLinks.ts";
 import { ShareForm } from "./ShareForm.ts";
 
 class GetJointPayment extends UiHttpApi.QueryService<GetJointPayment>()("customer/GetJointPayment", {
@@ -72,7 +74,7 @@ export const JointPayment = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format } = words;
-      const { document } = words.messages;
+      const { document, vocabulary } = words.messages;
       const { invoice, invoices: list, joint: own, owed, share } = texts.billing;
       const { params, search } = h.props.route;
       const { payment } = search;
@@ -94,7 +96,7 @@ export const JointPayment = Html.component({
       };
 
       return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.joint, (joint) => {
-        const { awaited, balance, id, invoices, payments, ways } = joint;
+        const { awaited, balance, fromCredit, id, invoices, payments, receipt, stakes, ways } = joint;
         // Whoever waits for a payment shall not pay twice without meaning to.
         const isOpen = ways !== null && outcomeOf(payment, joint) !== "pending";
         const unpaid = Array.filter(invoices, ({ status }) => status === "unpaid");
@@ -123,8 +125,32 @@ export const JointPayment = Html.component({
             sums: owedOf(joint, words),
           }),
         );
+        const Stakes =
+          Array.isReadonlyArrayNonEmpty(stakes) &&
+          Part(
+            h,
+            { title: texts.titles.Products },
+            Table(h, words, {
+              rows: stakes,
+              key: ({ what }) => keyOf(what),
+              empty: { add: null },
+              columns: [
+                {
+                  name: texts.titles.Product,
+                  isBeside: true,
+                  cell: ({ what }) => PurchaseLinks(h, words, visit.session, { first: [what], count: 1 }),
+                },
+                { name: own.unpaid, cell: ({ next }) => next !== null && vocabulary.pursuitStep[next.step] },
+                { name: document.day, cell: ({ next }) => next !== null && Day(h, words, next.on) },
+                {
+                  name: texts.renewals.form.until,
+                  cell: ({ until }) => until !== null && Day(h, words, until),
+                },
+              ],
+            }),
+          );
         const hold = Option.getOrNull(Array.findFirst(invoices, (one) => isPaying(one.hold)))?.hold ?? null;
-        const Paid = Moves(h, words, visit.site, texts, { awaited, balance, charge: null, hold, payments });
+        const Paid = Moves(h, words, visit.site, texts, { awaited, balance, charge: null, fromCredit, hold, payments });
         return Page(h, {
           props: { title: texts.titles.JointPayment },
           view: (page) =>
@@ -163,13 +189,13 @@ export const JointPayment = Html.component({
                 },
               }),
               !isOpen
-                ? h.div.class("stack stack-l").children(Invoices, Paid)
+                ? h.div.class("stack stack-l").children(Invoices, Stakes, Paid)
                 : Beside(
                     h,
-                    [Invoices, Paid],
+                    [Invoices, Stakes, Paid],
                     h.div.class("card").children(
                       Payment(h, {
-                        props: { id, about: document.total, balance, ways, charge: null, back: null },
+                        props: { id, about: document.total, balance, ways, receipt, charge: null, back: null },
                         onEmit: { Begun: () => Message.Begun(), Done: () => Message.Paid() },
                       }),
                     ),

@@ -36,13 +36,15 @@ export const Breaking = <M>(h: Html.H<M>, text: string) =>
 /** Whether there is an address in a text, of mail, of a host or of a page. */
 const hasAddress = (text: string): boolean => /@|:\/\/|\p{L}\.\p{L}/u.test(text);
 
-/** The words of a text and what is between them. An address has a box of its own, at whose end a space would be lost. */
-export const wordsOf = (text: string) => String.split(text, /(?=\s)(?<=\S)|(?<=\s)(?=\S)/u);
-
-/** What a cell or a fact says. An address in it goes on in the next line as one does, without anybody having to think of it. */
+/**
+ * What a cell or a fact says. An address in it goes on in the next line as one does, without anybody having to think of it.
+ * The space beside an address stays out of its box, which would show none at its end.
+ */
 export const Stated = <M, C extends View.Children<M>[number]>(h: Html.H<M>, content: C) =>
   Predicate.isString(content) && hasAddress(content)
-    ? h.span.children(...Array.map(wordsOf(content), (word) => (hasAddress(word) ? Breaking(h, word) : word)))
+    ? h.span.children(
+        ...Array.map(String.split(content, /(?<=\s)|(?=\s)/u), (word) => (hasAddress(word) ? Breaking(h, word) : word)),
+      )
     : content;
 
 /**

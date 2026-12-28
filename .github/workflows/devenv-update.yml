@@ -29,6 +29,8 @@ jobs:
           devenv update
           # also catches the first run, when devenv.lock is not tracked yet
           [ -z "$(git status --porcelain devenv.lock)" ] && exit 0
+          # CI installs devenv from the new nixpkgs, where it may not build. What cannot be installed is not proposed.
+          nix build --no-link "github:NixOS/nixpkgs/$(jq --raw-output .nodes.nixpkgs.locked.rev devenv.lock)#devenv"
           # The browsers come from nixpkgs, and playwright-core has to fit them.
           devenv shell -- sh -c 'sed -i "s/^  playwright-core: .*/  playwright-core: $PLAYWRIGHT_VERSION/" pnpm-workspace.yaml'
           devenv shell -- pnpm install --no-frozen-lockfile

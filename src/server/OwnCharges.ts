@@ -5,6 +5,7 @@ import { Array, DateTime, Effect, Order, Struct } from "effect";
 import type { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import type { PayMethodId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import { type FailureCause, hasEnded, type OwnCharge, type OwnChargeFilter } from "#domain/Payments";
 
@@ -15,22 +16,28 @@ type Declined = Extract<Activity, { readonly _tag: "ChargeFailed" }>;
 
 const latest = Order.mapInput(Order.flip(Order.String), ({ id }: OwnCharge) => id);
 
-/** Says why a charge of the account was declined. A card that had passed its last month needs nobody to say why. */
-export const causes = Effect.gen(function* () {
+/**
+ * Says of a charge of the account why it was declined, and to which method that is still kept. A card that had passed its
+ * last month needs nobody to say why.
+ */
+export const explained = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { settings } = yield* Office;
   const kept = yield* read.query.payMethods.findMany({
-    columns: { gateway: true, label: true, expires: true },
+    columns: { id: true, gateway: true, label: true, expires: true },
     where: { customerId: customer.id },
   });
   return (
     { cause, gateway, method }: Pick<Declined, "cause" | "gateway" | "method">,
     at: DateTime.Utc,
-  ): FailureCause | null => {
+  ): { readonly cause: FailureCause | null; readonly payMethodId: PayMethodId | null } => {
     const day = CalendarDate.ofInstant(DateTime.setZone(at, settings.timeZone));
-    const isEnded = Array.some(kept, (one) => one.gateway === gateway && one.label === method && hasEnded(one, day));
-    return isEnded ? "expired" : cause;
+    const charged = Array.filter(kept, (one) => one.gateway === gateway && one.label === method);
+    return {
+      cause: Array.some(charged, (one) => hasEnded(one, day)) ? "expired" : cause,
+      payMethodId: charged[0]?.id ?? null,
+    };
   };
 });
 
@@ -75,7 +82,7 @@ export const list = Effect.fn("OwnCharges.list")(function* ({ before }: OwnCharg
       id: { in: Array.map(failed, ({ invoiceId }) => invoiceId) },
     },
   });
-  const causeOf = yield* causes;
+  const explain = yield* explained;
   const charges: ReadonlyArray<OwnCharge> = [
     ...(yield* Effect.forEach(
       paid,
@@ -94,7 +101,7 @@ export const list = Effect.fn("OwnCharges.list")(function* ({ before }: OwnCharg
     ...Array.map(failed, ({ createdAt: at, invoice: number, invoiceId, ...charge }) => ({
       ...Struct.pick(charge, ["id", "gateway", "method", "amount"]),
       at,
-      cause: causeOf(charge, at),
+      cause: explain(charge, at).cause,
       invoices: [{ id: invoiceId, number }],
       status: "declined" as const,
       isOwed: Array.some(open, ({ id }) => id === invoiceId),

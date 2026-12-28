@@ -25,6 +25,8 @@ export const support = {
   /** Of tickets that somebody has opened without an account. */
   lost: {
     title: "Ticket without an account",
+    /** What leads there for whoever is about to write a new one. */
+    earlier: "Open an earlier ticket",
     number: "Ticket number",
     send: "Send link",
     sent: "Sent, if there are such tickets; valid for 24 hours",

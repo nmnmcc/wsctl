@@ -24,6 +24,7 @@ export const support: CustomerTexts["support"] = {
   },
   lost: {
     title: "アカウントなしのお問い合わせ",
+    earlier: "以前のお問い合わせを開く",
     number: "お問い合わせ番号",
     send: "リンクを送信",
     sent: "該当するお問い合わせがある場合に送信しました。有効期間は 24 時間です",

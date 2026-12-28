@@ -1440,9 +1440,16 @@ const abouts = {
       }),
     };
   }),
-  SharedPaid: Effect.fnUntraced(function* ({ linkId }) {
-    const { customer } = yield* aboutLink(linkId);
-    const invoices = yield* Payables.invoicesOf(linkId, customer.id);
+  PaymentReceipt: Effect.fnUntraced(function* ({ payableId }) {
+    const { read } = yield* Database;
+    const customer = yield* asked(
+      read.query.customers.findFirst({
+        where: { id: yield* Payables.ownerOf(payableId) },
+        columns: { id: true, name: true },
+        with: { money: true },
+      }),
+    );
+    const invoices = yield* Payables.invoicesOf(payableId, customer.id);
     const total = money(Amount.sumAll(Array.map(invoices, Struct.get("payable"))), customer.money);
     return {
       facts: ({ format }) => ({

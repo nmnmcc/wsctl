@@ -61,6 +61,7 @@ const shapes = {
   number_format: "{NUMBER} once, and nothing in braces but {YEAR}, {MONTH} and {DAY}",
   number_formats: "another format than other documents have",
   number_pattern: "letters, digits and hyphens with {{number}} or {{code}}",
+  text_places: "the same places, such as {{1}}, as the original text",
   once_at_a_server: "an event at a server that does not repeat, as customers read of nothing else",
   one_day: "an end at most a day after the beginning",
   number_period: "{YEAR} if numbers begin anew, and {MONTH} if they do so each month",

@@ -107,7 +107,7 @@ export class SetupApi extends HttpApiGroup.make("setup")
       success: Consequences,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
-    /** The rules that administrators have changed on the pages and not published. They do not hold yet. */
+    /** The rules that administrators have changed on the pages and not published. They do not hold yet. `now` has those that do. */
     HttpApiEndpoint.get("settingsDraft", "/settings/draft", { success: SettingsDraft, error }),
     /** Puts the rules that are sent into the draft, or takes them out of it if they are what holds already. */
     HttpApiEndpoint.put("draftSettings", "/settings/draft", { payload: SettingsChange, error }).annotate(

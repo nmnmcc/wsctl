@@ -36,11 +36,7 @@ export const PageTexts = Html.component({
     /** Those that customers can choose. */
     offered: Schema.Array(Language),
   }),
-  model: Schema.Struct({
-    places: Schema.Int,
-    /** How often something was saved, as the preview comes anew then. */
-    saved: Schema.Int,
-  }),
+  model: Schema.Struct({ places: Schema.Int }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
@@ -51,7 +47,7 @@ export const PageTexts = Html.component({
   },
 })
   .make({
-    init: () => ({ places: 0, saved: 0 }),
+    init: () => ({ places: 0 }),
     update: {
       Chose: ($, { id }) => {
         const { language } = $.props.route.search;
@@ -62,9 +58,10 @@ export const PageTexts = Html.component({
       ChoseLanguage: ($, { language }) =>
         $.run(address.push({ search: { ...$.props.route.search, language } }).pipe(Command.asNoop)),
       Counted: ($, { places }) => $.evolve({ places: () => places }),
-      Saved: ($) => $.evolve({ saved: (times) => times + 1 }),
+      // It waits in the draft then, and the preview comes anew with that.
+      Saved: ($) => $.model,
     },
-    view: (h, { places, saved }) => {
+    view: (h, { places }) => {
       const { texts, visit, words } = h.reads;
       const { common } = words.messages;
       const own = texts.setup.ownWords;
@@ -73,12 +70,11 @@ export const PageTexts = Html.component({
       return h.div.class("site-pages").children(
         SitePreview(h, {
           props: {
-            pages: ["home", "store", "signIn", "signUp"],
+            pages: ["home", "store", "cart", "signIn", "signUp", "overview", "invoice"],
             language,
             languages: offered,
             chosen: {},
             changes,
-            edition: saved,
             marked: { _tag: "Text", id: text ?? null },
           },
           onEmit: {

@@ -885,13 +885,14 @@ layer(services, {
       const field = page.locator(".page-parts").getByLabel(/^English/u);
       yield* asked(() => field.fill("Begin"));
       yield* asked(() => page.locator(".page-parts").getByRole("button", { name: "Save", exact: true }).click());
-      // It holds at once, and the preview has it wherever it stands.
-      yield* asked(() => page.getByText("Saved, in use now", { exact: true }).waitFor());
+      // It waits in the draft, and the preview has it wherever it stands. Visitors read it once it is published.
+      yield* asked(() => page.getByText("Saved as a draft, not in use yet", { exact: true }).waitFor());
       yield* asked(() => shown.locator("[data-marked]").filter({ hasText: "Begin" }).first().waitFor());
       const { url } = yield* Installation;
       const stranger = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
       yield* asked(() => stranger.goto(at("/"), { waitUntil: "networkidle" }));
-      yield* asked(() => stranger.locator("main").getByText("Begin", { exact: true }).first().waitFor());
+      yield* asked(() => stranger.locator("main").getByText("Order", { exact: true }).first().waitFor());
+      assert.strictEqual(yield* asked(() => stranger.getByText("Begin", { exact: true }).count()), 0);
 
       yield* asked(() => page.locator(".toasts .toast").waitFor({ state: "detached" }));
       yield* asked(() => page.setViewportSize(narrow));

@@ -49,7 +49,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     PaymentReminder: "員工傳送的付款提醒",
     PaymentRequested: "多張帳單合併付款",
     PaymentShared: "透過連結代客戶付款",
-    SharedPaid: "給透過連結付款者的收據",
+    PaymentReceipt: "傳送到其他信箱的收據",
     MethodRequested: "請求新增付款方式",
     PaymentRefunded: "付款已退還",
     PaymentCredited: "付款已轉為餘額",

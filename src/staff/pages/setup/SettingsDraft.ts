@@ -28,7 +28,7 @@ import { ValueLines } from "../../Values.ts";
 import { Visit } from "../../Visit.ts";
 import { ListDepartments } from "../support/Desk.ts";
 import { MovedSuspensions } from "./MovedSuspensions.ts";
-import { GetSettings, GetSettingsDraft, GetSetupState } from "./Parts.ts";
+import { GetSettingsDraft, GetSetupState } from "./Parts.ts";
 import { isGuardedRule, isLook, needOf, placeOf, publishButton, publishedAs } from "./Publishing.ts";
 import { comparisonIn } from "./RuleValues.ts";
 import { SaveSafeguards, SaveSettings } from "./SectionForm.ts";
@@ -92,7 +92,6 @@ export const SettingsDraft = Html.component({
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    now: { query: GetSettings, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
     state: { query: GetSetupState, args: () => ({}) },
     departments: { query: ListDepartments, args: () => ({}) },
@@ -131,10 +130,9 @@ export const SettingsDraft = Html.component({
       const problem = common.problem(words.format);
       const { view } = h.props.route.search;
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
-      const { draft: waiting, now: known, state: figures } = h.queries;
-      const needed = AsyncResult.all({ draft: waiting, now: known, state: figures });
+      const needed = AsyncResult.all({ draft: h.queries.draft, state: h.queries.state });
 
-      return LoadedPage(h, words, needed, ({ draft: { changes, rules }, now, state }) => {
+      return LoadedPage(h, words, needed, ({ draft: { changes, now, rules }, state }) => {
         const next = { ...now, ...rules };
         const waits = (rule: RuleName) => Array.some(changes, (change) => change.rule === rule);
         // What is wrong is told at the rule that people would change, if it is in the draft at all.
@@ -356,7 +354,6 @@ export const SettingsDraft = Html.component({
   })
   .pipe(
     Component.provide([
-      GetSettings.layer,
       GetSettingsDraft.layer,
       GetSetupState.layer,
       ListDepartments.layer,

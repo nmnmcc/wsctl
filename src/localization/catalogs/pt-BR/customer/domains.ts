@@ -164,6 +164,7 @@ export const domains: CustomerTexts["domains"] = {
     registrar: "Registrador",
     other: "Outro provedor",
     nth: (number) => `Servidor de nomes ${number}`,
+    recordsEnd: "Registros no registrador deixam de valer",
     saved: "Servidores de nomes salvos; em vigor dentro de um dia",
   },
   comparison: {

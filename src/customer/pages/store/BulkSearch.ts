@@ -319,67 +319,69 @@ export const BulkSearch = Html.component({
 
       const Listed = ({ currency, taxes }: FoundSoFar, ending: Extension) => {
         const chosen = chosenFrom(rows, left);
-        return h.div.children(
-          Array.isReadonlyArrayNonEmpty(chosen) &&
-            h.div
-              .key("chosen")
-              .class("chosen chosen-above")
-              .attrs({ role: "group", "aria-label": common.several.deed })
-              .children(
-                h.p.attr("role", "status").children(common.several.count(format.number(chosen.length))),
-                h.div.class("row").children(
-                  ...Array.map(DomainKind.literals, (kind) => {
-                    const [those, more] = Array.partition(chosen, (row) =>
-                      row.wanted?.kind === kind ? Result.succeed(row) : Result.fail(row),
-                    );
-                    return (
-                      Array.isReadonlyArrayNonEmpty(those) &&
-                      Button(h, {
-                        label: many.only[kind](format.number(those.length)),
-                        onPress: Message.Left({ names: [...left, ...namesOf(more)] }),
-                      }).key(kind)
-                    );
-                  }),
-                  Button(h, {
-                    label: many.remove,
-                    onPress: Message.Shortened({
-                      names: withoutNames(search.names ?? "", ending, namesOf(chosen)),
+        return h.div.class("stack stack-s").children(
+          h.div.children(
+            Array.isReadonlyArrayNonEmpty(chosen) &&
+              h.div
+                .key("chosen")
+                .class("chosen chosen-above")
+                .attrs({ role: "group", "aria-label": common.several.deed })
+                .children(
+                  h.p.attr("role", "status").children(common.several.count(format.number(chosen.length))),
+                  h.div.class("row").children(
+                    ...Array.map(DomainKind.literals, (kind) => {
+                      const [those, more] = Array.partition(chosen, (row) =>
+                        row.wanted?.kind === kind ? Result.succeed(row) : Result.fail(row),
+                      );
+                      return (
+                        Array.isReadonlyArrayNonEmpty(those) &&
+                        Button(h, {
+                          label: many.only[kind](format.number(those.length)),
+                          onPress: Message.Left({ names: [...left, ...namesOf(more)] }),
+                        }).key(kind)
+                      );
                     }),
-                  }).key("remove"),
-                ),
-              ),
-          Table(h, words, {
-            rows,
-            empty: { add: null },
-            key: ({ found: { name } }) => name,
-            choosing: {
-              chosen,
-              name: ({ found: { name } }) => format.host(name),
-              isOff: ({ wanted }) => wanted === null,
-              onChosen: (some) =>
-                Message.Left({
-                  names: Array.flatMap(rows, (row) =>
-                    row.wanted === null || Array.contains(some, row) ? [] : [row.found.name],
+                    Button(h, {
+                      label: many.remove,
+                      onPress: Message.Shortened({
+                        names: withoutNames(search.names ?? "", ending, namesOf(chosen)),
+                      }),
+                    }).key("remove"),
                   ),
-                }),
-            },
-            columns: [
-              { name: domain.name, cell: ({ found: { name } }) => NameOf(h, words, name) },
-              {
-                name: many.deed,
-                cell: ({ isInCart, wanted }) =>
-                  isInCart
-                    ? h.a.attrs(toCart).children(store.cart.inside)
-                    : wanted !== null && vocabulary.domainKind[wanted.kind],
+                ),
+            Table(h, words, {
+              rows,
+              empty: { add: null },
+              key: ({ found: { name } }) => name,
+              choosing: {
+                chosen,
+                name: ({ found: { name } }) => format.host(name),
+                isOff: ({ wanted }) => wanted === null,
+                onChosen: (some) =>
+                  Message.Left({
+                    names: Array.flatMap(rows, (row) =>
+                      row.wanted === null || Array.contains(some, row) ? [] : [row.found.name],
+                    ),
+                  }),
               },
-              { name: domain.state, cell: StateIn },
-              {
-                name: domain.price,
-                isNumber: true,
-                cell: ({ wanted }) => wanted !== null && format.money({ amount: wanted.price, currency }),
-              },
-            ],
-          }),
+              columns: [
+                { name: domain.name, cell: ({ found: { name } }) => NameOf(h, words, name) },
+                {
+                  name: many.deed,
+                  cell: ({ isInCart, wanted }) =>
+                    isInCart
+                      ? h.a.attrs(toCart).children(store.cart.inside)
+                      : wanted !== null && vocabulary.domainKind[wanted.kind],
+                },
+                { name: domain.state, cell: StateIn },
+                {
+                  name: domain.price,
+                  isNumber: true,
+                  cell: ({ wanted }) => wanted !== null && format.money({ amount: wanted.price, currency }),
+                },
+              ],
+            }),
+          ),
           TaxNote(h, words, store, taxes),
         );
       };

@@ -266,7 +266,7 @@ export const services: CustomerTexts["services"] = {
     end: "终止日期",
     endOfTerm: (day: string) => `${day}，期末`,
     atOnce: (day: string) => `${day}，立即`,
-    refund: (amount: string) => `退款 ${amount}`,
+    noRefund: "此次取消不产生退款",
     renewal: "续费",
     renews: "自动续费",
     expires: "不续费",

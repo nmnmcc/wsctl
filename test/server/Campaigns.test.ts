@@ -5,7 +5,7 @@ import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
 import { addDays, CalendarDate } from "#domain/CalendarDate";
-import type { CampaignInput, MailingFilter } from "#domain/Campaigns";
+import type { CampaignInput, MailingFilter, MailingsFilter } from "#domain/Campaigns";
 import { anyCustomer, anyService, type CustomerConditions, type ServicesOwned } from "#domain/Conditions";
 import type { FollowUpInput, Moment } from "#domain/FollowUps";
 import type { CampaignId, CustomerId } from "#domain/Ids";
@@ -24,6 +24,7 @@ import { receiptsFile } from "#server/http/ReceiptsFile";
 import * as Mails from "#server/Mails";
 import { inquiry, operation } from "#server/Operation";
 import * as Promotions from "#server/Promotions";
+import * as SavedViews from "#server/SavedViews";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -414,6 +415,23 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       // Only who has written one can be chosen.
       const { authors } = yield* inquiry(choices).pipe(ada);
       assert.deepStrictEqual(Array.map(authors, Struct.get("name")), ["Ada", "Grace"]);
+    }),
+  );
+
+  test.effect("can be kept as a view, with those that go out by themselves", () =>
+    Effect.gen(function* () {
+      const admin = yield* Desk.addAdmin("Grace");
+      yield* operation(Campaigns.add(campaign())).pipe(Desk.asAdmin(admin));
+      yield* operation(Campaigns.add(campaign({ name: "Summer", kind: "offer" }))).pipe(Desk.asAdmin(admin));
+      yield* operation(FollowUps.add(followUp({ _tag: "Registered", days: 1 }))).pipe(Desk.asAdmin(admin));
+      const has = (filter: MailingsFilter) =>
+        inquiry(SavedViews.count({ _tag: "Mailings", filter })).pipe(Desk.asAdmin(admin));
+      assert.strictEqual(yield* has({}), 3);
+      assert.strictEqual(yield* has({ kind: "notice" }), 2);
+      assert.strictEqual(yield* has({ view: "draft" }), 2);
+      assert.strictEqual(yield* has({ view: "ongoing" }), 0);
+      assert.strictEqual(yield* has({ view: "followUps" }), 1);
+      assert.strictEqual(yield* has({ search: "summer" }), 1);
     }),
   );
 
