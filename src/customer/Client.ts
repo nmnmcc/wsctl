@@ -2,7 +2,7 @@ import { Context, Effect, Layer } from "effect";
 import { HttpApiClient } from "effect/http-api";
 
 import { changing, known } from "#components/Everything";
-import { asking } from "#components/Unattended";
+import { questionsOf } from "#components/Unattended";
 import { CustomerSide } from "#domain/api/CustomerSide";
 
 export class CustomerClient extends Context.Service<CustomerClient, HttpApiClient.ForApi<typeof CustomerSide>>()(
@@ -15,7 +15,7 @@ export class CustomerClient extends Context.Service<CustomerClient, HttpApiClien
 export class CustomerQuestions extends Context.Service<CustomerQuestions, CustomerClient["Service"]>()(
   "wsctl/customer/Questions",
 ) {
-  static readonly layer = Layer.effect(this, Effect.map(CustomerClient, asking));
+  static readonly layer = Layer.effect(this, Effect.map(CustomerClient, questionsOf));
 }
 
 /** Both of them. */

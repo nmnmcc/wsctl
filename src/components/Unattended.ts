@@ -132,7 +132,7 @@ export const lasting =
  * The same client for what only asks. A question that nobody waits for any more is given up, and nobody hears that it
  * failed. Another client would take a while to make, as that walks through the whole API.
  */
-export const asking = <Client extends object>(client: Client): Client =>
+export const questionsOf = <Client extends object>(client: Client): Client =>
   new Proxy(client, {
     get: (all, name) => {
       const found: unknown = Reflect.get(all, name);
@@ -142,7 +142,7 @@ export const asking = <Client extends object>(client: Client): Client =>
           return Effect.isEffect(asked) ? Effect.provideService(asked, IsQuestion, true) : asked;
         };
       }
-      return Predicate.isObject(found) ? asking(found) : found;
+      return Predicate.isObject(found) ? questionsOf(found) : found;
     },
   });
 

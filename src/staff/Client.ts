@@ -2,7 +2,7 @@ import { Context, Effect, Layer } from "effect";
 import { HttpApiClient } from "effect/http-api";
 
 import { changing, known } from "#components/Everything";
-import { asking } from "#components/Unattended";
+import { questionsOf } from "#components/Unattended";
 import { StaffSide } from "#domain/api/StaffSide";
 import type { PortraitId } from "#domain/Ids";
 import { addressIn, type SiteView } from "#domain/Site";
@@ -15,7 +15,7 @@ export class StaffClient extends Context.Service<StaffClient, HttpApiClient.ForA
 
 /** The same client for what only asks. */
 export class StaffQuestions extends Context.Service<StaffQuestions, StaffClient["Service"]>()("wsctl/staff/Questions") {
-  static readonly layer = Layer.effect(this, Effect.map(StaffClient, asking));
+  static readonly layer = Layer.effect(this, Effect.map(StaffClient, questionsOf));
 }
 
 /** Both of them. */

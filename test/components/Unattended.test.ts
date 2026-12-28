@@ -4,7 +4,7 @@ import { Array, Deferred, Effect, Fiber, Ref, Schema, Stream } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { HttpApiClientError } from "effect/http-api";
 
-import { asking, lasting, settling, Unattended, wholly } from "#components/Unattended";
+import { questionsOf, lasting, settling, Unattended, wholly } from "#components/Unattended";
 import { Refused } from "#domain/Errors";
 
 const here = "/tickets?open=1";
@@ -84,7 +84,7 @@ layer(Unattended.layer(Effect.succeed(here)))("What somebody has asked for", (it
       const reading = yield* serving();
       yield* reading.leaving(reading.client.get("/tickets/1"));
       const quoting = yield* serving();
-      const { carts } = asking({ carts: { quote: (path: string) => quoting.client.post(path) } });
+      const { carts } = questionsOf({ carts: { quote: (path: string) => quoting.client.post(path) } });
       yield* quoting.leaving(carts.quote("/quotes"));
       // Whatever is asked for afterwards is the first of which anything is told.
       const { client, leaving } = yield* serving(() => new Response(null, { status: 500 }));
