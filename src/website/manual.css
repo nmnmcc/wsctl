@@ -171,6 +171,9 @@
     overflow-wrap: anywhere;
     box-decoration-break: clone;
   }
+  .writing :is(p, li) > .short {
+    white-space: nowrap;
+  }
   /* A note. */
   .writing blockquote {
     padding: 0.875rem 1.25rem;
@@ -377,7 +380,9 @@
     .contents-beside a:target-current {
       border-color: var(--ink);
       color: var(--ink);
-      /* A long list opens with it in sight. */
+    }
+    /* A long list opens with it in sight. The first one is so already, below the heading of the list. */
+    .contents-beside li:not(:first-child) a:target-current {
       scroll-initial-target: nearest;
     }
   }

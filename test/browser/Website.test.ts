@@ -227,6 +227,36 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The website", 
     }),
   );
 
+  it.effect("keeps names in code whole, and what is in its bar and beside the text in sight", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Host;
+      const browser = yield* browsers;
+      const phone = yield* opened(yield* visitor(browser, { viewport: { width: 390, height: 800 } }));
+      yield* asked(() => phone.goto(`${url}/docs/configuration/`));
+      const names = yield* asked(() => phone.locator("p > code.short").all());
+      const lines = yield* Effect.forEach(names, (name) =>
+        asked(() => name.evaluate((code) => code.getClientRects().length)),
+      );
+      assert.isNotEmpty(lines);
+      assert.deepStrictEqual(Array.dedupe(lines), [1]);
+      const endOf = (selector: string) => asked(() => phone.locator(selector).boundingBox());
+      const [brand, search] = [yield* endOf(".top-brand"), yield* endOf(".search-place")];
+      assert.isAtLeast((search?.x ?? 0) - ((brand?.x ?? 0) + (brand?.width ?? 0)), 8);
+
+      const desk = yield* opened(yield* visitor(browser, { viewport: wide }));
+      yield* asked(() => desk.goto(`${url}/docs/billing/`));
+      const contents = desk.getByRole("navigation", { name: "On this page" });
+      const heading = contents.getByRole("heading");
+      const isShown = Effect.map(
+        Effect.all([asked(() => contents.boundingBox()), asked(() => heading.boundingBox())]),
+        ([list, title]) => (title?.y ?? 0) >= (list?.y ?? 0),
+      );
+      assert.isTrue(yield* isShown);
+      yield* asked(() => desk.goto(`${url}/docs/billing/#correcting-an-invoice`));
+      yield* asked(() => contents.getByRole("link", { name: "Correcting an invoice" }).click({ trial: true }));
+    }),
+  );
+
   it.effect("finds what someone looks for", () =>
     Effect.gen(function* () {
       const { url } = yield* Host;
