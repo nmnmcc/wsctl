@@ -4,7 +4,7 @@ import { Array, Effect, Function, Record, Schedule, String } from "effect";
 import type { Locator, Page } from "playwright-core";
 
 import { password } from "#demo/Browser";
-import { lena, staffEmail } from "#demo/Sample";
+import { joao, lena, staffEmail } from "#demo/Sample";
 
 import { edKey } from "../support/keys.ts";
 import { Installation, path } from "./installation.ts";
@@ -437,31 +437,22 @@ layer(services, {
   it.effect("ask a customer for whom a domain is if their account does not say it, and only once", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
-      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en-GB" }));
-      // What costs nothing needs no address, so the account has none.
-      yield* asked(() => page.goto(at("/store/web-hosting/trial")));
-      yield* asked(() => page.locator("main [name='configuration.domain.name']").fill("moreau"));
-      yield* send(
-        page,
-        { "newcomer.email": "nora@example.com", "newcomer.account.name": "Nora Moreau" },
-        "**/orders/*",
-      );
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      // A registry wants a phone number, which the account lacks.
+      yield* signIn(context, url, "customer", joao);
+      const page = yield* opened(context);
       yield* asked(() => page.goto(at("/store/web-hosting/business"), { waitUntil: "networkidle" }));
-      yield* asked(() => fieldOf(page, "domain.wanted").fill("moreau-cuisine"));
-      const found = page.getByRole("row", { name: /moreau-cuisine\.com/u });
-      yield* asked(() => found.getByRole("button", { name: "Select" }).click());
+      yield* asked(() => fieldOf(page, "domain.wanted").fill("souza-cozinha"));
+      const found = page.getByRole("row", { name: /souza-cozinha\.com/u });
+      yield* asked(() => found.getByRole("button").first().click());
       yield* asked(() => page.locator("main .order-ways button[type=submit]").click());
       yield* asked(() => page.waitForURL(`**${at("/checkout")}`));
       yield* send(page, {}, `**${at("/checkout?form=registrant")}`);
-      const sheet = page.getByRole("dialog", { name: "Registrant of the domains" });
-      const person = { givenName: "Nora", familyName: "Moreau", phone: "+49301234567" };
+      const sheet = page.getByRole("dialog");
+      const person = { givenName: "João", familyName: "Souza", phone: "+5511987654321" };
       yield* Effect.forEach(Record.toEntries(person), ([name, value]) =>
         asked(() => sheet.locator(`[name="${name}"]`).fill(value)),
       );
-      yield* asked(() => sheet.locator('[name="address.country"]').selectOption("DE"));
-      yield* asked(() => sheet.locator("textarea").first().fill("Marktplatz 9"));
-      yield* asked(() => sheet.locator('[name="address.locality"]').fill("Hamburg"));
-      yield* asked(() => sheet.locator('[name="address.postcode"]').fill("20095"));
       yield* asked(() => sheet.locator("button[type=submit]").click());
       yield* asked(() => sheet.waitFor({ state: "detached" }));
       yield* settled(page);
