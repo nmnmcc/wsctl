@@ -241,7 +241,7 @@ export const MergeCustomers = Html.component({
             columns: [
               { name: own.fact, cell: (row) => rows[row] },
               { name: own.this, cell: (row) => one[row] },
-              { name: own.other, cell: (row) => other[row] },
+              { name: own.other, isBeside: false, cell: (row) => other[row] },
             ],
           }),
         );
