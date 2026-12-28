@@ -474,10 +474,22 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       const optional = (label: string) => form.toHaveText(new RegExp(`${label}\\(optional\\)`));
       const plain = (label: string) => form.toHaveText(new RegExp(`${label}(?!\\(optional\\))`));
       yield* Effect.forEach(
-        ["Größe", "Bezirk", "Frist", "Tage", "Beginn", "Einverstanden", "Firma", "Titel", "Text", "Schlüssel"],
+        [
+          "Größe",
+          "Region",
+          "Bezirk",
+          "Frist",
+          "Tage",
+          "Beginn",
+          "Einverstanden",
+          "Firma",
+          "Titel",
+          "Text",
+          "Schlüssel",
+        ],
         plain,
       );
-      yield* Effect.forEach(["Region", "Extras", "Ende"], optional);
+      yield* Effect.forEach(["Extras", "Ende"], optional);
     }),
   );
 

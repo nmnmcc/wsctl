@@ -307,8 +307,9 @@ export const Select = <M, A extends string>(h: Html.H<M>, chosen: Chosen<M, A>) 
 /** The same in the row of a table, where only those who do not see the table are told what it is. */
 export const BareSelect = <M, A extends string>(h: Html.H<M>, chosen: Chosen<M, A>) => Listed(h, chosen, chosen.label);
 
+/** Where something is chosen, be it that there is none, nobody has to be told that it can be left out. */
 export const SelectField = <M, A extends string>(h: Html.H<M>, words: Texts, chosen: Chosen<M, A>) =>
-  Field(h, words, chosen, Select(h, chosen));
+  Field(h, words, { ...chosen, isRequired: chosen.isRequired || chosen.value !== null }, Select(h, chosen));
 
 /** Any number of choices, which open below the names of those that were made. A press beside them closes them. */
 export const Several = <M, A extends string>(
