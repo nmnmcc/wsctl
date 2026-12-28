@@ -46,6 +46,7 @@ import * as Inbound from "#server/Inbound";
 import * as Installations from "#server/Installations";
 import * as Imap from "#server/mail/Imap";
 import * as Smtp from "#server/mail/Smtp";
+import * as Migrations from "#server/Migrations";
 import * as Drivers from "#server/modules/Drivers";
 import * as Internet from "#server/modules/Internet";
 import * as Undici from "#server/modules/Undici";
@@ -159,7 +160,9 @@ const install = Command.make(
   ({ address, code, company, language: spoken, person, zone }) =>
     Effect.gen(function* () {
       const isDone = "There is an administrator already.";
-      if (yield* Installations.isMade) return yield* Console.log(isDone);
+      // The database may have no tables yet.
+      const { applied } = yield* Migrations.progress;
+      if (applied > 0 && (yield* Installations.isSetUp)) return yield* Console.log(isDone);
       const secret = yield* Config.option(Config.Redacted("WSCTL_ADMIN_PASSWORD"));
       const asked = {
         "--company": company,

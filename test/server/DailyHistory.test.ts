@@ -6,7 +6,7 @@ import { type DailyCount, type DailyEntry, inOrder } from "#domain/DailyWork";
 import * as Daily from "#server/Daily";
 import * as DailyHistory from "#server/DailyHistory";
 import * as Endings from "#server/Endings";
-import * as Observability from "#server/Observability";
+import * as LogLines from "#server/LogLines";
 import { inquiry, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 
@@ -56,7 +56,7 @@ layer(World.layer, { buildPerTest: true })("The history of the daily work", (tes
   test.effect("ends with a line in the log, which whoever watches it can miss", () =>
     Effect.gen(function* () {
       const lines = Array.empty<string>();
-      const logger = Logger.map(Observability.line, (line) => void lines.push(line));
+      const logger = Logger.map(LogLines.line, (line) => void lines.push(line));
       yield* World.liveThrough("2025-02-10").pipe(Effect.provideService(Logger.CurrentLoggers, new Set([logger])));
       const [line = "", ...others] = Array.filter(lines, String.includes('message="The daily work is done"'));
       assert.include(line, " day=2025-02-10 failures=0");

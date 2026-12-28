@@ -14,7 +14,7 @@ import { HttpApi } from "effect/http-api";
 import { Api as Contract } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
 
-import { discreet } from "../Observability.ts";
+import { discreet } from "../LogLines.ts";
 import { Site } from "../Site.ts";
 import * as Api from "./Api.ts";
 import * as Exemplary from "./Exemplary.ts";

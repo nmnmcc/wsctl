@@ -22,6 +22,7 @@ import { SqlError } from "effect/sql";
 import { TestClock } from "effect/testing";
 
 import { NotFound } from "#domain/Errors";
+import * as LogLines from "#server/LogLines";
 import { calls, measured } from "#server/Measures";
 import * as Observability from "#server/Observability";
 import * as Outages from "#server/Outages";
@@ -64,7 +65,7 @@ const stateOf = (host: string, answered: string) =>
   Effect.map(Metric.value(Metric.withAttributes(calls, { host, answered })), Struct.pick(["count", "sum"]));
 
 /** What the log has at a level of what is said, if something stands between the two. */
-const toldAt = (level: LogLevel.LogLevel, between: typeof Observability.discreet) =>
+const toldAt = (level: LogLevel.LogLevel, between: typeof LogLines.discreet) =>
   Effect.fnUntraced(function* <A, E, R>(saying: Effect.Effect<A, E, R>) {
     const lines = Array.empty<string>();
     const log = Logger.make(({ logLevel, message }) => void lines.push(`${logLevel} ${globalThis.String(message)}`));
@@ -101,10 +102,7 @@ describe("Whoever runs wsctl", () => {
   it.effect("reads one message in each line, and beside it by their names what else is said", () =>
     Effect.gen(function* () {
       const lines = Array.empty<string>();
-      const log = Logger.map(
-        Observability.line,
-        (line) => void lines.push(String.replace(/^.* fiber=\S+ /u, "")(line)),
-      );
+      const log = Logger.map(LogLines.line, (line) => void lines.push(String.replace(/^.* fiber=\S+ /u, "")(line)));
       yield* Effect.gen(function* () {
         yield* Effect.logWarning("Nobody answered", { reason: "Unreachable", detail: "No route." });
         yield* Effect.logWarning("Something failed", new Error("Why not"));
@@ -130,7 +128,7 @@ describe("Whoever runs wsctl", () => {
           yield* Effect.logError("A job could not be taken up", Cause.die(new Error("Failed", { cause: lost })));
           yield* Effect.logWarning(lost);
           yield* Effect.logWarning("Something else");
-        }).pipe(toldAt(level, (loggers) => Observability.calm(address, loggers)));
+        }).pipe(toldAt(level, (loggers) => LogLines.calm(address, loggers)));
       const away =
         "Error The database cannot be used at localhost:5432 (connect ECONNREFUSED 127.0.0.1:5432). Start PostgreSQL there, or correct WSCTL_DATABASE_URL.";
       assert.deepStrictEqual(yield* read("Info"), [away, "Warn Something else"]);
@@ -143,8 +141,8 @@ describe("Whoever runs wsctl", () => {
   it.effect("hears of a warning that is for whoever writes pages only with the details", () =>
     Effect.gen(function* () {
       const said = Effect.andThen(Effect.logWarning("Its state holds a secret"), Effect.logError("It failed"));
-      assert.deepStrictEqual(yield* said.pipe(toldAt("Info", Observability.discreet)), ["Error It failed"]);
-      assert.deepStrictEqual(yield* said.pipe(toldAt("Debug", Observability.discreet)), [
+      assert.deepStrictEqual(yield* said.pipe(toldAt("Info", LogLines.discreet)), ["Error It failed"]);
+      assert.deepStrictEqual(yield* said.pipe(toldAt("Debug", LogLines.discreet)), [
         "Debug Its state holds a secret",
         "Error It failed",
       ]);
