@@ -880,20 +880,31 @@ const covered = (page: Page) =>
 
 /**
  * What says something and has no box all the same, as if it said nothing, so that all in it stands without the space around
- * it. Some have none on purpose, and what is in front of the page has a place of its own.
+ * it. The rule for what says nothing is asked itself for what it takes, as other parts have no box on purpose. It is the
+ * only one that insists on it. What is in front of the page has a place of its own.
  */
 export const adrift = (page: Page) =>
   Effect.map(
     asked(() =>
-      page
-        .locator(
-          ":is(.row, .composer, .stack, .field > div, .order-labels > div, .stack > div):not(.as-is, .content-setup > *, .form-rest)",
-        )
-        .evaluateAll((all) =>
+      page.evaluate(() => {
+        const takers = (rules: CSSRuleList): ReadonlyArray<string> =>
           // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
-          all.flatMap((element) => {
-            if (getComputedStyle(element).display !== "contents") return [];
-            const range = document.createRange();
+          [...rules].flatMap((rule) => {
+            if (rule instanceof CSSStyleRule) {
+              const isTaker =
+                rule.style.getPropertyValue("display") === "contents" &&
+                rule.style.getPropertyPriority("display") === "important";
+              return isTaker ? [rule.selectorText] : [];
+            }
+            return rule instanceof CSSGroupingRule ? takers(rule.cssRules) : [];
+          });
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+        const taken = [...document.styleSheets].flatMap(({ cssRules }) => takers(cssRules));
+        const range = document.createRange();
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+        return taken.flatMap((selector) =>
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+          [...document.querySelectorAll(selector)].flatMap((element) => {
             // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
             const isSaying = [...element.childNodes].some((child) => {
               if (child instanceof HTMLDialogElement) return false;
@@ -903,7 +914,8 @@ export const adrift = (page: Page) =>
             });
             return isSaying ? [element.outerHTML] : [];
           }),
-        ),
+        );
+      }),
     ),
     Array.map((html) => `has no box and says something: ${String.takeLeft(200)(html)}`),
   );
