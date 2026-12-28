@@ -1,6 +1,6 @@
 /** What is asked beyond what wsctl knows by itself: made at a product, tried before it is saved, and asked in the store. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect } from "effect";
+import { Array, Effect, String } from "effect";
 import type { Page } from "playwright-core";
 
 import { Installation } from "./installation.ts";
@@ -52,6 +52,18 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Custom fie
       yield* seen(page, "Saved");
       yield* asked(() => page.getByRole("button", { name: "Move Purpose up" }).click());
       yield* asked(() => page.locator(".order-place", { hasText: "1" }).waitFor());
+
+      // The first one is there before anybody opens it, and whoever writes in it goes on to its other languages.
+      const [fields] = String.split("?")(page.url());
+      const choice = page.locator(`.pane-entry [name="shape.choices.0.text.en"]`);
+      yield* asked(() => page.goto(fields, { waitUntil: "networkidle" }));
+      yield* asked(() => choice.fill("Not saved yet"));
+      yield* follow(page, "Deutsch");
+      yield* asked(() => choice.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("link", { name: /^English/u }).click());
+      yield* asked(() => choice.waitFor());
+      assert.strictEqual(yield* asked(() => choice.inputValue()), "Not saved yet");
+      yield* asked(() => choice.fill("Online shop"));
 
       const { url } = yield* Installation;
       const store = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
