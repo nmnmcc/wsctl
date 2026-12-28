@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ddefa17f-3819-47da-bdc8-fa400ecdcf65",
+  "prevIds": [
+    "8bc0be0f-2ddd-4b77-a3ba-1ae9e00615a9"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quotes",
+        "told"
+      ],
+      "writes": [
+        "s|col|public.quotes.told",
+        "n|col|public.quotes.told",
+        "e|col|public.quotes.told"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quotes"
+      ],
+      "writes": [
+        "s|ck|public.quotes.quotes_told",
+        "n|ck|public.quotes.quotes_told",
+        "e|ck|public.quotes.quotes_told",
+        "n|con|public.quotes.quotes_told"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public",
+        "n|col|public.quotes.told",
+        "n|col|public.quotes.stage"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quotes",
+        "name": "told",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quotes",
+        "name": "quotes_told",
+        "value": "\"told\" is null or \"stage\" = 'accepted'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

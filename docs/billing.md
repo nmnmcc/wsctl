@@ -2563,8 +2563,9 @@ recipient. The page of a quote says when it was sent, and what was done with it 
 on the page and in the PDF. At the end of the PDF are the address of the page on which the customer can accept the quote,
 and lines for a signature, for those who send it back on paper.
 
-When it is accepted, by the customer or by staff, it becomes an invoice that is due on the same day. For that the
-recipient needs an account. The customer gets a mail that says what was agreed on and when it is to be paid, unless
+When it is accepted, by the customer or by staff, it becomes an invoice that is due on the same day. Staff who accept it for a customer can
+give more time. They write down how the customer has said so, who it was and on which day, with a note, and find that on the page of the
+quote afterwards. The customer does not see it. For all of this the recipient needs an account. The customer gets a mail that says what was agreed on and when it is to be paid, unless
 staff accept the quote and choose that no mail goes out. If **With deposit** is on, it becomes two invoices: one for the
 share of the deposit, due at once, and one for the rest, due the given number of days later. Each line is divided
 between them, so that both are together what the quote costs, and each has its own taxes, which may differ by a cent
