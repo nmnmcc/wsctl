@@ -12,7 +12,7 @@ import { Page } from "#components/Page";
 import { currencies } from "#components/Profile";
 import { Head, Part } from "#components/Record";
 import { Several } from "#components/Several";
-import { Day, Moment, Pager } from "#components/Show";
+import { Day, Pager, Recent } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { type CreditHolding, CreditOrder, CreditReason, CreditSource, kindOf } from "#domain/Credit";
@@ -218,7 +218,7 @@ export const Credits = Html.component({
                     key: ({ id }) => id,
                     empty: { add: null },
                     columns: [
-                      { name: credit.date, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                      { name: credit.date, cell: ({ createdAt }) => Recent(h, words, createdAt) },
                       {
                         name: titles.Customer,
                         isName: true,

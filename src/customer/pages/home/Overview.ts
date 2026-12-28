@@ -8,7 +8,7 @@ import { LinkButton } from "#components/Button";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
-import { Day, Moment } from "#components/Show";
+import { Day, Recent } from "#components/Show";
 import { OwnTicketBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -163,7 +163,7 @@ export const Overview = Html.component({
                   cell: ({ number, subject }) =>
                     h.a.attr("href", CustomerRoute.Ticket.href({ params: { number } })).children(subject),
                 },
-                { name: texts.support.tickets.lastReply, cell: ({ lastReplyAt }) => Moment(h, words, lastReplyAt) },
+                { name: texts.support.tickets.lastReply, cell: ({ lastReplyAt }) => Recent(h, words, lastReplyAt) },
                 { name: texts.support.tickets.state, cell: ({ status }) => OwnTicketBadge(h, words, status) },
               ],
             }),

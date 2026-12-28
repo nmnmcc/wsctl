@@ -14,7 +14,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { QrCode } from "#components/QrCode";
 import { Figures, Head, Part } from "#components/Record";
-import { Day, Facts, type Mood, Moment, Pager, Status } from "#components/Show";
+import { Day, Facts, type Mood, Pager, Recent, Status } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { isOnErrand } from "#domain/Access";
@@ -268,7 +268,7 @@ export const Affiliate = Html.component({
                 key: ({ id }) => id,
                 empty: { text: own.noCommissions, add: null },
                 columns: [
-                  { name: document.day, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                  { name: document.day, cell: ({ createdAt }) => Recent(h, words, createdAt) },
                   {
                     name: own.product,
                     cell: ({ isRenewal, product }) => {

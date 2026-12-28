@@ -8,7 +8,7 @@ import { Copyable } from "#components/Copyable";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Moment, Status } from "#components/Show";
+import { Moment, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
@@ -188,7 +188,7 @@ export const LogEntry = Html.component({
                         h.a
                           .attr("href", StaffRoute.LogEntry.href({ params: { id } }))
                           .attr("aria-current", id === current ? "true" : undefined)
-                          .children(Moment(h, words, createdAt)),
+                          .children(Recent(h, words, createdAt)),
                     },
                     {
                       name: calls.result,
@@ -252,7 +252,7 @@ export const LogEntry = Html.component({
                         h.a
                           .attr("href", StaffRoute.LogEntry.href({ params: { id } }))
                           .attr("aria-current", id === mistake.id ? "true" : undefined)
-                          .children(Moment(h, words, createdAt)),
+                          .children(Recent(h, words, createdAt)),
                     },
                     {
                       name: titles.Customer,

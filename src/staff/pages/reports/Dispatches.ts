@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import * as More from "#components/More";
 import { Part } from "#components/Record";
 import { Rights } from "#components/Rights";
-import { Breaking, Moment, Status } from "#components/Show";
+import { Breaking, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { DispatchView, Rhythm, type Timing } from "#domain/Dispatches";
@@ -150,12 +150,12 @@ export const Dispatches = Html.component({
                 {
                   name: own.next,
                   isShort: true,
-                  cell: ({ nextAt }) => (nextAt === null ? Status(h, "quiet", own.paused) : Moment(h, words, nextAt)),
+                  cell: ({ nextAt }) => (nextAt === null ? Status(h, "quiet", own.paused) : Recent(h, words, nextAt)),
                 },
                 {
                   name: own.last,
                   isShort: true,
-                  cell: ({ sentAt }) => (sentAt === null ? own.never : Moment(h, words, sentAt)),
+                  cell: ({ sentAt }) => (sentAt === null ? own.never : Recent(h, words, sentAt)),
                 },
                 {
                   name: null,

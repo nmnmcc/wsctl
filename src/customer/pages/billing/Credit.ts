@@ -13,7 +13,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Empty, Moment, Pager } from "#components/Show";
+import { Empty, Pager, Recent } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -190,7 +190,7 @@ export const Credit = Html.component({
                         href: () => null,
                         first: { name: texts.billing.owed.contents },
                         columns: [
-                          { name: document.day, cell: (within, { createdAt }) => Moment(within, words, createdAt) },
+                          { name: document.day, cell: (within, { createdAt }) => Recent(within, words, createdAt) },
                           { name: invoices.step, cell: (_, { reason }) => vocabulary.creditKind[kindOf(reason)] },
                           {
                             name: invoices.invoice,

@@ -11,7 +11,7 @@ import { Leave } from "#components/Leave";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
-import { Empty, Moment, Status } from "#components/Show";
+import { Empty, Moment, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { told } from "#components/Toasts";
 import { undoable } from "#components/Undo";
@@ -262,7 +262,7 @@ export const SettingsDraft = Html.component({
                               onSome: ({ admin, changedAt }) =>
                                 h.div.children(
                                   admin ?? "–",
-                                  h.div.class("faint").children(Moment(h, words, changedAt)),
+                                  h.div.class("faint").children(Recent(h, words, changedAt)),
                                 ),
                             }),
                         },

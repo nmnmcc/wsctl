@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
-import { Moment, Pager } from "#components/Show";
+import { Pager, Recent } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ErrandId } from "#domain/Ids";
@@ -49,7 +49,7 @@ export const StaffAccess = Html.component({
                 key: ({ id }) => id,
                 empty: { add: null },
                 columns: [
-                  { name: own.at, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                  { name: own.at, cell: ({ createdAt }) => Recent(h, words, createdAt) },
                   { name: own.who, cell: ({ staff }) => staff },
                   {
                     name: own.time,

@@ -11,7 +11,7 @@ import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { FieldLines, PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Facts, Moment, Notice, Status } from "#components/Show";
+import { Day, Facts, Moment, Notice, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
@@ -384,7 +384,7 @@ export const Invoice = Html.component({
                     key: (one) => one.id,
                     empty: { add: null },
                     columns: [
-                      { name: document.day, cell: ({ at }) => Moment(h, words, at) },
+                      { name: document.day, cell: ({ at }) => Recent(h, words, at) },
                       { name: document.method, cell: triedWith },
                       {
                         name: ofNotes.reason,

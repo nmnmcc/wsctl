@@ -10,7 +10,7 @@ import { Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Beside, Figures, Head, Part } from "#components/Record";
-import { Facts, Moment, Notice, Status } from "#components/Show";
+import { Facts, Moment, Notice, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { ConnectionKind } from "#domain/Connections";
@@ -249,7 +249,7 @@ export const Failure = Html.component({
             key: ({ number }) => `${number}`,
             columns: [
               { name: own.number, isShort: true, cell: ({ number }) => format.number(number) },
-              { name: logs.when, cell: ({ at }) => Moment(h, words, at) },
+              { name: logs.when, cell: ({ at }) => Recent(h, words, at) },
               {
                 name: sales.service.failed.took,
                 isNumber: true,
