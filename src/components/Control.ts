@@ -9,6 +9,7 @@ import type { Html } from "effect/ui/html";
 
 import type { Language } from "#domain/Language";
 
+import { Alive } from "./Alive.ts";
 import { IconButton } from "./Button.ts";
 import { Icon, type IconName } from "./Icon.ts";
 import { Walking } from "./Walking.ts";
@@ -248,7 +249,8 @@ const pickedOf = <M, A extends string>({ onPick, options }: Pick<Chosen<M, A>, "
     Option.getOrUndefined,
   );
 
-const Listed = <M, A extends string>(
+/** The list itself. */
+const Drawn = <M, A extends string>(
   h: Html.H<M>,
   { autocomplete, name, options, value, ...rest }: Chosen<M, A>,
   spoken?: string,
@@ -275,6 +277,29 @@ const Listed = <M, A extends string>(
     Icon(h, "down"),
   );
 };
+
+/** Lists with more than this are not sent with the page. */
+const many = 50;
+
+/**
+ * A long list, such as that of all countries, has only what is chosen until the page is alive. Every server and browser has
+ * names of its own for a few of them, and what the browser finds under another name than its own it would make anew, with
+ * all that is around it.
+ */
+const Listed = <M, A extends string>(h: Html.H<M>, chosen: Chosen<M, A>, spoken?: string) =>
+  chosen.options.length > many
+    ? Alive(h, {
+        key: chosen.id,
+        view: ({ isAlive }) =>
+          Drawn(
+            h,
+            isAlive
+              ? chosen
+              : { ...chosen, options: Array.filter(chosen.options, ({ value }) => value === chosen.value) },
+            spoken,
+          ),
+      })
+    : Drawn(h, chosen, spoken);
 
 /** One of several, in the list that the device has for that. Its label stands beside it. */
 export const Select = <M, A extends string>(h: Html.H<M>, chosen: Chosen<M, A>) => Listed(h, chosen);
