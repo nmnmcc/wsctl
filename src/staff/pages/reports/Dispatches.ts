@@ -89,7 +89,7 @@ export const Dispatches = Html.component({
       const { sending: own } = reports;
 
       const zone = visit.site.timeZone;
-      const isElsewhere = DateTime.zoneToString(format.here(words.openedAt).zone) !== DateTime.zoneToString(zone);
+      const isElsewhere = DateTime.zoneToString(format.here(words.openedAt).zone) !== zone;
 
       const contents = ({ exports, reports: names }: DispatchView) => [
         ...Array.map(names, (name) => ({
@@ -130,7 +130,7 @@ export const Dispatches = Html.component({
                         .class("faint small")
                         .children({ ...messages.common.spans.names, ...own.periods }[dispatch.period]),
                       // The other columns tell the time of whoever reads.
-                      isElsewhere && h.div.class("faint small").children(DateTime.zoneToString(zone)),
+                      isElsewhere && h.div.class("faint small").children(zone),
                     ),
                 },
                 {

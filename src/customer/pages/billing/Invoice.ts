@@ -21,6 +21,7 @@ import { isReceived } from "#domain/Electronic";
 import { InvoiceId } from "#domain/Ids";
 import type { OwnInvoiceView } from "#domain/Invoices";
 import { addressIn } from "#domain/Site";
+import { clocksOf, orUtc } from "#domain/Zones";
 import { moduleName, paidWith } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 
@@ -129,7 +130,9 @@ export const Invoice = Html.component({
           ? document.numbered(vocabulary.documentKind.proforma, number ?? "")
           : own.title(number ?? "");
         const failedOn = Array.dedupe(
-          Array.map(failures, ({ at }) => CalendarDate.ofInstant(DateTime.setZone(at, visit.site.timeZone))),
+          Array.map(failures, ({ at }) =>
+            CalendarDate.ofInstant(DateTime.setZone(at, orUtc(clocksOf(visit.site.timeZone)))),
+          ),
         );
         /** Where it stands today, as long as anything is still to come. */
         const standing = () => {

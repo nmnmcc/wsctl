@@ -25,6 +25,7 @@ import {
 import { DispatchId, ExportId } from "#domain/Ids";
 import { noNumber } from "#domain/Problem";
 import { ReportName, reports } from "#domain/Reports";
+import { clocksOf } from "#domain/Zones";
 
 import { commands, queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -117,8 +118,9 @@ export const DispatchForm = Html.component({
         const { whole } = form;
         const { hour, period, rhythm } = whole.value;
         const chosen = fields.cell("reports");
-        const next = Option.flatMap(readTiming({ rhythm, hour }), (timing) =>
-          nextTime(timing, DateTime.setZone(words.openedAt, visit.site.timeZone)),
+        const next = Option.flatMap(
+          Option.all([readTiming({ rhythm, hour }), Option.fromNullOr(clocksOf(visit.site.timeZone))]),
+          ([timing, clocks]) => nextTime(timing, DateTime.setZone(words.openedAt, clocks)),
         );
         return fields.form(
           fields.group(
@@ -187,7 +189,7 @@ export const DispatchForm = Html.component({
               { path: "hour", value: `${hour}`, set: (value) => ({ ...whole.value, hour: Number(value) }) },
               {
                 label: own.hour,
-                hint: DateTime.zoneToString(visit.site.timeZone),
+                hint: visit.site.timeZone,
                 options: Array.map(Array.range(0, 23), (value) => ({ value: `${value}`, label: format.hour(value) })),
               },
             ),

@@ -173,6 +173,33 @@ describe("Format", () => {
     assert.match(formatFor("en").instantWithZone(noon), /GMT\+9|UTC\+9|JST/u);
   });
 
+  it("tells times in UTC, and says so once, where nobody knows the zone of the reader", () => {
+    const startedAt = DateTime.makeUnsafe("2027-03-01T03:00:00Z");
+    const endedAt = DateTime.makeUnsafe("2027-03-01T04:30:00Z");
+    const written = Format.make({ language: "de", region: null, timeZone: null });
+    assert.deepStrictEqual(
+      Array.map(
+        [
+          written.instant(startedAt),
+          written.recent(startedAt, endedAt),
+          written.time(startedAt),
+          written.times({ startedAt, endedAt }),
+          written.instantWithZone(startedAt),
+          written.day(CalendarDate.make("2027-03-01")),
+        ],
+        plain,
+      ),
+      [
+        "01.03.2027, 03:00 UTC",
+        "1. März, 03:00 UTC",
+        "03:00 UTC",
+        "03:00–04:30 Uhr UTC",
+        "01.03.2027, 03:00 UTC",
+        "01.03.2027",
+      ],
+    );
+  });
+
   it("writes a time the same way with a day, without its year, and alone, and never breaks it", () => {
     const night = DateTime.makeUnsafe("2026-12-27T15:05:00Z");
     const written = (language: Language, region: string | null = null) => {

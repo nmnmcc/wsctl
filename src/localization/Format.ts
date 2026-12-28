@@ -20,6 +20,7 @@ import * as Rate from "#domain/Rate";
 import type { Span } from "#domain/Spans";
 import type { CountryCode, CurrencyCode, Extension, HostName } from "#domain/Text";
 import { normalized } from "#domain/Unicode";
+import { orUtc } from "#domain/Zones";
 
 import { kept } from "./Kept.ts";
 import type { Count } from "./Plural.ts";
@@ -28,7 +29,8 @@ export interface Reader {
   readonly language: Language;
   /** The country or region whose conventions the reader is used to. */
   readonly region: CountryCode | null;
-  readonly timeZone: DateTime.TimeZone;
+  /** The zone of their clocks. Where it is not known, times are in UTC and say so. */
+  readonly timeZone: DateTime.TimeZone | null;
 }
 
 /** The language together with the region, such as `en-IN`. */
@@ -141,7 +143,8 @@ const build = (reader: Reader) => {
       )(new Intl.NumberFormat(counting, { style: "unit", unit, ...options }).format(count));
   /** So many of a unit of time, in words. Few pages need them, so that nobody else waits for their making. */
   const lasting = (unit: "day" | "hour" | "month" | "year") => withUnit(unit);
-  const timeZone = DateTime.zoneToString(reader.timeZone);
+  const zone = orUtc(reader.timeZone);
+  const timeZone = DateTime.zoneToString(zone);
   const numbers = new Intl.NumberFormat(counting);
   const percents = new Intl.NumberFormat(counting, { style: "percent", maximumFractionDigits: 3 });
   const shifts = new Intl.NumberFormat(counting, {
@@ -206,9 +209,12 @@ const build = (reader: Reader) => {
   const datedInShort = (day: CalendarDate.CalendarDate): string =>
     new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", ...utc }).format(midnight(day));
   const dayOf = (instant: DateTime.Utc): CalendarDate.CalendarDate =>
-    CalendarDate.ofInstant(DateTime.setZone(instant, reader.timeZone));
-  const timed = (instant: DateTime.Utc): string => unbroken(times.format(DateTime.toEpochMillis(instant)));
-  const momentOf = (instant: DateTime.Utc): string => unbroken(instants.format(DateTime.toEpochMillis(instant)));
+    CalendarDate.ofInstant(DateTime.setZone(instant, zone));
+  /** A time as it is told, together with its zone if that is not the one of the reader's clocks. */
+  const toldIn = (time: string): string => (reader.timeZone === null ? `${time}\u00a0${timeZone}` : time);
+  const timed = (instant: DateTime.Utc): string => toldIn(unbroken(times.format(DateTime.toEpochMillis(instant))));
+  const momentAt = (instant: DateTime.Utc): string => unbroken(instants.format(DateTime.toEpochMillis(instant)));
+  const momentOf = (instant: DateTime.Utc): string => toldIn(momentAt(instant));
   /** Browsers write a span in Chinese with other signs than one of its days. */
   const span = ({ from, until }: Span): string =>
     language === "zh-Hans" || language === "zh-Hant"
@@ -345,7 +351,7 @@ const build = (reader: Reader) => {
       Predicate.isString(moment) ? dated(moment) : momentOf(moment),
     /** From one moment to another, with the day. */
     instants: ({ from, until }: { readonly from: DateTime.Utc; readonly until: DateTime.Utc }): string =>
-      unbroken(instants.formatRange(DateTime.toEpochMillis(from), DateTime.toEpochMillis(until))),
+      toldIn(unbroken(instants.formatRange(DateTime.toEpochMillis(from), DateTime.toEpochMillis(until)))),
     /**
      * A moment where many stand below each other: without its year if that is the one of `now`, and else only the day.
      * Browsers would write the time another way beside a day without its year, such as 0:05 for 00:05.
@@ -360,21 +366,21 @@ const build = (reader: Reader) => {
     time: timed,
     /** From one moment to another, mostly of the same day. */
     times: ({ endedAt, startedAt }: { readonly startedAt: DateTime.Utc; readonly endedAt: DateTime.Utc }): string =>
-      unbroken(times.formatRange(DateTime.toEpochMillis(startedAt), DateTime.toEpochMillis(endedAt))),
+      toldIn(unbroken(times.formatRange(DateTime.toEpochMillis(startedAt), DateTime.toEpochMillis(endedAt)))),
     /** A moment where the reader is. */
-    here: (instant: DateTime.Utc): DateTime.Zoned => DateTime.setZone(instant, reader.timeZone),
+    here: (instant: DateTime.Utc): DateTime.Zoned => DateTime.setZone(instant, zone),
     /** The day that a moment is in, on the clocks of the reader. */
     dayOf,
     /** A moment with its time zone, for those who may read it elsewhere. */
     instantWithZone: (instant: DateTime.Utc): string => {
       const moment = DateTime.toEpochMillis(instant);
-      return `${momentOf(instant)} ${zoneAt(moment)}`;
+      return `${momentAt(instant)} ${zoneAt(moment)}`;
     },
     /** A moment as the field of a browser for a day and a time has it, on the clocks of the reader. */
     localTime: (instant: DateTime.Utc): string =>
-      String.slice(0, 16)(DateTime.formatIsoOffset(DateTime.setZone(instant, reader.timeZone))),
+      String.slice(0, 16)(DateTime.formatIsoOffset(DateTime.setZone(instant, zone))),
     parseLocalTime: (text: string): Option.Option<DateTime.Utc> =>
-      Option.map(DateTime.makeZoned(text, { timeZone: reader.timeZone, adjustForTimeZone: true }), DateTime.toUtc),
+      Option.map(DateTime.makeZoned(text, { timeZone: zone, adjustForTimeZone: true }), DateTime.toUtc),
     list: (items: Iterable<string>): string => lists.format(items),
     country: (code: CountryCode): string => regions.of(code) ?? code,
     currency: (code: CurrencyCode): string => currencies.of(code) ?? code,
@@ -428,6 +434,7 @@ export type Format = ReturnType<typeof build>;
  */
 export const make: (reader: Reader) => Format = kept(
   200,
-  ({ language, region, timeZone }) => `${language} ${region} ${DateTime.zoneToString(timeZone)}`,
+  ({ language, region, timeZone }) =>
+    `${language} ${region} ${timeZone === null ? "" : DateTime.zoneToString(timeZone)}`,
   build,
 );
