@@ -1,7 +1,22 @@
 #!/usr/bin/env node
 /** The program `wsctl`: it serves the installation, and does what only whoever runs it may do. */
 import { NodeCrypto, NodeDns, NodeRuntime, NodeServices } from "@effect/platform-node";
-import { Array, Config, Console, Effect, Layer, Logger, Option, Path, Redacted, Schema, Stdio, String } from "effect";
+import {
+  Array,
+  Config,
+  Console,
+  Effect,
+  Layer,
+  Logger,
+  Option,
+  Path,
+  Record,
+  Redacted,
+  Schema,
+  Stdio,
+  String,
+  Struct,
+} from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
@@ -133,10 +148,23 @@ const install = Command.make(
   },
   ({ address, code, company, language: spoken, person, zone }) =>
     Effect.gen(function* () {
+      const isDone = "There is an administrator already.";
+      if (yield* Installations.isMade) return yield* Console.log(isDone);
+      const secret = yield* Config.option(Config.Redacted("WSCTL_ADMIN_PASSWORD"));
+      const asked = {
+        "--company": company,
+        "--language": spoken,
+        "--time-zone": zone,
+        "--currency": code,
+        "--name": person,
+        "--email": address,
+        WSCTL_ADMIN_PASSWORD: secret,
+      };
+      yield* Asking.canAsk(Struct.keys(Record.filter<string, Option.Option<unknown>>(asked, Option.isNone)));
       const companyName = yield* Asking.answer(company, Line, { name: "company", message: "Name of the company" });
       const language = yield* Asking.choice(
         spoken,
-        "Language of the company",
+        { name: "language", message: "Language of the company" },
         Array.map(Language.literals, (value) => ({ title: endonyms[value], value })),
       );
       const timeZone = yield* Asking.answer(zone, ZoneName, {
@@ -151,11 +179,10 @@ const install = Command.make(
       });
       const name = yield* Asking.answer(person, Line, { name: "name", message: "Your name" });
       const email = yield* Asking.answer(address, Email, { name: "email", message: "Your email address" });
-      const password = yield* Asking.secret(
-        yield* Config.option(Config.Redacted("WSCTL_ADMIN_PASSWORD")),
-        NewPassword,
-        { message: "Password", variable: "WSCTL_ADMIN_PASSWORD" },
-      );
+      const password = yield* Asking.secret(secret, NewPassword, {
+        message: "Password",
+        variable: "WSCTL_ADMIN_PASSWORD",
+      });
       yield* Versions.upgrade([]);
       const administrator = { name, email, language, password };
       const isNew = Option.isSome(
@@ -165,10 +192,10 @@ const install = Command.make(
       );
       const { url } = yield* Site;
       // What there is to do next is on the page after the sign-in.
-      yield* Console.log(
+      return yield* Console.log(
         isNew
-          ? `Done. Sign in at ${addressIn({ url: url.href }, "/admin/first-steps")}`
-          : "There is an administrator already.",
+          ? `Done. As soon as \`wsctl serve\` runs, sign in at ${addressIn({ url: url.href }, "/admin/first-steps")}`
+          : isDone,
       );
     }),
 ).pipe(

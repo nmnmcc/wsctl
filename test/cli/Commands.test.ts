@@ -223,20 +223,31 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       assert.deepStrictEqual(
         Array.map([first, second], ({ code, out }) => ({ code, out: String.trim(out) })),
         [
-          { code: 0, out: "Done. Sign in at https://my.example.com/admin/first-steps" },
+          {
+            code: 0,
+            out: "Done. As soon as `wsctl serve` runs, sign in at https://my.example.com/admin/first-steps",
+          },
           { code: 0, out: "There is an administrator already." },
         ],
       );
     }),
   );
 
-  it.effect("ends without a word if whoever runs it leaves at a question", () =>
-    Effect.gen(function* () {
-      const flags = ["--company", "Ada", "--time-zone", "Europe/Berlin", "--currency", "EUR"];
-      const admin = ["--language", "de", "--name", "Ada", "--email", "ada@example.com"];
-      const { code, err } = yield* run(["install", ...flags, ...admin], yield* installed);
-      assert.deepStrictEqual({ code, err }, { code: 130, err: "" });
-    }),
+  it.effect(
+    "names all that it is not told where nobody could answer a question, and asks for nothing that is done",
+    () =>
+      Effect.gen(function* () {
+        const env = yield* installed;
+        const flags = ["--company", "Ada", "--time-zone", "Europe/Berlin", "--currency", "EUR"];
+        assert.deepStrictEqual(yield* run(["install", ...flags], env), {
+          out: "",
+          err: "There is no terminal to ask on. Give --language, --name, --email, WSCTL_ADMIN_PASSWORD with the command.\n",
+          code: 64,
+        });
+        yield* meddle(env, (sql) => sql`insert into settings (key, value) values ('settings', '{}') returning key`);
+        const again = yield* run(["install"], env);
+        assert.deepStrictEqual(again, { out: "There is an administrator already.\n", err: "", code: 0 });
+      }),
   );
 
   it.effect("says what was refused", () =>

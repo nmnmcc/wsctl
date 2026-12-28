@@ -1,11 +1,12 @@
 /** The commands that take an installation to the version of wsctl that they come with, and back to the one before. */
 import { Console, Effect, Option, Path } from "effect";
-import { Command, Flag, Prompt } from "effect/cli";
+import { Command, Flag } from "effect/cli";
 
 import * as Variables from "#server/Variables";
 import * as Versions from "#server/Versions";
 
 import { format } from "./Answering.ts";
+import * as Asking from "./Asking.ts";
 import { codes, Ended } from "./Ending.ts";
 
 const placeOf = Effect.fnUntraced(function* (backup: string) {
@@ -47,13 +48,10 @@ export const rollback = Command.make("rollback", { yes }, (asked) =>
     const { instantWithZone } = yield* format;
     const before = to === null ? "the version before" : `wsctl ${to}`;
     const start = to === of ? "Start it now with the plugins of then." : "Start that version now.";
-    const isMeant =
-      asked.yes ||
-      (yield* Prompt.run(
-        Prompt.Confirm({
-          message: `Go back to ${before}? Whatever was done since ${instantWithZone(at)} is not in its data.`,
-        }),
-      ));
+    const isMeant = yield* Asking.isMeant(
+      asked.yes,
+      `Go back to ${before}? Whatever was done since ${instantWithZone(at)} is not in its data.`,
+    );
     yield* isMeant ? Effect.void : new Ended({ code: codes.refused, says: "Nothing was changed." });
     const replaced = yield* Versions.goBack(backup);
     yield* Console.log(

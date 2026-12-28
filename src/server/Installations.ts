@@ -44,6 +44,7 @@ import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
+import * as Migrations from "./Migrations.ts";
 import * as NewPasswords from "./NewPasswords.ts";
 import { first, inquiry, known, Office, operation, settingsKey } from "./Operation.ts";
 import { verifyPlace } from "./Places.ts";
@@ -143,6 +144,11 @@ export const install = Effect.fn("Installations.install")(function* ({
 export const isSetUp = Database.use(({ read }) =>
   read.select({ key: tables.settings.key }).from(tables.settings).where(eq(tables.settings.key, settingsKey)),
 ).pipe(Effect.orDie, Effect.map(Array.isReadonlyArrayNonEmpty));
+
+/** The same of a database that may have no tables yet. */
+export const isMade = Effect.flatMap(Migrations.progress, ({ applied }) =>
+  applied === 0 ? Effect.succeed(false) : isSetUp,
+);
 
 /** For how long a link leads to the page with which a new installation is set up. */
 const validFor = Duration.hours(1);
