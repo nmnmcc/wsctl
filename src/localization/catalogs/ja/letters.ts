@@ -69,6 +69,7 @@ export const letters: LetterWords = {
     ServiceSuspended: `サービスの停止：${service}`,
     ServiceUnsuspended: `サービスの再開：${service}`,
     DeletionAhead: `未払いによる削除予定日 {{until}}：${service}`,
+    ServiceMoved: `新しいサーバー：${service}`,
     ServiceChanged: `サービスの変更：${service}`,
     PricesChanged: "{{day}} からの新しい料金",
     UsageWarning: `無料分の {{share}} を使用：${service}`,
@@ -292,6 +293,7 @@ export const letters: LetterWords = {
     ask_code:
       "コードは、コードを申請したブラウザーでのみ使えます。{{company}} がコードをお尋ねすることはありません。誰にも教えないでください。",
     beyond: "無料分を超えた使用量には、プランの料金がかかります。",
+    new_server: "ドメインの DNS を他社で管理している場合は、そちらで新しいアドレスを設定してください。",
     blocked:
       "それまでは、このネットワークからパスワードでログインできません。ご自身や同僚によるものでない場合は、ネットワークをより長くブロックしてください。",
     closed: "このアカウントにはログインできなくなり、料金も発生しません。{{company}} が再開できます。",

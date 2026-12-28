@@ -66,6 +66,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     ServiceSuspended: "Service suspendu",
     ServiceUnsuspended: "Service rétabli",
     DeletionAhead: "Suppression prochaine d’un service impayé",
+    ServiceMoved: "Service sur un nouveau serveur",
     ServiceChanged: "Service modifié",
     PricesChanged: "Nouveaux prix",
     UsageWarning: "Quantité incluse consommée",

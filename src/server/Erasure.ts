@@ -176,6 +176,9 @@ export const isWaiting = { outcome: { isNull: true as const } };
 /** A website that has ended, and whose data are still at its panel. */
 const isKept = { keptUntil: { isNotNull: true as const } };
 
+/** An account of theirs that still lies at a server which its service has left. */
+const isLeft = { relocation: { endedAt: { isNull: true as const } } };
+
 /** Accounts for which nothing runs and nothing is open. */
 export const atRest = {
   NOT: {
@@ -215,7 +218,14 @@ export const forgettable = Effect.fnUntraced(function* (months: number | null, i
           : [isForgotten(CalendarDate.addMonths(today, -months, CalendarDate.dayOfMonth(today)))]),
       ],
       // What is kept of a website is only found at its panel as long as the account is here.
-      AND: [atRest, { NOT: { OR: [{ disputes: isDisputed }, { payoutRequests: isWaiting }, { services: isKept }] } }],
+      AND: [
+        atRest,
+        {
+          NOT: {
+            OR: [{ disputes: isDisputed }, { payoutRequests: isWaiting }, { services: isKept }, { services: isLeft }],
+          },
+        },
+      ],
     },
   });
 });

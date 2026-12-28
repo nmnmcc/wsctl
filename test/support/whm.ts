@@ -1,12 +1,12 @@
 /**
- * A server of cPanel as wsctl meets it: the API of WHM, with a certificate that it signed itself. It keeps its accounts
- * and mailboxes as long as it runs.
+ * Two servers of cPanel as wsctl meets them: the API of WHM, with a certificate that they signed themselves. They keep
+ * their accounts and mailboxes as long as they run. The other one has none at first, and can get those of the first.
  */
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- WHM speaks TLS, which Effect does not serve.
 import { createServer } from "node:https";
 
 import { NodeHttpServer } from "@effect/platform-node";
-import { Array, Context, DateTime, Effect, HashMap, Layer, Option, Ref, String } from "effect";
+import { Array, Context, DateTime, Effect, HashMap, Layer, Option, Ref, String, Struct } from "effect";
 import { HttpServer, HttpServerRequest, HttpServerResponse, UrlParams } from "effect/http";
 
 import { refused } from "#server/modules/ModuleError";
@@ -77,9 +77,23 @@ const deleted = { name: "summer", QUOTA: "2048", BWLIMIT: "20480", MAXADDON: "0"
 /** What a function of cPanel's own API answers through WHM. */
 const uapi = (data: unknown) => ({ uapi: { status: 1, errors: null, data } });
 
+type Accounts = Ref.Ref<HashMap.HashMap<string, Kept>>;
+
+/** An account that one server gets from the other. */
+interface Transfer {
+  readonly user: string;
+  readonly isDone: boolean;
+}
+
 /** What each function of WHM does, and the data that it answers with. All others only say that they did it. */
-const answering = (accounts: Ref.Ref<HashMap.HashMap<string, Kept>>, url: string) => {
+const answering = (
+  accounts: Accounts,
+  theirs: Accounts,
+  transfers: Ref.Ref<HashMap.HashMap<string, Transfer>>,
+  url: string,
+) => {
   const change = (user: string, how: (kept: Kept) => Kept) => Ref.update(accounts, HashMap.modify(user, how));
+  const note = (session: string, transfer: Transfer) => Ref.update(transfers, HashMap.set(session, transfer));
   /** What cPanel's own API does with the mail and the website of an account. */
   const within = Effect.fnUntraced(function* (owner: string, name: string, said: (key: string) => string) {
     const kept = Option.getOrElse(HashMap.get(yield* Ref.get(accounts), owner), () => fresh);
@@ -159,6 +173,8 @@ const answering = (accounts: Ref.Ref<HashMap.HashMap<string, Kept>>, url: string
   return Effect.fnUntraced(function* (name: string, said: (key: string) => string) {
     const user = said("user") || said("username");
     const known = HashMap.get(yield* Ref.get(accounts), user);
+    const session = said("transfer_session_id");
+    const transfer = HashMap.get(yield* Ref.get(transfers), session);
     const now = yield* DateTime.now;
     switch (name) {
       case "version":
@@ -231,6 +247,34 @@ const answering = (accounts: Ref.Ref<HashMap.HashMap<string, Kept>>, url: string
         };
       case "list_integration_links":
         return { links: [] };
+      case "getdiskusage":
+        return { partition: [{ mount: "/", available: 40 * 2 ** 20 }] };
+      case "listsshkeys":
+        return { keys: [{ file: "wsctl", private: 1 }] };
+      case "verify_new_username_for_restore":
+        return Option.isSome(known) ? yield* refused(`There is an account named “${user}” already.`) : {};
+      case "create_remote_root_transfer_session": {
+        const id = `transfer ${HashMap.size(yield* Ref.get(transfers)) + 1}`;
+        yield* note(id, { user: "", isDone: false });
+        return { transfer_session_id: id };
+      }
+      case "enqueue_transfer_item":
+        return yield* Effect.as(note(session, { user, isDone: false }), {});
+      // Getting one takes it no time either.
+      case "start_transfer_session": {
+        const { user: moved } = yield* Effect.orDie(Effect.fromOption(transfer));
+        const kept = yield* Effect.orDie(Effect.fromOption(HashMap.get(yield* Ref.get(theirs), moved)));
+        const left: Kept = { ...kept, suspended: true };
+        yield* Ref.update(accounts, HashMap.set(moved, kept));
+        yield* Ref.update(theirs, HashMap.set(moved, left));
+        return yield* Effect.as(note(session, { user: moved, isDone: true }), {});
+      }
+      case "get_transfer_session_state":
+        return { state_name: Option.exists(transfer, ({ isDone }) => isDone) ? "COMPLETED" : "PENDING" };
+      case "fetch_transfer_session_log": {
+        const item = Option.match(transfer, { onNone: () => "", onSome: Struct.get("user") });
+        return { log: `{"contents":{"action":"success-item","queue":"RESTORE","item":"${item}","msg":{}}}\n` };
+      }
       case "uapi_cpanel":
         return yield* within(said("cpanel.user"), said("cpanel.function"), said);
       default:
@@ -239,38 +283,52 @@ const answering = (accounts: Ref.Ref<HashMap.HashMap<string, Kept>>, url: string
   });
 };
 
-/** Where it answers. */
-export class Whm extends Context.Service<Whm, { readonly hostname: string; readonly port: number }>()(
-  "wsctl/test/Whm",
+const hostname = "127.0.0.1";
+
+/** Has one of them listen, at a port of its own. */
+const listening = Effect.fnUntraced(function* (
+  accounts: Accounts,
+  theirs: Accounts,
+  transfers: Ref.Ref<HashMap.HashMap<string, Transfer>>,
 ) {
+  const server = yield* NodeHttpServer.make(() => createServer(selfSigned("localhost")), { port: 0, host: hostname });
+  const { address } = server;
+  if (!("port" in address)) return yield* Effect.die("It listens on no port.");
+  const answer = answering(accounts, theirs, transfers, `https://${hostname}:${address.port}`);
+  yield* HttpServer.serveEffect(
+    Effect.gen(function* () {
+      const request = yield* HttpServerRequest.HttpServerRequest;
+      // Whoever is signed in sees a page.
+      if (request.method === "GET") return HttpServerResponse.html("<!doctype html><title>cPanel</title>cPanel");
+      const parameters = yield* request.urlParamsBody;
+      const [path] = String.split("?")(request.url);
+      const answered = yield* answer(String.replace("/json-api/", "")(path), (key) =>
+        Option.getOrElse(UrlParams.getFirst(parameters, key), () => ""),
+      ).pipe(
+        Effect.match({
+          onSuccess: (data) => ({ metadata: { result: 1, reason: "OK" }, data }),
+          onFailure: ({ detail }) => ({ metadata: { result: 0, reason: detail } }),
+        }),
+      );
+      return HttpServerResponse.jsonUnsafe(answered);
+    }),
+  ).pipe(Effect.provideService(HttpServer.HttpServer, server));
+  return address.port;
+});
+
+/** Where the first one answers, and at which port of the same machine the other one does. */
+export class Whm extends Context.Service<
+  Whm,
+  { readonly hostname: string; readonly port: number; readonly otherPort: number }
+>()("wsctl/test/Whm") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const { address } = yield* HttpServer.HttpServer;
-      if (!("port" in address)) return yield* Effect.die("It listens on no port.");
-      const hostname = "127.0.0.1";
-      const answer = answering(yield* Ref.make(byHand), `https://${hostname}:${address.port}`);
-      yield* HttpServer.serveEffect(
-        Effect.gen(function* () {
-          const request = yield* HttpServerRequest.HttpServerRequest;
-          // Whoever is signed in sees a page.
-          if (request.method === "GET") return HttpServerResponse.html("<!doctype html><title>cPanel</title>cPanel");
-          const parameters = yield* request.urlParamsBody;
-          const [path] = String.split("?")(request.url);
-          const answered = yield* answer(String.replace("/json-api/", "")(path), (key) =>
-            Option.getOrElse(UrlParams.getFirst(parameters, key), () => ""),
-          ).pipe(
-            Effect.match({
-              onSuccess: (data) => ({ metadata: { result: 1, reason: "OK" }, data }),
-              onFailure: ({ detail }) => ({ metadata: { result: 0, reason: detail } }),
-            }),
-          );
-          return HttpServerResponse.jsonUnsafe(answered);
-        }),
-      );
-      return { hostname, port: address.port };
+      const accounts = yield* Ref.make(byHand);
+      const others = yield* Ref.make(HashMap.empty<string, Kept>());
+      const transfers = yield* Ref.make(HashMap.empty<string, Transfer>());
+      const port = yield* listening(accounts, others, transfers);
+      return { hostname, port, otherPort: yield* listening(others, accounts, transfers) };
     }),
-  ).pipe(
-    Layer.provide(NodeHttpServer.layer(() => createServer(selfSigned("localhost")), { port: 0, host: "127.0.0.1" })),
-  );
+  ).pipe(Layer.provide(NodeHttpServer.layerHttpServices));
 }

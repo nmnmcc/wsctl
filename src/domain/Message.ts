@@ -266,6 +266,8 @@ export const Message = Schema.TaggedUnion({
   ServiceUnsuspended: { serviceId: ServiceId },
   /** A service that is suspended is deleted with its data in some days if nobody pays for it until then. */
   DeletionAhead: { serviceId: ServiceId },
+  /** Its account is at another server of its panel, with another address and maybe other name servers. */
+  ServiceMoved: { serviceId: ServiceId },
   /** The files, databases and mailboxes of a website that has ended are deleted in some days. */
   ServiceDeletedSoon: { serviceId: ServiceId },
   /** It has another plan, another term or other options. */
@@ -582,6 +584,7 @@ const mails = {
   ServiceSuspended: ["product", "services"],
   ServiceUnsuspended: ["product", "services"],
   DeletionAhead: ["product", "services"],
+  ServiceMoved: ["product", "services"],
   ServiceChanged: ["product", "services"],
   PricesChanged: ["product", "services"],
   UsageWarning: ["product", "services"],

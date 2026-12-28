@@ -437,6 +437,9 @@ account by the same signs as [when it compares a whole server](first-steps.md#cu
 and until when it runs. None of that makes an invoice. The user name, the server and the password decide which account the
 customer gets into, so they need the permission for passwords.
 
+**Change server** is there at cPanel & WHM if you have several servers. It moves the account with all that is in it
+[to another one](integrations.md#another-server-for-a-service), and says before what is missing there.
+
 **Edit** on the page of a domain is the same with its registrar, which tells the status and the day of expiry.
 
 ### Products of a customer
