@@ -134,10 +134,20 @@ const writersEnd = SqlClient.SqlClient.use(
 const record = (values: typeof versions.$inferInsert) =>
   Effect.flatMap(Writer, (writer) => writer.insert(versions).values(values));
 
+/** What came of it. */
+type Upgraded = Data.TaggedEnum<{
+  /** There was nothing in the database before. */
+  Made: { readonly to: string };
+  /** There was nothing to do. */
+  Kept: {};
+  /** The backup has what was there before. */
+  Changed: { readonly from: string | null; readonly to: string; readonly backup: string };
+}>;
+const Upgraded = Data.taggedEnum<Upgraded>();
+
 /**
  * Makes the tables, or brings them up to date with a backup before: those of wsctl, and those of its plugins. Forgets what
- * is kept of the modules that are named, whose plugins are gone. Answers what has happened, or nothing if there was nothing
- * to come from or nothing to do.
+ * is kept of the modules that are named, whose plugins are gone. Answers what has happened.
  */
 export const upgrade = Effect.fn("Versions.upgrade")(function* (named: ReadonlyArray<string>) {
   const sql = yield* SqlClient.SqlClient;
@@ -154,10 +164,10 @@ export const upgrade = Effect.fn("Versions.upgrade")(function* (named: ReadonlyA
     if (applied === 0) {
       yield* Migrations.run(named);
       yield* transaction(record(running));
-      return Option.none();
+      return Upgraded.Made({ to });
     }
     const isDone = Array.isReadonlyArrayEmpty([...pending, ...named]);
-    if (isDone && Option.exists(Array.head(yield* latest), isRunning)) return Option.none();
+    if (isDone && Option.exists(Array.head(yield* latest), isRunning)) return Upgraded.Kept();
 
     yield* writersWait;
     const backup = yield* backUp;
@@ -173,12 +183,12 @@ export const upgrade = Effect.fn("Versions.upgrade")(function* (named: ReadonlyA
     ).pipe(Effect.provideService(Actor, system));
     yield* writersEnd;
     yield* sql.unsafe(announcement);
-    return Option.some({ from, to, backup });
+    return Upgraded.Changed({ from, to, backup });
   }).pipe(
     sql.withTransaction,
     Effect.scoped,
     Effect.catchCause((cause) => Effect.fail(new Unchanged({ to, cause }))),
-    Effect.tap(Option.match({ onNone: () => Effect.void, onSome: () => prune })),
+    Effect.tap(({ _tag }) => (_tag === "Changed" ? prune : Effect.void)),
   );
 });
 

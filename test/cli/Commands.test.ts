@@ -4,7 +4,7 @@ import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, FileSystem, Layer, Path, Schema, String, Struct } from "effect";
 
-import { DailyForecast, DailySummary } from "#domain/DailyWork";
+import { DailyForecast, DailySummary, DailyTask } from "#domain/DailyWork";
 import { Examination, Status } from "#domain/Health";
 import { ImportReport } from "#domain/Imports";
 import * as Variables from "#server/Variables";
@@ -126,6 +126,17 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
     }),
   );
 
+  it.effect("says of every task of the daily work what it does", () =>
+    Effect.gen(function* () {
+      const { code, out } = yield* run(["work", "--help"], {});
+      assert.strictEqual(code, 0);
+      for (const task of DailyTask.literals) assert.match(out, new RegExp(`^ +${task} +\\S`, "m"));
+      const wrong = yield* run(["work", "invoise"], {});
+      assert.strictEqual(wrong.code, 64);
+      assert.notInclude(wrong.err, "sweep");
+    }),
+  );
+
   it.effect("serves nothing before the tables are up to date, and names what they lack", () =>
     Effect.gen(function* () {
       const { env, name } = yield* behind;
@@ -147,7 +158,11 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
   it.effect("tells how an installation is, to people and to programs alike", () =>
     Effect.gen(function* () {
       const env = { ...(yield* installed), WSCTL_TRUSTED_PROXIES: "", WSCTL_SMTP_HOTS: "mail.example.com" };
-      assert.deepStrictEqual(yield* run(["migrate"], env), { out: "The tables are up to date.\n", err: "", code: 0 });
+      assert.deepStrictEqual(yield* run(["migrate"], env), {
+        out: "The tables were up to date already.\n",
+        err: "",
+        code: 0,
+      });
       const status = yield* run(["status", "--json"], env);
       assert.strictEqual(status.err, "");
       assert.strictEqual(status.code, 1);

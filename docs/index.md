@@ -42,8 +42,7 @@ If you come from another billing system, look here first.
 
 - **It brings what you have from CSV files or from the API of a WHMCS, and not all of it.** Customers, services, domains, invoices of
   the past, payments, tickets and passwords [come along](moving-in.md). Products, prices, payment methods, custom fields and
-  files do not. Reading a WHMCS was never tried with a real one, there is no page for an import yet, and no other system
-  is read by itself.
+  files do not. Reading a WHMCS was never tried with a real one, and no other system is read by itself.
 - **Plugins bring what wsctl speaks to, and no pages.** A panel, a registrar, a payment provider, a tax authority or an
   access point that is missing can be [added](plugins.md) without a change of wsctl, and a plugin can act on what happens, or tell your CRM of it.
   It cannot add a page, a command or a part of a page, and there are no templates. The [look, the words, the menu and the
@@ -69,8 +68,9 @@ If you come from another billing system, look here first.
 - **It is not released yet.** Until version 0.1.0 is out, you run it [from the source](installation.md#from-the-source).
 - **Its backups are no restore by button.** wsctl makes them every day and keeps them on a server, in a bucket or in a directory, but
   [restoring one](operating.md#restore) is done by hand, and files in buckets are not in them.
-- **Staff sign in only with their password and a second step.** Customers can also sign in with Google, Microsoft, GitHub
-  or another service of [OpenID Connect](security.md#with-other-services), but not with SAML or LDAP.
+- **Staff sign in with a [passkey](security.md#two-steps), or with their password and a second step, and with nothing else.**
+  Customers can also sign in with Google, Microsoft, GitHub or another service of [OpenID
+  Connect](security.md#with-other-services), but not with SAML or LDAP.
 - **As a provider of identities it is small.** Your [other applications](security.md#in-your-other-applications) can let
   customers sign in with OpenID Connect, but get no refresh tokens and no logout, and need a secret of their own.
 - **Only cPanel links back to it.** DirectAdmin, Plesk and Proxmox VE show no [links to pages of

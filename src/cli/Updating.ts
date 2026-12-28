@@ -1,5 +1,5 @@
 /** The commands that take an installation to the version of wsctl that they come with, and back to the one before. */
-import { Console, Effect, Option, Path } from "effect";
+import { Console, Effect, Match, Path } from "effect";
 import { Command, Flag } from "effect/cli";
 
 import * as Variables from "#server/Variables";
@@ -24,9 +24,13 @@ const forgotten = Flag.String("forget").pipe(
 export const migrate = Command.make("migrate", { forgotten }, ({ forgotten: named }) =>
   Effect.flatMap(
     Versions.upgrade(named),
-    Option.match({
-      onNone: () => Console.log("The tables are up to date."),
-      onSome: ({ backup, from, to }) =>
+    Match.valueTags({
+      Made: ({ to }) =>
+        Console.log(
+          `The database was empty, and has the tables of wsctl ${to} now. \`wsctl install\` makes the first administrator, or \`wsctl serve\` says where to do so in a browser.`,
+        ),
+      Kept: () => Console.log("The tables were up to date already."),
+      Changed: ({ backup, from, to }) =>
         Effect.flatMap(placeOf(backup), (place) =>
           Console.log(
             `The tables are up to date for wsctl ${to}. What was there before is in ${place}, and \`wsctl rollback\` goes back to ${from ?? "it"}.`,
