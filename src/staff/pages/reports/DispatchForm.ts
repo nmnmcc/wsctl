@@ -124,18 +124,20 @@ export const DispatchForm = Html.component({
           fields.group(
             chosen.path,
             { label: titles.Reports },
-            ...Array.map(areas, (area) => {
-              const names = reportsIn(area, visit);
-              const count = Array.intersection(names, chosen.value).length;
-              return (
-                Array.isReadonlyArrayNonEmpty(names) &&
-                Unfold(
-                  h,
-                  h.span(labels.areas[area], count > 0 && ` · ${format.number(count)}`),
-                  ...Array.map(names, (name) => fields.member(chosen, name, { label: report.report[name].title })),
-                ).key(area)
-              );
-            }),
+            h.div.class("stack stack-s").children(
+              ...Array.map(areas, (area) => {
+                const names = reportsIn(area, visit);
+                const count = Array.intersection(names, chosen.value).length;
+                return (
+                  Array.isReadonlyArrayNonEmpty(names) &&
+                  Unfold(
+                    h,
+                    h.span(labels.areas[area], count > 0 && ` · ${format.number(count)}`),
+                    ...Array.map(names, (name) => fields.member(chosen, name, { label: report.report[name].title })),
+                  ).key(area)
+                );
+              }),
+            ),
           ),
           Array.isReadonlyArrayNonEmpty(exports) &&
             fields.checks<string>(fields.cell("exports"), {

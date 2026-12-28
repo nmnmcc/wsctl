@@ -146,7 +146,7 @@ export const setup: StaffTexts["setup"] = {
       customers: "顧客が行える操作",
       tickets: "お問い合わせ",
       files: "ファイル",
-      sending: "送信",
+      sending: "差出人とコピー",
       around: "すべてのメールに共通",
       daily: "毎日の処理",
       limits: "1 回あたりの上限",

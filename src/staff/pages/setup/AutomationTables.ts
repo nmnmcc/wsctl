@@ -44,9 +44,10 @@ export const TaskTable = <M>(
     rows,
     key: ({ task }) => task,
     columns: [
-      { name: own.place, cell: ({ index }) => format.number(index + 1) },
+      { name: own.place, isShort: true, room: 2, cell: ({ index }) => format.number(index + 1) },
       {
         name: own.what,
+        isName: true,
         cell: ({ task }) => h.a.attr("href", StaffRoute.DailyTask.href({ params: { task } })).children(own.tasks[task]),
       },
       {

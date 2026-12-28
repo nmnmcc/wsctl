@@ -179,7 +179,7 @@ export const setup: StaffTexts["setup"] = {
       customers: "Ações dos clientes",
       tickets: "Chamados",
       files: "Arquivos",
-      sending: "Envio",
+      sending: "Remetente e cópias",
       around: "Início e fim de cada e-mail",
       daily: "Diariamente",
       limits: "Limite por execução",

@@ -163,7 +163,7 @@ export const setup = {
       customers: "Actions for customers",
       tickets: "Tickets",
       files: "Files",
-      sending: "Sending",
+      sending: "Sender and copies",
       around: "Header and footer of every email",
       daily: "Daily",
       limits: "Limit per run",

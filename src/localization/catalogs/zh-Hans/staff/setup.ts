@@ -146,7 +146,7 @@ export const setup: StaffTexts["setup"] = {
       customers: "客户可执行的操作",
       tickets: "工单",
       files: "文件",
-      sending: "发送",
+      sending: "发件人与副本",
       around: "每封邮件的前后",
       daily: "每天",
       limits: "单次上限",
