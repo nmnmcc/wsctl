@@ -9,7 +9,7 @@ import { LookFileId } from "#domain/Ids";
 import { addressOf, LookFileKind } from "#domain/Look";
 import * as LookPages from "#server/http/Look";
 import * as Look from "#server/Look";
-import { office, operation } from "#server/Operation";
+import { inquiry, office, operation } from "#server/Operation";
 import * as Settings from "#server/Settings";
 import * as Stores from "#server/stores/Stores";
 
@@ -131,12 +131,12 @@ layer(World.layer, { buildPerTest: true })("The look", (test) => {
       const second = yield* take("logo", png(20, 20));
       yield* operation(Settings.draft({ logo: second }));
       assert.deepStrictEqual((yield* files).logo, first);
-      assert.deepStrictEqual((yield* Settings.drafted).rules.logo, second);
+      assert.deepStrictEqual((yield* inquiry(Settings.drafted)).rules.logo, second);
       const number = yield* operation(Settings.save({ logo: second }));
       assert.deepStrictEqual((yield* files).logo, second);
       const { before, values } = yield* Settings.version(number);
       assert.deepStrictEqual([before.logo, values.logo], [first, second]);
-      assert.isEmpty((yield* Settings.drafted).changes);
+      assert.isEmpty((yield* inquiry(Settings.drafted)).changes);
       yield* operation(Settings.save({ logo: null }));
       assert.isNull((yield* files).logo);
     }),

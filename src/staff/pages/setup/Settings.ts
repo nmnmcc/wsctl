@@ -57,7 +57,7 @@ import { ListFields } from "./FieldForm.ts";
 import { chosenIn, lookFields } from "./LookFields.ts";
 import { LookFiles } from "./LookFiles.ts";
 import { MailSending } from "./MailSending.ts";
-import { GetSettings, GetSettingsDraft, GetSetupState } from "./Parts.ts";
+import { GetSettingsDraft, GetSetupState } from "./Parts.ts";
 import { RetentionFigures, RetentionTable } from "./RetentionTable.ts";
 import {
   DraftSafeguards,
@@ -186,7 +186,6 @@ export const Settings = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    settings: { query: GetSettings, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
     state: { query: GetSetupState, args: ({ props }) => (props.section === "projects" ? {} : undefined) },
     custom: {
@@ -214,7 +213,6 @@ export const Settings = Html.component({
       const own = setup.settings;
       const { vocabulary } = words.messages;
       const { section } = h.props;
-      const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
       const kept = AsyncResult.value(h.queries.retention);
       const listed = Option.getOrNull(AsyncResult.value(h.queries.listed));
@@ -919,7 +917,7 @@ export const Settings = Html.component({
         view: (page) =>
           h.section.class("stack stack-l").children(
             SectionHead(h, words, texts, { title: page.title(h.h1), section, changes }),
-            Loaded(h, words, needed, ({ draft: { rules }, settings }) => {
+            Loaded(h, words, h.queries.draft, ({ now: settings, rules }) => {
               const now = { ...settings, ...rules };
               return h.div.class("stack stack-l").children(
                 section === "mails" && MailSending(h, {}),
@@ -1009,7 +1007,6 @@ export const Settings = Html.component({
   })
   .pipe(
     Component.provide([
-      GetSettings.layer,
       GetSettingsDraft.layer,
       GetRetention.layer,
       GetListedPages.layer,

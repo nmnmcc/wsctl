@@ -4,6 +4,7 @@ import { Array, Effect, Schema, Stream, String, Struct } from "effect";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import {
+  type DestinationKind,
   OwnCorrectionEntry,
   type OwnCorrectionFilter,
   OwnCorrectionSummary,
@@ -118,6 +119,12 @@ layer(World.layer, { buildPerTest: true })("What changed after the invoices of a
         ["debit_note", World.dollars(50), null, "Forgotten"],
         ["credit_note", World.dollars(-100), "Invoice", "Too many"],
       ]);
+      const reasons = (destination: DestinationKind) =>
+        Effect.map(listOf(id, { destination }), Array.map(Struct.get("reason")));
+      assert.deepStrictEqual(yield* reasons("Credit"), ["Kept waiting", "Not delivered"]);
+      assert.deepStrictEqual(yield* reasons("Invoice"), ["Too many"]);
+      assert.deepStrictEqual(yield* reasons("Refund"), []);
+      World.isWith(yield* summaryOf(id), { documents: 4 });
     }),
   );
 
@@ -136,6 +143,11 @@ layer(World.layer, { buildPerTest: true })("What changed after the invoices of a
       assert.deepStrictEqual(yield* told(id, { kind: "refund" }), [
         ["refund", World.dollars(-200), "Refund", "Mistake"],
       ]);
+      // The second refund is told by its note alone.
+      assert.lengthOf(yield* listOf(id, { destination: "Refund" }), 3);
+      assert.lengthOf(yield* listOf(id, { destination: "Refund", kind: "refund" }), 1);
+      assert.isEmpty(yield* listOf(id, { destination: "Credit" }));
+      World.isWith(yield* summaryOf(id), { documents: 3 });
       World.isWith(yield* summaryOf(id), {
         credited: World.dollars(400),
         added: World.dollars(0),

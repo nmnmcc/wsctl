@@ -44,6 +44,8 @@ export type SettingsPlan = typeof SettingsPlan.Type;
 
 /** What the administrators want to change and have not published. All of them share it. */
 export const SettingsDraft = Schema.Struct({
+  /** All rules as they hold now. They come with the others, so that nobody puts the draft of one moment on the rules of another. */
+  now: SettingsForm,
   /** The rules that would change, as they would be. */
   rules: RulesChange,
   /** Who wanted each of them so, the latest first. */
