@@ -122,6 +122,7 @@ export const catalog: StaffTexts["catalog"] = {
       create: "アカウントの作成",
       usage: "使用状況の取得",
       login: "ログイン",
+      mail: "開通メールの送信",
       terminate: "アカウントの削除",
     },
     log: "ログ",

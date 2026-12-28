@@ -132,6 +132,7 @@ export const catalog: StaffTexts["catalog"] = {
       create: "Criar conta",
       usage: "Ler uso",
       login: "Entrar",
+      mail: "Enviar e-mail de boas-vindas",
       terminate: "Excluir conta",
     },
     log: "Registro",

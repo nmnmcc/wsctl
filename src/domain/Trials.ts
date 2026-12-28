@@ -7,8 +7,11 @@ import { Schema } from "effect";
 import { ModuleLogId, ServerId, ServiceId, TrialId } from "./Ids.ts";
 import { HostName } from "./Text.ts";
 
-/** What a panel is asked in a trial, in this order. What it cannot do is left out. */
-export const TrialStep = Schema.Literals(["create", "usage", "login", "terminate"]);
+/**
+ * What is done in a trial, in this order: the panel is asked for each of these, and `mail` sends whoever tries the product
+ * what a customer would read. What cannot be done is left out.
+ */
+export const TrialStep = Schema.Literals(["create", "usage", "login", "mail", "terminate"]);
 export type TrialStep = typeof TrialStep.Type;
 
 export const TrialInput = Schema.Struct({

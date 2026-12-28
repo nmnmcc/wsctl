@@ -113,7 +113,7 @@ export const Trying = Html.component({
 
 /** How long the panel was at work on a trial, without what came after it. */
 export const durationOf = ({ steps }: TrialView): number =>
-  Number.sumAll(Array.map(steps, ({ step, took }) => (step === "terminate" ? 0 : took)));
+  Number.sumAll(Array.map(steps, ({ step, took }) => (step === "mail" || step === "terminate" ? 0 : took)));
 
 /** The step at which a trial has failed, if it did at one. */
 export const failureOf = ({ steps }: TrialView) =>

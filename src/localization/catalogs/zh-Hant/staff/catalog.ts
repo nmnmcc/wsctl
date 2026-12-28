@@ -122,6 +122,7 @@ export const catalog: StaffTexts["catalog"] = {
       create: "建立帳戶",
       usage: "讀取用量",
       login: "登入",
+      mail: "寄送歡迎郵件",
       terminate: "刪除帳戶",
     },
     log: "日誌",

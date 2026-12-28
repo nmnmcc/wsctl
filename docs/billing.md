@@ -1867,7 +1867,8 @@ service and no invoice.
 
 1. Enter a domain that you do not use, or a host name for a virtual machine. It need not lead anywhere.
 2. wsctl creates the account, asks what it uses, and has the panel make a link to sign in, as far as the panel can do each of
-   that. The page of the test shows how long each step took.
+   that. Then it sends you the welcome email of the product with that account, as a customer would read it, unless customers get none.
+   The page of the test shows how long each step took.
 3. After an hour wsctl deletes the account, or at once with **Delete account now**. Until then you can look at it in the panel.
    If the server does not answer then, wsctl [tries again](integrations.md#when-another-system-does-not-answer) like with any other work.
 

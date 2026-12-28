@@ -5,9 +5,11 @@ import { TestClock } from "effect/testing";
 
 import { HostName } from "#domain/Text";
 import { refused } from "#server/modules/ModuleError";
-import { inquiry } from "#server/Operation";
+import { inquiry, operation } from "#server/Operation";
+import * as Templates from "#server/Templates";
 import * as Trials from "#server/Trials";
 
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** What the panel says to whatever it is asked. */
@@ -35,6 +37,27 @@ layer(World.layer, { buildPerTest: true })("A product that is tried", (test) => 
       const ended = yield* inquiry(Trials.view(plan, id));
       assert.isNotNull(ended.goneAt);
       assert.strictEqual(ended.steps.at(-1)?.step, "terminate");
+    }),
+  );
+
+  test.effect("sends whoever tries it what a customer would read", () =>
+    Effect.gen(function* () {
+      const ann = yield* Desk.addAdmin("Ann");
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, values: { name: { en: "Large" } } });
+      const trying = Trials.run(plan, { domain, serverId: null }).pipe(Desk.asAdmin(ann));
+      const { username, steps } = yield* inquiry(Trials.view(plan, yield* trying));
+      assert.strictEqual(steps.at(-1)?.step, "mail");
+      const { letters } = yield* World.Outside;
+      const [letter] = yield* Ref.get(letters);
+      assert.include(letter?.text, username);
+      assert.include(letter?.text, domain);
+      assert.include(letter?.text, "Large");
+
+      // Where customers get no such mail, there is nothing to read.
+      yield* operation(Templates.change({ change: "off", messages: ["ServiceWelcome"] }));
+      const second = yield* inquiry(Trials.view(plan, yield* trying));
+      assert.notStrictEqual(second.steps.at(-1)?.step, "mail");
+      assert.lengthOf(yield* Ref.get(letters), 1);
     }),
   );
 

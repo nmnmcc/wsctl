@@ -127,6 +127,7 @@ export const catalog = {
       create: "Create account",
       usage: "Read usage",
       login: "Sign in",
+      mail: "Send welcome email",
       terminate: "Delete account",
     },
     log: "Log",
