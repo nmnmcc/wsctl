@@ -428,7 +428,7 @@
   text-decoration: none;
 
   .calendar-month & {
-    font-size: var(--size-14);
+    font: 700 var(--size-14) var(--face);
   }
 
   &[aria-current],
