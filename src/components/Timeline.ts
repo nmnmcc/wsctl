@@ -15,8 +15,9 @@ export interface Step {
   readonly time: string;
 }
 
-/** What follows each other, in the order in which it is given. */
+/** What follows each other, in the order in which it is given. One thing alone follows nothing. */
 export const Course = <M>(h: Html.H<M>, steps: ReadonlyArray<Step>) =>
+  steps.length > 1 &&
   h.ol.class("timeline").children(
     ...Array.map(steps, ({ at, name, time, when }) =>
       h.li
