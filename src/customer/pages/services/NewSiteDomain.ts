@@ -9,6 +9,7 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import { Missing } from "#components/Missing";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
+import { Breaking } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { WantedDomain, wholeName } from "#domain/DomainIdeas";
@@ -181,7 +182,9 @@ const Adding = Html.component({
             {
               name: domainTexts.name,
               cell: ({ name }) =>
-                whole === null ? h.a.attr("href", here(name)).children(format.host(name)) : h.b(format.host(name)),
+                whole === null
+                  ? h.a.attr("href", here(name)).children(Breaking(h, format.host(name)))
+                  : h.b(format.host(name)),
             },
             ...(Array.some(domains, ({ name }) => isInternational(name))
               ? [

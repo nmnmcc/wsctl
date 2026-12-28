@@ -14,7 +14,7 @@ import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Facts, Moment } from "#components/Show";
+import { Breaking, Facts, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ApplicationInput, ApplicationSecret, type ApplicationView } from "#domain/Applications";
@@ -150,7 +150,7 @@ export const Application = Html.component({
                   state: State(h, words, texts, standing),
                   about: h.a
                     .attrs({ href: application.address.href, rel: "external" })
-                    .children(application.address.host),
+                    .children(Breaking(h, application.address.host)),
                   actions: [
                     ConnectionTest(h, { props: { connection: { _tag: "Application", id }, name, look: "main" } }),
                     Opening(h, {

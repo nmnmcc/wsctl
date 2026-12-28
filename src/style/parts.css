@@ -323,6 +323,7 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
 }
 .head-about {
   color: var(--dim);
+  overflow-wrap: anywhere;
 }
 .head-actions,
 .actions {
@@ -1606,7 +1607,6 @@ div.empty {
 }
 /* A long word breaks only if it finds no room in any line, and a column has the room of its longest part. */
 .breaking {
-  display: block;
   min-inline-size: 0;
   max-inline-size: 100%;
   overflow-wrap: break-word;
@@ -1697,6 +1697,10 @@ div.empty {
       text-align: start;
       white-space: normal;
     }
+    /* There it is no column that would grow with it. */
+    & .number .small {
+      max-inline-size: none;
+    }
     & .number:not(.cell-beside) .small {
       margin-inline-start: 0;
     }
@@ -1710,7 +1714,9 @@ div.empty {
       grid-row: 1;
       font: 700 var(--size-16) var(--face);
 
-      & > a:first-child {
+      /* Its name, also where something stands below it. */
+      & > a:first-child,
+      & > :first-child a:first-child:not(.small *) {
         text-decoration: none;
       }
       /* Where nothing stands beside the name, it has the whole line. */
@@ -2725,10 +2731,6 @@ summary {
   }
   & > a {
     user-select: auto;
-  }
-  & .breaking {
-    display: inline;
-    overflow-wrap: break-word;
   }
   & > .icon-button {
     inline-size: 1.5rem;

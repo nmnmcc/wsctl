@@ -272,7 +272,9 @@ export const Domain = Html.component({
                         own.nameservers,
                         Array.isReadonlyArrayEmpty(domain.nameservers)
                           ? null
-                          : h.div(...Array.map(domain.nameservers, (host) => h.div.key(host).children(host))),
+                          : h.div(
+                              ...Array.map(domain.nameservers, (host) => h.div.key(host).children(Breaking(h, host))),
+                            ),
                       ],
                       [
                         messages.registry.nameLanguage,

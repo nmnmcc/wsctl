@@ -256,8 +256,8 @@ const cuts = Effect.fnUntraced(function* (page: Page) {
 
 /**
  * The words of buttons, choices, lists and facts that go on in another line. Chinese and Japanese may do that after nearly every
- * letter, and so may what is no word, such as an address, a domain or a digest. What a list shows only the beginning of ends
- * anywhere.
+ * letter, and so may what is no word, such as a digest. An address does it where one of its parts ends (`Breaking`), and
+ * not within them. What a list shows only the beginning of ends anywhere.
  */
 export const brokenWords = (page: Page) =>
   asked(() =>
@@ -272,11 +272,15 @@ export const brokenWords = (page: Page) =>
             if (text.parentElement?.closest(".glimpse") !== null) continue;
             // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
             for (const { 0: word, index } of (text.textContent ?? "").matchAll(/[\p{Script=Latin}\d.:@_]+/gu)) {
-              if (/[@_]|\p{L}\.\p{L}|(?:[\dA-F]{2}:){3}/u.test(word)) continue;
-              const range = document.createRange();
-              range.setStart(text, index);
-              range.setEnd(text, index + word.length);
-              if (word.length <= 15 && range.getClientRects().length > 1) broken.push(word);
+              if (/_|(?:[\dA-F]{2}:){3}/u.test(word)) continue;
+              const isAddress = /@|\p{L}\.\p{L}/u.test(word);
+              // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
+              for (const { 0: part, index: from } of word.matchAll(isAddress ? /[^@.:-]+/gu : /.+/gu)) {
+                const range = document.createRange();
+                range.setStart(text, index + from);
+                range.setEnd(text, index + from + part.length);
+                if (part.length <= 15 && range.getClientRects().length > 1) broken.push(word);
+              }
             }
           }
           return broken;

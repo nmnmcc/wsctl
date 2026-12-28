@@ -14,7 +14,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
 import * as Revealed from "#components/Revealed";
-import { Day, Facts, Notice, Status } from "#components/Show";
+import { Breaking, Day, Facts, Notice, Status } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { Timeline } from "#components/Timeline";
 import { type Wording, Words } from "#components/Words";
@@ -161,7 +161,7 @@ export const Service = Html.component({
             : service.serverId !== null && visit.sees("Server")
               ? h.a
                   .attr("href", StaffRoute.Server.href({ params: { id: service.serverId } }))
-                  .children(format.host(service.server.hostname))
+                  .children(Breaking(h, format.host(service.server.hostname)))
               : format.host(service.server.hostname),
         ] as const;
         /** Its last day, whether that was agreed on or asked for. If nothing is due until then, nothing is due any more. */

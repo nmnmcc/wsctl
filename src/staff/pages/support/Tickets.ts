@@ -18,7 +18,7 @@ import { beside, nextAfter, opening, Panes, standingOf, turnedBy, turning, withS
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Day, Empty, Pager, Status, Tag } from "#components/Show";
+import { Breaking, Day, Empty, Pager, Status, Tag } from "#components/Show";
 import { TicketBadge } from "#components/Status";
 import { nextOf } from "#components/Table";
 import { told } from "#components/Toasts";
@@ -282,7 +282,7 @@ export const Tickets = Html.component({
 
       const Asking = <M>(row: Html.H<M>, asking: Requester) =>
         asking._tag === "Guest"
-          ? row.div(asking.name, row.div.class("faint small").children(asking.email))
+          ? row.div(asking.name, row.div.class("faint small").children(Breaking(row, asking.email)))
           : row.div(
               CustomerLink(row, words, visit, asking),
               asking.contact !== null && row.div.class("faint small").children(asking.contact.name),

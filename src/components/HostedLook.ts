@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import type { DomainLook } from "#domain/Hosted";
 
-import { Facts, Moment, Notice, Status } from "./Show.ts";
+import { Breaking, Facts, Moment, Notice, Status } from "./Show.ts";
 import { CertificateBadge, LeadingBadge } from "./Status.ts";
 import type { Wording } from "./Words.ts";
 
@@ -83,7 +83,7 @@ export const LookFacts = <M, C extends View.Children<M>[number] = null>(
         own.addresses,
         addresses === null || Array.isReadonlyArrayEmpty(addresses)
           ? null
-          : h.div.children(...Array.map(addresses, (address) => h.div.key(address).children(address))),
+          : h.div.children(...Array.map(addresses, (address) => h.div.key(address).children(Breaking(h, address)))),
       ],
       [own.certificate, CertificateBadge(h, words, certificateState)],
       [own.issuer, shown?.issuer ?? null],

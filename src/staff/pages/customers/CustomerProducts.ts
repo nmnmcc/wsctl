@@ -9,7 +9,7 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
 import { Several } from "#components/Several";
-import { Day, Pager } from "#components/Show";
+import { Breaking, Day, Pager } from "#components/Show";
 import { DomainBadge, ServiceBadge } from "#components/Status";
 import { nextOf } from "#components/Table";
 import { Views } from "#components/Views";
@@ -240,7 +240,9 @@ export const CustomerProducts = Html.component({
                   first: { name: titles.Product },
                   about: (row, product) => {
                     const host = product._tag === "Domain" ? product.name : product.domain;
-                    return [host === null ? null : row.div.class("small faint").children(format.host(host))];
+                    return [
+                      host === null ? null : row.div.class("small faint").children(Breaking(row, format.host(host))),
+                    ];
                   },
                   columns: [
                     {

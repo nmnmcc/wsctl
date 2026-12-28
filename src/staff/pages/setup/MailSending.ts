@@ -9,7 +9,7 @@ import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Rights } from "#components/Rights";
-import { Notice } from "#components/Show";
+import { Breaking, Notice } from "#components/Show";
 import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
 import { MailWay } from "#domain/MailAccounts";
@@ -69,7 +69,9 @@ export const MailSending = Html.component({
                   .class("notice notice-warn stack")
                   .children(
                     h.p.class("with-icon").children(Icon(h, "key"), h.strong(mailAccounts.waits)),
-                    h.p(h.a.attr("href", StaffRoute.MailAccount.href({ params: { id } })).children(address)),
+                    h.p(
+                      h.a.attr("href", StaffRoute.MailAccount.href({ params: { id } })).children(Breaking(h, address)),
+                    ),
                   ),
               Server: () => null,
               Nowhere: () => Notice(h, "warn", health.health.MailsOnlyLogged),

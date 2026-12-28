@@ -8,7 +8,7 @@ import * as Action from "#components/Action";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
-import { Day, Facts, Notice } from "#components/Show";
+import { Breaking, Day, Facts, Notice } from "#components/Show";
 import { Finish } from "#components/Submission";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
@@ -150,7 +150,7 @@ export const OfferedDomains = Html.component({
                     cell: ({ id, name }) =>
                       h.a
                         .attr("href", CustomerRoute.Domains.href({ search: { offer: id } }))
-                        .children(format.host(name)),
+                        .children(Breaking(h, format.host(name))),
                   },
                   { name: own.giver, cell: Struct.get("giver") },
                   { name: own.until, cell: ({ until }) => Day(h, words, until) },

@@ -2,7 +2,7 @@
 import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { Day, type Nothing } from "#components/Show";
+import { Breaking, Day, type Nothing } from "#components/Show";
 import { CertificateBadge, ServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
@@ -48,7 +48,9 @@ export const OwnTable = <M>(
       {
         name: Array.every(entries, ({ isWebsite }) => isWebsite) ? own.website : own.product,
         cell: (entry) =>
-          h.a.attr("href", hrefOf(entry)).children(entry.domain === null ? product(entry) : format.host(entry.domain)),
+          h.a
+            .attr("href", hrefOf(entry))
+            .children(entry.domain === null ? product(entry) : Breaking(h, format.host(entry.domain))),
       },
       {
         name: own.plan,

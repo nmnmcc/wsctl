@@ -193,7 +193,9 @@ export const Dns = Html.component({
                           own.servers,
                           Array.isReadonlyArrayNonEmpty(nameservers)
                             ? h.div.children(
-                                ...Array.map(nameservers, (server) => h.div.key(server).children(format.host(server))),
+                                ...Array.map(nameservers, (server) =>
+                                  h.div.key(server).children(Breaking(h, format.host(server))),
+                                ),
                               )
                             : own.unknown,
                         ],

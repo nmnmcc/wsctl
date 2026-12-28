@@ -16,7 +16,7 @@ import { Icon } from "./Icon.ts";
 import { opening } from "./Panes.ts";
 import { PatchAddress, staying } from "./Searching.ts";
 import { Chosen, Chose } from "./Several.ts";
-import { Empty, type Way } from "./Show.ts";
+import { Empty, Stated, type Way } from "./Show.ts";
 import { ownLeast, roomFor } from "./Table.ts";
 import { Totals } from "./Totals.ts";
 import type { Wording } from "./Words.ts";
@@ -416,7 +416,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                     ),
                   within.th.attr("scope", "row").children(
                     page === null
-                      ? title(row)
+                      ? Stated(within, title(row))
                       : (open === undefined ? within.a : staying(within.a, () => Message.Opened({ id: row.id })))
                           .ref(Row.at(row.id))
                           .attrs({ href: page, "aria-current": row.id === open ? "true" : undefined })
@@ -424,9 +424,9 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                             row.id === open
                               ? InSight(within, {
                                   props: {},
-                                  view: (here) => here.name(within.span).children(title(row)),
+                                  view: (here) => here.name(within.span).children(Stated(within, title(row))),
                                 })
-                              : title(row),
+                              : Stated(within, title(row)),
                           ),
                     ...(about?.(within, row) ?? []),
                   ),
@@ -443,7 +443,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                         )
                         .style(ownLeast(room))
                         .attr("data-name", column)
-                        .children(cell(within, row)),
+                        .children(Stated(within, cell(within, row))),
                   ),
                   next !== undefined &&
                     within.td
