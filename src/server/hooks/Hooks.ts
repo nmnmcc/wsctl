@@ -63,10 +63,14 @@ const addressOf = (destination: Destination): URL | null => {
  * An address without encryption is only for the network of the operator, if hooks may lead there at all. Whoever enters one to
  * which nothing would ever go learns it now, and not from the first event.
  */
-const seal = Effect.fnUntraced(function* (destination: Destination) {
+export const requireReachable = Effect.fnUntraced(function* (destination: Destination) {
   const address = addressOf(destination);
   const hindrance = address === null ? null : yield* Reach.use(({ hindranceOf }) => hindranceOf(address));
-  if (hindrance !== null) return yield* refuse(hindrance);
+  yield* hindrance === null ? Effect.void : refuse(hindrance);
+});
+
+const seal = Effect.fnUntraced(function* (destination: Destination) {
+  yield* requireReachable(destination);
   const text = yield* Effect.orDie(encode(destination));
   return yield* Vault.use((vault) => vault.seal("hook", Redacted.make(text)));
 });
@@ -74,7 +78,7 @@ const seal = Effect.fnUntraced(function* (destination: Destination) {
 const secretLength = 32;
 
 /** A new secret, and the same sealed. */
-const newSecret = Effect.gen(function* () {
+export const newSecret = Effect.gen(function* () {
   const random = yield* SecureRandom.SecureRandom;
   const secret = Redacted.make(`${secretPrefix}${Base64.encode(yield* random.randomBytes(secretLength))}`);
   return { secret, sealed: yield* Vault.use((vault) => vault.seal("hook", secret)) };

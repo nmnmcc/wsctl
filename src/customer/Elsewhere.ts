@@ -11,10 +11,10 @@ import { Failure } from "#components/Failure";
 import { Leave } from "#components/Leave";
 import { failed, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
+import { OtherSignIn } from "#domain/Identities";
 import { Slug } from "#domain/Text";
 
 import { commands, queries } from "./Client.ts";
-import { Visit } from "./Visit.ts";
 
 class SetOut extends UiHttpApi.CommandService<SetOut>()("customer/SetOut", {
   ...commands,
@@ -31,6 +31,10 @@ export class GetNewcomer extends UiHttpApi.QueryService<GetNewcomer>()("customer
   endpoint: "newcomer",
 }) {}
 
+/** The services with which somebody who is new can make an account. */
+export const forNewcomers = (services: ReadonlyArray<OtherSignIn>) =>
+  Array.filter(services, ({ registers }) => registers);
+
 const Message = UiSchema.TaggedEnum({
   Chosen: { slug: Slug },
   Away: { url: Schema.String },
@@ -42,10 +46,11 @@ export const Elsewhere = Html.component({
   props: Schema.Struct({
     /** Where whoever comes back goes on. */
     next: Schema.String,
+    services: Schema.Array(Schema.toType(OtherSignIn)),
   }),
   model: Submission,
   message: Message,
-  reads: { words: Words, visit: Visit },
+  reads: { words: Words },
 })
   .make({
     init: () => idle,
@@ -66,10 +71,9 @@ export const Elsewhere = Html.component({
         Failed: ({ failure }) => failed(failure),
       }),
     view: (h, submission) => {
-      const { visit, words } = h.reads;
       return h.div.class("stack").children(
         h.div.class("even").children(
-          ...Array.map(visit.site.signInWith, ({ name, slug }) =>
+          ...Array.map(h.props.services, ({ name, slug }) =>
             Button(h, {
               label: name,
               isBusy: submission._tag === "Pending",
@@ -77,7 +81,7 @@ export const Elsewhere = Html.component({
             }).key(slug),
           ),
         ),
-        Outcome(h, words, submission),
+        Outcome(h, h.reads.words, submission),
       );
     },
   })

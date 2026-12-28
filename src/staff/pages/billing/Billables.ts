@@ -21,6 +21,7 @@ import { ForWhom } from "../../ForWhom.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
+import { stateCondition } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { billablesAsked } from "../../Viewed.ts";
 import { Visit } from "../../Visit.ts";
@@ -153,7 +154,7 @@ export const Billables = Html.component({
                 tabs,
                 list: "Billables",
                 asked: { _tag: "Billables", filter: { ...filter, ...(state === undefined ? {} : { state }) } },
-                parts,
+                parts: [stateCondition("state", sales.state, own.states), ...parts],
                 saving,
               },
             }),

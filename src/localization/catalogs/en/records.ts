@@ -382,6 +382,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Found differences at registrars: ${plural(format.count(domains), { one: `${format.number(domains)} domain`, other: `${format.number(domains)} domains` })}`,
   AffiliateJoined: () => "Joined the affiliate programme",
   AffiliateCodeChanged: ({ from, to }) => `Changed the affiliate code from ${from} to ${to}`,
+  AffiliateStopped: () => "Stopped the affiliate",
+  AffiliateResumed: () => "Resumed the affiliate",
   PayoutRequested: ({ account, amount, kind }) =>
     `Requested a payout of ${format.money(amount)} to bank account ${account.ending} (${vocabulary.payoutSource[kind]})`,
   PayoutWithdrawn: ({ amount }) => `Withdrew the request for a payout of ${format.money(amount)}`,

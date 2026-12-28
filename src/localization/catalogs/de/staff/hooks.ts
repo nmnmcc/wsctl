@@ -147,6 +147,8 @@ export const hooks: StaffTexts["hooks"] = {
     CommissionPaid: "Provision als Guthaben ausgezahlt",
     CommissionSettled: "Provision vom Team ausgezahlt",
     AffiliateCodeChanged: "Partnercode geändert",
+    AffiliateStopped: "Partnerkonto angehalten",
+    AffiliateResumed: "Partnerkonto fortgesetzt",
     PayoutRequested: "Auszahlung auf ein Bankkonto beantragt",
     PayoutWithdrawn: "Antrag auf Auszahlung zurückgezogen",
     PayoutDeclined: "Antrag auf Auszahlung abgelehnt",

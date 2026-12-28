@@ -417,6 +417,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainsDiffer: ({ domains }) => `發現與註冊商的差異：${format.number(domains)} 個網域`,
   AffiliateJoined: () => "加入推廣計畫",
   AffiliateCodeChanged: ({ from, to }) => `將推廣代碼從 ${from} 改為 ${to}`,
+  AffiliateStopped: () => "停用推廣夥伴",
+  AffiliateResumed: () => "恢復推廣夥伴",
   PayoutRequested: ({ account, amount, kind }) =>
     `申請提取 ${format.money(amount)} 至銀行帳戶 ${account.ending}（${vocabulary.payoutSource[kind]}）`,
   PayoutWithdrawn: ({ amount }) => `撤回提取 ${format.money(amount)} 的申請`,

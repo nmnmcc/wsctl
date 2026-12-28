@@ -1,4 +1,5 @@
 /** The affiliates, for staff. */
+import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import {
@@ -70,6 +71,15 @@ export class StaffAffiliatesApi extends HttpApiGroup.make("staffAffiliates")
       NeedsOfStaff,
       "billing.change",
     ),
+    /**
+     * Stops an affiliate, or has them go on. As long as they are stopped, their link brings them nobody, no payment earns
+     * them anything, also none of those whom they have brought, and they cannot have anything paid out by themselves.
+     */
+    HttpApiEndpoint.put("turn", "/affiliates/:id/enabled", {
+      params,
+      payload: Schema.Struct({ enabled: Schema.Boolean }),
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** What was bought through an affiliate, the latest first. */
     HttpApiEndpoint.get("brought", "/affiliates/:id/referrals", {
       params,

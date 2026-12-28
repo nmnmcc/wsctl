@@ -256,6 +256,7 @@ export const bucketOf = Effect.fnUntraced(function* (client: HttpClient.HttpClie
         ),
       remove: (name) => Effect.asVoid(ask("DELETE", pathOf(name), [])),
       list: Stream.paginate(Option.none<string>(), page),
+      rights: { write: "s3:PutObject", read: "s3:GetObject", list: "s3:ListBucket", remove: "s3:DeleteObject" },
     };
   };
 });

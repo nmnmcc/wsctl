@@ -226,6 +226,16 @@ export const setup: StaffTexts["setup"] = {
     neededFor: (format: string): string => `${format} 必填`,
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${all} 人中有 ${some} 人已设置`,
+    scope: {
+      credit: (customers, credit) => plural(customers, { other: `${customers.text} 位客户，${credit}` }),
+      readers: (customers) => plural(customers, { other: `${customers.text} 位客户接收` }),
+      pending: (orders) => plural(orders, { other: `${orders.text} 个订单等待审核` }),
+      nextTicket: (number) => `下一个：${number}`,
+      open: "未完成的工单",
+      closing: "24 小时内关闭",
+      extensions: "在售域名后缀",
+      coming: "办理中",
+    },
     /** How much the optional features are used. */
     openProjects: (count) => plural(count, { other: `${count.text} 个进行中的项目` }),
     /** The days around the expiry of a domain. */
@@ -1065,6 +1075,7 @@ export const setup: StaffTexts["setup"] = {
     secret: "客户端密钥",
     returnUrl: "回调地址",
     people: "人数",
+    registers: "新建账户",
     on: "已提供",
     question: (name: string) => `删除 ${name}`,
     consequence: "所有人都无法再通过它登录",

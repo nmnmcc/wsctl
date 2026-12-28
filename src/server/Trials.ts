@@ -5,18 +5,18 @@
  * The trial is written down before the panel is asked for anything, with the time at which its account goes. So whatever
  * happens in between, nothing stays at a server that nobody knows of.
  */
-import { and, desc, eq, inArray, isNotNull, notInArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Predicate, Record, Redacted, Result, Schema, Struct } from "effect";
 
 import { type OptionGroupId, type ProductId, type ServerId, ServiceId, type TrialId } from "#domain/Ids";
 import type { PanelName } from "#domain/Modules";
 import { companyCountry } from "#domain/Settings";
 import { Email } from "#domain/Text";
-import type { StepTaken, TrialInput, TrialStep, TrialView } from "#domain/Trials";
+import type { SetupTaken, StepTaken, TrialInput, TrialStep, TrialView } from "#domain/Trials";
 
 import { actingAdmin } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { productTrials } from "./database/schema/index.ts";
+import { moduleLogs, productTrials, services } from "./database/schema/index.ts";
 import { endTrial } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
@@ -24,6 +24,7 @@ import { type Concern, checkedPlan, logged, panelInUse } from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import type * as Panel from "./modules/Panel.ts";
 import { asked, audit, first, inquiry, known, Office, officeWording, operation } from "./Operation.ts";
+import * as Previews from "./Previews.ts";
 import * as ProductDrafts from "./ProductDrafts.ts";
 import * as Products from "./Products.ts";
 import * as Provisioning from "./Provisioning.ts";
@@ -171,15 +172,19 @@ const preparedOf = Effect.fnUntraced(function* (trial: Trial) {
   const ask = (action: string) => logged(module, action, `${account.username} (${trial.domain})`, concernOf(trial));
   /** Has the panel do one step, and notes how that went. */
   const step = <A, E, R>(name: TrialStep, call: Effect.Effect<A, E | ModuleError, R>) =>
-    Effect.gen(function* () {
-      const at = yield* DateTime.now;
-      const [took, answer] = yield* Effect.timed(Effect.result(call.pipe(ask(name))));
-      const trouble = Result.isFailure(answer) && Schema.is(ModuleError)(answer.failure) ? answer.failure.detail : null;
-      yield* note(trial.id, { step: name, at, took: Math.round(Duration.toMillis(took)), trouble });
-      return yield* Effect.fromResult(answer);
-    });
-  return { account, ask, panel: driver.open(server, trial.moduleSettings), step };
+    taking(trial.id, name, call.pipe(ask(name)));
+  return { account, ask, panel: driver.open(server, trial.moduleSettings), server, step };
 });
+
+/** Does one step of a trial, and notes how that went. */
+const taking = <A, E, R>(id: TrialId, step: TrialStep, act: Effect.Effect<A, E | ModuleError, R>) =>
+  Effect.gen(function* () {
+    const at = yield* DateTime.now;
+    const [took, answer] = yield* Effect.timed(Effect.result(act));
+    const trouble = Result.isFailure(answer) && Schema.is(ModuleError)(answer.failure) ? answer.failure.detail : null;
+    yield* note(id, { step, at, took: Math.round(Duration.toMillis(took)), trouble });
+    return yield* Effect.fromResult(answer);
+  });
 
 /** Adds a step to those of a trial. One that is done again takes the place of itself. */
 const note = Effect.fnUntraced(function* (id: TrialId, taken: StepTaken) {
@@ -211,19 +216,48 @@ const find = (id: TrialId) =>
 
 /** Sets the account up, and asks for it what a customer would ask first. */
 const attempt = Effect.fnUntraced(function* (trial: Trial) {
-  const { account, panel: opening, step } = yield* preparedOf(trial);
-  const { held, panel } = yield* step(
+  const { account, panel: opening, server, step } = yield* preparedOf(trial);
+  const { held, ip, panel } = yield* step(
     "create",
     Effect.gen(function* () {
       const opened = yield* opening;
-      const { data, username } = yield* opened.create(account);
+      const { data, ip: own, username } = yield* opened.create(account);
       const made = { username, data: { ...trial.moduleData, ...data } };
       yield* change(trial.id, { username, moduleData: made.data });
-      return { held: { ...account, ...made }, panel: opened };
+      return { held: { ...account, ...made }, ip: own ?? server.ip, panel: opened };
     }),
   );
   if (panel.usage !== undefined) yield* step("usage", panel.usage(held));
   if (panel.login !== undefined) yield* step("login", panel.login(held, null));
+  yield* welcome(trial, {
+    ...Struct.pick(held, ["password", "username"]),
+    domain: trial.domain,
+    server: server.hostname,
+    ip,
+    nameservers: Array.join(server.nameservers, "\n"),
+  });
+});
+
+/** Sends whoever tries a product what a customer would read of it once it is set up. A program reads no mails. */
+const welcome = Effect.fnUntraced(function* (
+  { adminId, id, productId }: Trial,
+  account: Omit<Previews.TriedAccount, "product">,
+) {
+  if (adminId === null) return;
+  const { product, words } = yield* inquiry(
+    Effect.gen(function* () {
+      const { name, welcomeTemplateId } = yield* Products.view(productId);
+      const { parts } = yield* ProductDrafts.view(productId);
+      return {
+        product: parts.name ?? name,
+        words: yield* Previews.welcomeOf(
+          parts.welcomeTemplateId === undefined ? welcomeTemplateId : parts.welcomeTemplateId,
+        ),
+      };
+    }),
+  );
+  if (words === null) return;
+  yield* taking(id, "mail", inquiry(Previews.sendWelcome(words, { ...account, product })));
 });
 
 const isMade = ({ steps }: Trial) => Array.some(steps, ({ step, trouble }) => step === "create" && trouble === null);
@@ -338,6 +372,36 @@ export const list = Effect.fn("Trials.list")(function* (productId: ProductId) {
     orderBy: { startedAt: "desc", id: "desc" },
   });
   return Array.map(trials, shownOf);
+});
+
+/** So many times that a product was set up are told, of so many of its services that came last. */
+const mostSetups = 5;
+const lastServices = 50;
+
+/** The last times that the panel was to set up a product for customers, the latest first. */
+export const setups = Effect.fn("Trials.setups")(function* (productId: ProductId) {
+  const { read } = yield* Database;
+  yield* asked(read.query.products.findFirst({ where: { id: productId }, columns: { id: true } }));
+  const latest = read
+    .select({ id: services.id })
+    .from(services)
+    .where(eq(services.productId, productId))
+    .orderBy(desc(services.id))
+    .limit(lastServices)
+    .as("latest");
+  const found = yield* read
+    .select({
+      id: moduleLogs.id,
+      serviceId: latest.id,
+      at: moduleLogs.createdAt,
+      took: moduleLogs.took,
+      failed: moduleLogs.failed,
+    })
+    .from(latest)
+    .innerJoin(moduleLogs, and(eq(moduleLogs.action, "create"), sql`${moduleLogs.names} ? ${latest.id}::text`))
+    .orderBy(desc(moduleLogs.id))
+    .limit(mostSetups);
+  return Array.map(found, ({ took, ...setup }): SetupTaken => ({ ...setup, took: took ?? 0 }));
 });
 
 export const view = Effect.fn("Trials.view")(function* (productId: ProductId, id: TrialId) {

@@ -217,6 +217,7 @@ export const Extras = Html.component({
                     { title: titles.Addons },
                     ProductTable(h, words, texts, wanted, {
                       visit,
+                      currency: Array.head(visit.site.currencies),
                       incomes,
                       isWhole: wanted.length === addons.length,
                       empty: { text: catalog.products.none, add: null },

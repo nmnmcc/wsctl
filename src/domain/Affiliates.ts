@@ -112,6 +112,8 @@ export const AffiliateView = Schema.Struct({
   }),
   /** What they can have sent to a bank account, and what waits to be sent. */
   payouts: OwnPayouts,
+  /** Whether staff have stopped them: their link brings them nothing, and they get nothing paid out until they go on. */
+  isStopped: Schema.Boolean,
 });
 export type AffiliateView = typeof AffiliateView.Type;
 
@@ -189,6 +191,8 @@ export const AffiliateEntry = Schema.Struct({
   id: AffiliateId,
   code: Schema.String,
   customer: CustomerName,
+  /** Since when they are stopped, if they are. They earn nothing meanwhile, and cannot have anything paid out by themselves. */
+  stoppedOn: Schema.NullOr(CalendarDate),
   visitors: Schema.Int,
   /** How many customers they have brought. */
   customers: Schema.Int,

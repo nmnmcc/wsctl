@@ -2108,6 +2108,8 @@ export const affiliates = snakeCase.table(
     code: text().notNull(),
     /** Whether they can have it sent to a bank account, or nothing if that is as for all others. */
     toBank: boolean(),
+    /** Since when staff have stopped them, if they have. */
+    stoppedOn: day(),
     /** The last day of the month about which they were told what it brought. */
     toldUntil: day(),
     createdAt: instant()

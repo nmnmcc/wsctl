@@ -26,6 +26,7 @@ import {
   Struct,
 } from "effect";
 
+import { Refused, type Rule } from "#domain/Errors";
 import type { StoreId } from "#domain/Ids";
 import {
   type Bucket,
@@ -40,7 +41,7 @@ import {
 import { Database, Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import { Jobs } from "../Jobs.ts";
-import { ModuleError, refused, unreachable } from "../modules/ModuleError.ts";
+import { isRefusal, ModuleError, unreachable } from "../modules/ModuleError.ts";
 import { asked, audit, first, known, operation } from "../Operation.ts";
 import { Vault } from "../security/Vault.ts";
 import { type Listed, type Place, Storage } from "./Storage.ts";
@@ -169,17 +170,33 @@ const sameBytes = Array.makeEquivalence(Equivalence.strictEqual<number>());
 /** The file of every trial, so that one that breaks off leaves nothing that the next does not remove. */
 const tried = "wsctl-trial";
 
+/** What is told of a step of a trial that the place does not allow. */
+const forbidden = {
+  write: "file_not_written",
+  read: "file_not_read",
+  list: "files_not_listed",
+  remove: "file_not_removed",
+} as const satisfies Record<keyof NonNullable<Place["rights"]>, Rule>;
+
 /** Writes, reads, lists and removes a file of its own, so that a store that does not work is not taken. */
 export const trial = Effect.fn("Stores.trial")(function* (place: Place) {
   const written = new TextEncoder().encode("wsctl tries whether it can keep files here.");
-  yield* place.write(tried, Stream.succeed(written));
-  const read = yield* Stream.mkUint8Array(place.read(tried));
+  /** Whoever set up the place learns which step it does not allow, and what the right to that is called there. */
+  const step = <A>(name: keyof typeof forbidden, doing: Effect.Effect<A, ModuleError>) =>
+    Effect.catchIf(doing, isRefusal, ({ detail }) => {
+      const right = place.rights?.[name];
+      return Effect.fail(
+        new Refused({ rule: forbidden[name], detail: right === undefined ? detail : `${detail}, ${right}` }),
+      );
+    });
+  yield* step("write", place.write(tried, Stream.succeed(written)));
+  const read = yield* step("read", Stream.mkUint8Array(place.read(tried)));
   if (!sameBytes([...read], [...written])) {
     yield* Effect.ignore(place.remove(tried));
-    return yield* refused("What was read was not what had been written.");
+    return yield* new Refused({ rule: "file_not_read", detail: "What was read was not what had been written." });
   }
-  yield* Stream.runDrain(Stream.take(place.list, 1));
-  return yield* place.remove(tried);
+  yield* step("list", Stream.runDrain(Stream.take(place.list, 1)));
+  return yield* step("remove", place.remove(tried));
 });
 
 interface Counted {
