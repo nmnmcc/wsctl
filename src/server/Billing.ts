@@ -52,6 +52,7 @@ import {
 } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
+import * as ReceiptAddresses from "./ReceiptAddresses.ts";
 import { ofCustomer, ofInvoice, ofOrder } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Several from "./Several.ts";
@@ -525,8 +526,16 @@ export const debit = Effect.fn("Billing.debit")(function* (
   return correctionId;
 });
 
-/** Pays something with so much of the credit of its customer as it can take, but no more than an amount, and tells how much. */
-const takeCredit = Effect.fnUntraced(function* (id: PayableId, most: Amount.Amount) {
+/**
+ * Pays something with so much of the credit of its customer as it can take, but no more than an amount, and tells how
+ * much. What was said about the receipt of an earlier attempt to pay it does not hold for this one.
+ */
+const takeCredit = Effect.fnUntraced(function* (
+  id: PayableId,
+  most: Amount.Amount,
+  receipt: ReceiptAddresses.ReceiptAddress | null = null,
+) {
+  yield* ReceiptAddresses.note(id, receipt);
   const left = yield* Effect.reduce(
     yield* Payables.openOf(id),
     () => most,
@@ -540,8 +549,11 @@ const takeCredit = Effect.fnUntraced(function* (id: PayableId, most: Amount.Amou
 });
 
 /** Pays something with the credit of its customer, as far as that goes. */
-export const payFromCredit = Effect.fn("Billing.payFromCredit")(function* (id: PayableId) {
-  const taken = yield* takeCredit(id, yield* Ledger.creditNow);
+export const payFromCredit = Effect.fn("Billing.payFromCredit")(function* (
+  id: PayableId,
+  receipt?: ReceiptAddresses.ReceiptAddress | null,
+) {
+  const taken = yield* takeCredit(id, yield* Ledger.creditNow, receipt);
   return taken === 0 ? yield* Ledger.refuse("amount_exceeds_credit") : undefined;
 });
 

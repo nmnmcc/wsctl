@@ -37,7 +37,6 @@ import * as PaymentLinks from "../PaymentLinks.ts";
 import * as Payments from "../Payments.ts";
 import * as PayoutRequests from "../PayoutRequests.ts";
 import * as Peppol from "../Peppol.ts";
-import * as ReceiptAddresses from "../ReceiptAddresses.ts";
 import * as Renewals from "../Renewals.ts";
 import * as Rewriting from "../Rewriting.ts";
 import * as Several from "../Several.ts";
@@ -139,7 +138,7 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
       }),
     payFromCredit: ({ params, payload }) =>
       Effect.flatMap(receiptOf(params.id, payload.receiptTo), (receipt) =>
-        changeOwn(Effect.andThen(ReceiptAddresses.note(params.id, receipt), Billing.payFromCredit(params.id))),
+        changeOwn(Billing.payFromCredit(params.id, receipt)),
       ),
     credit: ({ query }) => readOwn(OwnCredit.list(query)),
     creditSummary: () => readOwn(OwnCredit.summary),

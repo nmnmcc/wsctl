@@ -3,10 +3,12 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Layer, Ref, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import { Collection } from "#domain/Collecting";
 import type { CustomerId, InvoiceId, PayableId } from "#domain/Ids";
 import { Email } from "#domain/Text";
 import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
+import * as Collections from "#server/Collections";
 import { Database } from "#server/database/Database";
 import { enclosures } from "#server/documents/Documents";
 import * as Invoices from "#server/Invoices";
@@ -15,7 +17,6 @@ import { inquiry, known, ofAccount } from "#server/Operation";
 import * as OwnInvoices from "#server/OwnInvoices";
 import * as Payables from "#server/Payables";
 import * as Payments from "#server/Payments";
-import * as ReceiptAddresses from "#server/ReceiptAddresses";
 
 import { addContact, answerOf } from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -133,15 +134,27 @@ layer(Layer.provideMerge(Post.layer, Layer.provide(enclosures, World.layer)), { 
         }),
     );
 
+    test.effect("is not sent if staff take the credit of the customer for it after that", () =>
+      Effect.gen(function* () {
+        const { customerId, ids } = yield* joint;
+        const [id] = ids;
+        assert(id !== undefined);
+        yield* World.setRules({ applyCredit: false });
+        yield* World.onAccount(customerId, Ledger.grant(Amount.Amount.make(1000), { _tag: "Adjusted", note: "Gift" }));
+        yield* Payments.checkout({ customerId, id, receipt: wanted }, "stripe", computer);
+        yield* Collections.collect(id, Collection.cases.Credit.make({ amount: Amount.Positive.make(1000) }));
+        World.isWith(yield* World.invoiceNow(id), { status: "paid" });
+        assert.include(yield* told, owner);
+        assert.notInclude(yield* told, books);
+      }),
+    );
+
     test.effect("comes also for what credit has paid", () =>
       Effect.gen(function* () {
         const { customerId, id } = yield* joint;
         yield* World.setRules({ applyCredit: false });
         yield* World.onAccount(customerId, Ledger.grant(Amount.Amount.make(3000), { _tag: "Adjusted", note: "Gift" }));
-        yield* World.onAccount(
-          customerId,
-          Effect.andThen(ReceiptAddresses.note(id, wanted), Billing.payFromCredit(id)),
-        );
+        yield* World.onAccount(customerId, Billing.payFromCredit(id, wanted));
         assert.include(yield* told, books);
       }),
     );
