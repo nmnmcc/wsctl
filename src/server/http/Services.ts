@@ -25,6 +25,7 @@ import * as PasswordLinks from "../PasswordLinks.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Reach from "../Reach.ts";
 import * as Reinstalling from "../Reinstalling.ts";
+import * as Relocations from "../Relocations.ts";
 import * as Renewals from "../Renewals.ts";
 import * as ServiceCourse from "../ServiceCourse.ts";
 import * as ServiceList from "../ServiceList.ts";
@@ -215,6 +216,13 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     abilities: ({ params }) => Effect.flatMap(subjectOf(params.id), Provisioning.abilities),
     act: ({ params }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Machines.act(subject, params.action))),
+    relocation: ({ params }) => Effect.flatMap(subjectOf(params.id), Relocations.view),
+    arrival: ({ params, query }) =>
+      explained(Effect.flatMap(subjectOf(params.id), (subject) => Relocations.arrival(subject, query.serverId))),
+    relocate: ({ params, payload }) =>
+      explained(Effect.flatMap(subjectOf(params.id), (subject) => Relocations.order(subject, payload))),
+    stay: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Relocations.cancel)),
+    leave: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Relocations.leaveNow)),
     account: ({ params }) => explained(Comparison.accountOf(params.id)),
     usage: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Provisioning.usage)),
     usageDays: ({ params }) => inquiry(Usage.lately(params.id)),
