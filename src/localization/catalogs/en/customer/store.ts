@@ -125,9 +125,11 @@ export const store = {
       not_offered: "Not offered",
       misfit: "Wrong length",
       ascii_only: "Letters a to z only",
+      letters: "Characters not supported",
     },
     lengths: (extension: string, shortest: number, longest: number): string =>
       `Names with ${extension} have ${shortest} to ${longest} characters before it`,
+    takes: (extension: string, letters: string): string => `Possible with ${extension}: ${letters}`,
     whois: "WHOIS",
     whoisWays: {
       register: (price: string): string => `Register ${price}`,

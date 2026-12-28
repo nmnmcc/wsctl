@@ -1296,6 +1296,10 @@ rates](#several-currencies).
 write them: `bücher` has six. The search marks names that are shorter or longer, and they cannot be ordered. Transfers bring
 names that their registry has already, of any length.
 
+**Other characters than a–z** says what else such a name may have, as far as a registry takes less than your registrar
+offers: single characters such as `äöüß`, and whole scripts such as Cyrillic or Han. If you choose neither, only the letters a to z,
+digits and hyphens are left. The store names them beside the extension, and marks names that have others.
+
 A **label** (popular, new, sale) draws attention to an extension in the store. **Categories**, such as countries, let
 customers narrow the list down. You name them in every language in **Extension categories**, say which extensions are in each,
 and put them into the order in which the store shows them. An extension can be in several.

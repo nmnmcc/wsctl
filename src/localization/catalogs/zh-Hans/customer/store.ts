@@ -112,9 +112,11 @@ export const store: CustomerTexts["store"] = {
       not_offered: "不提供",
       misfit: "长度不符",
       ascii_only: "仅限字母 a 至 z",
+      letters: "字符不支持",
     },
     lengths: (extension: string, shortest: number, longest: number): string =>
       `${extension} 的名称在后缀前须有 ${shortest} 至 ${longest} 个字符`,
+    takes: (extension: string, letters: string): string => `${extension} 支持：${letters}`,
     whois: "WHOIS",
     whoisWays: {
       register: (price: string): string => `注册 ${price}`,

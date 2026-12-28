@@ -1137,6 +1137,7 @@ export const anExtension = (values: Partial<ExtensionEdit> = {}): ExtensionEdit 
   redemptionDays: null,
   renewDaysBefore: null,
   shortest: 1,
+  letters: null,
   longest: 63,
   lookup: null,
   prices: [],

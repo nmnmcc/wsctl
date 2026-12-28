@@ -196,6 +196,7 @@ export const rule: Messages["rule"] = {
   notices_not_allowed: "浏览器未允许通知",
   premium_yearly: "溢价域名每次仅限一年",
   domain_ascii_only: "此域名后缀仅限字母 a 至 z、数字和连字符",
+  domain_letters: "名称含有此域名后缀不支持的字符",
   domain_language: "仅含 a 至 z 以外字母的名称有语言",
   domain_misfit: "名称对此域名后缀过短或过长",
   domain_not_offered: "域名不提供此年限",

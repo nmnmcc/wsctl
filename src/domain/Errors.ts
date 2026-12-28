@@ -180,6 +180,7 @@ export const ProgramRule = Schema.Literals([
   "domain_not_offered",
   "domain_misfit",
   "domain_ascii_only",
+  "domain_letters",
   "domain_language",
   "premium_yearly",
   "domain_not_renewable",

@@ -198,6 +198,7 @@ export const rule: Messages["rule"] = {
   notices_not_allowed: "O navegador não permitiu notificações",
   premium_yearly: "Domínio premium só por um ano de cada vez",
   domain_ascii_only: "Só letras de a a z, algarismos e hifens nesta extensão",
+  domain_letters: "Caracteres não permitidos nesta extensão",
   domain_language: "Idioma só para nomes com letras além de a a z",
   domain_misfit: "Nome curto ou longo demais para esta extensão",
   domain_not_offered: "Domínio indisponível por este período",
