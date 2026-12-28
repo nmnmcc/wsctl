@@ -11,6 +11,7 @@ import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Arriving } from "#components/Loaded";
 import { QrCode } from "#components/QrCode";
+import { BareNotice } from "#components/Show";
 import { failed, Finish, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
 import {
@@ -341,9 +342,7 @@ export const make = <Change, Propose, Enable, Add, Draw, Renew>(
         h.div
           .attr("role", "status")
           .children(
-            hasFresh &&
-              part === null &&
-              h.section.class("notice notice-good stack").children(h.h2(codes.title), told()),
+            hasFresh && part === null && BareNotice(h, "good").class("stack").children(h.h2(codes.title), told()),
           ),
         Front(h, {
           key: "sign-in",

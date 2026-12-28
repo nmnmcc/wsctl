@@ -1,7 +1,7 @@
 /** How single values are shown, the same on every page. */
 import { Array, DateTime, Predicate, String } from "effect";
 import type { View } from "effect/ui";
-import type { Html } from "effect/ui/html";
+import { Html } from "effect/ui/html";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Hue } from "#domain/Vocabulary";
@@ -78,12 +78,22 @@ const signsOfNotices = {
   bad: "warning",
 } as const satisfies Partial<Readonly<Record<Mood, IconName>>>;
 
+/**
+ * Nothing beside a notice is ever of its kind. The renderer matches neighbours without a key by their tag, so one that comes or
+ * goes would otherwise take the place of a form beside it, and what was typed there would be gone.
+ */
+const PageNotice = Html.customElement({ tag: "page-notice" });
+
+/** A notice with nothing in it yet, not even a sign. */
+export const BareNotice = <M>(h: Html.H<M>, mood: keyof typeof signsOfNotices) =>
+  PageNotice(h).class("notice", mood !== "info" && `notice-${mood}`);
+
 /** What there is to know, or to be done about it. One that is about something with a sign of its own is drawn with that. */
 export const Notice = <M, C extends View.Children<M>>(
   h: Html.H<M>,
   mood: keyof typeof signsOfNotices,
   ...children: C
-) => h.div.class("notice", mood !== "info" && `notice-${mood}`).children(Icon(h, signsOfNotices[mood]), ...children);
+) => BareNotice(h, mood).children(Icon(h, signsOfNotices[mood]), ...children);
 
 /** The state that something is in. It is a word; the sign before it and its colour only repeat it. */
 export const Status = <M>(h: Html.H<M>, mood: Mood, text: string) =>

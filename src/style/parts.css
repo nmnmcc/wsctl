@@ -167,8 +167,8 @@
   }
 }
 
-/* A section begins with its name, and what leads on from it. */
-section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
+/* A section and a notice begin with their name, and what leads on from it. */
+:is(section, .notice).stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   margin-block-end: -0.25rem;
 }
 .form > h2:not(:last-child) {

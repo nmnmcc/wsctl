@@ -11,7 +11,7 @@ import { Loaded } from "#components/Loaded";
 import { limitFields, limitIn, PastMeters, RunningMeters } from "#components/Metering";
 import { Opening } from "#components/Opening";
 import { Part } from "#components/Record";
-import { Facts } from "#components/Show";
+import { BareNotice, Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
 import { UsageLimit } from "#domain/Metering";
@@ -142,8 +142,8 @@ export const Metering = Html.component({
               h,
               { title: metering.title },
               silence !== null &&
-                h.div
-                  .class("notice notice-warn stack")
+                BareNotice(h, "warn")
+                  .class("stack")
                   .children(
                     h.p(own.silent(format.instant(silence.since))),
                     TroubleText(h, { texts, words }, silence.trouble),
