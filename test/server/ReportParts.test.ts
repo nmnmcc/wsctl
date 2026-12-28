@@ -301,7 +301,7 @@ layer(World.layer, { buildPerTest: true })("Reports about one matter", (test) =>
 
       const month = { from: World.begin };
       assert.deepStrictEqual(yield* tableOf("payments", month), [
-        `Ada | Jan 15, 2025 | ${paid.number} | test | USD | $10.00 | $0.00 | $10.00`,
+        `Ada | Jan 15, 2025 | ${paid.number} | test | USD | $10.00 | $0.00 | $10.00 | `,
       ]);
       assert.deepStrictEqual(yield* recordsIn("payments"), [["Customer", "Invoice"]]);
       const [first, second] = yield* tableOf("unpaid_invoices");

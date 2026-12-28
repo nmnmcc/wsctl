@@ -232,6 +232,23 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
     }),
   );
 
+  test.effect("an invoice says when it is charged by itself and with what, as long as that is to happen", () =>
+    Effect.gen(function* () {
+      yield* office;
+      const { id } = yield* World.addCustomer();
+      yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* World.liveThrough("2025-02-10");
+      const [invoice] = yield* World.unpaid(id);
+      assert(invoice !== undefined);
+      const facts = Effect.map(sheetOf(invoicePdf(invoice.id)), factsOf);
+      assert.notProperty(yield* facts, "Charged automatically on");
+      yield* World.addPayMethod(id);
+      World.isWith(yield* facts, { "Charged automatically on": "15 Feb 2025", "Payment method": "4242" });
+      yield* World.pay(invoice, "pi_1");
+      assert.notProperty(yield* facts, "Charged automatically on");
+    }),
+  );
+
   test.effect("an invoice follows the customs of the country that it goes to", () =>
     Effect.gen(function* () {
       yield* office;

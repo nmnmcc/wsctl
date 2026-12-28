@@ -41,6 +41,8 @@ layer(services, {
       const event = page.getByRole("link", { name: /Swap the disks/ });
       const swap = hours.getByRole("link", { name: /Swap the disks/ });
       yield* asked(() => swap.waitFor());
+      // Whatever still comes in above the hours would move them, and the event would land on another quarter.
+      yield* settled(page);
       const columns = hours.locator("td");
       const own = columns.filter({ has: event });
       const today = yield* asked(() =>

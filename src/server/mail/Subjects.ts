@@ -56,7 +56,7 @@ import { deletionOn } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
 import { confirmed, read as readTaxId } from "#domain/TaxId";
-import { type VariableOf, usualDelivery } from "#domain/Templates";
+import { type MailAction, type VariableOf, usualDelivery } from "#domain/Templates";
 import type { InEach, Translated } from "#domain/Translated";
 import {
   type DomainStatus,
@@ -146,6 +146,8 @@ interface About<Told extends Facts> {
   /** What is used for this occasion in place of the template of the message. */
   readonly template?: Template | undefined;
   readonly ticket?: Ticket;
+  /** What the button says, if it leads elsewhere this time than in other mails of its kind. */
+  readonly action?: MailAction;
   /** What those read whom wsctl does not know, if not the language of the operator. */
   readonly language?: Language;
   /** The invoice whose document goes along to those who get the mails about invoices. */
@@ -381,14 +383,18 @@ const aboutMoney = Effect.fnUntraced(function* ({ transactionId: id }: { readonl
       with: {
         customer: { columns: { credit: true }, with: { money: true } },
         credit: { columns: { id: true } },
-        allocations: { with: { invoice: { columns: { id: true, number: true } } }, orderBy: { invoiceId: "asc" } },
+        allocations: { with: { invoice: true }, orderBy: { invoiceId: "asc" } },
       },
     }),
   );
   const { allocations, amount, credit: changes, customer, paidOn, reference } = found;
   const { href: link } = yield* Site.statementPage({ from: startOfMonth(paidOn), until: paidOn });
+  const open = Payables.balanceOf(
+    Array.filter(Array.map(allocations, Struct.get("invoice")), ({ status }) => status === "unpaid"),
+  );
   return {
     facts: ({ format }: Wording) => ({
+      balance: open > 0 ? format.money(money(open, customer.money)) : "",
       amount: format.money(money(amount < 0 ? Amount.negate(amount) : amount, customer.money)),
       day: format.day(paidOn),
       reference,
@@ -678,7 +684,10 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
       orderBy: { dueOn: "asc", id: "asc" },
       with: withMoney,
     });
+    // Whoever has the invoice already renews by paying it.
+    const payment = invoice === undefined ? null : yield* Payables.pageOf({ id: invoice.id });
     return {
+      ...(payment === null ? {} : { action: "pay" as const }),
       facts: (wording: Wording, { customerId }: Reader) => {
         const { format, messages } = wording;
         const day = (one: CalendarDate | null) => (Predicate.isNull(one) ? "" : format.day(one));
@@ -697,7 +706,7 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
           expiresOn: day(domain.expiresOn),
           renewableUntil: day(domain.expiresOn && addDays(domain.expiresOn, daysOf(late))),
           renewal: prospectOf(domain, says.whole(wording, renewal), messages.mail),
-          link: isTheirs ? href : "",
+          link: isTheirs ? (payment?.href ?? href) : "",
         };
       },
     };
@@ -1233,13 +1242,12 @@ const abouts = {
     return { facts: (wording) => ({ ...facts(wording), awaitedUntil: wording.format.day(hold.until) }) };
   }),
   PaymentFailed: Effect.fnUntraced(function* (message) {
-    const {
-      facts,
-      invoices: [invoice],
-    } = yield* aboutPayable(message);
+    const { facts, invoices } = yield* aboutPayable(message);
+    const [invoice] = invoices;
     const [failure] = yield* ofAccount(invoice.customerId)(OwnInvoices.failuresOf(invoice.id));
     const charge = yield* chargeOf(invoice);
     const suspendOn = yield* Ahead.suspensionOf(invoice);
+    const holdings = yield* holdingsOn(Array.flatMap(invoices, Struct.get("items")));
     const modules = yield* Modules.namedOpenly;
     return {
       facts: (wording) => {
@@ -1248,7 +1256,9 @@ const abouts = {
         return {
           ...facts(wording),
           chargeOn: charge(wording).chargeOn,
+          holdings: holdings(wording),
           payMethod: failure === undefined ? "" : paymentName(failure, { modules, translate }),
+          at: failure === undefined ? "" : format.instant(failure.at),
           reason: cause === null ? "" : messages.vocabulary.failureCause[cause],
           suspendOn: suspendOn === null ? "" : format.day(suspendOn),
         };
