@@ -77,6 +77,7 @@ import {
   payerFrom,
   serviceName,
 } from "./Reference.ts";
+import * as RelocationRecords from "./RelocationRecords.ts";
 import { Vault } from "./security/Vault.ts";
 import { otherHolder } from "./SharedAccounts.ts";
 import * as SshKeys from "./SshKeys.ts";
@@ -749,6 +750,7 @@ export const ended = Effect.fn("Services.ended")(function* (
 export const remove = Effect.fn("Services.remove")(function* (id: ServiceId) {
   const writer = yield* Writer;
   const { service } = yield* reference(yield* serviceOf(id));
+  yield* RelocationRecords.forget({ serviceId: id });
   yield* writer.delete(tables.services).where(eq(tables.services.id, id));
   yield* auditAccount({ _tag: "RecordDeleted", record: "service", name: service });
 });

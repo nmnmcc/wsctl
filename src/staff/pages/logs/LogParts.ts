@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import type { IconName } from "#components/Icon";
 import { LineItem } from "#components/Lines";
-import { Breaking, Moment, Status } from "#components/Show";
+import { Breaking, Moment, Said, Status } from "#components/Show";
 import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
@@ -61,7 +61,7 @@ export const LogRows = <M>(
     rows: entries,
     key: ({ id }) => id,
     columns: [
-      { name: logs.entry, cell: (entry) => h.a.attr("href", entryPage(entry)).children(nameOf(entry)) },
+      { name: logs.entry, cell: (entry) => h.a.attr("href", entryPage(entry)).children(Said(h, nameOf(entry))) },
       { name: logs.kind, isShort: true, cell: ({ _tag }) => logs.kinds[_tag] },
       {
         name: texts.titles.Customer,

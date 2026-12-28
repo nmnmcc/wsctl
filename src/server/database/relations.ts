@@ -495,6 +495,7 @@ export const relations = defineRelations(schema, (r) => ({
     lines: r.many.invoiceItems(),
     usageDays: r.many.usageDays(),
     look: r.one.hostedLooks({ from: r.services.id, to: r.hostedLooks.serviceId }),
+    relocation: r.one.relocations({ from: r.services.id, to: r.relocations.serviceId }),
     projects: r.many.projects(),
     tickets: r.many.tickets(),
     postponements: r.many.postponements(),
@@ -762,6 +763,10 @@ export const relations = defineRelations(schema, (r) => ({
     message: r.one.projectMessages({ from: r.projectFiles.messageId, to: r.projectMessages.id }),
   },
   categories: { articles: r.many.articles() },
+  relocations: {
+    from: r.one.servers({ from: r.relocations.fromId, to: r.servers.id, optional: false }),
+    to: r.one.servers({ from: r.relocations.toId, to: r.servers.id, optional: false }),
+  },
   cannedReplies: {
     changedBy: r.one.admins({ from: r.cannedReplies.changedById, to: r.admins.id }),
   },

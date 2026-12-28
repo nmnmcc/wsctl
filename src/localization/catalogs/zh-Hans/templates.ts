@@ -64,6 +64,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     MailboxSettings: "邮箱的设置",
     ServiceSuspended: "服务已暂停",
     ServiceUnsuspended: "服务已恢复",
+    ServiceMoved: "服务更换服务器",
     ServiceChanged: "服务已变更",
     PricesChanged: "新价格",
     UsageWarning: "包含用量已用完",
