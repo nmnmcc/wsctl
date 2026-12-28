@@ -88,7 +88,9 @@ describe("The templates of mails", () => {
 
   it("say nothing of what is not there", () => {
     for (const { at, draft, name } of all) {
-      const left = Record.map(marks, (mark, variable) => (Array.contains(optional(name), variable) ? "" : mark));
+      // From where somebody came is not known everywhere.
+      const lacking = [...optional(name), "origin"];
+      const left = Record.map(marks, (mark, variable) => (Array.contains(lacking, variable) ? "" : mark));
       const text = fill(`${draft.subject}\n${draft.body}`, left);
       // A label without what it is for, or the traces of a sentence that was left out.
       assert.notMatch(text, /[:：]( *\n\s*(?![\s<])|\s*(<signature>|$))/, at);

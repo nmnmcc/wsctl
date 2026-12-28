@@ -103,7 +103,7 @@ const headOf = (kind: string, { company, darkLogo, home, light, logo }: Look): s
     `${wide}; margin: 0 0 40px`,
     `<tr><td class="rule" valign="middle" style="${line}; font-weight: bold">` +
       `<a class="ink" href="${escaped(home)}" style="color: ${light.ink}; text-decoration: none">${pictures}</a></td>` +
-      `<td class="rule faint" align="right" valign="middle" style="${line}; text-align: end; color: ${light.dim}; ${small}">${escaped(kind)}</td></tr>`,
+      `<td class="rule faint" align="right" valign="middle" style="${line}; padding-left: 16px; text-align: end; white-space: nowrap; color: ${light.dim}; ${small}">${escaped(kind)}</td></tr>`,
     "head",
   );
 };
@@ -143,7 +143,7 @@ ${message}
 
 /**
  * The names stand below each other, and the values beside them. Only the last row has no line below it. A name is never
- * broken within a word, so the longest one makes the room that it needs.
+ * broken within a word: the longest of wsctl fit into the column, and one of the operator that does not makes it wider.
  */
 export const valuesOf = (rows: ReadonlyArray<Line>, open: string, { light }: Look): string =>
   table(
@@ -166,7 +166,13 @@ export const valuesOf = (rows: ReadonlyArray<Line>, open: string, { light }: Loo
     ),
   );
 
-/** What something costs, line by line, with the sums at the end of their lines and all of it large below them. */
+/** So many signs of a sum find room in its size on a telephone, beside what it is called. */
+const mostInLarge = 12;
+
+/**
+ * What something costs, line by line, with the sums at the end of their lines and all of it large below them. That is a
+ * table of its own, as a large sum would leave no room for the words of the lines.
+ */
 export const costsOf = (rows: ReadonlyArray<Row>, total: Line | null, { light }: Look): string => {
   const first = `border-top: 1px solid ${light.edge}`;
   const number = `text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums`;
@@ -178,14 +184,16 @@ export const costsOf = (rows: ReadonlyArray<Row>, total: Line | null, { light }:
       `<td class="${name}" align="right" valign="top" style="padding: 12px 0; ${line}; ${number}">${lines(value)}</td></tr>`
     );
   };
-  const sum = Option.match(Option.fromNullishOr(total), {
-    onNone: () => [],
-    onSome: ({ label, value }) => [
-      `<tr><td class="rule" valign="bottom" style="padding: 12px 16px 0 0; ${first}; font-weight: bold; line-height: 36px">${lines(label)}</td>` +
-        `<td class="rule total" align="right" valign="bottom" style="padding: 12px 0 0; ${first}; ${number}; font-size: 32px; line-height: 40px; font-weight: bold">${lines(value)}</td></tr>`,
-    ],
+  const inAll = Option.match(Option.fromNullishOr(total), {
+    onNone: () => "",
+    onSome: ({ label, value }) =>
+      `\n${table(
+        `${wide}; ${apart}`,
+        `<tr><td class="rule" valign="bottom" style="padding: 12px 16px 0 0; ${first}; font-weight: bold; line-height: 36px">${lines(label)}</td>` +
+          `<td class="rule${value.length > mostInLarge ? " long" : ""}" align="right" valign="bottom" style="padding: 12px 0 0; ${first}; ${number}; font-size: 32px; line-height: 40px; font-weight: bold">${lines(value)}</td></tr>`,
+      )}`,
   });
-  return table(`${wide}; ${apart}`, Array.join([...Array.map(rows, row), ...sum], "\n"));
+  return `${table(`${wide}; margin: 0 0 ${inAll === "" ? "24px" : "0"}`, Array.join(Array.map(rows, row), "\n"))}${inAll}`;
 };
 
 /** So much that nothing of the mail itself gets into the list behind the preview. */
@@ -218,7 +226,8 @@ const sheetOf = (dark: Scheme): string =>
   .sheet { padding: 20px !important }
   .head { margin-bottom: 28px !important }
   .title { font-size: 24px !important; line-height: 32px !important }
-  .name { width: 118px !important; padding-right: 10px !important }
+  .long { font-size: 24px !important; line-height: 32px !important }
+  .name { width: 120px !important; padding-right: 10px !important }
   .action { width: 100% !important }
 }
 ${atNight} {

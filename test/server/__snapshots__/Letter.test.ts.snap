@@ -16,7 +16,8 @@ exports[`Letters > look like this: DomainExpiring 1`] = `
   .sheet { padding: 20px !important }
   .head { margin-bottom: 28px !important }
   .title { font-size: 24px !important; line-height: 32px !important }
-  .name { width: 118px !important; padding-right: 10px !important }
+  .long { font-size: 24px !important; line-height: 32px !important }
+  .name { width: 120px !important; padding-right: 10px !important }
   .action { width: 100% !important }
 }
 @media (prefers-color-scheme: dark) {
@@ -40,7 +41,7 @@ exports[`Letters > look like this: DomainExpiring 1`] = `
 <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all">‌͏Auto-renewal: On, US$12.00 · Invoice: INV-1024 · Balance due: US$32.00 · Due date: 29 Jan 2025 · Can be renewed until: 14 Feb 2026͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ </div>
 <div class="sheet" style="max-width: 544px; margin: 0 auto; padding: 48px; background: #ffffff; overflow-wrap: anywhere">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="head" style="border-collapse: collapse; width: 100%; margin: 0 0 40px">
-<tr><td class="rule" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; font-weight: bold"><a class="ink" href="https://my.example/" style="color: #0a0a0a; text-decoration: none">wsctl</a></td><td class="rule faint" align="right" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; text-align: end; color: #5c5c5c; font-size: 14px; line-height: 20px">Domains</td></tr>
+<tr><td class="rule" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; font-weight: bold"><a class="ink" href="https://my.example/" style="color: #0a0a0a; text-decoration: none">wsctl</a></td><td class="rule faint" align="right" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; padding-left: 16px; text-align: end; white-space: nowrap; color: #5c5c5c; font-size: 14px; line-height: 20px">Domains</td></tr>
 </table>
 <h1 class="title" style="margin: 0 0 24px; font-size: 32px; line-height: 40px; font-weight: bold; text-wrap: balance; word-break: auto-phrase">example.com, expires on 15 Jan 2026</h1>
 <p>Hello Sam Taylor,</p>
@@ -82,7 +83,8 @@ exports[`Letters > look like this: InvoiceCreated 1`] = `
   .sheet { padding: 20px !important }
   .head { margin-bottom: 28px !important }
   .title { font-size: 24px !important; line-height: 32px !important }
-  .name { width: 118px !important; padding-right: 10px !important }
+  .long { font-size: 24px !important; line-height: 32px !important }
+  .name { width: 120px !important; padding-right: 10px !important }
   .action { width: 100% !important }
 }
 @media (prefers-color-scheme: dark) {
@@ -106,14 +108,16 @@ exports[`Letters > look like this: InvoiceCreated 1`] = `
 <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all">‌͏Issued on: 15 Jan 2025 · Account holder: Sam Taylor · IBAN: DE02 1203 0000 0000 2020 51 · BIC: BYLADEM1001͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ </div>
 <div class="sheet" style="max-width: 544px; margin: 0 auto; padding: 48px; background: #ffffff; overflow-wrap: anywhere">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="head" style="border-collapse: collapse; width: 100%; margin: 0 0 40px">
-<tr><td class="rule" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; font-weight: bold"><a class="ink" href="https://my.example/" style="color: #0a0a0a; text-decoration: none">wsctl</a></td><td class="rule faint" align="right" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; text-align: end; color: #5c5c5c; font-size: 14px; line-height: 20px">Invoices</td></tr>
+<tr><td class="rule" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; font-weight: bold"><a class="ink" href="https://my.example/" style="color: #0a0a0a; text-decoration: none">wsctl</a></td><td class="rule faint" align="right" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; padding-left: 16px; text-align: end; white-space: nowrap; color: #5c5c5c; font-size: 14px; line-height: 20px">Invoices</td></tr>
 </table>
 <h1 class="title" style="margin: 0 0 24px; font-size: 32px; line-height: 40px; font-weight: bold; text-wrap: balance; word-break: auto-phrase">Invoice <span style="white-space: nowrap">INV-1024</span>, US$32.00, due 29 Jan 2025</h1>
 <p>Hello Sam Taylor,</p>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; margin: 0 0 24px">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; margin: 0 0 0">
 <tr><td class="rule" valign="top" style="padding: 12px 16px 12px 0; border-top: 1px solid #cacaca">Web hosting M</td><td class="rule" align="right" valign="top" style="padding: 12px 0; border-top: 1px solid #cacaca; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums">US$20.00</td></tr>
 <tr><td class="line" valign="top" style="padding: 12px 16px 12px 0; border-top: 1px solid #ececec">example.com</td><td class="line" align="right" valign="top" style="padding: 12px 0; border-top: 1px solid #ececec; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums">US$12.00</td></tr>
-<tr><td class="rule" valign="bottom" style="padding: 12px 16px 0 0; border-top: 1px solid #cacaca; font-weight: bold; line-height: 36px">Total</td><td class="rule total" align="right" valign="bottom" style="padding: 12px 0 0; border-top: 1px solid #cacaca; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 32px; line-height: 40px; font-weight: bold">US$32.00</td></tr>
+</table>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; margin: 0 0 24px">
+<tr><td class="rule" valign="bottom" style="padding: 12px 16px 0 0; border-top: 1px solid #cacaca; font-weight: bold; line-height: 36px">Total</td><td class="rule" align="right" valign="bottom" style="padding: 12px 0 0; border-top: 1px solid #cacaca; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 32px; line-height: 40px; font-weight: bold">US$32.00</td></tr>
 </table>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; margin: 0 0 24px">
 <tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px; overflow-wrap: break-word; border-bottom: 1px solid #ececec">Issued on</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px; border-bottom: 1px solid #ececec">15 Jan 2025</td></tr>
@@ -155,7 +159,8 @@ exports[`Letters > look like this: ServiceWelcome 1`] = `
   .sheet { padding: 20px !important }
   .head { margin-bottom: 28px !important }
   .title { font-size: 24px !important; line-height: 32px !important }
-  .name { width: 118px !important; padding-right: 10px !important }
+  .long { font-size: 24px !important; line-height: 32px !important }
+  .name { width: 120px !important; padding-right: 10px !important }
   .action { width: 100% !important }
 }
 @media (prefers-color-scheme: dark) {
@@ -179,7 +184,7 @@ exports[`Letters > look like this: ServiceWelcome 1`] = `
 <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all">‌͏Password: in a separate email, shown once · Next renewal: 14 Feb 2025 · US$20.00͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ </div>
 <div class="sheet" style="max-width: 544px; margin: 0 auto; padding: 48px; background: #ffffff; overflow-wrap: anywhere">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="head" style="border-collapse: collapse; width: 100%; margin: 0 0 40px">
-<tr><td class="rule" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; font-weight: bold"><a class="ink" href="https://my.example/" style="color: #0a0a0a; text-decoration: none">wsctl</a></td><td class="rule faint" align="right" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; text-align: end; color: #5c5c5c; font-size: 14px; line-height: 20px">Services</td></tr>
+<tr><td class="rule" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; font-weight: bold"><a class="ink" href="https://my.example/" style="color: #0a0a0a; text-decoration: none">wsctl</a></td><td class="rule faint" align="right" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; padding-left: 16px; text-align: end; white-space: nowrap; color: #5c5c5c; font-size: 14px; line-height: 20px">Services</td></tr>
 </table>
 <h1 class="title" style="margin: 0 0 24px; font-size: 32px; line-height: 40px; font-weight: bold; text-wrap: balance; word-break: auto-phrase">Web hosting M, example.com, ready</h1>
 <p>Hello Sam Taylor,</p>
@@ -221,7 +226,8 @@ exports[`Letters > look like this: TicketReplied 1`] = `
   .sheet { padding: 20px !important }
   .head { margin-bottom: 28px !important }
   .title { font-size: 24px !important; line-height: 32px !important }
-  .name { width: 118px !important; padding-right: 10px !important }
+  .long { font-size: 24px !important; line-height: 32px !important }
+  .name { width: 120px !important; padding-right: 10px !important }
   .action { width: 100% !important }
 }
 @media (prefers-color-scheme: dark) {
@@ -248,7 +254,7 @@ exports[`Letters > look like this: TicketReplied 1`] = `
 <p>----- Please type your reply above this line -----</p>
 </div>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="head" style="border-collapse: collapse; width: 100%; margin: 0 0 40px">
-<tr><td class="rule" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; font-weight: bold"><a class="ink" href="https://my.example/" style="color: #0a0a0a; text-decoration: none">wsctl</a></td><td class="rule faint" align="right" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; text-align: end; color: #5c5c5c; font-size: 14px; line-height: 20px">Support</td></tr>
+<tr><td class="rule" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; font-weight: bold"><a class="ink" href="https://my.example/" style="color: #0a0a0a; text-decoration: none">wsctl</a></td><td class="rule faint" align="right" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; padding-left: 16px; text-align: end; white-space: nowrap; color: #5c5c5c; font-size: 14px; line-height: 20px">Support</td></tr>
 </table>
 <h1 class="title" style="margin: 0 0 24px; font-size: 32px; line-height: 40px; font-weight: bold; text-wrap: balance; word-break: auto-phrase">Ticket ABCD2345, new reply</h1>
 <p>Hello Sam Taylor,</p>
