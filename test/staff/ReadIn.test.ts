@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import { HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 
+import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 import { TranslatedNotes } from "#domain/Translated";
 import { texts } from "#localization/catalogs/de/staff/index";
@@ -32,7 +33,10 @@ const Readers = Component.provide(
         ]),
       ),
   }),
-  [{ provider: Words, props: () => reader }],
+  [
+    { provider: Words, props: () => reader },
+    { provider: Rights, props: () => ({}) },
+  ],
 );
 
 layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })("A text", (test) => {
