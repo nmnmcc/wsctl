@@ -32,6 +32,7 @@ import { GetCounts } from "../../Waiting.ts";
 import { ListGroups } from "../customers/Groups.ts";
 import { ListAssignees } from "../planning/Assignees.ts";
 import { FinishButton, Finishing, SettleTodos } from "../planning/Finishing.ts";
+import { draftLabel } from "../setup/Parts.ts";
 import { GetFirstSteps } from "./Counts.ts";
 import { aboutOf, customerOf, DueText, placeOf, stateOf } from "./Entries.ts";
 import { ChoiceOfDue, ChoiceOfWhose, WhoseCondition } from "./Narrowing.ts";
@@ -296,7 +297,7 @@ export const Queue = Html.component({
                   " ",
                   h.a
                     .attr("href", StaffRoute.SettingsDraft.href())
-                    .children(texts.setup.versions.publish(format.count(drafts))),
+                    .children(draftLabel(texts, visit.may, format.count(drafts))),
                 ),
             isLate &&
               h.p

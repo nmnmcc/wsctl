@@ -22,7 +22,7 @@ import { Visit } from "../../Visit.ts";
 import { GetFirstSteps } from "../overview/Counts.ts";
 import { OpenSteps } from "../overview/FirstSteps.ts";
 import { type CurrentValues, currentValues } from "./CurrentValues.ts";
-import { GetSettings, GetSetupState } from "./Parts.ts";
+import { draftLabel, GetSettings, GetSetupState } from "./Parts.ts";
 import { RulesFound } from "./RulesFound.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -77,7 +77,7 @@ export const Setup = Html.component({
                   : [
                       state.drafts > 0 &&
                         LinkButton(h, {
-                          label: versions.publish(words.format.count(state.drafts)),
+                          label: draftLabel(texts, visit.may, words.format.count(state.drafts)),
                           href: StaffRoute.SettingsDraft.href(),
                           look: "main",
                         }),
