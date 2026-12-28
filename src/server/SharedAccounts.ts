@@ -29,18 +29,24 @@ export const hasOneUser = Effect.fn("SharedAccounts.hasOneUser")(function* ({
 });
 
 /**
- * Whether any service stands for an account at a server, whosever it is and however it is there. Staff may have entered the
- * same server twice, so that it counts by which name it is reached.
+ * All records of one server, as staff may have entered it twice. It counts by which name and at which port it is reached.
+ * One without a port may be any at that name.
  */
+export const recordsOf = Effect.fn("SharedAccounts.recordsOf")(function* (serverId: ServerId) {
+  const { read } = yield* Database;
+  const { hostname, port } = yield* known(
+    read.query.servers.findFirst({ where: { id: serverId }, columns: { hostname: true, port: true } }),
+  );
+  return Predicate.isNull(port) ? { hostname } : { hostname, port: { OR: [{ eq: port }, { isNull: true as const }] } };
+});
+
+/** Whether any service stands for an account at a server, whosever it is and however it is there. */
 export const isHeld = Effect.fn("SharedAccounts.isHeld")(function* (serverId: ServerId, username: string) {
   const { read } = yield* Database;
-  const { hostname } = yield* known(
-    read.query.servers.findFirst({ where: { id: serverId }, columns: { hostname: true } }),
-  );
   const holder = yield* read.query.services.findFirst({
     columns: { id: true },
     where: {
-      server: { hostname },
+      server: yield* recordsOf(serverId),
       username,
       OR: [{ status: { in: [...OpenServiceStatus.literals] } }, { keptUntil: { isNotNull: true } }],
     },

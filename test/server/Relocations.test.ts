@@ -574,6 +574,34 @@ layer(World.layer, { buildPerTest: true })("The old account of a service that ha
     }),
   );
 
+  test.effect("is that of nobody at another port of the same name", () =>
+    Effect.gen(function* () {
+      const { here, service, subject, there } = yield* moved;
+      assert.isNotNull(here);
+      const ports = operation(
+        Writer.use((writer) =>
+          Effect.forEach(
+            [
+              [here, 2087],
+              [there, 2088],
+            ] as const,
+            ([id, port]) =>
+              writer
+                .update(tables.servers)
+                .set({ hostname: HostName.make(one), port })
+                .where(eq(tables.servers.id, id)),
+            { discard: true },
+          ),
+        ),
+      );
+      yield* ports;
+      yield* seen(service.id, "here");
+      yield* play({ presence: { [one]: "suspended" } });
+      yield* after("8 days");
+      assert.strictEqual(yield* outcome(subject), "gone");
+    }),
+  );
+
   test.effect("stays if a service stands for it at another record of the same server", () =>
     Effect.gen(function* () {
       const { here, service, subject } = yield* moved;

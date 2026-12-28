@@ -45,7 +45,7 @@ import * as Registry from "./plugins/Registry.ts";
 import { about, accountOf, panelOf, type Subject } from "./Provisioning.ts";
 import { isOfOwnNetwork } from "./security/Reach.ts";
 import * as Services from "./Services.ts";
-import { isHeld } from "./SharedAccounts.ts";
+import { isHeld, recordsOf } from "./SharedAccounts.ts";
 
 type Run = typeof relocations.$inferSelect;
 type Failure = NonNullable<Relocation["failure"]>;
@@ -142,13 +142,10 @@ const requireMovable = Effect.fnUntraced(function* (service: Services.Service) {
   if (service.isTemporaryDomain) return yield* refuse("relocation_temporary");
   const { id, serverId, username } = service;
   if (Predicate.isNull(serverId) || username === "") return yield* refuse("module_unavailable");
-  const { hostname } = yield* known(
-    read.query.servers.findFirst({ where: { id: serverId }, columns: { hostname: true } }),
-  );
   const other = yield* read.query.services.findFirst({
     columns: { id: true },
     where: {
-      server: { hostname },
+      server: yield* recordsOf(serverId),
       username,
       id: { ne: id },
       // Its add-ons go with it.
