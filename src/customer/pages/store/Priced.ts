@@ -12,7 +12,7 @@ import type { CustomerVisit } from "#domain/Site";
 import { CartQuote, Look, Stranger } from "#domain/Store";
 
 import type { Contents } from "../../Basket.ts";
-import { CustomerClient } from "../../Client.ts";
+import { CustomerQuestions } from "../../Client.ts";
 import { beginningOf, demanding, type OpeningWritten } from "../entrance/Opening.ts";
 import { lookOf } from "./Queries.ts";
 import { cartOf } from "./Quoted.ts";
@@ -80,7 +80,7 @@ export class PriceBasket extends Query.Service<PriceBasket>()("customer/PriceBas
 }) {
   static readonly layer = this.toLayer(
     Effect.map(
-      CustomerClient,
+      CustomerQuestions,
       ({ store }) =>
         ({ cart, ids, look, stranger }) =>
           store.quote({ query: look, payload: stranger === null ? cart : { ...cart, stranger } }).pipe(

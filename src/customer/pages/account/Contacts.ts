@@ -20,6 +20,7 @@ import { Part } from "#components/Record";
 import { Cut } from "#components/Show";
 import { Table } from "#components/Table";
 import * as Toggle from "#components/Toggle";
+import { wholly } from "#components/Unattended";
 import { Words } from "#components/Words";
 import { isOwner, mayAccess } from "#domain/Access";
 import { ContactDetails, contactName, type Recipients } from "#domain/Accounts";
@@ -97,15 +98,14 @@ class Correspond extends Command.Service<Correspond>()("customer/Correspond", {
   ...changing,
 }) {
   static readonly layer = this.toLayer(
-    Effect.map(
-      CustomerClient,
-      ({ account, ownership }) =>
-        ({ after: { email, payer }, before }) =>
-          Effect.gen(function* () {
-            if (payer !== before.payer)
-              yield* account.choosePayer({ payload: { contactId: payer === "customer" ? null : payer } });
-            if (email !== before.email) yield* ownership.changeEmail({ payload: { email } });
-          }).pipe(HttpApiClientError.wrap),
+    Effect.flatMap(CustomerClient, ({ account, ownership }) =>
+      wholly(({ after: { email, payer }, before }) =>
+        Effect.gen(function* () {
+          if (payer !== before.payer)
+            yield* account.choosePayer({ payload: { contactId: payer === "customer" ? null : payer } });
+          if (email !== before.email) yield* ownership.changeEmail({ payload: { email } });
+        }).pipe(HttpApiClientError.wrap),
+      ),
     ),
   );
 }

@@ -133,6 +133,8 @@ export const common: Common = {
   source: "Code source (AGPL)",
   save: "Enregistrer",
   saved: "Enregistré",
+  notSaved: "Non enregistré",
+  show: "Afficher",
   returning: {
     renewals: "Renouvellement",
     years: (n: Count) => `Tous les ${n.text} ans`,

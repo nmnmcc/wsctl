@@ -8,6 +8,7 @@ import { ToasterRelay } from "effect/ui/kit";
 import { AccountMenu } from "#components/AccountMenu";
 import * as Action from "#components/Action";
 import * as Address from "#components/Address";
+import { Aftermath } from "#components/Aftermath";
 import { stepping } from "#components/Behind";
 import { IconButton } from "#components/Button";
 import { StaffEntrance } from "#components/Entrance";
@@ -434,6 +435,7 @@ const Frame = Html.component({
           },
         ),
         Confirm(h, { props: { realm: "staff" } }),
+        Aftermath(h, {}),
         SessionOver(h, { props: { door: StaffRoute.SignIn.href({ search: { next: StaffRoute.print(route) } }) } }),
       );
     return Telling(h, words, takingBack, office);

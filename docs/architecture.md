@@ -172,6 +172,13 @@ code.
 
 There is no other framework and no state on the client beyond the page. The browser loads only the language that it shows.
 
+What somebody asks for is done, also if they go on before the server has answered. A command of Effect ends with the part of
+the page that gave it. So its request belongs to the window and not to the command: `src/components/Unattended.ts` looks
+after everything that a client sends and that is no question. Once it is done, all that the pages know is asked for again. If
+it is refused, the page says why and leads back to where it was asked for. A command that makes several requests is given to
+`wholly`, so that it does not stop after the first. What a page sends by itself, such as to count a reader, is an `aside`
+and may end with it. The browser asks before it closes the window while anything is still underway.
+
 On a slow line a page is there before its scripts are. It can be read, filled in and left by its links at once, and a small
 script, `src/components/Early.ts`, stands in for the others. It keeps what somebody presses, be it a button or a key, says at
 the edge of the window that it will be done, and does it once `takeOver` in `src/components/Start.ts` has started the page. It

@@ -8,16 +8,15 @@ import { Words } from "#components/Words";
 import { NotFound } from "#domain/Errors";
 
 import { Basket, Change, changing } from "../../Basket.ts";
-import { commands } from "../../Client.ts";
+import { aside } from "../../Client.ts";
 import { CustomerRoute, type ProductPath } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
 class CountVisit extends UiHttpApi.CommandService<CountVisit>()("customer/CountVisit", {
-  ...commands,
+  ...aside,
   group: "affiliateLinks",
   endpoint: "visit",
-  invalidates: () => [],
 }) {}
 
 const Message = UiSchema.TaggedEnum({

@@ -192,7 +192,6 @@ export const billing: StaffTexts["billing"] = {
     done: "已手動退款",
     goingOn: "照常繼續",
     noted: (number: string) => `已退款，貸項通知單為 ${number}`,
-    show: "檢視",
     referenceHint: "付款平台上的編號",
   },
   transactions: {

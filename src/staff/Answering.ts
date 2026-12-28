@@ -14,15 +14,12 @@ import { Words } from "#components/Words";
 import { above, blankDraft, DraftInput, Drafts, DraftView, Present, Sending, Unsent } from "#domain/Drafts";
 import { AdminId, TicketId } from "#domain/Ids";
 
-import { commands } from "./Client.ts";
+import { aside, commands } from "./Client.ts";
 import { StaffRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
 
-/** What changes nothing of what the page shows. */
-const quiet = { ...commands, invalidates: () => [] } as const;
-
 class SaveTicketDraft extends UiHttpApi.CommandService<SaveTicketDraft>()("staff/SaveTicketDraft", {
-  ...quiet,
+  ...aside,
   group: "staffTickets",
   endpoint: "saveDraft",
 }) {}
@@ -43,12 +40,12 @@ class LookAfter extends UiHttpApi.CommandService<LookAfter>()("staff/LookAfterAn
   endpoint: "drafts",
 }) {}
 class Arrive extends UiHttpApi.CommandService<Arrive>()("staff/ArriveAtTicket", {
-  ...quiet,
+  ...aside,
   group: "staffTickets",
   endpoint: "arrive",
 }) {}
 class Leave extends UiHttpApi.CommandService<Leave>()("staff/LeaveTicket", {
-  ...quiet,
+  ...aside,
   group: "staffTickets",
   endpoint: "leave",
 }) {}

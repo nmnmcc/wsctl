@@ -10,12 +10,12 @@ import { RegistrarClient } from "#components/RegistrarClient";
 import { readerOf, Rereading } from "#components/Rereading";
 import { SessionStanding } from "#components/SessionOver";
 import { SharedClient } from "#components/SharedClient";
-import { baseOf, container, embedded, http, logging, orStuck, storage, takeOver } from "#components/Start";
+import { baseOf, container, embedded, http, logging, orStuck, storage, takeOver, unattended } from "#components/Start";
 import { CustomerVisit } from "#domain/Site";
 import { StaffRoute } from "#staff/routes";
 
 import { App } from "./App.ts";
-import { CustomerClient } from "./Client.ts";
+import { clients as sideClients } from "./Client.ts";
 import { pages } from "./Pages.ts";
 import { CustomerRoute } from "./routes.ts";
 import { keeping, saying } from "./Tab.ts";
@@ -45,7 +45,7 @@ const page = Effect.gen(function* () {
     );
     yield* takeOver(pages, route, hydrated);
   });
-  const clients = Layer.mergeAll(CustomerClient.layer, RegistrarClient.forCustomers, SharedClient.layer).pipe(
+  const clients = Layer.mergeAll(sideClients, RegistrarClient.forCustomers, SharedClient.layer).pipe(
     Layer.provide(Layer.effect(HttpClient.HttpClient, Effect.map(HttpClient.HttpClient, saying(visit)))),
     Layer.provide(
       http(
@@ -53,7 +53,7 @@ const page = Effect.gen(function* () {
         Effect.map(made, ({ shared }) => shared.common),
       ),
     ),
-    Layer.provideMerge(Layer.mergeAll(Confirmer.layer, SessionStanding.layer, Rereading.layer)),
+    Layer.provideMerge(Layer.mergeAll(Confirmer.layer, SessionStanding.layer, Rereading.layer, unattended)),
   );
   return Layer.effectDiscard(taken).pipe(
     Layer.provide([BrowserRouter.layer({ routes: CustomerRoute, base }), clients, storage, FetchHttpClient.layer]),

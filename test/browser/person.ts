@@ -10,6 +10,8 @@ import {
   chromium,
   type Locator,
   type Page,
+  type Request,
+  type Route,
 } from "playwright-core";
 
 import { password } from "#demo/Browser";
@@ -162,6 +164,21 @@ export const listenTo = (page: Page): ReadonlyArray<string> => {
   });
   return heard;
 };
+
+/** Holds such requests back. Whatever makes one gives it, and it waits for its answer until the test lets it go on. */
+export const holding = Effect.fnUntraced(function* (page: Page, isHeld: (request: Request) => boolean) {
+  const requests = Array.empty<Route>();
+  yield* asked(() =>
+    page.route("**/api/**", (route) => (isHeld(route.request()) ? void requests.push(route) : route.fallback())),
+  );
+  return Effect.fnUntraced(function* (begins: Effect.Effect<unknown>) {
+    const before = requests.length;
+    yield* begins;
+    return yield* Effect.suspend(() => Effect.fromOption(Array.get(requests, before))).pipe(
+      Effect.retry(Schedule.spaced("50 millis")),
+    );
+  });
+});
 
 export const narrow = { width: 360, height: 800 };
 export const wide = { width: 1280, height: 900 };

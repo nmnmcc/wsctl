@@ -18,7 +18,7 @@ import { TicketId } from "#domain/Ids";
 import { shared } from "#localization/catalogs/de/shared";
 import { texts } from "#localization/catalogs/de/staff/index";
 import * as Answering from "#staff/Answering";
-import { StaffClient } from "#staff/Client";
+import { clients } from "#staff/Client";
 import { Texts } from "#staff/Texts";
 
 import { reader, router } from "../support/reader.ts";
@@ -137,7 +137,7 @@ const come = Effect.gen(function* () {
   return yield* HtmlPlay.make(Page, { sending });
 });
 
-const services = StaffClient.layer.pipe(
+const services = clients.pipe(
   Layer.provide(http),
   Layer.provideMerge(Server.layer),
   Layer.provideMerge(router),

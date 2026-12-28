@@ -223,7 +223,6 @@ export const billing: StaffTexts["billing"] = {
     done: "Devolvido manualmente",
     goingOn: "Continuam sem alteração",
     noted: (number: string) => `Reembolsado com a nota de crédito ${number}`,
-    show: "Mostrar",
     referenceHint: "Número no provedor de pagamento",
   },
   transactions: {
