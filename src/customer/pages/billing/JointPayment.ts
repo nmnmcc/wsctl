@@ -137,6 +137,7 @@ export const JointPayment = Html.component({
               columns: [
                 {
                   name: texts.titles.Product,
+                  isBeside: true,
                   cell: ({ what }) => PurchaseLinks(h, words, visit.session, { first: [what], count: 1 }),
                 },
                 { name: own.unpaid, cell: ({ next }) => next !== null && vocabulary.pursuitStep[next.step] },
