@@ -133,7 +133,10 @@ export const WatchedNames = Html.component({
                   {
                     name: null,
                     cell: ({ name }) =>
-                      StopButton(h, { key: name, props: { subject: name, label: watch.end, look: "text" } }),
+                      StopButton(h, {
+                        key: name,
+                        props: { subject: name, label: watch.end, look: "text", object: format.host(name) },
+                      }),
                   },
                 ],
               }),

@@ -214,8 +214,11 @@ export const Blocks = Html.component({
                       { name: setup.name, cell: ({ name }) => name },
                       {
                         name: null,
-                        cell: ({ id }) =>
-                          DistrustButton(h, { key: id, props: { subject: id, label: common.remove, look: "text" } }),
+                        cell: ({ id, network }) =>
+                          DistrustButton(h, {
+                            key: id,
+                            props: { subject: id, label: common.remove, look: "text", object: writtenAs(network) },
+                          }),
                       },
                     ],
                   }),

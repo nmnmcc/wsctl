@@ -488,7 +488,7 @@ export const Backups = Html.component({
                                   label: own.download,
                                   href: addressIn(visit.site, addresses.backups.copy({ params: { name: copy.name } })),
                                   isPlain: true,
-                                  description: copy.name,
+                                  object: copy.name,
                                 },
                               }),
                       },

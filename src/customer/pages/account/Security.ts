@@ -405,7 +405,13 @@ export const Security = Html.component({
           }),
           change: DisconnectButton(h, {
             key: slug,
-            props: { ...props, label: identities.disconnect, look: "text", isOff: onlyWay === "service" },
+            props: {
+              ...props,
+              label: identities.disconnect,
+              look: "text",
+              object: name,
+              isOff: onlyWay === "service",
+            },
           }),
         };
       };

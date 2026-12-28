@@ -513,7 +513,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Ticket: (route) => pages.Ticket(h, of(route)),
     SplitTicket: (route) => pages.SplitTicket(h, of(route)),
     CannedReplies: (route) => pages.CannedReplies(h, of(route)),
-    SiteClosing: () => pages.SiteClosing(h, {}),
+    SiteClosing: () => pages.SiteClosing(h, { key, fallback }),
     OwnWords: (route) => pages.OwnWords(h, of(route)),
     Website: (route) => pages.Website(h, of(route)),
     MailFilters: (route) => pages.MailFilters(h, of(route)),

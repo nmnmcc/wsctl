@@ -808,7 +808,9 @@ const namesakes = (page: Page) =>
           // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
           return all.flatMap((control, index) => {
             const isOut = modal === null ? control.closest("dialog") !== null : !modal.contains(control);
-            if (isOut || !control.checkVisibility({ visibilityProperty: true })) return [];
+            // The cross of a front closes it, as whatever else is called that there.
+            const isCross = control.matches("dialog > .icon-button");
+            if (isOut || isCross || !control.checkVisibility({ visibilityProperty: true })) return [];
             const group = control.closest("[role=group][aria-label], [role=log], fieldset");
             const around = group?.ariaLabel ?? group?.querySelector(":scope > legend")?.textContent ?? "";
             // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.

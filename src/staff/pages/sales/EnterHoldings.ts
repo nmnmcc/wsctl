@@ -58,6 +58,13 @@ const thingOf = (one: Unentered): Thing =>
     ? { _tag: "Account", serverId: one.server.id, account: one.account.id }
     : { _tag: "Domain", registrar: one.registrar, name: one.name };
 
+/** What it is called: its domain, or how one signs in to an account without one. */
+const calledOf = ({ format }: Wording, one: Unentered): string => {
+  if (one._tag === "Domain") return format.host(one.name);
+  const { domain, username } = one.account;
+  return domain === null ? username : format.host(domain);
+};
+
 type Draft = (typeof Entry)["Encoded"];
 
 const keyOf = (thing: Draft | typeof Thing.Encoded): string => {
@@ -156,11 +163,9 @@ const EntryTable = <M>(
     );
   const saidOf = (row: Row): readonly [name: string, more: string] => {
     if (Predicate.isNumber(row)) return [addedAs(row), ""];
-    if (row._tag === "Domain") {
-      return [format.host(row.name), row.expiresOn === null ? "" : own.until(format.day(row.expiresOn))];
-    }
-    const { domain, username } = row.account;
-    return domain === null ? [username, ""] : [format.host(domain), username];
+    const name = calledOf(words, row);
+    if (row._tag === "Domain") return [name, row.expiresOn === null ? "" : own.until(format.day(row.expiresOn))];
+    return [name, row.account.domain === null ? "" : row.account.username];
   };
   const sourceOf = (row: Row): readonly [name: string, more: string] => {
     if (Predicate.isNumber(row)) return [own.byHand, ""];
@@ -374,12 +379,7 @@ export const EnterHoldings = Html.component({
                     columns: [
                       {
                         name: own.object,
-                        cell: (one) =>
-                          one._tag === "Domain"
-                            ? format.host(one.name)
-                            : one.account.domain === null
-                              ? one.account.username
-                              : format.host(one.account.domain),
+                        cell: (one) => calledOf(words, one),
                       },
                       {
                         name: own.source,
@@ -390,7 +390,12 @@ export const EnterHoldings = Html.component({
                         cell: (one) =>
                           ShowButton(h, {
                             key: keyOf(thingOf(one)),
-                            props: { subject: thingOf(one), label: own.show, look: "text" },
+                            props: {
+                              subject: thingOf(one),
+                              label: own.show,
+                              look: "text",
+                              object: calledOf(words, one),
+                            },
                           }),
                       },
                     ],

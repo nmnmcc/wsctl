@@ -161,7 +161,12 @@ export const OrderSum = <M, R extends Removable, C extends View.Children<M>, P e
     .attr("aria-label", bill.title)
     .children(
       isCart
-        ? h.div.class("row-apart").children(h.h2(bill.title), h.a.attrs(toCart).children(common.edit))
+        ? h.div
+            .class("row-apart")
+            .children(
+              h.h2(bill.title),
+              h.a.attrs({ ...toCart, "aria-label": common.about(common.edit, bill.title) }).children(common.edit),
+            )
         : h.h2(bill.title),
       place,
       (quote !== null || Array.isReadonlyArrayNonEmpty(lines)) &&

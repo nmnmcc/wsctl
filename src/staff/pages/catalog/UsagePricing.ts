@@ -164,7 +164,7 @@ const UsageInputs = <M>(
         ),
       ),
     ),
-    fields.save("side"),
+    fields.save("side", undefined, metering.title),
   );
 };
 

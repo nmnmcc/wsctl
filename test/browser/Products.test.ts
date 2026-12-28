@@ -250,7 +250,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* fill(page, "traffic.steps.1.from", "500");
       yield* fill(page, "traffic.steps.1.prices.EUR", "0.0325");
       const usage = page.locator("form").filter({ hasText: "Billing by usage" });
-      yield* asked(() => usage.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => usage.getByRole("button", { name: "Save: Billing by usage" }).click());
       yield* seen(page, "Saved, applies from the next month");
 
       const product = String.split("/")(new URL(page.url()).pathname).at(-2);

@@ -191,7 +191,7 @@ export const Exports = Html.component({
                         href: addressIn(visit.site, addresses.reports.exportFile({ params: { id } })),
                       })
                         .attrs({ rel: "external", download: "" })
-                        .attr("aria-description", name),
+                        .attr("aria-label", words.messages.common.about(own.download, name)),
                   },
                 ],
               }),

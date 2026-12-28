@@ -188,7 +188,11 @@ export const FreeOrder = Html.component({
                   {
                     title: own.details,
                     link: mayAccess(session, "profile")
-                      ? { label: messages.common.edit, href: CustomerRoute.Account.href() }
+                      ? {
+                          label: messages.common.edit,
+                          heard: messages.common.about(messages.common.edit, own.details),
+                          href: CustomerRoute.Account.href(),
+                        }
                       : null,
                   },
                   Facts(h, [
