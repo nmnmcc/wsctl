@@ -73,6 +73,7 @@ export const invoice: Messages["invoice"] = {
   extraEnds: "Zusatzleistung der Domain beendet",
   changeWithdrawn: "Änderung zurückgenommen",
   orderWithdrawn: "Bestellung storniert",
+  contractWithdrawn: "Widerruf des Vertrags",
 };
 
 export const suspension: Messages["suspension"] = {
@@ -337,6 +338,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   OrderNotReferred: ({ order }) => `Partnerkonto von Bestellung ${order} entfernt`,
   OrderCredited: ({ invoice: number, order, amount }) =>
     `${format.money(amount)} der Rechnung ${number} in Guthaben umgewandelt: Bestellung ${order} storniert`,
+  OrderBegun: ({ order }) => `Bestellung ${order} nach der Widerrufsfrist begonnen`,
+  BeginningAsked: ({ order }) => `Beginn der Bestellung ${order} vor Ablauf der Widerrufsfrist verlangt`,
+  ContractWithdrawn: ({ amount, order }) =>
+    `Vertrag der Bestellung ${order} widerrufen; ${format.money(amount)} zu erstatten`,
   ServiceEdited: ({ changes, service }) =>
     different(inWords, `Dienst ${service} bearbeitet`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `Passwort des Dienstes ${service} angezeigt`,
@@ -892,4 +897,5 @@ export const handWork: Messages["handWork"] = {
       change: `Zu ändern: ${service}`,
     })[action],
   note: "Kein Panel; auf keinem Server wurde etwas geändert",
+  returnDomain: "An den Registrar zurückgeben",
 };

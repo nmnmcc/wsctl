@@ -15,6 +15,7 @@ const blank: OrderWritten = {
   notes: "",
   purchaseOrder: "",
   isAgreed: false,
+  beginsAtOnce: false,
   products: {
     hosting: {
       questions: [

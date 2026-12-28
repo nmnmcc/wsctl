@@ -20,6 +20,7 @@ import { Visit } from "../../Visit.ts";
 import { DisputeNotice } from "../billing/Disputed.ts";
 import { Accepting } from "./Accepting.ts";
 import { ListLabels } from "./Labels.ts";
+import { NotingWithdrawal } from "./NotingWithdrawal.ts";
 import { firstRefusal, RefusalEffects, refusalFields, refusalIn } from "./Refusing.ts";
 
 class RefuseOrder extends UiHttpApi.CommandService<RefuseOrder>()("staff/RefuseOrder", {
@@ -190,6 +191,7 @@ export const OrderForms = Html.component({
             onEmit: { Accepted: ({ isUndoable }) => Message.Ended({ deed: "accepted", isUndoable }) },
           }),
         refuse: refusing,
+        withdrawal: () => NotingWithdrawal(h, { props: { id, back }, onEmit: { Noted: () => Message.Finished() } }),
         label: labelling,
         affiliate: attributing,
       }[open]();

@@ -179,6 +179,9 @@ const Frame = Html.component({
       h.span(site.companyName),
       own.termsUrl !== null && h.a.attrs({ href: own.termsUrl, "data-part": "links" }).children(frame.terms),
       own.privacyUrl !== null && h.a.attrs({ href: own.privacyUrl, "data-part": "links" }).children(frame.privacy),
+      // The law wants it where whoever looks for it finds it at any time.
+      site.withdrawals &&
+        h.a.attrs({ href: CustomerRoute.Withdrawals.href(), "data-part": "links" }).children(texts.withdrawals.link),
       OtherMakers(h, { props: { others: visit.others } }),
       ...Array.map(own.links, ({ label, url }) =>
         h.a

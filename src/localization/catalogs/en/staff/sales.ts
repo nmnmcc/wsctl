@@ -149,6 +149,22 @@ export const sales = {
     status: "Status",
   },
   order: {
+    withdrawal: {
+      title: "Right of withdrawal",
+      record: "Record withdrawal",
+      informedOn: "Sent on",
+      until: "Possible until",
+      over: "Expired",
+      begins: "Start",
+      asked: "Immediate start requested",
+      askedHint: "By a customer with a right of withdrawal; otherwise a withdrawal is refunded in full",
+      beginnings: {
+        asked: "Immediate, as requested",
+        later: "After the withdrawal period",
+        waited: "After the withdrawal period",
+        unasked: "Immediate, not requested",
+      },
+    },
     source: "Source",
     title: (number: string) => `Order ${number}`,
     accept: "Accept order",

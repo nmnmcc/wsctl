@@ -149,6 +149,22 @@ export const sales: StaffTexts["sales"] = {
     status: "Status",
   },
   order: {
+    withdrawal: {
+      title: "Widerrufsrecht",
+      record: "Widerruf erfassen",
+      informedOn: "Abgeschickt am",
+      until: "Möglich bis",
+      over: "Abgelaufen",
+      begins: "Beginn",
+      asked: "Sofortiger Beginn verlangt",
+      askedHint: "Bei Widerrufsrecht; sonst wird bei einem Widerruf alles erstattet",
+      beginnings: {
+        asked: "Sofort, wie verlangt",
+        later: "Nach der Widerrufsfrist",
+        waited: "Nach der Widerrufsfrist",
+        unasked: "Sofort, nicht verlangt",
+      },
+    },
     source: "Herkunft",
     title: (number: string) => `Bestellung ${number}`,
     accept: "Bestellung annehmen",

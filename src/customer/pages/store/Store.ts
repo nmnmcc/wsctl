@@ -77,7 +77,7 @@ export const Store = Html.component({
                       value: currency.code,
                       options: Array.map(site.currencies, ({ code }) => ({ value: code, label: code })),
                     }),
-                  Array.isReadonlyArrayNonEmpty(taxes.levels) &&
+                  Array.some(taxes.levels, ({ rate }) => rate > 0) &&
                     FilterLasting({
                       choice: "prices",
                       label: store.listed.label,

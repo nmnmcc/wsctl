@@ -7,7 +7,7 @@ import { ToastProvider } from "effect/ui/kit";
 
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
-import { BareSelect } from "#components/Control";
+import { BareSelect, Check } from "#components/Control";
 import { wayBack } from "#components/Doubt";
 import { Effects } from "#components/Effects";
 import type { Failure } from "#components/Failure";
@@ -35,6 +35,7 @@ import { methodName } from "../billing/Charged.ts";
 import { ListPayMethods, methodOf, usableIn, Way, WayField } from "../billing/Way.ts";
 import { lookOf, QuoteCart } from "../store/Queries.ts";
 import { Additions, refusalOf } from "../store/Quoted.ts";
+import { WithdrawalPart } from "../withdrawals/Told.ts";
 import { AutoRenewal } from "./AutoRenewal.ts";
 import { kindOf, nameOf } from "./Name.ts";
 import { Renewed, RenewNow } from "./RenewNow.ts";
@@ -182,6 +183,7 @@ const orderOf = (offered: ReadonlyArray<Offered>): Option.Option<Term["order"]> 
 const Message = UiSchema.TaggedEnum({
   ChoseTerm: { id: Schema.String, term: Schema.String },
   ChoseWay: { way: Way },
+  Asked: { isAsked: Schema.Boolean },
   /** With the names of what was ordered. */
   Renewed: { renewed: Renewed, names: Schema.Array(Schema.String) },
 });
@@ -196,6 +198,8 @@ export const Renew = Html.component({
     chosen: Schema.Record(Schema.String, Schema.String),
     /** Nothing was chosen as long as it is null, and then the usual one stands there. */
     way: Schema.NullOr(Way),
+    /** Whether a private customer who can withdraw asks for it to be renewed at once. */
+    beginsAtOnce: Schema.Boolean,
   }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -234,10 +238,11 @@ export const Renew = Html.component({
   },
 })
   .make({
-    init: () => ({ chosen: {}, way: null }),
+    init: () => ({ chosen: {}, way: null, beginsAtOnce: false }),
     update: {
       ChoseTerm: ($, { id, term }) => $.evolve({ chosen: Record.set(id, term) }),
       ChoseWay: ($, { way }) => $.evolve({ way: () => way }),
+      Asked: ($, { isAsked }) => $.evolve({ beginsAtOnce: () => isAsked }),
       Renewed: ($, { names, renewed: { payment, placed } }) => {
         const { texts, visit, words } = $.reads;
         const { id } = placed.invoice;
@@ -253,7 +258,7 @@ export const Renew = Html.component({
           : $.run(Order.push({ params: { id: placed.id } }).pipe(Command.asNoop));
       },
     },
-    view: (h, { chosen, way }) => {
+    view: (h, { beginsAtOnce, chosen, way }) => {
       const { texts, visit, words } = h.reads;
       const { format } = words;
       const { common, document } = words.messages;
@@ -346,12 +351,19 @@ export const Renew = Html.component({
               ? []
               : [{ icon: "mail" as const, name: own.invoice, end: session.email }]),
           ]),
+          WithdrawalPart(
+            h,
+            words,
+            texts,
+            Option.getOrNull(Option.map(AsyncResult.value(quote), Struct.get("withdrawal"))),
+            (box) => Check(h, { ...box, isChecked: beginsAtOnce, onToggle: (isAsked) => Message.Asked({ isAsked }) }),
+          ),
           Option.match(refusalOf(words, quote), { onNone: () => null, onSome: (text) => Wrong(h, text) }),
           h.div.class("finish").children(
             Option.isSome(total) &&
               PayButton(h, {
                 props: {
-                  subject: { order: { ...order, total: total.value.amount }, method: method?.id ?? null },
+                  subject: { order: { ...order, total: total.value.amount, beginsAtOnce }, method: method?.id ?? null },
                   label,
                   look: "main",
                 },

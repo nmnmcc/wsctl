@@ -77,6 +77,9 @@ export const needsOfEvent = {
   OrderReferred: "orders",
   OrderNotReferred: "orders",
   OrderCredited: "billing",
+  OrderBegun: "orders",
+  BeginningAsked: "orders",
+  ContractWithdrawn: "orders",
   OrderMarkedFraud: "orders",
 
   InvoiceCreated: "billing",

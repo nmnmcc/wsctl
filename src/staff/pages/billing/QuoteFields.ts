@@ -93,7 +93,7 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
         {
           path: "hasAddress",
           value: address.value !== null,
-          set: (isKnown) => address.set(isKnown ? blankAddress(visit.reading.region) : null),
+          set: (isKnown) => address.set(isKnown ? blankAddress(visit.site.companyCountry) : null),
         },
         { label: own.withAddress },
       ),

@@ -41,6 +41,7 @@ import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts
 import { DisputeNotice } from "../billing/Disputed.ts";
 import { AcceptOrder } from "./Accepting.ts";
 import { LabelTag } from "./Labels.ts";
+import { WithdrawalRight } from "./NotingWithdrawal.ts";
 import { OrderCourse } from "./OrderCourse.ts";
 import { Ending, OrderForms } from "./OrderForms.ts";
 import { Checks, Items } from "./OrderParts.ts";
@@ -302,8 +303,17 @@ export const OrderWork = Html.component({
           : StaffRoute.Orders.href({ search: { ...queue.search, open: id, ...search } });
       };
 
-      const more = ({ domains, number, services, state, status, waiting }: StaffOrderView) =>
-        OrderMenu(h, {
+      /** What comes of it gives money back and ends what runs. */
+      const mayWithdraw = ({ status, withdrawal }: StaffOrderView) =>
+        withdrawal !== null &&
+        !isWithdrawn(status) &&
+        mayChange &&
+        visit.may("billing.refunds") &&
+        visit.may("services.commands");
+
+      const more = (order: StaffOrderView) => {
+        const { domains, number, services, state, status, waiting } = order;
+        return OrderMenu(h, {
           props: {
             subject: {
               id,
@@ -320,6 +330,7 @@ export const OrderWork = Html.component({
               mayChange &&
                 state !== "pending" &&
                 !isWithdrawn(status) && { label: own.cancel, icon: "close", href: at("refuse"), isBad: true },
+              mayWithdraw(order) && { label: own.withdrawal.record, icon: "undo", href: at("withdrawal") },
               mayChange && { label: own.label, icon: "coupon", href: at("label") },
               watchEntryOf(texts, h.queries.watched, id),
               // On its own page an accepted order has a button for that.
@@ -350,6 +361,7 @@ export const OrderWork = Html.component({
             ],
           },
         });
+      };
 
       /** The address from which it was ordered, with what can be done about it. */
       const visitor = ({ ip, number }: StaffOrderView) =>
@@ -418,6 +430,7 @@ export const OrderWork = Html.component({
       const aside = (order: StaffOrderView) =>
         [
           source(order),
+          order.withdrawal !== null && WithdrawalRight(h, { props: { id: order.id } }),
           notesOf(order),
           CustomerBeside(h, { props: { customer: order.customer } }),
           NotesAbout(h, { props: { about: { _tag: "Order", id: order.id } } }),
@@ -438,10 +451,17 @@ export const OrderWork = Html.component({
         const isOffered =
           form !== undefined &&
           mayChange &&
-          (form === "accept" ? order.state === "pending" : form === "refuse" ? !isWithdrawn(order.status) : true);
+          {
+            accept: order.state === "pending",
+            refuse: !isWithdrawn(order.status),
+            withdrawal: mayWithdraw(order),
+            label: true,
+            affiliate: true,
+          }[form];
         const titleOf = {
           accept: own.accept,
           refuse: order.state === "pending" ? own.refuse : own.cancel,
+          withdrawal: own.withdrawal.record,
           label: own.label,
           affiliate: titles.Affiliate,
         };

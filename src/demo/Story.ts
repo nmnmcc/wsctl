@@ -390,6 +390,8 @@ const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
       },
       registrant: null,
       gateway,
+      // Nobody of them wants to wait until the time is over in which they can withdraw.
+      beginsAtOnce: true,
       notes: "",
       referrer: null,
     }),

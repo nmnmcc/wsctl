@@ -82,7 +82,7 @@ export const KeepMethod = Html.component({
                   label: words.format.number(value + 1),
                 })),
               }),
-            OwnAddress(h, words, fields, fields.cell("address"), visit.reading.region),
+            OwnAddress(h, words, fields, fields.cell("address"), visit.reading.country),
             fields.finish(own.add, CustomerRoute.PayMethods.href()),
           );
         },

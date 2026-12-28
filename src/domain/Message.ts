@@ -17,6 +17,7 @@ import {
   ApiKeyId,
   CampaignId,
   CancelRequestId,
+  ContractWithdrawalId,
   ContactId,
   CorrectionId,
   CustomerFileId,
@@ -218,6 +219,8 @@ export const Message = Schema.TaggedUnion({
   OrderConfirmation: { orderId: OrderId },
   /** With what staff have written about it, if anything. */
   OrderCancelled: { orderId: OrderId, message: Schema.String },
+  /** A withdrawal from a contract was received. It says what was said and when, so that its customer can keep that. */
+  ContractWithdrawn: { withdrawalId: ContractWithdrawalId },
   InvoiceCreated: {
     invoiceId: InvoiceId,
     /** The order that a mail confirms with the same. Whoever gets that one needs no other. */
@@ -389,6 +392,7 @@ export const Message = Schema.TaggedUnion({
   StaffTicket: { replyId: TicketReplyId },
   /** A customer wants a service to end. */
   StaffCancellation: { serviceId: ServiceId },
+  StaffContractWithdrawn: { withdrawalId: ContractWithdrawalId },
   /** The customer has accepted a quote, or does not want it. */
   StaffQuoteAnswered: { quoteId: QuoteId, stage: QuoteStage.pick(["accepted", "lost"]) },
   /** The customer has written about a quote, or wants a change of it or a new one. */
@@ -498,6 +502,7 @@ export const noticeOf = {
   StaffNewOrder: "orders",
   StaffTicket: "tickets",
   StaffCancellation: "cancellations",
+  StaffContractWithdrawn: "cancellations",
   StaffQuoteAnswered: "orders",
   StaffQuoteMessage: "orders",
   StaffProfileChanged: "customers",
@@ -570,6 +575,7 @@ const mails = {
   OfferDeclined: ["general", "customers"],
   OrderConfirmation: ["product", "orders"],
   OrderCancelled: ["product", "orders"],
+  ContractWithdrawn: ["product", "orders"],
   InvoiceCreated: ["invoice", "billing"],
   InvoiceReminder: ["invoice", "billing"],
   InvoiceOverdue: ["invoice", "billing"],
@@ -666,6 +672,7 @@ const mails = {
   // It can be about anything that waits.
   StaffWork: ["staff", "all"],
   StaffCancellation: ["staff", "services"],
+  StaffContractWithdrawn: ["staff", "orders"],
   StaffQuoteAnswered: ["staff", "billing"],
   StaffQuoteMessage: ["staff", "billing"],
   StaffProfileChanged: ["staff", "customers"],

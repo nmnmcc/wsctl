@@ -2,6 +2,13 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
+import {
+  MadeWithdrawal,
+  OrderWithdrawalView,
+  SomeParts,
+  WithdrawalOverview,
+  WithdrawalStatement,
+} from "../ContractWithdrawals.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { OrderId, ProductId } from "../Ids.ts";
 import {
@@ -18,7 +25,14 @@ import {
 import { PaidOrder } from "../Others.ts";
 import { Page } from "../Page.ts";
 import { Awaited, OwnWait } from "../StockWaits.ts";
-import { AreaOfCustomer, CustomerAccess, HumanCheck, NeedsOfCustomer, ProvenHuman } from "./Access.ts";
+import {
+  AreaOfCustomer,
+  CustomerAccess,
+  CustomerInPerson,
+  HumanCheck,
+  NeedsOfCustomer,
+  ProvenHuman,
+} from "./Access.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
@@ -75,6 +89,37 @@ export class OrdersApi extends HttpApiGroup.make("orders")
     ),
     /** Cancels an order together with its invoice, as long as nothing of it is paid, set up or on its way. */
     HttpApiEndpoint.post("cancel", "/orders/:id/cancellation", { params, error }).annotate(NeedsOfCustomer, "orders"),
+    /** What the customer can withdraw from as a private one, and what they have withdrawn from. */
+    HttpApiEndpoint.get("withdrawals", "/withdrawals", { success: WithdrawalOverview, error }),
+    /**
+     * What can be withdrawn from in an order, until when, and what goes back for the parts that are meant. It is
+     * `NotFound` if the operator grants no such right for it.
+     */
+    HttpApiEndpoint.get("withdrawal", "/orders/:id/withdrawal", {
+      params,
+      query: SomeParts,
+      success: OrderWithdrawalView,
+      error,
+    }),
+    /**
+     * Withdraws from the contract, or from some parts of it. What runs ends at once, for which a member of the account
+     * needs what each part says as well. What was paid goes back the way it came, less what was used if the customer had
+     * asked for it to begin. What came by a transfer becomes credit, and `requestPayout` has that sent to a bank account. A
+     * mail acknowledges what was said, and when. Staff write down what a customer has told them with a call of their own.
+     */
+    HttpApiEndpoint.post("withdraw", "/orders/:id/withdrawal", {
+      params,
+      payload: WithdrawalStatement,
+      success: MadeWithdrawal,
+      error: limited,
+    })
+      .annotate(NeedsOfCustomer, "orders")
+      .middleware(CustomerInPerson),
+    /**
+     * Asks for an order to begin that waits until its customer cannot withdraw from it any more. They pay from then on for
+     * what they have had if they withdraw, and cannot withdraw from what was carried out in full.
+     */
+    HttpApiEndpoint.post("beginNow", "/orders/:id/beginning", { params, error }).annotate(NeedsOfCustomer, "orders"),
     /**
      * Answers which orders were paid and not told of yet, and counts them as told. The scripts of the operator measure
      * with that what an advertisement has brought.

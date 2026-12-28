@@ -28,6 +28,7 @@ import { Charged } from "../billing/Charged.ts";
 import { GetInvoice } from "../billing/OwnInvoice.ts";
 import { payLink } from "../billing/PayLink.ts";
 import { priceName } from "../products/Cells.ts";
+import { Running } from "../withdrawals/Running.ts";
 import { hrefOf } from "./Address.ts";
 import { DomainMenu } from "./Deeds.ts";
 import { Extras } from "./Extras.ts";
@@ -263,6 +264,7 @@ export const Summary = Html.component({
             .children(
               Head(h, { title: page.title(h.h1), state: badge, actions: [first, menu] }),
               Tabs(h, words, texts, rights, domain),
+              Running(h, { props: { about: id } }),
               figures,
               Timeline(h, words, isLive ? messages.vocabulary.domainStatus[status] : null, events),
               prices,

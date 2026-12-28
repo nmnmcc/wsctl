@@ -621,9 +621,13 @@ Nothing is invoiced for a service whose end was asked for, and nothing for an ac
 With **Charge taxes** on, wsctl looks for the [tax rules](first-steps.md#2-taxes) that fit the address of the customer.
 There are two levels, for countries where two taxes are due. On each level the most specific rule counts: one for the
 area before one for the country before one for everywhere. As long as the address of a customer is not known, they count
-as someone at the address of your company. Visitors see the taxes of the country that their browser tells, from the first
-page to the checkout, where what they enter counts. The prices name that country, and beside the list of products, a
-product and a search for domains they can choose another one. If their browser tells none, it is that of your company.
+as someone at the address of your company.
+
+So do visitors until they choose a country, which they can beside the list of products, a product and a search for domains.
+From then on their browser remembers it, and the checkout begins with it. Without a choice they are asked there, and what they
+enter counts. The language of a browser decides nothing: who reads English can be anywhere. All prices for visitors say which
+taxes are in them or come on top, and for which country. Where there are none, they say **No taxes**, or the name of the
+[tax rule](first-steps.md#2-taxes) with a rate of 0 %.
 
 - Taxes are charged on the sum of the taxed lines, and each tax is rounded once. Where the law wants it, **Round taxes for
   each line** rounds each tax on each line and adds up the results.
@@ -963,7 +967,8 @@ With **Payout of credit to bank accounts** and **Payout of commission to bank ac
 customers can ask you to send them their credit, or what they have [earned](#affiliates). They do it on their page
 **Credit** or **Affiliate program**, with the amount and the holder and number of the account, and enter their password.
 Next time they can choose the same account again, of which the page shows only how its number ends. A mail confirms what
-was asked for, so that they notice if it was somebody else.
+was asked for, so that they notice if it was somebody else. What they had paid with a transfer for a contract from which they have
+[withdrawn](#withdrawing) can be sent in any case, also while the first of the two is off.
 
 wsctl sends no money. Each request waits in [**Workbench → To do**](operating.md#what-waits) for whoever may change
 billing. Its page has the bank account to copy. Once you have made the transfer, **Mark as sent** takes the day and the
@@ -2249,6 +2254,99 @@ that was, and brings nothing about. No report counts it.
 
 The record of a service or domain that has ended stays, so that everybody can look up what it was. Staff can delete it
 with **Delete record**, unless an invoice that is open or paid names it. The add-ons of a service go with it.
+
+## Withdrawal from a contract
+
+In the European Union, whoever buys something online for themselves can withdraw from the contract within 14 days, without giving
+a reason. Since 19 June 2026 a function for that has to be on the pages where they have ordered. Other places have periods of their own, or
+none. wsctl knows the rules that you set, and none of its own: **you are responsible for what the law asks of you**, and for the
+texts. Ask somebody who knows that law before you rely on what is described here.
+
+**Settings → Right of withdrawal** has a list of rules, which is empty at first. Then nobody is told of such a right or asked
+about it. A rule has
+
+- **the countries** in which it holds. **European Union** stands for all of its members. A rule for one country comes before the
+  one for the Union, and each country can be in one rule only.
+- **the withdrawal period** in days. It counts from the day on which you accept the order, so the first day of it is the
+  next one. If it ends on a Saturday or a Sunday, it lasts until the Monday after. wsctl knows no public holidays: if the last
+  day is one, take the withdrawal that comes on the next working day and record it yourself.
+- **the instructions** that customers get. Without a text of your own they get the model from the law of the Union with your
+  address, in their language. The model form is part of it. Yours can have the marks of [Markdown](https://commonmark.org/help/),
+  on the page as in the mail. That text is official in English, German and French, and a translation in the other
+  languages.
+
+The country is that of the customer's address, or yours as long as they have none. A rule holds for **customers with neither a
+company nor a tax number** in their account. For all others nothing changes.
+
+### Before the order
+
+Whoever has the right reads beside the button that orders for how many days they can withdraw, with a link to the
+instructions, and what they cannot withdraw from. They are also asked whether the order is to start before the period ends.
+The box says what follows from it, and is empty until they tick it:
+
+| They                                                         | What happens                                                                          | What a withdrawal costs them |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------- | ---------------------------- |
+| tick the box                                                 | The order starts as usual                                                             | The days that they have used |
+| do not tick it                                               | It waits until the period has ended, even if it is paid. **Start now** is on its page | Nothing                      |
+| do not tick it, but want to renew something or change a plan | It is refused, as neither can wait                                                    | –                            |
+
+The confirmation of the order has the instructions and what they have ticked, so leave the mail **Order confirmation** on. A customer who
+accepts a [quote for an order or a change](#a-quote-for-a-change-of-a-service) is asked there. For an order that costs nothing now and
+later, nobody has to be asked.
+
+What waits gets the time that it was paid for from the day on which it starts. An order that [staff place](#orders-that-staff-place)
+does not wait. With **Immediate start requested** you say that they have asked you for it. Without that, all of the money goes back
+if they withdraw. The same question is in the form with which staff [accept a quote](#quotes) for a customer, if the quote orders something or
+changes a service. Whoever can withdraw gets the confirmation with the instructions then in any case, also if you choose that no mail
+goes out about the quote.
+
+### Withdrawing
+
+**Withdraw from contract** is at the end of every page, in the list of what they can withdraw from, and on the page of each order,
+service and domain for which it is possible, as well as where they cancel a service. It needs no reason. The page says what the
+order has, what was used of it, and what goes back and how. They can choose parts of an order. With **Confirm withdrawal**,
+
+- the services end at once, with their add-ons, and their data are deleted [as after a cancellation](#the-data-of-an-ended-website),
+- a changed plan is what it was before, for as long as that was paid,
+- [credit notes](#correcting-an-invoice) take back what was not used, with its taxes, and what is unpaid is not owed any more,
+- a mail confirms what they have withdrawn from, with the date and the time, and names the day by which the money is back. Another one goes to staff.
+
+What was used is counted by days: the day on which they withdraw is not charged any more, and neither are the days before it was set up. A
+setup fee and what was [used and measured](#paying-by-use) stay paid, if they had asked for the start.
+
+The money goes back the way it came: through the payment provider if it can do that, and as credit if it was credit. That is so as well for
+what has come for an invoice that is not paid in full. What came by a transfer becomes credit, as the law lets you ask for no more
+to withdraw than who they are, the contract, and where the confirmation goes. The page says so before they confirm, and leads them to
+**Refund to a bank account** after it. That is a [payout](#payouts-to-a-bank-account) like any other: whoever asks for it shows again who
+they are, and waits for you to send it. For this money it is there also if you send no credit otherwise. The same goes for a letter
+that you record. A transfer that arrives later becomes credit as well. The law gives you 14 days to pay back, so ask those who name no bank account.
+
+A member of the account withdraws from what they may order. To withdraw from what runs already, they need what ending or changing it
+needs, and to have money sent to a bank account they need **Invoices and payments**. The owner may do all of it. Staff in the account of a customer
+do not withdraw in their place, but [record what they were told](#withdrawals-that-reach-you-otherwise).
+
+A domain that was registered is ended here as well, but only you can give it back to its registry. A
+[to-do](operating.md#to-dos) reminds you of that.
+
+### What cannot be withdrawn from
+
+Each product has **Right of withdrawal** under **Prices**, and the rules have the same for all domains:
+
+- **Throughout the withdrawal period** is for what goes on, such as hosting.
+- **Until performed in full** is for what is done once. If the customer has asked for it to start, they lose the right once that is done. For domains
+  this is so at first, as a registry does not take a name back.
+- **No right of withdrawal** is for what the law exempts, such as something made for one customer alone. They read so before they order.
+
+What counts is what the product said when it was ordered. A renewal of a domain is done as soon as it is paid.
+
+Nobody can withdraw here from work that you have agreed on in a ticket, or from a quote whose lines you have written yourself. What renews by
+itself is no new contract. A renewal that a customer orders is one.
+
+### Withdrawals that reach you otherwise
+
+A letter or a mail counts as well. Open the order, choose **Record withdrawal** in its menu, and enter the day on which it was sent. What was
+used counts until that day, and all else follows as above. This also works once the period is over, as only you can judge whether it came
+in time. It needs the rights to change orders, to give refunds and to work at the panels. The page of the order has every withdrawal from it.
 
 ## Another customer takes over
 

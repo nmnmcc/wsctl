@@ -394,6 +394,12 @@ export type TransitionId = typeof TransitionId.Type;
 export const UpgradeId = id().pipe(Schema.brand("UpgradeId"));
 export type UpgradeId = typeof UpgradeId.Type;
 
+export const ContractRefundId = id().pipe(Schema.brand("ContractRefundId"));
+export type ContractRefundId = typeof ContractRefundId.Type;
+
+export const ContractWithdrawalId = id().pipe(Schema.brand("ContractWithdrawalId"));
+export type ContractWithdrawalId = typeof ContractWithdrawalId.Type;
+
 export const RenewalForOtherId = id().pipe(Schema.brand("RenewalForOtherId"));
 export type RenewalForOtherId = typeof RenewalForOtherId.Type;
 

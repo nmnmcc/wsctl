@@ -475,6 +475,7 @@ export const relations = defineRelations(schema, (r) => ({
     services: r.many.services(),
     domains: r.many.domains(),
     upgrade: r.one.upgrades({ from: r.orders.upgradeId, to: r.upgrades.id }),
+    withdrawals: r.many.contractWithdrawals(),
     postponements: r.many.postponements(),
   },
   services: {
@@ -521,6 +522,18 @@ export const relations = defineRelations(schema, (r) => ({
     product: r.one.products({ from: r.upgrades.productId, to: r.products.id, optional: false }),
     previousProduct: r.one.products({ from: r.upgrades.previousProductId, to: r.products.id, optional: false }),
     lines: r.many.invoiceItems(),
+  },
+  contractWithdrawals: {
+    customer: r.one.customers({ from: r.contractWithdrawals.customerId, to: r.customers.id, optional: false }),
+    order: r.one.orders({ from: r.contractWithdrawals.orderId, to: r.orders.id }),
+    refunds: r.many.contractRefunds(),
+  },
+  contractRefunds: {
+    withdrawal: r.one.contractWithdrawals({
+      from: r.contractRefunds.withdrawalId,
+      to: r.contractWithdrawals.id,
+      optional: false,
+    }),
   },
   cancelRequests: {
     service: r.one.services({ from: r.cancelRequests.serviceId, to: r.services.id, optional: false }),
@@ -610,7 +623,10 @@ export const relations = defineRelations(schema, (r) => ({
   quoteFiles: {
     message: r.one.quoteMessages({ from: r.quoteFiles.messageId, to: r.quoteMessages.id, optional: false }),
   },
-  quoteChanges: { service: r.one.services({ from: r.quoteChanges.serviceId, to: r.services.id }) },
+  quoteChanges: {
+    service: r.one.services({ from: r.quoteChanges.serviceId, to: r.services.id }),
+    product: r.one.products({ from: r.quoteChanges.productId, to: r.products.id, optional: false }),
+  },
   quoteItems: { quote: r.one.quotes({ from: r.quoteItems.quoteId, to: r.quotes.id, optional: false }) },
   affiliates: {
     customer: r.one.customers({ from: r.affiliates.customerId, to: r.customers.id, optional: false }),

@@ -35,6 +35,8 @@ const withPlain: Readonly<Record<WithPlain, PgTable>> = {
   allocations: tables.allocations,
   bankEntries: tables.bankEntries,
   commissions: tables.commissions,
+  contractRefunds: tables.contractRefunds,
+  contractWithdrawals: tables.contractWithdrawals,
   conversions: tables.conversions,
   corrections: tables.corrections,
   creditEntries: tables.creditEntries,

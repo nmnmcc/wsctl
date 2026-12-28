@@ -71,6 +71,16 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | ticket                               | Anfrage                                 | demande                        | chamado                   | お問い合わせ       | 工单        | 工單          |
 | affiliate programme                  | Partnerprogramm                         | programme d’affiliation        | programa de afiliados     | アフィリエイト     | 推广计划    | 推廣計畫      |
 
+## What private customers can withdraw from
+
+Not the same as cancelling: the law gives this right, and what was paid goes back.
+
+| en                       | de                 | fr                    | pt-BR                     | ja             | zh-Hans  | zh-Hant  |
+| ------------------------ | ------------------ | --------------------- | ------------------------- | -------------- | -------- | -------- |
+| withdraw from a contract | Vertrag widerrufen | renoncer au contrat   | desistir do contrato      | 契約を撤回する | 撤回合同 | 撤回合約 |
+| right of withdrawal      | Widerrufsrecht     | droit de rétractation | direito de arrependimento | 撤回権         | 撤回权   | 撤回權   |
+| withdrawal period        | Widerrufsfrist     | délai de rétractation | prazo de arrependimento   | 撤回期間       | 撤回期   | 撤回期   |
+
 ## What providers have
 
 | en                                               | de                                            | fr                                  | pt-BR                      | ja                          | zh-Hans                   | zh-Hant                   |
@@ -329,7 +339,7 @@ A test looks for them in the catalogs, so that one thing does not get two names.
 | `en`               | ffiliate program(?!me)                                            | affiliate programme                           |
 | `en`               | wrong tries                                                       | failed attempts                               |
 | `en`               | \b[Uu]seful\b                                                     | helpful                                       |
-| `en`               | \b[Ss]tandard\b                                                   | default                                       |
+| `en`               | \b[Ss]tandard\b(?! delivery)                                      | default                                       |
 | `en`               | ^"Kind"$                                                          | Type                                          |
 | `en`               | \b[Kk]inds? of\b                                                  | type of                                       |
 | `en`               | ^"Planned"$                                                       | Scheduled                                     |

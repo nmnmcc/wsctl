@@ -279,6 +279,11 @@ export const rule: Messages["rule"] = {
   order_not_refunded:
     "Bestellung storniert, Betrag jetzt Guthaben des Kontos; Erstattung durch den Zahlungsanbieter fehlgeschlagen",
   order_not_withdrawn: "Bestellung weder storniert noch als Betrug markiert",
+  order_not_waiting: "Bestellung wartet nicht auf das Ende der Widerrufsfrist",
+  begin_not_requested: "Verlangen, vor Ablauf der Widerrufsfrist zu beginnen, fehlt",
+  contract_part_not_open: "Widerruf für einen Teil der Auswahl nicht möglich",
+  withdrawal_over: "Widerrufsfrist abgelaufen",
+  withdrawal_day: "Tag vor der Bestellung oder in der Zukunft",
   order_labels_name_taken: "Name bereits von einem anderen Label verwendet",
   record_needed: "Noch nicht beendet oder auf einer gültigen Rechnung genannt",
   passkey_alone: "Passkey ohne Prüfung der Person; nur als zweiter Schritt nach dem Passwort",

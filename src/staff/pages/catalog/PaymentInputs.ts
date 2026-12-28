@@ -8,7 +8,7 @@ import type { Wording } from "#components/Words";
 import type { CurrencyView } from "#domain/Currencies";
 import type { Payment } from "#domain/Products";
 import { type DaysAhead, earliest } from "#domain/Renewals";
-import { Quantities } from "#domain/Vocabulary";
+import { Quantities, Withdrawable } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { DaysAheadFields } from "../DaysAheadFields.ts";
@@ -135,6 +135,10 @@ export const PaymentInputs = <M, Outcome extends View.Children<M>[number]>(
           options: Array.map(Quantities.literals, (value) => ({ value, label: vocabulary.quantities[value] })),
         }),
         fields.checkbox(fields.cell("taxable"), { label: common.taxable }),
+        fields.select(fields.cell("withdrawable"), {
+          label: texts.settings.section.withdrawal,
+          options: Array.map(Withdrawable.literals, (value) => ({ value, label: vocabulary.withdrawable[value] })),
+        }),
         payment._tag === "Recurring" &&
           fields.checkbox(
             {
@@ -160,7 +164,7 @@ export const PaymentInputs = <M, Outcome extends View.Children<M>[number]>(
               unit: (days) => texts.setup.settings.units.days(words.format.count(days)),
             },
           ),
-        marks(["payment", "quantities", "taxable"]),
+        marks(["payment", "quantities", "taxable", "withdrawable"]),
       ),
       outcome,
     ),

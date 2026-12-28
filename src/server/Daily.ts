@@ -48,6 +48,7 @@ import {
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import { isOver as isPast } from "#domain/ContractWithdrawals";
 import { Recurring } from "#domain/Cycle";
 import type { ScheduledTask } from "#domain/DailySchedule";
 import { type DailyOrder, type DailyTask, inOrder, isLimited } from "#domain/DailyWork";
@@ -60,6 +61,7 @@ import { renewedAs } from "#domain/Settings";
 import type { Trouble } from "#domain/Trouble";
 import { LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
+import * as Acceptance from "./Acceptance.ts";
 import { Actor, adminId } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import * as Ahead from "./Ahead.ts";
@@ -139,6 +141,7 @@ import * as Upgrades from "./Upgrades.ts";
 import * as Usage from "./Usage.ts";
 import * as Users from "./Users.ts";
 import * as WatchedNames from "./WatchedNames.ts";
+import { acceptedOn } from "./WithdrawalRights.ts";
 import * as Withdrawals from "./Withdrawals.ts";
 import * as Workbench from "./Workbench.ts";
 
@@ -815,6 +818,25 @@ const endings = part({
   act: ({ id }) => provision(id, "terminateOnDay"),
 });
 
+/** Has the orders set up whose customers did not want that before the time to withdraw from them was over. */
+const beginnings = part({
+  find: Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { settings, today } = yield* Office;
+    const waiting = yield* read.query.orders.findMany({
+      columns: { id: true, customerId: true, acceptedAt: true, withdrawal: true },
+      where: { status: "active", RAW: ({ withdrawal }) => sql`${withdrawal} ->> 'begins' = 'later'` },
+    });
+    return Array.filter(
+      waiting,
+      ({ acceptedAt, withdrawal }) =>
+        withdrawal !== null && isPast(withdrawal, acceptedOn(acceptedAt, settings), today),
+    );
+  }),
+  about: ({ id }) => ({ orderId: id }),
+  act: ({ customerId, id }) => withAccount(customerId)(Acceptance.begin(id)),
+});
+
 /** Services that end by themselves soon. Whoever has cancelled one knows its last day. */
 const lastDays = part({
   find: Effect.gen(function* () {
@@ -1441,6 +1463,7 @@ const parts = {
   remind_last_day: lastDays,
   end: cancellations,
   last_day: endings,
+  begin: beginnings,
   remind_kept: keptAhead,
   delete_kept: keptEnds,
   resume: resumptions,

@@ -8,7 +8,7 @@
  * withdraws a change that nobody has paid for. One that staff have come with
  * the renewal is billed by that instead.
  */
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, getColumns, isNull } from "drizzle-orm";
 import { Array, Effect, Equal, HashSet, Option, pipe, Predicate, Record, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -30,13 +30,14 @@ import type {
   ChangeQuote,
   DecidedChange,
   OwnPlans,
+  OwnServiceChange,
   PlanOffer,
   ServiceChange,
   ServiceOption,
   StaffPlans,
   StaffServiceChange,
 } from "#domain/Upgrades";
-import { type ChangeStart, type ExchangeBy, isSold } from "#domain/Vocabulary";
+import { type ChangeStart, type ExchangeBy, isLiveService, isSold } from "#domain/Vocabulary";
 import { during, named } from "#localization/Counted";
 import { changeName } from "#localization/Ordered";
 
@@ -45,7 +46,7 @@ import * as Blocks from "./Blocks.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Invoices from "./Invoices.ts";
-import { changePlan, mailCustomer } from "./Jobs.ts";
+import { alignPlan, changePlan, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, accountMoney, accountWording, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Ordering from "./Ordering.ts";
@@ -60,6 +61,7 @@ import * as Stock from "./Stock.ts";
 import * as TimeToPay from "./TimeToPay.ts";
 import * as Traits from "./Traits.ts";
 import * as UsagePrices from "./UsagePrices.ts";
+import * as WithdrawalRights from "./WithdrawalRights.ts";
 
 /**
  * The number of the next renewal of a service: its lines so far, of which the
@@ -281,6 +283,23 @@ const costing = (
   { taxable }: { readonly taxable: boolean },
 ) => (by === "customer" ? Tax.compute(taxes, [{ amount, taxable }]).total : amount);
 
+/** What a private customer is told who can withdraw from a change. One that costs nothing now has nothing to go back. */
+export const noticeOf = Effect.fn("Upgrades.noticeOf")(function* ({
+  due: asked,
+  product,
+}: Pick<Priced, "due"> & { readonly product: Pick<Priced["product"], "name" | "withdrawable"> }) {
+  if (asked <= 0) return null;
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  const { translate } = yield* accountWording;
+  const isExempt = product.withdrawable === "never";
+  return WithdrawalRights.noticeOf(
+    WithdrawalRights.ruleOf(settings, customer),
+    { canWait: false, isExempt, isFree: false },
+    isExempt ? [translate(product.name)] : [],
+  );
+});
+
 /** What a customer sees of a change. */
 const shown = Effect.fnUntraced(function* (situation: Situation, priced: Priced) {
   const recurring = due(priced.recurringAmount, situation.buyer.terms, priced.product);
@@ -297,6 +316,7 @@ const shown = Effect.fnUntraced(function* (situation: Situation, priced: Priced)
     ...(yield* invoiced(situation, priced.due, priced.product)),
     period: priced.period ?? null,
     usage: yield* UsagePrices.offersFor(priced.product, situation.buyer),
+    withdrawal: yield* noticeOf(priced),
   } satisfies ChangeQuote;
 });
 
@@ -631,9 +651,14 @@ const apply = Effect.fnUntraced(function* (id: UpgradeId, end: CalendarDate.Cale
   const upgrade = yield* first(
     writer
       .update(upgrades)
-      .set({ appliedOn: today })
-      .where(and(eq(upgrades.id, id), isNull(upgrades.appliedOn)))
-      .returning(),
+      .set({
+        appliedOn: today,
+        formerDue: tables.services.nextDue,
+        formerAnchorDay: tables.services.anchorDay,
+      })
+      .from(tables.services)
+      .where(and(eq(upgrades.id, id), isNull(upgrades.appliedOn), eq(tables.services.id, upgrades.serviceId)))
+      .returning(getColumns(upgrades)),
   );
   if (upgrade === undefined) return false;
   const { serviceId, productId, cycle, quantity, choices, recurringAmount, anchorDay, starts, startsOn } = upgrade;
@@ -663,6 +688,44 @@ const apply = Effect.fnUntraced(function* (id: UpgradeId, end: CalendarDate.Cale
   yield* mailCustomer(service.customerId, { _tag: "ServiceChanged", serviceId });
   yield* auditAccount({ _tag: "UpgradeApplied", ...(yield* Services.reference(service)) });
   return true;
+});
+
+/** Whether a service is still what a change has made of it. After another one, that is the first to be taken back. */
+export const isAsMade = (service: Services.Service, change: Upgrade): boolean =>
+  change.appliedOn !== null &&
+  isLiveService(service.status) &&
+  service.productId === change.productId &&
+  service.cycle === change.cycle &&
+  service.quantity === change.quantity &&
+  Equal.equals(HashSet.fromIterable(service.choices), HashSet.fromIterable(change.choices));
+
+/**
+ * Has a service be again what it was before a change that was made, as its customer has withdrawn from that. What it was
+ * paid for then counts again. If that time is over meanwhile, it is billed from today on.
+ */
+export const takeBack = Effect.fn("Upgrades.takeBack")(function* (service: Services.Service, change: Upgrade) {
+  const { today } = yield* Office;
+  const { formerAnchorDay, formerDue, previousAmount, previousChoices, previousCycle, previousQuantity } = change;
+  const former = {
+    productId: change.previousProductId,
+    cycle: previousCycle,
+    quantity: previousQuantity,
+    choices: previousChoices,
+    recurringAmount: previousAmount,
+  };
+  // Only another cycle has begun a time of its own.
+  const isAnew = change.cycle !== previousCycle && formerDue !== null;
+  const nextDue = isAnew ? CalendarDate.max(formerDue, today) : service.nextDue;
+  const anchorDay = isAnew ? (formerAnchorDay ?? service.anchorDay) : service.anchorDay;
+  yield* Stock.giveBack([{ productId: change.productId, quantity: moreOf({ ...service, ...former }, change) }]);
+  yield* Services.update(service.id, {
+    ...former,
+    anchorDay,
+    ...(isAnew ? { nextDue, nextInvoice: nextDue } : {}),
+    ...(yield* limits(service, { ...former, anchorDay }, { on: today, paidUntil: nextDue })),
+  });
+  yield* alignPlan(service.id);
+  yield* auditAccount({ _tag: "ChangeWithdrawn", ...(yield* Services.reference(service)) });
 });
 
 /** Makes a change that is paid for. If that was so before, its service may have been suspended for it since. */
@@ -730,11 +793,22 @@ const billed = Effect.fnUntraced(function* (
   { due: asked, period, product, shares }: Priced,
   upgradeId: UpgradeId,
   line: Pick<Tax.Line, "amount" | "taxable"> & { readonly description: string },
+  beginsAtOnce: boolean | undefined,
 ) {
   const wording = yield* accountWording;
   const { messages, translate } = wording;
   const { due: total } = yield* invoiced(situation, line.amount, line);
-  const placed = yield* Ordering.enter({ upgradeId, total: total.amount });
+  const withdrawal = yield* WithdrawalRights.grant({
+    beginsAtOnce,
+    isFree: false,
+    canWait: false,
+    isExempt: product.withdrawable === "never",
+  });
+  const placed = yield* Ordering.enter({ upgradeId, total: total.amount, withdrawal });
+  // Whoever can withdraw keeps with a mail what they were told of that.
+  if (withdrawal !== null) {
+    yield* mailCustomer(situation.service.customerId, { _tag: "OrderConfirmation", orderId: placed.id });
+  }
   return {
     line: {
       ...line,
@@ -762,7 +836,7 @@ const billed = Effect.fnUntraced(function* (
 /** Orders a change. If it is to be paid it is made when its invoice is, or at once if nothing is due. */
 const ordered = Effect.fn("Upgrades.order")(function* (
   serviceId: ServiceId,
-  { starts, ...asked }: StaffServiceChange,
+  { beginsAtOnce, starts, ...asked }: OwnServiceChange & Pick<StaffServiceChange, "starts">,
   by: ExchangeBy,
   /** Until when it is to be paid. Without it as long as any other order. */
   dueOn?: CalendarDate.CalendarDate,
@@ -773,8 +847,10 @@ const ordered = Effect.fn("Upgrades.order")(function* (
   const wanted = yield* price(situation, yield* wantedOf(situation, asked.productId), asked, starts);
   const { product, period, due: owed } = wanted;
   const id = yield* enter(situation, wanted, starts);
+  // Nothing is paid for what comes with a renewal, or costs less, so that there is nothing to withdraw from.
+  const free = { upgradeId: id, total: Amount.zero, isAccepted: true, withdrawal: null };
   if (starts === "renewal" && Predicate.isNotNull(service.nextInvoice)) {
-    yield* Ordering.enter({ upgradeId: id, total: Amount.zero, isAccepted: true });
+    yield* Ordering.enter(free);
     yield* auditAccount({
       _tag: "ChangePlanned",
       ...(yield* Services.reference(service)),
@@ -783,17 +859,23 @@ const ordered = Effect.fn("Upgrades.order")(function* (
     return undefined;
   }
   if (owed <= 0) {
-    yield* Ordering.enter({ upgradeId: id, total: Amount.zero, isAccepted: true });
+    yield* Ordering.enter(free);
     yield* apply(id, period?.end ?? null);
     const { service: name } = yield* Services.reference(service);
     yield* Ledger.grant(Amount.negate(owed), { _tag: "Downgraded", service: name });
     return undefined;
   }
-  const { line, orderId, ...invoice } = yield* billed(situation, wanted, id, {
-    description: nameOf(yield* accountWording, situation, wanted),
-    amount: owed,
-    taxable: product.taxable,
-  });
+  const { line, orderId, ...invoice } = yield* billed(
+    situation,
+    wanted,
+    id,
+    {
+      description: nameOf(yield* accountWording, situation, wanted),
+      amount: owed,
+      taxable: product.taxable,
+    },
+    beginsAtOnce,
+  );
   const raised = yield* Invoices.raise({
     ...invoice,
     orderId,
@@ -805,7 +887,7 @@ const ordered = Effect.fn("Upgrades.order")(function* (
 });
 
 /** What customers order is made when it is paid. */
-export const order = (serviceId: ServiceId, asked: ServiceChange) =>
+export const order = (serviceId: ServiceId, asked: OwnServiceChange) =>
   ordered(serviceId, { ...asked, starts: "paid" }, "customer");
 
 /** Staff say when it is made, and until when it is to be paid. Its customer has not asked for it, and needs time for that. */
@@ -845,7 +927,11 @@ const isAsBefore = (service: Services.Service, wished: Quoted) =>
   Equal.equals(HashSet.fromIterable(service.choices), HashSet.fromIterable(wished.previousChoices));
 
 /** Orders the change that an accepted quote offers, at the price of the quote. Gives what the invoice needs. */
-export const accepted = Effect.fn("Upgrades.accepted")(function* (wished: Quoted, line: Parameters<typeof billed>[3]) {
+export const accepted = Effect.fn("Upgrades.accepted")(function* (
+  wished: Quoted,
+  line: Parameters<typeof billed>[3],
+  beginsAtOnce: boolean | undefined,
+) {
   const outdated = Ledger.refuse("quote_outdated");
   if (Predicate.isNull(wished.serviceId)) return yield* outdated;
   // It may be somebody else's by now.
@@ -855,7 +941,7 @@ export const accepted = Effect.fn("Upgrades.accepted")(function* (wished: Quoted
   const { recurringAmount } = wished;
   const wanted = yield* price(situation, yield* targetOf(situation, wished.productId), wished, "paid");
   const agreed = { ...wanted, recurringAmount };
-  return yield* billed(situation, agreed, yield* enter(situation, agreed, "paid"), line);
+  return yield* billed(situation, agreed, yield* enter(situation, agreed, "paid"), line, beginsAtOnce);
 });
 
 /**

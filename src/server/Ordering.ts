@@ -2,6 +2,7 @@
 import { Effect, Option } from "effect";
 
 import type { Amount } from "#domain/Amount";
+import type { WithdrawalRight } from "#domain/ContractWithdrawals";
 import type { PromotionId, UpgradeId } from "#domain/Ids";
 import { visitorAt } from "#domain/Network";
 
@@ -30,6 +31,8 @@ export const enter = Effect.fn("Ordering.enter")(function* ({
   readonly upgradeId?: UpgradeId;
   readonly notes?: string;
   readonly toTell?: boolean;
+  /** What the customer is granted who can withdraw from it. */
+  readonly withdrawal: WithdrawalRight | null;
 }) {
   const writer = yield* Writer;
   const { customer } = yield* Account;

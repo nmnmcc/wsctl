@@ -31,6 +31,7 @@ import { Charged } from "../billing/Charged.ts";
 import { GetOwed, OwedTable } from "../billing/Owed.ts";
 import { payLink } from "../billing/PayLink.ts";
 import { priceName, Prices } from "../products/Cells.ts";
+import { Running } from "../withdrawals/Running.ts";
 import { Access, addressOf, ShowPassword } from "./Access.ts";
 import { Addons } from "./Addons.ts";
 import { deedOf, hrefOf } from "./Address.ts";
@@ -436,6 +437,7 @@ export const Summary = Html.component({
             isWebsite && Tabs(h, words, texts, rights, service),
             isLive && awaitedChange !== null && AwaitedChange(h, words, texts, rights, awaitedChange, false),
             isLive && ServiceIssues(h, { props: { id } }),
+            Running(h, { props: { about: id } }),
             figures,
             Timeline(h, words, isLive ? vocabulary.serviceStatus[status] : null, events),
             isAstray && look !== null && Checks(h, words, texts, service, look),

@@ -76,6 +76,12 @@ export const pages = {
   Service: Component.lazy("Service", () => import("./pages/services/Service.ts").then((file) => file.Service)),
   Orders: Component.lazy("Orders", () => import("./pages/orders/Orders.ts").then((file) => file.Orders)),
   Order: Component.lazy("Order", () => import("./pages/orders/Order.ts").then((file) => file.Order)),
+  Withdrawals: Component.lazy("Withdrawals", () =>
+    import("./pages/withdrawals/Withdrawals.ts").then((file) => file.Withdrawals),
+  ),
+  Withdrawal: Component.lazy("Withdrawal", () =>
+    import("./pages/withdrawals/Withdrawal.ts").then((file) => file.Withdrawal),
+  ),
   Projects: Component.lazy("Projects", () => import("./pages/services/Projects.ts").then((file) => file.Projects)),
   Project: Component.lazy("Project", () => import("./pages/services/Project.ts").then((file) => file.Project)),
   Domain: Component.lazy("Domain", () => import("./pages/domains/Domain.ts").then((file) => file.Domain)),
@@ -202,6 +208,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute, session
     ServicePart: (route) => pages.Service(h, of(route)),
     Orders: (route) => pages.Orders(h, of(route)),
     Order: (route) => pages.Order(h, of(route)),
+    Withdrawals: (route) => pages.Withdrawals(h, of(route)),
+    Withdrawal: (route) => pages.Withdrawal(h, of(route)),
     Projects: (route) => pages.Projects(h, of(route)),
     Project: (route) => pages.Project(h, of(route)),
     Domains: (route) =>

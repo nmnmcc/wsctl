@@ -1,6 +1,7 @@
 import { naming } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
+import { withdrawal } from "./withdrawal.ts";
 
 export const document: Messages["document"] = {
   invoice: "請求書",
@@ -98,4 +99,5 @@ export const document: Messages["document"] = {
     given: "入力済み",
     missing: "未入力",
   },
+  withdrawal,
 };

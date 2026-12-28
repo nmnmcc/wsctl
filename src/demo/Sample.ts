@@ -247,6 +247,10 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         sortingCode: "",
         lines: ["1-1-1 Marunouchi"],
       },
+      withdrawals: [
+        { countries: ["EU"], days: 14, text: {} },
+        { countries: ["BR"], days: 7, text: {} },
+      ],
       affiliates: true,
       commissionToBank: true,
       creditToBank: true,
@@ -651,6 +655,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     requireDomain: false,
     temporaryUnder: null,
     taxable: true,
+    withdrawable: "throughout",
     status: "listed",
     welcomeTemplateId: null,
     termDays: null,
@@ -2265,6 +2270,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       yield* customer.orders.place({
         payload: yield* given(Placement, {
           ...placement,
+          beginsAtOnce: true,
           cart: {
             products: [
               { productId: starter, parentId: null, quantity: 1, cycle: "monthly", domain, choices: [], addons: [] },

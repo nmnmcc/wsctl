@@ -1,5 +1,5 @@
 /** What is on sale, line by line, with what it costs by the month and by the year. */
-import { Array, Option, pipe, Record, String } from "effect";
+import { Array, Option, pipe, Record, String, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
@@ -13,6 +13,7 @@ import type { ListedTaxes, Offer, StoreExtra, StoreGroup, Storefront } from "#do
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { CustomerRoute } from "../../routes.ts";
+import { taxesIn } from "./OrderSum.ts";
 import { Limits, priceOf, type StoreTexts } from "./Shelf.ts";
 
 export type Listed = StoreGroup["products"][number] & { readonly group: Pick<StoreGroup, "name" | "slug" | "traits"> };
@@ -27,18 +28,24 @@ export const listedIn = (groups: Storefront["groups"]): ReadonlyArray<Listed> =>
 export const isNamed = ({ name }: Listed, wanted: string): boolean =>
   String.includes(String.toLowerCase(wanted))(String.toLowerCase(name.text));
 
-/** The taxes on the prices above, and whether these contain them. */
+/** The taxes on the prices above, and whether these contain them, or that there are none and why. */
 export const TaxNote = <M>(
   h: Html.H<M>,
-  { format }: Wording,
-  { tax, taxed, taxIn, untaxed }: StoreTexts,
+  words: Wording,
+  texts: StoreTexts,
   { areIncluded, country, levels }: ListedTaxes,
 ) => {
-  if (Array.isReadonlyArrayEmpty(levels)) return false;
-  const taxes = (areIncluded ? taxed : untaxed)(
-    format.list(Array.map(levels, ({ name, rate }) => tax(name, format.rate(rate)))),
-  );
-  return h.p.class("faint small").children(country === null ? taxes : taxIn(taxes, format.country(country)));
+  const { format } = words;
+  const charged = Array.filter(levels, ({ rate }) => rate > 0);
+  const reasons = Array.map(levels, Struct.get("name"));
+  const taxes = Array.isReadonlyArrayNonEmpty(charged)
+    ? (areIncluded ? texts.taxed : texts.untaxed)(
+        format.list(Array.map(charged, ({ name, rate }) => texts.tax(name, format.rate(rate)))),
+      )
+    : Array.isReadonlyArrayNonEmpty(reasons)
+      ? format.list(reasons)
+      : texts.noTaxes;
+  return h.p.class("faint small").children(taxesIn(words, texts, taxes, country));
 };
 
 /** What stands in the first column: what a month costs, or else what is paid as often as it is at the shortest. */

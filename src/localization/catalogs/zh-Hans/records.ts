@@ -68,6 +68,7 @@ export const invoice: Messages["invoice"] = {
   extraEnds: "域名附加服务已结束",
   changeWithdrawn: "变更已撤回",
   orderWithdrawn: "订单已取消",
+  contractWithdrawn: "撤回合同",
 };
 
 export const suspension: Messages["suspension"] = {
@@ -304,6 +305,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   OrderNotReferred: ({ order }) => `移除订单 ${order} 的推广伙伴`,
   OrderCredited: ({ invoice: number, order, amount }) =>
     `撤销订单 ${order}，将账单 ${number} 中的 ${format.money(amount)} 转为余额`,
+  OrderBegun: ({ order }) => `订单 ${order} 在撤回期结束后开始`,
+  BeginningAsked: ({ order }) => `要求订单 ${order} 在撤回期结束前开始`,
+  ContractWithdrawn: ({ amount, order }) => `撤回订单 ${order} 的合同，应退款 ${format.money(amount)}`,
   ServiceEdited: ({ changes, service }) =>
     different(inWords, `修改服务 ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `查看服务 ${service} 的密码`,
@@ -776,4 +780,5 @@ export const handWork: Messages["handWork"] = {
       change: `待变更：${service}`,
     })[action],
   note: "无控制面板；服务器上未做任何更改",
+  returnDomain: "退还给注册商",
 };

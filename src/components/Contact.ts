@@ -215,12 +215,12 @@ export const DetailFields = <M, Whole extends object>(
     labels,
     languages: offered = languages,
     payer,
-    region,
+    country,
   }: {
     /** The languages to choose from. Staff write down any. */
     readonly languages?: ReadonlyArray<(typeof languages)[number]>;
-    /** Where the reader is, for an address that is not there yet. */
-    readonly region: CountryCode | null;
+    /** Where the customer is, as far as anybody knows, for an address that is not there yet. */
+    readonly country: CountryCode | null;
     /** Whether invoices are written to the contact, if that is said here. For that they need an address. */
     readonly payer: { readonly cell: Form.Cell<boolean, Whole>; readonly label: string } | null;
     readonly labels: Readonly<Record<"company" | "copies" | "hasAddress" | "language" | "phone" | "taxId", string>>;
@@ -230,7 +230,7 @@ export const DetailFields = <M, Whole extends object>(
   const address = Form.at(whole, "address");
   const copies = Form.at(whole, "copies");
   const phone = Form.at(whole, "phone");
-  const blank = blankAddress(region);
+  const blank = blankAddress(country);
   return [
     h.div
       .class("form-pairs")

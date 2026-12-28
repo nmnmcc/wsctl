@@ -38,7 +38,6 @@ import * as DomainWork from "./DomainWork.ts";
 import * as Invoices from "./Invoices.ts";
 import { mail, mailCustomer, registrar } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
-import * as Newcomers from "./Newcomers.ts";
 import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import { linesOf, verifyRegistrant } from "./Places.ts";
 import { plannedView, withPlanned } from "./PlannedPrices.ts";
@@ -48,6 +47,7 @@ import * as Reach from "./Reach.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import * as Taxes from "./Taxes.ts";
+import * as WithdrawalRights from "./WithdrawalRights.ts";
 
 /** What a domain has beside its name. Those that have ended are left out. */
 export type Extra = typeof tables.domainExtras.$inferSelect;
@@ -286,7 +286,11 @@ export const paid = Effect.fn("Domains.paid")(function* (id: DomainId) {
   const lines = yield* read.query.invoiceItems.findMany({ where: { domainId: id, ...Invoices.settled } });
   const days = Invoices.advance(domain, lines);
   yield* update(id, days);
-  if (domain.status === "pending" && !(yield* awaitsStaff(id)) && !(yield* Newcomers.awaitsStaff(domain.orderId))) {
+  if (
+    domain.status === "pending" &&
+    !(yield* awaitsStaff(id)) &&
+    !(yield* WithdrawalRights.isWaiting(domain.orderId))
+  ) {
     yield* bring(id);
   }
   if (awaitsRenewal({ ...domain, ...days })) yield* registrar(id, "renew");

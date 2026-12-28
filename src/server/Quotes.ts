@@ -460,7 +460,13 @@ const depositOf = ({ depositShare: share, restAfter }: Pick<Quote, "depositShare
 /** Raises what a quote of the account becomes: one invoice, or one for the deposit and one for the rest. */
 const fulfil = Effect.fnUntraced(function* (
   quote: Quote,
-  { due: wanted, notify, purchaseOrder, told }: Omit<QuoteAcceptance, "told" | "version"> & Pick<Quote, "told">,
+  {
+    beginsAtOnce,
+    due: wanted,
+    notify,
+    purchaseOrder,
+    told,
+  }: Omit<QuoteAcceptance, "told" | "version"> & Pick<Quote, "told">,
 ) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
@@ -476,7 +482,7 @@ const fulfil = Effect.fnUntraced(function* (
   }));
   // Once its invoice is paid, the service is changed.
   const [change] = yield* Effect.forEach(Array.filter(contents, Struct.get("isChange")), ({ line }) =>
-    Effect.flatMap(known(changeOf(quote.id)), (offered) => Upgrades.accepted(offered, line)),
+    Effect.flatMap(known(changeOf(quote.id)), (offered) => Upgrades.accepted(offered, line, beginsAtOnce)),
   );
   const lines = Array.map(contents, ({ isChange, line }): Invoices.Line =>
     isChange && change !== undefined ? change.line : { ...line, kind: "manual" },
@@ -510,6 +516,7 @@ const fulfil = Effect.fnUntraced(function* (
   const place = Effect.fnUntraced(function* ({ held }: Pick<Order, "held">) {
     const { invoice } = yield* HeldOrders.place(yield* HeldOrders.open(held), {
       announce: notify,
+      ...(beginsAtOnce === undefined ? {} : { beginsAtOnce }),
       notes,
       purchaseOrder,
     });
@@ -600,13 +607,19 @@ export const acceptable = Effect.fnUntraced(function* (id: QuoteId, read: QuoteR
  */
 export const accept = Effect.fn("Quotes.accept")(function* <E, R>(
   id: QuoteId,
-  { purchaseOrder, ...read }: OwnQuoteAcceptance,
+  { beginsAtOnce, purchaseOrder, ...read }: OwnQuoteAcceptance,
   mayOrder: Effect.Effect<void, E, R>,
 ) {
   const quote = yield* acceptable(id, read);
   if (yield* isOrder(id)) yield* mayOrder;
   yield* mailStaff({ _tag: "StaffQuoteAnswered", quoteId: id, stage: "accepted" });
-  return yield* fulfil(quote, { notify: true, purchaseOrder, due: null, told: null });
+  return yield* fulfil(quote, {
+    notify: true,
+    purchaseOrder,
+    due: null,
+    told: null,
+    ...(beginsAtOnce === undefined ? {} : { beginsAtOnce }),
+  });
 });
 
 export const decline = Effect.fn("Quotes.decline")(function* (id: QuoteId) {
@@ -863,7 +876,12 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
         invoice: true,
         depositInvoice: true,
         items: { columns: { id: false, quoteId: false }, orderBy: { id: "asc" } },
-        change: { with: { service: { ...ofService, columns: { ...ofService.columns, gateway: true } } } },
+        change: {
+          with: {
+            service: { ...ofService, columns: { ...ofService.columns, gateway: true } },
+            product: { columns: { name: true, withdrawable: true } },
+          },
+        },
         order: { columns: { held: true } },
         sender: { columns: { name: true } },
         messages: {
@@ -887,7 +905,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
   const { subtotal, total } = Tax.compute(policy, lines);
   const deposit = depositOf(quote);
   const parts = Predicate.isNull(deposit) ? null : { ...deposit, ...divided(lines, deposit) };
-  const own: Omit<QuoteView, "dueOn" | "order"> = {
+  const own: Omit<QuoteView, "dueOn" | "order" | "withdrawal"> = {
     id,
     number: quote.number,
     subject: quote.subject,
@@ -936,6 +954,8 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
     staffNotes: quote.staffNotes,
     told: quote.told,
     service,
+    /** What the service is once it is changed. */
+    product: quote.change?.product ?? null,
     held: order?.held ?? null,
   };
 });
@@ -947,12 +967,30 @@ const orderIn = ({ held }: Pick<Effect.Success<ReturnType<typeof find>>, "held">
 /** The day on which it is to be paid if the account accepts it now, and nobody names another. */
 const usualDue = ({ service }: Pick<Effect.Success<ReturnType<typeof find>>, "service">) =>
   TimeToPay.forOrder(service?.gateway ?? null);
+/** What is told of the right to withdraw from the order or the change that comes of it, as long as it can be accepted. */
+const noticeOf = ({
+  held,
+  own: { isExpired, stage, total },
+  product,
+}: Pick<Effect.Success<ReturnType<typeof find>>, "held" | "own" | "product">) =>
+  stage !== "delivered" || isExpired
+    ? Effect.succeed(null)
+    : Predicate.isNotNull(held)
+      ? Effect.flatMap(HeldOrders.open(held), HeldOrders.noticeOf)
+      : Predicate.isNull(product)
+        ? Effect.succeed(null)
+        : Upgrades.noticeOf({ due: total, product });
 
 /** A quote of the account as its customer sees it. */
 export const view = Effect.fn("Quotes.view")(function* (id: QuoteId) {
   const { customer } = yield* Account;
   const found = yield* find(id, customer.id);
-  return { ...found.own, order: yield* orderIn(found), dueOn: yield* usualDue(found) } satisfies QuoteView;
+  return {
+    ...found.own,
+    order: yield* orderIn(found),
+    dueOn: yield* usualDue(found),
+    withdrawal: yield* noticeOf(found),
+  } satisfies QuoteView;
 });
 
 /** A quote as staff see it. */

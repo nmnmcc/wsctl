@@ -19,7 +19,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { Closure, ClosureView } from "#domain/Closing";
 import { Consequence } from "#domain/Consequences";
 import { CustomerId } from "#domain/Ids";
-import { EndCause } from "#domain/Vocabulary";
+import { ChosenEndCause } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
 import { Consequences } from "../../Consequences.ts";
@@ -277,7 +277,10 @@ export const EndCustomer = Html.component({
                             mayErase && fields.optionalDay(fields.cell("erasesOn"), { label: own.erasesOn }),
                             fields.select(fields.cell("cause"), {
                               label: sales.service.ending.cause,
-                              options: Array.map(EndCause.literals, (value) => ({ value, label: endCause[value] })),
+                              options: Array.map(ChosenEndCause.literals, (value) => ({
+                                value,
+                                label: endCause[value],
+                              })),
                             }),
                             fields.checkbox(fields.cell("isMailed"), { label: billing.refunding.notify }),
                             asked !== null && ClosureEffects(h, { props: { customer, left, closure: asked } }),

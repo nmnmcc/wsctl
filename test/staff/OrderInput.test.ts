@@ -38,6 +38,7 @@ const nothing: Written = {
   notes: "",
   isAccepted: true,
   isConfirmed: true,
+  beginsAtOnce: false,
   invoicing: "sent",
 };
 const read = (written: Partial<Written>) => soFar({ ...nothing, ...written });

@@ -42,6 +42,7 @@ export const siteView = (settings: Settings, modules: NamedModules, isClosed: bo
       url: address.href,
       companyName: settings.companyName,
       companyCountry: companyCountry(settings),
+      withdrawals: Array.isReadonlyArrayNonEmpty(settings.withdrawals),
       corners: settings.brandCorners,
       logo: logoOf(settings, address),
       language: settings.language,

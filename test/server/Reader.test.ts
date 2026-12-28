@@ -1,11 +1,12 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, String } from "effect";
+import { Array, Effect, Schema, String, Struct } from "effect";
 import { Cookies, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { NetworkIssueId } from "#domain/Ids";
 import { cookieNames, cookieOf, type Preference } from "#domain/Preferences";
+import { Settings } from "#domain/Settings";
 import { CountryCode } from "#domain/Text";
-import { closedIssuesOf, firstWeekdayOf, remembering } from "#server/http/Reader";
+import { closedIssuesOf, firstWeekdayOf, readingOf, remembering } from "#server/http/Reader";
 
 /** What the server learns from a browser that keeps this. */
 const closed = (value: string) => {
@@ -33,6 +34,31 @@ describe("The week of a reader", () => {
     assert.strictEqual(firstWeekdayOf({ language: "en", region: null }), 1);
     assert.strictEqual(firstWeekdayOf({ language: "ja", region: null }), 0);
   });
+});
+
+describe("Where a reader is", () => {
+  /** What is known of somebody whose browser sends these headers. */
+  const readBy = Effect.fnUntraced(function* (headers: Record<string, string>, region: string | null = null) {
+    const settings = yield* Schema.decodeEffect(Settings)({});
+    const request = HttpServerRequest.fromWeb(new Request("https://my.example.com/store", { headers }));
+    const account = region === null ? null : { language: "en" as const, region: CountryCode.make(region) };
+    return Struct.pick(readingOf(request, settings, account), ["region", "country"]);
+  });
+  const english = { "accept-language": "en-US" };
+
+  it.effect("is nothing that the language of a browser says, which tells only how they read", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual<unknown>(yield* readBy(english), { region: "US", country: null });
+    }),
+  );
+
+  it.effect("is what their account says, or else what they have chosen", () =>
+    Effect.gen(function* () {
+      const chosen = { ...english, cookie: "wsctl_country=FR" };
+      assert.deepStrictEqual<unknown>(yield* readBy(chosen), { region: "US", country: "FR" });
+      assert.deepStrictEqual<unknown>(yield* readBy(chosen, "DE"), { region: "DE", country: "DE" });
+    }),
+  );
 });
 
 describe("What a browser keeps of a reader", () => {

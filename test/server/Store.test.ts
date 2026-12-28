@@ -212,6 +212,23 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
     }),
   );
 
+  test.effect("says of a tax of nothing why it is none, and names the place where there is none", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true });
+      yield* World.addTax("FR", 0, { en: "Small business, no VAT" });
+      const taxesIn = Effect.fnUntraced(function* (country: string) {
+        const { taxes } = yield* inquiry(Store.front({ ...guest, country: CountryCode.make(country) }));
+        return taxes;
+      });
+      assert.deepStrictEqual<unknown>(yield* taxesIn("FR"), {
+        areIncluded: false,
+        levels: [{ name: "Small business, no VAT", rate: 0 }],
+        country: "FR",
+      });
+      assert.deepStrictEqual<unknown>(yield* taxesIn("US"), { areIncluded: false, levels: [], country: "US" });
+    }),
+  );
+
   test.effect("lists what can be had beside its products once, with all of them that it is for", () =>
     Effect.gen(function* () {
       const small = yield* World.addProduct({ prices: { monthly: 1000 } });

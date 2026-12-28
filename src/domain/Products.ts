@@ -22,6 +22,7 @@ import {
   PublishedProductStatus,
   Quantities,
   Setup,
+  Withdrawable,
 } from "./Vocabulary.ts";
 
 /** How a product is paid for, with the prices that fit. */
@@ -115,6 +116,8 @@ const parts = {
    */
   temporaryUnder: Schema.NullOr(HostName),
   taxable: Schema.Boolean,
+  /** For how long private customers can withdraw from a contract about it, where the operator grants them that at all. */
+  withdrawable: Withdrawable,
   /** What welcomes the customer to it, if not the usual message. */
   welcomeTemplateId: Schema.NullOr(TemplateId),
   /** After how many days it ends by itself; without a number never. */

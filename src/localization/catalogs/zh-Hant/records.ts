@@ -68,6 +68,7 @@ export const invoice: Messages["invoice"] = {
   extraEnds: "網域附加服務已結束",
   changeWithdrawn: "變更已撤回",
   orderWithdrawn: "訂單已取消",
+  contractWithdrawn: "撤回合約",
 };
 
 export const suspension: Messages["suspension"] = {
@@ -305,6 +306,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   OrderNotReferred: ({ order }) => `移除訂單 ${order} 的推廣夥伴`,
   OrderCredited: ({ invoice: number, order, amount }) =>
     `撤銷訂單 ${order}，將帳單 ${number} 中的 ${format.money(amount)} 轉為餘額`,
+  OrderBegun: ({ order }) => `訂單 ${order} 在撤回期結束後開始`,
+  BeginningAsked: ({ order }) => `要求訂單 ${order} 在撤回期結束前開始`,
+  ContractWithdrawn: ({ amount, order }) => `撤回訂單 ${order} 的合約，應退款 ${format.money(amount)}`,
   ServiceEdited: ({ changes, service }) =>
     different(inWords, `修改服務 ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `查看服務 ${service} 的密碼`,
@@ -778,4 +782,5 @@ export const handWork: Messages["handWork"] = {
       change: `待變更：${service}`,
     })[action],
   note: "無控制面板；伺服器上未做任何變更",
+  returnDomain: "退還給註冊商",
 };

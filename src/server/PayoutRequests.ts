@@ -1,8 +1,9 @@
 /** Money that customers want to have on their bank account, and what staff do with it. */
-import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect } from "effect";
+import { and, eq, gt, inArray, sql } from "drizzle-orm";
+import { Array, DateTime, Effect, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import type { CreditReason } from "#domain/Credit";
 import type { PayoutRequestId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import {
@@ -30,6 +31,43 @@ import { Account, accountMoney, asked, auditAccount, first, Office, withAccount 
 import { ofCustomer } from "./Reference.ts";
 import * as Transactions from "./Transactions.ts";
 
+const { creditEntries } = tables;
+
+/** How credit leaves for a bank account, and comes back if it is not sent after all. */
+const leaving: ReadonlyArray<CreditReason["_tag"]> = ["PaidOut", "PayoutRequested", "PayoutReturned"];
+
+/**
+ * What of the credit was paid with a transfer for a contract from which its customer has withdrawn. They have a right to
+ * that money, so it can be sent to a bank account also where the operator sends no credit. Whatever was sent since then
+ * counts for it first.
+ */
+export const withdrawn = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const found = yield* read.query.contractWithdrawals.findMany({
+    columns: { id: true, transfer: true },
+    where: { customerId: customer.id, transfer: { gt: Amount.zero } },
+    orderBy: { id: "asc" },
+  });
+  if (!Array.isReadonlyArrayNonEmpty(found)) return Amount.zero;
+  const [{ id: since }] = found;
+  const moved = yield* read
+    .select({ amount: creditEntries.amount })
+    .from(creditEntries)
+    .where(
+      and(
+        eq(creditEntries.customerId, customer.id),
+        // IDs grow with time, whatever they are of.
+        gt(creditEntries.id, sql`${since}`),
+        inArray(sql`${creditEntries.reason} ->> '_tag'`, [...leaving]),
+      ),
+    );
+  const left = Amount.sumAll(
+    Array.map([...Array.map(found, ({ transfer: amount }) => ({ amount })), ...moved], Struct.get("amount")),
+  );
+  return Amount.max(Amount.zero, Amount.min(left, customer.credit));
+}).pipe(Effect.withSpan("PayoutRequests.withdrawn"));
+
 /** What of a source could be sent now, and the least that is, or nothing if the operator sends nothing from there. */
 const limits = {
   commission: Effect.gen(function* () {
@@ -43,7 +81,9 @@ const limits = {
   credit: Effect.gen(function* () {
     const { customer } = yield* Account;
     const { settings } = yield* Office;
-    return settings.creditToBank ? { available: customer.credit, minimum: null } : null;
+    if (settings.creditToBank) return { available: customer.credit, minimum: null };
+    const available = yield* withdrawn;
+    return available > 0 ? { available, minimum: null } : null;
   }),
 };
 

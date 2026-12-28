@@ -5,6 +5,7 @@ import { Address } from "./Address.ts";
 import * as Amount from "./Amount.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
 import { CartDomain, CartProduct, Nameservers } from "./Cart.ts";
+import { CartWithdrawal } from "./ContractWithdrawals.ts";
 import { Printed } from "./CustomFields.ts";
 import { CustomerId, QuoteFileId, QuoteId, QuoteMessageId, ServiceId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -168,6 +169,11 @@ export const OwnQuoteAcceptance = Schema.Struct({
   ...QuoteRead.fields,
   /** The number of the customer's own order, which the invoices then name. */
   purchaseOrder: OptionalCode,
+  /**
+   * What a private customer who can withdraw from the contract asks for with an order or a change that comes of the quote,
+   * as when they order it themselves.
+   */
+  beginsAtOnce: Schema.optionalKey(Schema.Boolean),
 });
 export type OwnQuoteAcceptance = typeof OwnQuoteAcceptance.Type;
 
@@ -300,6 +306,8 @@ export const QuoteView = Schema.Struct({
   invoices: Schema.Array(InvoiceMention),
   /** What is ordered once it is accepted, if the customer has made it of a cart. */
   order: Schema.NullOr(QuotedOrder),
+  /** What private customers are told of their right to withdraw from what is ordered once they accept it. */
+  withdrawal: Schema.NullOr(CartWithdrawal),
   /** What both sides have written about it, the first one first. */
   messages: Schema.Array(QuoteMessageView),
 });
@@ -318,7 +326,7 @@ export type StaffQuoteEntry = typeof StaffQuoteEntry.Type;
 
 /** A quote as staff see it. */
 export const StaffQuoteView = Schema.Struct({
-  ...QuoteView.fields,
+  ...Struct.omit(QuoteView.fields, ["withdrawal"]),
   /** The day on which its invoice is due if it is accepted now and staff name no other. Without an account there is none. */
   dueOn: Schema.NullOr(CalendarDate),
   recipient: Recipient,

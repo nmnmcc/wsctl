@@ -170,6 +170,9 @@ export const signInPage = link(() => CustomerRoute.SignIn.href());
 export const securityPage = (realm: Realm) =>
   link(() => (realm === "staff" ? StaffRoute : CustomerRoute).Security.href());
 
+/** Where private customers read of their right to withdraw from a contract, and do it. */
+export const withdrawalPage = link(() => CustomerRoute.Withdrawals.href());
+
 export const accountsPage = link(() => CustomerRoute.Accounts.href());
 export const membersPage = linkWithin(() => CustomerRoute.Members.href());
 export const memberPage = (id: ContactId) => linkWithin(() => CustomerRoute.Member.href({ params: { id } }));

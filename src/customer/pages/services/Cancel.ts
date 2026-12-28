@@ -20,6 +20,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { priceName, Prices } from "../products/Cells.ts";
+import { Running } from "../withdrawals/Running.ts";
 import { hrefOf, visit as going } from "./Address.ts";
 import { EndService } from "./Ending.ts";
 import { planOf, titleOf } from "./Frame.ts";
@@ -135,6 +136,7 @@ export const Cancel = Html.component({
               ],
               [priceName(texts, visit), Prices(h, words, texts, service)],
             ]),
+            Running(h, { props: { about: id } }),
             CancelForm(h, {
               props: {
                 success: null,

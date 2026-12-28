@@ -43,6 +43,9 @@ Read through **Orders and services** and **Invoices** once, with [Billing](billi
 and suspends by these rules from the first day, and it deletes only what you tell it to: **Terminate unpaid
 services** is off at first.
 
+If you sell to private customers in the European Union, or anywhere else where they can withdraw from a contract, add a rule in
+**Right of withdrawal** before the first order. Without one, [nobody is told of that right](billing.md#withdrawal-from-a-contract).
+
 ## 2. Taxes
 
 If you entered a rate when you set wsctl up, it is charged already, by a rule for your country. For everything else that you

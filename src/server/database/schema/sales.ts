@@ -26,6 +26,7 @@ import { Holdings } from "#domain/Balances";
 import { Plan, Worth } from "#domain/Billables";
 import { Charge } from "#domain/Charge";
 import { Choices } from "#domain/Choice";
+import { WithdrawalRecord, WithdrawalRight } from "#domain/ContractWithdrawals";
 import { PremiumCosts } from "#domain/Costs";
 import { CreditCause, CreditReason } from "#domain/Credit";
 import { Printed } from "#domain/CustomFields";
@@ -43,6 +44,8 @@ import type {
   CancelRequestId,
   CommissionId,
   ContactId,
+  ContractRefundId,
+  ContractWithdrawalId,
   CorrectionId,
   CreditEntryId,
   CustomerFileId,
@@ -206,6 +209,8 @@ export const orders = snakeCase.table(
     /** The address from which the customer placed it. That of staff would say nothing of the customer. */
     ip: inet(),
     notes: text().notNull().default(""),
+    /** What its customer was granted if they are a private one and can withdraw from the contract. */
+    withdrawal: json(WithdrawalRight),
     /** Whether the statistics of the operator have yet to learn that it was paid. */
     toTell: boolean().notNull().default(false),
     createdAt: instant()
@@ -237,6 +242,78 @@ export const orders = snakeCase.table(
     index("orders_pending")
       .on(t.id)
       .where(sql`${t.status} = 'pending'`),
+    // Those of which nothing begins before the time to withdraw is over.
+    index("orders_held_back")
+      .on(t.acceptedAt)
+      .where(sql`${t.withdrawal} ->> 'begins' = 'later'`),
+  ],
+);
+
+/**
+ * What a private customer has said to withdraw from a contract. It is the evidence of that for both sides, so it stays as
+ * it was said, also without its order.
+ */
+export const contractWithdrawals = snakeCase.table(
+  "contract_withdrawals",
+  {
+    id: id<ContractWithdrawalId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id),
+    orderId: uuid()
+      .$type<OrderId>()
+      .references(() => orders.id, { onDelete: "set null" }),
+    said: json(WithdrawalRecord).notNull(),
+    /** The day until which what was used is charged, on which the customer has said it. */
+    informedOn: day().notNull(),
+    /** What the credit notes for it come to. */
+    refund: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /** What of that had come by a transfer. It is credit, and its customer has a right to have it sent to a bank. */
+    transfer: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /** Whether the customer did it themselves, or staff wrote it down. */
+    madeBy: actorKind().notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.customerId),
+    index().on(t.orderId),
+    check("contract_withdrawals_refund", sql`${t.transfer} between 0 and ${t.refund}`),
+  ],
+);
+
+/**
+ * What goes back through a payment provider to a customer who has withdrawn. The provider is asked outside of the
+ * operation, so this knows whether that has happened.
+ */
+export const contractRefunds = snakeCase.table(
+  "contract_refunds",
+  {
+    id: id<ContractRefundId>(),
+    withdrawalId: uuid()
+      .$type<ContractWithdrawalId>()
+      .notNull()
+      .references(() => contractWithdrawals.id, { onDelete: "cascade" }),
+    paymentId: uuid()
+      .$type<TransactionId>()
+      .notNull()
+      .references((): AnyPgColumn => transactions.id, { onDelete: "cascade" }),
+    invoiceId: uuid()
+      .$type<InvoiceId>()
+      .notNull()
+      .references((): AnyPgColumn => invoices.id, { onDelete: "cascade" }),
+    amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /** What was left of the payment when the provider was asked. A repeated attempt sees by it whether that was booked. */
+    leftBefore: bigint({ mode: "number" }).$type<Amount.Amount>(),
+    doneAt: instant(),
+  },
+  (t) => [
+    index().on(t.withdrawalId),
+    index().on(t.paymentId),
+    index().on(t.invoiceId),
+    check("contract_refunds_amount", sql`${t.amount} > 0`),
   ],
 );
 
@@ -441,6 +518,8 @@ export const services = snakeCase.table(
     recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
     anchorDay: integer().notNull(),
     registeredOn: day().notNull(),
+    /** The day on which its customer had it for the first time. Nothing before it is set up. */
+    begunOn: day(),
     /** The first day that is not paid for. */
     nextDue: day(),
     /** The first day that is not invoiced. */
@@ -826,6 +905,9 @@ export const upgrades = snakeCase.table(
     startsOn: day(),
     /** The day on which it was made. Until its invoice is paid or its day has come there is none. */
     appliedOn: day(),
+    /** Up to which day the service was paid for then, and its day of the month, so that it can be again what it was. */
+    formerDue: day(),
+    formerAnchorDay: integer(),
     /** The day on which one that was to come with a renewal was taken back. */
     withdrawnOn: day(),
     askedBy: actorKind().notNull(),

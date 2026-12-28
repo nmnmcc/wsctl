@@ -29,6 +29,7 @@ import * as Store from "./Store.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
 import * as TimeToPay from "./TimeToPay.ts";
 import * as Upgrades from "./Upgrades.ts";
+import * as WithdrawalRights from "./WithdrawalRights.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** The customer as somebody to whom staff sell, and the currency of the account. */
@@ -148,7 +149,9 @@ export const quote = Effect.fn("Selling.quote")(function* ({ reduction, ...cart 
     ...Array.getFailures([quoted.promotion]),
   ];
   if (refused !== undefined) return yield* refused;
-  return yield* CartQuotes.quoteOf(wanted, quoted, buyer, currency, yield* TaxIdStates.ofPayer, true);
+  const { customer } = yield* Account;
+  const rule = WithdrawalRights.ruleOf(settings, customer);
+  return yield* CartQuotes.quoteOf(wanted, quoted, buyer, currency, yield* TaxIdStates.ofPayer, true, rule);
 });
 
 /** Records what was agreed for one order as a promotion that nobody can use again, and gives its code. */

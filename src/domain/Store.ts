@@ -8,6 +8,7 @@ import { Address } from "./Address.ts";
 import { Amount, Price, subtract } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { isOrderable, KeptCart, Years } from "./Cart.ts";
+import { CartWithdrawal } from "./ContractWithdrawals.ts";
 import { AskedField } from "./CustomFields.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { Reason } from "./Errors.ts";
@@ -65,7 +66,7 @@ export type ListLook = typeof ListLook.Type;
 /** The taxes of the reader on what is listed, and whether the prices contain them. */
 export const ListedTaxes = Schema.Struct({
   areIncluded: Schema.Boolean,
-  /** None if the reader pays none. */
+  /** None if the reader pays none. One of nothing at all is there if it has a name, such as the reason for it. */
   levels: Schema.Array(Schema.Struct({ name: Schema.String, rate: Rate })),
   /** Where a visitor is taken to be for that. Nothing for customers, whose account says it. */
   country: Schema.NullOr(CountryCode),
@@ -473,6 +474,8 @@ export const CartQuote = Schema.Struct({
   year: FirstYear,
   /** The ways in which whoever orders can pay for it, in their order. */
   ways: Schema.Array(WayToPay),
+  /** What private customers are told of their right to withdraw from it, if the operator grants them one. */
+  withdrawal: Schema.NullOr(CartWithdrawal),
 });
 export type CartQuote = typeof CartQuote.Type;
 

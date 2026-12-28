@@ -1,6 +1,7 @@
 import { naming } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
+import { withdrawal } from "./withdrawal.ts";
 
 export const document: Messages["document"] = {
   // A “发票” is issued through the tax authority, which this is not.
@@ -100,4 +101,5 @@ export const document: Messages["document"] = {
     given: "已提供",
     missing: "尚未提供",
   },
+  withdrawal,
 };

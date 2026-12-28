@@ -94,6 +94,8 @@ const home: Readonly<Record<Tag, { readonly area: Area | null; readonly of: Tag 
   Renewals: { area: "products", of: "Products" },
   Orders: { area: "products", of: "Orders" },
   Order: { area: "products", of: "Orders" },
+  Withdrawals: { area: "products", of: "Orders" },
+  Withdrawal: { area: "products", of: "Orders" },
   Projects: { area: "products", of: "Projects" },
   Project: { area: "products", of: "Projects" },
   Invoices: { area: "billing", of: "Invoices" },

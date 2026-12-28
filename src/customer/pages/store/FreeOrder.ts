@@ -38,6 +38,7 @@ import {
   PersonFields,
   PlaceFields,
 } from "../entrance/Opening.ts";
+import { WithdrawalPart } from "../withdrawals/Told.ts";
 import { cartWith, Configuration, pricedOf, Subject } from "./Configuration.ts";
 import { ChoiceParts } from "./ConfigurationFields.ts";
 import { linesOf } from "./Lines.ts";
@@ -269,6 +270,9 @@ export const FreeOrder = Html.component({
                     submission._tag === "Failed"
                       ? Outcome(h, words, submission)
                       : refusal !== null && Wrong(h, refusal),
+                    WithdrawalPart(h, words, texts, quote?.withdrawal ?? null, (box) =>
+                      fields.checkbox(Form.at(order, "beginsAtOnce"), box),
+                    ),
                     Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
                     Submit(h, own.orderFree, submission, "main", refusal !== null || quoted.waiting),
                   );

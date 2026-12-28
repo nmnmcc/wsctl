@@ -15,6 +15,7 @@ import { services } from "./services.ts";
 import { store } from "./store.ts";
 import { support } from "./support.ts";
 import { titles } from "./titles.ts";
+import { withdrawals } from "./withdrawals.ts";
 
 export { shared } from "../shared.ts";
 
@@ -35,5 +36,6 @@ export const texts = {
   store,
   support,
   titles,
+  withdrawals,
 };
 export type CustomerTexts = typeof texts;

@@ -2,6 +2,8 @@
 import { eq } from "drizzle-orm";
 import { Array, Effect, Option, Predicate, Struct } from "effect";
 
+import * as CalendarDate from "#domain/CalendarDate";
+import type { WithdrawalRight } from "#domain/ContractWithdrawals";
 import type { OrderId } from "#domain/Ids";
 import type { Acceptance, Awaited } from "#domain/Orders";
 import { isOpenService, type Setup } from "#domain/Vocabulary";
@@ -19,6 +21,7 @@ import * as Projects from "./Projects.ts";
 import * as RenewalsForOthers from "./RenewalsForOthers.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Services from "./Services.ts";
+import * as WithdrawalRights from "./WithdrawalRights.ts";
 
 const asUsual: Acceptance = { services: [], domains: [] };
 
@@ -53,13 +56,8 @@ const prepareDomain = Effect.fnUntraced(function* (
   return yield* Domains.update(id, { registrar: chosen });
 });
 
-const activate = Effect.fnUntraced(function* (order: Found, domains: Acceptance["domains"] = []) {
-  const writer = yield* Writer;
-  const { now: acceptedAt } = yield* Office;
-  yield* writer
-    .update(tables.orders)
-    .set({ status: "active", acceptedAt, labelId: null })
-    .where(eq(tables.orders.id, order.id));
+/** Has everything set up that waits for nothing else any more. */
+const setUp = Effect.fnUntraced(function* (order: Found, domains: Acceptance["domains"] = []) {
   yield* Effect.forEach(order.services, (service) =>
     isDue(order, service) ? provision(service.id, service.isWelcomed ? "create" : "createSilently") : Effect.void,
   );
@@ -70,6 +68,16 @@ const activate = Effect.fnUntraced(function* (order: Found, domains: Acceptance[
     );
     return isOrdered ? Domains.bring(domain.id) : Effect.void;
   });
+});
+
+const activate = Effect.fnUntraced(function* (order: Found, domains: Acceptance["domains"] = []) {
+  const writer = yield* Writer;
+  const { now: acceptedAt } = yield* Office;
+  yield* writer
+    .update(tables.orders)
+    .set({ status: "active", acceptedAt, labelId: null })
+    .where(eq(tables.orders.id, order.id));
+  if (!(yield* WithdrawalRights.isHeld(order.id))) yield* setUp(order, domains);
   yield* auditAccount({ _tag: "OrderAccepted", ...reference(order) });
   yield* Effect.forEach(
     Array.filter(order.services, ({ status }) => isOpenService(status)),
@@ -92,6 +100,43 @@ export const accept = Effect.fn("Acceptance.accept")(function* (id: OrderId, cho
 export const acceptOwn = Effect.fn("Acceptance.acceptOwn")(function* (id: OrderId) {
   const order = yield* known(find(id));
   if (order.status === "pending") yield* activate(order);
+});
+
+/** Notes how an order begins that waited until now, and has it set up as far as it was accepted. */
+const release = Effect.fnUntraced(function* (order: Found, right: WithdrawalRight, begins: WithdrawalRight["begins"]) {
+  const writer = yield* Writer;
+  const { today } = yield* Office;
+  const isAccepted = order.status === "active";
+  const waited = isAccepted ? CalendarDate.daysUntil(order.placedOn, today) : 0;
+  yield* writer
+    .update(tables.orders)
+    .set({ withdrawal: { ...right, begins, waited } })
+    .where(eq(tables.orders.id, order.id));
+  if (!isAccepted) return;
+  yield* Effect.forEach(
+    Array.filter(order.services, ({ status }) => status === "pending"),
+    ({ id }) => Services.beginLate(id),
+    { discard: true },
+  );
+  yield* setUp(order);
+});
+
+/** Has an order set up of which nothing began before its customer could not withdraw any more. */
+export const begin = Effect.fn("Acceptance.begin")(function* (id: OrderId) {
+  const order = yield* known(find(id));
+  if (order.withdrawal?.begins !== "later" || (yield* WithdrawalRights.isHeld(id))) return;
+  yield* release(order, order.withdrawal, "waited");
+  yield* auditAccount({ _tag: "OrderBegun", ...reference(order) });
+});
+
+/** Has an order begin that waits, as its customer asks for that now. They pay for it from today on. */
+export const beginNow = Effect.fn("Acceptance.beginNow")(function* (id: OrderId) {
+  const order = yield* asked(find(id));
+  if (order.withdrawal?.begins !== "later" || order.status === "cancelled" || order.status === "fraud") {
+    return yield* refuse("order_not_waiting");
+  }
+  yield* release(order, order.withdrawal, "asked");
+  return yield* auditAccount({ _tag: "BeginningAsked", ...reference(order) });
 });
 
 /** An order that only renews what there is leaves nothing to look at. */

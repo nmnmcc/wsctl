@@ -283,6 +283,11 @@ export const rule: Messages["rule"] = {
   order_not_refunded:
     "Commande annulée, montant ajouté au crédit du compte ; échec du remboursement par le prestataire de paiement",
   order_not_withdrawn: "Commande ni annulée ni signalée comme frauduleuse",
+  order_not_waiting: "Commande n’attendant pas la fin du délai de rétractation",
+  begin_not_requested: "Demande de commencer avant la fin du délai de rétractation manquante",
+  contract_part_not_open: "Rétractation impossible pour une partie de la sélection",
+  withdrawal_over: "Délai de rétractation expiré",
+  withdrawal_day: "Jour antérieur à la commande ou à venir",
   order_labels_name_taken: "Nom déjà utilisé par une autre étiquette",
   record_needed: "Pas encore terminé ou cité sur une facture valable",
   passkey_alone: "Clé d’accès sans vérification de la personne ; seulement en deuxième étape après le mot de passe",

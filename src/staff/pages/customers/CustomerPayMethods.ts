@@ -170,7 +170,7 @@ export const CustomerPayMethods = Html.component({
                           onEmit: { Sent: () => Message.Saved() },
                           view: (form) =>
                             PayMethodInputs(h, words, Fields.of(h, words, form), {
-                              region: customer.address?.country ?? null,
+                              country: customer.address?.country ?? null,
                               back: here({}),
                             }),
                         }),

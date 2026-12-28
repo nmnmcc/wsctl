@@ -9,6 +9,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { completed } from "./Completed.ts";
+import { WithdrawalRules } from "./ContractWithdrawals.ts";
 import { PremiumPricing } from "./Costs.ts";
 import { monthsOf, type Recurring } from "./Cycle.ts";
 import { LimitedTask } from "./DailyWork.ts";
@@ -45,6 +46,7 @@ import {
   OutdatedText,
   Readers,
   RegistrationMode,
+  Withdrawable,
 } from "./Vocabulary.ts";
 
 /** A rule with the value that it has until somebody chooses another. */
@@ -490,6 +492,10 @@ const usual = {
   consentText: setting(MaybeLine, {}),
   chooseMails: setting(Schema.Boolean, false),
   cancellation: setting(Schema.Boolean, true),
+  /** How long private customers can withdraw from a contract, by the country in which they live. */
+  withdrawals: setting(WithdrawalRules, []),
+  /** What a domain is registered for, such as its name, cannot be given back, so that this ends with the registration. */
+  withdrawalOfDomains: setting(Withdrawable, "until_done"),
   /** For how many days the account of a website stays at its panel, stopped, once the website has ended. */
   keepEndedFor: setting(Schema.NullOr(KeptDays), null),
   /** For how many days a machine is kept as it was before it was made anew. */
@@ -699,6 +705,7 @@ export const Section = Schema.Literals([
   "numbers",
   "currencies",
   "services",
+  "withdrawal",
   "domains",
   "taxes",
   "accounts",
@@ -832,6 +839,8 @@ export const sectionOf: Readonly<
   firstInvoiceDays: "services",
   priceNoticeDays: "services",
   cancellation: "services",
+  withdrawals: "withdrawal",
+  withdrawalOfDomains: "withdrawal",
   keepEndedFor: "services",
   keepSnapshotsFor: "services",
   panelLinks: "services",

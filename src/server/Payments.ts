@@ -1354,41 +1354,72 @@ const providerNamed = Effect.gen(function* () {
   return (gateway: string): gateway is GatewayName => Schema.is(GatewayName)(gateway) && modules.has(gateway);
 });
 
-/** The payments of an invoice through which an amount can go back to where it came from, and how much of it through each. */
-export const returnable = Effect.fn("Payments.returnable")(function* (
-  invoice: Pick<Ledger.Invoice, "id">,
-  amount: Amount.Amount,
-) {
+/** What of each payment an invoice still holds, the first one first. */
+const restsIn = Effect.fnUntraced(function* (invoice: Pick<Ledger.Invoice, "id">) {
   const { read } = yield* Database;
   const shares = yield* read.query.allocations.findMany({
     where: { invoiceId: invoice.id },
     with: { transaction: { with: Ledger.withShares } },
     orderBy: { transactionId: "asc" },
   });
-  const payments = Array.filter(
+  return pipe(
     Array.map(shares, Struct.get("transaction")),
-    (payment) => kindOf(payment) === "payment",
+    Array.filter((payment) => kindOf(payment) === "payment"),
+    Array.map((payment) => ({
+      payment: payment.id,
+      gateway: payment.gateway,
+      rest: Amount.sumAll(
+        Array.map(
+          Array.filter(Ledger.leftOf(payment).parts, ({ invoiceId }) => invoiceId === invoice.id),
+          Struct.get("amount"),
+        ),
+      ),
+    })),
   );
-  const isModule = yield* providerNamed;
-  const able = yield* Effect.filter(payments, ({ gateway }) =>
+});
+type Held = Effect.Success<ReturnType<typeof restsIn>>;
+
+/** Whether what was paid in a way can go back in the same one, as its provider does that. */
+const canReturn = ({ gateway }: Pick<Held[number], "gateway">) =>
+  Effect.flatMap(providerNamed, (isModule) =>
     isModule(gateway)
-      ? Effect.map(Modules.formerGateway(gateway), ({ refund }) => refund !== undefined)
+      ? Effect.map(Modules.formerGateway(gateway), ({ refund: back }) => back !== undefined)
       : Effect.succeed(false),
   );
-  const open = Array.map(able, (payment) => ({
-    payment: payment.id,
-    rest: Amount.sumAll(
-      Array.map(
-        Array.filter(Ledger.leftOf(payment).parts, ({ invoiceId }) => invoiceId === invoice.id),
-        Struct.get("amount"),
-      ),
-    ),
-  }));
-  const [, parts] = Array.mapAccum(open, amount, (left, { payment, rest }) => {
-    const part = Amount.min(left, rest);
-    return [Amount.subtract(left, part), { payment, amount: part }];
+
+/** Takes an amount from some payments, from each as much as there is until nothing is left to take. */
+const taken = (from: Held, amount: Amount.Amount) => {
+  const [left, parts] = Array.mapAccum(from, amount, (wanted, { payment, rest }) => {
+    const part = Amount.min(wanted, rest);
+    return [Amount.subtract(wanted, part), { payment, amount: part }];
   });
-  return Array.filter(parts, (part) => part.amount > 0);
+  return { left, parts: Array.filter(parts, (part) => part.amount > 0) };
+};
+
+/** The payments of an invoice through which an amount can go back to where it came from, and how much of it through each. */
+export const returnable = Effect.fn("Payments.returnable")(function* (
+  invoice: Pick<Ledger.Invoice, "id">,
+  amount: Amount.Amount,
+) {
+  return taken(yield* Effect.filter(yield* restsIn(invoice), canReturn), amount).parts;
+});
+
+/**
+ * How an amount goes back that an invoice was paid with: through the payments whose provider can pay back, and how much of
+ * it is money that has to be sent by hand. What is left was credit. A provider that is not there now is none that can.
+ */
+export const waysBack = Effect.fn("Payments.waysBack")(function* (
+  invoice: Pick<Ledger.Invoice, "id">,
+  amount: Amount.Amount,
+) {
+  const held = yield* restsIn(invoice);
+  const able = yield* Effect.filter(held, (one) => Effect.orElseSucceed(canReturn(one), () => false));
+  const { left, parts } = taken(able, amount);
+  const others = taken(
+    Array.filter(held, (one) => !Array.contains(able, one)),
+    left,
+  );
+  return { provider: parts, transfer: Amount.subtract(left, others.left) };
 });
 
 const refundThroughGateway = Effect.fnUntraced(function* (

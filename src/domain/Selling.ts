@@ -85,6 +85,11 @@ export const Sale = Schema.Struct({
   isAccepted: Schema.Boolean,
   /** Whether the customer gets the mail that confirms the order. */
   isConfirmed: Schema.Boolean,
+  /**
+   * Whether the customer, if they are a private one who can withdraw from the contract, has asked for it to begin before
+   * the time for that is over. It begins in any case, but nobody pays for what they have had without asking for it.
+   */
+  beginsAtOnce: Schema.optionalKey(Schema.Boolean),
   invoicing: Invoicing,
 });
 export type Sale = typeof Sale.Type;

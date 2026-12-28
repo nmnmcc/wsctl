@@ -1119,12 +1119,13 @@ layer(services, {
       const page = yield* opened(office);
       const problems = listenTo(page);
       yield* asked(() => page.goto(at("/admin/customers/new"), { waitUntil: "networkidle" }));
+      // The language of whoever writes it down does not say where the customer is.
+      yield* asked(() => page.locator('main form [name="address.country"]').selectOption("GB"));
       yield* send(
         page,
         {
           name: "Noor Haddad",
           email: "noor@example.com",
-          // The browser proposes its own country.
           "address.lines": "1 High Street",
           "address.locality": "Leeds",
           "address.postcode": "LS1 4AP",

@@ -31,6 +31,7 @@ import { MaybeLine, TranslatedLine } from "./Translated.ts";
 import { Trouble } from "./Trouble.ts";
 import {
   CancelKind,
+  ChosenEndCause,
   EndCause,
   isForWebsites,
   OptionKind,
@@ -60,7 +61,7 @@ export type Cancellation = typeof Cancellation.Type;
 export const ServiceEnding = Schema.Struct({
   /** The first day on which it is not there any more. Today means at once. */
   endsOn: CalendarDate,
-  cause: EndCause,
+  cause: ChosenEndCause,
   /** What the customer reads about it. */
   reason: Notes,
   /** Whether what is paid for the time after that day becomes credit then. */
@@ -663,7 +664,8 @@ export const StaffServiceView = Schema.Struct({
   /** On which day it ends, why, and what comes with that, if it was asked for. */
   cancellation: Schema.NullOr(
     Schema.Struct({
-      ...Struct.omit(ServiceEnding.fields, ["reason", "stopDomain"]),
+      ...Struct.omit(ServiceEnding.fields, ["cause", "reason", "stopDomain"]),
+      cause: EndCause,
       reason: Schema.String,
     }),
   ),

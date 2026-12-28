@@ -299,6 +299,12 @@ export const vocabulary: Messages["vocabulary"] = {
     mistake: "误下单",
     discontinued: "不再提供",
     other: "其他",
+    contract_withdrawn: "撤回合同",
+  },
+  withdrawable: {
+    throughout: "整个撤回期内",
+    until_done: "至全部履行完毕为止",
+    never: "无撤回权",
   },
   queueKind: {
     Ticket: "工单",
@@ -577,6 +583,7 @@ export const vocabulary: Messages["vocabulary"] = {
     remind_last_day: "发送最后一天提醒",
     end: "终止已取消的服务",
     last_day: "终止已到最后一天的服务",
+    begin: "撤回期结束后开始的订单",
     remind_kept: "发送数据删除预告",
     announce_deletion: "发送服务删除预告",
     delete_kept: "删除已终止网站的数据",
@@ -664,6 +671,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliverReports: "将报表发送到 SFTP 服务器",
     handOver: "移交员工的工作",
     compensate: "网络事件后补偿余额",
+    reimburse: "撤回后退款",
     renewForOther: "代他人续费域名",
     push: "在浏览器中显示通知",
     daily: "每日任务",

@@ -38,6 +38,8 @@ export const OrderInput = Schema.Struct({
   /** What the registry of each domain asks, by its name. */
   domains: Schema.Record(Schema.String, Schema.Struct({ questions: Questions })),
   isAgreed: Agreed,
+  /** Whether it is to begin before the time is over in which a private customer can withdraw. */
+  beginsAtOnce: Schema.Boolean,
 });
 export type OrderWritten = typeof OrderInput.Encoded;
 
@@ -122,10 +124,11 @@ const saidOf = <A>(all: Readonly<Record<string, A>>, key: string | undefined) =>
 
 /** The order as it is placed, with every answer at what it is about. A code that does not count is not a part of it. */
 export const placementOf = (
-  { domains, notes, passwords, products, purchaseOrder, way }: typeof OrderInput.Type,
+  { beginsAtOnce, domains, notes, passwords, products, purchaseOrder, way }: typeof OrderInput.Type,
   { cart, ids, referrer, registrant, total, ways }: typeof Ordering.Type,
 ): FirstOrder["order"] => ({
   registrant,
+  beginsAtOnce,
   gateway: wayIn(ways, way)?.gateway ?? null,
   notes,
   purchaseOrder,
@@ -190,5 +193,6 @@ export const beginningOrder = (
       : Record.fromEntries(Array.map(products, ({ id, passwords }) => [id, asking(passwords)])),
     domains: Record.fromEntries(Array.map(quote.domains, ({ fields, name }) => [name, asking(fields)])),
     isAgreed: isForQuote || frame.termsUrl === null,
+    beginsAtOnce: false,
   };
 };

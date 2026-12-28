@@ -515,6 +515,15 @@ export const letGo = Effect.gen(function* () {
     .where(and(inArray(meters.serviceId, own), or(isNull(meters.endsOn), isUnbilled(meters, writer))));
 }).pipe(Effect.withSpan("Metering.letGo"));
 
+/** Lets go what a service has used and no invoice bills, as its customer owes nothing for it. */
+export const waive = Effect.fn("Metering.waive")(function* (id: ServiceId) {
+  const writer = yield* Writer;
+  const { meters } = tables;
+  yield* writer
+    .delete(meters)
+    .where(and(eq(meters.serviceId, id), or(isNull(meters.endsOn), isUnbilled(meters, writer))));
+});
+
 /** What a closed meter has, which the database sees to. */
 const sumUp = ({ endsOn, statement }: Pick<Meter, "endsOn" | "statement">) =>
   Option.match(Option.all({ endsOn: Option.fromNullOr(endsOn), statement: Option.fromNullOr(statement) }), {

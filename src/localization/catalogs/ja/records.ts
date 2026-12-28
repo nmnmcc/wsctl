@@ -68,6 +68,7 @@ export const invoice: Messages["invoice"] = {
   extraEnds: "ドメインの追加オプションを終了",
   changeWithdrawn: "変更の取下げ",
   orderWithdrawn: "注文の取消",
+  contractWithdrawn: "契約の撤回",
 };
 
 export const suspension: Messages["suspension"] = {
@@ -311,6 +312,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   OrderNotReferred: ({ order }) => `注文 ${order} の紹介者を解除`,
   OrderCredited: ({ invoice: number, order, amount }) =>
     `注文 ${order} の取消により、請求書 ${number} の ${format.money(amount)} を残高に振替`,
+  OrderBegun: ({ order }) => `撤回期間の終了後に注文 ${order} を開始`,
+  BeginningAsked: ({ order }) => `撤回期間の終了前に注文 ${order} の開始を請求`,
+  ContractWithdrawn: ({ amount, order }) => `注文 ${order} の契約を撤回、返金額 ${format.money(amount)}`,
   ServiceEdited: ({ changes, service }) =>
     different(inWords, `サービス ${service} を編集`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
@@ -798,4 +802,5 @@ export const handWork: Messages["handWork"] = {
       change: `要変更：${service}`,
     })[action],
   note: "コントロールパネルがないため、サーバーは変更されていません",
+  returnDomain: "レジストラへ返却",
 };

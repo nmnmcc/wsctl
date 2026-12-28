@@ -72,7 +72,7 @@ export const NewCustomer = Html.component({
                     name: "",
                     reading: "",
                     company: "",
-                    address: blankAddress(visit.reading.region),
+                    address: blankAddress(visit.site.companyCountry),
                     phone: null,
                     taxId: "",
                     language,

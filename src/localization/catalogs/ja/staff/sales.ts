@@ -146,6 +146,22 @@ export const sales: StaffTexts["sales"] = {
     status: "ステータス",
   },
   order: {
+    withdrawal: {
+      title: "撤回権",
+      record: "撤回を記録",
+      informedOn: "送信日",
+      until: "撤回期限",
+      over: "終了",
+      begins: "開始",
+      asked: "即時開始の希望あり",
+      askedHint: "撤回権がある顧客の場合。希望がなければ撤回時に全額を返金します",
+      beginnings: {
+        asked: "希望により即時",
+        later: "撤回期間の終了後",
+        waited: "撤回期間の終了後",
+        unasked: "希望なしで即時",
+      },
+    },
     source: "申し込み元",
     title: (number: string) => `注文 ${number}`,
     accept: "注文を承認する",

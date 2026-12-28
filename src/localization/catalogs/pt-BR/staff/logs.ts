@@ -179,6 +179,7 @@ export const logs: StaffTexts["logs"] = {
       announce_deletion: "Avisar da exclusão de um serviço",
       end: "Encerrar serviços cancelados",
       last_day: "Encerrar serviços no último dia",
+      begin: "Iniciar pedidos após o prazo de arrependimento",
       remind_kept: "Avisar da exclusão dos dados mantidos",
       delete_kept: "Excluir os dados de sites encerrados",
       resume: "Reativar serviços suspensos no dia previsto",

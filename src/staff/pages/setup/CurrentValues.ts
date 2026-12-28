@@ -106,6 +106,7 @@ export const currentValues = (
       : rules.acceptPaidOrders
         ? setting.acceptPaidOrders.label
         : "",
+    withdrawal: onOff(Array.isReadonlyArrayNonEmpty(rules.withdrawals)),
     domains: Array.isReadonlyArrayEmpty(noticeDays) ? "" : now.notices(list(noticeDays)),
     automation: format.hour(rules.dailyHour),
     TaskLists: number(state.taskLists),

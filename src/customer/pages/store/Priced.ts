@@ -28,21 +28,18 @@ export const strangerOf = ({ address: { area, country }, taxId }: OpeningWritten
  * and the invoice of a company has its address.
  */
 export const asking = (
-  { reading, ...visited }: CustomerVisit,
+  visit: CustomerVisit,
   { domains }: { readonly domains: ReadonlyArray<unknown> },
   { isCompany, registrant }: { readonly registrant: unknown; readonly isCompany: boolean } = {
     registrant: null,
     isCompany: false,
   },
-): CustomerVisit => {
-  // Nobody shall find another sum at the checkout, so it begins with the country whose prices the store has shown.
-  const visit = { ...visited, reading: { ...reading, region: reading.country } };
-  return Array.isReadonlyArrayNonEmpty(domains) && registrant === null
+): CustomerVisit =>
+  Array.isReadonlyArrayNonEmpty(domains) && registrant === null
     ? demanding(visit, ["address", "phone"])
     : isCompany
       ? demanding(visit, ["address"])
       : visit;
-};
 
 /**
  * What the form of an account begins with, with what an authority tells of the number that somebody has written into it.
@@ -92,9 +89,9 @@ export class PriceBasket extends Query.Service<PriceBasket>()("customer/PriceBas
 }
 
 /**
- * What to ask for a basket. For whoever has no account yet, that is also where they say that they are, or at first where
- * the store takes them to be, as in the form of the checkout. So the cart costs there what it cost before. Nothing if the
- * cart cannot be ordered as it is.
+ * What to ask for a basket. For whoever has no account yet, that is also where they say that they are, or at first what
+ * they have chosen in the store, as in the form of the checkout. So the cart costs there what it cost before. Nothing if
+ * the cart cannot be ordered as it is.
  */
 export const inquiryOf = (visit: CustomerVisit, contents: Contents, said?: Stranger | null) =>
   Result.match(cartOf(contents), {

@@ -2,6 +2,7 @@ import { naming } from "#domain/Language";
 
 import type { Messages } from "../../Messages.ts";
 import { pluralOf } from "../../Plural.ts";
+import { withdrawal } from "./withdrawal.ts";
 
 const plural = pluralOf("fr");
 
@@ -102,4 +103,5 @@ export const document: Messages["document"] = {
     given: "Fourni",
     missing: "Pas encore fourni",
   },
+  withdrawal,
 };

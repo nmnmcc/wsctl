@@ -19,6 +19,7 @@ import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CartDomain, CartProduct } from "#domain/Cart";
+import { isOver, untilOf } from "#domain/ContractWithdrawals";
 import { after as daysAfter, isRecurring } from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
 import { Refused } from "#domain/Errors";
@@ -82,7 +83,6 @@ import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import * as Judging from "./Judging.ts";
 import * as Ledger from "./Ledger.ts";
-import * as Newcomers from "./Newcomers.ts";
 import { Account, asked, auditAccount, first, inPart, known, Office, withAccount } from "./Operation.ts";
 import * as Ordering from "./Ordering.ts";
 import { stateOf } from "./OrderStates.ts";
@@ -125,6 +125,8 @@ import * as SiteLeads from "./SiteLeads.ts";
 import * as Stock from "./Stock.ts";
 import * as Taxes from "./Taxes.ts";
 import * as TimeToPay from "./TimeToPay.ts";
+import * as UsagePrices from "./UsagePrices.ts";
+import * as WithdrawalRights from "./WithdrawalRights.ts";
 
 /** What everything in an order has from it. */
 interface Ordered {
@@ -208,7 +210,11 @@ const addService = Effect.fnUntraced(function* (
           ]),
           customerId: customer.id,
           ...record,
-          ordered: { ...namedNow({ custom: null, domain, product, quantity }), cycle },
+          ordered: {
+            ...namedNow({ custom: null, domain, product, quantity }),
+            cycle,
+            withdrawable: product.withdrawable,
+          },
           parentId,
           productId: product.id,
           sshKey,
@@ -327,14 +333,57 @@ const addDomains = Effect.fnUntraced(function* (
 
 /** How an order is recorded, whoever places it. */
 interface Booking
-  extends Pick<Placement, "autoRenew" | "gateway" | "leadsTo" | "notes" | "registrant">, Pick<Ordered, "asking"> {
+  extends
+    Pick<Placement, "autoRenew" | "beginsAtOnce" | "gateway" | "leadsTo" | "notes" | "registrant">,
+    Pick<Ordered, "asking"> {
   readonly isPaid: boolean;
 }
+
+/** Every product in a cart, each with its add-ons. */
+const productsIn = (items: ReadonlyArray<Pricing.PricedItem>) => Array.flatMap(items, (item) => [item, ...item.addons]);
+
+/** What is in a cart, as far as the right to withdraw from it goes. */
+interface OrderedCart {
+  readonly products: ReadonlyArray<Pricing.PricedItem>;
+  readonly domains: ReadonlyArray<Pricing.PricedDomain>;
+  /** How much of what is there already it renews. */
+  readonly renewed: number;
+  readonly total: Amount.Amount;
+}
+
+/** Whether nothing of a cart costs anything, today or later. */
+const isFree = Effect.fnUntraced(function* ({ domains, products, renewed, total }: OrderedCart) {
+  const services = productsIn(products);
+  const costs =
+    total !== 0 ||
+    renewed > 0 ||
+    Array.isReadonlyArrayNonEmpty(domains) ||
+    Array.some(services, ({ recurringAmount }) => recurringAmount !== 0);
+  return !costs && !(yield* UsagePrices.areMetered(Array.map(services, ({ product }) => product.id)));
+});
+
+/** What the right to withdraw from an order depends on. */
+export const wantedIn = Effect.fnUntraced(function* (priced: OrderedCart) {
+  const { domains, products, renewed } = priced;
+  const { settings } = yield* Office;
+  const isNothingElse = renewed === 0;
+  return {
+    isFree: yield* isFree(priced),
+    // What a cart renews that is there already is done as soon as it is paid.
+    canWait: isNothingElse,
+    isExempt:
+      isNothingElse &&
+      WithdrawalRights.exemptIn(settings, {
+        products: Array.map(productsIn(products), Struct.get("product")),
+        domains,
+      }).isAll,
+  };
+});
 
 /** Records what comes of a cart that is priced: services and domains that wait to be set up, and the lines for them. */
 export const book = Effect.fn("Orders.book")(function* (
   { domains, products, promotion, renewals, renewalsForOthers, renewedServices, totals }: Renewals.PricedCart,
-  { asking, gateway, isPaid, notes, ...wishes }: Booking,
+  { asking, beginsAtOnce, gateway, isPaid, notes, ...wishes }: Booking,
 ) {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
@@ -347,13 +396,22 @@ export const book = Effect.fn("Orders.book")(function* (
     promotionId: promotion?.id ?? null,
     notes,
     toTell: settings.statistics !== null,
+    withdrawal: yield* WithdrawalRights.grant({
+      beginsAtOnce,
+      ...(yield* wantedIn({
+        products,
+        domains,
+        renewed: renewals.length + renewalsForOthers.length + renewedServices.length,
+        total: totals.total,
+      })),
+    }),
   });
   const ordered: Ordered = { record: { orderId: order.id, gateway }, isPaid, asking };
   const services = Array.flatten(yield* Effect.forEach(products, (item) => addItem(ordered, item)));
   const registered = yield* addDomains(ordered, domains, wishes);
   yield* Renewals.prepare({ renewals, renewedServices });
   const forOthers = yield* RenewalsForOthers.order(renewalsForOthers);
-  if (!(yield* Newcomers.awaitsStaff(order.id))) {
+  if (!(yield* WithdrawalRights.isWaiting(order.id))) {
     yield* Effect.forEach(
       Array.filter(services, ({ product }) => product.setup === "order"),
       ({ id }) => provision(id, "create"),
@@ -387,7 +445,10 @@ export const admit = Effect.gen(function* () {
 });
 
 /** What is said of an order that a customer pays for afterwards. */
-interface Entering extends Pick<Placement, "autoRenew" | "gateway" | "leadsTo" | "notes" | "referrer" | "registrant"> {
+interface Entering extends Pick<
+  Placement,
+  "autoRenew" | "beginsAtOnce" | "gateway" | "leadsTo" | "notes" | "referrer" | "registrant"
+> {
   /** Whether the customer gets the mail that confirms the order. */
   readonly isConfirmed: boolean;
   readonly bill: Omit<Invoices.Bill, "gateway" | "isConfirmed" | "lines" | "orderId">;
@@ -556,17 +617,18 @@ export const find = (id: OrderId) =>
     });
   });
 
+/** Whose order it is. */
+export const ownerOf = Effect.fnUntraced(function* (id: OrderId) {
+  const { read } = yield* Database;
+  const { customerId } = yield* asked(read.query.orders.findFirst({ where: { id }, columns: { customerId: true } }));
+  return customerId;
+});
+
 /** Runs an effect on the locked account of the customer whose order it is. */
 export const withOwnerOf =
   (id: OrderId) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-    Effect.gen(function* () {
-      const writer = yield* Writer;
-      const { customerId } = yield* asked(
-        writer.query.orders.findFirst({ where: { id }, columns: { customerId: true } }),
-      );
-      return yield* withAccount(customerId)(effect);
-    });
+    Effect.flatMap(ownerOf(id), (customerId) => withAccount(customerId)(effect));
 
 export const reference = ({ id, number }: { readonly id: OrderId; readonly number: string }) => ({
   orderId: id,
@@ -864,6 +926,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
         ip: true,
         acceptedAt: true,
         createdAt: true,
+        withdrawal: true,
       },
       with: {
         customer: {
@@ -1195,8 +1258,10 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
   const order = yield* details(id);
   const { admin, customer, domains, invoice, ip, label, promotion, services, user } = order;
   const seen = told(order);
-  const { today } = yield* Office;
+  const { settings, today } = yield* Office;
   const { heldFor, keptFor } = yield* goingOn(order);
+  const { withdrawal: right } = order;
+  const begunOn = WithdrawalRights.acceptedOn(order.acceptedAt, settings);
   return {
     ...seen,
     services: Array.zipWith(seen.services, services, (service, kept) => ({ ...service, ...keptFor(kept) })),
@@ -1204,6 +1269,10 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
     status: order.status,
     state: yield* stateOf(id),
     acceptedAt: order.acceptedAt,
+    withdrawal:
+      right === null
+        ? null
+        : { until: untilOf(right, begunOn), isOver: isOver(right, begunOn, today), begins: right.begins },
     dueOn: invoice?.status === "unpaid" ? invoice.dueOn : null,
     renewsOn: renewsOn(order, today),
     placedAt: order.createdAt,

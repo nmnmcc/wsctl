@@ -179,6 +179,7 @@ export const logs: StaffTexts["logs"] = {
       announce_deletion: "Annoncer la suppression d’un service",
       end: "Arrêter les services résiliés",
       last_day: "Arrêter les services à leur dernier jour",
+      begin: "Commencer les commandes après le délai de rétractation",
       remind_kept: "Annoncer la suppression des données conservées",
       delete_kept: "Supprimer les données des sites arrêtés",
       resume: "Rétablir les services suspendus au jour prévu",

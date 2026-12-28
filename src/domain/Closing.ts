@@ -11,7 +11,7 @@ import { CancelRequestId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { fitting } from "./Problem.ts";
 import { DomainName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
-import { DomainStatus, EndCause, ServiceStatus } from "./Vocabulary.ts";
+import { ChosenEndCause, DomainStatus, ServiceStatus } from "./Vocabulary.ts";
 
 /** The day on which it is over, if it ends by itself. */
 const endsOn = Schema.NullOr(CalendarDate);
@@ -58,7 +58,7 @@ export const Closure = Schema.Struct({
   closesOn: CalendarDate,
   /** The day on which what is known of the customer is erased, or nothing if that is left to staff. */
   erasesOn: Schema.NullOr(CalendarDate),
-  cause: EndCause,
+  cause: ChosenEndCause,
   /** Whether the customer gets a mail: at once if the account closes later, and when it has closed. */
   isMailed: Schema.Boolean,
 }).check(fitting("erasesOn", "erased_after", ({ closesOn, erasesOn }) => erasesOn === null || erasesOn >= closesOn));

@@ -39,6 +39,8 @@ export const titles: CustomerTexts["titles"] = {
   Service: "服务",
   Orders: "订单",
   Order: "订单",
+  Withdrawals: "撤回权",
+  Withdrawal: "撤回合同",
   Projects: "项目",
   Project: "项目",
   Renewals: "续费",

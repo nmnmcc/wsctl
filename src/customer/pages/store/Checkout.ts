@@ -48,6 +48,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListPayMethods, usableIn } from "../billing/Way.ts";
+import { WithdrawalPart } from "../withdrawals/Told.ts";
 import { Begun, begunOf, goingOn, PassOn, TakeOver } from "./Begun.ts";
 import { DomainPart, type ForWhom } from "./DomainPart.ts";
 import { DomainForm, ExtraFields, TermFields } from "./Domains.ts";
@@ -596,6 +597,11 @@ export const Checkout = Html.component({
                     card(
                       submission,
                       orderLabel,
+                      // Whoever accepts a quote is asked there.
+                      !isForQuote &&
+                        WithdrawalPart(h, words, texts, priced.quote.withdrawal, (box) =>
+                          fields.checkbox(Form.at(order, "beginsAtOnce"), box),
+                        ),
                       !isForQuote &&
                         Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
                     ),
@@ -670,6 +676,14 @@ export const Checkout = Html.component({
                     card(
                       submission,
                       orderLabel,
+                      // A company has no such right.
+                      WithdrawalPart(
+                        h,
+                        words,
+                        texts,
+                        account.value.company === null ? priced.quote.withdrawal : null,
+                        (box) => fields.checkbox(Form.at(order, "beginsAtOnce"), box),
+                      ),
                       Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
                     ),
                 }),
@@ -829,7 +843,7 @@ export const Checkout = Html.component({
         const buyer = Option.getOrNull(AsyncResult.value(h.queries.buyer));
         const proposed = registrantOf(
           buyer ?? { name: session?.name ?? "", email: session?.email ?? said?.email ?? "" },
-          reading.region,
+          reading.country,
         );
         // Whoever says here what their own account lacks has nobody to ask.
         const isOther = buyer === null || Option.isSome(ownRegistrant(buyer));
