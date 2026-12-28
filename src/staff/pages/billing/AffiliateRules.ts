@@ -1,6 +1,5 @@
 /** What holds for all affiliates. Without a programme, this is how one begins. */
 import { Schema } from "effect";
-import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -12,7 +11,7 @@ import type { Currency } from "#domain/Money";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ChargeFields } from "../setup/ChargeFields.ts";
-import { GetSettings, GetSettingsDraft } from "../setup/Parts.ts";
+import { GetSettingsDraft } from "../setup/Parts.ts";
 import {
   BeginForm,
   DraftSettings,
@@ -31,7 +30,6 @@ export const AffiliateRules = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    settings: { query: GetSettings, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
   },
 })
@@ -89,9 +87,8 @@ export const AffiliateRules = Html.component({
         ] as const;
       };
 
-      const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       return h.div.children(
-        Loaded(h, words, needed, ({ draft: { rules }, settings }) => {
+        Loaded(h, words, h.queries.draft, ({ now: settings, rules }) => {
           // The first one is the default one, in which the operator thinks.
           const [currency] = visit.site.currencies;
           if (currency === undefined) return h.div;
@@ -125,4 +122,4 @@ export const AffiliateRules = Html.component({
       );
     },
   })
-  .pipe(Component.provide([GetSettings.layer, GetSettingsDraft.layer, DraftSettings.layer, SaveSettings.layer]));
+  .pipe(Component.provide([GetSettingsDraft.layer, DraftSettings.layer, SaveSettings.layer]));

@@ -20,7 +20,7 @@ import { Texts } from "../../Texts.ts";
 import { type Line, ValueLines } from "../../Values.ts";
 import { Visit } from "../../Visit.ts";
 import { ListDepartments } from "../support/Desk.ts";
-import { GetSettings, GetSettingsDraft } from "./Parts.ts";
+import { GetSettingsDraft } from "./Parts.ts";
 import { isGuardedRule, placeOf } from "./Publishing.ts";
 import { valueIn } from "./RuleValues.ts";
 import { DraftSafeguards, DraftSettings, filled, type Values } from "./SectionForm.ts";
@@ -67,7 +67,6 @@ export const RulesFound = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    settings: { query: GetSettings, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
     departments: { query: ListDepartments, args: () => ({}) },
   },
@@ -84,10 +83,10 @@ export const RulesFound = Html.component({
       const [currency] = visit.site.currencies;
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
       const valueOf = valueIn(words, texts, { currencies: visit.site.currencies, departments });
-      const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       const labelOf = (rule: RuleName) => texts.settings.setting[rule].label;
 
-      return Loaded(h, words, needed, ({ draft, settings }) => {
+      return Loaded(h, words, h.queries.draft, (draft) => {
+        const { now: settings } = draft;
         const wanted = { ...settings, ...draft.rules };
         const before = filled(settings);
 
@@ -172,12 +171,4 @@ export const RulesFound = Html.component({
       });
     },
   })
-  .pipe(
-    Component.provide([
-      GetSettings.layer,
-      GetSettingsDraft.layer,
-      ListDepartments.layer,
-      DraftSettings.layer,
-      DraftSafeguards.layer,
-    ]),
-  );
+  .pipe(Component.provide([GetSettingsDraft.layer, ListDepartments.layer, DraftSettings.layer, DraftSafeguards.layer]));
