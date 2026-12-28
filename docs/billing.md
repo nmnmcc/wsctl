@@ -2079,8 +2079,8 @@ then customers find it only at a service that they have. Staff can add it to any
   name and its price, and invoices it at once if you want.
 - If the service goes to another cycle, the add-on stays in its own until it is changed to that of the service.
 
-**Products → Options and add-ons** lists them with the products that they are sold with, their prices, and how many services
-have one. It can be narrowed to those of one product, and to the add-ons that a panel, the account of the service or your staff set up, or
+**Products → Options and add-ons** lists them with the products that they are sold with, their prices, how many services
+have one, and what they bring in within a month. Options count there as they cost now, since a service has one price for all of it. It can be narrowed to those of one product, and to the add-ons that a panel, the account of the service or your staff set up, or
 that are in one state.
 
 ## The end of a service
@@ -2436,6 +2436,11 @@ taxes by country, the companies that owe the tax themselves, and the invoices, b
 each unpaid invoice with the day of its last reminder, and what was overdue at the end of each month. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
 customers, services, invoices and tickets lead to them. Any of them can go [out by itself](operating.md#regular-reports) every
 month.
+
+Amounts in several currencies are never added up in a table. Above **Income** stands what all of them come to in your default
+currency, beside the time before, and the list of payments says it of each payment in another one. That goes by the rate that
+the [currency](#several-currencies) had at the end of the day on which the money moved, so it stays as it was when the rates change.
+`GET /api/staff/income` and `GET /api/staff/trend` of the [API](api.md) count the same way. Of days before the first rate that wsctl has kept, that first one holds.
 
 Taxes and the sales of products count when they are paid, and in the period of the payment. A credit note or a debit note
 counts on its own day, and only if its invoice was paid. So the numbers of a month that is over stay as they were reported,

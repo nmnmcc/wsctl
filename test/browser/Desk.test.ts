@@ -22,6 +22,7 @@ import {
   questionsFor,
   settled,
   signIn,
+  thereAre,
   visitor,
   wide,
 } from "./person.ts";
@@ -474,7 +475,7 @@ layer(services, {
         .locator(".toast:not([data-limited])", { hasText: "Saved" })
         .getByRole("button", { name: "Undo" });
       yield* asked(() => undo.waitFor());
-      assert.strictEqual(yield* asked(() => page.getByRole("button", { name: "Undo" }).count()), 1);
+      yield* thereAre(page.getByRole("button", { name: "Undo" }), 1);
       yield* asked(() => undo.click());
       yield* asked(() => page.getByText("Undone").first().waitFor());
       const left = yield* asked(() => due.inputValue()).pipe(
@@ -763,7 +764,7 @@ layer(services, {
       yield* asked(() => page.locator(".toasts .toast").getByRole("button", { name: "Undo" }).click());
       yield* asked(() => rows.nth(1).waitFor());
       yield* settled(page);
-      assert.strictEqual(yield* asked(() => rows.count()), 2);
+      yield* thereAre(rows, 2);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -786,7 +787,7 @@ layer(services, {
       yield* asked(() => page.goto(at(list), { waitUntil: "networkidle" }));
       yield* shows(subjects[1]);
       yield* asked(() => page.waitForURL(/[?&]open=/u));
-      assert.strictEqual(yield* asked(() => rows.count()), 2);
+      yield* thereAre(rows, 2);
       assert.deepStrictEqual(yield* obstacles(page), []);
       assert.deepStrictEqual(yield* cutOff(page), []);
       yield* asked(() => page.setViewportSize(wide));

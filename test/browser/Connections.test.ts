@@ -5,7 +5,7 @@ import type { Page } from "playwright-core";
 
 import { WayView } from "#domain/Payments";
 
-import { asked, listenTo, opened, settled, wide } from "./person.ts";
+import { asked, listenTo, opened, settled, thereAre, wide } from "./person.ts";
 import { at, looks, Office, services } from "./walk.ts";
 
 const go = (page: Page, address: string) => asked(() => page.goto(at(address), { waitUntil: "networkidle" }));
@@ -86,12 +86,12 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       yield* asked(() => front.getByText("Shown only once", { exact: true }).waitFor());
       yield* asked(() => front.getByRole("button", { name: "Done", exact: true }).click());
       yield* asked(() => front.waitFor({ state: "detached" }));
-      assert.strictEqual(yield* asked(() => secrets.count()), 2);
+      yield* thereAre(secrets, 2);
 
       yield* asked(() => page.getByRole("button", { name: "End now", exact: true }).click());
       yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "End now" }).click());
       yield* asked(() => page.getByRole("button", { name: "End now", exact: true }).waitFor({ state: "detached" }));
-      assert.strictEqual(yield* asked(() => secrets.count()), 1);
+      yield* thereAre(secrets, 1);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

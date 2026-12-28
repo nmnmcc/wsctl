@@ -5,7 +5,19 @@ import { HttpClient } from "effect/http";
 import type { BrowserContext } from "playwright-core";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, narrow, obstacles, opened, settled, signIn, visitor, wide } from "./person.ts";
+import {
+  asked,
+  browsers,
+  listenTo,
+  narrow,
+  obstacles,
+  opened,
+  settled,
+  signIn,
+  thereAre,
+  visitor,
+  wide,
+} from "./person.ts";
 import { at, boxOf, Office, services } from "./walk.ts";
 
 /** Writes a to-do down that nobody has yet. */
@@ -509,7 +521,7 @@ layer(services, {
       yield* asked(() => bell.click());
       yield* asked(() => place.locator(".count").waitFor({ state: "detached" }));
       // It is still to be seen what was new.
-      assert.strictEqual(yield* asked(() => named.getByRole("img", { name: "Unread" }).count()), 1);
+      yield* thereAre(named.getByRole("img", { name: "Unread" }), 1);
       yield* asked(() => inFront.getByRole("button", { name: /^System/u }).click());
       yield* asked(() => named.waitFor({ state: "detached" }));
       yield* asked(() => inFront.getByRole("button", { name: /^Mentions/u }).click());
@@ -728,7 +740,7 @@ layer(services, {
       const { searchParams } = new URL(page.url());
       assert.sameMembers([...searchParams.keys()], ["owing", "status"]);
       assert.strictEqual(yield* asked(() => open.locator(".views-count").innerText()), `${owing}`);
-      assert.strictEqual(yield* asked(() => open.count()), 1);
+      yield* thereAre(open, 1);
 
       const { url } = yield* Installation;
       const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
@@ -830,7 +842,7 @@ layer(services, {
       );
       // The page is about one month, and draws those before it as well.
       const months = main.locator(".chart").first().getByRole("link");
-      assert.strictEqual(yield* asked(() => months.count()), 12);
+      yield* thereAre(months, 12);
       yield* asked(() => months.nth(10).click());
       yield* asked(() => page.waitForURL(/\/admin\/reports\/income\?from=\d{4}-\d{2}-01&until=/u));
       // Nothing was paid then, as the installation is of today.

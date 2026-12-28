@@ -1,15 +1,25 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect } from "effect";
 
-import { Price } from "#domain/Amount";
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { Rate } from "#domain/Rate";
-import { inquiry, operation } from "#server/Operation";
+import { Database } from "#server/database/Database";
+import { inquiry, known, operation } from "#server/Operation";
+import * as Options from "#server/Options";
 import * as Products from "#server/Products";
 import * as ProductSales from "#server/ProductSales";
 import * as Upgrades from "#server/Upgrades";
 
 import * as World from "../support/world.ts";
+
+const priceOf = (cycle: "annually" | "monthly", price: number) =>
+  ({
+    currency: World.dollars(0).currency.code,
+    cycle,
+    price: Amount.Price.make(price),
+    setupFee: Amount.zero,
+  }) as const;
 
 layer(World.layer, { buildPerTest: true })("What a product brings in", (test) => {
   test.effect("is told by price, for a month, after the discounts of customers", () =>
@@ -32,7 +42,7 @@ layer(World.layer, { buildPerTest: true })("What a product brings in", (test) =>
           payment: {
             ...now.payment,
             prices: Array.map(now.payment.prices, (price) =>
-              price.cycle === "monthly" ? { ...price, price: Price.make(1200) } : price,
+              price.cycle === "monthly" ? { ...price, price: Amount.Price.make(1200) } : price,
             ),
           },
         }),
@@ -71,6 +81,52 @@ layer(World.layer, { buildPerTest: true })("What a product brings in", (test) =>
           { id: large, services: 1, income: World.dollars(3000) },
         ],
       );
+    }),
+  );
+
+  test.effect("comes in part from its options, which count as they cost now, for a month and after discounts", () =>
+    Effect.gen(function* () {
+      const small = yield* World.addProduct({ prices: { monthly: 1000, annually: 9600 } });
+      const group = (name: string, price: number) =>
+        ({
+          name: { en: name },
+          description: {},
+          products: [small],
+          options: [
+            {
+              id: null,
+              kind: "quantity",
+              name: { en: name },
+              moduleKey: "",
+              hidden: false,
+              unit: {},
+              minimum: 0,
+              maximum: 100,
+              step: 1,
+              onlyMore: false,
+              prices: [priceOf("monthly", price), priceOf("annually", price * 6)],
+            },
+          ],
+        }) as const;
+      const mailboxes = yield* operation(Options.add(group("Mailboxes", 50)));
+      yield* operation(Options.add(group("Addresses", 200)));
+      const { read } = yield* Database;
+      const { id: value } = yield* known(
+        read.query.optionValues.findFirst({ where: { option: { groupId: mailboxes } }, columns: { id: true } }),
+      );
+      const having = (quantity: number, cycle: "annually" | "monthly" = "monthly") => ({
+        products: [{ ...World.cartProduct(small, cycle), choices: [{ value, quantity }] }],
+      });
+      const { id: groupId } = yield* World.addGroup("Friends", { discount: Rate.make(50_000) });
+      const { id: ada } = yield* World.addCustomer("Ada");
+      const { id: ben } = yield* World.addCustomer("Ben", { groupId });
+      yield* World.running(ada, small);
+      yield* World.running(ada, small, having(4));
+      yield* World.running(ben, small, having(2));
+      yield* World.running(ada, small, having(1, "annually"), "annually");
+      // Four for 2.00 a month, two for half of 1.00, and one for 3.00 a year.
+      const { optionGroups } = yield* inquiry(ProductSales.incomes);
+      assert.deepStrictEqual([...optionGroups], [{ id: mailboxes, income: World.dollars(275) }]);
     }),
   );
 
