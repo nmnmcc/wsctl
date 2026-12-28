@@ -1500,6 +1500,8 @@ layer(services, {
       yield* asked(() => page.getByRole("textbox", { name: "Domain" }).fill("novo.example"));
       yield* asked(() => sum.getByText(/novo\.example/u).waitFor());
       yield* asked(() => sum.getByText("Total", { exact: true }).nth(1).waitFor());
+      // On the telephone, they say as well what it costs from then on.
+      yield* asked(() => sum.getByText(/^Monthly from /u).waitFor());
       assert.strictEqual(yield* asked(() => sum.getByText("Domain missing").count()), 0);
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => sum.getByRole("button", { name: "Place order" }).click());
