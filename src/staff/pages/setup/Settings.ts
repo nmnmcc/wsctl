@@ -288,7 +288,10 @@ export const Settings = Html.component({
 
         return {
           company: () => {
-            const { taxId, ...identity } = identityFields(h, words, texts, fields, visit.reading.region);
+            const { taxId, ...identity } = identityFields(h, words, texts, fields, {
+              region: visit.reading.region,
+              isDemanded: false,
+            });
             return [
               group(
                 "identity",
