@@ -183,6 +183,39 @@ layer(services, { buildPerTest: true })("A preview", (test) => {
     }),
   );
 
+  test.effect("shows what a customer has who does not exist, and nothing of anybody else", () =>
+    Effect.gen(function* () {
+      yield* World.addCustomer("Grace Hopper");
+      const root = yield* addAdmin("Root");
+      yield* draft(root, { companyName: "Aoi Hosting" });
+      const open = yield* browser;
+      for (const page of ["overview", "invoice", "cart"] as const) {
+        const { status, text } = yield* open(asked({ page }), root);
+        assert.strictEqual(status, 200, page);
+        assert.include(text, "Aoi Hosting", page);
+        assert.include(text, "Kim Lee", page);
+        assert.notInclude(text, "Grace Hopper", page);
+      }
+      const { text } = yield* open(asked({ page: "invoice" }), root);
+      assert.include(text, "INV-1024");
+      // It is from today, however old the examples get.
+      assert.include(text, "Unpaid");
+      assert.notInclude(text, "Overdue");
+    }),
+  );
+
+  test.effect("has the first product in a cart that can be had and costs something", () =>
+    Effect.gen(function* () {
+      yield* World.addProduct({ prices: { monthly: 0 }, values: { name: { en: "Trial" }, position: 0 } });
+      yield* World.addProduct({ prices: { monthly: 1000 }, values: { name: { en: "Starter" }, position: 1 } });
+      const root = yield* addAdmin("Root");
+      const open = yield* browser;
+      const { text } = yield* open(asked({ page: "cart" }), root);
+      assert.include(text, "Starter");
+      assert.notInclude(text, "Trial");
+    }),
+  );
+
   test.effect("has one address, in whatever order its parts come", () =>
     Effect.sync(() => {
       assert.strictEqual(

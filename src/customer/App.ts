@@ -93,6 +93,8 @@ const Frame = Html.component({
   props: Schema.Struct({
     route: CustomerRoute,
     visit: CustomerVisit,
+    /** What is in the basket, if the page is a picture of itself. */
+    basket: Schema.optionalKey(Basket.Contents),
     shared: catalog<SharedMessages>(),
     texts: catalog<CustomerTexts>(),
   }),
@@ -465,7 +467,7 @@ export const App = Component.provide(Frame, [
   { provider: Visit, props: ({ visit }) => visit },
   Rights,
   Around,
-  Basket.Basket,
+  { provider: Basket.Basket, props: ({ basket }) => (basket === undefined ? {} : { pictured: basket }) },
   Basket.layer,
   {
     provider: Unsent.Unsent,

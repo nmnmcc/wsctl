@@ -304,9 +304,12 @@ export const setup: StaffTexts["setup"] = {
     page: "页面",
     pages: {
       home: "首页",
+      overview: "首页（已登录）",
       store: "产品",
+      cart: "购物车",
       signIn: "登录",
       signUp: "注册",
+      invoice: "账单",
       mail: "邮件",
     },
     width: "屏幕",

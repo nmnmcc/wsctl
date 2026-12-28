@@ -16,6 +16,7 @@ import { openapiPath } from "#domain/api/StaffSide";
 
 import { Site } from "../Site.ts";
 import * as Api from "./Api.ts";
+import * as Exemplary from "./Exemplary.ts";
 import * as Gateways from "./Gateways.ts";
 import * as MailConsent from "./MailConsent.ts";
 import * as MethodLinks from "./MethodLinks.ts";
@@ -46,14 +47,21 @@ HttpApi.reflect(Contract, {
 /** The description of the contract is no part of it either. */
 const stranger = Protocol.strangers([...contracted, ...besides, { method: "GET", path: openapiPath }]);
 
+type Answering<E, R> = Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>;
+
+/** Asks somebody else what there is no call for here. */
+const orElse =
+  <E2, R2>(other: Answering<E2, R2>) =>
+  <E, R>(answer: Answering<E, R>) =>
+    Effect.catchIf(
+      answer,
+      (error) => HttpServerError.isHttpServerError(error) && error.reason._tag === "RouteNotFound",
+      () => other,
+    );
+
 const api = HttpRouter.toHttpEffect(Layer.merge(Api.layer, HttpRouter.addAll(besides))).pipe(
   Effect.provideService(HttpRouter.RouterConfig, Protocol.routing),
-  Effect.map(
-    Effect.catchIf(
-      (error) => HttpServerError.isHttpServerError(error) && error.reason._tag === "RouteNotFound",
-      () => stranger,
-    ),
-  ),
+  Effect.map(orElse(stranger)),
 );
 type Answer = Effect.Success<typeof api>;
 
@@ -86,6 +94,14 @@ export class Backend extends Context.Service<
 
 /** The status of `Refused`. */
 const refused = 409;
+
+/**
+ * Whether a page is a picture of what a customer sees who does not exist. What only customers can ask is answered with
+ * examples then, and all else as it is.
+ */
+export const IsPicture = Context.Reference<boolean>("wsctl/server/http/Backend/IsPicture", {
+  defaultValue: () => false,
+});
 
 /** Who looks at a page, and what came of what the page asked for them. */
 class Visitor extends Context.Service<
@@ -142,6 +158,7 @@ const together =
  */
 export const client = Effect.gen(function* () {
   const { answer } = yield* Backend;
+  const example = orElse(answer)(yield* Exemplary.answers);
   const { url } = yield* Site;
   return HttpClient.make((request) =>
     Effect.gen(function* () {
@@ -157,7 +174,7 @@ export const client = Effect.gen(function* () {
           }),
         ),
       });
-      const response = yield* answer.pipe(
+      const response = yield* ((yield* IsPicture) ? example : answer).pipe(
         Effect.provideService(HttpServerRequest.HttpServerRequest, asked),
         Effect.provideService(Scope.Scope, visitor.scope),
         together(visitor.open),

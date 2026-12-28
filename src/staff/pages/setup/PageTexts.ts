@@ -70,7 +70,7 @@ export const PageTexts = Html.component({
       return h.div.class("site-pages").children(
         SitePreview(h, {
           props: {
-            pages: ["home", "store", "signIn", "signUp"],
+            pages: ["home", "store", "cart", "signIn", "signUp", "overview", "invoice"],
             language,
             languages: offered,
             chosen: {},

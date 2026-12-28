@@ -322,9 +322,12 @@ export const setup: StaffTexts["setup"] = {
     page: "Seite",
     pages: {
       home: "Startseite",
+      overview: "Startseite, angemeldet",
       store: "Produkte",
+      cart: "Warenkorb",
       signIn: "Anmelden",
       signUp: "Registrierung",
+      invoice: "Rechnung",
       mail: "Mail",
     },
     width: "Bildschirm",

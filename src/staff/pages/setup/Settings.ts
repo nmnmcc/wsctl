@@ -151,7 +151,7 @@ const scoped: ReadonlyArray<RulesPage> = ["accounts", "domains", "invoices", "se
 
 /** What is shown of the pages for customers beside the rules about them. */
 const shownBeside: { readonly [Page in RulesPage]?: Array.NonEmptyReadonlyArray<PreviewPage> } = {
-  look: ["home", "store", "signIn", "mail"],
+  look: ["home", "store", "cart", "invoice", "signIn", "mail"],
   accounts: ["signUp"],
   mails: ["mail"],
 };

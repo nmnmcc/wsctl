@@ -120,7 +120,7 @@ export const SitePages = Html.component({
                 h.div.class("stack stack-l").children(
                   SitePreview(h, {
                     props: {
-                      pages: ["home", "store"],
+                      pages: ["home", "overview", "store"],
                       language: visit.site.language,
                       chosen: {},
                       changes,
