@@ -1,7 +1,7 @@
 /** Who gets a message, and how they read. */
 import { Array, Boolean, Effect, Option, Order, Predicate, Schema } from "effect";
 
-import { noticeNeeds } from "#domain/Access";
+import { mayHearOf } from "#domain/Access";
 import { kindsOfAccount } from "#domain/Accounts";
 import { isOver, mayRead } from "#domain/ContactRights";
 import type { AdminId, ContactId, CustomerId, DispatchId, DomainId, OrderId, QuoteId } from "#domain/Ids";
@@ -9,12 +9,13 @@ import { Recipient } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { AccountMatter } from "#domain/Matter";
 import { kinds, letsIn, type Message, needsConsent, needsOfMail, purposeOf } from "#domain/Message";
-import { grants, includes } from "#domain/Permission";
+import { grants, includes, type Permission } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import { nameOf } from "#domain/Registrant";
 import { companyCountry, type Settings } from "#domain/Settings";
 import type { Email } from "#domain/Text";
 import { AccountMailKind, type StaffNotice } from "#domain/Vocabulary";
+import { needsOfWaiting } from "#domain/Workbench";
 
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
@@ -396,11 +397,20 @@ const toldOf = (
   ...(admin.notices[notice] === "digest" ? { gatheredFor: admin.id } : {}),
 });
 
+/** What somebody has to be allowed to see before they are told this. Whoever is to do something reads of it if they see such work. */
+const neededFor = (notice: StaffNotice, message: Message): Permission | "any" =>
+  notice === "assigned" && message._tag === "StaffTodo"
+    ? needsOfWaiting.Todo
+    : message._tag === "StaffWork"
+      ? needsOfWaiting[message.kind]
+      : needsOfMail[purposeOf(message)];
+
 /** Whether an administrator wants to be told of such things, and may see them and what this message tells. */
-const isFor = (notice: StaffNotice, message: Message, { notices, role }: Pick<Colleague, "notices" | "role">) =>
-  notices[notice] !== undefined &&
-  grants(role.permissions, noticeNeeds[notice]) &&
-  grants(role.permissions, needsOfMail[purposeOf(message)]);
+const isFor = (notice: StaffNotice, message: Message, { notices, role }: Pick<Colleague, "notices" | "role">) => {
+  const may = (needed: Permission) => grants(role.permissions, needed);
+  const needed = neededFor(notice, message);
+  return notices[notice] !== undefined && mayHearOf(notice, may) && (needed === "any" || may(needed));
+};
 
 /** An administrator, if they want to be told of such things and may see them. */
 const ofColleague = Effect.fnUntraced(function* (id: AdminId, notice: StaffNotice, message: Message) {

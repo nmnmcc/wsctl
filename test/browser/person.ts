@@ -943,6 +943,25 @@ const ofPrograms = {
   region: { enabled: false },
 };
 
+/** A page that makes something and has a field to write in, but not the cursor there: whoever writes at once sets off keys. */
+export const unbegun = (page: Page) =>
+  Effect.map(
+    inStillness(page, () =>
+      page.locator("main[data-making]").evaluateAll(
+        (all) =>
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+          all.filter((main) => {
+            const field = main.querySelector(
+              "form:not([method=get]) :is(input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), select, textarea):enabled",
+            );
+            const isInFront = document.querySelector("dialog:modal") !== null;
+            return field !== null && !isInFront && document.activeElement?.closest("main form") === null;
+          }).length,
+      ),
+    ),
+    (found) => (found === 0 ? [] : ["makes something, and the cursor is in none of its fields"]),
+  );
+
 /**
  * What keeps people from using a page, or from reading a mail: what is not accessible, what cannot be pressed, and what
  * does not fit on a small screen. It stays narrow.

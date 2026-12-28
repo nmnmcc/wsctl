@@ -121,6 +121,21 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
       World.isWith(entries[5]?.what, { cause: "wish", reason: "Too slow" });
 
       assert.deepStrictEqual(yield* kindsFor(ada, { kind: "Invoice" }), ["Invoice", "Invoice"]);
+      // Nobody has to open an order or an invoice to see what it is about, and how much is owed for it.
+      const inside = (kind: "Invoice" | "Order") =>
+        Effect.map(
+          listFor(ada, { kind }),
+          Array.map(({ contents }) => [contents?.count, contents?.first[0]?._tag]),
+        );
+      assert.deepStrictEqual(yield* inside("Invoice"), [
+        [1, "Service"],
+        [1, "Service"],
+      ]);
+      assert.deepStrictEqual(yield* inside("Order"), [
+        [1, "Service"],
+        [1, "Service"],
+      ]);
+      World.isWith((yield* listFor(ada, { kind: "Invoice" }))[0]?.what, { owed: World.dollars(1000) });
       assert.sameMembers(yield* kindsFor(ada, { due: "late" }), late);
       assert.sameMembers(yield* kindsFor(ada, { due: "week" }), [...late, "Todo", "Dispute"]);
       assert.sameMembers(yield* kindsFor(ada, { groupId: vips }), ["Invoices", "Order", "Order", "Service"]);

@@ -5,7 +5,7 @@ const plural = pluralOf("ja");
 
 export const sales: StaffTexts["sales"] = {
   customerField: {
-    hint: "名前・会社名・メールアドレス",
+    hint: "名前・会社名・メールアドレス・請求書番号",
     nobody: "該当する顧客なし",
   },
   selection: {

@@ -141,8 +141,9 @@ import * as tables from "./database/schema/index.ts";
 import { containing, folded, given, matching, naming, searchable } from "./database/Search.ts";
 import * as Described from "./Described.ts";
 import * as Fees from "./Fees.ts";
+import * as Givings from "./Givings.ts";
 import * as GuestKeys from "./GuestKeys.ts";
-import { mail, mailAdmin, mailColleague, mailCustomer, mailStaff } from "./Jobs.ts";
+import { mail, mailAdmin, mailCustomer, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { nameOf, whoActed } from "./Logs.ts";
@@ -153,6 +154,7 @@ import {
   among,
   asked,
   audit,
+  audited,
   first,
   type KeptSettings,
   known,
@@ -512,6 +514,17 @@ export const openedOf = Effect.fnUntraced(function* ({ accessKey, id, number }: 
   return { id, number, key } satisfies OpenedTicket;
 });
 
+/** Tells those whom a note names, as far as they see its ticket. Some know of it already, or in another way. */
+const tellNamed = Effect.fnUntraced(function* (
+  ticketId: TicketId,
+  replyId: TicketReplyId,
+  message: string,
+  knowing: ReadonlyArray<AdminId | null>,
+) {
+  const others = Array.filter(yield* workersAt(ticketId), ({ id }) => !Array.contains(knowing, id));
+  return yield* Mentions.tell({ _tag: "StaffMention", replyId }, message, others);
+});
+
 /** Opens a ticket with its first message. */
 export const begin = Effect.fn("Support.begin")(function* (
   owner: Owner,
@@ -541,6 +554,7 @@ export const begin = Effect.fn("Support.begin")(function* (
   else if (isOurs) {
     // Whoever is to do it hears of that alone.
     if (Predicate.isNull(ticket.assigneeId)) yield* mailStaff({ _tag: "StaffTicket", replyId });
+    yield* tellNamed(ticket.id, replyId, message, [author.adminId, ticket.assigneeId]);
   } else {
     if (confirms && !(yield* opensMany(ticket))) {
       // Whom someone has named hears nothing before staff have written. Otherwise wsctl would write to anybody for
@@ -549,8 +563,8 @@ export const begin = Effect.fn("Support.begin")(function* (
     }
     yield* mailStaff({ _tag: "StaffTicket", replyId });
   }
-  yield* audit({ _tag: "TicketOpened", ...referenceOf(ticket) }, ticket.customerId);
-  return { ...(yield* openedOf(ticket)), replyId };
+  const entry = yield* audited({ _tag: "TicketOpened", ...referenceOf(ticket) }, ticket.customerId);
+  return { ...(yield* openedOf(ticket)), replyId, entry };
 });
 
 /** The administrators who can work on tickets, with the departments that they belong to. */
@@ -679,7 +693,7 @@ export const tellWatchers = Effect.fnUntraced(function* (id: TicketId, { replyId
   );
 });
 
-/** Writes into the log what has happened to a ticket, and tells those who watch it. */
+/** Writes into the log what has happened to a ticket, and tells those who watch it. The entry says more to whoever goes on from it. */
 export const record = Effect.fnUntraced(function* (
   { id }: Pick<Ticket, "id">,
   activity: Activity,
@@ -691,8 +705,9 @@ export const record = Effect.fnUntraced(function* (
     readonly customerId?: CustomerId | null;
   } = {},
 ) {
-  yield* audit(activity, customerId);
+  const entry = yield* audited(activity, customerId);
   yield* tellWatchers(id, news);
+  return entry;
 });
 
 /** Tells those who handle a ticket what has come in, and those who watch it. */
@@ -1311,7 +1326,7 @@ export const judge = Effect.fn("Support.judge")(function* (
       .values({ ticketId: ticket.id, adminId, score })
       .onConflictDoUpdate({ target: [ticketScores.ticketId, ticketScores.adminId], set: { score } }),
   );
-  return yield* record(ticket, { _tag: "TicketJudged", ...referenceOf(ticket) }, ticket);
+  return yield* Effect.asVoid(record(ticket, { _tag: "TicketJudged", ...referenceOf(ticket) }, ticket));
 });
 
 /**
@@ -1661,24 +1676,26 @@ const countUses = Effect.fnUntraced(function* (
 /**
  * Adds an answer, which is sent to the side that asked, or a note, which only
  * staff see. Nobody is named as the author if a rule of the operator writes.
+ * Whoever reads a note in the mail that tells them of the ticket gets no other mail about it.
  */
 export const say = Effect.fnUntraced(function* (
   ticket: Ticket,
   adminId: AdminId | null,
   { canned = [], internal = false, message, notation, status }: Saying,
   files: Files,
+  reader: AdminId | null = null,
 ) {
   const { customerId, id } = ticket;
   const replyId = yield* add(id, { author: "staff", adminId }, { message, internal, notation }, files);
   yield* countUses(ticket, adminId, replyId, { canned, message });
   if (internal) {
     if (status !== undefined) yield* update(id, { status });
-    const told = yield* Mentions.tell(
-      { _tag: "StaffMention", replyId },
-      message,
-      Array.filter(yield* workersAt(id), (worker) => worker.id !== adminId),
+    const told = yield* tellNamed(id, replyId, message, [adminId, reader]);
+    yield* record(
+      ticket,
+      { _tag: "TicketNoted", ...referenceOf(ticket) },
+      { replyId, told: [...told, ...Array.fromNullishOr(reader)] },
     );
-    yield* record(ticket, { _tag: "TicketNoted", ...referenceOf(ticket) }, { replyId, told });
   } else {
     yield* update(id, { status: status ?? "answered" });
     yield* settle(id);
@@ -1689,12 +1706,30 @@ export const say = Effect.fnUntraced(function* (
   return replyId;
 });
 
-/** Tells who takes care of a ticket something about it, or that it was given to them, if they want such mails. */
-export const tellAssignee = (
-  ticketId: TicketId,
-  assigneeId: AdminId,
-  message: OpenMessage = { _tag: "StaffAssignment", ticketId },
-) => mailColleague(assigneeId, "tickets", message);
+/** Who got a ticket, and the entry of the log by which they did. */
+export interface Taken {
+  readonly to: AdminId;
+  readonly by: ActivityId;
+}
+
+/** Leaves a note in a ticket, for whoever got it if somebody has, and tells them that they have it. */
+export const handing = Effect.fnUntraced(function* (
+  ticket: Ticket,
+  adminId: AdminId | null,
+  taken: Taken | null,
+  /** It may be empty. */
+  note: string,
+) {
+  const reader = Predicate.isNotNull(taken) && (yield* Givings.isMailed(taken.to)) ? taken.to : null;
+  const noteId = String.isEmpty(note)
+    ? null
+    : yield* say(ticket, adminId, { message: note, internal: true }, [], reader);
+  if (Predicate.isNull(taken)) return;
+  yield* Givings.tell(
+    { ...taken, note: noteId },
+    { _tag: "StaffAssignment", ticketId: ticket.id, activityId: taken.by },
+  );
+});
 
 /** Opens a ticket for somebody, with what staff say of it besides. */
 const openForThem = Effect.fnUntraced(function* (
@@ -1708,10 +1743,7 @@ const openForThem = Effect.fnUntraced(function* (
   const opened = yield* begin(owner, { author: "staff", adminId }, question, files);
   const ticket = yield* known(findNamed({ id: opened.id }));
   yield* countUses(ticket, adminId, opened.replyId, { canned, message: question.message });
-  if (String.isNonEmpty(note)) {
-    yield* say(ticket, adminId, { message: note, internal: true }, []);
-  }
-  if (Predicate.isNotNull(assigneeId) && assigneeId !== adminId) yield* tellAssignee(opened.id, assigneeId);
+  yield* handing(ticket, adminId, Predicate.isNull(assigneeId) ? null : { to: assigneeId, by: opened.entry }, note);
   yield* looked(opened.id, adminId);
   return opened;
 });
@@ -1797,8 +1829,13 @@ export const takerOf = (
   { assigneeId, internal }: Pick<StaffReplyInput, "assigneeId" | "internal">,
 ) => (assigneeId !== undefined ? assigneeId : internal === true ? owner : (owner ?? adminId));
 
-/** Adds what an administrator answers. */
-const answered = Effect.fnUntraced(function* (ticket: Ticket, adminId: AdminId, input: Saying & Taking, files: Files) {
+/** Adds what an administrator answers, with a note for colleagues if there is one. Whoever gets the ticket with it is told. */
+const answered = Effect.fnUntraced(function* (
+  ticket: Ticket,
+  adminId: AdminId,
+  { note = "", ...input }: Pick<StaffReplyInput, "note"> & Saying & Taking,
+  files: Files,
+) {
   const message = Struct.omit(input, ["assigneeId"]);
   const { id } = ticket;
   yield* requireTaker(ticket, input);
@@ -1806,7 +1843,10 @@ const answered = Effect.fnUntraced(function* (ticket: Ticket, adminId: AdminId, 
   yield* looked(id, adminId);
   if (message.internal !== true) yield* rulesBeginAnew(id);
   const taker = takerOf(ticket, adminId, input);
-  if (taker === ticket.assigneeId) return replyId;
+  if (taker === ticket.assigneeId) {
+    yield* handing(ticket, adminId, null, note);
+    return replyId;
+  }
   const { read } = yield* Database;
   const both = yield* read.query.admins.findMany({
     where: { id: { in: Array.filter([ticket.assigneeId, taker], Predicate.isNotNull) } },
@@ -1821,20 +1861,9 @@ const answered = Effect.fnUntraced(function* (ticket: Ticket, adminId: AdminId, 
   yield* update(id, { assigneeId: taker });
   const changes = [{ field: "assignee", from: called(ticket.assigneeId), to: called(taker) } as const];
   // Those who watch the ticket hear of the answer already.
-  yield* audit({ _tag: "TicketEdited", ...referenceOf(ticket), changes, departmentId: null });
-  if (Predicate.isNotNull(taker) && taker !== adminId) yield* tellAssignee(id, taker);
+  const entry = yield* audited({ _tag: "TicketEdited", ...referenceOf(ticket), changes, departmentId: null });
+  yield* handing(ticket, adminId, Predicate.isNull(taker) ? null : { to: taker, by: entry }, note);
   return replyId;
-});
-
-/** Gives an answer, and the note that goes to colleagues along with it. */
-const give = Effect.fnUntraced(function* (
-  ticket: Ticket,
-  adminId: AdminId,
-  { note = "", ...message }: Omit<StaffReplyInput, "seen">,
-  files: Files,
-) {
-  yield* answered(ticket, adminId, message, files);
-  if (String.isNonEmpty(note)) yield* say(ticket, adminId, { message: note, internal: true }, []);
 });
 
 /** Answers a ticket, or adds a note to it. */
@@ -1847,7 +1876,7 @@ export const answer = Effect.fn("Support.answer")(function* (
   return yield* asStaff(
     id,
     Effect.fnUntraced(function* (ticket, adminId) {
-      yield* give(ticket, adminId, input, files);
+      yield* answered(ticket, adminId, input, files);
       yield* writer.delete(ticketDrafts).where(and(eq(ticketDrafts.ticketId, id), eq(ticketDrafts.adminId, adminId)));
     }),
     seen,
@@ -1879,7 +1908,7 @@ export const answerAsOrdered = Effect.fn("Support.answerAsOrdered")(function* (
         columns: { id: true },
       });
       if (later !== undefined) return yield* refuse("ticket_changed");
-      return yield* give(ticket, adminId, input, files);
+      return yield* Effect.asVoid(answered(ticket, adminId, input, files));
     }),
   );
 });

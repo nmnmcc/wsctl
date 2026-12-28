@@ -126,6 +126,7 @@ export const letters: LetterWords = {
     StaffTicket: "{{subject}}",
     StaffHeldMail: "{{subject}}",
     StaffAssignment: "{{subject}}",
+    StaffWork: "あなたの担当：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
     StaffCancellation: `解約の申請：${service}`,
     StaffQuoteAnswered: "見積書 {{quote}}：{{event}}",
     StaffQuoteMessage:
@@ -166,7 +167,7 @@ export const letters: LetterWords = {
     TicketClosed: "お問い合わせ {{ticket}}：完了",
     StaffTicket: "お問い合わせ {{ticket}}：{{customer}} からのメッセージ",
     StaffHeldMail: "お問い合わせ {{ticket}}：保留中のメッセージ",
-    StaffAssignment: "お問い合わせ {{ticket}}：あなたが担当",
+    StaffAssignment: "お問い合わせ {{ticket}}：{{actor}} からあなたの担当に",
     StaffReplyDue: "お問い合わせ {{ticket}}：回答期限",
     StaffAnswerUnsent: "お問い合わせ {{ticket}}：未送信の回答",
     StaffTicketRule: "お問い合わせ {{ticket}}：未対応",

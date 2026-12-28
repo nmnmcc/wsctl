@@ -1,0 +1,2 @@
+CREATE INDEX "customers_residents" ON "customers" USING gin (folded(coalesce("name", '') || ' ' || coalesce("company", '') || ' ' || coalesce(jsonb_path_query_array("address", '$.lines[*]')::text, '') || ' ' || coalesce("address" ->> 'postcode', '') || ' ' || coalesce("address" ->> 'locality', '') || ' ' || coalesce("address" ->> 'district', '')) gin_trgm_ops);--> statement-breakpoint
+CREATE INDEX "ticket_aliases_searchable" ON "ticket_aliases" USING gin (folded(coalesce("number", '')) gin_trgm_ops);

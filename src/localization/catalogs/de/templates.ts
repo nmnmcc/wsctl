@@ -127,6 +127,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffQuoteMessage: "Ans Team: Nachricht zu einem Angebot",
     StaffHeldMail: "Ans Team: E-Mail zu einer Anfrage von Unbeteiligten",
     StaffAssignment: "Ans Team: zugewiesene Anfrage",
+    StaffWork: "Ans Team: übergebene Arbeit",
     StaffReplyDue: "Ans Team: Antwort fällig",
     StaffAnswerUnsent: "Ans Team: Antwort nicht gesendet",
     StaffProfileChanged: "Ans Team: geänderte Angaben",

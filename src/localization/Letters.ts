@@ -454,7 +454,9 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   StaffNewOrder: [rows("customer"), cost, link],
   StaffTicket: [by("customer"), link],
   StaffHeldMail: [say("held"), by("customer"), link],
-  StaffAssignment: [by("customer"), link],
+  // What a colleague has to know comes before what the customer has asked.
+  StaffAssignment: [details, by("customer"), link],
+  StaffWork: [rows("task", maybe("subject"), "actor"), link],
   StaffCancellation: [rows("customer", "service", "endsOn", maybe("reason")), link],
   StaffQuoteAnswered: [rows("customer", "subject", "answer", "total"), link],
   StaffQuoteMessage: [rows("customer", "subject", maybe("event")), details, message, link],

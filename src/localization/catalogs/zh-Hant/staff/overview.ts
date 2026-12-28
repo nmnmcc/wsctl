@@ -30,6 +30,7 @@ export const overview: StaffTexts["overview"] = {
   notices: {
     title: "通知",
     none: "沒有通知",
+    given: "已指派",
     mentions: "提及",
     watched: "關注",
     system: "系統",

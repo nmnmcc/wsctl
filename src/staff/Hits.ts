@@ -80,7 +80,9 @@ export const iconOfHit: Readonly<Record<HitKind, IconName>> = {
   Mistake: "bug",
 };
 
-const joined = (...parts: ReadonlyArray<string>) => pipe(parts, Array.filter(String.isNonEmpty), Array.join(" · "));
+/** Some things in one line, as far as there is something to say. */
+export const joined = (...parts: ReadonlyArray<string>) =>
+  pipe(parts, Array.filter(String.isNonEmpty), Array.join(" · "));
 
 export interface Shown {
   readonly href: string;

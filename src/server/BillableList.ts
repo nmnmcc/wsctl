@@ -90,16 +90,20 @@ const counted = (shelf: SQL) => sql<number>`(count(*) filter (where ${shelf}))::
 
 const shelved = (state: BillableShelf | undefined) => (state === undefined ? undefined : shelves[state]);
 
-/** The latest of those that match, for a view that is kept of them. */
-export const newest = Effect.fn("BillableList.newest")(function* (filter: BillableSumsFilter, most: number) {
+/** The IDs of those that match, for a query about something else of them. */
+export const thoseThatMatch = Effect.fn("BillableList.thoseThatMatch")(function* (filter: BillableSumsFilter) {
   const { read } = yield* Database;
-  return yield* read
+  return read
     .select({ id: billables.id })
     .from(billables)
     .innerJoin(customers, eq(customers.id, billables.customerId))
-    .where(and(yield* meant(filter), shelved(filter.state)))
-    .orderBy(desc(billables.id))
-    .limit(most);
+    .where(and(yield* meant(filter), shelved(filter.state)));
+});
+
+/** The latest of those that match, for a view that is kept of them. */
+export const newest = Effect.fn("BillableList.newest")(function* (filter: BillableSumsFilter, most: number) {
+  const found = yield* thoseThatMatch(filter);
+  return yield* found.orderBy(desc(billables.id)).limit(most);
 });
 
 /** What is said of each of them, wherever it is shown. */

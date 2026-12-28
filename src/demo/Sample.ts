@@ -1625,7 +1625,7 @@ const helper = Effect.fn("Sample.helper")(function* (
   });
   // She would say what she is called and choose a password by the link in her mail.
   const sql = yield* SqlClient.SqlClient;
-  yield* sql`UPDATE admins SET (name, notices, password_hash, password_since) = (SELECT 'Grace Hopper', '{}'::jsonb, password_hash, password_since FROM admins WHERE email = ${staffEmail}) WHERE email = ${colleagueEmail}`;
+  yield* sql`UPDATE admins SET (name, notices, password_hash, password_since) = (SELECT 'Grace Hopper', '{"assigned": "now"}'::jsonb, password_hash, password_since FROM admins WHERE email = ${staffEmail}) WHERE email = ${colleagueEmail}`;
   const colleague = yield* open(baseUrl);
   yield* signIn(colleague, "staff", colleagueEmail);
   yield* colleague.staff.staffTickets.answer({

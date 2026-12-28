@@ -127,6 +127,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffQuoteMessage: "スタッフ宛て：見積書についてのメッセージ",
     StaffHeldMail: "スタッフ宛：関係者以外からお問い合わせへのメール",
     StaffAssignment: "スタッフ宛：担当になったお問い合わせ",
+    StaffWork: "スタッフ宛て：割り当てられた作業",
     StaffReplyDue: "スタッフ宛：回答期限",
     StaffAnswerUnsent: "スタッフ宛：回答の未送信",
     StaffProfileChanged: "スタッフ宛：登録情報の変更",

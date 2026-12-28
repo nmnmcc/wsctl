@@ -127,6 +127,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffQuoteMessage: "給員工：報價單的訊息",
     StaffHeldMail: "致員工：非參與者寄到工單的郵件",
     StaffAssignment: "致員工：分配的工單",
+    StaffWork: "致員工：指派的工作",
     StaffReplyDue: "致員工：回覆期限",
     StaffAnswerUnsent: "致員工：回覆未傳送",
     StaffProfileChanged: "致員工：客戶資料變更",

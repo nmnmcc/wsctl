@@ -34,10 +34,11 @@ class ReadNotices extends UiHttpApi.CommandService<ReadNotices>()("staff/ReadNot
   endpoint: "readNotices",
 }) {}
 
-const Part = Schema.Literals(["mentions", "watched", "system"]);
+const Part = Schema.Literals(["given", "mentions", "watched", "system"]);
 type Part = typeof Part.Type;
 
 const partOf = Notice.match({
+  Given: (): Part => "given",
   Mention: (): Part => "mentions",
   Watched: (): Part => "watched",
   LettingIn: (): Part => "system",
@@ -48,6 +49,7 @@ const partOf = Notice.match({
 
 /** What names one of them, as each is from another table. */
 const keyOf: (notice: Notice) => string = Notice.match({
+  Given: ({ id }) => id,
   Mention: ({ id }) => id,
   Watched: ({ id }) => id,
   LettingIn: ({ id }) => id,
@@ -160,7 +162,27 @@ export const Notices = Html.component({
         };
       };
 
+      /** Where somebody looks after what they were given. What is about no record is among what waits. */
+      const placeOfGiven = ({ activity, record }: Pick<typeof Notice.cases.Given.Type, "activity" | "record">) =>
+        "todoId" in activity
+          ? {
+              icon: "check" as const,
+              href: StaffRoute.Todo.href({ params: { id: activity.todoId } }),
+              name: activity.todo,
+            }
+          : record !== null
+            ? recordOf(record)
+            : {
+                icon: "check" as const,
+                href: StaffRoute.Queue.href(),
+                name: titles.Queue,
+              };
+
       const drawn = Notice.match({
+        Given: ({ activity, actor, name, note, record }) => ({
+          ...placeOfGiven({ activity, record }),
+          text: own.said(name ?? actorKind[actor], note === "" ? activityText(words, activity) : note),
+        }),
         Mention: ({ author, place, text }) => ({
           ...placeOf(place),
           text: own.said(author ?? actorKind.system, text),

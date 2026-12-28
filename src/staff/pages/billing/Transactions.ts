@@ -3,6 +3,7 @@ import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { DownloadButton } from "#components/Button";
 import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
@@ -17,7 +18,7 @@ import { Words } from "#components/Words";
 import { Direction } from "#domain/Payments";
 import { gatewayChoices, wayOf } from "#localization/Cells";
 
-import { queries } from "../../Client.ts";
+import { addresses, queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -109,6 +110,10 @@ export const Transactions = Html.component({
                         ? StaffRoute.Transactions.href({ search: { ...filter, edit: "new" } })
                         : StaffRoute.NewTransaction.href({ params: { id: filter.customerId } }),
                   },
+                }),
+                DownloadButton(h, visit.site, {
+                  label: texts.reports.exports.export,
+                  path: addresses.staffBilling.transactionFile({ query: filter }),
                 }),
               ],
             }),

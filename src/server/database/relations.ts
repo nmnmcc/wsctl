@@ -92,6 +92,10 @@ export const relations = defineRelations(schema, (r) => ({
     message: r.one.projectMessages({ from: r.mentions.messageId, to: r.projectMessages.id }),
     note: r.one.customerNotes({ from: r.mentions.noteId, to: r.customerNotes.id }),
   },
+  givings: {
+    activity: r.one.activities({ from: r.givings.activityId, to: r.activities.id, optional: false }),
+    note: r.one.ticketReplies({ from: r.givings.noteId, to: r.ticketReplies.id }),
+  },
   campaigns: {
     admin: r.one.admins({ from: r.campaigns.adminId, to: r.admins.id }),
     promotion: r.one.promotions({ from: r.campaigns.promotionId, to: r.promotions.id }),

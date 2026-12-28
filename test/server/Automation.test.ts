@@ -337,14 +337,16 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
   test.effect("tells nobody of a ticket who may not see any", () =>
     Effect.gen(function* () {
       const { desk, id } = yield* office;
-      const roleId = yield* operation(Staff.addRole({ name: "Billing", permissions: ["billing"], leavesOut: [] }));
-      const clerk = yield* addAdmin("Edsger", [], { roleId, notices: { tickets: "now" } });
+      const role = { name: "Billing", permissions: ["billing", "support"], leavesOut: [] } as const;
+      const roleId = yield* operation(Staff.addRole(role));
+      const clerk = yield* addAdmin("Edsger", [], { roleId, notices: { assigned: "now", tickets: "now" } });
+      const { id: ticket } = yield* open(id, desk);
+      // Their role is changed before the mail about it goes out.
+      yield* operation(Filing.edit(ticket, { assigneeId: clerk })).pipe(asAdmin(yield* addAdmin("Barbara")));
+      yield* operation(Staff.editRole(roleId, { ...role, permissions: ["billing"] }));
       yield* Effect.forEach([true, false], (department) =>
         addRule({ name: `Left alone ${department}`, tells: { adminIds: [clerk], department } }),
       );
-      const { id: ticket } = yield* open(id, desk);
-      // Such as somebody whose role was changed after the ticket was given to them.
-      yield* Support.tellAssignee(ticket, clerk);
       yield* TestClock.adjust("1 hour");
       yield* Automation.run;
       yield* Post.send;

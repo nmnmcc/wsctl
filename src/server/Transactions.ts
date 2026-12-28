@@ -354,6 +354,14 @@ const meant = Effect.fnUntraced(function* (filter: TransactionSumsFilter) {
     );
 });
 
+/** The IDs of the payments that match, for a query about something else of them. */
+export const thoseThatMatch = Effect.fn("Transactions.thoseThatMatch")(function* (filter: TransactionSumsFilter) {
+  const { read } = yield* Database;
+  const { transactions } = tables;
+  const where = yield* meant(filter);
+  return read.select({ id: transactions.id }).from(transactions).where(where(transactions));
+});
+
 /** What the money comes to that a filter means, for each currency by itself. */
 export const sums = Effect.fn("Transactions.sums")(function* (filter: TransactionSumsFilter) {
   const { read } = yield* Database;

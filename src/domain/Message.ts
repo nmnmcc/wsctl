@@ -79,6 +79,7 @@ import {
   RefusedMail,
   ServerCheck,
   SignInChange,
+  QueueKind,
   type StaffNotice,
 } from "./Vocabulary.ts";
 
@@ -391,7 +392,9 @@ export const Message = Schema.TaggedUnion({
   /** Someone has written to a ticket in which they have no part. */
   StaffHeldMail: { replyId: TicketReplyId },
   /** Goes to the one to whom a colleague has given a ticket. */
-  StaffAssignment: { ticketId: TicketId },
+  StaffAssignment: { ticketId: TicketId, activityId: ActivityId },
+  /** The same for what else waits, by the entry of the log that tells of it. */
+  StaffWork: { activityId: ActivityId, kind: QueueKind },
   /** A customer has changed what they say about themselves. */
   StaffProfileChanged: {
     customerId: CustomerId,
@@ -652,6 +655,8 @@ const mails = {
   StaffTicket: ["staff", "support"],
   StaffHeldMail: ["staff", "support"],
   StaffAssignment: ["staff", "support"],
+  // It can be about anything that waits.
+  StaffWork: ["staff", "all"],
   StaffCancellation: ["staff", "services"],
   StaffQuoteAnswered: ["staff", "billing"],
   StaffQuoteMessage: ["staff", "billing"],

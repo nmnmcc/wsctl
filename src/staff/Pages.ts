@@ -77,7 +77,7 @@ export const pages = {
   Users: Component.lazy("Users", () => import("./pages/customers/Users.ts").then((file) => file.Users)),
   User: Component.lazy("User", () => import("./pages/customers/User.ts").then((file) => file.User)),
   Mailings: Component.lazy("Mailings", () => import("./pages/customers/Mailings.ts").then((file) => file.Mailings)),
-  WriteMail: Component.lazy("WriteMail", () => import("./pages/customers/WriteMail.ts").then((file) => file.WriteMail)),
+  NewMail: Component.lazy("NewMail", () => import("./pages/customers/NewMail.ts").then((file) => file.NewMail)),
   NewCampaign: Component.lazy("NewCampaign", () =>
     import("./pages/customers/NewCampaign.ts").then((file) => file.NewCampaign),
   ),
@@ -455,7 +455,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Users: (route) => pages.Users(h, of(route)),
     User: (route) => pages.User(h, of(route)),
     Mailings: (route) => pages.Mailings(h, of(route)),
-    WriteMail: (route) => pages.WriteMail(h, of(route)),
+    NewMail: (route) => pages.NewMail(h, of(route)),
     NewCampaign: (route) => pages.NewCampaign(h, of(route)),
     Campaign: (route) => pages.Campaign(h, of(route)),
     NewFollowUp: (route) => pages.NewFollowUp(h, of(route)),

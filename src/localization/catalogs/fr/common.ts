@@ -368,6 +368,7 @@ export const common: Common = {
     quote: "Citation",
     preview: "Aperçu",
     told: (names) => `E-mail à ${names}`,
+    unseen: (name) => `${name} n’a pas accès ici et ne recevra aucune notification`,
     nobody: (name) => `Personne ne s’appelle « ${name} »`,
     quoteFrom: "Citer un message",
     insert: "Insérer",

@@ -1,9 +1,10 @@
 import { Effect, Struct } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { CurrentCustomer } from "#domain/api/Access";
+import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
+import * as Exports from "../Exports.ts";
 import * as Ledger from "../Ledger.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as QuoteMessages from "../QuoteMessages.ts";
@@ -12,6 +13,7 @@ import * as Store from "../Store.ts";
 import { admitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { download, keeping } from "./Files.ts";
+import { send } from "./Sheets.ts";
 
 export const QuotesLive = HttpApiBuilder.group(Api, "quotes", (handlers) =>
   handlers.handleAll({
@@ -55,6 +57,8 @@ export const StaffQuotesLive = HttpApiBuilder.group(Api, "staffQuotes", (handler
   handlers.handleAll({
     list: ({ query }) => inquiry(Quotes.staffList(query)),
     counts: ({ query }) => inquiry(Quotes.counts(query)),
+    file: ({ query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofQuotes(query, session)), send)),
     add: ({ payload }) => operation(Quotes.create(payload)),
     offerChange: ({ payload }) => operation(Quotes.offerChange(payload)),
     get: ({ params }) => inquiry(Quotes.staffView(params.id)),

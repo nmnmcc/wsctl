@@ -25,6 +25,7 @@ import {
   chosenKinds,
   contactName,
   type CustomerCard,
+  type FoundCustomer,
   type CustomerCounts,
   type CustomerCountsFilter,
   type CustomerEdit,
@@ -76,7 +77,7 @@ import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
-import { containing, matching, searchable } from "./database/Search.ts";
+import { closeness, containing, given, matching, searchable } from "./database/Search.ts";
 import * as Described from "./Described.ts";
 import * as FirstKeys from "./FirstKeys.ts";
 import * as GuestTickets from "./GuestTickets.ts";
@@ -99,7 +100,7 @@ import {
   operation,
 } from "./Operation.ts";
 import { isWhole, postalOf, verifyChange, verifyPlace } from "./Places.ts";
-import { ofCustomer } from "./Reference.ts";
+import { ofCustomer, ofInvoice } from "./Reference.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignIns from "./SignIns.ts";
 import { permitted } from "./Staff.ts";
@@ -680,6 +681,7 @@ const meant = Effect.fnUntraced(function* (filter: CustomerSelection) {
         ? undefined
         : or(
             matching(search, searchable.customer(customers)),
+            matching(search, searchable.resident(customers)),
             inArray(
               customers.id,
               read
@@ -877,21 +879,43 @@ export const card = Effect.gen(function* () {
   return { ...shown, email: customer.email, currency: money } satisfies CustomerCard;
 }).pipe(Effect.withSpan("Accounts.card"));
 
-/** The customers with an open account who match, the newest first. */
+/** As many are looked through to choose one. */
+const offeredAtOnce = 10;
+
+/**
+ * The customers with an open account who match, the newest first, and those of whom an invoice has such a number, for whoever
+ * may see it. Each of them is there once.
+ */
 export const cards = Effect.fn("Accounts.cards")(function* (search: string) {
   const { read } = yield* Database;
-  const like = { ilike: containing(search) };
+  const may = yield* permitted;
+  const isOpen = { status: { in: [...OpenCustomerStatus.literals] } };
   const found = yield* read.query.customers.findMany({
-    where: {
-      status: { in: [...OpenCustomerStatus.literals] },
-      OR: [{ name: like }, { company: like }, { email: like }],
-    },
+    where: { ...isOpen, RAW: (customer) => given(matching(search, searchable.customer(customer))) },
     orderBy: { id: "desc" },
-    limit: 10,
+    limit: offeredAtOnce,
     ...cardOf,
   });
-  return Array.flatMap(found, ({ email, money, ...shown }): ReadonlyArray<CustomerCard> =>
-    email === null ? [] : [{ ...shown, email, currency: money }],
+  const numbered =
+    search !== "" && may("billing")
+      ? yield* read.query.invoices.findMany({
+          where: { customer: isOpen, RAW: (invoice) => given(matching(search, searchable.invoice(invoice))) },
+          ...ofInvoice,
+          with: { customer: cardOf },
+          orderBy: (invoice) => [sql`${closeness(search, searchable.invoice(invoice))}`, desc(invoice.id)],
+          limit: offeredAtOnce,
+        })
+      : [];
+  const all = [
+    ...Array.map(found, (customer) => ({ customer, invoice: null })),
+    ...Array.map(numbered, ({ customer, ...invoice }) => ({ customer, invoice })),
+  ];
+  return pipe(
+    Array.flatMap(all, ({ customer: { email, money, ...shown }, invoice }): ReadonlyArray<FoundCustomer> =>
+      email === null ? [] : [{ ...shown, email, currency: money, invoice }],
+    ),
+    Array.dedupeWith((one, other) => one.id === other.id),
+    Array.take(offeredAtOnce),
   );
 });
 

@@ -564,7 +564,8 @@ page has a button for what the daily work would invoice today, for example after
 **Billing → Billable items** holds what is no service: an amount, or hours at a rate. You add one there, on the page of the
 customer, or with **New** in the bar at the top, in words of your own or with the name and price of a product. The time worked on
 [projects](projects.md#time) becomes such items when it is billed, and so does an amount that staff
-[bill from a ticket](support.md#billing-from-a-ticket). The internal note is only for staff. Each item has a plan:
+[bill from a ticket](support.md#billing-from-a-ticket). The internal note is only for staff. **Export** makes a file for a
+spreadsheet of the items that the list has. Each item has a plan:
 
 - **Not scheduled** keeps it until you decide.
 - **Next invoice** puts it on what the daily work invoices next for that customer, such as a renewal. The form shows the day on
@@ -740,7 +741,8 @@ The first two can pay a part. Write how much, and collect the rest later, also f
 what comes of it. If a charge is declined, nothing is booked, and [the page of the invoice](#one-invoice-at-a-glance) says why.
 
 For everything else, **Record payment** is on the page of a customer, and in **Billing → Payments**, where you first
-choose the customer. **Direction** says which way the money went:
+choose the customer. The number of an invoice, as it stands on a bank statement, finds them as well, and only that invoice is
+ticked then. **Direction** says which way the money went:
 
 - **Received.** Beside the amount are the unpaid invoices of the customer, those due first at the top. Each gets what there
   is left to pay for it, until the money is used up. Untick what it does not pay, or write how much an invoice gets: the
@@ -755,7 +757,8 @@ paid with it.
 
 **Billing → Payments** has all of it. It can be narrowed down to a period, a payment method, and money that came in or
 went out, and searched for a reference, a customer or the number of an invoice. Below the list stands what all of it
-comes to, for each currency by itself: what was received, what was paid out, and the fees.
+comes to, for each currency by itself: what was received, what was paid out, and the fees. **Export** makes a file for a
+spreadsheet of what the list has just then.
 
 The page of a payment says who started it: the customer, your staff, or wsctl with an automatic charge. **Settlement** is
 the way of the money: what the customer paid, in which currency if it was another one, what the payment provider kept, with
@@ -1175,7 +1178,8 @@ recognized wrongly, tick it and choose **Reopen**. Mollie tells of its payouts o
 **Billing → Invoices** has its parts below the title: **All**, **Unpaid**, **Overdue**, **On hold** and **Drafts**, each with how
 many are in it. The search and the filters narrow these numbers down as well, such as to the invoices of last month. A search for
 an amount, such as `39.08`, finds the invoices over it and those of which just that is open. The last row says what all invoices of
-the part come to, for each currency by itself, however many pages there are.
+the part come to, for each currency by itself, however many pages there are. **Export** makes a file of all of them for a
+spreadsheet.
 
 Unpaid invoices say how they are to be paid and what is **Scheduled**: what wsctl does next if nobody pays, and on which day. That
 is a reminder, a charge, an overdue notice, a late fee, the suspension or termination of a service, or the cancellation of the
@@ -2565,7 +2569,7 @@ nobody else. The quote goes out as a mail with the PDF. If nobody has answered i
 **Remind about open quotes** in **Settings → Invoices** says, unless it was sent only then. After its last day nobody can accept it.
 
 **Sales → Quotes** has a view for each state with how many quotes are in it, and says what each comes to with the taxes of its
-recipient. The page of a quote says when it was sent, and what was done with it since.
+recipient. **Export** makes a file of those that the list has. The page of a quote says when it was sent, and what was done with it since.
 
 **Schedule** says in which steps the work is done, what each begins with and how long it takes. It stands below the sums,
 on the page and in the PDF. At the end of the PDF are the address of the page on which the customer can accept the quote,

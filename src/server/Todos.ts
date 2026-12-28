@@ -1,6 +1,6 @@
 /** What the staff have to do: what they write down themselves, and what wsctl cannot do about domains. */
 import { and, eq, notInArray, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
-import { Array, Effect, HashMap, Option } from "effect";
+import { Array, Effect, HashMap, Option, Struct } from "effect";
 
 import { addDays } from "#domain/CalendarDate";
 import { reach } from "#domain/DueBy";
@@ -18,9 +18,9 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
-import { mailAdmin } from "./Jobs.ts";
+import * as Givings from "./Givings.ts";
 import * as Logs from "./Logs.ts";
-import { asked, audit, first, known, Office } from "./Operation.ts";
+import { asked, audit, audited, first, known, Office } from "./Operation.ts";
 import * as Projects from "./Projects.ts";
 import * as Search from "./Search.ts";
 import { self } from "./Staff.ts";
@@ -130,6 +130,17 @@ const seen = Effect.fnUntraced(function* (id: TodoId) {
   return yield* asked(read.query.todos.findFirst({ ...ofTodo, where: { id, RAW: (todo) => given(isSeen(todo)) } }));
 });
 
+/** Those of some to-dos that the one who acts may see. */
+export const seenAmong = Effect.fnUntraced(function* (ids: ReadonlyArray<TodoId>) {
+  const { read } = yield* Database;
+  const isSeen = yield* seeing;
+  const found = yield* read.query.todos.findMany({
+    where: { id: { in: [...ids] }, RAW: (todo) => given(isSeen(todo)) },
+    columns: { id: true },
+  });
+  return Array.map(found, Struct.get("id"));
+});
+
 export const view = Effect.fn("Todos.view")(function* (id: TodoId) {
   const [found] = yield* shown([yield* seen(id)]);
   return yield* known(Effect.succeed(found));
@@ -143,11 +154,6 @@ export const log = Effect.fn("Todos.log")(function* (id: TodoId, before?: Activi
 
 /** A to-do, as the log names it. */
 const said = ({ about, id, title }: Pick<Found, "about" | "id" | "title">) => ({ todoId: id, todo: title, about });
-
-/** Writes to whoever has something to do now because a colleague says so. */
-const tell = Effect.fnUntraced(function* (todoId: TodoId, assigneeId: AdminId) {
-  if (!Option.contains(adminId(yield* Actor), assigneeId)) yield* mailAdmin(assigneeId, { _tag: "StaffTodo", todoId });
-});
 
 /** Has a to-do consist of these steps. Those that it had already stay as far as they are. */
 const keepSteps = Effect.fnUntraced(function* (todoId: TodoId, steps: ReadonlyArray<TodoStepInput>) {
@@ -183,8 +189,8 @@ export const add = Effect.fn("Todos.add")(function* ({ steps, ...input }: TodoIn
     ),
   );
   yield* keepSteps(id, steps);
-  yield* audit({ _tag: "TodoAdded", ...said({ about, id, title }) });
-  if (assigneeId !== null) yield* tell(id, assigneeId);
+  const entry = yield* audited({ _tag: "TodoAdded", ...said({ about, id, title }) });
+  if (assigneeId !== null) yield* Givings.tell({ to: assigneeId, by: entry }, { _tag: "StaffTodo", todoId: id });
   return id;
 });
 
@@ -193,14 +199,16 @@ const hand = Effect.fnUntraced(function* (todo: Found, assigneeId: AdminId | nul
   const writer = yield* Writer;
   const to = assigneeId === null ? null : yield* Colleagues.requireAble(assigneeId, "Todo");
   yield* writer.update(todos).set({ assigneeId }).where(eq(todos.id, id));
-  yield* audit({ _tag: "TodoHanded", ...said(todo), from: assignee?.name ?? null, to: to?.name ?? null });
+  return yield* audited({ _tag: "TodoHanded", ...said(todo), from: assignee?.name ?? null, to: to?.name ?? null });
 });
 
 const handOver = Effect.fnUntraced(function* (todo: Found, assigneeId: AdminId | null) {
   const { assignee, doneAt, id } = todo;
   if ((assignee?.id ?? null) === assigneeId) return;
-  yield* hand(todo, assigneeId);
-  if (assigneeId !== null && doneAt === null) yield* tell(id, assigneeId);
+  const entry = yield* hand(todo, assigneeId);
+  if (assigneeId !== null && doneAt === null) {
+    yield* Givings.tell({ to: assigneeId, by: entry }, { _tag: "StaffTodo", todoId: id });
+  }
 });
 
 export const change = Effect.fn("Todos.change")(function* (id: TodoId, input: TodoInput) {

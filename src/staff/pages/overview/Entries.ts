@@ -9,8 +9,9 @@ import { DisputeId, FailureId, PayoutRequestId, TaxReturnId, TodoId } from "#dom
 import { type Due, type QueueEntry, Waiting } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { disputeReason } from "#localization/Disputed";
+import { purchasesName } from "#localization/Purchases";
 
-import { HitBadge, holderOf, shown } from "../../Hits.ts";
+import { HitBadge, holderOf, joined, shown } from "../../Hits.ts";
 import { neededNames } from "../../Permissions.ts";
 import { StaffRoute } from "../../routes.ts";
 import { workName } from "../logs/TroubleText.ts";
@@ -58,19 +59,34 @@ export const placeOf = (
   });
 };
 
-/** What there is to know of it besides its name, such as what is owed, why a payment is disputed or what a to-do is about. */
-export const aboutOf = ({ texts, words }: Reads, { record, what }: QueueEntry): string =>
-  Waiting.guards.Invoices(what)
-    ? words.format.money(what.total)
-    : Waiting.guards.Dispute(what)
-      ? disputeReason(words.messages, what)
-      : Waiting.guards.Permission(what)
-        ? neededNames(texts, words, what.needs)
-        : Waiting.guards.TaxReturn(what)
-          ? words.format.span(what.span)
-          : Waiting.isAnyOf(["Todo", "Failure"])(what) && record !== null && record._tag !== "Customer"
-            ? shown(words)(record).name
-            : "";
+/**
+ * What there is to know of it besides its name, by which one sees whether it is urgent: what was ordered, how much is owed,
+ * why a payment is disputed, or what a to-do is about.
+ */
+export const aboutOf = ({ texts, words }: Reads, { contents, record, what }: QueueEntry): string => {
+  const { format, messages } = words;
+  const inside = contents === null ? "" : purchasesName(words, contents);
+  /** What tells the record from others of its name. */
+  const about = record === null ? "" : shown(words)(record).about;
+  const named = record === null || record._tag === "Customer" ? "" : shown(words)(record).name;
+  return Waiting.match(what, {
+    // Its name is what it is about already.
+    Ticket: () => "",
+    Order: () => joined(inside, record?._tag === "Order" ? format.money(record.total) : ""),
+    Service: () => about,
+    Cancellation: ({ reason }) => joined(about, reason),
+    Invoice: ({ owed }) => joined(inside, format.money(owed)),
+    Invoices: ({ total }) => format.money(total),
+    Domain: () => about,
+    Dispute: (dispute) => disputeReason(messages, dispute),
+    Payout: () => "",
+    Quote: () => about,
+    TaxReturn: ({ span }) => format.span(span),
+    Permission: ({ needs }) => neededNames(texts, words, needs),
+    Todo: () => named,
+    Failure: () => named,
+  });
+};
 
 /** Whose it is. What is about a customer as a whole is theirs, too. */
 export const customerOf = ({ texts, words }: Reads, { record, what }: QueueEntry): string | null =>

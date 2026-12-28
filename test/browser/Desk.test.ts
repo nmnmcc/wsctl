@@ -31,28 +31,33 @@ import { at, Office, firstOf, look, looks, send, boxOf, services } from "./walk.
 const HeardPin = Schema.Struct({ pin: Schema.String });
 const Departments = Schema.NonEmptyArray(Schema.Struct({ id: DepartmentId }));
 
-/** Somebody without an account writes, whom staff have on the telephone. */
-const writeTicket = Effect.fnUntraced(function* (office: BrowserContext, subject: string, email: string) {
-  const [desk] = yield* asked(() => office.request.get(at("/api/staff/departments"))).pipe(
+const firstDepartment = (office: BrowserContext) =>
+  asked(() => office.request.get(at("/api/staff/departments"))).pipe(
     Effect.flatMap((found) => asked(() => found.json())),
     Effect.flatMap(Schema.decodeUnknownEffect(Departments)),
+    Effect.map(([{ id }]) => id),
   );
-  yield* asked(() =>
-    office.request.post(at("/api/staff/tickets"), {
-      headers: { "sec-fetch-site": "same-origin" },
-      multipart: {
-        input: `{
-          "departmentId": "${desk.id}",
-          "subject": "${subject}",
-          "message": "The password is sesame, and the PIN is 4711.",
-          "name": "Bo",
-          "email": "${email}",
-          "language": "en",
-          "priority": "medium",
-          "answers": {}
-        }`,
-      },
-    }),
+
+/** Writes a ticket, or into one, as the forms do. */
+const post = (who: BrowserContext, to: string, input: string) =>
+  asked(() => who.request.post(at(to), { headers: { "sec-fetch-site": "same-origin" }, multipart: { input } }));
+
+/** Somebody without an account writes, whom staff have on the telephone. */
+const writeTicket = Effect.fnUntraced(function* (office: BrowserContext, subject: string, email: string) {
+  const departmentId = yield* firstDepartment(office);
+  yield* post(
+    office,
+    "/api/staff/tickets",
+    `{
+      "departmentId": "${departmentId}",
+      "subject": "${subject}",
+      "message": "The password is sesame, and the PIN is 4711.",
+      "name": "Bo",
+      "email": "${email}",
+      "language": "en",
+      "priority": "medium",
+      "answers": {}
+    }`,
   );
 });
 
@@ -244,7 +249,7 @@ layer(services, {
       // What somebody has begun there is not what this is about.
       yield* asked(() => write.getByRole("radio", { name: "Reply" }).click());
       yield* asked(() => field.fill(""));
-      yield* press("Canned replies");
+      yield* press("Replies and articles");
       yield* asked(() => page.keyboard.type("umlaut"));
       yield* asked(() => dialog.getByRole("heading", { name: "Domains with umlauts" }).waitFor());
       assert.deepStrictEqual(yield* asked(() => dialog.locator("mark").allTextContents()), [
@@ -261,13 +266,20 @@ layer(services, {
       assert.match(answer, /^Guten Tag Lena Schmidt,\n\nja, töchter\.de kann .* derselbe\.Bye$/);
 
       // What is found stands in the list, and the keys go through it.
-      yield* press("Help articles");
+      yield* press("Replies and articles");
       yield* asked(() => search.fill("Domain"));
-      const second = dialog.getByRole("option").nth(1);
-      yield* asked(() => second.waitFor());
+      const article = dialog.getByRole("group", { name: "Help articles" }).getByRole("option").first();
+      yield* asked(() => article.waitFor());
       yield* settled(page);
-      const name = yield* asked(() => second.locator(".palette-name").textContent());
-      yield* asked(() => search.press("ArrowDown"));
+      const name = yield* asked(() => article.locator(".palette-name").textContent());
+      const before = yield* asked(() =>
+        dialog.getByRole("group", { name: "Canned replies" }).getByRole("option").count(),
+      );
+      yield* Effect.replicateEffect(
+        asked(() => search.press("ArrowDown")),
+        before,
+        { discard: true },
+      );
       yield* asked(() => dialog.getByRole("heading", { name: name ?? "" }).waitFor());
       yield* asked(() => dialog.getByRole("button", { name: "Insert" }).click());
       yield* asked(() => dialog.waitFor({ state: "detached" }));
@@ -275,7 +287,7 @@ layer(services, {
       assert.isTrue(String.startsWith(`${answer}[${name ?? ""}](`)(linked), linked);
 
       // Escape leaves the text as it is, and Enter does not send it where nothing is found.
-      yield* press("Help articles");
+      yield* press("Replies and articles");
       yield* asked(() => search.fill("zzzz"));
       yield* asked(() => dialog.getByText("Nothing found").waitFor());
       yield* asked(() => page.keyboard.press("Enter"));
@@ -666,7 +678,7 @@ layer(services, {
       yield* asked(() => front.getByRole("button", { name: "Save" }).click());
       yield* asked(() => front.waitFor({ state: "detached" }));
 
-      // The key of a page goes before what the same key does elsewhere, and says nothing while somebody types.
+      // One key alone does something on the page.
       yield* press("p");
       yield* asked(() => page.locator("main .head").getByText("Pinned").waitFor());
       yield* press("m");
@@ -898,6 +910,45 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("do with a ticket beside a list what they do on its own page, by the same keys", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const subject = "Beside the list";
+      yield* writeTicket(office, subject, "bo@beside.example");
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize({ width: 1440, height: 900 }));
+      yield* asked(() =>
+        page.goto(at(`/admin/tickets?status=any&search=${encodeURIComponent(subject)}`), { waitUntil: "networkidle" }),
+      );
+      const entry = page.locator(".pane-entry");
+      const press = (key: string) => asked(() => page.keyboard.press(key));
+      yield* asked(() => entry.getByRole("heading", { name: subject }).waitFor());
+      // A short message leaves the button in sight that sends the answer.
+      assert.isTrue(yield* isInSight(entry.getByRole("button", { name: "Send", exact: true })));
+
+      yield* press("p");
+      yield* asked(() => page.locator(".pane-list").getByText("Pinned").waitFor());
+      yield* press("w");
+      const menu = entry.locator("header").getByRole("button", { name: "More" });
+      yield* asked(() => menu.click());
+      yield* asked(() => entryIn(page, "Stop watching").waitFor());
+      yield* press("Escape");
+      yield* asked(() => entry.getByRole("button", { name: "Close ticket" }).click());
+      yield* asked(() => entry.getByRole("button", { name: "Reopen" }).click());
+      yield* asked(() => entry.getByRole("link", { name: "Hand over" }).click());
+      const front = page.locator("dialog[open]");
+      yield* asked(() => front.getByRole("heading", { name: "Hand over ticket" }).waitFor());
+
+      // Whoever is named there and will not read it is told of before.
+      const note = front.getByRole("textbox", { name: "Internal note" });
+      yield* asked(() => front.getByRole("combobox", { name: "Department" }).selectOption({ label: "Billing" }));
+      yield* asked(() => note.fill("@Grace Hopper, is this yours?"));
+      yield* asked(() => front.getByText("Grace Hopper has no access here and is not notified").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("black out what they select in a ticket, and work on some tickets at once until they delete them", () =>
     Effect.gen(function* () {
       const office = yield* Office;
@@ -908,13 +959,38 @@ layer(services, {
 
       const page = yield* opened(office);
       const problems = listenTo(page);
+      // What is to go was most likely written by whoever asked, and not by the last who wrote.
+      const { url } = yield* Installation;
+      const customer = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(customer, url, "customer", lena);
+      const departmentId = yield* firstDepartment(office);
+      yield* post(
+        customer,
+        "/api/tickets",
+        `{
+          "departmentId": "${departmentId}",
+          "subject": "Locked out",
+          "message": "My password is swordfish.",
+          "priority": "medium",
+          "serviceId": null,
+          "answers": {}
+        }`,
+      );
+      const { id } = yield* firstOf(office, "tickets?search=Locked");
+      yield* post(office, `/api/staff/tickets/${id}/replies`, '{ "message": "Please choose another one." }');
+      yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main .head").getByRole("button", { name: "More" }).click());
+      yield* asked(() => page.getByRole("link", { name: "Black out words" }).click());
+      const front = page.locator("dialog[open]");
+      const text = front.getByRole("textbox", { name: "Text" });
+      yield* asked(() => text.waitFor());
+      assert.include(yield* asked(() => text.inputValue()), "swordfish");
+
       const list = at("/admin/tickets?status=any&as=table&search=offer");
       yield* asked(() => page.goto(list, { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("link", { name: "First offer" }).first().click());
       yield* asked(() => page.getByRole("button", { name: /^More/ }).first().click());
       yield* asked(() => page.getByRole("link", { name: "Black out words" }).click());
-      const front = page.locator("dialog[open]");
-      const text = front.getByRole("textbox", { name: "Text" });
       const select = Effect.fnUntraced(function* (words: string) {
         const start = yield* Effect.fromOption(String.indexOf(words)(yield* asked(() => text.inputValue())));
         const range = [start, start + words.length] as const;
@@ -1129,6 +1205,12 @@ layer(services, {
       assert.isTrue(yield* asked(() => everyone.and(page.locator(":indeterminate")).isVisible()));
       assert.deepStrictEqual(yield* obstacles(page), []);
       assert.deepStrictEqual(yield* cutOff(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      // However many rows are left, one key leads to what can be done with them.
+      yield* asked(() => rows.nth(1).focus());
+      yield* press(".");
+      yield* press("Tab");
+      assert.isTrue(yield* asked(() => bar.evaluate((all) => all.contains(document.activeElement))));
       yield* asked(() => rows.nth(1).focus());
       yield* press("x");
       yield* asked(() => bar.waitFor({ state: "detached" }));
@@ -1916,7 +1998,7 @@ layer(services, {
   it.effect("name a colleague in a note, and read who hears of it", () =>
     Effect.gen(function* () {
       const office = yield* Office;
-      const { id } = yield* firstOf(office, "tickets?status=pending");
+      const { id } = yield* firstOf(office, "tickets?search=Umlaute");
       const page = yield* opened(office);
       const problems = listenTo(page);
       yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));

@@ -392,6 +392,8 @@ export const common = {
     preview: "Preview",
     /** Who hears of what is written, as it names them. */
     told: (names: string): string => `Email to ${names}`,
+    /** Behind an @ stands somebody who may not read what is written. */
+    unseen: (name: string): string => `${name} has no access here and is not notified`,
     /** Behind an @ stands a name that nobody has. */
     nobody: (name: string): string => `Nobody is called “${name}”`,
     quoteFrom: "Quote a message",

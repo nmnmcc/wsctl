@@ -127,6 +127,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffQuoteMessage: "发给员工：报价单的消息",
     StaffHeldMail: "致员工：非参与者发到工单的邮件",
     StaffAssignment: "致员工：分配的工单",
+    StaffWork: "致员工：分配的工作",
     StaffReplyDue: "致员工：回复期限",
     StaffAnswerUnsent: "致员工：回复未发送",
     StaffProfileChanged: "致员工：客户资料变更",

@@ -385,11 +385,11 @@ export const HoldingsActions = Html.component({
               has((status) => status === "suspended") && { name: "Unsuspend", label: own.unsuspend, icon: "play" },
               has((status) => status === "pending") && { name: "Create", label: own.create, icon: "server" },
               runs && { name: "Change", label: own.change, icon: "send" },
-              visit.sees("WriteMail") &&
+              visit.sees("NewMail") &&
                 Array.isReadonlyArrayNonEmpty(customers) && {
                   label: texts.customers.customer.write,
                   icon: "mail",
-                  href: StaffRoute.WriteMail.href({ search: { customers } }),
+                  href: StaffRoute.NewMail.href({ search: { customers } }),
                 },
               route._tag === "Domains" &&
                 Array.isReadonlyArrayNonEmpty(domains) && {

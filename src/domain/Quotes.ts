@@ -347,6 +347,10 @@ export const StaffQuoteFilter = Schema.Struct({
 });
 export type StaffQuoteFilter = typeof StaffQuoteFilter.Type;
 
+/** Which quotes a file has: all that match. */
+export const QuoteSelection = Schema.Struct(Struct.omit(StaffQuoteFilter.fields, ["before"]));
+export type QuoteSelection = typeof QuoteSelection.Type;
+
 export const QuoteCountsFilter = Schema.Struct(Struct.omit(StaffQuoteFilter.fields, ["before", "stage"]));
 export type QuoteCountsFilter = typeof QuoteCountsFilter.Type;
 

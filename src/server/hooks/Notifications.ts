@@ -1,7 +1,7 @@
 /** Who is told of which event: the hooks of the operator, and the administrators by mail. */
 import { Array, Effect, Order, Struct } from "effect";
 
-import { noticeNeeds } from "#domain/Access";
+import { mayHearOf } from "#domain/Access";
 import type { AdminId } from "#domain/Ids";
 import { type NotificationChanges, type Notifications, type NotifiedColleague, Turn } from "#domain/Notifications";
 import { covers, grants } from "#domain/Permission";
@@ -30,7 +30,9 @@ const colleagues = Effect.gen(function* () {
     ),
     ({ role, ...admin }): NotifiedColleague => ({
       ...admin,
-      seen: Array.filter(StaffNotice.literals, (notice) => grants(role.permissions, noticeNeeds[notice])),
+      seen: Array.filter(StaffNotice.literals, (notice) =>
+        mayHearOf(notice, (needed) => grants(role.permissions, needed)),
+      ),
       mayChange: isOwn(admin) || (grants(permissions, "admins.change") && covers(permissions, role.permissions)),
     }),
   );

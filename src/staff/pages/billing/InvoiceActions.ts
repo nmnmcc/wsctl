@@ -220,10 +220,10 @@ export const InvoiceActions = Html.component({
             },
         ),
         !isDraft &&
-          visit.sees("WriteMail") && {
+          visit.sees("NewMail") && {
             label: texts.customers.customer.write,
             icon: "mail",
-            href: StaffRoute.WriteMail.href({ search: { invoice: id } }),
+            href: StaffRoute.NewMail.href({ search: { invoice: id } }),
           },
         watchEntryOf(texts, h.queries.watched, id),
       ];

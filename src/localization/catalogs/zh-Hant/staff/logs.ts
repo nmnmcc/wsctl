@@ -21,6 +21,7 @@ const marks: Readonly<Record<TaskMark, string>> = {
 export const logs: StaffTexts["logs"] = {
   when: "時間",
   mailTo: (address) => `寄給${address}的郵件`,
+  mailToSeveral: (count) => `寄給 ${count.text} 個地址的郵件`,
   entry: "內容",
   kind: "類型",
   by: "操作者",

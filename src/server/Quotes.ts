@@ -25,6 +25,7 @@ import {
   type QuoteAcceptance,
   type QuoteCounts,
   type QuoteCountsFilter,
+  type QuoteSelection,
   type QuotedChange,
   type QuoteInput,
   type QuoteLine,
@@ -736,18 +737,28 @@ export const staffList = Effect.fn("Quotes.staffList")(function* ({ stage, ...fi
   );
 });
 
+const meant = ({ customerId, search }: QuoteCountsFilter) =>
+  and(
+    customerId === undefined ? undefined : eq(quotes.customerId, customerId),
+    matching(search, searchable.quote(quotes)),
+  );
+
+/** The IDs of the quotes that match, for a query about something else of them. */
+export const thoseThatMatch = ({ stage, ...filter }: QuoteSelection) =>
+  Database.useSync(({ read }) =>
+    read
+      .select({ id: quotes.id })
+      .from(quotes)
+      .where(and(meant(filter), stage === undefined ? undefined : eq(quotes.stage, stage))),
+  );
+
 /** How many quotes match in each part of that list. */
-export const counts = Effect.fn("Quotes.counts")(function* ({ customerId, search }: QuoteCountsFilter) {
+export const counts = Effect.fn("Quotes.counts")(function* (filter: QuoteCountsFilter) {
   const { read } = yield* Database;
   const found = yield* read
     .select({ stage: quotes.stage, count: count() })
     .from(quotes)
-    .where(
-      and(
-        customerId === undefined ? undefined : eq(quotes.customerId, customerId),
-        matching(search, searchable.quote(quotes)),
-      ),
-    )
+    .where(meant(filter))
     .groupBy(quotes.stage);
   const inStage = (stage: QuoteStage) =>
     Option.match(

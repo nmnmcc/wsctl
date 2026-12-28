@@ -35,7 +35,7 @@ import * as Billing from "./Billing.ts";
 import * as Contacts from "./Contacts.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, folded, given, matching, naming, searchable } from "./database/Search.ts";
+import { after, comingTo, folded, given, matching, naming, searchable } from "./database/Search.ts";
 import * as Holds from "./Holds.ts";
 import * as InvoiceList from "./InvoiceList.ts";
 import * as Ledger from "./Ledger.ts";
@@ -106,7 +106,10 @@ const select = Effect.fnUntraced(function* (
         : {
             OR: [
               { RAW: (invoice) => given(matching(search, searchable.invoice(invoice))) },
-              { RAW: (invoice) => InvoiceList.comingTo(search, invoice, sql`${currency.decimals}`) ?? sql`false` },
+              {
+                RAW: (invoice) =>
+                  comingTo(search, InvoiceList.amountsOf(invoice), sql`${currency.decimals}`) ?? sql`false`,
+              },
               { items: { RAW: ({ description }) => given(matching(search, folded(description))) } },
             ],
           }),

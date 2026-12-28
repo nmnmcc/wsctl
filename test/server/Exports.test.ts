@@ -61,6 +61,17 @@ const customers = Effect.gen(function* () {
   );
 });
 
+/** How many rows a file has, and whether each of them says something. */
+const said = <E, R>(file: Effect.Effect<{ readonly content: Stream.Stream<Uint8Array, E, R> }, E, R>, name: string) =>
+  inquiry(
+    Effect.gen(function* () {
+      const { content } = yield* file;
+      const [, ...rows] = String.split(yield* Stream.mkString(Stream.decodeText(content)), "\r\n");
+      const all = Array.filter(rows, String.isNonEmpty);
+      return [all.length, Array.every(all, String.includes(name))] as const;
+    }),
+  );
+
 layer(World.layer, { buildPerTest: true })("Exports", (test) => {
   test.effect("say when their file was taken last and by whom, and the log keeps every time", () =>
     Effect.gen(function* () {
@@ -305,6 +316,29 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
       const { id: buyer } = yield* World.addCustomer("Lena");
       yield* World.running(buyer, yield* World.addProduct({ prices: { monthly: 1000 } }));
       assert.deepStrictEqual(yield* rowsOf("orders")(["customer", "status", "total"]), ["Lena,Accepted,10.00"]);
+    }),
+  );
+
+  test.effect("have what a list about money shows just then, on all its pages", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const [ann, lena] = [yield* World.addCustomer("Ann"), yield* World.addCustomer("Lena")];
+      const { invoice } = yield* World.order(ann.id, { products: [World.cartProduct(plan)] });
+      yield* World.order(lena.id, { products: [World.cartProduct(plan)] });
+      yield* World.pay(invoice, "ch_1");
+      const item = { taxable: true, plan: { _tag: "Held" }, note: "" } as const;
+      yield* World.onAccount(
+        lena.id,
+        Billables.add({ ...item, description: "Help", worth: { _tag: "Fixed", amount: Amount.Amount.make(500) } }),
+      );
+      const reader = { language: "en", timeZone: null } as const;
+      assert.deepStrictEqual(yield* said(Exports.ofInvoices({ status: "unpaid" }, reader), "Lena"), [1, true]);
+      assert.deepStrictEqual(yield* said(Exports.ofInvoices({}, reader), "INV-"), [2, true]);
+      assert.deepStrictEqual(yield* said(Exports.ofTransactions({ search: "ann" }, reader), "ch_1"), [1, true]);
+      assert.deepStrictEqual(yield* said(Exports.ofTransactions({ customerId: lena.id }, reader), ""), [0, true]);
+      assert.deepStrictEqual(yield* said(Exports.ofBillables({ state: "held" }, reader), "Help"), [1, true]);
+      assert.deepStrictEqual(yield* said(Exports.ofBillables({ state: "over" }, reader), ""), [0, true]);
+      assert.deepStrictEqual(yield* said(Exports.ofQuotes({ stage: "draft" }, reader), ""), [0, true]);
     }),
   );
 

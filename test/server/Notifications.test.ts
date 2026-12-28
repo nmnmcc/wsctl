@@ -76,7 +76,7 @@ layer(World.layer, { buildPerTest: true })("Who is told of what", (test) => {
       const boss = yield* Desk.addClerk("Zoe", ["settings", "support", "admins.change"]);
       yield* Desk.addAdmin("Gone", [], { disabled: true });
       assert.deepStrictEqual((yield* seenBy(grace)).colleagues, [
-        { id: grace, name: "Grace", notices: {}, seen: ["tickets", "servers"], mayChange: true },
+        { id: grace, name: "Grace", notices: {}, seen: ["assigned", "tickets", "servers"], mayChange: true },
       ]);
       assert.deepStrictEqual(Array.map((yield* seenBy(boss)).colleagues, Struct.pick(["id", "mayChange"])), [
         { id: boss, mayChange: true },

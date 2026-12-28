@@ -5,7 +5,7 @@ const plural = pluralOf("zh-Hant");
 
 export const sales: StaffTexts["sales"] = {
   customerField: {
-    hint: "姓名、公司或電子郵件地址",
+    hint: "姓名、公司、電子郵件地址或帳單編號",
     nobody: "找不到客戶",
   },
   selection: {

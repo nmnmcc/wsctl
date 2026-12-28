@@ -34,6 +34,7 @@ export const overview: StaffTexts["overview"] = {
   notices: {
     title: "Benachrichtigungen",
     none: "Keine Benachrichtigungen",
+    given: "Übergeben",
     mentions: "Erwähnungen",
     watched: "Beobachtet",
     system: "System",

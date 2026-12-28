@@ -4,19 +4,21 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Heading } from "#components/Editing";
+import { DownloadButton } from "#components/Button";
 import { Filter, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
+import { Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Status, Day } from "#components/Show";
 import { QuoteBadge } from "#components/Status";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 
-import { queries } from "../../Client.ts";
+import { addresses, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
 import { stateViews } from "../../States.ts";
@@ -68,9 +70,24 @@ export const Quotes = Html.component({
         props: { title: titles.Quotes },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: titles.NewQuote,
-              href: StaffRoute.NewQuote.href({ search: customerId === undefined ? {} : { customer: customerId } }),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                Opening(h, {
+                  props: {
+                    label: titles.NewQuote,
+                    look: "main",
+                    icon: "add",
+                    href: StaffRoute.NewQuote.href({
+                      search: customerId === undefined ? {} : { customer: customerId },
+                    }),
+                  },
+                }),
+                DownloadButton(h, visit.site, {
+                  label: texts.reports.exports.export,
+                  path: addresses.staffQuotes.file({ query: filter }),
+                }),
+              ],
             }),
             Views(
               h,

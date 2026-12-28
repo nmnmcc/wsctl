@@ -6,6 +6,7 @@ import {
   AccountErasure,
   ContactInput,
   CustomerCard,
+  FoundCustomer,
   CustomerChoices,
   CustomerCounts,
   CustomerCountsFilter,
@@ -326,10 +327,13 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       NeedsOfStaff,
       "customers.change",
     ),
-    /** The customers with an open account who match, as many as one looks through to choose one. */
+    /**
+     * The customers with an open account who match, as many as one looks through to choose one. Whoever sees invoices finds
+     * them by the number of one as well.
+     */
     HttpApiEndpoint.get("cards", "/customer-cards", {
       query: { search: OptionalLine },
-      success: Schema.Array(CustomerCard),
+      success: Schema.Array(FoundCustomer),
       error,
     }).annotate(NeedsOfStaff, writers),
     /** What tells a customer from others where staff choose one. */

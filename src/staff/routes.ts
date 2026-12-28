@@ -377,7 +377,7 @@ export const StaffRoute = Route.union({
     },
   }),
   /** A mail to one customer, to that of a record which the mail is about, or to some at once. */
-  WriteMail: Route.make("/admin/mailing/write", {
+  NewMail: Route.make("/admin/mailing/write", {
     search: {
       customer: Schema.optionalKey(CustomerId),
       service: Schema.optionalKey(ServiceId),
@@ -560,6 +560,8 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId },
     search: {
       kind: Schema.optionalKey(Schema.Literal("payout")),
+      /** What the money is for, if somebody knows that already. */
+      invoice: Schema.optionalKey(InvoiceId),
     },
   }),
   Transaction: Route.make("/admin/transactions/:id", {
@@ -1252,7 +1254,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Users: "customers",
   User: "customers",
   Mailings: "customers",
-  WriteMail: "customers.change",
+  NewMail: "customers.change",
   NewCampaign: "customers.change",
   Campaign: "customers",
   NewFollowUp: "customers.change",

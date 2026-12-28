@@ -1,5 +1,5 @@
 /** Finds what staff look for among all records, as far as they may see them. */
-import { and, inArray, type SQL, sql } from "drizzle-orm";
+import { and, inArray, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import type { AnyPgTable, PgColumn } from "drizzle-orm/pg-core";
 import { Array, Effect, HashMap, Option, Schema, Stream, String, Struct } from "effect";
 
@@ -40,7 +40,8 @@ import {
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { closeness, matching, searchable } from "./database/Search.ts";
+import { closeness, comingTo, matching, searchable } from "./database/Search.ts";
+import { amountsOf } from "./InvoiceList.ts";
 import { asked } from "./Operation.ts";
 import * as Projects from "./Projects.ts";
 import {
@@ -63,6 +64,7 @@ const {
   activities,
   billables,
   contacts,
+  currencies,
   customers,
   disputes,
   domains,
@@ -74,6 +76,7 @@ const {
   quotes,
   servers,
   services,
+  ticketAliases,
   tickets,
   transactions,
 } = tables;
@@ -90,6 +93,12 @@ interface Place<H extends Hit, E, R> {
    * and cards of an account stand on its page, and a payment on its invoice.
    */
   readonly holder?: PgColumn;
+  /** Whether they are people, whom somebody looks for by any of their names. */
+  readonly arePeople?: true;
+  /** What else they are found by, less directly, and which of them it is about. */
+  readonly also?: { readonly from: AnyPgTable; readonly id: PgColumn; readonly text: SQL };
+  /** What they come to, in the currency of the customer. */
+  readonly sum?: { readonly amounts: ReadonlyArray<SQLWrapper>; readonly payer: PgColumn };
   /** Which of them someone sees who may see the kind. Without it, that is all of them. */
   readonly isSeen?: Effect.Effect<SQL | undefined, E, R>;
   readonly load: (ids: Ids) => Effect.Effect<Hits<H>, E, R>;
@@ -101,6 +110,8 @@ export const places = {
   Customer: place({
     table: customers,
     text: searchable.customer(customers),
+    arePeople: true,
+    also: { from: customers, id: customers.id, text: searchable.resident(customers) },
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;
       const found = yield* read.query.customers.findMany({
@@ -118,6 +129,7 @@ export const places = {
   Contact: place({
     table: contacts,
     text: searchable.contact(contacts),
+    arePeople: true,
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;
       const found = yield* read.query.contacts.findMany({
@@ -169,6 +181,7 @@ export const places = {
     table: invoices,
     text: searchable.invoice(invoices),
     holder: invoices.customerId,
+    sum: { amounts: amountsOf(invoices), payer: invoices.customerId },
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;
       const found = yield* read.query.invoices.findMany({
@@ -186,6 +199,7 @@ export const places = {
     table: orders,
     text: searchable.order(orders),
     holder: orders.customerId,
+    sum: { amounts: [orders.total], payer: orders.customerId },
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;
       const found = yield* read.query.orders.findMany({
@@ -219,6 +233,7 @@ export const places = {
   Ticket: place({
     table: tickets,
     text: searchable.ticket(tickets),
+    also: { from: ticketAliases, id: ticketAliases.ticketId, text: searchable.formerTicket(ticketAliases) },
     holder: tickets.customerId,
     isSeen: Support.isSeen,
     load: Effect.fnUntraced(function* (ids) {
@@ -264,6 +279,7 @@ export const places = {
   Payment: place({
     table: transactions,
     text: searchable.transaction(transactions),
+    sum: { amounts: [transactions.amount], payer: transactions.customerId },
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;
       const found = yield* read.query.transactions.findMany({
@@ -406,6 +422,16 @@ const rowsOf = Effect.fnUntraced(function* <A>(query: SQL, schema: Schema.Codec<
   return yield* Effect.orDie(Effect.forEach(rows, (row) => Schema.decodeUnknownEffect(schema)(row)));
 });
 
+/** Which records come to what somebody has typed. A number alone is in everything, and has to be written as an amount. */
+const costing = (search: string, { amounts, payer }: NonNullable<Place<Hit, never, never>["sum"]>) => {
+  const isIt = /^\d+$/u.test(search) ? undefined : comingTo(search, amounts, currencies.decimals);
+  return (
+    isIt &&
+    sql`exists (select from ${customers} join ${currencies} on ${currencies.code} = ${customers.currency}
+      where ${customers.id} = ${payer} and ${isIt})`
+  );
+};
+
 /**
  * The records of some kinds in which a text is found, and those of the customers in whom it is found. It is one query,
  * as it is asked again with every letter, and what it is for goes on with the table `candidates`.
@@ -416,25 +442,35 @@ const candidates = Effect.fnUntraced(function* (search: string, kinds: ReadonlyA
   const queries = yield* Effect.forEach(
     kinds,
     Effect.fnUntraced(function* (kind) {
-      const where = places[kind];
-      const { table, text } = where;
+      const where: Place<Hit, unknown, unknown> = places[kind];
+      const { also, arePeople, holder, sum, table, text } = where;
       const isSeen = yield* seenOf(kind);
-      const isMeant = matching(search, text);
-      const own = sql`(select ${kind}::text as kind, ${table.id} as id, ${closeness(search, text)}::text as closeness
-        from ${table} where ${and(isMeant, isSeen)} limit ${mostOfKind})`;
-      if (!knowsCustomers || !("holder" in where)) return [own];
-      const isTheirs = and(
-        sql`${where.holder} = any(array(select id from holders))`,
-        sql`(${isMeant}) is not true`,
-        isSeen,
-      );
-      return [own, sql`(select ${kind}::text, ${table.id}, '4' from ${table} where ${isTheirs} limit ${mostOfKind})`];
+      const from = (found: SQL, closest: SQL) =>
+        sql`(select ${kind}::text as kind, ${table.id} as id, ${closest}::text as closeness
+          from ${table} where ${and(found, isSeen)} limit ${mostOfKind})`;
+      const by = (other: SQL) => closeness(search, other, arePeople);
+      const costs = sum === undefined ? undefined : costing(search, sum);
+      return [
+        from(matching(search, text) ?? sql`false`, by(text)),
+        ...(also === undefined
+          ? []
+          : [
+              sql`(select ${kind}::text, ${table.id}, ${by(also.text)}::text from ${table}
+                ${also.from === table ? sql`` : sql`join ${also.from} on ${also.id} = ${table.id}`}
+                where ${and(matching(search, also.text), isSeen)} limit ${mostOfKind})`,
+            ]),
+        ...(costs === undefined ? [] : [from(costs, sql`0`)]),
+        ...(!knowsCustomers || holder === undefined
+          ? []
+          : [from(sql`${holder} = any(array(select id from holders))`, sql`4`)]),
+      ];
     }),
   );
   return sql`with
     holders as (select ${customers.id} from ${customers}
       where ${matching(search, places.Customer.text)} limit ${mostOfKind}),
-    candidates as (${sql.join(Array.flatten(queries), sql` union all `)})`;
+    candidates as (select kind, id, min(closeness) as closeness
+      from (${sql.join(Array.flatten(queries), sql` union all `)}) as found group by kind, id)`;
 });
 
 /** The kinds that are only looked for with what can be theirs, as numbers are in everything. */

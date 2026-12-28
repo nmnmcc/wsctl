@@ -19,8 +19,8 @@ import * as Colleagues from "./Colleagues.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { last, placeIn } from "./database/Position.ts";
 import * as tables from "./database/schema/index.ts";
-import { changing } from "./Filing.ts";
-import { mail, mailStaff } from "./Jobs.ts";
+import { changing, takenBy } from "./Filing.ts";
+import { mail, mailColleague, mailStaff } from "./Jobs.ts";
 import {
   asked,
   audit,
@@ -41,6 +41,7 @@ import {
   asStaff,
   closesAt,
   fieldsChanged,
+  handing,
   isLongDue,
   isOpinionDue,
   latestEvent,
@@ -50,7 +51,6 @@ import {
   referenceOf,
   say,
   tellAmong,
-  tellAssignee,
   tellRequester,
   tellWatchers,
   type Ticket,
@@ -79,7 +79,7 @@ const act = Effect.fnUntraced(function* (
     : assignment._tag === "Person"
       ? ((yield* Colleagues.still(assignment.adminId, "Ticket")) ?? ticket.assigneeId)
       : (ticket.assigneeId ?? (yield* nextTaker(then.departmentId, assignment._tag)));
-  yield* changing(
+  const entry = yield* changing(
     ticket,
     update(ticket.id, {
       departmentId: then.departmentId,
@@ -91,8 +91,7 @@ const act = Effect.fnUntraced(function* (
     }),
   );
   if (Predicate.isNotNull(field)) yield* fieldsChanged(then, yield* TicketFields.set(then, field));
-  if (Predicate.isNotNull(assigneeId) && assigneeId !== ticket.assigneeId) yield* tellAssignee(ticket.id, assigneeId);
-  if (note !== "") yield* say(ticket, adminId, { message: note, internal: true }, []);
+  yield* handing(ticket, adminId, takenBy(ticket, assigneeId, entry), note);
   if (answer !== "") {
     yield* say(ticket, adminId, { message: answer, ...(Predicate.isNull(status) ? {} : { status }) }, []);
   }
@@ -340,7 +339,7 @@ const remind = ({ reader, reminderId, replyId, ticketId }: ReplyTimes.Unreminded
         Admin: ({ adminId }) => tellAmong(ticketId, [adminId], message),
         Department: () => mailStaff(message),
         Assignee: () =>
-          Predicate.isNull(assigneeId) ? mailStaff(message) : tellAssignee(ticketId, assigneeId, message),
+          Predicate.isNull(assigneeId) ? mailStaff(message) : mailColleague(assigneeId, "tickets", message),
       });
     }),
   );

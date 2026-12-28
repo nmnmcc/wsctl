@@ -4,7 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LinkButton } from "#components/Button";
+import { DownloadButton, LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterOrder, FilterSpan, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
@@ -20,7 +20,7 @@ import { InvoiceOrder, type InvoiceShelf, type StaffInvoiceEntry } from "#domain
 import { InvoiceStatus } from "#domain/Vocabulary";
 import { gatewayChoices } from "#localization/Cells";
 
-import { queries } from "../../Client.ts";
+import { addresses, queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
@@ -184,6 +184,10 @@ export const Invoices = Html.component({
                         ? StaffRoute.Invoices.href({ search: { ...filter, edit: "new" } })
                         : StaffRoute.NewInvoice.href({ params: { id: filter.customerId } }),
                   },
+                }),
+                DownloadButton(h, visit.site, {
+                  label: texts.reports.exports.export,
+                  path: addresses.staffBilling.invoiceFile({ query: Struct.omit(filter, ["group", "order"]) }),
                 }),
                 LinkButton(h, {
                   label: billing.manyAsPdf,

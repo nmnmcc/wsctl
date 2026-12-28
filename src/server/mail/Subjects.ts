@@ -14,6 +14,7 @@ import type { Taxable } from "#domain/Discount";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
 import type {
+  ActivityId,
   CancelRequestId,
   CorrectionId,
   CustomerId,
@@ -923,6 +924,24 @@ const aboutTicketForStaff = Effect.fnUntraced(function* (id: TicketReplyId) {
     }),
   };
 });
+
+/** By what somebody got something to look after, and the note with what they have to know of it. */
+const findGiving = Effect.fnUntraced(function* (activityId: ActivityId) {
+  const { read } = yield* Database;
+  const { activity: event, note } = yield* asked(
+    read.query.givings.findFirst({
+      where: { activityId },
+      with: { activity: { with: Logs.whoActed }, note: true },
+    }),
+  );
+  return { event, note };
+});
+
+/** Who did what an entry of the log tells of. If nobody did, it was a rule or wsctl. */
+const giverIn = (
+  { messages: { vocabulary } }: Wording,
+  event: Effect.Success<ReturnType<typeof findGiving>>["event"],
+) => Logs.nameOf(event) ?? vocabulary.actorKind[event.actor];
 
 /** What a customer has, and what they have to pay. */
 const aboutCustomer = Effect.fnUntraced(function* (
@@ -2005,7 +2024,25 @@ const abouts = {
   }),
   StaffTicket: ({ replyId }) => aboutTicketForStaff(replyId),
   StaffHeldMail: ({ replyId }) => aboutTicketForStaff(replyId),
-  StaffAssignment: ({ ticketId }) => Effect.flatMap(lastReplyOf(ticketId), aboutTicketForStaff),
+  StaffAssignment: Effect.fnUntraced(function* ({ activityId, ticketId }) {
+    const { facts, ticket } = yield* aboutTicketForStaff(yield* lastReplyOf(ticketId));
+    const { event, note } = yield* findGiving(activityId);
+    const details = Predicate.isNull(note) ? "" : yield* passageOf(note);
+    return { ticket, facts: (wording) => ({ ...facts(), actor: giverIn(wording, event), details }) };
+  }),
+  StaffWork: Effect.fnUntraced(function* ({ activityId, kind }) {
+    const { event } = yield* findGiving(activityId);
+    const { href: link } = yield* Site.staffWorkPage(kind);
+    const { activity } = event;
+    return {
+      facts: (wording) => ({
+        actor: giverIn(wording, event),
+        task: wording.messages.vocabulary.queueKind[kind],
+        subject: activity._tag === "WorkAssigned" ? activity.subject : "",
+        link,
+      }),
+    };
+  }),
   StaffReplyDue: Effect.fnUntraced(function* ({ dueAt, replyId }) {
     const { facts, ticket } = yield* aboutTicketForStaff(replyId);
     // The whole department is told, whoever takes care of the ticket.

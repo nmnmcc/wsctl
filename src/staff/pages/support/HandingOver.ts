@@ -19,7 +19,7 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Choices, departmentsIn, isSeenBy, thoseAt } from "./Desk.ts";
+import { Choices, departmentsIn, isSeenBy, readersOf, thoseAt } from "./Desk.ts";
 
 export class ListTakers extends UiHttpApi.QueryService<ListTakers>()("staff/ListTicketTakers", {
   ...queries,
@@ -96,7 +96,11 @@ export const Hands = <M, Whole extends object, More extends View.Children<M> = [
     ...Option.match(chosen, {
       onNone: () => [],
       onSome: ({ id, isTold, name }) =>
-        isTold && id !== me && id !== from ? [{ icon: "mail" as const, name: own.mail, end: name }] : [],
+        id === me || id === from
+          ? []
+          : isTold
+            ? [{ icon: "mail" as const, name: own.mail, end: name }]
+            : [{ icon: "bell" as const, name: own.bell, end: name }],
     }),
     ...(isAwayWith(session, departments, { assigneeId: assigneeId.value, departmentId: departmentId.value })
       ? [{ icon: "lock" as const, name: own.unseen }]
@@ -126,7 +130,14 @@ export const Hands = <M, Whole extends object, More extends View.Children<M> = [
         ],
       }),
     ),
-    fields.area(note, { label: labels.note, rows: 3 }),
+    fields.writing(note, {
+      label: labels.note,
+      rows: 3,
+      isOwn: true,
+      ready: [
+        readersOf(texts, colleagues, { assigneeId: assigneeId.value, departmentId: departmentId.value }, session),
+      ],
+    }),
     ...more,
     Array.isReadonlyArrayNonEmpty(effects) && Effects(h, words, effects),
   );
