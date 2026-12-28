@@ -732,7 +732,8 @@ A bucket needs the address of the service, its region (most services without reg
 bucket, and keys that may write, read, list and delete there. Most services other than AWS want **Bucket in the path**.
 With a **Name prefix** such as `wsctl/`, the bucket can hold other things too. The bucket and the prefix stay as they
 are once saved, since the files are there. Before wsctl saves a bucket, it writes a file there, reads it back, lists the
-bucket and removes the file. The secret key is [sealed with your key](configuration.md#the-secret-key). All of this
+bucket and removes the file. If the service does not allow one of these, the page says which one, and what the right to it is
+called, such as `s3:ListBucket`. The secret key is [sealed with your key](configuration.md#the-secret-key). All of this
 needs a role with **Everything**.
 
 Each kind of file has one home: this server or a bucket. New files go there at once. Those that lie elsewhere follow in
