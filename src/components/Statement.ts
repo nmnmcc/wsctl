@@ -3,20 +3,26 @@ import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
 import * as Amount from "#domain/Amount";
-import type { InvoiceId } from "#domain/Ids";
+import type { CorrectionId, InvoiceId } from "#domain/Ids";
 import { Change, invoiceOf, type Statement } from "#domain/Statements";
+import { statementContents } from "#localization/Cells";
 
 import { Figures } from "./Record.ts";
 import { Day } from "./Show.ts";
 import { Table } from "./Table.ts";
 import type { Wording } from "./Words.ts";
 
+interface Places {
+  readonly invoice: (id: InvoiceId) => string;
+  readonly correction?: (id: CorrectionId) => string;
+}
+
 export const StatementTable = <M>(
   h: Html.H<M>,
   words: Wording,
   { closing, lines, opening }: Statement,
-  /** Where an invoice is shown to the reader. */
-  invoiceHref: (id: InvoiceId) => string,
+  /** Where the reader is shown an invoice, and a note if that has a page of its own. */
+  { correction, invoice: invoiceHref }: Places,
 ) => {
   const { format, messages } = words;
   const { statement: own } = messages;
@@ -39,12 +45,19 @@ export const StatementTable = <M>(
       columns: [
         {
           name: messages.document.description,
-          cell: ({ change }) => {
+          cell: ({ change, correctionId }) => {
             const invoice = invoiceOf(change);
             const text = Change.match(change, said);
-            return invoice === null ? text : h.a.attr("href", invoiceHref(invoice)).children(text);
+            const href =
+              correctionId !== null && correction !== undefined
+                ? correction(correctionId)
+                : invoice === null
+                  ? null
+                  : invoiceHref(invoice);
+            return href === null ? text : h.a.attr("href", href).children(text);
           },
         },
+        { name: own.contents, cell: (line) => statementContents(words, words.naming, line) },
         { name: messages.document.day, cell: ({ day }) => Day(h, words, day) },
         { name: own.debit, isNumber: true, cell: ({ amount }) => money(amount.amount) },
         {

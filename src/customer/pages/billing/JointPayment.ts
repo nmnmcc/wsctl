@@ -1,5 +1,5 @@
 /** Several invoices that are paid at once: how much that is, how to pay it, and which they are. */
-import { Array, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -15,11 +15,14 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { isPaying } from "#domain/Hold";
 import type { JointPaymentView } from "#domain/Invoices";
+import { purchasesName } from "#localization/Purchases";
 import { owedOf } from "#localization/Sums";
 
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { Moves } from "./Moves.ts";
 import { OutcomeNotice, outcomeOf } from "./Outcome.ts";
 import { Payment } from "./Payment.ts";
 import { ShareForm } from "./ShareForm.ts";
@@ -47,7 +50,7 @@ export const JointPayment = Html.component({
   props: Schema.Struct({ route: CustomerRoute.subset(["JointPayment"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     joint: {
       query: GetJointPayment,
@@ -67,10 +70,10 @@ export const JointPayment = Html.component({
       Paid: ($) => $.run(address.replace({ params: $.props.route.params }).pipe(Command.asNoop)),
     },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { format } = words;
       const { document } = words.messages;
-      const { invoice, invoices: list, joint: own, share } = texts.billing;
+      const { invoice, invoices: list, joint: own, owed, share } = texts.billing;
       const { params, search } = h.props.route;
       const { payment } = search;
 
@@ -91,7 +94,7 @@ export const JointPayment = Html.component({
       };
 
       return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.joint, (joint) => {
-        const { balance, id, invoices, ways } = joint;
+        const { awaited, balance, id, invoices, payments, ways } = joint;
         // Whoever waits for a payment shall not pay twice without meaning to.
         const isOpen = ways !== null && outcomeOf(payment, joint) !== "pending";
         const unpaid = Array.filter(invoices, ({ status }) => status === "unpaid");
@@ -108,6 +111,7 @@ export const JointPayment = Html.component({
                 cell: ({ id: billed, number }) =>
                   h.a.attr("href", CustomerRoute.Invoice.href({ params: { id: billed } })).children(number),
               },
+              { name: owed.contents, cell: ({ about }) => purchasesName(words, about) },
               {
                 name: list.status,
                 cell: ({ hold, status }) =>
@@ -119,6 +123,8 @@ export const JointPayment = Html.component({
             sums: owedOf(joint, words),
           }),
         );
+        const hold = Option.getOrNull(Array.findFirst(invoices, (one) => isPaying(one.hold)))?.hold ?? null;
+        const Paid = Moves(h, words, visit.site, texts, { awaited, balance, charge: null, hold, payments });
         return Page(h, {
           props: { title: texts.titles.JointPayment },
           view: (page) =>
@@ -126,6 +132,13 @@ export const JointPayment = Html.component({
               Head(h, {
                 title: page.title(h.h1),
                 actions: [
+                  hold === "Transfer" &&
+                    awaited !== null &&
+                    awaited.gateway !== null &&
+                    LinkButton(h, {
+                      label: invoice.transfer.details,
+                      href: CustomerRoute.BankTransfer.href({ params: { id, gateway: awaited.gateway } }),
+                    }),
                   isOpen &&
                     LinkButton(h, {
                       label: share.title,
@@ -150,10 +163,10 @@ export const JointPayment = Html.component({
                 },
               }),
               !isOpen
-                ? Invoices
+                ? h.div.class("stack stack-l").children(Invoices, Paid)
                 : Beside(
                     h,
-                    [Invoices],
+                    [Invoices, Paid],
                     h.div.class("card").children(
                       Payment(h, {
                         props: { id, about: document.total, balance, ways, charge: null, back: null },

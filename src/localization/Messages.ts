@@ -335,6 +335,8 @@ export interface DocumentWords {
 export interface StatementWords {
   readonly title: string;
   readonly period: string;
+  /** What an invoice is about, or with what money was paid. */
+  readonly contents: string;
   /** What was owed before the period, and at its end. */
   readonly opening: string;
   readonly closing: string;

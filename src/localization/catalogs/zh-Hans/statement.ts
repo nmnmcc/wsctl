@@ -9,6 +9,7 @@ import { credit } from "./records.ts";
 export const statement: Messages["statement"] = {
   title: "对账单",
   period: "时间段",
+  contents: "内容",
   opening: "期初应付",
   closing: "期末应付",
   debit: "应付",

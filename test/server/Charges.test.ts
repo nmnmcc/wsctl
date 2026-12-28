@@ -242,6 +242,11 @@ layer(World.layer, { buildPerTest: true })("Several payment methods", (test) => 
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid" });
       assert.strictEqual(yield* howMany("charge"), 1);
       assert.strictEqual(yield* World.mailsOf("PaymentFailed"), 1);
+      // Their record says why, as the invoice does.
+      const { entries } = yield* chargesOf(id);
+      const { failures } = yield* inquiry(ofAccount(id)(OwnInvoices.view(invoice.id)));
+      assert.deepStrictEqual(Array.map(entries, Struct.get("status")), ["declined"]);
+      assert.deepStrictEqual(Array.map(entries, Struct.get("cause")), Array.map(failures, Struct.get("cause")));
     }),
   );
 

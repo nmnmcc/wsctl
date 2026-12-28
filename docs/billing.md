@@ -848,7 +848,8 @@ Customers with more than one unpaid invoice pay all of them with one click, on t
 tick in the list which. They pay the sum with one payment, in any way that you offer. Each invoice stays as it is and gets its part. Nothing new is owed:
 what brings the invoices together has no number, and neither lists nor reports know it. If one of them is paid in
 another way meanwhile, only the rest is asked for, and what arrives too much becomes credit. The page shows the net sum and
-each tax of all of them, as long as nothing of any was paid or corrected.
+each tax of all of them, as long as nothing of any was paid or corrected. It also lists the payments that have come for them, and
+says which one is on its way, so that nobody pays twice.
 
 Staff can ask for it as well. **One payment with others** on the page of an invoice makes a [link](#when-somebody-else-pays)
 that is good for 14 days, and asks the customer by mail to pay if you want. You can switch this off for customers under
@@ -1045,6 +1046,8 @@ Choose a way to change more about it:
   [texts of the pages](customizing.md#say-it-in-your-words).
 - **Currencies of the invoices**: it is only for invoices in these currencies. None chosen means all that the provider takes.
 - **Payment currency**: a currency that the provider takes instead of the currency of the invoice.
+- **Money arrives within, in working days**: customers read it beside the way, such as "Up to 2 working days", and 0 says that it is
+  there at once. Without a number they read nothing of that.
 - **Customer groups**: it is only for customers in these groups. None chosen means everybody. Visitors who are not signed
   in are in no group, so the order form does not show them such a way.
 - **Minimum amount** and **Maximum amount**, in your default currency. In another currency they are converted at the
@@ -1317,13 +1320,13 @@ not wait for it. If it is missing once everything else is settled, the customer 
 say so. They enter the code there, and the transfer begins at once. If a transfer comes to nothing, that page has the reason
 in the words of the registrar, and they begin it again with another code. An account can do so 20 times in a day.
 
+What a customer has paid at the former registrar is not lost: the registry adds the years of the order to it. The domain is
+due with you when all of that is over, which the registrar says once the transfer is done. The cart names no day before that.
+
 ### Names in other scripts
 
 Names such as `bücher.example` or `例え.example` are sold with **Sell names in other scripts** in **Settings → Domains**,
 where the registrar of the extension registers them, and by hand where there is none. Elsewhere the search marks them as
-What a customer has paid at the former registrar is not lost: the registry adds the years of the order to it. The domain is
-due with you when all of that is over, which the registrar says once the transfer is done. The cart names no day before that.
-
 **Letters a to z only**. Transfers of such names need only the setting.
 
 Some registries want to know the language of a new name. Customers see the language that its letters suggest, such as German
@@ -1579,7 +1582,8 @@ Who sees disputes, who answers them and who gives them up are three permissions 
 ## Statement of account
 
 A statement shows what a customer owed when a period began, every change in it with what they owed after it, and what they
-owe at its end. What is negative, they have in credit. Customers find it as **Statement** beside their invoices, for the
+owe at its end. Beside each invoice stands what it is about, and beside each payment with what it was made. What is
+negative, they have in credit. Customers find it as **Statement** beside their invoices, for the
 last twelve months or for the days that they choose, and keep it as a PDF or as a CSV file. Staff find it on the page of the customer, where **Send by email** sends it to the customer with the PDF
 in their language.
 

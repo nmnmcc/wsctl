@@ -101,9 +101,9 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
       const text = yield* Stream.mkString(Stream.decodeText(content));
       const amounts = Array.map(String.split("\r\n")(text), (row) => Array.drop(String.split(/[,;]/u)(row), 2));
       assert.deepStrictEqual(Array.take(amounts, 3), [
-        ["Amount", "Balance due"],
-        ["10.00", "10.00"],
-        ["-4.00", "6.00"],
+        ["Contents", "Amount", "Balance due"],
+        ["Work", "10.00", "10.00"],
+        ["test", "-4.00", "6.00"],
       ]);
     }),
   );
@@ -163,6 +163,17 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
         ["Credited", -1000, -1000],
       ]);
       assert.strictEqual(statement.closing.amount, yield* owedNow(id));
+
+      // Beside each stands what it was for, with what it was paid, or the note that has a page of its own.
+      const { read } = yield* Database;
+      const notes = yield* read.query.corrections.findMany({ columns: { id: true }, orderBy: { id: "asc" } });
+      assert.deepStrictEqual(
+        Array.map(
+          statement.lines,
+          ({ about, correctionId, paidBy }) => correctionId ?? paidBy?.gateway ?? about?.count,
+        ),
+        [1, "test", "test", notes[0]?.id, 1, "test", notes[1]?.id],
+      );
     }),
   );
 

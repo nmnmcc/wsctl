@@ -48,6 +48,7 @@ export const billing: CustomerTexts["billing"] = {
     valid: "有効",
     unknown: "税務当局に登録なし",
     checked: "確認日時",
+    next: "次回の確認",
     name: "登録名",
   },
   invoice: {
@@ -101,6 +102,7 @@ export const billing: CustomerTexts["billing"] = {
     },
     scan: {
       label: "お支払い用コード",
+      copy: "支払いコードをコピー",
       until: (time: string) => `${time} まで有効`,
     },
   },

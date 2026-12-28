@@ -17,7 +17,7 @@ import { Empty, Moment, Pager, Status } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { PayMethodId } from "#domain/Ids";
-import { PayMethodEdit } from "#domain/Payments";
+import { type OwnCharge, PayMethodEdit } from "#domain/Payments";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -88,9 +88,9 @@ export const PayMethods = Html.component({
     update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { common, document } = words.messages;
+      const { common, document, vocabulary } = words.messages;
       const { payMethods: shared } = common;
-      const { invoices, payMethods: own } = texts.billing;
+      const { corrections: ofNotes, invoices, payMethods: own } = texts.billing;
       const { before, edit, form, kept, remove } = h.props.route.search;
       const all = AsyncResult.all({ keepers: h.queries.keepers, methods: h.queries.methods });
       const scheduled = Array.filter(
@@ -236,6 +236,14 @@ export const PayMethods = Html.component({
                             }),
                         ),
                     },
+                    ...(Array.some(charges.entries, ({ cause }) => cause !== null)
+                      ? [
+                          {
+                            name: ofNotes.reason,
+                            cell: ({ cause }: OwnCharge) => cause !== null && vocabulary.failureCause[cause],
+                          },
+                        ]
+                      : []),
                     { name: document.amount, isNumber: true, cell: ({ amount }) => words.format.money(amount) },
                   ],
                 }),

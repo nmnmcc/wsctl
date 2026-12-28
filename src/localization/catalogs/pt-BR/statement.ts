@@ -9,6 +9,7 @@ import { credit } from "./records.ts";
 export const statement: Messages["statement"] = {
   title: "Extrato da conta",
   period: "Período",
+  contents: "Conteúdo",
   opening: "Saldo inicial",
   closing: "Saldo final",
   debit: "Débito",

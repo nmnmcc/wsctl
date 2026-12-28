@@ -10,6 +10,7 @@ import { endonyms } from "#domain/Language";
 import type { ModuleKind, NamedModules } from "#domain/Modules";
 import type { PaidBy, PaymentView, WayToPay } from "#domain/Payments";
 import { Cell } from "#domain/Reports";
+import type { StatementLine } from "#domain/Statements";
 import { Suspension } from "#domain/Suspension";
 import { HostName } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
@@ -106,6 +107,13 @@ export const paidWith = (
     ...(usesCredit ? [document.credit] : []),
     ...Array.map(paidBy, (payment) => paymentName(payment, naming)),
   ]);
+
+/** What a line of a statement is about: what was invoiced, or with what it was paid. Its document says all else. */
+export const statementContents = (
+  words: Words<Pick<Messages, "document">>,
+  naming: Naming,
+  { about, paidBy }: Pick<StatementLine, "about" | "paidBy">,
+): string => (about !== null ? purchasesName(words, about) : paidBy !== null ? paymentName(paidBy, naming) : "");
 
 /** What a change of the credit is about: what it has paid for, with what it was bought, or else why it changed. */
 export const creditContents = (

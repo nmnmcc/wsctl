@@ -1108,6 +1108,18 @@ export const charged = Effect.gen(function* () {
   };
 }).pipe(Effect.withSpan("Payments.charged"));
 
+/** What is kept to be charged for whatever has no way to pay of its own, and whether it is charged by itself. */
+export const usual = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  const { today } = yield* Office;
+  const due = { payer: customer, gateway: null, amount: Amount.zero };
+  const [method] = methodsAmong(yield* keptBy(customer.id), due, yield* Ways.inUse, today);
+  return {
+    method: method === undefined ? null : Struct.pick(method, ["id", "label", "name", "expires"]),
+    isAutomatic: !customer.chargeExempt,
+  };
+}).pipe(Effect.withSpan("Payments.usual"));
+
 /**
  * On which day an invoice is charged by itself, and with what, and with what if that is not kept any more. Nothing if
  * that does not happen.
@@ -1494,7 +1506,7 @@ export const renewers = Effect.map(Effect.all([keepers, Ways.inUse]), ([names, i
 export const seen = Effect.fnUntraced(function* (names: ReadonlyArray<GatewayName>) {
   const { gateway: modules } = yield* Registry;
   const [keeping, renewing] = [yield* keepingOnRequest, yield* renewers];
-  return Array.filterMap(yield* Ways.list, ({ gateway, name }) => {
+  return Array.filterMap(yield* Ways.list, ({ arrivesIn, gateway, name }) => {
     const module = modules.get(gateway);
     const keeps = !Array.contains(keeping, gateway)
       ? "nothing"
@@ -1502,7 +1514,7 @@ export const seen = Effect.fnUntraced(function* (names: ReadonlyArray<GatewayNam
         ? "charged"
         : "kept";
     return module !== undefined && Array.contains(names, gateway)
-      ? Result.succeed({ gateway, name, pay: module.nature.pay, keeps } satisfies WayToPay)
+      ? Result.succeed({ gateway, name, pay: module.nature.pay, keeps, arrivesIn } satisfies WayToPay)
       : Result.failVoid;
   });
 });

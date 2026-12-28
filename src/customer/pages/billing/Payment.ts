@@ -10,6 +10,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Check, Radios, Switch } from "#components/Control";
+import { Copyable } from "#components/Copyable";
 import { Effects } from "#components/Effects";
 import { ProviderForm } from "#components/Element";
 import { Leave } from "#components/Leave";
@@ -269,14 +270,14 @@ export const Payment = Html.component({
         return found === undefined ? null : h.div.attr("lang", foreign(words, found)).children(Prose(h, found.text));
       };
       const scan = ({ amount, code, expiresAt, text }: typeof Scan.Type) =>
-        h.div
-          .class("stack")
-          .children(
-            saying(text),
-            h.div(QrCode(h, { label: own.scan.label, text: code })),
-            Facts(h, [[document.amount, format.money(amount)]]),
-            expiresAt !== null && h.p.class("small").children(own.scan.until(format.time(expiresAt))),
-          );
+        h.div.class("stack").children(
+          saying(text),
+          // A telephone cannot scan what it shows itself.
+          h.div(Copyable(h, { props: { text: code, label: own.scan.copy } })),
+          h.div(QrCode(h, { label: own.scan.label, text: code })),
+          Facts(h, [[document.amount, format.money(amount)]]),
+          expiresAt !== null && h.p.class("small").children(own.scan.until(format.time(expiresAt))),
+        );
 
       return h.div.class("stack").children(
         ways.credit > 0 &&

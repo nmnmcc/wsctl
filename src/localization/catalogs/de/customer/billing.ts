@@ -51,6 +51,7 @@ export const billing: CustomerTexts["billing"] = {
     valid: "Gültig",
     unknown: "Der Steuerbehörde unbekannt",
     checked: "Geprüft",
+    next: "Nächste Prüfung",
     name: "Eingetragener Name",
   },
   invoice: {
@@ -104,6 +105,7 @@ export const billing: CustomerTexts["billing"] = {
     },
     scan: {
       label: "Zahlungscode",
+      copy: "Zahlungscode kopieren",
       until: (time: string) => `Gültig bis ${time}`,
     },
   },

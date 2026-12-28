@@ -84,6 +84,36 @@ layer(World.layer, { buildPerTest: true })("A bank transfer", (test) => {
     }),
   );
 
+  test.effect("for several invoices is seen in their payment while it is on its way, and once it has come", () =>
+    Effect.gen(function* () {
+      yield* saved();
+      const { id: customerId } = yield* World.addCustomer();
+      const invoices = [yield* billed(customerId, 1000), yield* billed(customerId, 500)];
+      const id = yield* World.onAccount(customerId, Payables.gatherOwn({ invoices }));
+      const seen = inquiry(ofAccount(customerId)(Billing.jointView(id)));
+      World.isWith(yield* seen, { awaited: null, payments: [], balance: World.dollars(1500) });
+      yield* announce(customerId, id);
+      // Nobody can pay it now, and still nothing of it has come.
+      const awaited = yield* seen;
+      World.isWith(awaited, { ways: null, balance: World.dollars(1500) });
+      assert.strictEqual(awaited.awaited?.gateway, way);
+
+      yield* World.tell({
+        _tag: "Paid",
+        payableId: id,
+        reference: "T-1",
+        amount: World.dollars(1500),
+        fee: null,
+        kept: null,
+      });
+      const paid = yield* seen;
+      World.isWith(paid, { ways: null, awaited: null, balance: World.dollars(0) });
+      assert.deepStrictEqual(Array.map(paid.payments, Struct.pick(["kind", "reference", "amount"])), [
+        { kind: "payment", reference: "T-1", amount: Amount.make(1500) },
+      ]);
+    }),
+  );
+
   test.effect("says how much it is in the currency that the operator takes, at a rate that holds", () =>
     Effect.gen(function* () {
       const { customerId, id } = yield* renewed;

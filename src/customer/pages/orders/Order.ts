@@ -12,7 +12,7 @@ import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Status } from "#components/Show";
+import { Day, Moment, Status } from "#components/Show";
 import { Stages } from "#components/Stages";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { Timeline } from "#components/Timeline";
@@ -182,10 +182,23 @@ export const Order = Html.component({
                     }),
                   isPaid &&
                     invoice !== null &&
-                    DownloadButton(h, visit.site, {
-                      label: own.receipt,
-                      path: addresses.documents.invoice({ params: { id: invoice.id } }),
-                    }),
+                    DownloadButton(
+                      h,
+                      visit.site,
+                      Option.match(
+                        Array.findFirst(invoice.payments, ({ kind }) => kind === "payment"),
+                        {
+                          onNone: () => ({
+                            label: billing.invoice.pdf,
+                            path: addresses.documents.invoice({ params: { id: invoice.id } }),
+                          }),
+                          onSome: ({ id }) => ({
+                            label: own.receipt,
+                            path: addresses.documents.receipt({ params: { id } }),
+                          }),
+                        },
+                      ),
+                    ),
                   OrderMenu(h, {
                     props: {
                       subject: params.id,
@@ -234,6 +247,8 @@ export const Order = Html.component({
                   }),
                 ],
                 figures: Figures(h, [
+                  [document.day, isUnpaid && !hasFailed ? Moment(h, words, order.placedAt) : null],
+                  [own.by, isUnpaid && !hasFailed ? (order.placedBy?.name ?? null) : null],
                   [document.amount, format.money(invoice?.total ?? order.total)],
                   [
                     document.method,

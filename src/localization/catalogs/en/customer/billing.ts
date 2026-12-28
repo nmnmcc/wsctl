@@ -55,6 +55,7 @@ export const billing = {
     valid: "Valid",
     unknown: "Unknown to the tax authority",
     checked: "Checked",
+    next: "Next check",
     name: "Registered name",
   },
   invoice: {
@@ -111,6 +112,7 @@ export const billing = {
     },
     scan: {
       label: "Payment code",
+      copy: "Copy payment code",
       until: (time: string) => `Valid until ${time}`,
     },
   },

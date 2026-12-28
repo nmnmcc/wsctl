@@ -44,6 +44,7 @@ export const orders = {
   /** When somebody tried to pay it the last time. */
   triedAt: "Tried on",
   /** The day on which it is cancelled if nobody pays it until then. */
+  by: "Ordered by",
   keptUntil: "Kept until",
   /** When something in it is paid again, and how much. */
   next: "Next payment",

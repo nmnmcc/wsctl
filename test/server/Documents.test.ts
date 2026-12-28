@@ -24,6 +24,7 @@ import {
   invoicesPdf,
   ownInvoicePdf,
   ownQuotePdf,
+  ownReceiptPdf,
   quotePdf,
   receiptPdf,
   ticketPdf,
@@ -295,6 +296,9 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       ).pipe(grace);
       const receipt = yield* sheetOf(receiptPdf(payment));
       World.isWith(receipt, { title: "Zahlungsbestätigung", number: "T-1" });
+      const { id: stranger } = yield* World.addCustomer();
+      const theirs = yield* Effect.flip(inquiry(ofAccount(stranger)(ownReceiptPdf(payment))));
+      World.isWith(theirs, { _tag: "NotFound" });
       assert.strictEqual(factsOf(receipt)["Referenz"], "T-1");
       assert.deepStrictEqual(receipt.items?.rows, [
         [`Rechnung ${number}`, "10,00\u00a0$"],

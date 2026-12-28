@@ -48,6 +48,7 @@ export const billing: CustomerTexts["billing"] = {
     valid: "有效",
     unknown: "稅務機關查無此號",
     checked: "核對",
+    next: "下次核對",
     name: "登記名稱",
   },
   invoice: {
@@ -101,6 +102,7 @@ export const billing: CustomerTexts["billing"] = {
     },
     scan: {
       label: "付款碼",
+      copy: "複製付款碼",
       until: (time: string) => `有效期至 ${time}`,
     },
   },

@@ -33,6 +33,7 @@ export const orders: CustomerTexts["orders"] = {
   otherWay: "更换付款方式",
   receipt: "收据",
   triedAt: "时间",
+  by: "订购人",
   keptUntil: "保留至",
   next: "下次付款",
   nextPayment: (day: string, amount: string) => `${day}，${amount}`,

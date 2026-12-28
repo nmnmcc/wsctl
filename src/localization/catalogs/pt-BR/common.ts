@@ -85,6 +85,7 @@ const shape: Readonly<Record<Shape, string>> = {
   statement_columns: "Colunas de data e valor obrigatórias",
   termination_after_suspension: "Exclusão antes da suspensão",
   terms_accepted: "Termos de serviço não aceitos",
+  consent_given: "Falta o consentimento do titular",
   ticket_number: "Número do chamado, como nos e-mails",
   dkim_selector: "Um seletor DKIM, como selector1",
   totp_code: "Seis dígitos",
@@ -216,6 +217,12 @@ export const common: Common = {
     keeps: {
       kept: "Salvar para pagamentos futuros",
       charged: "Salvar para cobranças automáticas",
+    },
+    /** How soon the money is there that is paid with it. */
+    arrives: {
+      atOnce: "Na hora",
+      within: (n: Count) =>
+        `Até ${plural(n, { one: `${n.text} dia útil`, many: `${n.text} dias úteis`, other: `${n.text} dias úteis` })}`,
     },
     add: "Nova forma de pagamento",
     addWith: (provider: string) => `Adicionar com ${provider}`,

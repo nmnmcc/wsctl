@@ -85,6 +85,27 @@ export type Charging = typeof Charging.Type;
 export const OwnCharging = Schema.Struct({ ...Charging.fields, currency: Currency });
 export type OwnCharging = typeof OwnCharging.Type;
 
+/** Why a payment did not go through, as far as whoever pays can do something about it and their bank tells it. */
+export const FailureCause = Schema.Literals([
+  /** The account has not enough money, or the card has no room left for the amount. */
+  "funds",
+  /** The card has expired. */
+  "expired",
+  /** The number, the last month or the security code is wrong. */
+  "details",
+  /** The bank has asked its customer to confirm the payment, and they did not. */
+  "unconfirmed",
+  /** The bank allows no such payments, such as those over the internet or in another currency. */
+  "disallowed",
+  /** The bank account is closed or blocked, or its holder has withdrawn the mandate. */
+  "closed",
+  /** Whoever wanted to pay gave up, or took too long. */
+  "abandoned",
+  /** The bank has declined it and says no more, or says what is better cleared up with the bank. */
+  "declined",
+]);
+export type FailureCause = typeof FailureCause.Type;
+
 /** What was charged to a payment method, or declined by its bank. */
 export const OwnCharge = Schema.Struct({
   id: Schema.Union([TransactionId, ActivityId]),
@@ -96,6 +117,8 @@ export const OwnCharge = Schema.Struct({
   method: Schema.String,
   amount: Money,
   status: Schema.Literals(["paid", "declined"]),
+  /** Why it was declined, as far as whoever pays can do something about it. */
+  cause: Schema.NullOr(FailureCause),
   /** Whether it can still be paid. */
   isOwed: Schema.Boolean,
 });
@@ -149,7 +172,14 @@ export type Keepable = typeof Keepable.Type;
  * A way to pay as customers see it: the name that the operator gave it, and
  * else the words of its provider on the button.
  */
-export const WayToPay = Schema.Struct({ gateway: GatewayName, name: TranslatedNotes, pay: Words, keeps: Keepable });
+export const WayToPay = Schema.Struct({
+  gateway: GatewayName,
+  name: TranslatedNotes,
+  pay: Words,
+  keeps: Keepable,
+  /** How many working days it takes at most until the money is there, and none if that is at once. Null if nobody has said it. */
+  arrivesIn: Schema.NullOr(Schema.Int),
+});
 export type WayToPay = typeof WayToPay.Type;
 
 /** A way to pay something, with the currency that it takes instead of the one of the customer, if it takes another. */
@@ -178,6 +208,8 @@ const ofWay = {
   currencies: Schema.UniqueArray(CurrencyCode).check(Schema.isMaxLength(200)),
   /** The currency in which it takes what is owed in any other, at the rate of the moment. */
   convertsTo: Schema.NullOr(CurrencyCode),
+  /** How many working days the money takes at most, which customers read beside it. None is at once. */
+  arrivesIn: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 30 }))),
   /** The groups whose customers can pay with it. If there are none, everybody can. */
   groups: Schema.UniqueArray(CustomerGroupId).check(Schema.isMaxLength(200)),
   /** The least that it takes, in the default currency. */
@@ -204,6 +236,7 @@ export const usualWay: WaySettings = {
   atRenewal: true,
   currencies: [],
   convertsTo: null,
+  arrivesIn: null,
   groups: [],
   minimum: null,
   maximum: null,
@@ -238,27 +271,6 @@ export const WaysToPay = Schema.Struct({
   credit: Amount,
 });
 export type WaysToPay = typeof WaysToPay.Type;
-
-/** Why a payment did not go through, as far as whoever pays can do something about it and their bank tells it. */
-export const FailureCause = Schema.Literals([
-  /** The account has not enough money, or the card has no room left for the amount. */
-  "funds",
-  /** The card has expired. */
-  "expired",
-  /** The number, the last month or the security code is wrong. */
-  "details",
-  /** The bank has asked its customer to confirm the payment, and they did not. */
-  "unconfirmed",
-  /** The bank allows no such payments, such as those over the internet or in another currency. */
-  "disallowed",
-  /** The bank account is closed or blocked, or its holder has withdrawn the mandate. */
-  "closed",
-  /** Whoever wanted to pay gave up, or took too long. */
-  "abandoned",
-  /** The bank has declined it and says no more, or says what is better cleared up with the bank. */
-  "declined",
-]);
-export type FailureCause = typeof FailureCause.Type;
 
 /** What the customer does to pay. */
 export const Checkout = Schema.TaggedUnion({
