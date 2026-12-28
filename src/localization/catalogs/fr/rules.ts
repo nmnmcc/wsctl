@@ -140,7 +140,7 @@ export const rule: Messages["rule"] = {
   watched_too_many: "Plus de 50 domaines surveillés",
   backup_gives_way: "Serait remplacée par la nouvelle sauvegarde",
   snapshots_full: "Pas plus de 3 instantanés par machine",
-  relocation_doubted: "Ancien compte encore utilisé",
+  relocation_doubted: "Ancien compte encore nécessaire",
   relocation_over: "Déjà sur l’autre serveur, ou aucun déplacement en cours",
   relocation_shared: "D’autres services utilisent le même compte",
   relocation_temporary: "Adresse provisoire de son serveur",

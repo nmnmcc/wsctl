@@ -138,7 +138,7 @@ export const rule: Messages["rule"] = {
   watched_too_many: "关注的域名超过 50 个",
   backup_gives_way: "新备份会替换此备份",
   snapshots_full: "每台机器最多保留 3 个快照",
-  relocation_doubted: "旧账户仍在使用",
+  relocation_doubted: "旧账户仍有用处",
   relocation_over: "已迁至另一台服务器，或没有正在进行的迁移",
   relocation_shared: "其他服务使用同一账户",
   relocation_temporary: "使用服务器的临时地址",

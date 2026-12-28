@@ -284,6 +284,7 @@ export const sales: StaffTexts["sales"] = {
       doubt: {
         domain: "網域未指向新伺服器，或情況不明",
         record: "有服務正在使用",
+        absent: "新伺服器上找不到該帳戶，或沒有回應",
         running: "未暫停，可能仍在使用",
         refused: "面板未刪除",
       },

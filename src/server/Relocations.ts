@@ -142,10 +142,13 @@ const requireMovable = Effect.fnUntraced(function* (service: Services.Service) {
   if (service.isTemporaryDomain) return yield* refuse("relocation_temporary");
   const { id, serverId, username } = service;
   if (Predicate.isNull(serverId) || username === "") return yield* refuse("module_unavailable");
+  const { hostname } = yield* known(
+    read.query.servers.findFirst({ where: { id: serverId }, columns: { hostname: true } }),
+  );
   const other = yield* read.query.services.findFirst({
     columns: { id: true },
     where: {
-      serverId,
+      server: { hostname },
       username,
       id: { ne: id },
       // Its add-ons go with it.
@@ -360,6 +363,25 @@ const doubtOf = ({ fromId, movedAt, username }: Run, service: Services.Service, 
     return "domain";
   }).pipe(Effect.map((doubt): LeavingDoubt | null => doubt));
 
+/** Whether a service has its account at the server where it is now, as that says itself. */
+const isThere = Effect.fnUntraced(
+  function* ({ customerId, id }: Subject) {
+    const now = yield* inquiry(
+      ofAccount(customerId)(
+        Effect.gen(function* () {
+          const service = yield* Services.serviceOf(id);
+          return Predicate.isNull(service.serverId) ? null : yield* placeAt(service, service.serverId);
+        }),
+      ),
+    );
+    if (now === null) return false;
+    const { state } = yield* now.relocation.presence(now.account).pipe(now.keeping("presence"));
+    return state !== "none";
+  },
+  // Whatever does not say so is no reason to delete the other one.
+  Effect.catchTags({ ModuleError: () => Effect.succeed(false), Refused: () => Effect.succeed(false) }),
+);
+
 /** Deletes the old account, unless anything is in doubt. */
 const leave = Effect.fnUntraced(function* (subject: Subject, run: Run, isDecided: boolean) {
   const now = yield* DateTime.now;
@@ -376,6 +398,8 @@ const leave = Effect.fnUntraced(function* (subject: Subject, run: Run, isDecided
   const held = { ...from.account, ...Struct.pick(run, ["username", "domain"]) };
   const doubt = yield* inquiry(doubtOf(run, service, isDecided));
   if (doubt !== null) return later(doubt);
+  // Of a service that has ended the account at the new server is gone as well, and is not missed.
+  if (isLiveService(service.status) && !(yield* isThere(subject))) return later("absent");
   const { state } = yield* from.relocation.presence(held).pipe(from.keeping("presence"));
   if (state === "running") return later("running");
   return yield* from.relocation.leave(held).pipe(

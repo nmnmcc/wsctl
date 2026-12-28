@@ -41,6 +41,8 @@ export const LeavingDoubt = Schema.Literals([
   "domain",
   /** A service stands for the account. */
   "record",
+  /** The server where the service is now has no account of it, or does not say so. The old one may be the only one left. */
+  "absent",
   /** It is not suspended, so somebody uses it. */
   "running",
   /** The panel did not want to delete it. */

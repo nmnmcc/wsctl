@@ -284,6 +284,7 @@ export const sales: StaffTexts["sales"] = {
       doubt: {
         domain: "ドメインが新しいサーバーに向いていない、または不明",
         record: "サービスが使用中",
+        absent: "新しいサーバーにアカウントがない、または応答なし",
         running: "停止されておらず、使用中の可能性あり",
         refused: "パネルが削除を拒否",
       },

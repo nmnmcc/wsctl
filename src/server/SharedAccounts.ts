@@ -10,6 +10,7 @@ import { isLiveService, LiveServiceStatus, OpenServiceStatus } from "#domain/Voc
 
 import { Database } from "./database/Database.ts";
 import type * as tables from "./database/schema/index.ts";
+import { known } from "./Operation.ts";
 import { panelOf } from "./plugins/Registry.ts";
 import { ofService } from "./Reference.ts";
 
@@ -27,13 +28,19 @@ export const hasOneUser = Effect.fn("SharedAccounts.hasOneUser")(function* ({
   return (yield* panelOf(product.module)).nature.oneUser;
 });
 
-/** Whether any service stands for an account at a server, whosever it is and however it is there. */
+/**
+ * Whether any service stands for an account at a server, whosever it is and however it is there. Staff may have entered the
+ * same server twice, so that it counts by which name it is reached.
+ */
 export const isHeld = Effect.fn("SharedAccounts.isHeld")(function* (serverId: ServerId, username: string) {
   const { read } = yield* Database;
+  const { hostname } = yield* known(
+    read.query.servers.findFirst({ where: { id: serverId }, columns: { hostname: true } }),
+  );
   const holder = yield* read.query.services.findFirst({
     columns: { id: true },
     where: {
-      serverId,
+      server: { hostname },
       username,
       OR: [{ status: { in: [...OpenServiceStatus.literals] } }, { keptUntil: { isNotNull: true } }],
     },

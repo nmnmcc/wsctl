@@ -272,7 +272,9 @@ The old account is kept for as many days as you say, 7 if you say nothing. wsctl
 
 - any service in wsctl stands for this account at that server, whosever it is,
 - the domain does not lead to the new server, or that is not known, for example because **Check domains every day** is off,
-- the old account is not suspended, or the server does not answer.
+- the account is not found at the new server, for example because somebody deleted it there, or that server does not answer.
+  The old one may be the only one left then,
+- the old account is not suspended, or its server does not answer.
 
 It looks again every day, and the page says what is in the way. With **Delete old account** staff delete it at once, wherever the
 domain leads, but not if anything else of this list is so. The zone stays at the old server, so that nobody who still asks it is left without

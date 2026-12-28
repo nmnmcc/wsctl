@@ -537,9 +537,13 @@ layer(World.layer, { buildPerTest: true })("The old account of a service that ha
     Effect.gen(function* () {
       const { admin, service, subject } = yield* moved;
       yield* seen(service.id, "here");
-      yield* trouble(World.unreachable);
+      yield* play({ silent: one });
       yield* after("8 days");
       assert.strictEqual(yield* outcome(subject), "kept");
+      yield* play({ silent: null });
+      yield* trouble(World.unreachable);
+      yield* after("3 days");
+      assert.strictEqual(yield* outcome(subject), "absent", "neither answers");
       yield* trouble(undefined);
       yield* play({ presence: { [one]: "running", [two]: "running" } });
       yield* after("3 days");
@@ -547,6 +551,52 @@ layer(World.layer, { buildPerTest: true })("The old account of a service that ha
       const leave = Relocations.leaveNow(subject).pipe(Desk.asAdmin(admin));
       assert.strictEqual(yield* ruleOf(leave), "relocation_doubted");
       assert.strictEqual(yield* outcome(subject), "running");
+    }),
+  );
+
+  test.effect("stays if it may be the only one, as the new server has none or does not answer", () =>
+    Effect.gen(function* () {
+      const { admin, service, subject } = yield* moved;
+      const leave = Relocations.leaveNow(subject).pipe(Desk.asAdmin(admin));
+      yield* seen(service.id, "here");
+      yield* play({ presence: { [one]: "suspended", [two]: "none" } });
+      yield* after("8 days");
+      assert.strictEqual(yield* outcome(subject), "absent");
+      assert.strictEqual(yield* ruleOf(leave), "relocation_doubted");
+      yield* play({ presence: { [one]: "suspended", [two]: "running" }, silent: two });
+      assert.strictEqual(yield* ruleOf(leave), "relocation_doubted");
+      yield* after("3 days");
+      assert.strictEqual(yield* outcome(subject), "absent");
+      // One that is suspended there is there.
+      yield* play({ presence: { [one]: "suspended", [two]: "suspended" }, silent: null });
+      yield* after("3 days");
+      assert.strictEqual(yield* outcome(subject), "gone");
+    }),
+  );
+
+  test.effect("stays if a service stands for it at another record of the same server", () =>
+    Effect.gen(function* () {
+      const { here, service, subject } = yield* moved;
+      assert.isNotNull(here);
+      yield* seen(service.id, "here");
+      const [again] = yield* operation(
+        Effect.gen(function* () {
+          const { read } = yield* Database;
+          const writer = yield* Writer;
+          const found = yield* read.query.servers.findFirst({ where: { id: here } });
+          assert.isDefined(found);
+          const { id: _, ...same } = found;
+          return yield* writer
+            .insert(tables.servers)
+            .values({ ...same, name: "One again" })
+            .returning({ id: tables.servers.id });
+        }),
+      );
+      assert.isDefined(again);
+      // Staff have put its record right by hand, and what the panel shows there is the old account itself.
+      yield* set(service.id, { serverId: again.id });
+      yield* after("8 days");
+      assert.strictEqual(yield* outcome(subject), "record");
     }),
   );
 

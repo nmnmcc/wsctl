@@ -297,6 +297,7 @@ export const sales = {
       doubt: {
         domain: "Domain does not lead to the new server, or not known",
         record: "In use by a service",
+        absent: "Account not found on the new server, or no answer from it",
         running: "Not suspended, may be in use",
         refused: "Panel did not delete it",
       },

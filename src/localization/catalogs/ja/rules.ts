@@ -138,7 +138,7 @@ export const rule: Messages["rule"] = {
   watched_too_many: "通知を設定できるドメインは 50 件までです",
   backup_gives_way: "新しいバックアップと入れ替わるバックアップです",
   snapshots_full: "スナップショットは 1 台につき 3 つまで",
-  relocation_doubted: "以前のアカウントは使用中です",
+  relocation_doubted: "以前のアカウントはまだ必要です",
   relocation_over: "移行済み、または移行中ではありません",
   relocation_shared: "同じアカウントを使うサービスがほかにあります",
   relocation_temporary: "サーバーの仮アドレスを使用中です",

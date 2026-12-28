@@ -311,6 +311,7 @@ export const sales: StaffTexts["sales"] = {
       doubt: {
         domain: "Le domaine ne mène pas au nouveau serveur, ou inconnu",
         record: "Utilisé par un service",
+        absent: "Compte introuvable sur le nouveau serveur, ou aucune réponse de celui-ci",
         running: "Non suspendu, peut-être utilisé",
         refused: "Non supprimé par le panneau",
       },

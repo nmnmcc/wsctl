@@ -157,7 +157,8 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     ),
     /**
      * Deletes the account now that the service has left at its former server, wherever its domain leads. It is refused if a
-     * service stands for that account, or if it is not suspended.
+     * service stands for that account, if it is not suspended, or if a service that runs has no account at the server where it
+     * is now, or that server does not say so.
      */
     HttpApiEndpoint.delete("leave", "/services/:id/former-account", { params, error })
       .annotate(NeedsOfStaff, "services.commands")

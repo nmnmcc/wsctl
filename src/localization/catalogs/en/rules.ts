@@ -139,7 +139,7 @@ export const rule: Messages["rule"] = {
   watched_too_many: "More than 50 watched domains",
   backup_gives_way: "Selected backup would be replaced by the one made before the restore",
   snapshots_full: "No more than 3 snapshots of a machine",
-  relocation_doubted: "Old account still in use",
+  relocation_doubted: "Old account still needed",
   relocation_over: "Already at the other server, or not on its way",
   relocation_shared: "Other services use the same account",
   relocation_temporary: "Temporary address of its server",

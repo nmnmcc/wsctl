@@ -138,7 +138,7 @@ export const rule: Messages["rule"] = {
   watched_too_many: "關注的網域超過 50 個",
   backup_gives_way: "新備份會取代此備份",
   snapshots_full: "每台機器最多保留 3 個快照",
-  relocation_doubted: "舊帳戶仍在使用",
+  relocation_doubted: "舊帳戶仍有用處",
   relocation_over: "已移至另一台伺服器，或沒有進行中的遷移",
   relocation_shared: "其他服務使用同一帳戶",
   relocation_temporary: "使用伺服器的臨時位址",
