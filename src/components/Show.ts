@@ -15,6 +15,10 @@ import type { Wording } from "./Words.ts";
 export const Moment = <M>(h: Html.H<M>, { format }: Wording, at: DateTime.Utc) =>
   h.time.attr("datetime", DateTime.formatIso(at)).children(format.instant(at));
 
+/** The same where many stand below each other: in few letters, and whole for whoever points at it. */
+export const Recent = <M>(h: Html.H<M>, { format, openedAt }: Wording, at: DateTime.Utc) =>
+  h.time.attrs({ datetime: DateTime.formatIso(at), title: format.instant(at) }).children(format.recent(at, openedAt));
+
 export const Day = <M>(h: Html.H<M>, { format }: Wording, day: CalendarDate) =>
   h.time.attr("datetime", day).children(format.day(day));
 

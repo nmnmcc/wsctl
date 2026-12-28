@@ -240,12 +240,12 @@ Whoever has the private key of a server gets into the others as `root`. Take the
 Before a move is ordered, and once more when its time comes, wsctl asks the new server for what it needs. If anything is
 missing or unknown, nothing begins:
 
-| Requirement    | What it means                                                                                 |
-| -------------- | --------------------------------------------------------------------------------------------- |
-| **Package**    | The package of the product is there by the same name                                          |
-| **Disk space** | Twice as much is free as the account uses, since WHM packs it before it unpacks it            |
-| **Username**   | No account has the user name there, and no service in wsctl stands for one that is to have it |
-| **SSH key**    | The key `wsctl` is there. Whether the old server takes it shows only when the copy begins     |
+| Requirement    | What it means                                                                                |
+| -------------- | -------------------------------------------------------------------------------------------- |
+| **Package**    | The package of the product is there by the same name                                         |
+| **Disk space** | Twice as much is free as the account uses, since WHM packs it before it unpacks it           |
+| **Username**   | No account has the username there, and no service in wsctl stands for one that is to have it |
+| **SSH key**    | The key `wsctl` is there. Whether the old server takes it shows only when the copy begins    |
 
 A move begins at once or at the time under **Start**. Until then it can be cancelled without a trace. Once it has begun,
 **Cancel move** tells the new server to stop, and the service stays locked until that has ended. If the copy was finished
@@ -260,7 +260,7 @@ the copy begins, and why wsctl cannot say for how long the website is interrupte
   old server sends new mail on to the new one, until the domain leads there. Mail at another provider is not touched.
 - **DNS elsewhere**: If the zone is not at the old server, nobody changes it. The customer has to enter the new address,
   which the page of the service and the mail about the move say.
-- **Passwords** stay as they are, and so do the user name and the plan. An address of its own changes.
+- **Passwords** stay as they are, and so do the username and the plan. An address of its own changes.
 
 While an account is copied, nobody can change it in wsctl: not its state, its plan, its password, its mailboxes, its redirects nor its backups. A move whose time comes while a backup is restored waits until that is over. If
 the copy fails, the service stays at the old server and goes on there. That is also so if the servers do not both confirm that the

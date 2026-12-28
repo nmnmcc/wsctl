@@ -14,7 +14,7 @@ import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { languages } from "#components/Profile";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Moment, Notice, Status } from "#components/Show";
+import { Day, Moment, Notice, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { setOf } from "#domain/ContactRights";
@@ -213,7 +213,7 @@ export const User = Html.component({
             key: ({ id }) => id,
             empty: { text: security.log.none, add: null },
             columns: [
-              { name: own.time, cell: ({ at }) => Moment(h, words, at) },
+              { name: own.time, cell: ({ at }) => Recent(h, words, at) },
               { name: security.devices.network, cell: ({ ip }) => h.code(ip) },
               { name: security.devices.device, cell: ({ device }) => messages.device(device) },
               {

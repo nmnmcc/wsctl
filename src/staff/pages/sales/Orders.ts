@@ -15,7 +15,7 @@ import { beside, opening, Panes } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Breaking, Empty, Moment, Pager } from "#components/Show";
+import { Breaking, Empty, Pager, Recent } from "#components/Show";
 import { Words, type Wording } from "#components/Words";
 import { OrderId } from "#domain/Ids";
 import {
@@ -193,7 +193,7 @@ export const Orders = Html.component({
       const placed: Column<StaffOrderEntry, "placed"> = {
         name: own.orderedOn,
         by: "placed",
-        cell: (row, { placedAt }) => Moment(row, words, placedAt),
+        cell: (row, { placedAt }) => Recent(row, words, placedAt),
       };
       const payment: Column<StaffOrderEntry, never> = {
         name: own.orders.payment,

@@ -11,7 +11,7 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
-import { Facts, Moment, Notice, Status } from "#components/Show";
+import { Facts, Moment, Notice, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { gathered } from "#domain/Completed";
@@ -204,7 +204,7 @@ export const Connection = Html.component({
               key: ({ id }) => id,
               empty: { text: own.noCalls, add: null },
               columns: [
-                { name: logs.when, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                { name: logs.when, cell: ({ createdAt }) => Recent(h, words, createdAt) },
                 {
                   name: logs.calls.action,
                   cell: ({ action, id }) =>

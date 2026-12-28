@@ -12,7 +12,7 @@ import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
-import { Facts, Moment, Notice, Pager } from "#components/Show";
+import { Facts, Moment, Notice, Pager, Recent } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -211,7 +211,7 @@ export const Hook = Html.component({
                           .children(activityText(words, event)),
                         h.div
                           .class("small")
-                          .children(Moment(h, words, createdAt), customer !== null && ` · ${customer.name}`),
+                          .children(Recent(h, words, createdAt), customer !== null && ` · ${customer.name}`),
                       ),
                   },
                   { name: own.attempts, isNumber: true, cell: ({ attempts }) => format.number(attempts) },
@@ -222,7 +222,7 @@ export const Hook = Html.component({
                       h.div.children(
                         DeliveryBadge(h, texts, delivery),
                         delivery.nextAt !== null &&
-                          h.div.class("small").children(own.next, " · ", Moment(h, words, delivery.nextAt)),
+                          h.div.class("small").children(own.next, " · ", Recent(h, words, delivery.nextAt)),
                       ),
                   },
                 ],
