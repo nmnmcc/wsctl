@@ -19,6 +19,7 @@ export const rule: Messages["rule"] = {
   currencies_decimals_final: "Casas decimais fixadas por preços ou clientes existentes",
   product_groups_slug_taken: "Endereço de página já usado por outro grupo de produtos",
   products_slug_taken: "Endereço de página já usado por outro produto",
+  articles_slug_taken: "Endereço da página já usado por outro artigo de ajuda",
   products_feature: "Alteração de um serviço apenas por adicional sem módulo",
   services_depth: "Adicional abaixo de outro adicional",
   services_account_taken: "Conta no servidor já pertence a outro cliente",

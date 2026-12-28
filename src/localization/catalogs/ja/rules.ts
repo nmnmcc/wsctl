@@ -18,6 +18,7 @@ export const rule: Messages["rule"] = {
   currencies_decimals_final: "既存の価格または顧客があるため、小数点以下の桁数は変更できません",
   product_groups_slug_taken: "ページアドレスは別の商品グループで使われています",
   products_slug_taken: "ページアドレスは別の商品で使われています",
+  articles_slug_taken: "ページのアドレスはほかのヘルプ記事が使用しています",
   products_feature: "サービスを変更できるのは、モジュールのない追加オプションだけです",
   services_depth: "追加オプションに追加オプションは付けられません",
   services_account_taken: "サーバー上のアカウントは別の顧客のものです",

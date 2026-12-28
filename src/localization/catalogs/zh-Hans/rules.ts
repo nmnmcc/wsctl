@@ -18,6 +18,7 @@ export const rule: Messages["rule"] = {
   currencies_decimals_final: "已有价格或客户，小数位数不可更改",
   product_groups_slug_taken: "页面地址已被其他产品组使用",
   products_slug_taken: "页面地址已被其他产品使用",
+  articles_slug_taken: "页面地址已被另一篇帮助文章使用",
   products_feature: "仅无模块的附加服务可更改服务",
   services_depth: "附加服务之下不能再有附加服务",
   services_account_taken: "服务器上的账户已属于其他客户",

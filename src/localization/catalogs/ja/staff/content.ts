@@ -24,6 +24,7 @@ export const content: StaffTexts["content"] = {
   },
   articles: {
     category: "カテゴリー",
+    address: "ページのアドレス",
     body: "本文",
     bodyHint: "Markdown",
     readers: "閲覧できる人",
