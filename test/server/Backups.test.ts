@@ -33,6 +33,8 @@ import { Database } from "#server/database/Database";
 import * as Failures from "#server/Failures";
 import * as Health from "#server/Health";
 import { inquiry, operation } from "#server/Operation";
+import * as Directory from "#server/stores/Directory";
+import { Storage } from "#server/stores/Storage";
 import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
 
@@ -292,6 +294,39 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       assert.isTrue(HashMap.has(yield* Ref.get(server.files), `backups/${name ?? ""}`));
       const entries = yield* unpacked(yield* Backups.copy(name ?? ""));
       assert.isTrue(HashMap.has(entries, "database.dump"));
+    }),
+  );
+
+  test.effect("go into the directory that whoever runs wsctl has named, and into none that a page names", () =>
+    Effect.gen(function* () {
+      const plan: BackupPlan = {
+        target: { _tag: "Directory" },
+        hour: null,
+        keepDays: 7,
+        restoredOn: null,
+        isElsewhere: false,
+      };
+      assert.strictEqual(yield* answerOf(Backups.save(plan)), "backup_directory_missing");
+      assert.isNull((yield* inquiry(Backups.view)).directory);
+
+      const files = yield* FileSystem.FileSystem;
+      const directory = yield* files.makeTempDirectoryScoped();
+      const copies = yield* Directory.placeOf(directory, { isOwn: false });
+      const named = Effect.provideService(Storage, { ...(yield* Storage), copies });
+      yield* named(Backups.save(plan));
+      World.isWith(yield* named(inquiry(Backups.view)), { place: directory, directory, target: { _tag: "Directory" } });
+      yield* named(Backups.make);
+      const [name] = yield* named(names);
+      assert.isDefined(name);
+      assert.deepStrictEqual(yield* files.readDirectory(directory), [name]);
+      assert.isTrue(HashMap.has(yield* unpacked(yield* named(Backups.copy(name ?? ""))), "database.dump"));
+
+      // The disk is not mounted any more.
+      yield* files.remove(directory, { recursive: true });
+      World.isWith(yield* Effect.flip(named(Backups.make)), {
+        reason: "Refused",
+        detail: `${directory} is not there.`,
+      });
     }),
   );
 

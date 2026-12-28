@@ -131,6 +131,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "Amount not above zero",
   attachment_refused: "File type or size not accepted",
   attachments_too_many: "Too many files at once",
+  backup_directory_missing: "WSCTL_BACKUP_DIR not set on the server",
   sftp_key_missing: "Key of wsctl missing",
   delivery_server_missing: "No SFTP server for reports",
   delivery_server_in_use: "Regular reports go to this server",

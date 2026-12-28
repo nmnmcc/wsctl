@@ -661,6 +661,8 @@ export const backupPlan = snakeCase.table(
     id: boolean().primaryKey().default(true),
     storeId: storeOf(),
     sftp: json(SftpTarget),
+    /** They go into the directory that the environment names, which is another one on another machine. */
+    inDirectory: boolean().notNull().default(false),
     /** The operator makes copies in another way, and wsctl none. */
     isElsewhere: boolean().notNull().default(false),
     /** The hour of the day at which one is made, unless that is done after the daily work. */
@@ -678,8 +680,11 @@ export const backupPlan = snakeCase.table(
   },
   (t) => [
     check("backup_plan_one", sql`${t.id}`),
-    check("backup_plan_one_target", sql`${t.storeId} IS NULL OR ${t.sftp} IS NULL`),
-    check("backup_plan_elsewhere", sql`NOT ${t.isElsewhere} OR (${t.storeId} IS NULL AND ${t.sftp} IS NULL)`),
+    // Either wsctl makes copies in one place, or the operator does in another way, or nobody has said.
+    check(
+      "backup_plan_one_target",
+      sql`num_nonnulls(${t.storeId}, ${t.sftp}) + ${t.inDirectory}::int + ${t.isElsewhere}::int <= 1`,
+    ),
     check("backup_plan_hour", sql`${t.hour} BETWEEN 0 AND 23`),
     check("backup_plan_key", sql`(${t.privateKey} IS NULL) = (${t.publicKey} IS NULL)`),
   ],

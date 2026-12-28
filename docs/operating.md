@@ -783,7 +783,7 @@ Three things belong together:
 ### Backups by wsctl
 
 On **Operations → Status → Backups**, wsctl makes a backup of the first two once a day, after the daily work or at an hour that you choose, and sends
-it to a server by SFTP or into a bucket of the [file storage](#where-files-are-kept). **Settings** on that page says
+it to a server by SFTP, into a bucket of the [file storage](#where-files-are-kept) or [into a directory](#into-a-directory). **Settings** on that page says
 where they go. Before wsctl saves it, it writes a file there, reads it, lists it and removes it again, and **Test**
 does the same without saving. wsctl keeps each backup for as many days as you choose, and the newest in any
 case. If you make copies in another way, choose **By other means** there: then nobody is told any more that there are none, and
@@ -815,9 +815,30 @@ after the name prefix of the bucket, apart from the files of wsctl. That bucket 
 there.
 
 A backup that fails is tried again like all [work in the background](#work-in-the-background), and is then in
-**Operations → Status → Health**. Until it is whole, it is called `wsctl-unfinished.tar` on an SFTP server. If the
+**Operations → Status → Health**. Until it is whole, it is called `wsctl-unfinished.tar` on an SFTP server and in a directory. If the
 connection breaks off, that file can stay there, and the next backup replaces it. The old backups are removed after a
 new one is made. If that fails, it is tried again by itself, without another backup.
+
+#### Into a directory
+
+Name a directory of this server in [`WSCTL_BACKUP_DIR`](configuration.md#a-directory-for-backups), such as one on a second disk
+or on a NAS that is mounted here. Then **Settings** on that page offers **Directory of this server**. A copy on the disk that has the
+database is gone together with it, so take another one.
+
+Make the directory while the disk is mounted, for the user that runs wsctl:
+
+```bash
+install -d -o wsctl -g wsctl -m 0700 /mnt/backups/wsctl
+```
+
+wsctl does not make it. If the disk is not mounted one day, the directory is not there, and the backup fails and says so instead of
+filling the disk below. The [unit for systemd](installation.md#run-it-as-a-service) lets wsctl write only into its own directory, so
+add a line to it, and with Docker mount the directory into the containers of wsctl:
+
+```ini
+[Service]
+ReadWritePaths=-/mnt/backups/wsctl
+```
 
 ### Backups by hand
 

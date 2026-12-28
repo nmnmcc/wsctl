@@ -884,6 +884,8 @@ export const setup = {
     nowhere: "None",
     elsewhere: "By other means",
     sftp: "SFTP server",
+    inDirectory: "Directory of this server",
+    directoryAt: (path: string) => `Named by WSCTL_BACKUP_DIR on the server: ${path}`,
     inBucket: "Bucket of the file storage",
     bucket: "Bucket",
     bucketHint: "Folder backups/",

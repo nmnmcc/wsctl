@@ -828,6 +828,8 @@ export const setup: StaffTexts["setup"] = {
     nowhere: "无",
     elsewhere: "通过其他方式",
     sftp: "SFTP 服务器",
+    inDirectory: "此服务器上的目录",
+    directoryAt: (path: string) => `由服务器上的 WSCTL_BACKUP_DIR 指定：${path}`,
     inBucket: "文件存储中的存储桶",
     bucket: "存储桶",
     bucketHint: "文件夹 backups/",

@@ -4,7 +4,7 @@
  * place knows files by their names alone. Which file lies in which place is
  * for `Stores` to know.
  */
-import { Context, type DateTime, Effect, Layer, Path, type Stream } from "effect";
+import { Context, type DateTime, Effect, Layer, Option, Path, type Stream } from "effect";
 
 import type { Bucket } from "#domain/Stores";
 
@@ -59,6 +59,8 @@ export class Storage extends Context.Service<
   {
     /** The directory `attachments` within `WSCTL_DATA_DIR`, which nobody else on the machine can read. */
     readonly disk: Place;
+    /** The directory for copies of everything, if whoever runs wsctl names one in `WSCTL_BACKUP_DIR`. */
+    readonly copies: Place | null;
     readonly bucket: (bucket: Bucket) => Place;
   }
 >()("wsctl/server/stores/Storage") {
@@ -66,8 +68,10 @@ export class Storage extends Context.Service<
     this,
     Effect.gen(function* () {
       const { verifying } = yield* Http;
+      const copies = yield* Variables.backupDirectory.config;
       return Storage.of({
         disk: yield* Directory.placeOf(yield* directory, { isOwn: true }),
+        copies: Option.isSome(copies) ? yield* Directory.placeOf(copies.value, { isOwn: false }) : null,
         bucket: yield* bucketOf(verifying),
       });
     }),

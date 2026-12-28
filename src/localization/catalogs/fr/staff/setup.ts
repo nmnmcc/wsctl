@@ -917,6 +917,8 @@ export const setup: StaffTexts["setup"] = {
     nowhere: "Aucune",
     elsewhere: "Par un autre moyen",
     sftp: "Serveur SFTP",
+    inDirectory: "Répertoire de ce serveur",
+    directoryAt: (path: string) => `Défini par WSCTL_BACKUP_DIR sur le serveur : ${path}`,
     inBucket: "Compartiment du stockage des fichiers",
     bucket: "Compartiment",
     bucketHint: "Dossier backups/",

@@ -130,6 +130,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "金額不大於零",
   attachment_refused: "不接受此檔案類型或大小",
   attachments_too_many: "一次傳送的檔案過多",
+  backup_directory_missing: "伺服器上未設定 WSCTL_BACKUP_DIR",
   sftp_key_missing: "缺少 wsctl 的金鑰",
   delivery_server_missing: "沒有用於報表的 SFTP 伺服器",
   delivery_server_in_use: "定期報表正傳送到此伺服器",

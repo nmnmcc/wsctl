@@ -124,6 +124,7 @@ export const ProgramRule = Schema.Literals([
   "article_original",
   "attachment_refused",
   "attachments_too_many",
+  "backup_directory_missing",
   "sftp_key_missing",
   /** There is no server that takes the files of reports. */
   "delivery_server_missing",

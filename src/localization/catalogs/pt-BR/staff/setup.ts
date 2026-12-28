@@ -909,6 +909,8 @@ export const setup: StaffTexts["setup"] = {
     nowhere: "Nenhum",
     elsewhere: "Por outros meios",
     sftp: "Servidor SFTP",
+    inDirectory: "Diretório deste servidor",
+    directoryAt: (path: string) => `Definido por WSCTL_BACKUP_DIR no servidor: ${path}`,
     inBucket: "Bucket do armazenamento de arquivos",
     bucket: "Bucket",
     bucketHint: "Pasta backups/",

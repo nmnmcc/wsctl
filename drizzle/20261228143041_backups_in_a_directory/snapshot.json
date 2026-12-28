@@ -1,0 +1,101 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b7d8c6e1-d6da-4ba0-a97e-df389ff8b855",
+  "prevIds": [
+    "8bc0be0f-2ddd-4b77-a3ba-1ae9e00615a9"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "backup_plan"
+      ],
+      "writes": [
+        "s|ck|public.backup_plan.backup_plan_elsewhere",
+        "n|ck|public.backup_plan.backup_plan_elsewhere",
+        "e|ck|public.backup_plan.backup_plan_elsewhere",
+        "n|con|public.backup_plan.backup_plan_elsewhere"
+      ],
+      "reads": [
+        "n|tbl|public.backup_plan",
+        "n|sch|public",
+        "e|col|public.backup_plan.is_elsewhere",
+        "e|col|public.backup_plan.store_id",
+        "e|col|public.backup_plan.sftp"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "backup_plan",
+        "in_directory"
+      ],
+      "writes": [
+        "s|col|public.backup_plan.in_directory",
+        "n|col|public.backup_plan.in_directory",
+        "e|col|public.backup_plan.in_directory"
+      ],
+      "reads": [
+        "n|tbl|public.backup_plan",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "backup_plan"
+      ],
+      "writes": [
+        "s|ck|public.backup_plan.backup_plan_one_target"
+      ],
+      "reads": [
+        "n|tbl|public.backup_plan",
+        "n|sch|public",
+        "n|col|public.backup_plan.store_id",
+        "n|col|public.backup_plan.sftp",
+        "n|col|public.backup_plan.in_directory",
+        "n|col|public.backup_plan.is_elsewhere",
+        "e|col|public.backup_plan.store_id",
+        "e|col|public.backup_plan.sftp"
+      ],
+      "sqlHash": "0ca723211df57c72"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_plan",
+        "name": "in_directory",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"backup_plan\",\"backup_plan_elsewhere\"]"
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"backup_plan\",\"backup_plan_one_target\"]",
+      "set": {
+        "value": "num_nonnulls(\"store_id\", \"sftp\") + \"in_directory\"::int + \"is_elsewhere\"::int <= 1"
+      }
+    }
+  ]
+}

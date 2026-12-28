@@ -828,6 +828,8 @@ export const setup: StaffTexts["setup"] = {
     nowhere: "なし",
     elsewhere: "別の方法",
     sftp: "SFTP サーバー",
+    inDirectory: "このサーバーのディレクトリ",
+    directoryAt: (path: string) => `サーバーの WSCTL_BACKUP_DIR で指定：${path}`,
     inBucket: "ファイルの保存先のバケット",
     bucket: "バケット",
     bucketHint: "フォルダー backups/",

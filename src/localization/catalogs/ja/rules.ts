@@ -130,6 +130,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "金額が 0 以下です",
   attachment_refused: "ファイルの形式またはサイズは受け付けられません",
   attachments_too_many: "一度に送信できるファイルの数を超えています",
+  backup_directory_missing: "サーバーで WSCTL_BACKUP_DIR が設定されていません",
   sftp_key_missing: "wsctl の鍵がありません",
   delivery_server_missing: "レポート用の SFTP サーバーがありません",
   delivery_server_in_use: "定期レポートの送信先になっています",

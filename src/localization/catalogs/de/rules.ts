@@ -131,6 +131,7 @@ export const rule: Messages["rule"] = {
   amount_not_positive: "Betrag nicht größer als null",
   attachment_refused: "Dateityp oder Dateigröße nicht zulässig",
   attachments_too_many: "Zu viele Dateien auf einmal",
+  backup_directory_missing: "WSCTL_BACKUP_DIR auf dem Server nicht gesetzt",
   sftp_key_missing: "Schlüssel von wsctl fehlt",
   delivery_server_missing: "Kein SFTP-Server für Berichte",
   delivery_server_in_use: "Regelmäßige Berichte gehen an diesen Server",
