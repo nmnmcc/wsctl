@@ -73,7 +73,7 @@ export const index = Effect.fn("Search.index")(
                 url: `/${page.path}${entry.id === "" ? "" : `#${entry.id}`}`,
                 language: "en",
                 content: entry.said,
-                // It is found by these as well, and by its title before all else.
+                // It is found by these as well. How much they count is in `weigh.ts`.
                 meta: {
                   title: entry.id === "" ? entry.title : `${entry.title} · ${entry.within}`,
                   names: Array.join(entry.names, ", "),

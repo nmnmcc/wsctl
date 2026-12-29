@@ -141,7 +141,7 @@ export const manual = (
     const searched = isInside(page) ? folders.source : folders.manual;
     return {
       path: page.path,
-      scripts: [`${searched}/pagefind-component-ui.js`, "copy.js"],
+      scripts: [`${searched}/pagefind-component-ui.js`, "weigh.js", "copy.js"],
       styles: ["manual.css", "colors.css", `${searched}/pagefind-component-ui.css`],
       fonts: ["inter-latin-opsz-normal.woff2"],
       language: "en",

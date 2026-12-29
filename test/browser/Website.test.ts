@@ -208,6 +208,13 @@ layer(host, { timeout: "10 minutes", excludeTestServices: true })("The website",
       });
       yield* first("create order", /^Place order · /u);
       yield* first("create customer", /^Add customer · Customers \(Staff\)$/u);
+      // Below it stands what it does, and not what else it could be called.
+      yield* asked(() =>
+        page
+          .getByRole("dialog")
+          .getByText(/^Makes a customer/u)
+          .waitFor(),
+      );
       yield* first("list invoices", /^Invoices? · /u);
       yield* first("rate limit", /^Rate limits · API$/u);
       yield* first("pagination", /^Lists and pagination · API$/u);
