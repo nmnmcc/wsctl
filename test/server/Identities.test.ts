@@ -51,6 +51,12 @@ const issuer = "https://id.example.com";
 const plain = "https://plain.example.com";
 /** Where Microsoft describes all of its directories at once. */
 const microsoft = "https://login.microsoftonline.com";
+/** Where the service has what others need of it. */
+const endpoints = {
+  authorization_endpoint: `${issuer}/authorize`,
+  token_endpoint: `${issuer}/token`,
+  jwks_uri: `${issuer}/keys`,
+};
 const slug = Slug.make("example");
 const clientId = "wsctl-client";
 const ada = Email.make("ada@example.com");
@@ -95,12 +101,7 @@ const service = Effect.gen(function* () {
   const stranger = yield* Effect.flatMap(Jwk.generateKeyPair({ algorithm: "ES256", kid: "now" }), ({ privateKey }) =>
     Jwk.importPrivate(privateKey, "ES256"),
   );
-  const discovery = yield* toJson({
-    issuer,
-    authorization_endpoint: `${issuer}/authorize`,
-    token_endpoint: `${issuer}/token`,
-    jwks_uri: `${issuer}/keys`,
-  });
+  const discovery = yield* toJson({ issuer, ...endpoints });
   const careless = yield* toJson({
     issuer: plain,
     authorization_endpoint: `${plain}/authorize`,
@@ -812,13 +813,18 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
 
   test.effect("are set up by staff only where they can be found", () =>
     Effect.gen(function* () {
-      const { asking } = yield* service;
+      const { asking, instead } = yield* service;
       return yield* Effect.gen(function* () {
         const elsewhere = new URL("https://nowhere.example.com");
         assert.strictEqual(yield* refusal(configure("oidc", { issuer: elsewhere })), "Unreachable");
         // Who somebody is, and the token to ask for it, go nowhere that anybody on the way can read and answer.
         const open = configure("oidc", { issuer: new URL(plain), slug: Slug.make("plain") });
         assert.strictEqual(yield* refusal(open), "Unreachable");
+        // Once the service has mended what it says of itself, nobody waits for that.
+        const described = `GET ${issuer}/.well-known/openid-configuration`;
+        instead.set(described, { status: 200, body: yield* toJson({ ...endpoints, issuer: plain }) });
+        assert.strictEqual(yield* refusal(configure()), "Refused");
+        instead.delete(described);
         const id = yield* configure();
         // GitHub needs not to be looked for.
         assert.strictEqual(yield* refusal(configure("github", { name: "GitHub" })), "identity_providers_slug_taken");

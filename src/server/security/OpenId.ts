@@ -142,13 +142,18 @@ const nameOf = ({ email, family_name, given_name, name }: Partial<typeof UserInf
   return name ?? (Array.isReadonlyArrayNonEmpty(parts) ? Array.join(parts, " ") : (email ?? ""));
 };
 
+/** Where a service describes itself, and which one the operator says it is. */
+interface Described extends Pick<Service, "kind"> {
+  readonly issuer: string;
+}
+
 /**
  * Microsoft describes all of its directories at once, with a place for the one of each person. Anybody can have one, and
  * say there of an address that it is theirs, so that nothing else is taken for a service like that.
  */
-const isDirectories = ({ issuer, kind }: Pick<Service, "issuer" | "kind">, described: string): boolean =>
+const isDirectories = ({ issuer, kind }: Described, described: string): boolean =>
   kind === "microsoft" &&
-  String.startsWith("https://login.microsoftonline.com/")(issuerOf({ issuer, kind })) &&
+  String.startsWith("https://login.microsoftonline.com/")(issuer) &&
   String.includes("{tenantid}")(described);
 
 /** Some services end their address with a slash and some do not, and the operator may type it either way. */
@@ -186,21 +191,20 @@ export class OpenId extends Context.Service<
       const get = (address: string) => exchange(client, HttpClientRequest.get(address, { acceptJson: true }));
 
       const discoveries = yield* Cache.makeWith(
-        Effect.fnUntraced(function* (issuer: string) {
+        Effect.fnUntraced(function* ({ issuer, kind }: Described) {
           const answer = yield* get(`${withoutSlash(issuer)}/.well-known/openid-configuration`);
           if (!isSuccess(answer)) return yield* unreachable(`${issuer} answered with status ${answer.status}.`);
-          return yield* json(Discovery)(answer);
+          const found = yield* json(Discovery)(answer);
+          const isFit =
+            withoutSlash(found.issuer) === withoutSlash(issuer) || isDirectories({ issuer, kind }, found.issuer);
+          return isFit ? found : yield* refused(`${issuer} describes another service.`);
         }),
         { capacity: 100, timeToLive: remembered("1 hour") },
       );
 
-      /** What a service says of itself, if it is the one that the operator means. */
-      const describing = Effect.fnUntraced(function* (service: Pick<Service, "issuer" | "kind">) {
-        const issuer = issuerOf(service);
-        const found = yield* Cache.get(discoveries, issuer);
-        const isFit = withoutSlash(found.issuer) === withoutSlash(issuer) || isDirectories(service, found.issuer);
-        return isFit ? found : yield* refused(`${issuer} describes another service.`);
-      });
+      /** What a service says of itself. */
+      const describing = ({ issuer, kind }: Pick<Service, "issuer" | "kind">) =>
+        Cache.get(discoveries, { issuer: issuerOf({ issuer, kind }), kind });
 
       // Every service has its keys, which change now and then.
       const keySets = yield* Cache.makeWith(
