@@ -79,6 +79,9 @@ const open = Effect.fnUntraced(function* (
   return { panel: yield* driver.open(on, { plan: reseller ? "Agency" : "Default Domain", ip, reseller }), ...rest };
 });
 
+/** What Plesk says that something of a kind takes. */
+const megabytes = (kind: string, count: number) => `<${kind}>${count * 1024 * 1024}</${kind}>`;
+
 const customerAdd =
   "<customer><add><gen_info><cname>Jo &amp; Co</cname><pname>Jo &lt;Doe&gt;</pname><login>jo</login>" +
   "<passwd>s3cret&lt;&amp;&gt;</passwd><email>jo@example.org</email><country>BR</country><locale>pt-BR</locale>" +
@@ -512,6 +515,30 @@ layer(database())("An account of Plesk", (it) => {
       yield* panel.suspend(account, "overdue");
       yield* panel.unsuspend(account);
       assert.deepStrictEqual(yield* packets, [statusSet("16"), statusSet("0")]);
+    }),
+  );
+
+  it.effect("tells what takes its space, by the kinds that Plesk counts", () =>
+    Effect.gen(function* () {
+      const used = [
+        megabytes("httpdocs", 60),
+        megabytes("logs", 1),
+        megabytes("dbases", 5),
+        megabytes("mailboxes", 17),
+      ];
+      const { packets, panel } = yield* open({
+        "webspace get": done(`<id>12</id><data><disk_usage>${Array.join(used, "")}</disk_usage></data>`),
+      });
+      assert.deepStrictEqual(yield* panel.space?.(account) ?? Effect.die("Nothing is told."), {
+        files: 61,
+        databases: 5,
+        mail: 17,
+        eachDatabase: null,
+        folders: null,
+      });
+      assert.deepStrictEqual(yield* packets, [
+        "<webspace><get><filter><id>12</id></filter><dataset><disk_usage></disk_usage></dataset></get></webspace>",
+      ]);
     }),
   );
 

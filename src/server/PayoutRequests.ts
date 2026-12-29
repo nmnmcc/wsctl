@@ -81,7 +81,7 @@ const limits = {
   credit: Effect.gen(function* () {
     const { customer } = yield* Account;
     const { settings } = yield* Office;
-    if (settings.creditToBank) return { available: customer.credit, minimum: null };
+    if (settings.creditPaidOut) return { available: customer.credit, minimum: null };
     const available = yield* withdrawn;
     return available > 0 ? { available, minimum: null } : null;
   }),

@@ -36,7 +36,14 @@ import * as Proration from "#domain/Proration";
 import type { OwnDomainFees } from "#domain/Selling";
 import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
-import { type CurrencyCode, type Extension, extensionOf, type HostName, isInternational } from "#domain/Text";
+import {
+  type CountryCode,
+  type CurrencyCode,
+  type Extension,
+  extensionOf,
+  type HostName,
+  isInternational,
+} from "#domain/Text";
 import { DomainExtra, isBilledService, isSold, OpenServiceStatus, SoldProductStatus } from "#domain/Vocabulary";
 import { during, named } from "#localization/Counted";
 import { quantityText } from "#localization/Measures";
@@ -63,6 +70,8 @@ export interface Buyer {
   readonly id: CustomerId | null;
   readonly currency: CurrencyCode;
   readonly wording: Wording;
+  /** The country whose writing they are used to, if that is known. */
+  readonly region: CountryCode | null;
   readonly groupId: CustomerGroupId | null;
   readonly terms: Discount.Terms;
   /** The taxes that they pay. */
@@ -81,10 +90,12 @@ export const buyerOf = Effect.fn("Pricing.buyerOf")(function* (customer: typeof 
   const { settings } = yield* Office;
   const { discount } = yield* termsOf(customer);
   const { relief, taxes } = yield* Taxes.ofAccount(customer);
+  const region = customer.address?.country ?? null;
   return {
     id: customer.id,
     currency: customer.currency,
-    wording: wordingFor({ ...customer, region: customer.address?.country ?? null }, settings),
+    wording: wordingFor({ ...customer, region }, settings),
+    region,
     groupId: customer.groupId,
     terms: { discount, relief },
     taxes,

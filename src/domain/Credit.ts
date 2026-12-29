@@ -56,6 +56,10 @@ export const CreditReason = Schema.TaggedUnion({
 });
 export type CreditReason = typeof CreditReason.Type;
 
+/** What became of credit that was to go back to what an invoice was paid with. */
+export const CreditRefundOutcome = Schema.Literals(["booked", "refused"]);
+export type CreditRefundOutcome = typeof CreditRefundOutcome.Type;
+
 /** Under what somebody looks for a change of their credit. */
 export const CreditKind = Schema.Literals([
   "bought",
@@ -122,6 +126,14 @@ export const OwnCreditEntry = Schema.Struct({
   paidBy: Schema.NullOr(PaidBy),
 });
 export type OwnCreditEntry = typeof OwnCreditEntry.Type;
+
+/** A change of the credit that a credit note has given: how much of that it used, and how much was left then. */
+export const NoteCreditChange = Schema.Struct({
+  ...Struct.omit(OwnCreditEntry.fields, ["amount", "balance", "paidBy"]),
+  amount: Amount,
+  left: Amount,
+});
+export type NoteCreditChange = typeof NoteCreditChange.Type;
 
 /** By what the list of the changes can be narrowed down. */
 export const CreditSelection = Schema.Struct({

@@ -636,8 +636,9 @@ layer(database())("What can be done to a machine of Hetzner Cloud", (it) => {
         ),
         turn("DELETE /images/7", { status: 404, data: { error: { code: "not_found", message: "not found" } } }),
       ]);
-      const { all, restore, snapshots: kept } = yield* Effect.fromNullishOr(hypervisor.backups);
-      assert(kept !== undefined);
+      const { all, restoring, snapshots: kept } = yield* Effect.fromNullishOr(hypervisor.backups);
+      assert(kept !== undefined && restoring !== undefined);
+      const { restore } = restoring;
       yield* kept.make(account);
       // One that is still being made cannot be gone back to yet.
       const madeAt = DateTime.makeUnsafe("2025-01-15T12:00:00Z");

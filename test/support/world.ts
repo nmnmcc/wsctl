@@ -28,6 +28,7 @@ import {
   Result,
   Schema,
   String,
+  Stream,
   Struct,
 } from "effect";
 import { Kdf } from "effect/crypto";
@@ -252,6 +253,8 @@ export class Outside extends Context.Service<
     readonly siteMails: Ref.Ref<HashMap.HashMap<string, SiteMail>>;
     /** Where the addresses of the website of every account there lead on to. */
     readonly redirects: Ref.Ref<ReadonlyArray<SiteRedirect>>;
+    /** The SSH keys of every account there, or nothing where the plan has no SSH. */
+    readonly sshKeys: Ref.Ref<ReadonlyArray<Panel.AccountKey> | null>;
     /** The backups of every account there, how many are kept, and what has become of the one that was gone back to. */
     readonly backups: Ref.Ref<{
       readonly backups: ReadonlyArray<SiteBackup>;
@@ -322,6 +325,7 @@ export class Outside extends Context.Service<
       accounts: Ref.make(HashMap.empty<string, PanelAccount>()),
       siteMails: Ref.make(HashMap.empty<string, SiteMail>()),
       redirects: Ref.make<ReadonlyArray<SiteRedirect>>([]),
+      sshKeys: Ref.make<ReadonlyArray<Panel.AccountKey> | null>([]),
       backups: Ref.make<{
         readonly backups: ReadonlyArray<SiteBackup>;
         readonly most: number | null;
@@ -431,9 +435,18 @@ const changeMail = (outside: Outer, call: string, account: Panel.Held, how: (mai
 
 /** What an account of the panel goes back to. It makes backups and brings them back only when a test says so. */
 const backupsAt = (outside: Outer): Panel.PanelBackups => ({
-  always: ["databases"],
-  passwords: ["mail"],
   all: () => Effect.andThen(asked(outside, "backups"), Ref.get(outside.backups)),
+  schedule: () => Effect.as(asked(outside, "schedule"), [{ _tag: "Daily", weekdays: [1, 3, 5], kept: 5 }]),
+  download: ({ domain }, id) =>
+    Effect.as(called(outside, `download ${domain} ${id}`), {
+      name: `../${id} of ${domain}.tar.gz`,
+      content: Stream.make(new TextEncoder().encode(`${id} of ${domain}`)),
+    }),
+  pack: ({ domain }, content) =>
+    Effect.as(called(outside, `pack ${domain} ${content}`), {
+      name: `${content}.tar.gz`,
+      content: Stream.make(new TextEncoder().encode(`${content} of ${domain}`)),
+    }),
   make: ({ domain }) => called(outside, `backup ${domain}`),
   snapshots: {
     make: ({ domain }) => called(outside, `snapshot ${domain}`),
@@ -443,9 +456,13 @@ const backupsAt = (outside: Outer): Panel.PanelBackups => ({
         Ref.update(outside.backups, (all) => ({ ...all, backups: Array.filter(all.backups, (one) => one.id !== id) })),
       ),
   },
-  restore: ({ domain }, id, parts) => called(outside, `restore ${domain} ${id} ${Array.join(parts, ",")}`),
-  restored: () =>
-    Effect.map(Effect.andThen(asked(outside, "restored"), Ref.get(outside.backups)), Struct.get("restored")),
+  restoring: {
+    always: ["databases"],
+    passwords: ["mail"],
+    restore: ({ domain }, id, parts) => called(outside, `restore ${domain} ${id} ${Array.join(parts, ",")}`),
+    restored: () =>
+      Effect.map(Effect.andThen(asked(outside, "restored"), Ref.get(outside.backups)), Struct.get("restored")),
+  },
 });
 
 /** A panel that keeps its accounts outside, with the plan of the product unless an option chooses another. */
@@ -482,6 +499,30 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
   change: (account) => changeAccount(outside, "change", account, limitsOf(account, plan)),
   setPassword: (account) => changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
   backups: backupsAt(outside),
+  space: () =>
+    Effect.as(asked(outside, "space"), {
+      files: 900,
+      databases: 60,
+      mail: 40,
+      eachDatabase: [
+        { name: "blog", megabytes: 10 },
+        { name: "shop", megabytes: 50 },
+      ],
+      folders: null,
+    }),
+  keys: {
+    all: () => Effect.andThen(asked(outside, "keys"), Ref.get(outside.sshKeys)),
+    add: ({ domain }, { key, name }) =>
+      Effect.andThen(
+        called(outside, `key ${name} of ${domain}`),
+        Ref.update(outside.sshKeys, (all) => [...(all ?? []), { id: name, name, addedAt: null, said: { key } }]),
+      ),
+    remove: ({ domain }, id) =>
+      Effect.andThen(
+        called(outside, `key ${id} of ${domain} removed`),
+        Ref.update(outside.sshKeys, (all) => Array.filter(all ?? [], (key) => key.id !== id)),
+      ),
+  },
   redirects: {
     all: () => Effect.andThen(asked(outside, "redirects"), Ref.get(outside.redirects)),
     canBeAlone: true,

@@ -91,6 +91,9 @@ const OrderForm = Form.about(
           },
           null,
         ),
+        // It is chosen in a list here, beside which no form has room.
+        way: null,
+        isBasket: ordering.isBasket,
       };
     },
   },
@@ -215,7 +218,7 @@ export const LeadOrder = Html.component({
       const ordering = (buyer: Known | null) =>
         Loaded(h, words, quoted, (priced) => {
           const { cart, ids, quote } = priced;
-          const paidBy = orderWays(words, usableIn(h.queries.methods), quote.ways);
+          const paidBy = orderWays(words, usableIn(h.queries.methods), quote.ways, false);
           const lines = linesIn(words, store, contentsOf(h.props, chosen, words.language), priced);
           const isRefused = Array.some(lines, ({ refusal }) => refusal !== null);
           const usual =
@@ -233,6 +236,7 @@ export const LeadOrder = Html.component({
                 total: quote.total,
                 referrer: basket.contents.referral?.code ?? null,
                 ways: paidBy,
+                isBasket: false,
                 autoRenew,
                 leadsTo: leads(lead) ? { ...lead, serviceId } : null,
               },

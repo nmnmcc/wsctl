@@ -16,7 +16,8 @@ export const hrefOf = (name: HostName, part?: OwnDomainPart, search: PartSearch 
     ? CustomerRoute.Domain.href({ params: { name } })
     : CustomerRoute.DomainPart.href({ params: { name, part }, search });
 
-const { DomainPart: address } = Router.navigable(CustomerRoute);
+const pages = Router.navigable(CustomerRoute);
 
 /** Goes to one of them, such as back to a list from the form in front of it. */
-export const visit = (name: HostName, part: OwnDomainPart) => address.push({ params: { name, part } });
+export const visit = (name: HostName, part?: OwnDomainPart) =>
+  part === undefined ? pages.Domain.push({ params: { name } }) : pages.DomainPart.push({ params: { name, part } });

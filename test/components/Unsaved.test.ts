@@ -30,6 +30,14 @@ const NameForm = Form.make("NameForm", options);
 const FilterForm = Form.make("FilterForm", { ...options, isFleeting: true });
 const DraftForm = Form.make("DraftForm", { ...options, loses: () => "window" });
 
+/** Somebody is still waited for once it is sent, whom the browser may go to on the way. */
+class Pay extends Command.Service<Pay>()("test/Pay", { args: Named, success: Schema.Void, error: Failure }) {}
+const PaidForm = Form.make("PaidForm", {
+  ...options,
+  command: Pay,
+  loses: (_, __, isUnderway) => (isUnderway ? "nothing" : "page"),
+});
+
 const KeptForm = Form.make("KeptForm", { ...options, keeps: (whole) => [Form.at(whole, "name")] });
 
 const { CannedReplies: replies, Tickets: tickets } = Router.navigable(StaffRoute);
@@ -92,6 +100,7 @@ const Page = Component.provide(
               }),
               FilterForm(h, { props: { subject: null, initial: { name: "" } }, view: (form) => field("Filter", form) }),
               DraftForm(h, { props: { subject: null, initial: { name: "" } }, view: (form) => field("Entwurf", form) }),
+              PaidForm(h, { props: { subject: null, initial: { name: "" } }, view: (form) => field("Zahlung", form) }),
               Front(h, {
                 props: { name: "edit", title: route.search.edit === undefined ? null : "Neues Etikett" },
                 slots: {
@@ -157,6 +166,7 @@ const begin = Effect.gen(function* () {
 const services = Layer.mergeAll(
   frames,
   Rename.toLayer(() => Effect.void),
+  Pay.toLayer(() => Effect.never),
   router,
   SessionStanding.layer,
 );
@@ -236,6 +246,21 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.click(button(shared.common.cancel));
         yield* play.click(button("Weiter"));
         assert.strictEqual(yield* here, "/admin/tickets");
+      }),
+    );
+
+    effect("is not asked about while it is sent if it says so, as somebody else may lead the browser on", () =>
+      Effect.gen(function* () {
+        const play = yield* begin;
+        const routing = yield* Router.Router;
+        yield* play.type(textbox("Zahlung"), "Ada");
+        assert.strictEqual(yield* routing.load("https://elsewhere.example/"), "blocked");
+        yield* TestHost.settle;
+        yield* play.click(button(shared.common.cancel));
+        yield* play.click(button("Zahlung speichern"));
+        yield* play.click(button("Weiter"));
+        assert.strictEqual(yield* here, "/admin/tickets");
+        yield* play.expect(question).toBeAbsent();
       }),
     );
 

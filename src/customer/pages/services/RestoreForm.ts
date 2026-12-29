@@ -53,7 +53,7 @@ export const RestoreForm = Html.component({
       const { format } = words;
       const { backups: own } = texts.services;
       const { backup, service, shelf } = h.props;
-      const { id, megabytes, parts } = backup;
+      const { id, megabytes, partMegabytes = {}, parts } = backup;
       const named = (some: SiteBackup["parts"]) => format.list(Array.map(some, (part) => own.part[part]));
       const always = Array.intersection(parts, shelf.always);
       const chosen = Array.difference(parts, always);
@@ -80,7 +80,14 @@ export const RestoreForm = Html.component({
             Array.isReadonlyArrayNonEmpty(chosen) &&
               fields.checks(fields.cell("parts"), {
                 label: own.contents,
-                options: Array.map(chosen, (part) => ({ value: part, label: own.part[part] })),
+                options: Array.map(chosen, (part) => {
+                  const size = partMegabytes[part];
+                  return {
+                    value: part,
+                    label: own.part[part],
+                    ...(size !== undefined && { end: sizeOf(words, size) }),
+                  };
+                }),
               }),
             shelf.makes &&
               fields.checkbox(fields.cell("savesFirst"), {

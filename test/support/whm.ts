@@ -143,6 +143,30 @@ const answering = (
         }));
         return uapi(null);
       }
+      case "fetchdiskusagewithextras":
+        return uapi([
+          {
+            homedir: { contained_usage: 1840 * 2 ** 20 },
+            mailaccounts: Array.length(kept.mailboxes) * 40 * 2 ** 20,
+            mailarchives: null,
+            mysql: 208 * 2 ** 20,
+            pgsql: null,
+          },
+        ]);
+      case "fetchdiskusage":
+        return uapi([
+          {
+            contents: [
+              { name: "shop", contained_usage: 1240 * 2 ** 20 },
+              { name: "images", contained_usage: 320 * 2 ** 20 },
+            ],
+          },
+        ]);
+      case "list_databases":
+        return uapi([
+          { database: `${owner}_shop`, disk_usage: 190 * 2 ** 20 },
+          { database: `${owner}_blog`, disk_usage: 18 * 2 ** 20 },
+        ]);
       case "list_redirects":
         return uapi(kept.redirects);
       case "add_redirect":

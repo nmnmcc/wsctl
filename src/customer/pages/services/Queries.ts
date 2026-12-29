@@ -27,6 +27,13 @@ export class GetUsage extends UiHttpApi.QueryService<GetUsage>()("customer/GetUs
   group: "services",
   endpoint: "usage",
 }) {}
+/** What takes the space of a website, which its panel adds up each time. */
+export class GetSpace extends UiHttpApi.QueryService<GetSpace>()("customer/GetSpace", {
+  ...outside,
+  group: "services",
+  endpoint: "space",
+  staleTime: "5 minutes",
+}) {}
 /** A machine does something else every minute. */
 export class GetMachine extends UiHttpApi.QueryService<GetMachine>()("customer/GetMachine", {
   ...outside,

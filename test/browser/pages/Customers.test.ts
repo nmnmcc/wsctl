@@ -17,6 +17,7 @@ import {
   newsOf,
   serverOf,
   services,
+  paymentOf,
   sharedOf,
   transferOf,
   walk,
@@ -81,6 +82,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           at("/verify/token"),
           consent,
           yield* transferOf(context),
+          yield* paymentOf(context),
           // Nothing leads there while no way to pay keeps payment methods.
           at("/account/payment-methods"),
         ]);

@@ -20,6 +20,7 @@ import {
   type OwnCorrectionSummary,
   type OwnCorrectionView,
 } from "#domain/Corrections";
+import type { NoteCreditChange } from "#domain/Credit";
 import type { CorrectionId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import type { Cell } from "#domain/Reports";
@@ -28,12 +29,14 @@ import { correctionKindName, destinationName } from "#localization/Cells";
 import { shown } from "#localization/Sums";
 
 import * as Corrections from "./Corrections.ts";
+import * as CreditRefunds from "./CreditRefunds.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, given } from "./database/Search.ts";
 import * as Modules from "./Modules.ts";
 import { Account, accountMoney, asked, Office } from "./Operation.ts";
 import * as OwnFiles from "./OwnFiles.ts";
+import { ofPurchase, purchasesIn } from "./Purchases.ts";
 import { invoiceName, ofInvoice } from "./Reference.ts";
 import { wordingFor } from "./Wording.ts";
 
@@ -252,6 +255,41 @@ export const file = Effect.fn("OwnCorrections.file")(function* (
   );
 });
 
+/** What became of the credit that a note has given. */
+const usesOf = Effect.fnUntraced(function* (id: CorrectionId) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const uses = yield* CreditRefunds.usesOf(id);
+  const found = yield* read.query.creditEntries.findMany({
+    columns: { id: true, createdAt: true, reason: true },
+    where: { id: { in: Array.map(uses, ({ change }) => change.id) } },
+    with: { invoice: { columns: { id: true, number: true }, with: { items: { ...ofPurchase, where: {} } } } },
+    orderBy: { id: "asc" },
+  });
+  return Array.zipWith(uses, found, ({ amount, left }, { invoice, ...entry }): NoteCreditChange => ({
+    ...entry,
+    amount,
+    left,
+    invoice:
+      invoice === null
+        ? null
+        : { id: invoice.id, number: invoice.number ?? "", about: purchasesIn(customer.id, invoice.items) },
+  }));
+});
+
+/** What of the credit of a note can go back to what its invoice was paid with, and to what. */
+const backFor = Effect.fnUntraced(function* (note: Parameters<typeof CreditRefunds.waysFor>[0]) {
+  const { read } = yield* Database;
+  const ways = yield* CreditRefunds.waysFor(note);
+  if (Array.isReadonlyArrayEmpty(ways)) return null;
+  const payments = yield* read.query.transactions.findMany({
+    columns: { gateway: true, method: true },
+    where: { id: { in: Array.map(ways, Struct.get("payment")) } },
+    orderBy: { id: "asc" },
+  });
+  return { amount: yield* accountMoney(Amount.sumAll(Array.map(ways, Struct.get("amount")))), ways: payments };
+});
+
 /** A credit note or debit note of the account: what is on it, and what it changed about its invoice. */
 export const view = Effect.fn("OwnCorrections.view")(function* (id: CorrectionId) {
   const { read } = yield* Database;
@@ -262,6 +300,7 @@ export const view = Effect.fn("OwnCorrections.view")(function* (id: CorrectionId
       where: { id, invoice: { customerId: customer.id } },
       with: {
         ...ofDestination,
+        granted: { columns: { id: true, amount: true }, with: { refund: { columns: { outcome: true } } } },
         added: { orderBy: { id: "asc" } },
         credited: { with: { item: true }, orderBy: { itemId: "asc" } },
         invoice: { with: { corrections: { orderBy: { id: "asc" } } } },
@@ -281,6 +320,7 @@ export const view = Effect.fn("OwnCorrections.view")(function* (id: CorrectionId
   const now = corrected(was, [note]);
   const { tax1, tax2 } = Corrections.policyOf(invoice);
   const change = (part: keyof typeof was) => ({ was: was[part], now: now[part] });
+  const held = Array.filter(note.granted, ({ refund }) => refund !== null && refund.outcome === null);
   return {
     ...Struct.pick(note, ["id", "kind", "number", "issuedOn", "reason"]),
     invoice: invoiceName(invoice),
@@ -301,5 +341,10 @@ export const view = Effect.fn("OwnCorrections.view")(function* (id: CorrectionId
     total: change("total"),
     ...Struct.pick(invoice, ["seller", "buyer"]),
     einvoice: electronic?.format ?? null,
+    uses: note.kind === "credit_note" ? yield* usesOf(note.id) : [],
+    back: note.kind === "credit_note" ? yield* backFor(note) : null,
+    underWay: Array.isReadonlyArrayEmpty(held)
+      ? null
+      : yield* accountMoney(Amount.negate(Amount.sumAll(Array.map(held, Struct.get("amount"))))),
   } satisfies OwnCorrectionView;
 });

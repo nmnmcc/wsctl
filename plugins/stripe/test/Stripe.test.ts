@@ -1001,6 +1001,67 @@ layer(database())("The form of Stripe on the page", (it) => {
     }),
   );
 
+  it.effect("stands beside an order that has no payment yet, for which Stripe is not asked", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* play(stripe, onPage, {});
+      const terms = { _tag: "Stripe", publishableKey: "pk_test_123", amount: 12345 } as const;
+      assert.deepStrictEqual(yield* gateway.fields(payable.amount, payable.payer), {
+        ...terms,
+        locale: "en",
+        currency: "usd",
+      });
+      const inTaipei = { country: Domain.CountryCode.make("TW"), language: "zh-Hant" } as const;
+      assert.deepStrictEqual(yield* gateway.fields(money(12_345, "JPY", 0), inTaipei), {
+        ...terms,
+        locale: "zh-TW",
+        currency: "jpy",
+      });
+      // Stripe counts no thousandths of a dinar, and would show another amount than the order.
+      assert.strictEqual((yield* failureOf(gateway.fields(money(1_001, "KWD", 3), payable.payer))).reason, "Refused");
+      assert.isEmpty(yield* calls);
+      const { offered } = yield* play(stripe, settings, {});
+      assert.notProperty(offered, "fields");
+    }),
+  );
+
+  it.effect(
+    "finishes a payment that says of keeping what the form has said, which is one thing for all ways to pay",
+    () =>
+      Effect.gen(function* () {
+        const { calls, gateway } = yield* play(
+          stripe,
+          { ...onPage, keepMethods: true },
+          {
+            "GET /v1/customers": listOf(`{"id":"cus_1","metadata":{"wsctl":"${holder.id}"}}`),
+            "POST /v1/payment_intents": [created, created],
+          },
+        );
+        yield* gateway.checkout({ ...payable, inFields: true }, computer);
+        yield* gateway.checkout({ ...payable, inFields: true, keeps: false }, computer);
+        const [, [, kept] = [], [, passing] = []] = yield* calls;
+        assert.deepInclude(kept, { customer: "cus_1", setup_future_usage: "off_session" });
+        assert.notProperty(kept, "payment_method_options[card][setup_future_usage]");
+        assert.notProperty(passing, "customer");
+        assert.notProperty(passing, "setup_future_usage");
+      }),
+  );
+
+  it.effect("keeps of that only what can be charged again", () =>
+    Effect.gen(function* () {
+      const keptOf = Effect.fnUntraced(function* (method: string) {
+        const { gateway } = yield* play(stripe, onPage, {
+          "GET /v1/payment_intents/pi_1": ok(
+            intent({ customer: '"cus_1"', payment_method: method, setup_future_usage: '"off_session"' }),
+          ),
+        });
+        const [event] = yield* gateway.returned(payable, { payment_intent: "pi_1" });
+        return event?._tag === "Paid" ? (event.kept?.label ?? null) : "unpaid";
+      });
+      assert.strictEqual(yield* keptOf(visa), "Visa •••• 4242");
+      assert.strictEqual(yield* keptOf('{"id":"pm_1","type":"link","customer":"cus_1"}'), null);
+    }),
+  );
+
   it.effect("takes only a publishable key", () =>
     Effect.gen(function* () {
       assert.strictEqual(

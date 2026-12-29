@@ -23,6 +23,8 @@ import { Registries } from "#server/modules/Registries";
 export const RegisteredDomain = Schema.Struct({
   status: Information.fields.status,
   reason: Schema.optionalKey(Schema.String),
+  /** How far its transfer is. */
+  progress: Information.fields.progress,
   /** When a domain arrives that the registry has not given yet. Nothing if that is not foreseen. */
   arrivesOn: Schema.NullOr(CalendarDate.CalendarDate),
   expiresOn: CalendarDate.CalendarDate,
@@ -122,6 +124,8 @@ export const play = ({ balance, costs, get, heard, isTaken, journey, held, put }
     yield* put(name, {
       status,
       arrivesOn: status === "active" || journey === null ? null : CalendarDate.addDays(yield* today, journey),
+      // Nothing but the present registrar holds a domain up here.
+      ...(status === "pending_transfer" && { progress: { step: "release", since: yield* today } }),
       expiresOn: CalendarDate.addYears(yield* today, years),
       nameservers: Array.isReadonlyArrayNonEmpty(nameservers) ? nameservers : ownNameservers,
       isLocked: true,
@@ -168,6 +172,7 @@ export const play = ({ balance, costs, get, heard, isTaken, journey, held, put }
       return {
         ...Struct.pick(domain, ["expiresOn", "isLocked", "nameservers"]),
         ...(domain.reason === undefined ? {} : { reason: domain.reason }),
+        ...(domain.progress === undefined || now !== "pending_transfer" ? {} : { progress: domain.progress }),
         status: now === "active" && domain.expiresOn < day ? "expired" : now,
       } satisfies Information;
     }),

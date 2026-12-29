@@ -88,6 +88,32 @@ layer(World.layer, { buildPerTest: true })("The mail of a service", (test) => {
     }),
   );
 
+  test.effect("can still be looked at while the service is suspended, and is not changed then", () =>
+    Effect.gen(function* () {
+      const { as, subject } = yield* setting;
+      yield* Provisioning.work(subject, World.suspending("Spam"));
+      World.isWith(yield* as(Provisioning.abilities(subject)), {
+        login: false,
+        mail: true,
+        backups: true,
+        redirects: false,
+        password: null,
+      });
+      assert.strictEqual((yield* as(SiteMail.view(subject))).mailboxes.length, 1);
+      const before = yield* calls;
+      const failures = yield* Effect.all([
+        Effect.flip(as(SiteMail.addMailbox(subject, mailbox))),
+        Effect.flip(as(SiteMail.removeMailbox(subject, "info@example.com"))),
+        Effect.flip(as(SiteMail.setUnmatched(subject, { _tag: "Discarded" }))),
+      ]);
+      assert.deepStrictEqual(
+        Array.map(failures, (failure) => ("rule" in failure ? failure.rule : failure._tag)),
+        Array.map(failures, () => "service_not_active"),
+      );
+      assert.deepStrictEqual(yield* calls, before);
+    }),
+  );
+
   // At some panels wsctl could change every mailbox of the server, so the panel alone would not stop anyone.
   test.effect("is never that of others, whatever address one names", () =>
     Effect.gen(function* () {

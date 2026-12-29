@@ -666,6 +666,7 @@ export const vocabulary: Messages["vocabulary"] = {
     sync: "Interroger un domaine",
     nameservers: "Définir les serveurs de noms d’un domaine",
     contacts: "Définir les contacts d’un domaine",
+    lock: "Définir le verrou de transfert d’un domaine",
     idProtection: "Régler la protection des données du titulaire d’un domaine",
     forwards: "Arrêter la redirection d’e-mails d’un domaine",
     leads: "Rediriger un domaine vers un site",

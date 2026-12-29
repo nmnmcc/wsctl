@@ -53,6 +53,7 @@ export const titles: CustomerTexts["titles"] = {
   Invoice: "账单",
   Corrections: "退款与更正",
   Correction: "贷项或借项通知单",
+  PaymentMade: "付款",
   Credit: "余额",
   Statement: "对账单",
   JointPayment: "合并支付账单",
