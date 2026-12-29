@@ -61,7 +61,8 @@ const fromHere = Effect.provideService(Actor, { _tag: "Guest", ip: here } as con
 const Claims = Schema.Struct({
   iss: Schema.String,
   sub: Schema.String,
-  aud: Schema.String,
+  aud: Schema.Union([Schema.String, Schema.Array(Schema.String)]),
+  azp: Schema.optionalKey(Schema.String),
   exp: Schema.Int,
   iat: Schema.Int,
   nonce: Schema.String,
@@ -590,6 +591,11 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
           Effect.flatMap(visit(visitor, { isForged }), (away) => outcome(arrive(away)));
         assert.strictEqual(yield* failing({ sub: "1", forged: { nonce: "again" } }), "elsewhere_failed");
         assert.strictEqual(yield* failing({ sub: "1", forged: { aud: "someone else" } }), "elsewhere_failed");
+        // One that says which program asked for it says so of wsctl, however many others may read it.
+        assert.strictEqual(yield* failing({ sub: "1", forged: { azp: "someone else" } }), "elsewhere_failed");
+        const both = [clientId, "someone else"];
+        assert.strictEqual(yield* failing({ sub: "1", forged: { aud: both } }), "elsewhere_failed");
+        assert.strictEqual(yield* failing({ sub: "1", forged: { aud: both, azp: clientId } }), "Unknown");
         assert.strictEqual(yield* failing({ sub: "1", forged: { iss: "https://evil.example" } }), "elsewhere_failed");
         assert.strictEqual(yield* failing({ sub: "1" }, true), "elsewhere_failed");
         const at = Math.floor((yield* Clock.currentTimeMillis) / 1000);

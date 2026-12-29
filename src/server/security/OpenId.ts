@@ -332,11 +332,13 @@ export class OpenId extends Context.Service<
         );
         // Microsoft has one document for all directories, with a place for the one of the person.
         const issuer = String.replace("{tenantid}", claims.tid ?? "{tenantid}")(found.issuer);
-        const audiences = Predicate.isString(claims.aud) ? [claims.aud] : claims.aud;
+        // A token may be for several programs, and then says which of them has asked for it.
+        const [audience, ...others] = Predicate.isString(claims.aud) ? [claims.aud] : claims.aud;
+        const asker = claims.azp ?? (Array.isReadonlyArrayEmpty(others) ? audience : null);
         const isMeant =
           claims.iss === issuer &&
           isSame(Redacted.make(claims.nonce), Redacted.make(nonce)) &&
-          (audiences.length === 1 || claims.azp === service.clientId);
+          asker === service.clientId;
         if (!isMeant) return yield* refused("The ID token was meant for somebody else.");
         // Some services tell the address only when asked.
         const more =
