@@ -116,6 +116,7 @@ const own = [
   "CustomerStatement",
   "CustomerTaxId",
   "Customers",
+  "Disputes",
   "Domain",
   "DomainPart",
   "Domains",
@@ -142,6 +143,8 @@ const own = [
   "Tickets",
   "Todo",
   "Todos",
+  "Transactions",
+  "Users",
 ];
 
 /** A colleague who may see everything, and change nothing. */

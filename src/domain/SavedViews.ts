@@ -23,6 +23,7 @@ import { TicketFilter } from "./Support.ts";
 import { Line } from "./Text.ts";
 import { ListConditions } from "./TicketConditions.ts";
 import { TransitionFilter } from "./Transitions.ts";
+import { UserSelection } from "./Users.ts";
 import { ListedKind, QueueFilter } from "./Workbench.ts";
 
 /** The filter of a list, but for the place where a part of it begins. A search for nothing is no condition. */
@@ -38,6 +39,8 @@ export const ViewConditions = Schema.TaggedUnion({
     filter: Schema.Struct({ ...asking(QueueFilter.fields), kind: Schema.optionalKey(ListedKind) }),
   },
   Customers: { filter: Schema.Struct(asking(CustomerFilter.fields)) },
+  /** The people who sign in on the side of customers. */
+  Users: { filter: Schema.Struct(asking(UserSelection.fields)) },
   Orders: { filter: Schema.Struct(asking(StaffOrderFilter.fields)) },
   Services: { filter: Schema.Struct(asking(StaffServiceFilter.fields)) },
   Domains: { filter: Schema.Struct(asking(StaffDomainFilter.fields)) },
@@ -78,6 +81,7 @@ export type ViewedList = typeof ViewedList.Type;
 export const needsOfView: Readonly<Record<ViewedList, Permission | "any">> = {
   Queue: "any",
   Customers: "customers",
+  Users: "customers",
   Orders: "orders",
   Services: "services",
   Domains: "services",

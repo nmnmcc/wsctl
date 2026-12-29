@@ -30,6 +30,7 @@ export const addressOf = (conditions: ViewConditions, { as, ...form }: Beyond = 
     Queue: ({ filter: { assignee, ...filter } }) =>
       StaffRoute.Queue.href({ search: { ...filter, ...whoseIn(assignee), ...form } }),
     Customers: ({ filter }) => StaffRoute.Customers.href({ search: { ...filter, ...form } }),
+    Users: ({ filter }) => StaffRoute.Users.href({ search: { ...filter, ...form } }),
     Orders: ({ filter }) => StaffRoute.Orders.href({ search: { status: "any", ...filter, ...form } }),
     Services: ({ filter }) => StaffRoute.Services.href({ search: { ...filter, ...form } }),
     Domains: ({ filter }) => StaffRoute.Domains.href({ search: { ...filter, ...form } }),

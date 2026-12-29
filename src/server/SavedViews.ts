@@ -66,6 +66,7 @@ import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
 import * as Transactions from "./Transactions.ts";
 import * as Transitions from "./Transitions.ts";
+import * as Users from "./Users.ts";
 import * as Workbench from "./Workbench.ts";
 
 const { admins, savedViews, viewWatches } = tables;
@@ -108,6 +109,10 @@ const matches = (conditions: ViewConditions, most: number) =>
   ViewConditions.match(conditions, {
     Queue: ({ filter }) => Workbench.matches(filter, most),
     Customers: ({ filter }) => Effect.map(Accounts.idsOf(filter, most), being("Customer")),
+    Users: ({ filter }) =>
+      Effect.map(Users.newest(filter, most), (found) =>
+        Array.map(found, ({ id, name }) => ({ id, about: null, title: name })),
+      ),
     Orders: ({ filter }) => Effect.map(OrderList.idsOf(filter, most), being("Order")),
     Services: ({ filter }) => Effect.map(ServiceList.idsOf(filter, most), being("Service")),
     Domains: ({ filter }) => Effect.map(DomainList.idsOf(filter, most), being("Domain")),

@@ -250,6 +250,9 @@ export const customers: StaffTexts["customers"] = {
     role: "Papel",
     verified: "Confirmado",
     unverified: "Não confirmado",
+    oneStep: "Sem acesso em duas etapas",
+    emailUnverified: "E-mail não confirmado",
+    refused: "Falha no acesso",
     emailHint: "Para o acesso; um novo precisa ser confirmado",
     languageHint: "Páginas e e-mails de acesso",
     pin: {

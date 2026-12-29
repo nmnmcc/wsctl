@@ -243,6 +243,9 @@ export const customers: StaffTexts["customers"] = {
     role: "Rolle",
     verified: "Bestätigt",
     unverified: "Nicht bestätigt",
+    oneStep: "Ohne Anmeldung in zwei Schritten",
+    emailUnverified: "E-Mail nicht bestätigt",
+    refused: "Anmeldung fehlgeschlagen",
     emailHint: "Zum Anmelden; eine neue muss bestätigt werden",
     languageHint: "Seiten und Anmelde-E-Mails",
     pin: {

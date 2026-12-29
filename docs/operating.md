@@ -224,12 +224,13 @@ permission to do the work yourself, except for to-dos. The day moves an invoice 
 which a bank waits for an answer. The colleague is told [at the bell](#what-you-are-told), and by mail if they want that. **Mark as done** takes to-dos off the list.
 **Undo** in the message below takes back what you have just done to several, so that each has again whom and what day it had. Their own view has [more of each](#to-dos).
 
-**Done** lists what the staff did on a day, from the activity log. Programs have the same in the [API](api.md):
+**Done** lists what the staff did on a day, from the activity log, with the way to what it was done with. How they sign in
+themselves is not in it. Programs have the same in the [API](api.md):
 `GET /api/staff/queue` and `GET /api/staff/queue/done`.
 
 ### Saved views
 
-**Save current view** beside the views of a list keeps it under a name as you have narrowed it down. What waits, customers, orders,
+**Save current view** beside the views of a list keeps it under a name as you have narrowed it down. What waits, customers, people, orders,
 services, domains, invoices, payments, disputes, tickets, projects and their tasks, mailings, products, promotions, help articles, news and network issues have such views. In the form you give the view a name, change its conditions and add others, and
 see how many entries it has. The order of the list is kept as well. **Edit view** changes the one that is open.
 

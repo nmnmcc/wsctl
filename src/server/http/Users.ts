@@ -89,6 +89,7 @@ export const InvitationsLive = HttpApiBuilder.group(Api, "invitations", (handler
 export const UsersLive = HttpApiBuilder.group(Api, "users", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => inquiry(Users.list(query)),
+    counts: ({ query }) => inquiry(Users.counts(query)),
     get: ({ params }) => inquiry(Users.view(params.id)),
     edit: ({ params, payload }) => operation(Users.edit(params.id, payload)),
     remove: ({ params }) => operation(Users.remove(params.id)),

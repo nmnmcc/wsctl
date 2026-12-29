@@ -365,7 +365,7 @@ export const StaffRoute = Route.union({
   }),
   CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
   /** The people who sign in, apart from the accounts that they get into. */
-  Users: Route.make("/admin/users", { search: UserFilter.fields }),
+  Users: Route.make("/admin/users", { search: { ...UserFilter.fields, saving } }),
   User: Route.make("/admin/users/:id", {
     params: { id: UserId },
     search: { form: Schema.optionalKey(Schema.Literal("steps")) },
