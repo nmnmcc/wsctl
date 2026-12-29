@@ -1,7 +1,7 @@
 /** The ways to pay as customers see them, and payments that a way takes in another currency than the invoice. */
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Number, Option, Ref, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Number, Option, Record, Ref, Schema, Struct } from "effect";
 import { Statement } from "effect/sql";
 
 import * as Amount from "#domain/Amount";
@@ -19,6 +19,8 @@ import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
+import type { Gateway } from "#server/modules/Gateway";
+import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Store from "#server/Store";
@@ -65,8 +67,8 @@ const chargedBy = Effect.fnUntraced(function* (customerId: CustomerId, amount: n
 });
 
 /** What a customer reads before they order a plan. */
-const quoteFor = Effect.fnUntraced(function* (customerId: CustomerId) {
-  const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+const quoteFor = Effect.fnUntraced(function* (customerId: CustomerId, price = 1000) {
+  const plan = yield* World.addProduct({ prices: { monthly: price } });
   const cart = {
     products: [World.cartProduct(plan)],
     domains: [],
@@ -77,6 +79,18 @@ const quoteFor = Effect.fnUntraced(function* (customerId: CustomerId) {
   };
   return yield* Store.quote(cart, { customerId, language: "en" });
 });
+
+/** The form of Stripe, which says for whom it was made and takes no more than fifty. */
+const fields: NonNullable<Gateway["fields"]> = ({ amount, currency }, { country, language }) =>
+  amount > 5000
+    ? Effect.fail(new ModuleError({ reason: "Refused", detail: "Too much." }))
+    : Effect.succeed({
+        _tag: "Stripe",
+        publishableKey: `${language} ${country}`,
+        locale: "en",
+        amount,
+        currency: currency.code,
+      });
 
 /** Stripe takes euros, at 0.9 for a dollar. */
 const inEuros = Effect.gen(function* () {
@@ -155,6 +169,34 @@ layer(World.layer, { buildPerTest: true })("Ways to pay", (test) => {
       assert.deepStrictEqual(yield* offeredFor(customerId, id), ["stripe", "banktransfer"]);
       World.isWith(yield* begin, { _tag: "Redirect" });
     }),
+  );
+
+  test.effect(
+    "have the form of their provider beside an order, for what is left to pay in the currency that it takes",
+    () =>
+      Effect.gen(function* () {
+        yield* alsoByTransfer;
+        const { id: customerId } = yield* World.addCustomer("Ada Lovelace", { address: World.registrant.address });
+        const shown = (price: number) =>
+          inquiry(quoteFor(customerId, price)).pipe(
+            World.stripeWith({ fields }),
+            Effect.map(({ ways }) => Record.fromEntries(Array.map(ways, (way) => [way.gateway, way.fields]))),
+          );
+        const none = { stripe: null, banktransfer: null };
+        const form = {
+          _tag: "Stripe",
+          publishableKey: "en GB",
+          locale: "en",
+          amount: 1000,
+          currency: "USD",
+        } as const;
+        assert.deepStrictEqual(yield* shown(1000), { ...none, stripe: form });
+        // It says why once it is paid with, so nobody is kept from ordering.
+        assert.deepStrictEqual(yield* shown(6000), none);
+        assert.deepStrictEqual(yield* shown(0), none);
+        yield* inEuros;
+        assert.deepStrictEqual(yield* shown(1000), { ...none, stripe: { ...form, amount: 900, currency: "EUR" } });
+      }),
   );
 
   test.effect("are written into the log when the operator changes them", () =>

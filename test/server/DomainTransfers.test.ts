@@ -1,10 +1,12 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Redacted, Ref } from "effect";
 
+import { CalendarDate } from "#domain/CalendarDate";
 import type { DomainId } from "#domain/Ids";
 import { HostName } from "#domain/Text";
 import * as Domains from "#server/Domains";
 import * as DomainTransfers from "#server/DomainTransfers";
+import * as Management from "#server/Management";
 import { inquiry, ofAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Registration from "#server/Registration";
@@ -103,6 +105,53 @@ layer(World.layer, { buildPerTest: true })("The transfer of a domain that was or
       assert.deepStrictEqual([yield* asked, yield* kept], [2, "new"]);
       assert.deepStrictEqual(yield* World.failures, []);
       World.isWith(yield* World.domainNow(domain.id), { status: "pending_transfer", transferFailure: null });
+    }),
+  );
+
+  test.effect("tells who has the domain, how far it is, and by when it comes, once it has begun", () =>
+    Effect.gen(function* () {
+      yield* World.setDay("2025-01-15");
+      const { domain } = yield* World.holding({ kind: "transfer" });
+      const underWay = Effect.map(
+        inquiry(ofAccount(domain.customerId)(Domains.view(domain.id))),
+        (view) => view.underWay,
+      );
+      // Without a word of the registrar, only the day is known on which it was asked.
+      World.isWith((yield* underWay) ?? undefined, { progress: null, comesBy: null });
+      const since = CalendarDate.make("2025-01-16");
+      yield* World.atRegistrar(name, { progress: { step: "release", since } });
+      yield* Registration.sync(domain);
+      World.isWith((yield* underWay) ?? undefined, {
+        progress: { step: "release", since },
+        comesBy: "2025-01-21",
+      });
+      yield* World.atRegistrar(name, { status: "active" });
+      yield* Registration.sync(domain);
+      assert.isNull(yield* underWay);
+      World.isWith(yield* World.domainNow(domain.id), { status: "active", course: null });
+    }),
+  );
+
+  test.effect("leaves time to choose where the domain leads, whose it is and that it is locked", () =>
+    Effect.gen(function* () {
+      const { domain } = yield* World.holding({ kind: "transfer" });
+      const as = World.asCustomer(domain.customerId);
+      const hosts = [HostName.make("ns1.mine.example"), HostName.make("ns2.mine.example")];
+      const calls = Effect.flatMap(World.Outside, (outside) => Ref.get(outside.calls));
+      const before = yield* calls;
+      yield* as(Management.setNameservers(domain, hosts));
+      yield* as(Management.setLock(domain, false));
+      yield* World.work;
+      assert.deepStrictEqual(yield* calls, before, "the registrar does not have the domain yet");
+      const view = yield* inquiry(ofAccount(domain.customerId)(Domains.view(domain.id)));
+      World.isWith(view, { nameservers: hosts, locksThen: false });
+
+      // What the registry says of it meanwhile is not what was chosen.
+      yield* World.atRegistrar(name, { status: "active", nameservers: [HostName.make("ns1.elsewhere.example")] });
+      yield* Registration.sync(domain);
+      yield* World.work;
+      World.isWith(yield* World.domainNow(domain.id), { status: "active", nameservers: hosts });
+      World.isWith(yield* World.knownAt(name), { nameservers: hosts, isLocked: false });
     }),
   );
 

@@ -90,6 +90,11 @@ const transfers = (
       "",
     )}</TransferGetListResult>`,
   );
+/** One transfer, as the number of its state and what is said of all of them. */
+const transferAt = (id: string, status: string) =>
+  ok(
+    `<TransferGetListResult><Transfer ID="1" Domainname="${name}" TransferDate="05/21/2026" StatusID="${id}" Status="${status}" StatusDate="05/22/2026" StatusDescription="Told" /></TransferGetListResult>`,
+  );
 const underWay = transfers(["my-example.co.uk", "CANCELLED"], [name, "INPROGRESS"]);
 
 const contact = {
@@ -212,6 +217,12 @@ const reasonOf = Effect.fnUntraced(function* (reply: Reply) {
   assert.notInclude(detail, key);
   return reason;
 });
+
+/** What is known of a domain whose transfer stands like this. */
+const informationAt = (id: string, status = "INPROGRESS") =>
+  Effect.flatMap(open({ getInfo: unknown, "transfer.getList": transferAt(id, status) }), ({ registrar }) =>
+    registrar.find(name),
+  );
 
 layer(database())("Namecheap", (it) => {
   it.effect("posts the key to an address without it, over a verified connection", () =>
@@ -474,6 +485,23 @@ layer(database())("Namecheap", (it) => {
       assert.strictEqual((yield* again.registrar.find(name)).status, "pending_transfer");
       const over = yield* open({ getInfo: unknown, "transfer.getList": transfers([name, "COMPLETED"]) });
       assert.strictEqual((yield* failureOf(over.registrar.find(name))).reason, "Refused");
+    }),
+  );
+
+  it.effect("tells how far a transfer is, by the number of its state and the day on which it came to that", () =>
+    Effect.gen(function* () {
+      const since = Domain.CalendarDate.make("2026-05-22");
+      const steps = { 14: "release", 9: "consent", 1: "checks" };
+      yield* Effect.forEach(Record.toEntries(steps), ([id, step]) =>
+        Effect.map(informationAt(id), ({ progress, status }) =>
+          assert.deepStrictEqual([status, progress], ["pending_transfer", { step, since }]),
+        ),
+      );
+      // What stands in no step, such as a problem with the charge, is still on its way.
+      assert.isUndefined((yield* informationAt("7")).progress);
+      // Namecheap says of some that came to nothing that they are in progress.
+      const over = yield* informationAt("4");
+      assert.deepStrictEqual([over.status, over.reason], ["cancelled", "Told"]);
     }),
   );
 

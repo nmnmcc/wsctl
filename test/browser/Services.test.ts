@@ -1,7 +1,7 @@
 /** What customers do with what they have, and where a page leads that has nothing for them. */
 import { NodeHttpClient } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Deferred, Effect, Layer, Schema, String, Struct } from "effect";
+import { Array, Deferred, Effect, Function, Layer, Ref, Schema, String, Struct } from "effect";
 import { Digest } from "effect/crypto";
 import type { BrowserContextOptions, Locator, Page } from "playwright-core";
 
@@ -600,6 +600,73 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       assert.strictEqual(sshKey, edKey);
       assert.isNotNull(system);
       yield* asked(() => inFront.waitFor({ state: "detached" }));
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("let a key into their website and take it away again, where the panel keeps keys", () =>
+    Effect.gen(function* () {
+      const { page, problems } = yield* arriving(lena);
+      const main = page.locator("main");
+      const inFront = page.locator("dialog[open]");
+      const old = { id: "1", name: "office", type: "RSA", fingerprint: "SHA256:47DEQpj8HBSa", addedAt: null };
+      // The panel of the sample keeps none that wsctl can change, so this is what it would be with another one.
+      const kept = yield* Ref.make<ReadonlyArray<unknown>>([old]);
+      yield* asked(() =>
+        page.route("**/api/sites/toechter.example", (route) =>
+          route
+            .fetch()
+            .then((response) =>
+              response
+                .json()
+                .then((site) =>
+                  route.fulfill({ response, json: { ...site, abilities: { ...site.abilities, keys: true } } }),
+                ),
+            )
+            // A page that was closed meanwhile wants no answer any more.
+            .catch(Function.constVoid),
+        ),
+      );
+      const sent = yield* Deferred.make<unknown>();
+      yield* asked(() =>
+        page.route("**/api/services/*/ssh-keys", (route) => {
+          if (route.request().method() === "GET") return route.fulfill({ json: { keys: Ref.getUnsafe(kept) } });
+          Deferred.doneUnsafe(sent, Effect.succeed(route.request().postDataJSON()));
+          return route.fulfill({ status: 204 });
+        }),
+      );
+      yield* asked(() => page.route("**/api/services/*/ssh-keys/1", (route) => route.fulfill({ status: 204 })));
+
+      // The first page comes from the server with all that it says, and every other one asks for it.
+      yield* go(page, "/sites");
+      yield* follow(page, "toechter.example");
+      yield* follow(page, "Access");
+      yield* asked(() => main.getByRole("cell", { name: "RSA", exact: true }).waitFor());
+      yield* looksRightOn(page, problems);
+      yield* asked(() => page.setViewportSize(phone));
+      yield* asked(() => page.setViewportSize(wide));
+      yield* follow(page, "New: SSH key");
+      const name = inFront.getByRole("textbox", { name: "Name" });
+      yield* asked(() => inFront.getByRole("textbox", { name: "Public key" }).fill(edKey));
+      yield* asked(() => name.fill("Büro"));
+      yield* looksRightOn(page, problems);
+      yield* asked(() => inFront.getByRole("button", { name: "Add" }).click());
+      // A name that the panel could not write is told before anything is sent.
+      yield* asked(() => inFront.locator("[aria-invalid=true]").waitFor());
+      yield* asked(() => name.fill("laptop"));
+      yield* Ref.set(kept, [
+        old,
+        { ...old, id: "2", name: "laptop", type: "ED25519", fingerprint: "SHA256:ZIxlVWCs1hjC" },
+      ]);
+      yield* asked(() => inFront.getByRole("button", { name: "Add" }).click());
+      assert.deepStrictEqual(yield* Deferred.await(sent), { name: "laptop", key: edKey });
+      yield* asked(() => main.getByRole("cell", { name: "ED25519", exact: true }).waitFor());
+
+      const removal = main.getByRole("button", { name: "Delete: office" });
+      yield* asked(() => removal.click());
+      yield* Ref.set(kept, []);
+      yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click());
+      yield* asked(() => main.getByText("No SSH keys").waitFor());
+      yield* looksRightOn(page, problems);
     }).pipe(Effect.scoped),
   );
 

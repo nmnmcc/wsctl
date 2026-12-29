@@ -32,6 +32,7 @@ import * as ServiceCourse from "../ServiceCourse.ts";
 import * as ServiceList from "../ServiceList.ts";
 import * as Services from "../Services.ts";
 import * as SiteBackups from "../SiteBackups.ts";
+import * as SiteKeys from "../SiteKeys.ts";
 import * as SiteMail from "../SiteMail.ts";
 import * as SiteRedirects from "../SiteRedirects.ts";
 import * as Transitions from "../Transitions.ts";
@@ -116,10 +117,24 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     redirects: ({ params: { id } }) => wished((customerId) => SiteRedirects.view({ customerId, id })),
     changeRedirects: ({ params: { id }, payload }) =>
       wished((customerId) => SiteRedirects.change({ customerId, id }, payload)),
+    sshKeys: ({ params: { id } }) => wished((customerId) => SiteKeys.view({ customerId, id })),
+    addSshKey: ({ params: { id }, payload }) => wished((customerId) => SiteKeys.add({ customerId, id }, payload)),
+    removeSshKey: ({ params: { id, key } }) => wished((customerId) => SiteKeys.remove({ customerId, id }, key)),
+    space: ({ params: { id } }) => wished((customerId) => Provisioning.space({ customerId, id })),
     backups: ({ params: { id } }) => wished((customerId) => SiteBackups.view({ customerId, id })),
     makeBackup: ({ params: { id } }) => wished((customerId) => SiteBackups.make({ customerId, id })),
     restoreBackup: ({ params: { backup, id }, payload }) =>
       wished((customerId) => SiteBackups.restore({ customerId, id }, backup, payload)),
+    downloadBackup: ({ params: { backup, id } }) =>
+      Effect.map(
+        wished((customerId) => SiteBackups.download({ customerId, id }, backup)),
+        send,
+      ),
+    packBackup: ({ params: { content, id } }) =>
+      Effect.map(
+        wished((customerId) => SiteBackups.pack({ customerId, id }, content)),
+        send,
+      ),
     signIn: ({ params: { id }, query }) =>
       wished((customerId) => Provisioning.login({ customerId, id }, query.to ?? null)),
     passes: ({ params }) => readOwn(Passes.list(params.id)),

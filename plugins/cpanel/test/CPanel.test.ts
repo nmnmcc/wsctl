@@ -1,7 +1,7 @@
 import { assert, describe, layer } from "@effect/vitest";
 import { Domain, type Panel } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Panels, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, DateTime, Effect, Option, Redacted, Result, Schema, String } from "effect";
+import { Array, DateTime, Effect, Option, Record, Redacted, Result, Schema, String } from "effect";
 
 import { cpanel } from "../src/CPanel.ts";
 
@@ -59,12 +59,34 @@ const day = (text: string) => ({
 const backupsOf = ({ backups }: Panel.Panel) =>
   backups === undefined ? Effect.die("There are no backups.") : Effect.succeed(backups);
 
+/** How it brings back what is in them. */
+const restoringOf = (panel: Panel.Panel) =>
+  Effect.flatMap(backupsOf(panel), ({ restoring }) =>
+    restoring === undefined ? Effect.die("Nothing can be brought back.") : Effect.succeed(restoring),
+  );
+
+const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
+
+/** The settings of WHM for backups, as a new server has them, with backups on two days of the week. */
+const configured = {
+  backupenable: 1,
+  backup_daily_enable: 1,
+  backupdays: "1,3",
+  backup_daily_retention: 5,
+  backup_weekly_enable: 0,
+  backup_weekly_day: "0",
+  backup_weekly_retention: 4,
+  backup_monthly_enable: "1",
+  backup_monthly_dates: "1,15",
+  backup_monthly_retention: "2",
+};
+
 const mailOf = ({ mail }: Panel.Panel) => (mail === undefined ? Effect.die("There is no mail.") : Effect.succeed(mail));
 
 const relocationOf = ({ relocation }: Panel.Panel) =>
   relocation === undefined ? Effect.die("Accounts stay where they are.") : Effect.succeed(relocation);
 
-const open = (answers: Readonly<Record<string, Reply>>, settings: Schema.Json = product) =>
+const open = (answers: Panels.Answers, settings: Schema.Json = product) =>
   Effect.gen(function* () {
     const { calls, driver } = yield* play(cpanel, answers);
     return { calls, panel: yield* driver.open(server, settings) };
@@ -157,6 +179,16 @@ const leaving = (reply: Reply) =>
       name === "removeacct" ? Result.succeed(parameters) : Result.failVoid,
     );
     return { there, isRefused, removed };
+  });
+
+/** When a server with these settings makes backups. */
+const scheduleOf = (settings: Partial<typeof configured>) =>
+  Effect.gen(function* () {
+    const config = yield* Effect.orDie(encodeJson({ backup_config: { ...configured, ...settings } }));
+    const { panel } = yield* open({ backup_config_get: accepted(config) });
+    const { schedule } = yield* backupsOf(panel);
+    assert(schedule !== undefined);
+    return yield* schedule(account);
   });
 
 layer(database())("cPanel", (it) => {
@@ -691,8 +723,56 @@ layer(database())("cPanel", (it) => {
         most: null,
       });
       // The files bring back the password of the account, and so they never come back without it.
-      assert.includeMembers([...backups.passwords], [...backups.always]);
+      const { always, passwords } = yield* restoringOf(panel);
+      assert.includeMembers([...passwords], [...always]);
       assert.deepStrictEqual(yield* calls, [["backup_set_list", {}]]);
+    }),
+  );
+
+  it.effect("tells what takes the space of an account, as far as its version of cPanel knows that", () =>
+    Effect.gen(function* () {
+      const answers: Readonly<Record<string, string>> = {
+        fetchdiskusagewithextras:
+          '[{"homedir":{"contained_usage":104857600},"mailaccounts":"20971520","mailarchives":null,"mysql":5242880,"pgsql":0}]',
+        fetchdiskusage: '[{"contents":[{"name":"uploads","contained_usage":52428800,"contents":2}]}]',
+        list_databases: '[{"database":"joshop_wp","disk_usage":5242880,"users":[]}]',
+      };
+      const playing = (known: ReadonlyArray<string>) =>
+        open({
+          uapi_cpanel: ({ body }) => {
+            const name = new URLSearchParams(body).get("cpanel.function") ?? "";
+            return Array.contains(known, name)
+              ? accepted(`{"uapi":{"status":1,"errors":null,"data":${answers[name]}}}`)
+              : accepted('{"uapi":{"status":0,"errors":["The function does not exist."]}}');
+          },
+        });
+      const { panel } = yield* playing(Record.keys(answers));
+      const eachDatabase = [{ name: "joshop_wp", megabytes: 5 }];
+      assert.deepStrictEqual(yield* panel.space?.(account) ?? Effect.die("Nothing is told."), {
+        files: 80,
+        mail: 20,
+        databases: 5,
+        eachDatabase,
+        folders: [{ path: "/uploads", megabytes: 50, files: null, changedAt: null }],
+      });
+      const old = yield* playing(["list_databases"]);
+      assert.deepStrictEqual(yield* old.panel.space?.(account) ?? Effect.die("Nothing is told."), {
+        files: null,
+        mail: null,
+        databases: null,
+        eachDatabase,
+        folders: null,
+      });
+    }),
+  );
+
+  it.effect("tells when the server makes backups, and how many it keeps of each kind", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual(yield* scheduleOf({}), [
+        { _tag: "Daily", weekdays: [1, 3], kept: 5 },
+        { _tag: "Monthly", dates: [1, 15], kept: 2 },
+      ]);
+      assert.deepStrictEqual(yield* scheduleOf({ backupenable: 0 }), []);
     }),
   );
 
@@ -702,7 +782,7 @@ layer(database())("cPanel", (it) => {
       const task = '{"user":"joshop","restore_point":"2025-01-13T00:00:00.000Z","options":{"mysql":0}}';
       const others = { restore_queue_add_task: accepted(), restore_queue_activate: accepted() };
       const { calls, panel } = yield* open({ ...others, restore_queue_state: state("") });
-      yield* (yield* backupsOf(panel)).restore(account, "2025-01-13", ["files", "mail"]);
+      yield* (yield* restoringOf(panel)).restore(account, "2025-01-13", ["files", "mail"]);
       assert.deepStrictEqual(yield* calls, [
         ["restore_queue_state", {}],
         [
@@ -712,7 +792,7 @@ layer(database())("cPanel", (it) => {
         ["restore_queue_activate", {}],
       ]);
       const again = yield* open({ ...others, restore_queue_state: state(task) });
-      yield* (yield* backupsOf(again.panel)).restore(account, "2025-01-13", ["files", "mail"]);
+      yield* (yield* restoringOf(again.panel)).restore(account, "2025-01-13", ["files", "mail"]);
       assert.deepStrictEqual(
         Array.map(yield* again.calls, ([name]) => name),
         ["restore_queue_state", "restore_queue_activate"],
@@ -725,7 +805,7 @@ layer(database())("cPanel", (it) => {
             restore_queue_state: state(pending),
             restore_queue_list_completed: accepted(`{"restore_job":[${finished}]}`),
           });
-          return yield* (yield* backupsOf(asked.panel)).restored(account, "2025-01-13", since);
+          return yield* (yield* restoringOf(asked.panel)).restored(account, "2025-01-13", since);
         });
       const ended = (at: string, result: number) =>
         `{"restore_job":${task},"status_info":{"finished":"${DateTime.toEpochMillis(DateTime.makeUnsafe(at)) / 1000}","result":${result}}}`;

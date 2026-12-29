@@ -28,7 +28,7 @@ import { UsageOffer } from "./Metering.ts";
 import { Currency } from "./Money.ts";
 import { Range } from "./Options.ts";
 import { WordsInUse } from "./OwnWords.ts";
-import { WayToPay } from "./Payments.ts";
+import { WayToOrder } from "./Payments.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { Rate } from "./Rate.ts";
 import { SearchTextsView } from "./SearchTexts.ts";
@@ -473,7 +473,7 @@ export const CartQuote = Schema.Struct({
   later: Schema.Array(Returning),
   year: FirstYear,
   /** The ways in which whoever orders can pay for it, in their order. */
-  ways: Schema.Array(WayToPay),
+  ways: Schema.Array(WayToOrder),
   /** What private customers are told of their right to withdraw from it, if the operator grants them one. */
   withdrawal: Schema.NullOr(CartWithdrawal),
 });

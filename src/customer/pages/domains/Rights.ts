@@ -6,7 +6,7 @@ import type { DomainAction } from "#domain/Activity";
 import type { Money } from "#domain/Money";
 import type { OwnDomainPart, OwnDomainView } from "#domain/OwnDomains";
 import type { CustomerVisit } from "#domain/Site";
-import type { DomainExtra } from "#domain/Vocabulary";
+import { type DomainExtra, isLiveDomain } from "#domain/Vocabulary";
 
 export const rightsOf = ({ session }: Pick<CustomerVisit, "session">, { actions }: Pick<OwnDomainView, "actions">) => ({
   may: (needed: CustomerNeed) => session !== null && mayAccess(session, needed),
@@ -21,13 +21,16 @@ export const isSwitched = ({ extra, yearly }: { readonly extra: DomainExtra; rea
 /** The pages beside the first one that have something to do. */
 export const partsOf = (
   { can }: Pick<DomainRights, "can">,
-  { extras, handover, redirectsAt }: Pick<OwnDomainView, "extras" | "handover" | "redirectsAt">,
+  { extras, handover, redirectsAt, status }: Pick<OwnDomainView, "extras" | "handover" | "redirectsAt" | "status">,
 ): ReadonlyArray<OwnDomainPart> => {
+  // What one that is still to come is to have stands on its first page, with the way to what needs a form. The website
+  // that has its name may be there already.
+  const isHere = isLiveDomain(status);
   const there: Readonly<Record<OwnDomainPart, boolean>> = {
-    dns: can("records") || can("nameservers"),
+    dns: isHere && (can("records") || can("nameservers")),
     forwarding: can("forwards") || can("records") || redirectsAt !== null,
     contacts: can("contacts"),
-    security: can("lock") || can("sign") || Array.some(extras, ({ extra }) => extra === "idProtection"),
+    security: isHere && (can("lock") || can("sign") || Array.some(extras, ({ extra }) => extra === "idProtection")),
     transfer: can("authCode") || can("release") || can("removal") || handover !== null,
   };
   return Array.filter(["dns", "forwarding", "contacts", "security", "transfer"] as const, (part) => there[part]);

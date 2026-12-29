@@ -222,6 +222,8 @@ const DetailedIntent = Schema.Struct({
     }),
   ),
   payment_method: Schema.NullOr(Method),
+  /** Whether all that it could be paid with was to be kept. */
+  setup_future_usage: Schema.optionalKey(Schema.NullOr(Schema.String)),
   payment_method_options: Schema.NullOr(Schema.Struct({ card: Usage, sepa_debit: Usage, us_bank_account: Usage })),
 });
 
@@ -287,10 +289,15 @@ const keptOf = (customer: string | null, method: Method | null): Gateway.Kept | 
 };
 
 /** What a payment was asked to keep. A charge of a kept method keeps nothing new. */
-const keptBy = ({ customer, payment_method: method, payment_method_options: options }: typeof DetailedIntent.Type) => {
+const keptBy = ({
+  customer,
+  payment_method: method,
+  payment_method_options: options,
+  setup_future_usage: ofAll,
+}: typeof DetailedIntent.Type) => {
   const usage = (type: string) =>
     type === "card" || type === "sepa_debit" || type === "us_bank_account"
-      ? options?.[type]?.setup_future_usage
+      ? (options?.[type]?.setup_future_usage ?? ofAll)
       : undefined;
   return method !== null && usage(method.type) === "off_session" ? keptOf(customer, method) : null;
 };
@@ -626,6 +633,9 @@ const fromKept = "kept";
 /** At once, not some time later, so that the fee is known as soon as the payment is. */
 const capture = { capture_method: "automatic" };
 
+/** What is kept of a payment that is finished in the form that was there before it, which can be told that only for all ways. */
+const keepingAll = { setup_future_usage: "off_session" };
+
 /** Stripe puts the name of the session in, if the braces of the placeholder are not escaped. */
 const returnAddress = (url: URL): string => {
   const address = new URL(url);
@@ -883,7 +893,19 @@ export const stripe = Gateway.make({
 
     return {
       // The form of Stripe is one that wsctl knows, and lets in what it loads.
-      ...(isEmbedded ? { element: "Stripe" } : {}),
+      ...(isEmbedded
+        ? {
+            element: "Stripe",
+            fields: (amount, payer) =>
+              Effect.map(toStripe(amount), (units) => ({
+                _tag: "Stripe",
+                publishableKey,
+                locale: Gateway.localeOf(locales, payer),
+                amount: units,
+                currency: String.toLowerCase(amount.currency.code),
+              })),
+          }
+        : {}),
       isTest,
       trial: Effect.asVoid(get(listOf(Schema.Struct({})), "/checkout/sessions", { limit: 1 })),
       merchant: Effect.map(get(Owner, "/account"), ({ business_profile: profile, id, settings: { dashboard } }) => {
@@ -930,13 +952,26 @@ export const stripe = Gateway.make({
         );
       }),
       checkout: Effect.fn("Stripe.checkout")(function* (payable) {
-        const { amount, cancelUrl, description, holder, keeps, payableId, payer, returnUrl } = payable;
+        const {
+          amount,
+          cancelUrl,
+          description,
+          holder,
+          inFields = false,
+          keeps,
+          payableId,
+          payer,
+          returnUrl,
+        } = payable;
         const units = yield* toStripe(amount);
         const currency = String.toLowerCase(amount.currency.code);
         if (isEmbedded) {
           const paidBy =
             keepMethods && keeps && holder !== null
-              ? { customer: yield* customerOf(holder), payment_method_options: keeping }
+              ? {
+                  customer: yield* customerOf(holder),
+                  ...(inFields ? keepingAll : { payment_method_options: keeping }),
+                }
               : { receipt_email: payer.email };
           const intent = yield* post(Secret, "/payment_intents", {
             ...paidBy,

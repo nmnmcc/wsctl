@@ -74,6 +74,8 @@ export const services: CustomerTexts["services"] = {
     mail: "E-mail",
     backups: "Sauvegardes",
     addon: "Option supplémentaire",
+    backupCount: (n) =>
+      plural(n, { one: `${n.text} sauvegarde`, many: `${n.text} de sauvegardes`, other: `${n.text} sauvegardes` }),
     plan: (plan: string, used: string) => `${plan}, ${used}`,
     mailboxes: (n: Count, used: string | null) =>
       plural(n, {
@@ -95,6 +97,7 @@ export const services: CustomerTexts["services"] = {
     address: "Adresse",
     same: "Conforme",
     differs: "Différent",
+    restore: "Restaurer les enregistrements",
     checkedAt: "Vérifié",
     wrong: "Différences",
   },
@@ -148,6 +151,13 @@ export const services: CustomerTexts["services"] = {
     refreshed: "Utilisation actualisée",
     atMonthsEnd: "À la fin de chaque mois",
     inEachMonth: "Chaque mois",
+    kinds: "Par type",
+    name: "Nom",
+    noDatabases: "Aucune base de données",
+    folders: "Plus gros dossiers",
+    path: "Chemin",
+    changed: "Dernière modification",
+    noFolders: "Aucun dossier",
   },
   /** What only machines have on their page. */
   machine: {
@@ -189,6 +199,16 @@ export const services: CustomerTexts["services"] = {
     ended: "Connexion terminée",
     screen: (name: string) => `Écran de ${name}`,
   },
+  keys: {
+    title: "Clés SSH",
+    none: "Aucune clé SSH",
+    create: "Nouvelle clé SSH",
+    added: "Ajout",
+    done: "Clé SSH ajoutée",
+    removal: (name: string) => `Supprimer ${name}`,
+    lost: "La clé ne donne plus accès au site",
+    removed: "Clé SSH supprimée",
+  },
   backups: {
     reinstalling: "Réinstallation de la machine en cours",
     notReinstalled: "Machine non réinstallée",
@@ -200,6 +220,18 @@ export const services: CustomerTexts["services"] = {
     last: "Dernière sauvegarde",
     earliest: "Plus ancienne sauvegarde",
     kept: "Conservées",
+    frequency: "Fréquence",
+    turns: {
+      Hourly: "Toutes les heures",
+      Daily: "Tous les jours",
+      Weekly: "Toutes les semaines",
+      Monthly: "Tous les mois",
+    },
+    keptOf: (often, count) => `${often} : ${count}`,
+    next: "Prochaine sauvegarde",
+    download: "Télécharger",
+    downloadLatest: "Télécharger la sauvegarde",
+    packs: { website: "Télécharger le site", mail: "Télécharger les e-mails" },
     madeAt: "Date et heure",
     contents: "Contenu",
     part: { files: "Fichiers", databases: "Bases de données", mail: "E-mails" },

@@ -2,7 +2,7 @@
 import { Array, Effect, Equal, HashSet, Option, pipe, Predicate, Schema, Stream, String } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
-import type { Information } from "#domain/Domains";
+import type { Information, TransferStep } from "#domain/Domains";
 import * as Phone from "#domain/Phone";
 import type { RecordedContacts, Registrant } from "#domain/Registrant";
 import { CountryCode, type HostName } from "#domain/Text";
@@ -95,6 +95,12 @@ export const onItsWay: Information = {
   nameservers: [],
   isLocked: null,
 };
+
+/** The same of one whose registrar tells how far it is, and since which day if it says that. */
+export const waitingFor = (step: TransferStep, since: CalendarDate.CalendarDate | null): Information => ({
+  ...onItsWay,
+  progress: { step, since },
+});
 
 /** What is known of a domain that the registry has not given to the account yet. */
 export const beingRegistered: Information = { ...onItsWay, status: "pending_registration" };

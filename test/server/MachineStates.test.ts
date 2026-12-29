@@ -100,8 +100,9 @@ layer(World.layer, { buildPerTest: true })("What a machine does", (test) => {
       yield* World.tellState(subject.id, { isRunning: false, load: null });
       assert.isFalse((yield* clerk(Machines.view(subject)))?.isRunning);
       World.isWith(yield* clerk(Provisioning.abilities(subject)), { machine: true, login: false, password: null });
-      const told = yield* answerOf(World.asCustomer(subject.customerId)(Machines.view(subject)));
-      assert.strictEqual(told, "service_not_active");
+      const customer = World.asCustomer(subject.customerId);
+      World.isWith(yield* customer(Provisioning.abilities(subject)), { machine: false, actions: [] });
+      assert.strictEqual(yield* answerOf(customer(Machines.view(subject))), "service_not_active");
     }),
   );
 

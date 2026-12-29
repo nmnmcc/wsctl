@@ -20,7 +20,7 @@ import type { Language } from "#domain/Language";
 import type { Means, Merchant, Told, Words } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import type { Kept, MoneyMoved } from "#domain/MoneyMoved";
-import type { Element, FailureCause, Month } from "#domain/Payments";
+import type { Element, FailureCause, Month, ProviderFields } from "#domain/Payments";
 import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
 
@@ -64,6 +64,11 @@ export interface Payable {
   readonly holder: Holder | null;
   /** Whether the holder has agreed that what they pay with is kept. */
   readonly keeps: boolean;
+  /**
+   * Whether they have given in `fields` already what they pay with. What is begun is then finished there, so all that
+   * both say of it has to be the same.
+   */
+  readonly inFields?: boolean;
   /** Where the payer comes back to after paying, and after giving up. */
   readonly returnUrl: URL;
   readonly cancelUrl: URL;
@@ -236,6 +241,14 @@ export interface Settlement {
 export interface Abilities {
   /** The form of the provider that it shows on the pages, if it does. wsctl knows what each loads. */
   readonly element?: Element["_tag"];
+  /**
+   * The same form before there is a payment, beside an order that is still to be placed: what it needs to know for what is
+   * to be paid. The provider is not asked, as this is told with every price of an order.
+   */
+  readonly fields?: (
+    amount: Money,
+    payer: Pick<Payer, "country" | "language">,
+  ) => Effect.Effect<ProviderFields, ModuleError>;
   /** What the account takes, if not any currency. What is owed in another is converted as the way says. */
   readonly currencies?: ReadonlyArray<CurrencyCode>;
   /** Whether the account is one for tests, which moves no real money. Staff are reminded of it. */
