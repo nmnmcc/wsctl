@@ -147,14 +147,14 @@ DECLARE
 BEGIN
     SELECT * INTO STRICT taken FROM ticket_mergers WHERE id = merger;
     SELECT t.* INTO STRICT present FROM tickets t JOIN ticket_aliases a ON a.ticket_id = t.id WHERE a.id = merger;
-        -- Whatever takes the place of a department or a status is in its row by now.
+    -- Whatever takes the place of a department or a status is in its row by now.
     INSERT INTO tickets SELECT * FROM jsonb_populate_record(NULL::tickets, taken.former || jsonb_build_object(
         'customer_id', taken.customer_id,
         'contact_id', (SELECT c.id FROM contacts c
             WHERE c.id::text = taken.former ->> 'contact_id' AND c.customer_id = taken.customer_id),
         'service_id', (SELECT s.id FROM services s
             WHERE s.id::text = taken.former ->> 'service_id' AND s.customer_id = taken.customer_id),
-                'assignee_id', (SELECT a.id FROM admins a WHERE a.id::text = taken.former ->> 'assignee_id')));
+        'assignee_id', (SELECT a.id FROM admins a WHERE a.id::text = taken.former ->> 'assignee_id')));
 
     FOR place IN
         SELECT c.holder, c.named, r.key, r.is_own, r.was, r.became
@@ -164,9 +164,9 @@ BEGIN
             ORDER BY c.depth
     LOOP
         target := CASE WHEN place.is_own THEN present.id ELSE merger END;
-                IF place.became IS NULL THEN
+        IF place.became IS NULL THEN
             PERFORM put_back(place.holder, place.was || jsonb_build_object(place.named, target));
-                ELSE
+        ELSE
             -- Since when a ticket is over goes with its status.
             PERFORM say_again(place.holder, place.named, present.id, target, place.key, place.was, CASE
                 WHEN place.holder = 'tickets'::regclass AND place.became ->> 'status' <> present.status
@@ -179,3 +179,6 @@ BEGIN
     END LOOP;
     DELETE FROM ticket_aliases WHERE id = merger;
 END $$;
+--> statement-breakpoint
+CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON ticket_orders
+    FOR EACH STATEMENT EXECUTE FUNCTION note_change();

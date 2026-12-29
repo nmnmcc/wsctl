@@ -2,10 +2,9 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "b4b2d930-bf73-4cce-b19f-48659066ee9a",
+  "id": "4251bcf0-6a5c-41c3-a71a-e3ddb2be5f75",
   "prevIds": [
-    "b27d8e29-35cc-41c1-b662-8e50071ee3f0",
-    "8d05cd6e-51ba-4829-acd6-8d98f1a5d184",
+    "5c44c000-54a7-45a1-aab5-15b1c34bd2e7",
     "3d02a2c6-0a14-4ee6-871f-9c84baad56c2"
   ],
   "footprints": [
@@ -43,6 +42,61 @@
         "n|rel|public.ticket_mergers_pkey"
       ],
       "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_orders"
+      ],
+      "writes": [
+        "s|tbl|public.ticket_orders",
+        "n|tbl|public.ticket_orders",
+        "e|tbl|public.ticket_orders",
+        "n|rel|public.ticket_orders",
+        "n|type|public.ticket_orders",
+        "n|rel|public.ticket_orders_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "price_guaranteed_until"
+      ],
+      "writes": [
+        "s|col|public.domains.price_guaranteed_until",
+        "n|col|public.domains.price_guaranteed_until",
+        "e|col|public.domains.price_guaranteed_until"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "price_guaranteed_until"
+      ],
+      "writes": [
+        "s|col|public.services.price_guaranteed_until",
+        "n|col|public.services.price_guaranteed_until",
+        "e|col|public.services.price_guaranteed_until"
+      ],
+      "reads": [
+        "n|tbl|public.services",
         "n|sch|public"
       ]
     },
@@ -85,6 +139,26 @@
         "n|tbl|public.ticket_mergers",
         "n|sch|public",
         "n|col|public.ticket_mergers.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ticket_orders",
+        "ticket_orders_ticket_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ticket_orders_ticket_id_index",
+        "n|idx|public.ticket_orders_ticket_id_index",
+        "e|idx|public.ticket_orders_ticket_id_index",
+        "n|rel|public.ticket_orders_ticket_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_orders",
+        "n|sch|public",
+        "n|col|public.ticket_orders.ticket_id"
       ]
     },
     {
@@ -155,6 +229,52 @@
         "n|col|public.customers.id",
         "e|uniqueness|public.customers.id"
       ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_orders"
+      ],
+      "writes": [
+        "s|fk|public.ticket_orders.ticket_orders_order_id_orders_id_fkey",
+        "n|fk|public.ticket_orders.ticket_orders_order_id_orders_id_fkey",
+        "e|fk|public.ticket_orders.ticket_orders_order_id_orders_id_fkey",
+        "n|con|public.ticket_orders.ticket_orders_order_id_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_orders",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.ticket_orders.order_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_orders"
+      ],
+      "writes": [
+        "s|fk|public.ticket_orders.ticket_orders_ticket_id_tickets_id_fkey",
+        "n|fk|public.ticket_orders.ticket_orders_ticket_id_tickets_id_fkey",
+        "e|fk|public.ticket_orders.ticket_orders_ticket_id_tickets_id_fkey",
+        "n|con|public.ticket_orders.ticket_orders_ticket_id_tickets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_orders",
+        "n|sch|public",
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.ticket_orders.ticket_id",
+        "n|col|public.tickets.id",
+        "e|uniqueness|public.tickets.id"
+      ]
     }
   ],
   "deltas": [
@@ -174,6 +294,47 @@
         "name": "ticket_mergers",
         "isRlsEnabled": false,
         "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ticket_orders",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "price_guaranteed_until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "price_guaranteed_until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
       }
     },
     {
@@ -381,6 +542,38 @@
       "op": "create",
       "row": {
         "schema": "public",
+        "table": "ticket_orders",
+        "name": "order_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_orders",
+        "name": "ticket_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
         "table": "ticket_merger_records",
         "name": "ticket_merger_records_merger_id_holder_index",
         "nameExplicit": false,
@@ -417,6 +610,29 @@
         "columns": [
           {
             "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_orders",
+        "name": "ticket_orders_ticket_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "ticket_id",
             "isExpression": false,
             "asc": true,
             "nullsFirst": false,
@@ -494,10 +710,63 @@
       "op": "create",
       "row": {
         "schema": "public",
+        "table": "ticket_orders",
+        "name": "ticket_orders_order_id_orders_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_orders",
+        "name": "ticket_orders_ticket_id_tickets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ticket_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tickets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
         "table": "ticket_mergers",
         "name": "ticket_mergers_pkey",
         "columns": [
           "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_orders",
+        "name": "ticket_orders_pkey",
+        "columns": [
+          "order_id"
         ],
         "nameExplicit": false,
         "entityType": "pks"
