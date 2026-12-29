@@ -351,6 +351,7 @@ export const customers: StaffTexts["customers"] = {
     stays: "保持",
     requests: "解約申請",
     saved: "閉鎖の設定を保存済み",
+    ended: (products) => `${products} の終了`,
     closed: "閉鎖日",
     erased: "データの消去",
     payout: "残高の出金",

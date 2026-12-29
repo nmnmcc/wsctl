@@ -357,6 +357,7 @@ export const customers: StaffTexts["customers"] = {
     stays: "Mantidos",
     requests: "Pedidos de cancelamento",
     saved: "Encerramento salvo",
+    ended: (products) => `Fim: ${products}`,
     closed: "Encerrada",
     erased: "Dados eliminados",
     payout: "Saque de crédito",
