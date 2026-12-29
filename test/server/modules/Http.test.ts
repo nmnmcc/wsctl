@@ -5,17 +5,18 @@ import { createServer } from "node:https";
 
 import { NodeHttpClient, NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Ref, Schema, Struct } from "effect";
-import { Headers, HttpClientRequest, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { Array, Effect, Layer, Record, Ref, Schema, String, Struct } from "effect";
+import { Headers, HttpClient, HttpClientRequest, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { IpNetwork } from "effect/net";
 
 import { Fingerprint } from "#domain/Servers";
 import { HostName } from "#domain/Text";
-import { exchange, Http, json, Visited } from "#server/modules/Http";
+import { exchange, glance, Http, json, opened, Visited } from "#server/modules/Http";
 import * as Undici from "#server/modules/Undici";
 import { Reach } from "#server/security/Reach";
 
 import { selfSigned } from "../../support/tls.ts";
+import { watching } from "../../support/watching.ts";
 
 const signed = selfSigned("localhost");
 const fingerprint = Fingerprint.make(new X509Certificate(signed.cert).fingerprint256);
@@ -98,6 +99,35 @@ layer(clients, { excludeTestServices: true })("Requests to other systems", (test
         });
         const answers = yield* Effect.replicateEffect(exchange(pinned(fingerprint), request), 5);
         assert.deepStrictEqual(Array.map(answers, Struct.get("text")), Array.replicate("yes", 5));
+      }),
+    ),
+  );
+});
+
+/** Every way to ask another system for something, whatever comes of it. */
+const ways = {
+  exchange: (client: HttpClient.HttpClient, request: HttpClientRequest.HttpClientRequest) =>
+    Effect.ignore(exchange(client, request)),
+  glance: (client: HttpClient.HttpClient, request: HttpClientRequest.HttpClientRequest) =>
+    Effect.ignore(glance(HttpClient.withScope(client), request)),
+  opened: (client: HttpClient.HttpClient, request: HttpClientRequest.HttpClientRequest) =>
+    Effect.ignore(opened(client, request)),
+};
+
+layer(clients, { excludeTestServices: true })("The traces of requests to other systems", (test) => {
+  test.effect.each(Record.keys(ways))("name the system, and nothing else of the address: %s", (way) =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { pinned, verifying } = yield* Http;
+        const { all, watched } = watching();
+        const port = yield* portOf(yield* fresh);
+        const request = HttpClientRequest.get(`https://localhost:${port}/hush/file?key=hush`);
+        const watchers = yield* Layer.build(watched);
+        // One that answers, and one that is not trusted.
+        yield* Effect.provideContext(ways[way](pinned(fingerprint), request), watchers);
+        yield* Effect.provideContext(ways[way](verifying, request), watchers);
+        assert.isTrue(Array.some(all, String.includes(`localhost:${port}`)));
+        assert.deepStrictEqual(Array.filter(all, String.includes("hush")), []);
       }),
     ),
   );

@@ -45,6 +45,6 @@ const telemetry = Otlp.layerFromConfig({
 }).pipe(Layer.provide([OtlpSerialization.layerProtobuf, NodeHttpClient.layerUndici]));
 
 /** What stands behind a question mark may be the key of a ticket, a credential, or what someone looks for. */
-const discretion = Layer.succeed(UrlParams.CurrentRedactedNames, [/^/u]);
+export const discretion = Layer.succeed(UrlParams.CurrentRedactedNames, [/^/u]);
 
 export const layer = Layer.mergeAll(telemetry, reports, discretion).pipe(Layer.provideMerge(log));
