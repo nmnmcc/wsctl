@@ -292,7 +292,7 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
       yield* Desk.addAdmin("Root");
       const { id } = yield* World.addCustomer();
       const sent = (purpose: "Customer" | "Invoice", subject: string) =>
-        operation(audit({ _tag: "MessageSent", subject, purpose, customers: 1 }, id));
+        operation(audit({ _tag: "MessageSent", subject, purpose, matter: null, customers: 1 }, id));
       yield* sent("Customer", "Your contract");
       yield* sent("Invoice", "Invoice INV-7 is overdue");
       const support = yield* Desk.addColleague("Sam", ["settings", "customers"]);
