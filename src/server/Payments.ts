@@ -1177,7 +1177,7 @@ export const chargedFor = Effect.fnUntraced(function* (session: CustomerSession)
 
 type Method = typeof tables.payMethods.$inferSelect;
 
-const methodOf = (customerId: CustomerId, id: PayMethodId) =>
+export const methodOf = (customerId: CustomerId, id: PayMethodId) =>
   Database.use(({ read }) => read.query.payMethods.findFirst({ where: { customerId, id } }));
 
 /** Charges a payment method. Answers whether the payment is booked already. */

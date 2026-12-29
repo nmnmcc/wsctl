@@ -33,7 +33,9 @@ import { SqlClient } from "effect/sql";
 
 import { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import type { DisputeState } from "#domain/Disputes";
 import { PayableId } from "#domain/Ids";
+import { notificationsPath } from "#domain/Modules";
 import { Money } from "#domain/Money";
 import { Rate } from "#domain/Rate";
 import { Fingerprint } from "#domain/Servers";
@@ -121,6 +123,9 @@ const Bill = Schema.Struct({
   isPaid: Schema.Boolean,
 });
 
+/** A payment that somebody has questioned at their bank. */
+const Questioned = Schema.Struct({ payment: Schema.String, amount: Money, dueBy: Schema.DateTimeUtcFromString });
+
 const Names = Schema.Array(Schema.Struct({ name: HostName }));
 
 const make = Effect.gen(function* () {
@@ -138,6 +143,7 @@ const make = Effect.gen(function* () {
       Effect.orDie,
     ),
     bills: named("bill", Bill),
+    questioned: named("questioned", Questioned),
   };
 });
 
@@ -385,7 +391,23 @@ const feeOf = ({ amount, currency }: Money): Money => ({ currency, amount: Amoun
 /** The providers whose plugins have no fake of their channel yet are played here, below their driver. */
 const processors = ["stripe", "paypal", "gocardless", "mollie", "authorizenet"] as const;
 
-const processor = Effect.map(Effect.all([Elsewhere, Site]), ([{ bills }, { url }]) => {
+const processor = Effect.map(Effect.all([Elsewhere, Site]), ([{ bills, questioned }, { url }]) => {
+  /** What the bank says of a dispute by now. */
+  const told = (reference: string, state: DisputeState) =>
+    Effect.map(known(questioned.get(reference)), ({ amount, dueBy, payment }): ReadonlyArray<Gateway.Event> => [
+      {
+        _tag: "Disputed",
+        payment,
+        reference,
+        amount,
+        reason: "unrecognized",
+        cause: "unrecognized",
+        state,
+        dueBy: state === "answer" ? dueBy : null,
+        fee: state === "lost" ? { ...amount, amount: Amount.make(1500) } : null,
+        takesBack: true,
+      },
+    ]);
   const gateway: Gateway.Gateway = {
     checkout: (payable) =>
       bills
@@ -443,6 +465,10 @@ const processor = Effect.map(Effect.all([Elsewhere, Site]), ([{ bills }, { url }
         },
       ]),
     change: () => Effect.void,
+    notified: ({ body }) => told(body, "answer"),
+    answer: (dispute, _, submit) => (submit ? told(dispute, "waits") : Effect.succeed([])),
+    accept: (dispute) => told(dispute, "lost"),
+    disputesPage: new URL("https://dashboard.stripe.com/disputes"),
     balance: Effect.gen(function* () {
       const payout = { _tag: "On" as const, day: CalendarDate.addDays(yield* today, 2) };
       const balanceOf = (available: number, inTransit: number, currency: "EUR" | "USD") => ({
@@ -595,6 +621,23 @@ export const scan = Effect.fnUntraced(function* (client: HttpClient.HttpClient, 
     HttpClientRequest.post(url).pipe(
       HttpClientRequest.setHeaders(headers),
       HttpClientRequest.bodyText(body, headers["content-type"]),
+    ),
+  );
+}, Effect.orDie);
+
+/** Has somebody question a payment at their bank, of which the processor tells wsctl through `client`. */
+export const question = Effect.fnUntraced(function* (
+  client: HttpClient.HttpClient,
+  payment: string,
+  amount: Money,
+  dueBy: DateTime.Utc,
+) {
+  const reference = `dp_${String.takeRight(8)(payment)}`;
+  const [{ questioned }, { url }] = yield* Effect.all([Elsewhere, Site]);
+  yield* questioned.set(reference, { payment, amount, dueBy });
+  yield* HttpClient.filterStatusOk(client).execute(
+    HttpClientRequest.post(addressIn({ url: url.href }, notificationsPath("stripe"))).pipe(
+      HttpClientRequest.bodyText(reference),
     ),
   );
 }, Effect.orDie);

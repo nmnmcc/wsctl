@@ -98,7 +98,7 @@ class Unfiled extends Data.TaggedError("Unfiled")<{
   readonly verdict: Extract<Incoming.Verdict, { readonly outcome: "ignored" | "refused" }>;
 }> {}
 
-const ignore = (reason: IgnoredMail, filter: string | null = null) =>
+const ignore = (reason: IgnoredMail, filter: Incoming.Meant | null = null) =>
   new Unfiled({ verdict: { outcome: "ignored", reason, filter } });
 
 const refuse = (reason: RefusedMail, ticketId: TicketId | null = null) =>
@@ -251,6 +251,10 @@ const departmentOf = (
 const relativesOf = (mail: Mail): ReadonlyArray<string> =>
   Array.flatMap(["in-reply-to", "references"], (name) => writtenIn(mail, name));
 
+/** The server of the operator writes its note above all others. What one below says can be made up by the sender. */
+const findingsOf = (mail: Mail): Findings | null =>
+  Option.getOrNull(Option.map(Array.head(headersOf(mail, "authentication-results")), findingsIn));
+
 /** What a message says of itself, as far as it says anything. */
 const arrivalOf = Effect.fnUntraced(function* (mail: Mail, department: Option.Option<Department>) {
   const plain = inLines(mail.text ?? "");
@@ -266,6 +270,7 @@ const arrivalOf = Effect.fnUntraced(function* (mail: Mail, department: Option.Op
     subject: inOneLine(mail.subject ?? ""),
     message: plain === "" ? inLines(yield* textOf(mail.html ?? "")) : plain,
     answers: yield* Returns.answered(relativesOf(mail)),
+    findings: findingsOf(mail),
     // Until it is in a ticket, none of them is kept.
     leftOut: namesOf(filesIn(mail)),
   } satisfies Incoming.Arrival;
@@ -300,10 +305,6 @@ const firstWithText = (texts: ReadonlyArray<string>) => Array.findFirst(texts, S
 const isDoubtful = (mail: Mail): boolean =>
   Array.some(headersOf(mail, "authentication-results"), (value) => /\bdmarc\s*=\s*fail\b/u.test(value));
 
-/** The server of the operator writes its note above all others. What one below says can be made up by the sender. */
-const findingsOf = (mail: Mail): Findings | null =>
-  Option.getOrNull(Option.map(Array.head(headersOf(mail, "authentication-results")), findingsIn));
-
 /** The question in a mail. What is missing is taken from the rest, which speaks the language of the sender. */
 const questionIn = (asked: string, text: string, answer: Option.Option<string> = Option.none(), names = "") =>
   Option.all({
@@ -313,7 +314,7 @@ const questionIn = (asked: string, text: string, answer: Option.Option<string> =
 
 const letterOf = Effect.fnUntraced(function* (
   mail: Mail,
-  { message: text, sender: from, senderName, subject: given }: Incoming.Arrival,
+  { findings, message: text, sender: from, senderName, subject: given }: Incoming.Arrival,
   files: ReadonlyArray<Upload>,
   own: Own,
 ) {
@@ -337,7 +338,7 @@ const letterOf = Effect.fnUntraced(function* (
     from,
     name: senderName === "" ? from : senderName,
     isDoubtful: isDoubtful(mail),
-    isGenuine: findingsOf(mail)?.dmarc === "pass",
+    isGenuine: findings?.dmarc === "pass",
     number: taggedNumber(given),
     thread: Notices.threadIn(relatives),
     // Whoever passes a notice on does not write to the customer.
@@ -510,10 +511,10 @@ const file = Effect.fnUntraced(function* (
     if (Option.isSome(answer)) return answer.value;
   }
   if (Array.contains(own.addresses, from)) return yield* ignore("own");
-  const filter = yield* Incoming.filterFor({ ...arrival, sender: from });
-  if (Option.isSome(filter)) return yield* ignore("filtered", filter.value.value);
-  if (yield* Incoming.sendsMany(from)) return yield* ignore("too_many");
   const senders = letter.isDoubtful ? [] : yield* sendersFrom(from);
+  const filter = yield* Incoming.filterFor({ ...arrival, sender: from }, Array.isReadonlyArrayNonEmpty(senders));
+  if (Option.isSome(filter)) return yield* ignore("filtered", filter.value);
+  if (yield* Incoming.sendsMany(from)) return yield* ignore("too_many");
   // Whoever writes under the address of a customer would have the answers sent to themselves.
   const copies = settings.copiesByMail && letter.isGenuine ? letter.others : [];
   const ticket = yield* ticketOf(letter);
@@ -645,7 +646,16 @@ const giveBack = Effect.fnUntraced(function* ({ sender, subject }: Incoming.Arri
   yield* Jobs.mail({ _tag: "Addresses", customerId: null, to: [sender] }, { _tag: "MailRefused", subject, reason });
 });
 
-const nothing = { sender: null, senderName: "", recipient: null, subject: "", message: "", answers: null, leftOut: [] };
+const nothing = {
+  sender: null,
+  senderName: "",
+  recipient: null,
+  subject: "",
+  message: "",
+  findings: null,
+  answers: null,
+  leftOut: [],
+};
 
 /** Reads a message and files it, unless it is of no use. The log has it in any case. */
 const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: boolean, origin: Origin | null) {

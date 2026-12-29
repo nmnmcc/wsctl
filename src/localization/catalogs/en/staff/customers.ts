@@ -243,6 +243,9 @@ export const customers = {
     role: "Role",
     verified: "Confirmed",
     unverified: "Not confirmed",
+    oneStep: "Without two-step sign-in",
+    emailUnverified: "Email not confirmed",
+    refused: "Failed sign-in",
     emailHint: "For signing in; a new one has to be confirmed",
     languageHint: "Pages and sign-in emails",
     pin: {

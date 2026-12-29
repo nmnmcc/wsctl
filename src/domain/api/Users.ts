@@ -19,12 +19,14 @@ import {
   InvitationLink,
   InvitationView,
   Leaving,
+  ListedUser,
   OwnInvitation,
   OwnMembership,
   PhonePin,
   PinVerdict,
   UserEdit,
-  UserEntry,
+  UserCounts,
+  UserCountsFilter,
   UserFilter,
   UserProfile,
   UserView,
@@ -170,7 +172,9 @@ const params = { id: UserId };
 export class UsersApi extends HttpApiGroup.make("users")
   .add(
     /** Everyone who can sign in on the side of customers, the newest first. */
-    HttpApiEndpoint.get("list", "/users", { query: UserFilter, success: Page(UserEntry), error }),
+    HttpApiEndpoint.get("list", "/users", { query: UserFilter, success: Page(ListedUser), error }),
+    /** How many people there are in each part of the list. */
+    HttpApiEndpoint.get("counts", "/user-counts", { query: UserCountsFilter, success: UserCounts, error }),
     /** Somebody who signs in on the side of customers, and the accounts they get into. */
     HttpApiEndpoint.get("get", "/users/:id", { params, success: UserView, error }),
     /** Changes the name, the language and the address of somebody who signs in on the side of customers. */

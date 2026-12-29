@@ -4,12 +4,13 @@
  * to look at. What waits is read from the records themselves, so nothing has
  * to be put into the list or taken from it.
  */
-import { and, eq, isNotNull, isNull, lt, not, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lt, not, notInArray, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Option, Predicate, Schema, Stream, Struct } from "effect";
 
 import { addDays, CalendarDate } from "#domain/CalendarDate";
 import { reach } from "#domain/DueBy";
 import { NotFound } from "#domain/Errors";
+import type { EventName } from "#domain/Hooks";
 import { ActivityId, type AdminId, TicketId, TodoId } from "#domain/Ids";
 import { Matter, RecordId, Related } from "#domain/Matter";
 import { size } from "#domain/Page";
@@ -697,9 +698,26 @@ export const standsYet = Effect.gen(function* () {
 /** What was said of something that does not wait any more. */
 export const settled = Effect.map(standsYet, (stands) => not(stands));
 
+/** What somebody does so that they get in, or so that nobody else does. That is no work that is done. */
+const ownSignIn: ReadonlyArray<EventName> = [
+  "SignedIn",
+  "SignInFailed",
+  "PersonConfirmed",
+  "PasswordChanged",
+  "PasswordRemoved",
+  "SignInNoticesChosen",
+  "TotpEnabled",
+  "TotpDisabled",
+  "PasskeyAdded",
+  "PasskeyRemoved",
+  "RecoveryCodesRenewed",
+  "RecoveryCodeUsed",
+];
+
 /** What the staff did on a day, the latest first, of what the one who asks may see. */
 export const done = Effect.fn("Workbench.done")(function* ({ adminId, before, day, search }: DoneFilter) {
   const { today } = yield* Office;
+  const seen = yield* Sight.ofDeeds;
   return yield* Logs.activities(
     {
       actor: "admin",
@@ -709,6 +727,6 @@ export const done = Effect.fn("Workbench.done")(function* ({ adminId, before, da
       ...(search === undefined ? {} : { search }),
       ...(before === undefined ? {} : { before: ActivityId.make(before) }),
     },
-    yield* Sight.ofDeeds,
+    (activity) => and(seen(activity), notInArray(sql`${activity} ->> '_tag'`, [...ownSignIn])),
   );
 });

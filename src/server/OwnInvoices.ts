@@ -54,7 +54,6 @@ import type * as ReceiptAddresses from "./ReceiptAddresses.ts";
 import { ofOrder } from "./Reference.ts";
 import { staleAt } from "./TaxIds.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
-import { movementFrom } from "./Transactions.ts";
 
 /** What is still for something of the account that is called like this. */
 const isAbout = (customerId: CustomerId, site: HostName) => {
@@ -366,7 +365,7 @@ export const jointView = Effect.fn("OwnInvoices.jointView")(function* (id: Joint
     stakes: yield* Ahead.stakesOf(Array.map(open, Struct.get("id"))),
     // One payment has a part for each of them.
     payments: Array.map(Record.values(moved), (parts) =>
-      movementFrom(parts[0].transaction, Amount.sumAll(Array.map(parts, Struct.get("amount")))),
+      Ledger.movementFrom(parts[0].transaction, Amount.sumAll(Array.map(parts, Struct.get("amount")))),
     ),
     awaited: Option.getOrNull(
       Array.head(Array.flatMap(found, ({ hold }) => Array.fromNullishOr(Billing.awaitedOf(hold)))),

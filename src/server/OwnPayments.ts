@@ -9,11 +9,11 @@ import { kindOf } from "#domain/Payments";
 import { keyOf } from "#domain/Purchases";
 
 import { Database } from "./database/Database.ts";
+import { movementFrom } from "./Ledger.ts";
 import { Account, accountMoney, asked } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import { ofPurchase, purchaseOf, purchasesIn } from "./Purchases.ts";
 import { ofInvoice } from "./Reference.ts";
-import { movementFrom } from "./Transactions.ts";
 
 /** The lines of an invoice with what each was for, and until when. */
 const ofLines = { ...ofPurchase, columns: { ...ofPurchase.columns, periodEnd: true } } as const;

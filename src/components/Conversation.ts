@@ -1,5 +1,5 @@
 /** The messages of a ticket, as both sides read them, in the order that they come in. What is long past is folded up. */
-import { Array } from "effect";
+import { Array, Option } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -37,9 +37,12 @@ export const Conversation = <
     actions,
     below,
     href,
+    isWaiting,
     voice,
   }: {
     readonly voice: (reply: A) => Voice;
+    /** Whether something is still to be decided about a message, so that it is never folded up. */
+    readonly isWaiting: (reply: A) => boolean;
     /** Where a file can be had. */
     readonly href: (file: AttachmentId) => string;
     /** What can be done with a message, or nothing. */
@@ -81,8 +84,13 @@ export const Conversation = <
   };
 
   const isReversed = isLatestFirst(replies);
-  const latest = isReversed ? Array.take(replies, recent) : Array.takeRight(replies, recent);
-  const earlier = isReversed ? Array.drop(replies, recent) : Array.dropRight(replies, recent);
+  const sinceFirst = Option.match(Array.findFirstIndex(isReversed ? Array.reverse(replies) : replies, isWaiting), {
+    onNone: () => 0,
+    onSome: (before) => replies.length - before,
+  });
+  const inSight = Math.max(recent, sinceFirst);
+  const latest = isReversed ? Array.take(replies, inSight) : Array.takeRight(replies, inSight);
+  const earlier = isReversed ? Array.drop(replies, inSight) : Array.dropRight(replies, inSight);
   const inView = h.div
     .attrs({ role: "log", "aria-label": own.label })
     .children(h.ol.class("conversation").children(...Array.map(latest, entry)));
@@ -123,5 +131,8 @@ export const TalkBefore = <M, C extends View.Children<M>[number]>(
     words.messages.common.conversation.ofTicket(number, words.format.number(replies.length)),
     h.div
       .class("stack")
-      .children(h.p(link), Conversation(h, words, replies, { ...each, actions: () => null, below: () => null })),
+      .children(
+        h.p(link),
+        Conversation(h, words, replies, { ...each, isWaiting: () => false, actions: () => null, below: () => null }),
+      ),
   ).key(number);

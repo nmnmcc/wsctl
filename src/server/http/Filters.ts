@@ -23,7 +23,6 @@ const usual: Words = {
   day: "The day that it is about.",
   department: "Only tickets of this department.",
   departmentId: "Only tickets of this department.",
-  direction: "Only money that came in, or only money that went out.",
   domains: "The IDs of the domains that are meant, instead of all that match.",
   due: "Only what is due by then: what is late already, what is due today, or within a week.",
   event: "Only this event.",

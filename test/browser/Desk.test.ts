@@ -713,6 +713,56 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("read what is known of a stranger whose email waits in a ticket, and let it in", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const { id } = yield* firstOf(yield* Office, "tickets?search=Umlaute");
+      // What is written later folds up earlier messages, though never one that waits.
+      yield* Effect.forEach(Array.range(1, 6), (count) =>
+        asked(() =>
+          page.request.post(at(`/api/staff/tickets/${id}/replies`), {
+            headers: { "sec-fetch-site": "same-origin" },
+            multipart: { input: `{ "message": "Note ${count}", "internal": true }` },
+          }),
+        ),
+      );
+      yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
+      const head = page.locator("main .head");
+      const waiting = page.locator("main article").filter({ hasText: "Und toechter.at bitte!" });
+      const sender = page.locator("aside section", { has: page.getByRole("heading", { name: "Sender" }) });
+      yield* asked(() => head.getByText("1 email to accept").waitFor());
+      yield* asked(() => sender.getByText("DMARC").waitFor());
+      assert.lengthOf(yield* asked(() => sender.getByText("Passed").all()), 3);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => waiting.getByRole("button", { name: "Accept", exact: true }).click());
+      yield* asked(() => sender.waitFor({ state: "detached" }));
+      yield* asked(() => head.getByText("1 email to accept").waitFor({ state: "detached" }));
+      yield* asked(() => waiting.waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("see which emails a filter would have kept out before they add it", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/mail-filters?edit=new"), { waitUntil: "networkidle" }));
+      const front = page.getByRole("dialog");
+      const address = front.getByRole("textbox", { name: "Address" });
+      yield* asked(() => address.fill("@example.com"));
+      yield* asked(() => front.getByRole("rowheader", { name: "Moving my site" }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => address.fill("@casino.example"));
+      yield* asked(() => front.getByText("No matches").waitFor());
+      yield* asked(() => front.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      const added = page.getByRole("row").filter({ hasText: "@casino.example" });
+      yield* asked(() => added.getByText("Except customers and contacts").waitFor());
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("see at once that a ticket is closed, though what they have answered still waits to go out", () =>
     Effect.gen(function* () {
       const office = yield* Office;

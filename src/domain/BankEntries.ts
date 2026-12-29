@@ -175,6 +175,8 @@ export const BankEntryFilter = Schema.Struct({
   /** Who paid, what they wrote, or how much it was. */
   search: Schema.optionalKey(OptionalLine),
   accountId: Schema.optionalKey(BankAccountId),
+  /** Only what this customer has paid. What is not matched yet counts if it is probably from them. */
+  customerId: Schema.optionalKey(CustomerId),
   before: Schema.optionalKey(BankEntryId),
 });
 export type BankEntryFilter = typeof BankEntryFilter.Type;

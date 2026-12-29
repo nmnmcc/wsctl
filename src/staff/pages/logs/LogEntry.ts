@@ -18,6 +18,7 @@ import type { NamedModules } from "#domain/Modules";
 import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
+import { findingFacts } from "../../Findings.ts";
 import { CustomerLink, modulePlace, type ModulePlace, pageOf } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -145,7 +146,7 @@ export const LogEntry = Html.component({
         },
         Mail: (entry) => Figures(h, [...known(entry), [mails.to, entry.recipient]]),
         Incoming: (entry) => {
-          const { answers, filter, leftOut, reason, recipient, ticket } = entry;
+          const { answers, filter, findings, leftOut, reason, recipient, ticket } = entry;
           const place = placeOf(reason);
           return Figures(h, [
             ...known(entry),
@@ -171,6 +172,7 @@ export const LogEntry = Html.component({
                   : link(place.tag, place.href, incoming.reasons[reason]),
             ],
             [incoming.filter, filter],
+            ...(findings === null ? [] : findingFacts(h, texts, findings)),
             [incoming.leftOut, Array.isReadonlyArrayEmpty(leftOut) ? null : Breaking(h, format.list(leftOut))],
           ]);
         },

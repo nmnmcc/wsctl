@@ -3,7 +3,6 @@
  * with a database in WebAssembly, and other systems that are only played. It
  * answers requests that never cross a network.
  */
-import * as Drizzle from "drizzle-orm/effect-pglite";
 import {
   Array,
   ConfigProvider,
@@ -37,7 +36,7 @@ import * as Captcha from "#server/Captcha";
 import { Changes } from "#server/database/Changes";
 import { Database, Queries } from "#server/database/Database";
 import { Dumper } from "#server/database/Dumper";
-import { relations } from "#server/database/relations";
+import * as Pglite from "#server/database/Pglite";
 import { Footing } from "#server/Footing";
 import * as Answers from "#server/http/Answers";
 import { Backend } from "#server/http/Backend";
@@ -62,7 +61,7 @@ const secretKey = "VGhpcyBpcyBubyBzZWNyZXQgYXQgYWxsLCByZWFsbHk=";
 const configuration = (url: URL) =>
   ConfigProvider.layer(ConfigProvider.fromEnv({ env: { WSCTL_URL: url.href, WSCTL_SECRET_KEY: secretKey } }));
 
-const database = Database.layer.pipe(Layer.provide(Layer.effect(Queries, Drizzle.makeWithDefaults({ relations }))));
+const database = Database.layer.pipe(Layer.provide(Layer.effect(Queries, Pglite.drizzle)));
 
 /** A browser has no Argon2id, and here is nothing to protect. */
 const passwords = Passwords.layerOf(Kdf.pbkdf2({ hash: Digest.sha256, iterations: 1000 }));

@@ -125,13 +125,15 @@ Then order it:
 
 ```bash
 curl "$WSCTL/api/staff/customers/$CUSTOMER/orders" --header "Authorization: Bearer $KEY" --json '{
-  "cart": '"$CART"', "isAccepted": true, "isConfirmed": true, "invoicing": "sent"
+  "cart": '"$CART"', "isAccepted": true, "isConfirmed": true, "invoicing": { "_tag": "Sent" }
 }'
 ```
 
 The answer has the number of the order and its invoice. `isAccepted` says whether the order goes on by itself or waits for staff, and
-`isConfirmed` whether the customer gets the mail that confirms it. With `invoicing` the invoice goes out by mail (`sent`) or not
-(`silent`), or there is `none`, and what is ordered counts as paid until its first renewal. With `fees` a product costs what you
+`isConfirmed` whether the customer gets the mail that confirms it. With `invoicing` the invoice goes out by mail (`Sent`) or not
+(`Silent`), or there is `None`, and what is ordered counts as paid until its first renewal. `Charged` pays the invoice at once with
+the `payMethodId` of one of the `payMethods` that come with the products, and `refusal` in the answer says why, if that did not work.
+The order is placed all the same. With `fees` a product costs what you
 say, and with `reduction` something is taken off the whole.
 
 ### Write an invoice

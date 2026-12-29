@@ -1,5 +1,6 @@
 /** All money that came in, and all that went back, with what it comes to. */
-import { Array, Schema, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -10,18 +11,22 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
+import { currencies } from "#components/Profile";
 import { Head, Part } from "#components/Record";
 import { Several } from "#components/Several";
 import { Table } from "#components/Table";
-import { Words } from "#components/Words";
-import { Direction } from "#domain/Payments";
+import { type Wording, Words } from "#components/Words";
+import * as Amount from "#domain/Amount";
+import type { Money } from "#domain/Money";
 import { gatewayChoices, wayOf } from "#localization/Cells";
 
 import { addresses, queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
-import { CustomerLink, InvoiceLink } from "../../Links.ts";
+import { CustomerLink, InvoiceNumber } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
+import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
+import { stateCondition, stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { PaymentState } from "./PaymentState.ts";
@@ -37,6 +42,16 @@ class SumTransactions extends UiHttpApi.QueryService<SumTransactions>()("staff/S
   endpoint: "transactionSums",
 }) {}
 
+class CountTransactions extends UiHttpApi.QueryService<CountTransactions>()("staff/CountTransactions", {
+  ...queries,
+  group: "staffBilling",
+  endpoint: "transactionCounts",
+}) {}
+
+/** A sum of a column in which most are nothing. */
+const summed = ({ format }: Wording, sum: Money) => (sum.amount === 0 ? null : format.money(sum));
+const negated = ({ amount, currency }: Money): Money => ({ amount: Amount.negate(amount), currency });
+
 export const Transactions = Html.component({
   name: "Transactions",
   props: Schema.Struct({ route: StaffRoute.subset(["Transactions"]) }),
@@ -46,11 +61,15 @@ export const Transactions = Html.component({
   queries: {
     transactions: {
       query: ListTransactions,
-      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["edit"]) }),
+      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["edit", "saving"]) }),
     },
     sums: {
       query: SumTransactions,
-      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["before", "edit"]) }),
+      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["before", "edit", "saving"]) }),
+    },
+    counts: {
+      query: CountTransactions,
+      args: ({ props: { route } }) => ({ query: Struct.pick(route.search, ["customerId", "invoiceId"]) }),
     },
   },
 })
@@ -60,10 +79,41 @@ export const Transactions = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { common, document } = messages;
+      const { common, document, vocabulary } = messages;
       const { billing, titles } = texts;
-      const own = billing.transactions;
-      const { before, edit, ...filter } = h.props.route.search;
+      const { disputes, money, transactions: own } = billing;
+      const { before, edit, saving, ...filter } = h.props.route.search;
+      const counts = AsyncResult.value(h.queries.counts);
+      const states = {
+        in: own.directions.in,
+        out: own.directions.out,
+        credited: money.asCreditNow,
+        disputed: disputes.disputed,
+      };
+      const parts = [
+        FilterText({ label: own.search, name: "search", value: filter.search }),
+        FilterSpan({
+          label: common.spans.label,
+          from: { name: "from", value: filter.from },
+          until: { name: "until", value: filter.until },
+        }),
+        FilterChoice({
+          label: document.method,
+          name: "gateway",
+          value: filter.gateway,
+          options: gatewayChoices(words.naming),
+        }),
+        ...(visit.site.currencies.length > 1
+          ? [
+              FilterChoice({
+                label: billing.balances.currency,
+                name: "currency",
+                value: filter.currency,
+                options: currencies(words, visit.site.currencies),
+              }),
+            ]
+          : []),
+      ];
 
       /** What all of them come to, on every page of the list. Money of two currencies is never added. */
       const sums = () =>
@@ -77,16 +127,17 @@ export const Transactions = Html.component({
               key: ({ received }) => received.currency.code,
               columns: [
                 { name: billing.balances.currency, cell: ({ received }) => received.currency.code },
+                { name: own.directions.in, isNumber: true, cell: ({ received }) => summed(words, received) },
+                { name: own.directions.out, isNumber: true, cell: ({ paidOut }) => summed(words, negated(paidOut)) },
+                { name: own.fees, isNumber: true, cell: ({ fees }) => summed(words, negated(fees)) },
                 {
-                  name: own.directions.in,
+                  name: own.net,
                   isNumber: true,
-                  cell: ({ received }) => format.money(received),
-                },
-                { name: own.fees, isNumber: true, cell: ({ fees }) => format.money(fees) },
-                {
-                  name: own.directions.out,
-                  isNumber: true,
-                  cell: ({ paidOut }) => format.money(paidOut),
+                  cell: ({ fees, paidOut, received: { amount, currency } }) =>
+                    format.money({
+                      amount: Amount.sumAll([amount, Amount.negate(paidOut.amount), Amount.negate(fees.amount)]),
+                      currency,
+                    }),
                 },
               ],
             }),
@@ -118,27 +169,29 @@ export const Transactions = Html.component({
               ],
             }),
             ForWhom(h, { props: { of: "NewTransaction", isOpen: edit === "new" } }),
-            Filter(
-              h,
-              FilterText({ label: own.search, name: "search", value: filter.search }),
-              FilterSpan({
-                label: common.spans.label,
-                from: { name: "from", value: filter.from },
-                until: { name: "until", value: filter.until },
-              }),
-              FilterChoice({
-                label: document.method,
-                name: "gateway",
-                value: filter.gateway,
-                options: gatewayChoices(words.naming),
-              }),
-              FilterChoice({
-                label: own.direction,
-                name: "direction",
-                value: filter.direction,
-                options: Array.map(Direction.literals, (value) => ({ value, label: own.directions[value] })),
-              }),
-            ),
+            SavedViews(h, {
+              props: {
+                label: disputes.state,
+                tabs: stateViews(words, {
+                  names: states,
+                  counts: Option.getOrElse(counts, () => ({})),
+                  all: Option.getOrUndefined(Option.map(counts, Struct.get("all"))),
+                  now: filter.state,
+                  href: (state) =>
+                    StaffRoute.Transactions.href({
+                      search: {
+                        ...Struct.pick(filter, ["customerId", "invoiceId"]),
+                        ...(state === undefined ? {} : { state }),
+                      },
+                    }),
+                }),
+                list: "Transactions",
+                asked: { _tag: "Transactions", filter },
+                parts: [stateCondition("state", disputes.state, states), ...parts],
+                saving,
+              },
+            }),
+            Filter(h, ...parts),
             Selection(h, {
               props: { customerId: filter.customerId, by: [filter.invoiceId], whole: StaffRoute.Transactions.href() },
             }),
@@ -158,22 +211,22 @@ export const Transactions = Html.component({
                     columns: [
                       { name: titles.Customer, cell: (row, { customer }) => CustomerLink(row, words, visit, customer) },
                       {
-                        name: titles.Invoices,
-                        cell: (row, { invoices }) =>
-                          Array.isReadonlyArrayEmpty(invoices)
-                            ? null
-                            : row.div(
-                                ...Array.map(invoices, (invoice) => row.div(InvoiceLink(row, words, visit, invoice))),
-                              ),
+                        name: own.for,
+                        cell: (row, { credited, invoices, kind }) =>
+                          row.div(
+                            ...Array.map(invoices, (invoice) =>
+                              row.div.key(invoice.id).children(InvoiceNumber(row, words, visit, invoice)),
+                            ),
+                            credited.amount !== 0 && row.div(money.creditNow(format.money(credited))),
+                            kind !== "payment" &&
+                              kind !== "payout" &&
+                              row.div.class("faint small").children(vocabulary.transactionKind[kind]),
+                          ),
                       },
                       { name: document.method, cell: (_, transaction) => wayOf(transaction, messages, words.naming) },
                       {
-                        name: document.reference,
-                        cell: (row, { note, reference, ...payment }) =>
-                          row.div(
-                            row.div.class("row").children(reference, PaymentState(row, words, texts, payment)),
-                            note !== "" && row.div.class("faint small").children(note),
-                          ),
+                        name: disputes.state,
+                        cell: (row, transaction) => PaymentState(row, words, texts, transaction),
                       },
                       {
                         name: billing.fee,
@@ -198,4 +251,4 @@ export const Transactions = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListTransactions.layer, SumTransactions.layer]));
+  .pipe(Component.provide([ListTransactions.layer, SumTransactions.layer, CountTransactions.layer]));

@@ -571,7 +571,7 @@ export const Checkout = Html.component({
                     OrderPart(
                       h,
                       { title: own.invoice },
-                      h.div.class("order-fields").children(PurchaseOrder(words, fields, order)),
+                      h.div.class("halves").children(PurchaseOrder(words, fields, order)),
                     ),
                   ...OrderFields(h, words, texts, fields, order, {
                     contents,
@@ -870,7 +870,7 @@ export const Checkout = Html.component({
             const fields = Fields.of(h, words, form);
             return fields.form(
               asksFor("Registrant"),
-              h.div.class("order-fields").children(RegistrantFields(h, words, fields, fields.cell("registrant"))),
+              h.div.class("halves").children(RegistrantFields(h, words, fields, fields.cell("registrant"))),
               isOther && fields.checkbox(fields.cell("isAllowed"), { label: own.registrant.allowed }),
               fields.finish(common.save, here),
             );

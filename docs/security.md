@@ -141,8 +141,10 @@ then stays with all permissions, and the rest is the same.
 Mails about signing in, such as a link for a new password, go to the person and to nobody else. Mails about an account go to
 the address of the account and its contacts.
 
-In **Customers → People** staff see everyone who can sign in: with or without two-step sign-in, when and from where they last
-did, and which accounts they get into. The page of each has what they may do in these accounts and when they were last in
+In **Customers → People** staff see everyone who can sign in: which accounts they get into and as what, with what they sign in,
+whether two-step sign-in is on, whether their address is confirmed, and when and from where they last signed in. The list has
+[views](operating.md#saved-views) of those without two-step sign-in, those whose address is not confirmed, those who get into no
+open account, and those whose last try to sign in within 30 days was refused. The page of each has what they may do in these accounts and when they were last in
 them, the last times that they signed in or tried to, with the IP address and the device, and all places where they are
 signed in now. Tries that failed one after the other from the same place are one line. There staff also sign them out, in one
 place or everywhere, send links for a new password and take two-step sign-in away from whoever

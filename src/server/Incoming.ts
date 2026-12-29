@@ -1,6 +1,19 @@
 /** The log of the mails that came in, and what keeps those out that nobody wants. */
-import { and, eq, getTableColumns, gt, inArray, sql } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, pipe, String, Struct } from "effect";
+import { and, eq, getTableColumns, gt, inArray, isNotNull, lt, max, sql } from "drizzle-orm";
+import {
+  Array,
+  DateTime,
+  Duration,
+  Effect,
+  HashMap,
+  Option,
+  Order,
+  pipe,
+  Record,
+  Stream,
+  String,
+  Struct,
+} from "effect";
 
 import {
   type DepartmentId,
@@ -11,18 +24,25 @@ import {
   type TicketId,
   type TicketReplyId,
 } from "#domain/Ids";
-import type { IncomingEntry } from "#domain/Incoming";
+import type { Findings, IncomingEntry, Stranger } from "#domain/Incoming";
 import type { TimelineFilter } from "#domain/Logs";
 import type { LogFilter, RecordId } from "#domain/Matter";
 import { pageOf, size } from "#domain/Page";
-import type { MailFilterInput } from "#domain/Support";
+import {
+  filteredDays,
+  type FilteredMail,
+  type FilterMatches,
+  type MailFilterInput,
+  type MailFilterView,
+} from "#domain/Support";
 import type { Email } from "#domain/Text";
 import { normalized } from "#domain/Unicode";
 import type { IgnoredMail, MailFilterKind, MailOutcome, RefusedMail } from "#domain/Vocabulary";
 
+import { actingAdmin } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { given, searchable, since } from "./database/Search.ts";
+import { after, given, searchable, since } from "./database/Search.ts";
 import { inLog } from "./Logs.ts";
 import { Occasion } from "./Occasion.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
@@ -40,11 +60,16 @@ export interface Arrival {
   readonly departmentId: DepartmentId | null;
   readonly subject: string;
   readonly message: string;
+  /** What the mail server of the operator has found out about the sender, if it notes anything. */
+  readonly findings: Findings | null;
   /** The mail of wsctl that it answers, if it answers one. */
   readonly answers: MailId | null;
   /** The names of the files that came with it and were not kept. */
   readonly leftOut: ReadonlyArray<string>;
 }
+
+/** A filter, by what it looks for. */
+export type Meant = Pick<typeof mailFilters.$inferSelect, "id" | "value">;
 
 /** What became of it. */
 export type Verdict =
@@ -53,7 +78,12 @@ export type Verdict =
       readonly ticketId: TicketId;
       readonly replyId: TicketReplyId;
     }
-  | { readonly outcome: "ignored"; readonly reason: IgnoredMail; readonly filter: string | null }
+  | {
+      readonly outcome: "ignored";
+      readonly reason: IgnoredMail;
+      /** The filter that kept it out, if one did. */
+      readonly filter: Meant | null;
+    }
   | { readonly outcome: "refused"; readonly reason: RefusedMail; readonly ticketId: TicketId | null };
 
 /** Enters a mail in the log, with the mailbox that it was read from, if no program has brought it. */
@@ -64,9 +94,16 @@ export const record = Effect.fn("Incoming.record")(function* (
 ) {
   const writer = yield* Writer;
   const { now } = yield* Office;
-  yield* writer
-    .insert(incomingMails)
-    .values({ ...arrival, ...verdict, accountId, createdAt: now, occasion: yield* Occasion });
+  const filter = verdict.outcome === "ignored" ? verdict.filter : null;
+  yield* writer.insert(incomingMails).values({
+    ...arrival,
+    ...verdict,
+    filter: filter?.value ?? null,
+    filterId: filter?.id ?? null,
+    accountId,
+    createdAt: now,
+    occasion: yield* Occasion,
+  });
 });
 
 /** How many mails of one sender are read, and in which time. Nobody writes more, but a program that answers itself does. */
@@ -114,11 +151,14 @@ const isMeant: Readonly<Record<MailFilterKind, (mail: Examined, value: string) =
   text: ({ message }, value) => String.includes(value)(plain(message)),
 };
 
-/** The first filter that does not want a mail. */
-export const filterFor = Effect.fnUntraced(function* (mail: Examined) {
+/** The first filter that does not want a mail. Some let in what comes from a customer or a contact. */
+export const filterFor = Effect.fnUntraced(function* (mail: Examined, isFromCustomer: boolean) {
   const { read } = yield* Database;
   const found = yield* read.query.mailFilters.findMany({ orderBy: { id: "asc" } });
-  return Array.findFirst(found, ({ kind, value }) => isMeant[kind](mail, plain(value)));
+  return Array.findFirst(
+    found,
+    ({ kind, sparesCustomers, value }) => !(sparesCustomers && isFromCustomer) && isMeant[kind](mail, plain(value)),
+  );
 });
 
 const entry = {
@@ -202,7 +242,7 @@ export const view = Effect.fn("Incoming.view")(function* (id: RecordId) {
   const { answers, occasion, ...found } = yield* asked(
     read.query.incomingMails.findFirst({
       where: { id: IncomingMailId.make(id), RAW: (kept) => given(isTheirs(kept)) },
-      columns: { ...entry, answers: true, message: true, filter: true, leftOut: true, occasion: true },
+      columns: { ...entry, answers: true, findings: true, message: true, filter: true, leftOut: true, occasion: true },
       with: ofTicket,
     }),
   );
@@ -223,6 +263,34 @@ export const view = Effect.fn("Incoming.view")(function* (id: RecordId) {
       accounts: isUnread && found.sender !== null ? yield* accountsOf(found.sender) : [],
     },
   };
+});
+
+/** Whose mails wait in a ticket, and what is known of them. */
+export const strangers = Effect.fn("Incoming.strangers")(function* (ticketId: TicketId) {
+  const { read } = yield* Database;
+  const isTheirs = yield* Sight.ofArrivals;
+  const waiting = yield* read.query.incomingMails.findMany({
+    where: { ticketId, outcome: "held", RAW: (kept) => given(isTheirs(kept)) },
+    columns: { id: true, replyId: true, sender: true, findings: true },
+    orderBy: { id: "asc" },
+  });
+  return yield* Effect.forEach(
+    Array.flatMap(waiting, ({ replyId, sender, ...mail }) =>
+      replyId === null || sender === null ? [] : [{ ...mail, replyId, sender }],
+    ),
+    Effect.fnUntraced(function* ({ id, sender, ...mail }) {
+      return {
+        ...mail,
+        id,
+        sender,
+        earlier: yield* read.$count(
+          incomingMails,
+          and(eq(incomingMails.sender, sender), lt(incomingMails.id, id), isTheirs(incomingMails)),
+        ),
+        accounts: yield* accountsOf(sender),
+      } satisfies Stranger;
+    }),
+  );
 });
 
 /** A mail that nobody got to read, as it is taken up. Nobody else does so meanwhile. */
@@ -248,23 +316,152 @@ export const opened = Effect.fn("Incoming.opened")(function* (
   const writer = yield* Writer;
   yield* writer
     .update(incomingMails)
-    .set({ ...place, outcome: "opened", reason: null, filter: null })
+    .set({ ...place, outcome: "opened", reason: null, filter: null, filterId: null })
     .where(eq(incomingMails.id, id));
 });
 
+/** Since when it is told what filters keep out. */
+const sinceThen = Effect.map(Office, ({ now }) => DateTime.subtract(now, { days: filteredDays }));
+
+/** The filters, each with who has added it and what it has kept out. */
 export const filters = Effect.gen(function* () {
   const { read } = yield* Database;
-  return yield* read.query.mailFilters.findMany({ orderBy: { kind: "asc", value: "asc", id: "asc" } });
+  const isTheirs = yield* Sight.ofArrivals;
+  const from = yield* sinceThen;
+  const { createdAt, filterId } = incomingMails;
+  const kept = yield* read
+    .select({
+      filterId,
+      latestAt: max(createdAt),
+      count: sql`count(*) filter (where ${gt(createdAt, from)})`.mapWith(Number),
+    })
+    .from(incomingMails)
+    .where(and(isNotNull(filterId), isTheirs(incomingMails)))
+    .groupBy(filterId);
+  const found = yield* read.query.mailFilters.findMany({
+    columns: { adminId: false },
+    with: { admin: { columns: { name: true } } },
+    orderBy: { kind: "asc", value: "asc", id: "asc" },
+  });
+  return Array.map(found, ({ admin, ...filter }): MailFilterView => {
+    const own = Array.findFirst(kept, (one) => one.filterId === filter.id);
+    return {
+      ...filter,
+      admin: admin?.name ?? null,
+      latestAt: Option.getOrNull(Option.flatMapNullishOr(own, Struct.get("latestAt"))),
+      kept: Option.match(own, { onNone: () => 0, onSome: Struct.get("count") }),
+    };
+  });
 }).pipe(Effect.withSpan("Incoming.filters"));
 
+/** The accounts in which some addresses stand, by the address: that of the account, of its owner or of a contact. */
+const accountsAmong = Effect.fnUntraced(function* (addresses: ReadonlyArray<Email>) {
+  const { read } = yield* Database;
+  const email = { in: Array.dedupe(addresses) };
+  const mailed = { columns: { email: true } } as const;
+  const found = yield* read.query.customers.findMany({
+    columns: { ...ofName.columns, email: true },
+    where: {
+      status: { ne: "closed" },
+      OR: [{ email }, { owner: { email } }, { contacts: { OR: [{ email }, { user: { email } }] } }],
+    },
+    with: { owner: mailed, contacts: { ...mailed, with: { user: mailed } } },
+    orderBy: { id: "desc" },
+  });
+  // Of several accounts, that counts which has been there the longest.
+  return HashMap.fromIterable(
+    Array.flatMap(found, ({ contacts, email: own, owner, ...customer }) =>
+      Array.map(
+        [own, owner?.email, ...Array.flatMap(contacts, (contact) => [contact.email, contact.user?.email])],
+        (address) => [address ?? null, customer] as const,
+      ),
+    ),
+  );
+});
+
+/** The mails that filters have kept out, the latest first. */
+export const filtered = Effect.fn("Incoming.filtered")(function* (before?: IncomingMailId) {
+  const { read } = yield* Database;
+  const isTheirs = yield* Sight.ofArrivals;
+  const page = pageOf(
+    yield* read.query.incomingMails.findMany({
+      columns: { id: true, subject: true, sender: true, filter: true, createdAt: true },
+      where: { id: after(before), reason: "filtered", RAW: (kept) => given(isTheirs(kept)) },
+      orderBy: { id: "desc" },
+      limit: size + 1,
+    }),
+  );
+  const accounts = yield* accountsAmong(Array.flatMap(page.entries, ({ sender }) => (sender === null ? [] : [sender])));
+  return {
+    ...page,
+    entries: Array.map(page.entries, ({ filter, sender, ...mail }): FilteredMail => ({
+      ...mail,
+      sender,
+      filter: filter ?? "",
+      customer: Option.getOrNull(HashMap.get(accounts, sender)),
+    })),
+  };
+});
+
+/** So many mails are read at a time. */
+const several = 500;
+/** So many different ones are named. */
+const named = 5;
+
+/** What a filter would have kept out lately, by the same rule by which it keeps mails out. */
+export const matchesOf = Effect.fn("Incoming.matchesOf")(function* ({ kind, sparesCustomers, value }: MailFilterInput) {
+  const { read } = yield* Database;
+  const isTheirs = yield* Sight.ofArrivals;
+  const from = yield* sinceThen;
+  const wanted = plain(value);
+  const pages = Stream.paginate(undefined, (last: IncomingMailId | undefined) =>
+    Effect.map(
+      read.query.incomingMails.findMany({
+        columns: { id: true, subject: true, sender: true },
+        // The text is long, and only a filter for words in it looks at it.
+        extras: { text: ({ message }) => (kind === "text" ? sql<string>`${message}` : sql<string>`''`) },
+        where: {
+          ...(last === undefined ? {} : { id: { gt: last } }),
+          createdAt: { gt: from },
+          sender: { isNotNull: true },
+          RAW: (kept) => given(isTheirs(kept)),
+        },
+        orderBy: { id: "asc" },
+        limit: several,
+      }),
+      (found) => [
+        Array.flatMap(found, ({ sender, subject, text }) =>
+          sender !== null && isMeant[kind]({ message: text, sender, subject }, wanted) ? [{ sender, subject }] : [],
+        ),
+        found.length < several ? Option.none() : Option.map(Array.last(found), Struct.get("id")),
+      ],
+    ),
+  );
+  const meant = yield* Stream.runCollect(pages);
+  const accounts = sparesCustomers ? yield* accountsAmong(Array.map(meant, Struct.get("sender"))) : HashMap.empty();
+  const kept = Array.filter(meant, ({ sender }) => !HashMap.has(accounts, sender));
+  const alike = pipe(
+    Array.groupBy(kept, ({ sender, subject }) => `${sender} ${subject}`),
+    Record.values,
+    Array.map((mails) => ({ ...mails[0], count: mails.length })),
+    Array.sortBy(Order.mapInput(Order.flip(Order.Number), (mail: { readonly count: number }) => mail.count)),
+  );
+  return { count: kept.length, mails: Array.take(alike, named) } satisfies FilterMatches;
+});
+
 /** Keeps such mails out from now on. */
-export const addFilter = Effect.fn("Incoming.addFilter")(function* ({ kind, value }: MailFilterInput) {
+export const addFilter = Effect.fn("Incoming.addFilter")(function* ({ kind, sparesCustomers, value }: MailFilterInput) {
   const writer = yield* Writer;
   const { id } = yield* known(
     first(
       writer
         .insert(mailFilters)
-        .values({ kind, value: kind === "sender" ? String.toLowerCase(value) : value })
+        .values({
+          kind,
+          value: kind === "sender" ? String.toLowerCase(value) : value,
+          sparesCustomers,
+          adminId: yield* actingAdmin,
+        })
         .returning({ id: mailFilters.id }),
     ),
   );
@@ -277,7 +474,12 @@ export const block = Effect.fn("Incoming.block")(function* (sender: Email) {
   const writer = yield* Writer;
   const added = yield* writer
     .insert(mailFilters)
-    .values({ kind: "sender", value: String.toLowerCase(sender) })
+    .values({
+      kind: "sender",
+      value: String.toLowerCase(sender),
+      sparesCustomers: false,
+      adminId: yield* actingAdmin,
+    })
     .onConflictDoNothing()
     .returning({ id: mailFilters.id });
   if (Array.isReadonlyArrayNonEmpty(added)) yield* audit({ _tag: "RecordSaved", record: "mailFilter", name: sender });

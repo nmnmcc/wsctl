@@ -32,7 +32,7 @@ const plain = (text: string): string =>
   );
 
 /** A name as it can be compared, in every way in which a bank may write it. */
-const waysToWrite = (name: string): ReadonlyArray<string> =>
+export const waysToWrite = (name: string): ReadonlyArray<string> =>
   Array.filter(
     Array.dedupe([plain(name), plain(replaced(umlauts)(String.toLowerCase(normalized("NFC")(name))))]),
     String.isNonEmpty,

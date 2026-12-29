@@ -23,6 +23,7 @@ import { Hold, isRemindable, waitsUntil } from "#domain/Hold";
 import { InvoiceId } from "#domain/Ids";
 import type { InvoiceCourse } from "#domain/InvoiceCourse";
 import type { StaffInvoiceView } from "#domain/Invoices";
+import type { Money } from "#domain/Money";
 import { PaymentLink } from "#domain/PaymentLinks";
 import { RefundOutcome } from "#domain/Payments";
 import { addressIn } from "#domain/Site";
@@ -43,7 +44,7 @@ import { Deliveries } from "./Deliveries.ts";
 import { DisputeNotice } from "./Disputed.ts";
 import { InvoiceActions } from "./InvoiceActions.ts";
 import { InvoiceForms } from "./InvoiceForms.ts";
-import { InvoiceState, wayText } from "./InvoiceState.ts";
+import { InvoiceState, unmatchedOf, wayText } from "./InvoiceState.ts";
 import { RewritingForms } from "./RewritingForms.ts";
 
 class GetInvoice extends UiHttpApi.QueryService<GetInvoice>()("staff/GetInvoice", {
@@ -259,8 +260,12 @@ export const Invoice = Html.component({
         );
 
       /** What else it belongs to. */
-      const related = ({ hold, objection, orders, replacedBy, replaces }: StaffInvoiceView) =>
-        (hold?._tag === "Payment" ||
+      const related = (
+        { customer, hold, objection, orders, replacedBy, replaces }: StaffInvoiceView,
+        unmatched: Money | null,
+      ) =>
+        (unmatched !== null ||
+          hold?._tag === "Payment" ||
           objection !== null ||
           replacedBy !== null ||
           Array.isReadonlyArrayNonEmpty(orders) ||
@@ -286,6 +291,10 @@ export const Invoice = Html.component({
                       .attr("href", StaffRoute.Ticket.href({ params: { id: objection.id } }))
                       .children(objection.number)
                   : objection.number,
+            ],
+            [
+              billing.invoices.unmatched,
+              unmatched === null ? null : h.a.attr("href", unmatchedOf(customer)).children(format.money(unmatched)),
             ],
             [own.awaitedReference, hold?._tag === "Payment" ? hold.reference : null],
             [document.replacedBy, replacedBy === null ? null : InvoiceLink(h, words, visit, replacedBy)],
@@ -525,7 +534,7 @@ export const Invoice = Html.component({
                     Array.isReadonlyArrayNonEmpty(invoice.payments) && payments(invoice),
                     Array.isReadonlyArrayNonEmpty(invoice.corrections) && corrections(invoice),
                     Part(h, { title: document.billTo }, PartyLines(h, words, invoice.buyer, invoice.fields)),
-                    related(invoice),
+                    related(invoice, course?.unmatched ?? null),
                     CustomerBeside(h, { props: { customer } }),
                     NotesAbout(h, { props: { about: { _tag: "Invoice", id: invoice.id } } }),
                   ],

@@ -18,6 +18,7 @@ import {
 import { Schema } from "effect";
 
 import type {
+  AdminId,
   DepartmentId,
   IncomingMailId,
   MailAccountId,
@@ -26,7 +27,7 @@ import type {
   TicketId,
   TicketReplyId,
 } from "#domain/Ids";
-import type { UnfiledMail } from "#domain/Incoming";
+import { Findings, type UnfiledMail } from "#domain/Incoming";
 import { MailService } from "#domain/MailAccounts";
 import type { Email } from "#domain/Text";
 import { MailFilterKind, MailOutcome } from "#domain/Vocabulary";
@@ -34,6 +35,7 @@ import { MailFilterKind, MailOutcome } from "#domain/Vocabulary";
 import { bytes, id, instant, json, occasion } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { departments, ticketReplies, tickets } from "./support.ts";
+import { admins } from "./system.ts";
 
 export const mailFilterKind = pgEnum("mail_filter_kind", MailFilterKind.literals);
 export const mailOutcome = pgEnum("mail_outcome", MailOutcome.literals);
@@ -61,6 +63,11 @@ export const incomingMails = snakeCase.table(
     reason: text().$type<UnfiledMail>(),
     /** The address or the words for which it was not wanted. */
     filter: text(),
+    filterId: uuid()
+      .$type<MailFilterId>()
+      .references((): AnyPgColumn => mailFilters.id, { onDelete: "set null" }),
+    /** What the mail server of the operator has found out about the sender, if it notes anything. */
+    findings: json(Findings),
     /** The mail of wsctl that it answers, as far as its headers name one. */
     answers: uuid().$type<MailId>(),
     /** The names of the files that came with it and were not kept. */
@@ -82,6 +89,7 @@ export const incomingMails = snakeCase.table(
     index().on(t.sender, t.createdAt),
     index().on(t.accountId, t.createdAt),
     index().on(t.departmentId),
+    index().on(t.filterId, t.createdAt),
     index().on(t.answers),
     index().on(t.ticketId),
     unique().on(t.replyId),
@@ -98,6 +106,11 @@ export const mailFilters = snakeCase.table(
     id: id<MailFilterId>(),
     kind: mailFilterKind().notNull(),
     value: text().notNull(),
+    sparesCustomers: boolean().notNull(),
+    /** Who has added it. */
+    adminId: uuid()
+      .$type<AdminId>()
+      .references((): AnyPgColumn => admins.id, { onDelete: "set null" }),
   },
   (t) => [uniqueIndex("mail_filters_taken").on(t.kind, sql`lower(${t.value})`)],
 );

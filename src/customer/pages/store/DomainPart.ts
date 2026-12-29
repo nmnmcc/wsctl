@@ -57,7 +57,7 @@ export const DomainPart = <M, C extends View.Children<M>[number]>(
   return OrderPart(
     h,
     { title: own.title },
-    h.div.class("order-fields").children(
+    h.div.class("halves").children(
       SelectField<M, "another" | "other" | "usual">(h, words, {
         id: "registrant",
         name: "registrant",

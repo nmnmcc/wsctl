@@ -452,6 +452,8 @@ export const TransactionEntry = Schema.Struct({
   fee: Money,
   /** The invoices that got a part of it. */
   invoices: Schema.Array(InvoiceName),
+  /** What became credit of the customer, or was taken from it. */
+  credited: Money,
   customer: CustomerName,
 });
 export type TransactionEntry = typeof TransactionEntry.Type;
@@ -476,8 +478,6 @@ export const TransactionView = Schema.Struct({
       refundable: Amount,
     }),
   ),
-  /** What became credit of the customer, or was taken from it. */
-  credit: Amount,
   /** What can still be paid back of what no invoice got. */
   refundable: Amount,
   /** The administrator who noted it. Without one, a processor told of it. */
@@ -505,9 +505,12 @@ export const TransactionView = Schema.Struct({
 });
 export type TransactionView = typeof TransactionView.Type;
 
-/** Which way money went. What was taken out of the books counts where it was, and makes nothing of it. */
-export const Direction = Schema.Literals(["in", "out"]);
-export type Direction = typeof Direction.Type;
+/**
+ * What can be asked of money: whether it came in or went out, came in and became credit at least in part, or is in a
+ * dispute that is not over. What was taken out of the books counts where it was, and makes nothing of it.
+ */
+export const MoneyState = Schema.Literals(["in", "out", "credited", "disputed"]);
+export type MoneyState = typeof MoneyState.Type;
 
 /** Which movements of money are meant. */
 export const TransactionSumsFilter = Schema.Struct({
@@ -520,7 +523,8 @@ export const TransactionSumsFilter = Schema.Struct({
   gateway: Schema.optionalKey(Line),
   /** What it is called there, and not only a part of it. */
   reference: Schema.optionalKey(Line),
-  direction: Schema.optionalKey(Direction),
+  state: Schema.optionalKey(MoneyState),
+  currency: Schema.optionalKey(CurrencyCode),
   customerId: Schema.optionalKey(CustomerId),
   invoiceId: Schema.optionalKey(InvoiceId),
 });
@@ -531,6 +535,21 @@ export const TransactionFilter = Schema.Struct({
   before: Schema.optionalKey(TransactionId),
 });
 export type TransactionFilter = typeof TransactionFilter.Type;
+
+export const TransactionCountsFilter = Schema.Struct(
+  Struct.pick(TransactionSumsFilter.fields, ["customerId", "invoiceId"]),
+);
+export type TransactionCountsFilter = typeof TransactionCountsFilter.Type;
+
+/** How many payments and refunds there are at all, and how many in each state. One can be in several. */
+export const TransactionCounts = Schema.Struct({
+  all: Schema.Int,
+  in: Schema.Int,
+  out: Schema.Int,
+  credited: Schema.Int,
+  disputed: Schema.Int,
+});
+export type TransactionCounts = typeof TransactionCounts.Type;
 
 /** What came in and went out in one currency, and what the processors kept of it. */
 export const TransactionSums = Schema.Struct({ received: Money, paidOut: Money, fees: Money });

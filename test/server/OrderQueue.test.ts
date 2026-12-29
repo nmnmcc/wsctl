@@ -72,22 +72,19 @@ const offered = (name: string) => ({ id: null, name: { en: name }, moduleValue: 
 
 /** Sells a plan to a customer. */
 const sell = (id: CustomerId, by: AdminId, product: Parameters<typeof World.cartProduct>[0]) =>
-  World.onAccount(
-    id,
-    Selling.sell({
-      cart: {
-        products: [{ ...World.cartProduct(product), addons: [], fees: null }],
-        domains: [],
-        reduction: null,
-      },
-      registrant: World.registrant,
-      gateway: null,
-      notes: "",
-      isAccepted: false,
-      isConfirmed: false,
-      invoicing: "sent",
-    }),
-  ).pipe(asAdmin(by));
+  Selling.sell(id, {
+    cart: {
+      products: [{ ...World.cartProduct(product), addons: [], fees: null }],
+      domains: [],
+      reduction: null,
+    },
+    registrant: World.registrant,
+    gateway: null,
+    notes: "",
+    isAccepted: false,
+    isConfirmed: false,
+    invoicing: { _tag: "Sent" },
+  }).pipe(asAdmin(by));
 
 const addVat = operation(
   Writer.use((writer) =>

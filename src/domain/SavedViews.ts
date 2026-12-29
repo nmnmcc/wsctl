@@ -6,11 +6,13 @@ import { BillableFilter } from "./Billables.ts";
 import { MailingsFilter } from "./Campaigns.ts";
 import { ArticleFilter, StaffAnnouncementFilter } from "./Content.ts";
 import { StaffCorrectionFilter } from "./Corrections.ts";
+import { DisputeSelection } from "./Disputes.ts";
 import { StaffDomainFilter } from "./Domains.ts";
 import { SavedViewId } from "./Ids.ts";
 import { StaffInvoiceFilter } from "./Invoices.ts";
 import { NetworkIssueFilter } from "./IssueRecords.ts";
 import { StaffOrderFilter } from "./Orders.ts";
+import { TransactionSumsFilter } from "./Payments.ts";
 import type { Permission } from "./Permission.ts";
 import { ProductFilter } from "./Products.ts";
 import { ProjectFilter, ProjectTaskFilter } from "./Projects.ts";
@@ -21,6 +23,7 @@ import { TicketFilter } from "./Support.ts";
 import { Line } from "./Text.ts";
 import { ListConditions } from "./TicketConditions.ts";
 import { TransitionFilter } from "./Transitions.ts";
+import { UserSelection } from "./Users.ts";
 import { ListedKind, QueueFilter } from "./Workbench.ts";
 
 /** The filter of a list, but for the place where a part of it begins. A search for nothing is no condition. */
@@ -36,6 +39,8 @@ export const ViewConditions = Schema.TaggedUnion({
     filter: Schema.Struct({ ...asking(QueueFilter.fields), kind: Schema.optionalKey(ListedKind) }),
   },
   Customers: { filter: Schema.Struct(asking(CustomerFilter.fields)) },
+  /** The people who sign in on the side of customers. */
+  Users: { filter: Schema.Struct(asking(UserSelection.fields)) },
   Orders: { filter: Schema.Struct(asking(StaffOrderFilter.fields)) },
   Services: { filter: Schema.Struct(asking(StaffServiceFilter.fields)) },
   Domains: { filter: Schema.Struct(asking(StaffDomainFilter.fields)) },
@@ -43,6 +48,10 @@ export const ViewConditions = Schema.TaggedUnion({
   Invoices: { filter: Schema.Struct(asking(StaffInvoiceFilter.fields)) },
   Billables: { filter: Schema.Struct(asking(BillableFilter.fields)) },
   Corrections: { filter: Schema.Struct(asking(StaffCorrectionFilter.fields)) },
+  /** Money that came in or went out. */
+  Transactions: { filter: Schema.Struct(asking(TransactionSumsFilter.fields)) },
+  /** Payments that customers dispute at their bank. */
+  Disputes: { filter: Schema.Struct(asking(DisputeSelection.fields)) },
   Projects: { filter: Schema.Struct(asking(ProjectFilter.fields)) },
   /** The mails to many. */
   Mailings: { filter: Schema.Struct(asking(MailingsFilter.fields)) },
@@ -72,6 +81,7 @@ export type ViewedList = typeof ViewedList.Type;
 export const needsOfView: Readonly<Record<ViewedList, Permission | "any">> = {
   Queue: "any",
   Customers: "customers",
+  Users: "customers",
   Orders: "orders",
   Services: "services",
   Domains: "services",
@@ -79,6 +89,8 @@ export const needsOfView: Readonly<Record<ViewedList, Permission | "any">> = {
   Invoices: "billing",
   Billables: "billing",
   Corrections: "billing",
+  Transactions: "billing",
+  Disputes: "billing.disputes",
   Tickets: "support",
   Mailings: "customers",
   Products: "catalog",

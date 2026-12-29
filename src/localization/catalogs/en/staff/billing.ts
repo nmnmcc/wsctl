@@ -36,6 +36,7 @@ export const billing = {
     last: "Last sent",
     sent: { invoice: "Invoice", reminder: "Reminder", notice: "Overdue notice" },
     noWay: "No payment method",
+    unmatched: "Unmatched payment",
     worth: "Total, converted",
   },
   reminder: {
@@ -216,7 +217,10 @@ export const billing = {
     direction: "Direction",
     directions: { in: "Received", out: "Paid out" },
     fees: "Fees",
+    /** What the money was for: invoices, or the credit of the customer. */
+    for: "For",
     sums: "Total",
+    net: "Net",
   },
   bank: {
     upload: "Upload statement",
@@ -313,7 +317,6 @@ export const billing = {
     startedBy: "Started by",
     automatic: "Automatic charge",
     refundable: "Refundable",
-    arrived: "Received",
     /** A payment of which a part went back. */
     returned: (amount: string) => `${amount} refunded`,
     processor: "Payment provider",
@@ -512,9 +515,19 @@ export const billing = {
     payment: "Payment",
     dueBy: "Respond by",
     submitted: "Evidence sent",
-    answer: "Respond",
     submit: "Send to the bank",
     submitHint: "Final once sent",
+    /** How much of what the bank asks for is there. */
+    filled: (count: string, of: string) => `${count} / ${of}`,
+    /** What has filled in a field at first. */
+    from: {
+      invoice: "From the invoice",
+      held: "From the services and domains",
+      log: "From the activity log",
+      customer: "From the customer account",
+      before: "From the evidence sent last",
+    },
+    money: "Money",
     atProvider: "Respond at the payment provider",
     accept: "Give up",
     acceptQuestion: (amount: string) => `Give up dispute of ${amount}`,

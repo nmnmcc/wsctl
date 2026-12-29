@@ -415,6 +415,9 @@ export const Composer = Html.component({
               .class("faint small")
               .children(isBehind ? spoken(words, savedAt) : own.draftAt(spoken(words, savedAt)));
 
+      // Whoever writes into the ticket is let in or not before anybody answers.
+      const look = Array.some(ticket.replies, Struct.get("held")) ? "side" : "main";
+
       const next = () =>
         h.section
           .ref(Place)
@@ -599,14 +602,14 @@ export const Composer = Html.component({
                         .children(
                           ...(isBehind
                             ? [
-                                isNote ? null : Submit(h, texts.support.newTicket.send, submission),
+                                isNote ? null : Submit(h, texts.support.newTicket.send, submission, look),
                                 form.sends(Button(h, { label: own.asNote }), internal.set(true)),
                                 Button(h, { label: own.discard, onPress: Done.Discarded() }),
                               ]
                             : isNote
-                              ? [Submit(h, common.save, submission)]
+                              ? [Submit(h, common.save, submission, look)]
                               : [
-                                  Submit(h, texts.support.newTicket.send, submission),
+                                  Submit(h, texts.support.newTicket.send, submission, look),
                                   form.sends(
                                     Button(h, { label: own.sendAndClose }),
                                     fields.cell("status").set("closed"),
