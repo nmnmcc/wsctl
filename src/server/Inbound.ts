@@ -36,7 +36,7 @@ import type {
   MailAccountId,
   TicketId,
 } from "#domain/Ids";
-import type { TicketFromMail } from "#domain/Incoming";
+import type { Findings, TicketFromMail } from "#domain/Incoming";
 import type { Language } from "#domain/Language";
 import { grants } from "#domain/Permission";
 import type { Settings } from "#domain/Settings";
@@ -62,6 +62,7 @@ import { answerIn, isForward } from "./mail/Quoted.ts";
 import * as Returns from "./mail/Returns.ts";
 import { Account, audited, Office, office, operation, withAccount } from "./Operation.ts";
 import * as Reach from "./Reach.ts";
+import { findingsIn } from "./SenderFindings.ts";
 import * as Support from "./Support.ts";
 
 /** The exit codes that tell a mail server why a message is never accepted (`sysexits.h`). */
@@ -299,9 +300,9 @@ const firstWithText = (texts: ReadonlyArray<string>) => Array.findFirst(texts, S
 const isDoubtful = (mail: Mail): boolean =>
   Array.some(headersOf(mail, "authentication-results"), (value) => /\bdmarc\s*=\s*fail\b/u.test(value));
 
-/** The server of the operator writes its note above all others. That one below says so can be made up by the sender. */
-const isGenuine = (mail: Mail): boolean =>
-  Option.exists(Array.head(headersOf(mail, "authentication-results")), (value) => /\bdmarc\s*=\s*pass\b/u.test(value));
+/** The server of the operator writes its note above all others. What one below says can be made up by the sender. */
+const findingsOf = (mail: Mail): Findings | null =>
+  Option.getOrNull(Option.map(Array.head(headersOf(mail, "authentication-results")), findingsIn));
 
 /** The question in a mail. What is missing is taken from the rest, which speaks the language of the sender. */
 const questionIn = (asked: string, text: string, answer: Option.Option<string> = Option.none(), names = "") =>
@@ -336,7 +337,7 @@ const letterOf = Effect.fnUntraced(function* (
     from,
     name: senderName === "" ? from : senderName,
     isDoubtful: isDoubtful(mail),
-    isGenuine: isGenuine(mail),
+    isGenuine: findingsOf(mail)?.dmarc === "pass",
     number: taggedNumber(given),
     thread: Notices.threadIn(relatives),
     // Whoever passes a notice on does not write to the customer.
