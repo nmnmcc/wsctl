@@ -235,6 +235,19 @@ Due date: {{dueOn}}
 {{/lines}}
 ```
 
+- Some words can name several things at once: `{{invoice}}`, `{{holdings}}`, `{{nameservers}}` and `{{permissions}}`. In front of
+  them you can write one word for one and another for several, as `{{one.invoice}}` is only there if the mail is about one
+  invoice, and `{{several.invoice}}` if it is about more:
+
+```text
+{{#one.invoice}}
+Invoice: {{one.invoice}}
+{{/one.invoice}}
+{{#several.invoice}}
+Invoices: {{several.invoice}}
+{{/several.invoice}}
+```
+
 - [Custom fields](fields.md) are named by their key: `{{fields.tax_office}}` is what the customer filled in, and in mails about a
   service `{{serviceFields.project}}` is what was filled in for that. One that is empty or not there says nothing, and passwords
   and what is only for staff never do. `{{#fields.tax_office}}` and `{{/fields.tax_office}}` keep a sentence for those who filled it in.

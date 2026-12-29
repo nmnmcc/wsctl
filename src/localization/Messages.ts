@@ -132,8 +132,8 @@ export type Cases<Union extends { readonly _tag: string }> = {
 
 /** The words on invoices. */
 export interface InvoiceWords {
-  /** What the payment of an invoice is called at the processor and on the statement of the customer. */
-  readonly payment: (number: string, company: string) => string;
+  /** What the payment of one or several invoices is called at the processor and on the statement of the customer. */
+  readonly payment: (number: string, company: string, count: Count) => string;
   /** What a payment method that is kept without a payment is called at the processor. */
   readonly keeping: (company: string) => string;
   /** What a page says that hands the browser on to a payment processor, which it does by itself. */
@@ -204,8 +204,8 @@ export interface InvoiceWords {
 /** The words that are printed on invoices and quotes around what they are about. */
 export interface DocumentWords {
   readonly invoice: string;
-  /** Several of them, as the name of their file. */
-  readonly invoices: string;
+  /** So many of them, in front of their numbers and as the name of their file. */
+  readonly invoices: (count: Count) => string;
   readonly quote: string;
   /** What is an invoice once it is paid. */
   readonly proforma: string;
@@ -324,7 +324,7 @@ export interface DocumentWords {
   readonly openedAt: string;
   readonly closedAt: string;
   /** The names of the files that came with a message. */
-  readonly files: (names: string) => string;
+  readonly files: (names: string, count: Count) => string;
   /** A document by its kind and number. */
   readonly numbered: (kind: string, number: string) => string;
   /** What a customer orders with a quote, as far as it is in none of its lines. */
@@ -678,7 +678,7 @@ export interface Messages {
     readonly subject: string;
     readonly department: string;
     readonly assignee: string;
-    readonly product: string;
+    readonly products: (count: Count) => string;
     readonly domain: string;
     readonly total: string;
     readonly status: string;

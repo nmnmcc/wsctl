@@ -1,3 +1,4 @@
+import { closely } from "../../Closely.ts";
 import type { Messages } from "../../Messages.ts";
 import { document } from "./document.ts";
 import { feed } from "./feed.ts";
@@ -21,7 +22,7 @@ import { modules, settings } from "./settings.ts";
 import { statement } from "./statement.ts";
 import { vocabulary } from "./vocabulary.ts";
 
-export const messages: Messages = {
+export const messages: Messages = closely({
   activity,
   credit,
   denial,
@@ -43,4 +44,4 @@ export const messages: Messages = {
   statement,
   suspension,
   vocabulary,
-};
+});

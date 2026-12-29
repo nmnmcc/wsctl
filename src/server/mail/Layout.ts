@@ -10,11 +10,11 @@
  */
 import { Array, Data, Option, pipe, Predicate, String } from "effect";
 
-import { putTogether } from "#domain/Dense";
+import { inOneRow, putTogether } from "#domain/Dense";
 import { buttonIn, type NamedLine, namedLine } from "#domain/MailText";
 import { beginningOf, lineOf } from "#domain/Markdown";
 import type { Draft } from "#domain/Message";
-import { accesses, pages } from "#domain/Templates";
+import { accesses, pages, variableIn } from "#domain/Templates";
 
 import { byName, each, type Fact, type Facts, isAddress, Items, knownFrom, type Row, textOf } from "./Facts.ts";
 import { Passage } from "./Passage.ts";
@@ -65,8 +65,7 @@ export const Block = Data.taggedEnum<Block>();
 const mark = "\u0000";
 
 const lookOf = (name: string): Look => {
-  // A field is named after its variable and a dot.
-  const [variable] = String.split(name, ".");
+  const variable = variableIn(name);
   const isOneOf = Array.some<string>((one) => one === variable);
   if (isOneOf(accesses)) return "exact";
   if (isOneOf(pages)) return "page";
@@ -239,7 +238,7 @@ export const previewOf = (draft: Draft, facts: Facts, title: string): string => 
     previewIn(title),
   );
   const line = Array.reduce(Array.filter(said, String.isNonEmpty), "", (before, next) =>
-    before === "" ? next : `${before}${/[.!?。！？]$/u.test(before) ? " " : " · "}${next}`,
+    before === "" || /[.!?。！？]$/u.test(before) ? inOneRow([before, next]) : `${before} · ${next}`,
   );
   return pipe(lineOf(line, longestPreview), String.replace(/\s*[:：]$/u, ""));
 };

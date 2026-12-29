@@ -1155,6 +1155,10 @@ export const setup: StaffTexts["setup"] = {
     always: "常に表示",
     ifGiven: "値がある場合",
     button: "ボタン",
+    inNumber: {
+      one: (name) => `${name}（1 件の場合）`,
+      several: (name) => `${name}（複数の場合）`,
+    },
     short: {
       entries: "通知",
       cycle: "お支払い周期",

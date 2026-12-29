@@ -158,15 +158,45 @@ export type List = keyof typeof lists;
 export const keyed = ["fields", "serviceFields"] as const satisfies ReadonlyArray<Variable>;
 export type Keyed = (typeof keyed)[number];
 
-const isKeyed = (name: string): boolean => Array.some(keyed, (variable) => variable === name);
+/** The variables that can name several of a kind, so that the word in front of them depends on how many it is. */
+export const countable = [
+  "holdings",
+  "invoice",
+  "nameservers",
+  "permissions",
+] as const satisfies ReadonlyArray<Variable>;
+export type Countable = (typeof countable)[number];
+
+/**
+ * How many of them a mail names. After one of these and a dot, a variable is only there if it is so many: a template says
+ * `{{one.invoice}}` behind the word for one invoice, and `{{several.invoice}}` behind the word for more.
+ */
+export const numbers = ["one", "several"] as const;
+
+const isAmong =
+  <Name extends string>(names: ReadonlyArray<Name>) =>
+  (name: string): name is Name =>
+    Array.some(names, (one) => one === name);
+const isCountable = isAmong(countable);
+const isNumber = isAmong(numbers);
+const isKeyed = isAmong(keyed);
 const isKey = Schema.is(FieldKey);
 
-/** Whether a template can name something: a variable, or a field of one that has them, such as `fields.origin`. */
+/** The variable that a template names, whatever number stands in front of it and whatever field behind it. */
+export const variableIn = (name: string): string => {
+  const [first, second = first] = String.split(name, ".");
+  return isNumber(first) ? second : first;
+};
+
+/**
+ * Whether a template can name something: a variable, a field of one that has them, such as `fields.origin`, or one that is
+ * only there in a number, such as `several.invoice`.
+ */
 export const isKnown = (name: string, variables: ReadonlyArray<string>): boolean => {
-  const [variable, key, ...rest] = String.split(name, ".");
-  return key === undefined
-    ? Array.contains(variables, name) && !isKeyed(name)
-    : isKeyed(variable) && Array.contains(variables, variable) && isKey(key) && Array.isReadonlyArrayEmpty(rest);
+  const [first, second, ...rest] = String.split(name, ".");
+  if (!Array.contains(variables, variableIn(name)) || Array.isReadonlyArrayNonEmpty(rest)) return false;
+  if (second === undefined) return !isKeyed(first);
+  return isNumber(first) ? isCountable(second) : isKeyed(first) && isKey(second);
 };
 
 /** The variables that are the address of a page. */
@@ -701,7 +731,10 @@ export type Specimen = typeof Specimen.Type;
 
 /** Something that a mail can say. */
 export const Known = Schema.Struct({
-  /** As a template names it, such as `balance`, or `fields.origin` for a custom field of the customer. */
+  /**
+   * As a template names it, such as `balance`, or `fields.origin` for a custom field of the customer. `one.invoice` is only
+   * there if the mail is about one invoice, and `several.invoice` if it is about more.
+   */
   name: Schema.String,
   /** What a custom field is called. */
   label: Schema.NullOr(TranslatedLine),

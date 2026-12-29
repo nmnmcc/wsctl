@@ -11,7 +11,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 import { noNumber } from "#domain/Problem";
-import { Renewed, SettingsForm } from "#domain/Settings";
+import { Renewed, type SettingsForm } from "#domain/Settings";
 import type { TemplateName } from "#domain/Templates";
 import type { Term } from "#domain/Terms";
 
@@ -24,7 +24,16 @@ import { type DayStep, DaySteps, stepFields } from "./DaySteps.ts";
 import { FlowTimeline, nameOfRenewed } from "./FlowTimeline.ts";
 import { MovedSuspensions } from "./MovedSuspensions.ts";
 import { GetSettingsDraft } from "./Parts.ts";
-import { DraftSettings, filled, SaveSettings, saying, SectionForm, type Values } from "./SectionForm.ts";
+import {
+  DraftSettings,
+  filled,
+  misfitIn,
+  read,
+  SaveSettings,
+  saying,
+  SectionForm,
+  type Values,
+} from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
 
 class GetTerms extends UiHttpApi.QueryService<GetTerms>()("staff/GetCustomerTerms", {
@@ -32,8 +41,6 @@ class GetTerms extends UiHttpApi.QueryService<GetTerms>()("staff/GetCustomerTerm
   group: "customers",
   endpoint: "terms",
 }) {}
-
-const read = Schema.decodeOption(SettingsForm);
 
 /** What is agreed with some customers so that a step is not done for them. */
 const sparing = {
@@ -83,7 +90,12 @@ export const BillingFlow = Html.component({
             );
 
       /** All steps, placed as they were when the page was opened, so that none moves while its day is typed. */
-      const stepsOf = (fields: Fields.Fields<never, Values>, published: SettingsForm, known: Values) => {
+      const stepsOf = (
+        fields: Fields.Fields<never, Values>,
+        published: SettingsForm,
+        known: Values,
+        misfit: ReturnType<typeof misfitIn>,
+      ) => {
         const { cell } = fields;
         const before = filled(published);
         const { dayField, once } = stepFields(h, words, texts, fields, {
@@ -107,7 +119,7 @@ export const BillingFlow = Html.component({
             except: exceptFor(sparing[rule]),
             mail,
             place: (side === "before" ? -1 : 1) * (known[rule] ?? start),
-            day: value === null ? null : dayField({ path, set, value }, side, label),
+            day: value === null ? null : dayField({ path, set, value }, side, label, misfit(rule)),
             before: once(rule),
             isOn: fields.rowSwitch(cell(rule), { label, start }),
           };
@@ -295,7 +307,13 @@ export const BillingFlow = Html.component({
                                     h.h2(own.steps),
                                     fields.changes(own.addNotice, Form.added(cell("overdueNoticeDays"), noNumber)),
                                   ),
-                                DaySteps(h, words, texts, own.from, stepsOf(fields, settings, known)),
+                                DaySteps(
+                                  h,
+                                  words,
+                                  texts,
+                                  own.from,
+                                  stepsOf(fields, settings, known, misfitIn(words, form.whole.value)),
+                                ),
                               ),
                             fields.group(
                               "rules",

@@ -467,6 +467,18 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
     }),
   );
 
+  effect("opens with what is there also where its schema does not let that pass, and says so once it is sent", () =>
+    Effect.gen(function* () {
+      // It may have been put together from several places, or be from before a rule.
+      const initial = Form.filled(Fee)({ name: "", price: Amount.Positive.make(1), aliases: ["a", ""] });
+      assert.deepStrictEqual(initial, { name: "", price: 1, aliases: ["a", ""] });
+      const play = yield* HtmlPlay.make(FeePage, { initial });
+      yield* play.click(save);
+      yield* play.expect(name).toHaveAttribute("aria-invalid", "true");
+      yield* play.expect(aliases).toHaveAttribute("aria-invalid", "true");
+    }),
+  );
+
   effect("says what may be left blank, and nothing about the rest", () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(OrderPage, {});

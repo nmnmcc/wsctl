@@ -1,6 +1,6 @@
 import { naming } from "#domain/Language";
 
-import type { LetterWords } from "../../Letters.ts";
+import { alike, type LetterWords } from "../../Letters.ts";
 
 const service = "{{product}}{{#domain}}, {{domain}}{{/domain}}";
 
@@ -193,7 +193,7 @@ export const letters: LetterWords = {
     changedBy: "Modification",
     chargeOn: "Prélèvement automatique le",
     chargedOn: "Prélèvement automatique le",
-    chargedNow: "Prélèvement immédiat",
+    chargedNow: alike("Prélèvement immédiat"),
     closing: "Solde à la fin",
     commission: "Commission",
     commissionFor: "S’applique à",
@@ -222,13 +222,12 @@ export const letters: LetterWords = {
     formerDay: "Ancienne date de suspension",
     heldBack: "En attente d’approbation",
     holder: "Titulaire du compte bancaire",
-    holdings: "Services et domaines",
+    holdings: alike("Concerne"),
     included: "Inclus",
     incoming: "Réception",
     invited: "Invitation pour",
     inviter: "Invitation de",
-    invoice: "Facture",
-    invoices: "Factures",
+    invoice: { one: "Facture", several: "Factures" },
     ip: "Adresse IP",
     issuedOn: "Émise le",
     keptUntil: "Réservé jusqu’au",
@@ -243,7 +242,7 @@ export const letters: LetterWords = {
     member: "Membre",
     metric: "Mesure",
     name: "Nom",
-    nameservers: "Serveurs de noms",
+    nameservers: { one: "Serveur de noms", several: "Serveurs de noms" },
     network: "Réseau",
     newAddress: "Nouvelle adresse",
     note: "Numéro",
@@ -257,7 +256,7 @@ export const letters: LetterWords = {
     refund: "Remboursement",
     refundedBy: "Remboursement au plus tard le",
     sentAt: "Envoyée le",
-    withdrawnFrom: "Objet de la rétractation",
+    withdrawnFrom: alike("Objet de la rétractation"),
     paidOn: "Payée le",
     paidOut: "Commission versée",
     password: "Mot de passe",
@@ -265,7 +264,7 @@ export const letters: LetterWords = {
     payable: "Disponible",
     payment: "Paiement",
     period: "Période",
-    permissions: "Droits",
+    permissions: { one: "Droit", several: "Droits" },
     plans: "Changer de formule",
     price: "Prix",
     project: "Projet",

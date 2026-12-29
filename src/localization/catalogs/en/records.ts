@@ -18,7 +18,8 @@ export const device: Messages["device"] = ({ browser, system }) =>
   browser === null || system === null ? (browser ?? system ?? "Unknown device") : `${browser} on ${system}`;
 
 export const invoice: Messages["invoice"] = {
-  payment: (number, company) => `Invoice ${number} – ${company}`,
+  payment: (number, company, count) =>
+    plural(count, { one: `Invoice ${number} – ${company}`, other: `Invoices ${number} – ${company}` }),
   keeping: (company) => `Payment method for ${company}`,
   onward: "Continue to the payment provider",
   named: (name, domain) => `${name} – ${domain}`,
@@ -850,7 +851,7 @@ export const event: Messages["event"] = {
   subject: "Subject",
   department: "Department",
   assignee: "Assigned to",
-  product: "Product",
+  products: (count) => plural(count, { one: "Product", other: "Products" }),
   domain: "Domain",
   total: "Total",
   status: "Status",

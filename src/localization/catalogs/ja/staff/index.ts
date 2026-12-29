@@ -1,3 +1,4 @@
+import { closely } from "../../../Closely.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 import { report } from "../report.ts";
 import { modules, settings } from "../settings.ts";
@@ -30,7 +31,7 @@ import { views } from "./views.ts";
 
 export { shared } from "../shared.ts";
 
-export const texts: StaffTexts = {
+export const texts: StaffTexts = closely({
   modules,
   report,
   settings,
@@ -60,4 +61,4 @@ export const texts: StaffTexts = {
   campaigns,
   search,
   views,
-};
+});

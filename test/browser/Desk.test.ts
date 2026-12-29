@@ -395,7 +395,7 @@ layer(services, {
       yield* asked(() => front.getByRole("button", { name: "Merge" }).click());
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Neue Startseite" }).waitFor());
       yield* asked(() => related.getByRole("link", { name: "2 × Copy of a page" }).waitFor());
-      yield* asked(() => page.getByText("Previous numbers").waitFor());
+      yield* asked(() => page.getByText("Previous number", { exact: true }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

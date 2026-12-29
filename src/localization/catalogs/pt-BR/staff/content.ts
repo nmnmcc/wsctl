@@ -120,6 +120,7 @@ export const content: StaffTexts["content"] = {
     nameHint: "Texto alternativo; os textos existentes mantêm o seu",
     format: "Formato",
     use: "Usada em",
+    usedIn: (where) => `Usada em ${where}`,
     unused: "Sem uso",
     facts: (type, width, height, size) => `${type}, ${width} × ${height}, ${size}`,
     removeMany: (count) =>

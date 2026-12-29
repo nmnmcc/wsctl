@@ -1,6 +1,6 @@
 import { naming } from "#domain/Language";
 
-import type { LetterWords } from "../../Letters.ts";
+import { alike, type LetterWords } from "../../Letters.ts";
 
 const service = "{{product}}{{#domain}}, {{domain}}{{/domain}}";
 
@@ -193,7 +193,7 @@ export const letters: LetterWords = {
     changedBy: "Change",
     chargeOn: "Charged automatically on",
     chargedOn: "Charged automatically on",
-    chargedNow: "Charged right away",
+    chargedNow: alike("Charged right away"),
     closing: "Closing balance",
     commission: "Commission",
     commissionFor: "Applies to",
@@ -222,13 +222,12 @@ export const letters: LetterWords = {
     formerDay: "Previous suspension date",
     heldBack: "Waiting for approval",
     holder: "Account holder",
-    holdings: "Services and domains",
+    holdings: alike("Concerns"),
     included: "Included",
     incoming: "Incoming mail server",
     invited: "Invited",
     inviter: "Invited by",
-    invoice: "Invoice",
-    invoices: "Invoices",
+    invoice: { one: "Invoice", several: "Invoices" },
     ip: "IP address",
     issuedOn: "Issued on",
     keptUntil: "Reserved until",
@@ -243,7 +242,7 @@ export const letters: LetterWords = {
     member: "Member",
     metric: "Measured",
     name: "Name",
-    nameservers: "Name servers",
+    nameservers: { one: "Name server", several: "Name servers" },
     network: "Network",
     newAddress: "New address",
     note: "Number",
@@ -257,7 +256,7 @@ export const letters: LetterWords = {
     refund: "Refund",
     refundedBy: "Refunded by",
     sentAt: "Submitted",
-    withdrawnFrom: "Withdrawn from",
+    withdrawnFrom: alike("Withdrawn from"),
     paidOn: "Paid on",
     paidOut: "Commission paid out",
     password: "Password",
@@ -265,7 +264,7 @@ export const letters: LetterWords = {
     payable: "Payable",
     payment: "Payment",
     period: "Period",
-    permissions: "Permissions",
+    permissions: { one: "Permission", several: "Permissions" },
     plans: "Change plan",
     price: "Price",
     project: "Project",

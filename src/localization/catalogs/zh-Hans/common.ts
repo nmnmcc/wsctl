@@ -59,7 +59,6 @@ const shape: Readonly<Record<Shape, string>> = {
   network: "格式：203.0.113.10 或 203.0.113.0/24",
   not_zero: "金额不能为零",
   number_format: "{NUMBER} 恰好一次，此外仅可用 {YEAR}、{MONTH} 和 {DAY}",
-  number_formats: "与另一种单据的格式相同",
   number_period: "每年重新编号需包含 {YEAR}，每月重新编号还需包含 {MONTH}",
   phone: "地址所在国家/地区的号码，或以 + 和国际区号开头的号码",
   promotion_code: "仅限字母、数字、连字符和下划线",
@@ -81,7 +80,6 @@ const shape: Readonly<Record<Shape, string>> = {
   some_text: "需要填写文字",
   ssh_key: "格式：ssh-ed25519 AAAA…，或 2048 位以上的 ssh-rsa",
   statement_columns: "需要日期列和金额列",
-  termination_after_suspension: "删除早于暂停",
   terms_accepted: "未接受服务条款",
   consent_given: "未取得注册人同意",
   ticket_number: "邮件中的工单编号",
@@ -330,7 +328,7 @@ export const common: Common = {
     ofTicket: (number, count) => `工单 ${number} 的消息（${count}）`,
     stale: "连接中断，新消息未显示",
     edited: "已编辑",
-    formerNumbers: "原编号",
+    formerNumbers: () => "原编号",
   },
   /** A project, as both sides see it. */
   project: {

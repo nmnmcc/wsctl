@@ -33,7 +33,7 @@ export const entrance: CustomerTexts["entrance"] = {
     change: "變更電子郵件地址",
     old: "舊地址",
     next: "新地址",
-    account: "帳戶的地址",
+    accounts: () => "帳戶的地址",
     mail: "郵件",
     returnable: "撤回期限",
     replace: "變更",

@@ -1236,6 +1236,11 @@ export const setup = {
     always: "Always",
     ifGiven: "If set",
     button: "Button",
+    /** What is only there if it is one, or if it is more, such as the numbers of the invoices that a mail is about. */
+    inNumber: {
+      one: (name: string): string => `${name}, if there is one`,
+      several: (name: string): string => `${name}, if there are several`,
+    },
     short: {
       entries: "Notifications",
       cycle: "Billing cycle",

@@ -119,6 +119,14 @@ describe("The beginning of a text", () => {
     );
   });
 
+  it("has a space between Chinese and Japanese ones only where no sign ends the first", () => {
+    assert.strictEqual(
+      beginningOf("大阪にも設置できます。\n\n変更はありません。", 99),
+      "大阪にも設置できます。変更はありません。",
+    );
+    assert.strictEqual(beginningOf("# 維護\n\n本週六進行。", 99), "維護 本週六進行。");
+  });
+
   it("keeps an amount together", () => {
     assert.strictEqual(beginningOf("It is\n96,39\u00a0€ now.", 99), "It is 96,39\u00a0€ now.");
   });

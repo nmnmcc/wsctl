@@ -63,7 +63,6 @@ const shape: Readonly<Record<Shape, string>> = {
   network: "Format: 203.0.113.10 or 203.0.113.0/24",
   not_zero: "Amount other than zero required",
   number_format: "{NUMBER} exactly once; besides it only {YEAR}, {MONTH} and {DAY}",
-  number_formats: "Same format as another type of document",
   number_period: "{YEAR} required for numbers that restart each year, and {MONTH} too for each month",
   phone: "Number in the country of the address, or starting with + and the country calling code",
   promotion_code: "Letters, digits, hyphens and underscores only",
@@ -85,7 +84,6 @@ const shape: Readonly<Record<Shape, string>> = {
   some_text: "Text required",
   ssh_key: "Format: ssh-ed25519 AAAA…, or ssh-rsa with 2048 bits or more",
   statement_columns: "Columns for date and amount required",
-  termination_after_suspension: "Termination before suspension",
   terms_accepted: "Terms of service not accepted",
   consent_given: "Consent of the registrant missing",
   ticket_number: "Ticket number as in the emails about it",
@@ -365,7 +363,7 @@ export const common = {
     ofTicket: (number: string, count: string): string => `Messages in ticket ${number} (${count})`,
     stale: "No connection; new messages not shown",
     edited: "Edited",
-    formerNumbers: "Previous numbers",
+    formerNumbers: (count: Count) => plural(count, { one: "Previous number", other: "Previous numbers" }),
   },
   /** A project, as both sides see it. */
   project: {
