@@ -211,6 +211,7 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
       yield* asked(() => urgent.check());
       yield* isKept(known, '"high"');
       yield* asked(() => known.reload({ waitUntil: "networkidle" }));
+      yield* ready(known);
       assert.isTrue(yield* asked(() => urgent.isChecked()));
     }).pipe(Effect.scoped),
   );
