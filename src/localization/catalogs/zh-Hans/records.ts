@@ -225,6 +225,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     gateway === "" ? `取消账单 ${number} 的支付平台` : `设置账单 ${number} 的支付平台：${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `用 ${by} 替换账单 ${number}`,
   InvoiceHeld: ({ invoice: number, hold }) => `搁置账单 ${number}：${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `发起账单 ${number} 的扣款`,
+  SuspensionOrdered: ({ invoice: number }) => `暂停账单 ${number} 的服务`,
   InvoiceReleased: ({ invoice: number }) => `解除搁置账单 ${number}`,
   InvoiceReopened: ({ invoice: number }) => `账单 ${number} 恢复为未付`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
@@ -458,6 +460,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `申请修改报价单 ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `重新申请报价单 ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `接受报价单 ${quote}，生成账单 ${number}`,
+  QuoteOpened: ({ quote }) => `打开报价单 ${quote}`,
   QuoteDeclined: ({ quote }) => `拒绝报价单 ${quote}`,
   CampaignMoved: ({ name, status }) => `邮件活动“${name}”：${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `搁置报价单 ${quote}`,

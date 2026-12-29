@@ -17,6 +17,7 @@ import * as Ledger from "#server/Ledger";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Payables from "#server/Payables";
 import * as Payments from "#server/Payments";
+import * as Provisioning from "#server/Provisioning";
 
 import { answerOf } from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -262,6 +263,54 @@ layer(Post.layer, { buildPerTest: true })("The day on which a customer wants to 
       yield* Debtors.send([id], until("2025-02-20"));
       yield* World.tell({ _tag: "Pending", payableId: id, reference: "debit-1" });
       World.isWith((yield* World.invoiceNow(id)).hold ?? {}, { _tag: "Payment", reference: "debit-1" });
+    }),
+  );
+});
+
+/** What was refused of the work on some invoices, each with its rule. */
+const refusedIn = <E, R>(work: Effect.Effect<ReadonlyArray<{ readonly id: InvoiceId; readonly rule: string }>, E, R>) =>
+  Effect.map(
+    work,
+    Array.map(({ id, rule }) => [id, rule]),
+  );
+
+layer(Post.layer, { buildPerTest: true })("Several late invoices", (test) => {
+  test.effect("are charged before their day, each with what its customer keeps for that", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* late;
+      const { id: other } = yield* World.addCustomer("Charles Babbage");
+      const byHand = yield* invoiceFor(other, "2025-02-10");
+      yield* World.addPayMethod(customerId);
+      const collect = refusedIn(Billing.onEach([id, byHand], Debtors.charge));
+      assert.deepStrictEqual(yield* collect, [[byHand, "charge_not_automatic"]]);
+      World.isWith(yield* World.invoiceNow(id), { status: "unpaid" });
+      yield* World.work;
+      World.isWith(yield* World.invoiceNow(id), { status: "paid" });
+      World.isWith(yield* World.invoiceNow(byHand), { status: "unpaid" });
+      assert.deepStrictEqual(yield* collect, [
+        [id, "invoice_not_unpaid"],
+        [byHand, "charge_not_automatic"],
+      ]);
+    }),
+  );
+
+  test.effect("have their services suspended before their day, unless something spares them", () =>
+    Effect.gen(function* () {
+      const { customerId, id, service } = yield* late;
+      const forWork = yield* invoiceFor(customerId, "2025-02-10");
+      const stop = refusedIn(Billing.onEach([id, forWork], Provisioning.suspendFor));
+      yield* put(id, { _tag: "Payment", until: CalendarDate.make("2025-02-20") });
+      assert.deepStrictEqual(yield* stop, [
+        [id, "services_not_late"],
+        [forWork, "services_not_late"],
+      ]);
+      yield* operation(Billing.withOwnerOf(id)(Holds.release(id)));
+      assert.deepStrictEqual(yield* stop, [[forWork, "services_not_late"]]);
+      yield* World.work;
+      World.isWith(yield* World.serviceNow(service.id), { status: "suspended", suspension: { _tag: "Overdue" } });
+      yield* World.pay({ customerId, id }, "one");
+      yield* World.work;
+      World.isWith(yield* World.serviceNow(service.id), { status: "active" });
     }),
   );
 });

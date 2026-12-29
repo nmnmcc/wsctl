@@ -25,7 +25,7 @@ import * as tables from "./database/schema/index.ts";
 import * as Holds from "./Holds.ts";
 import { contentsOf } from "./InvoiceContents.ts";
 import * as InvoiceList from "./InvoiceList.ts";
-import { mailCustomer } from "./Jobs.ts";
+import * as Jobs from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Mergers from "./Mergers.ts";
 import { Account, accountMoney, auditAccount, customerOf, Office, operation, withAccount } from "./Operation.ts";
@@ -194,7 +194,7 @@ const remind = Effect.fn("Debtors.remind")(function* (
   if (until !== null) yield* Effect.forEach(found, (invoice) => Holds.promise(invoice, until), { discard: true });
   const [only, ...others] = ids;
   const together = Array.isReadonlyArrayEmpty(others) ? Effect.succeed(only) : Payables.gather({ invoices: ids });
-  yield* mailCustomer(customer.id, {
+  yield* Jobs.mailCustomer(customer.id, {
     _tag: "PaymentReminder",
     invoices: ids,
     payableId: hasLink ? yield* together : null,
@@ -217,6 +217,19 @@ const ownersOf = Effect.fnUntraced(function* (ids: ReadonlyArray<InvoiceId>) {
     id,
     invoices: Array.map(own, Struct.get("id")),
   }));
+});
+
+/** Has an invoice of the account charged now, as on the day on which that happens by itself. */
+export const charge = Effect.fn("Debtors.charge")(function* (id: InvoiceId) {
+  const { customer } = yield* Account;
+  const invoice = yield* Ledger.invoiceOf(id);
+  if (invoice.status !== "unpaid") return yield* Ledger.refuse("invoice_not_unpaid");
+  if (isPaying(invoice.hold?._tag)) return yield* Ledger.refuse("payment_under_way");
+  const isAutomatic = Payments.isCharged(customer, Ledger.balanceOf(invoice));
+  const methods = isAutomatic ? yield* Payments.methodsFor(invoice) : [];
+  if (Array.isReadonlyArrayEmpty(methods)) return yield* Ledger.refuse("charge_not_automatic");
+  yield* Jobs.charge(id);
+  return yield* auditAccount({ _tag: "ChargeOrdered", ...Ledger.reference(invoice) });
 });
 
 /** Reminds the customers of some invoices, each in one mail. Answers the invoices of those who were not reminded. */

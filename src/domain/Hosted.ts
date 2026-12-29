@@ -63,13 +63,27 @@ const seen = {
   addresses: Schema.NullOr(Schema.Array(Schema.String)),
   /** The name servers that it has itself, which a part of a domain does not. Nothing if nobody could tell. */
   nameservers: Schema.NullOr(Schema.Array(HostName)),
+  /** Those of them that answer for it. Nothing if nobody could tell which it has. */
+  answering: Schema.NullOr(Schema.Array(HostName)),
+  /**
+   * The servers that take its mail, the preferred one first. A name whose records say none takes it itself. Nothing if
+   * nobody could tell.
+   */
+  mailServers: Schema.NullOr(Schema.Array(HostName)),
   certificate: Certificate,
   /** How the certificate stood when it was read. */
   certificateState: CertificateState,
 };
 
 /** What was seen of the domain of a hosting service. */
-export const HostedLook = Schema.Struct({ serviceId: ServiceId, domain: HostName, ...seen, leading: Leading });
+export const HostedLook = Schema.Struct({
+  serviceId: ServiceId,
+  domain: HostName,
+  ...seen,
+  leading: Leading,
+  /** Whether its mail goes to the server of its service, as that of its website. */
+  mailLeading: Leading,
+});
 export type HostedLook = typeof HostedLook.Type;
 
 /** What was seen of a domain, whether or not its website is here. */
@@ -77,6 +91,8 @@ export const DomainLook = Schema.Struct({
   ...seen,
   /** Whether it leads to the server of the hosting service that its customer has for it. Nothing if there is none. */
   leading: Schema.NullOr(Leading),
+  /** The same of its mail. */
+  mailLeading: Schema.NullOr(Leading),
 });
 export type DomainLook = typeof DomainLook.Type;
 

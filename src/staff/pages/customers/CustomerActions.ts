@@ -63,7 +63,9 @@ export const CustomerActions = Html.component({
       const canAct = isOpen && visit.may("customers.act");
 
       const watched = watchEntryOf(texts, h.queries.watched, id);
+      const writing = page({ href: StaffRoute.NewMail.href({ search }), label: own.write, icon: "mail" });
       const entries: ReadonlyArray<More.Entry | false> = [
+        writing,
         canAct && {
           href: StaffRoute.Customer.href({ params, search: { form: "look" } }),
           label: own.act,
@@ -149,12 +151,6 @@ export const CustomerActions = Html.component({
             group: support,
             success: access.resetSent,
           },
-        page({
-          href: StaffRoute.NewMail.href({ search }),
-          label: own.write,
-          icon: "mail",
-          group: support,
-        }),
         {
           href: StaffRoute.Todos.href({ search: { edit: "new", of: "Customer", about: id } }),
           label: titles.NewTodo,
@@ -211,7 +207,7 @@ export const CustomerActions = Html.component({
           !isOpen &&
             visit.sees("CustomerData") &&
             LinkButton(h, { label: titles.CustomerData, href: StaffRoute.CustomerData.href({ params }) }),
-          CustomerMenu(h, { props: { subject: { id, ownerId: owner.id }, entries, shown: canAct ? 1 : 0 } }),
+          CustomerMenu(h, { props: { subject: { id, ownerId: owner.id }, entries, shown: writing === false ? 0 : 1 } }),
         );
     },
   })

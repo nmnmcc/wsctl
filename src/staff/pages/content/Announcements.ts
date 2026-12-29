@@ -20,11 +20,10 @@ import { queries } from "../../Client.ts";
 import { nothingIn } from "../../Nothing.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
-import { stateCondition, stateViews } from "../../States.ts";
+import { publicationStates, Published, stateCondition, stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { SubjectLink } from "./AnnouncementFields.ts";
-import { publicationStates, Published } from "./ArticleFields.ts";
 import { LanguageBoxes, LanguageKey } from "./LanguageBoxes.ts";
 
 class ListAnnouncements extends UiHttpApi.QueryService<ListAnnouncements>()("staff/ListAnnouncements", {

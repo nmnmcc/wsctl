@@ -690,6 +690,20 @@ export const sales: StaffTexts["sales"] = {
     take: "Adotar",
   },
   domain: {
+    look: {
+      website: "Site",
+      mail: "E-mail",
+      again: "Verificar de novo",
+      checked: "Verificado",
+      answering: (count, all) =>
+        plural(count, {
+          one: `${count.text} de ${all} responde`,
+          many: `${count.text} de ${all} respondem`,
+          other: `${count.text} de ${all} respondem`,
+        }),
+    },
+    expiryNotice: "Aviso de vencimento",
+    invoiceOf: (amount) => `Fatura de ${amount}`,
     tabs: { dns: "DNS e e-mail", leaving: "Transferência" },
     comparison: { field: "Campo", here: "No wsctl", same: "Igual" },
     costs: { title: "Custos", term: "Período" },

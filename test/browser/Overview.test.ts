@@ -728,10 +728,12 @@ layer(services, {
           .first()
           .waitFor(),
       );
+      yield* type("transfer code missing");
+      yield* asked(() => page.getByRole("option", { name: /Email templates/u }).waitFor());
       // What finds nothing leads to no page with all of it.
       yield* type("qqzzy");
       yield* asked(() => search.getByText("No results").waitFor());
-      yield* asked(() => page.getByRole("button", { name: /^Show all results/u }).waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("button", { name: /^Show all/u }).waitFor({ state: "detached" }));
       yield* asked(() => page.keyboard.press("Escape"));
       yield* asked(() => search.waitFor({ state: "detached" }));
 
@@ -795,7 +797,7 @@ layer(services, {
           yield* asked(() => page.setViewportSize(wide));
           yield* asked(() => page.keyboard.press("Control+k"));
           yield* asked(() => page.locator("dialog[open]").getByRole("combobox").fill("Lena"));
-          yield* asked(() => page.getByRole("button", { name: /^Show all results/u }).waitFor());
+          yield* asked(() => page.getByRole("button", { name: /^Show all/u }).waitFor());
           assert.deepStrictEqual(problems, []);
           return (yield* asked(() => page.locator("#app").textContent())) ?? "";
         });

@@ -5,7 +5,7 @@ import * as Dns from "effect/net/Dns";
 
 import type { Websites } from "#demo/Internet";
 import { type Certificate, type CertificateState, type Leading, stateOf } from "#domain/Hosted";
-import type { CustomerId, ProductId } from "#domain/Ids";
+import type { CustomerId, ProductId, ServiceId } from "#domain/Ids";
 import type { Cell } from "#domain/Reports";
 import { HostName } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
@@ -68,6 +68,9 @@ const ruleOf = <A, R>(effect: Effect.Effect<A, { readonly _tag: string }, R>) =>
     onSuccess: () => "none",
   });
 
+/** What staff read of the domain of a service. */
+const seenOf = (id: ServiceId) => inquiry(Hosted.staffOfService(id));
+
 layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
   test.effect("says where the name of each hosted domain leads, and what its website shows", () =>
     Effect.gen(function* () {
@@ -102,6 +105,39 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
         row("moved.example", "elsewhere", "198.51.100.7 2001:db8::7", "valid"),
         row("stays.example", "here", here, "valid"),
       ]);
+    }),
+  );
+
+  test.effect("says where the mail of a domain goes, and which of its name servers answer", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const usual = yield* hosting(id, product, "usual.example");
+      const mailed = yield* hosting(id, product, "mailed.example");
+      yield* elsewhere({
+        "mailed.example": {
+          addresses: [here],
+          nameservers: ["ns1.example.net", "gone.example.net"],
+          mail: ["mx1.example.org", "mx2.example.org"],
+          shows: trusted,
+        },
+        "mx1.example.org": { addresses: ["198.51.100.7"], shows: null },
+        "mx2.example.org": { addresses: ["198.51.100.8"], shows: null },
+        "gone.example.net": { addresses: [], shows: null },
+      });
+      yield* looked;
+      World.isWith((yield* seenOf(usual.id)) ?? {}, {
+        mailServers: ["usual.example"],
+        mailLeading: "here",
+        answering: ["ns1.example.net", "ns2.example.net"],
+      });
+      World.isWith((yield* seenOf(mailed.id)) ?? {}, {
+        leading: "here",
+        mailServers: ["mx1.example.org", "mx2.example.org"],
+        mailLeading: "elsewhere",
+        nameservers: ["ns1.example.net", "gone.example.net"],
+        answering: ["ns1.example.net"],
+      });
     }),
   );
 
@@ -288,6 +324,23 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
         Writer.use((writer) => writer.update(tables.services).set({ domain: HostName.make("new.example") })),
       );
       assert.isNull(yield* seen);
+    }),
+  );
+
+  test.effect("are looked at again when staff ask, while they are here", () =>
+    Effect.gen(function* () {
+      const { domain } = yield* World.holding();
+      const leads = Effect.map(inquiry(Hosted.staffOfDomain(domain.id)), (look) => look?.addresses ?? null);
+      yield* Hosted.lookAtDomain(domain.id);
+      assert.deepStrictEqual(yield* leads, [here]);
+      yield* elsewhere({ [domain.name]: { addresses: ["198.51.100.7"], shows: trusted } });
+      yield* Hosted.lookAtDomain(domain.id);
+      assert.deepStrictEqual(yield* leads, ["198.51.100.7"]);
+      yield* World.setRules({ lookAtDomains: false });
+      assert.strictEqual(yield* ruleOf(Hosted.lookAtDomain(domain.id)), "module_unavailable");
+      yield* World.setRules({ lookAtDomains: true });
+      yield* operation(Writer.use((writer) => writer.update(tables.domains).set({ status: "transferred_away" })));
+      assert.strictEqual(yield* ruleOf(Hosted.lookAtDomain(domain.id)), "NotFound");
     }),
   );
 

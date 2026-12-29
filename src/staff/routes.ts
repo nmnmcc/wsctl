@@ -569,7 +569,8 @@ export const StaffRoute = Route.union({
   }),
   GatherInvoices: Route.make("/admin/customers/:id/joint-payments", {
     params: { id: CustomerId },
-    search: { chosen: Schema.optionalKey(InvoiceId) },
+    /** Without any, all of them are chosen at first. */
+    search: { chosen: Schema.optionalKey(Schema.Array(InvoiceId)) },
   }),
   Invoice: Route.make("/admin/invoices/:id", {
     params: { id: InvoiceId },
@@ -631,7 +632,7 @@ export const StaffRoute = Route.union({
   NewQuote: Route.make("/admin/quotes/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
   Quote: Route.make("/admin/quotes/:id", {
     params: { id: QuoteId },
-    search: { form: Schema.optionalKey(Schema.Literals(["accept", "edit"])) },
+    search: { form: Schema.optionalKey(Schema.Literals(["accept", "edit", "note"])) },
   }),
   Affiliates: Route.make("/admin/affiliates", {
     search: {

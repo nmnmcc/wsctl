@@ -1,0 +1,118 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6685d32f-9937-4433-9830-f88b1acb8131",
+  "prevIds": [
+    "39a0e86f-89b6-4bfc-9417-5c472e956230",
+    "5c44c000-54a7-45a1-aab5-15b1c34bd2e7",
+    "3d02a2c6-0a14-4ee6-871f-9c84baad56c2"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "hosted_looks",
+        "mail_leading"
+      ],
+      "writes": [
+        "s|col|public.hosted_looks.mail_leading",
+        "n|col|public.hosted_looks.mail_leading",
+        "e|col|public.hosted_looks.mail_leading"
+      ],
+      "reads": [
+        "n|tbl|public.hosted_looks",
+        "n|sch|public",
+        "n|enum|public.leading"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "looks",
+        "answering"
+      ],
+      "writes": [
+        "s|col|public.looks.answering",
+        "n|col|public.looks.answering",
+        "e|col|public.looks.answering"
+      ],
+      "reads": [
+        "n|tbl|public.looks",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "looks",
+        "mail_servers"
+      ],
+      "writes": [
+        "s|col|public.looks.mail_servers",
+        "n|col|public.looks.mail_servers",
+        "e|col|public.looks.mail_servers"
+      ],
+      "reads": [
+        "n|tbl|public.looks",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hosted_looks",
+        "name": "mail_leading",
+        "type": "leading",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "looks",
+        "name": "answering",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "looks",
+        "name": "mail_servers",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

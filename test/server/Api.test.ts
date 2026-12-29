@@ -1112,6 +1112,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.deepStrictEqual(
         Array.map(open, ({ called }) => called.name),
         [
+          "quotes.open",
           "content.countAnnouncementView",
           "content.missed",
           "content.countView",

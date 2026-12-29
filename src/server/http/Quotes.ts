@@ -32,6 +32,7 @@ export const QuotesLive = HttpApiBuilder.group(Api, "quotes", (handlers) =>
       }),
     summary: () => readOwn(Quotes.summary),
     get: ({ params }) => readOwn(Quotes.view(params.id)),
+    open: ({ params }) => changeOwn(Quotes.opened(params.id)),
     accept: ({ params, payload }) =>
       Effect.gen(function* () {
         const { session } = yield* CurrentCustomer;
@@ -58,12 +59,14 @@ export const StaffQuotesLive = HttpApiBuilder.group(Api, "staffQuotes", (handler
   handlers.handleAll({
     list: ({ query }) => inquiry(Quotes.staffList(query)),
     counts: ({ query }) => inquiry(Quotes.counts(query)),
+    senders: () => inquiry(Quotes.senders),
     file: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofQuotes(query, session)), send)),
     add: ({ payload }) => operation(Quotes.create(payload)),
     offerChange: ({ payload }) => operation(Quotes.offerChange(payload)),
     get: ({ params }) => inquiry(Quotes.staffView(params.id)),
     edit: ({ params, payload }) => operation(Quotes.edit(params.id, payload)),
+    note: ({ params, payload }) => operation(Quotes.keepNote(params.id, payload)),
     remove: ({ params }) => operation(Quotes.remove(params.id)),
     duplicate: ({ params }) => operation(Quotes.duplicate(params.id)),
     send: ({ params }) => operation(Quotes.send(params.id)),

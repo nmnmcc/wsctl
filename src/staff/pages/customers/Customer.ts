@@ -1,5 +1,5 @@
 /** Everything one needs to know when a customer is on the phone: who it is, what they have, and what is open. */
-import { Array, Option, Predicate, Schema } from "effect";
+import { Array, Option, Predicate, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -11,7 +11,7 @@ import { Arriving, Loaded } from "#components/Loaded";
 import { Prose } from "#components/Prose";
 import { Beside, Figures, Part, PartLink } from "#components/Record";
 import { Breaking, Day, Recent } from "#components/Show";
-import { DomainBadge, ProjectBadge, QuoteBadge, TicketBadge } from "#components/Status";
+import { DomainBadge, ProjectBadge, TicketBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
@@ -31,7 +31,7 @@ import { History } from "../../History.ts";
 import { InvoiceNumber, OrderLink, UserLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
-import { SetupBadge, StateBadge } from "../../States.ts";
+import { isOver, QuoteState, SetupBadge, StateBadge } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { planText } from "../billing/BillableFields.ts";
@@ -345,10 +345,11 @@ export const Customer = Html.component({
                   cell: ({ balance, status, total }) => format.money(status === "unpaid" ? balance : total),
                 },
               ],
-              sums:
-                money === undefined || Array.isReadonlyArrayEmpty(owed)
-                  ? []
-                  : [{ label: labels.unpaid, value: format.money(money.unpaid), isTotal: false }],
+              ...(money !== undefined &&
+                Array.isReadonlyArrayNonEmpty(owed) && {
+                  total: [format.money(money.unpaid)],
+                  totalName: labels.unpaid,
+                }),
             }),
         );
 
@@ -467,8 +468,11 @@ export const Customer = Html.component({
                   name: texts.billing.quote.sent,
                   cell: ({ sentOn }) => (sentOn === null ? null : Day(h, words, sentOn)),
                 },
-                { name: messages.document.validUntil, cell: ({ validUntil }) => Day(h, words, validUntil) },
-                { name: sales.state, cell: ({ stage }) => QuoteBadge(h, words, stage) },
+                {
+                  name: messages.document.validUntil,
+                  cell: (quote) => h.span.class(isOver(quote) && "late").children(Day(h, words, quote.validUntil)),
+                },
+                { name: sales.state, cell: (quote) => QuoteState(h, h.reads, quote) },
                 { name: messages.document.amount, isNumber: true, cell: ({ total }) => format.money(total) },
               ],
             }),
@@ -520,8 +524,14 @@ export const Customer = Html.component({
         ),
       ];
 
+      const noting = StaffRoute.CustomerNotes.href({ params, search: { edit: "new" } });
       /** What sticks to the customer stands above already. */
       const loose = few(AsyncResult.map(notes, (all) => ({ entries: Array.filter(all, ({ sticky }) => !sticky) })));
+      /** Whether nothing is left for the side, where nobody is told then that there are no notes. */
+      const isAllAbove = Option.exists(
+        AsyncResult.value(notes),
+        (all) => Array.isReadonlyArrayNonEmpty(all) && Array.every(all, Struct.get("sticky")),
+      );
       const beside = (found: Found) =>
         [
           Part(
@@ -538,10 +548,13 @@ export const Customer = Html.component({
             },
             AboutCustomer(h, { props: { customer: found } }),
           ),
-          !isEmpty(loose) &&
+          !(isEmpty(loose) && isClosed) &&
+            !isAllAbove &&
             Brief(h, words, loose, {
               title: titles.CustomerNotes,
-              all: { label: common.all, href: StaffRoute.CustomerNotes.href({ params }) },
+              all: isEmpty(loose)
+                ? { label: common.new, href: noting }
+                : { label: common.all, href: StaffRoute.CustomerNotes.href({ params }) },
               empty: { add: null },
               what: ({ author, createdAt, text }) =>
                 h.div(
@@ -563,7 +576,7 @@ export const Customer = Html.component({
           [closure.erased, closing?.erasesOn ?? null],
         ]);
 
-      const figures = ({ closing, createdAt, gateway, money }: Found) => {
+      const figures = ({ closing, createdAt, gateway, group, money }: Found) => {
         const due = money && h.span.class(money.overdue.amount > 0 && "late").children(format.money(money.unpaid));
         const end = isClosed ? closing : null;
         const [regular] = Option.match(AsyncResult.value(h.queries.renewing), {
@@ -614,6 +627,14 @@ export const Customer = Html.component({
                       ? h.span.class("late").children(billing.invoices.ended(method.label))
                       : method.label,
                   ),
+          ],
+          [
+            labels.group,
+            group === null
+              ? null
+              : visit.sees("CustomerGroups")
+                ? h.a.attr("href", StaffRoute.CustomerGroups.href()).children(group.name)
+                : group.name,
           ],
           [labels.since, Day(h, words, format.dayOf(createdAt))],
         ]);

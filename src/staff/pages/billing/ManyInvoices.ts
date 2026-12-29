@@ -1,5 +1,5 @@
 /** What staff do with several invoices of the list at once. */
-import { Array, Schema, Struct } from "effect";
+import { Array, Record, Schema, Struct } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -10,10 +10,12 @@ import type { IconName } from "#components/Icon";
 import * as More from "#components/More";
 import * as Several from "#components/Several";
 import { Words } from "#components/Words";
-import { addDays } from "#domain/CalendarDate";
-import { isRemindable, PaymentAwaited } from "#domain/Hold";
+import * as Amount from "#domain/Amount";
+import { addDays, isBefore } from "#domain/CalendarDate";
+import { isPaying, isRemindable, PaymentAwaited } from "#domain/Hold";
 import { CustomerId, InvoiceId } from "#domain/Ids";
 import { Deferral, StaffInvoiceEntry, usualDays, Withdrawal } from "#domain/Invoices";
+import { Purchase } from "#domain/Purchases";
 import { Refusals } from "#domain/Several";
 import { addressIn } from "#domain/Site";
 
@@ -39,6 +41,16 @@ class Defer extends UiHttpApi.CommandService<Defer>()("staff/DeferInvoices", {
   group: "staffBilling",
   endpoint: "deferSeveral",
 }) {}
+class Charge extends UiHttpApi.CommandService<Charge>()("staff/ChargeInvoices", {
+  ...commands,
+  group: "staffBilling",
+  endpoint: "chargeSeveral",
+}) {}
+class Suspend extends UiHttpApi.CommandService<Suspend>()("staff/SuspendForInvoices", {
+  ...commands,
+  group: "staffBilling",
+  endpoint: "suspendSeveral",
+}) {}
 class Cancel extends UiHttpApi.CommandService<Cancel>()("staff/CancelInvoices", {
   ...commands,
   group: "staffBilling",
@@ -58,6 +70,12 @@ const needs = "billing.change";
 
 const Deeds = More.make("InvoicesDeeds", Subject, {
   resend: More.doing({ command: Resend, needs, args: ({ invoices }: Subject) => ({ payload: { invoices } }) }),
+  charge: More.doing({ command: Charge, needs, args: ({ invoices }: Subject) => ({ payload: { invoices } }) }),
+  suspend: More.doing({
+    command: Suspend,
+    needs: "services.commands",
+    args: ({ invoices }: Subject) => ({ payload: { invoices } }),
+  }),
   collect: More.doing({
     command: Hold,
     needs,
@@ -110,7 +128,7 @@ export const InvoicesActions = Html.component({
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { today } = words;
+      const { format, today } = words;
       const { save } = words.messages.common;
       const { invoice: own, many, pdf } = texts.billing;
       const { chosen, route } = h.props;
@@ -121,6 +139,13 @@ export const InvoicesActions = Html.component({
         Array.every(chosen, ({ status }) => Array.contains(states, status));
       const areOwed = areIn("unpaid");
       const areFree = areOwed && Array.every(chosen, ({ hold }) => hold === null);
+      const areWaited = areOwed && Array.every(chosen, ({ hold }) => !isPaying(hold));
+      const areForServices =
+        areWaited &&
+        Array.every(
+          chosen,
+          ({ about, dueOn }) => isBefore(dueOn, today) && Array.some(about.first, Purchase.guards.Service),
+        );
       const areOfOne = chosen.length > 1 && Array.every(chosen, ({ customer }) => customer.id === customerId);
 
       const titles = { remind: texts.billing.reminder.title, defer: own.defer, await: own.await, cancel: many.cancel };
@@ -130,6 +155,15 @@ export const InvoicesActions = Html.component({
         await: mayChange && areOwed,
         cancel: mayChange && areIn("draft", "unpaid"),
       };
+      /** What they come to together, in each currency for itself. */
+      const sums = format.list(
+        Array.map(Record.values(Array.groupBy(chosen, ({ balance }) => balance.currency.code)), (group) =>
+          format.money({
+            ...group[0].balance,
+            amount: Amount.sumAll(Array.map(group, ({ balance }) => balance.amount)),
+          }),
+        ),
+      );
       const { form: asked } = route.search;
       const open = asked !== undefined && isPossible[asked] ? asked : undefined;
       const opening = (form: keyof typeof titles, icon: IconName): More.Entry | false =>
@@ -141,6 +175,25 @@ export const InvoicesActions = Html.component({
         };
       const entries: ReadonlyArray<More.Entry | false> = [
         opening("remind", "mail"),
+        areWaited &&
+          Array.every(chosen, ({ way }) => way?.method?.isEnded === false) && {
+            name: "charge",
+            label: texts.billing.collecting.title,
+            icon: "payment",
+            doubt: { question: texts.billing.collecting.submit(sums), consequence: many.chargeConsequence },
+          },
+        areOfOne &&
+          areWaited && {
+            label: texts.titles.GatherInvoices,
+            icon: "link",
+            href: StaffRoute.GatherInvoices.href({ params: { id: customerId }, search: { chosen: subject } }),
+          },
+        areForServices && {
+          name: "suspend",
+          label: many.suspend,
+          icon: "suspend",
+          doubt: { question: many.suspendQuestion(format.count(chosen.length)), consequence: many.suspendConsequence },
+        },
         areIn("paid", "unpaid") && { name: "resend", label: own.resend, icon: "send" },
         opening("defer", "schedule"),
         Array.every(chosen, ({ number }) => number !== null) && {
@@ -163,7 +216,7 @@ export const InvoicesActions = Html.component({
           ...(areOfOne
             ? {
                 doubt: {
-                  question: many.mergeQuestion(words.format.number(chosen.length)),
+                  question: many.mergeQuestion(format.number(chosen.length)),
                   consequence: texts.billing.merging.hint,
                 },
               }
@@ -240,4 +293,15 @@ export const InvoicesActions = Html.component({
       );
     },
   })
-  .pipe(Component.provide([Resend.layer, Hold.layer, Defer.layer, Cancel.layer, Merge.layer, Close.layer]));
+  .pipe(
+    Component.provide([
+      Resend.layer,
+      Charge.layer,
+      Suspend.layer,
+      Hold.layer,
+      Defer.layer,
+      Cancel.layer,
+      Merge.layer,
+      Close.layer,
+    ]),
+  );

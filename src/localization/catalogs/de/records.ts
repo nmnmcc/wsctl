@@ -234,6 +234,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Zahlungsanbieter der Rechnung ${number} gesetzt: ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Rechnung ${number} durch ${by} ersetzt`,
   InvoiceHeld: ({ invoice: number, hold }) => `Rechnung ${number} zurückgestellt: ${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `Einzug der Rechnung ${number} angestoßen`,
+  SuspensionOrdered: ({ invoice: number }) => `Dienste der Rechnung ${number} gesperrt`,
   InvoiceReleased: ({ invoice: number }) => `Zurückstellung der Rechnung ${number} aufgehoben`,
   InvoiceReopened: ({ invoice: number }) => `Rechnung ${number} wieder offen`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
@@ -527,6 +529,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `Änderung von Angebot ${quote} gewünscht`,
   QuoteRenewalRequested: ({ quote }) => `Angebot ${quote} erneut angefragt`,
   QuoteAccepted: ({ quote, invoice: number }) => `Angebot ${quote} angenommen, Rechnung ${number}`,
+  QuoteOpened: ({ quote }) => `Angebot ${quote} geöffnet`,
   QuoteDeclined: ({ quote }) => `Angebot ${quote} abgelehnt`,
   CampaignMoved: ({ name, status }) => `Kampagne „${name}“: ${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `Angebot ${quote} zurückgestellt`,
