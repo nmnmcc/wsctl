@@ -64,7 +64,7 @@ export const database = (migrations?: URL): Layer.Layer<Database> => {
     migrations === undefined ? Effect.void : PgliteMigrations.migrate({ migrationsFolder: fileURLToPath(migrations) });
   const copied = Effect.map(tables, (loadDataDir) => Pglite.layer({ loadDataDir }));
   return Database.layer.pipe(
-    Layer.provide(Layer.merge(Layer.effect(Queries, PgliteMigrations.drizzle), Layer.effectDiscard(added))),
+    Layer.provide(Layer.merge(Layer.effect(Queries, Pglite.drizzle), Layer.effectDiscard(added))),
     Layer.provide(Layer.merge(Layer.unwrap(copied), NodeServices.layer)),
     Layer.orDie,
   );

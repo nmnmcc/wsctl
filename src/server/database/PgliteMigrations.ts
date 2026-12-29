@@ -1,14 +1,11 @@
 /** Brings the tables up to date of PostgreSQL within the process, as `Postgres.ts` does those of a real one. */
 import { PgliteClient } from "@effect/sql-pglite";
-import * as Drizzle from "drizzle-orm/effect-pglite";
 import { migrate as migrateWith } from "drizzle-orm/effect-pglite/migrator";
 import type { MigrationConfig } from "drizzle-orm/migrator";
 import { Array, Effect, FileSystem, Path, String } from "effect";
 
+import { drizzle } from "./Pglite.ts";
 import * as Queue from "./Queue.ts";
-import { relations } from "./relations.ts";
-
-export const drizzle = Drizzle.makeWithDefaults({ relations });
 
 /** Runs the migrations that are in a folder, such as those of a plugin. */
 export const migrate = (config: MigrationConfig) =>

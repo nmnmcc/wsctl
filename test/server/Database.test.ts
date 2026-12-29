@@ -1,14 +1,15 @@
 import { assert, describe, layer } from "@effect/vitest";
 import { eq, sql as raw } from "drizzle-orm";
-import { Array, Cause, DateTime, Effect, Struct } from "effect";
+import { Array, Cause, DateTime, Effect, Layer, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
 import * as Amount from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
 import { StoredRule } from "#domain/Errors";
 import { CurrencyCode, Email } from "#domain/Text";
-import { Database, extensions, Writer } from "#server/database/Database";
+import { Database, extensions, Queries, Writer } from "#server/database/Database";
 import * as Pglite from "#server/database/Pglite";
-import { creditEntries, currencies, customers, users } from "#server/database/schema/index";
+import { creditEntries, currencies, customers, invoices, users } from "#server/database/schema/index";
 
 import * as TestDatabase from "../support/database.ts";
 
@@ -20,15 +21,49 @@ const tellsMoments = Effect.gen(function* () {
   assert.deepStrictEqual(rows, [{ isToCome: true }]);
 });
 
+/** What a query says with and without the column that it is like. Without one, only the driver knows what it is. */
+const readsTypes = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const day = raw`date '2025-01-15'`;
+  const rows = yield* read
+    .select({
+      day,
+      dayOfColumn: day.mapWith(invoices.dueOn),
+      many: raw`7::bigint`,
+      exact: raw`1.50::numeric`,
+      rough: raw`1.5::float8`,
+      moment: raw`timestamptz '2025-01-15 12:00Z'`,
+      days: raw`array[date '2025-01-15']`,
+      document: raw`'{"a": 1}'::jsonb`,
+    })
+    .from(raw`(values (1)) as once`);
+  assert.deepStrictEqual(rows, [
+    {
+      day: "2025-01-15",
+      dayOfColumn: CalendarDate.make("2025-01-15"),
+      many: 7n,
+      exact: "1.50",
+      rough: 1.5,
+      moment: DateTime.toDateUtc(DateTime.makeUnsafe("2025-01-15T12:00:00Z")),
+      days: ["2025-01-15"],
+      document: { a: 1 },
+    },
+  ]);
+});
+
 describe("PostgreSQL within the process", () => {
-  layer(Pglite.layer())((it) => {
+  const database = Database.layer.pipe(Layer.provide(Layer.effect(Queries, Pglite.drizzle)));
+
+  layer(Layer.provideMerge(database, Pglite.layer()))((it) => {
     it.effect("takes a moment for one, as the server does", () => tellsMoments);
+    it.effect("tells each type as the server does", () => readsTypes);
   });
 });
 
 describe("Database", () => {
   layer(TestDatabase.layer)((it) => {
     it.effect("takes a moment for one", () => tellsMoments);
+    it.effect("tells each type as it is", () => readsTypes);
 
     it.effect("enforces every stored rule it is said to", () =>
       Effect.gen(function* () {
