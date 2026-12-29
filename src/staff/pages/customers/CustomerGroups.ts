@@ -1,18 +1,20 @@
-/** Groups of customers who get the same discount. */
-import { Array, Option, Schema } from "effect";
+/** Groups of customers who get the same discount and the same terms. */
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
-import { Editing, Heading } from "#components/Editing";
+import { Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
+import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { GroupInput } from "#domain/Accounts";
+import { GroupInput, type GroupView } from "#domain/Accounts";
+import * as Amount from "#domain/Amount";
 import { CustomerGroupId } from "#domain/Ids";
 import { GroupTerm } from "#domain/Terms";
 
@@ -20,41 +22,28 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ListGroups, ListGroupSavings } from "./Groups.ts";
+import { groupFields, ListGroups, ListGroupSavings, RemoveGroup } from "./Groups.ts";
 
 class AddGroup extends UiHttpApi.CommandService<AddGroup>()("staff/AddCustomerGroup", {
   ...commands,
   group: "customers",
   endpoint: "addGroup",
 }) {}
-class EditGroup extends UiHttpApi.CommandService<EditGroup>()("staff/EditCustomerGroup", {
-  ...commands,
-  group: "customers",
-  endpoint: "editGroup",
-}) {}
-class RemoveGroup extends UiHttpApi.CommandService<RemoveGroup>()("staff/RemoveCustomerGroup", {
-  ...commands,
-  group: "customers",
-  endpoint: "removeGroup",
-}) {}
 
 const AddForm = Form.make("AddForm", { input: GroupInput, command: AddGroup, args: (payload) => ({ payload }) });
-const EditForm = Form.about("EditForm", CustomerGroupId, {
-  input: GroupInput,
-  command: EditGroup,
-  args: (payload, id) => ({ params: { id }, payload }),
-});
-const filled = Form.filled(GroupInput);
+const blank = { name: "", discount: 0, overdueExempt: false, separateInvoices: false, separateLines: false };
 
-const RemoveButton = Action.make("RemoveButton", CustomerGroupId, {
-  command: RemoveGroup,
-  needs: "customers.delete",
-  args: (id) => ({ params: { id } }),
+const Menu = More.make("GroupMenu", CustomerGroupId, {
+  remove: More.doing({
+    command: RemoveGroup,
+    needs: "customers.delete",
+    args: (id: CustomerGroupId) => ({ params: { id } }),
+  }),
 });
 
-const Message = UiSchema.TaggedEnum({ Saved: {} });
+const Message = UiSchema.TaggedEnum({ Added: { id: CustomerGroupId } });
 
-const { CustomerGroups: address } = Router.navigable(StaffRoute);
+const { CustomerGroup: address } = Router.navigable(StaffRoute);
 
 export const CustomerGroups = Html.component({
   name: "CustomerGroups",
@@ -69,27 +58,30 @@ export const CustomerGroups = Html.component({
 })
   .make({
     init: () => null,
-    update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
+    update: { Added: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { common, vocabulary } = words.messages;
-      const savings = Option.getOrElse(AsyncResult.value(h.queries.savings), () => []);
-      const { term } = vocabulary;
-      const { groups: own } = texts.customers;
-
-      const inputs = (fields: Fields.Fields<typeof Message.Type, typeof GroupInput.Encoded>) =>
-        fields.form(
-          fields.text(fields.cell("name"), { label: own.name }),
-          fields.rate(fields.cell("discount"), { label: own.discount, hint: own.discountHint }),
-          fields.checkbox(fields.cell("overdueExempt"), { label: term.overdueExempt }),
-          fields.checkbox(fields.cell("separateInvoices"), { label: term.separateInvoices }),
-          fields.checkbox(fields.cell("separateLines"), { label: term.separateLines }),
-          fields.finish(common.save, StaffRoute.CustomerGroups.href()),
+      const { format, messages } = words;
+      const { common, vocabulary } = messages;
+      const { groups: own, terms } = texts.customers;
+      const savings = Option.getOrElse(AsyncResult.value(h.queries.savings), Array.empty);
+      const isOpen = h.props.route.search.form === "new";
+      const add = { label: own.add, href: StaffRoute.CustomerGroups.href({ search: { form: "new" } }) };
+      const savedBy = ({ id }: GroupView) =>
+        Option.map(
+          Array.findFirst(savings, (saving) => saving.id === id),
+          Struct.get("monthly"),
         );
-
-      const add = {
-        label: own.add,
-        href: StaffRoute.CustomerGroups.href({ search: { edit: "new" } }),
+      /** What stands below the last two columns. All that the discounts take off is in the currency of the operator. */
+      const totalOf = (groups: ReadonlyArray<GroupView>): Array.NonEmptyReadonlyArray<string> => {
+        const customers = format.number(Array.reduce(groups, 0, (sum, group) => sum + group.customers));
+        return Option.match(Array.head(savings), {
+          onNone: () => [customers],
+          onSome: ({ monthly: { currency } }) => [
+            customers,
+            format.money({ amount: Amount.sumAll(Array.map(savings, ({ monthly }) => monthly.amount)), currency }),
+          ],
+        });
       };
       return Page(h, {
         props: { title: texts.titles.CustomerGroups },
@@ -97,105 +89,101 @@ export const CustomerGroups = Html.component({
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), add),
             Loaded(h, words, h.queries.groups, (groups) =>
-              h.div.class("stack").children(
-                Editing(h, h.props.route.search.edit, groups, {
-                  adding: {
-                    title: own.add,
-                    form: () =>
-                      AddForm(h, {
-                        props: {
-                          subject: null,
-                          initial: {
-                            name: "",
-                            discount: 0,
-                            overdueExempt: false,
-                            separateInvoices: false,
-                            separateLines: false,
-                          },
-                        },
-                        onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => inputs(Fields.of(h, words, form)),
-                      }),
+              Table(h, words, {
+                rows: groups,
+                key: ({ id }) => id,
+                empty: { add },
+                total: totalOf(groups),
+                columns: [
+                  {
+                    name: own.name,
+                    cell: ({ id, name }) =>
+                      h.a.attr("href", StaffRoute.CustomerGroup.href({ params: { id } })).children(name),
                   },
-                  changing: {
-                    title: own.edit,
-                    form: (group) =>
-                      EditForm(h, {
-                        props: { subject: group.id, initial: filled(group) },
-                        onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => inputs(Fields.of(h, words, form)),
-                      }),
+                  {
+                    name: own.discount,
+                    cell: ({ discount }) => (discount === 0 ? null : format.rate(discount)),
+                    isNumber: true,
                   },
-                }),
-                Table(h, words, {
-                  rows: groups,
-                  key: ({ id }) => id,
-                  empty: { add },
-                  columns: [
-                    {
-                      name: own.name,
-                      cell: (group) =>
-                        h.a
-                          .attr("href", StaffRoute.CustomerGroups.href({ search: { edit: group.id } }))
-                          .children(group.name),
-                    },
-                    { name: own.discount, cell: ({ discount }) => words.format.rate(discount), isNumber: true },
-                    {
-                      name: texts.customers.terms.title,
-                      cell: (group) =>
-                        words.format.list(
-                          Array.map(
-                            Array.filter(GroupTerm.literals, (one) => group[one]),
-                            (one) => term[one],
-                          ),
+                  {
+                    name: terms.title,
+                    cell: (group) =>
+                      format.list(
+                        Array.map(
+                          Array.filter(GroupTerm.literals, (one) => group[one]),
+                          (one) => vocabulary.term[one],
                         ),
-                    },
-                    {
-                      name: texts.titles.Customers,
-                      isNumber: true,
-                      cell: ({ customers, id }) =>
-                        h.a
-                          .attr("href", StaffRoute.Customers.href({ search: { groupId: id } }))
-                          .children(words.format.number(customers)),
-                    },
-                    ...(visit.may("billing")
-                      ? [
-                          {
-                            name: own.monthly,
-                            isNumber: true,
-                            cell: ({ id }: (typeof groups)[number]) =>
-                              Option.getOrNull(
-                                Option.map(
-                                  Array.findFirst(savings, (saving) => saving.id === id),
-                                  ({ monthly }) => words.format.money(monthly),
-                                ),
-                              ),
-                          },
-                        ]
-                      : []),
-                    {
-                      name: null,
-                      cell: ({ id, name }) =>
-                        h.div.class("actions").children(
-                          RemoveButton(h, {
-                            key: id,
-                            props: {
-                              subject: id,
+                      ),
+                  },
+                  {
+                    name: own.extensions,
+                    cell: ({ extensions }) =>
+                      extensions === 0
+                        ? own.usual
+                        : visit.sees("Extensions")
+                          ? h.a.attr("href", StaffRoute.Extensions.href()).children(own.ownPrices)
+                          : own.ownPrices,
+                  },
+                  {
+                    name: texts.titles.Customers,
+                    isNumber: true,
+                    cell: ({ customers, id }) =>
+                      h.a
+                        .attr("href", StaffRoute.Customers.href({ search: { groupId: id } }))
+                        .children(format.number(customers)),
+                  },
+                  ...(visit.may("billing")
+                    ? [
+                        {
+                          name: own.monthly,
+                          isNumber: true,
+                          cell: (group: GroupView) => Option.getOrNull(Option.map(savedBy(group), format.money)),
+                        },
+                      ]
+                    : []),
+                  {
+                    name: null,
+                    cell: ({ id, name }) =>
+                      Menu(h, {
+                        key: id,
+                        props: {
+                          subject: id,
+                          about: name,
+                          entries: [
+                            {
+                              name: "remove",
                               label: common.remove,
-                              look: "text",
+                              icon: "delete",
+                              isBad: true,
                               doubt: { question: own.question(name), consequence: own.consequence },
                             },
-                          }),
-                        ),
-                    },
-                  ],
-                }),
-              ),
+                          ],
+                        },
+                      }),
+                  },
+                ],
+              }),
             ),
+            Front(h, {
+              props: { name: "form", title: isOpen ? own.add : null },
+              slots: {
+                form: isOpen
+                  ? AddForm(h, {
+                      props: { subject: null, initial: blank },
+                      onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
+                      view: (form) => {
+                        const fields = Fields.of(h, words, form);
+                        return fields.form(
+                          ...groupFields(fields, h.reads),
+                          fields.finish(common.save, StaffRoute.CustomerGroups.href()),
+                        );
+                      },
+                    })
+                  : null,
+              },
+            }),
           ),
       });
     },
   })
-  .pipe(
-    Component.provide([ListGroups.layer, ListGroupSavings.layer, AddGroup.layer, EditGroup.layer, RemoveGroup.layer]),
-  );
+  .pipe(Component.provide([ListGroups.layer, ListGroupSavings.layer, AddGroup.layer, RemoveGroup.layer]));

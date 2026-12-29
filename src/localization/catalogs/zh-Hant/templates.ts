@@ -77,6 +77,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     ServiceMoved: "服務更換伺服器",
     ServiceChanged: "服務已變更",
     PricesChanged: "新價格",
+    DiscountChanged: "新折扣",
     UsageWarning: "包含用量已用完",
     UsageLimitReached: "已達到用量上限",
     CancellationReceived: "已收到取消申請",

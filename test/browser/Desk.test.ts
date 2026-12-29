@@ -1482,12 +1482,20 @@ layer(services, {
         /\/[\da-f-]{36}$/u,
       );
 
-      yield* asked(() => page.goto(at("/admin/customer-groups?edit=new"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/customer-groups?form=new"), { waitUntil: "networkidle" }));
       const inFront = page.locator("dialog[open]");
       yield* asked(() => inFront.getByRole("textbox").first().fill("Waits for a call"));
       yield* asked(() => inFront.locator("button[type=submit]").click());
-      yield* asked(() => page.waitForURL("**/admin/customer-groups"));
+      yield* asked(() => page.waitForURL(/\/admin\/customer-groups\/[\da-f-]{36}$/u));
       yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("link", { name: "Add: Customers" }).first().click());
+      const who = inFront.getByRole("combobox", { name: /^Customer/u });
+      yield* asked(() => who.fill("haddad"));
+      yield* asked(() => inFront.getByRole("option", { name: "Noor Haddad" }).click());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => inFront.getByRole("button", { name: "Add", exact: true }).click());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* asked(() => page.locator("main table").getByRole("link", { name: "Noor Haddad" }).waitFor());
 
       // This page comes again as a whole, as the name of whoever reads it stands on all of them.
       yield* asked(() => page.goto(at("/admin/profile"), { waitUntil: "networkidle" }));

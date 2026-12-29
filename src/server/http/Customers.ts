@@ -112,7 +112,9 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     groups: () => inquiry(Accounts.groups),
     groupSavings: () => inquiry(Regrouping.savings),
     addGroup: ({ payload }) => operation(Accounts.addGroup(payload)),
-    editGroup: ({ params, payload }) => operation(Accounts.editGroup(params.id, payload)),
+    getGroup: ({ params }) => inquiry(Accounts.getGroup(params.id)),
+    groupPrices: ({ params, query }) => inquiry(Regrouping.pricesOf(params.id, query.discount)),
+    editGroup: ({ params, payload }) => operation(Regrouping.edit(params.id, payload)),
     removeGroup: ({ params }) => operation(Accounts.removeGroup(params.id)),
   }),
 );

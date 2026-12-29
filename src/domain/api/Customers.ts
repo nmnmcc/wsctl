@@ -17,7 +17,9 @@ import {
   CustomersInFile,
   CustomerTotals,
   CustomerView,
+  GroupChange,
   GroupInput,
+  GroupPrices,
   GroupSaving,
   GroupView,
   NewCustomer,
@@ -39,6 +41,7 @@ import { RecordCounts } from "../Logs.ts";
 import { AccountComparison, AccountMerger, OpenMerger } from "../Mergers.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
+import { Share } from "../Rate.ts";
 import { Refusals, some } from "../Several.ts";
 import { TaxIdCheck, TaxIdCheckFilter } from "../TaxId.ts";
 import { TermCounts, TermsChange } from "../Terms.ts";
@@ -361,10 +364,26 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       success: CustomerGroupId,
       error,
     }).annotate(NeedsOfStaff, "customers.change"),
-    /** Changes a group of customers, and with it what holds for everyone in it. */
+    /** A group of customers with what holds for everyone in it. */
+    HttpApiEndpoint.get("getGroup", "/customer-groups/:id", {
+      params: { id: CustomerGroupId },
+      success: GroupView,
+      error,
+    }),
+    /**
+     * Says what the customers of a group pay in a month for all that renews, and what they would pay with another discount.
+     * It changes nothing.
+     */
+    HttpApiEndpoint.get("groupPrices", "/customer-groups/:id/prices", {
+      params: { id: CustomerGroupId },
+      query: { discount: Schema.optionalKey(Schema.FiniteFromString.pipe(Schema.decodeTo(Share))) },
+      success: GroupPrices,
+      error,
+    }).annotate(NeedsOfStaff, "billing"),
+    /** Changes a group of customers, and with it what holds for everyone in it from their next invoice on. */
     HttpApiEndpoint.put("editGroup", "/customer-groups/:id", {
       params: { id: CustomerGroupId },
-      payload: GroupInput,
+      payload: GroupChange,
       error,
     }).annotate(NeedsOfStaff, "customers.change"),
     /** Deletes a group. Its customers stay, and are in no group then. */

@@ -510,13 +510,32 @@ export const customers = {
   },
   groups: {
     add: "New group",
-    edit: "Edit group",
     name: "Name",
     discount: "Discount",
     discountHint: "From the next invoice on",
     monthly: "Monthly reduction",
     question: (name: string) => `Delete group ${name}`,
     consequence: "Its customers lose its discount and terms",
+    joining: "Add customer",
+    join: "Add",
+    created: "Created",
+    /** What domains cost the customers of a group. */
+    extensions: "Extension prices",
+    ownPrices: "Individual prices",
+    usual: "Price list",
+    /** What the customers of a group pay in a month. */
+    perMonth: "Per month",
+    listed: "List price",
+    price: "Price",
+    former: "Before",
+    next: "After",
+    mails: "Emails",
+    times: (name: string, count: string) => `${name} × ${count}`,
+    tell: (count: Count) =>
+      plural(count, {
+        one: `Notify ${count.text} customer by email`,
+        other: `Notify ${count.text} customers by email`,
+      }),
   },
   mailing: {
     audience: "Recipients",

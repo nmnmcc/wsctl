@@ -110,7 +110,7 @@ import * as TaxIds from "./TaxIds.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
 import * as Users from "./Users.ts";
 
-const { currencies, customerGroups, customers, domains, invoices, services, sessions } = tables;
+const { currencies, customerGroups, customers, domains, invoices, services, sessions, tldPrices } = tables;
 
 const countryOf = sql`${customers.address} ->> 'country'`;
 
@@ -929,12 +929,26 @@ export const cards = Effect.fn("Accounts.cards")(function* (search: string) {
   );
 });
 
-export const groups = Database.use(({ read }) =>
-  read.query.customerGroups.findMany({
-    extras: { customers: ({ id }) => read.$count(customers, eq(customers.groupId, id)) },
-    orderBy: { name: "asc" },
+/** Groups with how many customers and how many prices of their own they have. */
+const viewedGroups = Database.use(({ read }) =>
+  Effect.succeed({
+    extras: {
+      customers: ({ id }: typeof customerGroups) => read.$count(customers, eq(customers.groupId, id)),
+      extensions: ({ id }: typeof customerGroups) =>
+        sql<number>`(select count(distinct ${tldPrices.tld})::int from ${tldPrices} where ${tldPrices.groupId} = ${id})`,
+    },
   }),
 );
+
+export const groups = Effect.gen(function* () {
+  const { read } = yield* Database;
+  return yield* read.query.customerGroups.findMany({ ...(yield* viewedGroups), orderBy: { name: "asc" } });
+});
+
+export const getGroup = Effect.fn("Accounts.getGroup")(function* (id: CustomerGroupId) {
+  const { read } = yield* Database;
+  return yield* asked(read.query.customerGroups.findFirst({ ...(yield* viewedGroups), where: { id } }));
+});
 
 const groupSaved = (name: string) => audit({ _tag: "RecordSaved", record: "customerGroup", name });
 

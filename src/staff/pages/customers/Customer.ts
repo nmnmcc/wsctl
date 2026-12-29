@@ -576,7 +576,7 @@ export const Customer = Html.component({
           [closure.erased, closing?.erasesOn ?? null],
         ]);
 
-      const figures = ({ closing, createdAt, gateway, group, money }: Found) => {
+      const figures = ({ closing, createdAt, gateway, group, groupId, money }: Found) => {
         const due = money && h.span.class(money.overdue.amount > 0 && "late").children(format.money(money.unpaid));
         const end = isClosed ? closing : null;
         const [regular] = Option.match(AsyncResult.value(h.queries.renewing), {
@@ -630,11 +630,9 @@ export const Customer = Html.component({
           ],
           [
             labels.group,
-            group === null
-              ? null
-              : visit.sees("CustomerGroups")
-                ? h.a.attr("href", StaffRoute.CustomerGroups.href()).children(group.name)
-                : group.name,
+            group !== null && groupId !== null && visit.sees("CustomerGroup")
+              ? h.a.attr("href", StaffRoute.CustomerGroup.href({ params: { id: groupId } })).children(group.name)
+              : (group?.name ?? null),
           ],
           [labels.since, Day(h, words, format.dayOf(createdAt))],
         ]);

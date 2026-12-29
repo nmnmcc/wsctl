@@ -2634,9 +2634,18 @@ are.
   renewed on one day is on one invoice. A service keeps its add-ons on its invoice.
 - **Invoice lines not grouped**, as below.
 
-The list of groups says how many customers are in each, and what its discount takes off in a month of all that renews for them, in your
-currency. All but the discount can also be agreed with one customer alone. The group stands beside a customer in their list, on their page, and
+The list of groups says how many customers are in each, whether it has extension prices of its own, and what its discount
+takes off in a month of all that renews for them, in your currency. All but the discount can also be agreed with one customer alone. The group stands beside a customer in their list, on their page, and
 where the page of something else says whose it is.
+
+The page of a group has these terms on one side, and on the other its customers: what renews for each, the day of the next
+invoice, and what they pay in a month by the price list and with the discount. **Add** puts another one into the group. Of a
+large group the first 50 are listed by their names, and the sum counts all of them. Whoever has closed their account is
+neither listed nor counted. Only staff who may see invoices see what somebody pays.
+
+As you write another discount, one more column says what each would pay, and **Effects** what it comes to. It holds from
+their next invoice on. With **Notify … customers by email**, each of those who pay something else gets
+[a mail](mail.md) that names the new price and the former one of everything that renews.
 
 Whoever has five hosting packages that cost the same reads “5 × Web hosting” on the invoice, in mails and on the PDF. That is
 **Group similar lines** in the settings. Some customers want to see each line, and so does staff on the page of the invoice.

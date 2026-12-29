@@ -80,6 +80,7 @@ export const letters: LetterWords = {
     ServiceMoved: `${service}, neuer Server`,
     ServiceChanged: `Dienst geändert: ${service}`,
     PricesChanged: "Neue Preise ab {{day}}",
+    DiscountChanged: "Neue Preise ab Ihrer nächsten Rechnung",
     UsageWarning: `{{share}} der enthaltenen Menge verbraucht: ${service}`,
     UsageLimitReached: `Grenze von {{limit}} erreicht: ${service}`,
     CancellationReceived: `Kündigung: ${service}`,
@@ -365,6 +366,7 @@ export const letters: LetterWords = {
       "Wenn Sie das nicht waren, legen Sie sofort ein neues Passwort fest und wenden Sie sich an {{company}}. Möglicherweise kann sich jemand anderes in Ihrem Namen anmelden.",
     new_price:
       "Der neue Preis gilt ab der ersten Verlängerung an diesem Tag oder danach. Was schon bezahlt ist, bleibt, wie es ist.",
+    new_prices: "Die neuen Preise gelten ab Ihrer nächsten Rechnung. Was schon bezahlt ist, bleibt, wie es ist.",
     next_in_line: "Danach geht die Reservierung an die nächste Person auf der Warteliste.",
     no_more_billed: "Dafür wird Ihnen nichts mehr berechnet. Die Rechnungen bleiben in Ihrem Kundenkonto.",
     now_billed: "Ab jetzt wird es diesem Kundenkonto berechnet.",

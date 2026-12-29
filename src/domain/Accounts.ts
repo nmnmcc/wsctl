@@ -653,9 +653,48 @@ export const GroupInput = Schema.Struct({
 });
 export type GroupInput = typeof GroupInput.Type;
 
+export const GroupChange = Schema.Struct({
+  ...GroupInput.fields,
+  /** Whether customers who pay something else because of another discount are told by email. */
+  tellsCustomers: Schema.Boolean,
+});
+export type GroupChange = typeof GroupChange.Type;
+
+/** What somebody pays in a month for all that renews. */
+const monthlyPrices = {
+  /** Without the discount of the group. */
+  list: Money,
+  before: Money,
+  /** With the discount that was asked about. */
+  after: Money,
+};
+
+/** What the customers of a group pay in a month, and what they would with another discount. */
+export const GroupPrices = Schema.Struct({
+  /** The first of them by their names. */
+  entries: Schema.Array(
+    Schema.Struct({
+      customer: CustomerName,
+      /** What renews, with how many there are of each. */
+      holds: Schema.Array(Schema.Struct({ name: TranslatedLine, count: Schema.Int })),
+      nextInvoiceOn: Schema.NullOr(CalendarDate),
+      ...monthlyPrices,
+    }),
+  ),
+  /** What it comes to for all of them, in the currency of the operator. */
+  total: Schema.Struct(monthlyPrices),
+  /** How many would pay something else, and so have an email about it. */
+  mails: Schema.Int,
+});
+export type GroupPrices = typeof GroupPrices.Type;
+
 export const GroupView = Schema.Struct({
   ...GroupInput.fields,
   id: CustomerGroupId,
   /** How many customers are in it. */
   customers: Schema.Int,
+  /** For how many domain extensions it has prices of its own. */
+  extensions: Schema.Int,
+  createdAt: Schema.DateTimeUtc,
 });
+export type GroupView = typeof GroupView.Type;
