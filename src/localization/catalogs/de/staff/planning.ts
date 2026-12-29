@@ -31,6 +31,7 @@ export const planning: StaffTexts["planning"] = {
       erase: "Löschung",
     },
     briefly: (task, what) => `${task} ${what}`,
+    times: (count, task) => `${count}\u00a0× ${task}`,
     subscription: "Abonnieren",
     address: "iCal-Adresse",
     showAddress: "Anzeigen",

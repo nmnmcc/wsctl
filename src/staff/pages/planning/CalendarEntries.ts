@@ -112,11 +112,15 @@ const said = (
     Task: ({ at, count, runId, subject, task }) => ({
       ...plain,
       key: `${task} ${runId ?? "ahead"}`,
-      name: common.about(
-        vocabulary.scheduledTask[task],
-        subject === null ? format.number(count) : subjectName(words, texts, subject),
-      ),
-      brief: own.briefly(own.tasks[task], subject === null ? format.number(count) : briefly(words, texts, subject)),
+      ...(subject === null
+        ? {
+            name: own.times(format.number(count), vocabulary.scheduledTask[task]),
+            brief: own.times(format.number(count), own.tasks[task]),
+          }
+        : {
+            name: common.about(vocabulary.scheduledTask[task], subjectName(words, texts, subject)),
+            brief: own.briefly(own.tasks[task], briefly(words, texts, subject)),
+          }),
       href:
         (subject === null ? null : objectPage(visit, subject)) ??
         (runId === null

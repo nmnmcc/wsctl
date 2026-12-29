@@ -2226,6 +2226,12 @@ a > :has(> .breaking) {
     margin-block: -0.5rem;
   }
 }
+/* Nothing else gets below the one that lies in the corner. */
+@media (width < 37.5rem) {
+  .chosen:has(> .icon-button) {
+    padding-inline-end: 3rem;
+  }
+}
 :root:has(.chosen) {
   scroll-padding-block-end: 12rem;
 }

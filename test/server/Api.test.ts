@@ -1395,7 +1395,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const { order } = yield* World.order(customer, { products: [World.cartProduct(plan)] });
       const record = {
         ...Struct.pick(service, ["serverId", "status", "domain", "username", "ip", "endsOn", "spareUntil", "gateway"]),
-        ...Struct.pick(service, ["quantity", "overdueExempt", "subscription", "notes"]),
+        ...Struct.pick(service, ["quantity", "overdueExempt", "subscription", "notes", "payMethodId"]),
         item: { _tag: "Product", productId: plan },
         firstAmount: 0,
       };
