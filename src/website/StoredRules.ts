@@ -1,5 +1,5 @@
 /** Which rules the database enforces where something is written, as its tables and its triggers have them. */
-import { Column, getColumns, is, SQL } from "drizzle-orm";
+import { Column, getColumns, getTableName, is, SQL } from "drizzle-orm";
 import { getTableConfig, IndexedColumn, PgTable } from "drizzle-orm/pg-core";
 import { Array, Effect, FileSystem, Option, Order, Path, pipe, Record, Schema, String } from "effect";
 
@@ -18,9 +18,19 @@ export interface Write {
 
 const isRule = Schema.is(Rule);
 
+/** What the tables are made of. Drizzle puts it together anew whenever it is asked, so it is asked once for each. */
 const configs = Array.map(
   Array.filter(Record.values(schema), (value) => is(value, PgTable)),
   getTableConfig,
+);
+
+/** Which table needs a record of which other one, and what happens to it when that one is deleted. */
+const needs = Array.flatMap(configs, ({ foreignKeys, name }) =>
+  Array.map(foreignKeys, (key) => ({
+    table: name,
+    needed: getTableName(key.reference().foreignTable),
+    onDelete: key.onDelete ?? "no action",
+  })),
 );
 
 /** The names in the database of a table of the source, and of some of its columns. */
@@ -34,7 +44,7 @@ export const written = (
     Option.filter((value) => is(value, PgTable)),
     Option.map((table) => ({
       verb,
-      table: getTableConfig(table).name,
+      table: getTableName(table),
       columns:
         fields === null
           ? null
@@ -57,13 +67,7 @@ const ofTable = (write: Write): ReadonlyArray<string | undefined> => {
   if (Option.isNone(config)) return [];
   const { checks, columns, indexes, name, primaryKeys, uniqueConstraints } = config.value;
   if (write.verb === "delete") {
-    const isNeeded = Array.some(configs, ({ foreignKeys }) =>
-      Array.some(
-        foreignKeys,
-        (key) =>
-          getTableConfig(key.reference().foreignTable).name === name && (key.onDelete ?? "no action") === "no action",
-      ),
-    );
+    const isNeeded = Array.some(needs, ({ needed, onDelete }) => needed === name && onDelete === "no action");
     return isNeeded ? ["in_use"] : [];
   }
   const rules = [
@@ -164,13 +168,8 @@ const machinery = Effect.gen(function* () {
 
 /** What is deleted with a record of a table. */
 const deletedWith = (table: string): ReadonlyArray<Write> =>
-  Array.flatMap(configs, ({ foreignKeys, name }) =>
-    Array.some(
-      foreignKeys,
-      (key) => key.onDelete === "cascade" && getTableConfig(key.reference().foreignTable).name === table,
-    )
-      ? [{ verb: "delete", table: name, columns: null }]
-      : [],
+  Array.flatMap(needs, ({ needed, onDelete, table: name }) =>
+    needed === table && onDelete === "cascade" ? [{ verb: "delete", table: name, columns: null }] : [],
   );
 
 /** Tells the rules that some writes can break, or what the database itself writes because of them. */
