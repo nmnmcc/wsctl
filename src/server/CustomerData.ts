@@ -3,12 +3,15 @@
  * some tables with all of their columns but secrets: what is sealed, and
  * whatever is named a password, a secret or a token, so that a column that is
  * added later is in the file unless it is one of those. What staff noted for
- * themselves is a part of its own, wherever they wrote it.
+ * themselves is a part of its own, wherever they wrote it, and so is what the
+ * pages of the customer keep from them of a record that they see otherwise,
+ * as that can tell of somebody else.
  */
 import { type AnyColumn, getTableColumns, type SQL, sql, type Table } from "drizzle-orm";
 import { Array, DateTime, Effect, Number, Record, Result, Schema, Stream, String } from "effect";
 
 import type { DataPart } from "#domain/CustomerData";
+import { HistoryKind } from "#domain/History";
 import type { CustomerId } from "#domain/Ids";
 
 import { Database } from "./database/Database.ts";
@@ -36,6 +39,7 @@ const {
   domains,
   errands,
   emailLogs,
+  fields,
   fieldValues,
   formerAccounts,
   forwardConsents,
@@ -50,6 +54,7 @@ const {
   payMethods,
   payoutRequests,
   receiptAddresses,
+  products,
   projectFiles,
   projectMessages,
   projects,
@@ -89,6 +94,7 @@ const remarks: ReadonlyArray<AnyColumn> = [
   services.suspensionRemark,
   domains.notes,
   quotes.staffNotes,
+  tickets.tags,
   billables.note,
   transactions.note,
   creditEntries.cause,
@@ -108,10 +114,22 @@ const plainOf = (table: Table) =>
 /** The rows of a table that belong to some rows of another. */
 const of = (table: Table, parent: AnyColumn, rows: SQL) => ({ table, mine: sql`${parent} in (${rows})` });
 
+/**
+ * The rows of a table of which the customer reads only some on their own pages: those, and the others, which are with
+ * what staff noted. Each row is among the ones or the others, so none is told twice and none is lost.
+ */
+const apart = (source: Source, isShown: SQL): Readonly<Record<"shown" | "kept", Source>> => ({
+  shown: { ...source, mine: sql`${source.mine} and (${isShown}) is true` },
+  kept: { ...source, mine: sql`${source.mine} and (${isShown}) is not true` },
+});
+
 /** What staff noted on some records: which it is, and what they wrote. Those without a word are left out. */
 const remarksOn = (table: Table, customer: AnyColumn, id: CustomerId): Source => {
   const columns = Array.filter(Record.values(getTableColumns(table)), isRemark);
-  const written = Array.map(columns, (column) => sql`coalesce(to_jsonb(${column}) <> '""'::jsonb, false)`);
+  const written = Array.map(
+    columns,
+    (column) => sql`coalesce(to_jsonb(${column}) not in ('""'::jsonb, '[]'::jsonb), false)`,
+  );
   return {
     table,
     mine: sql`${customer} = ${id} and (${sql.join(written, sql` or `)})`,
@@ -122,16 +140,50 @@ const remarksOn = (table: Table, customer: AnyColumn, id: CustomerId): Source =>
 const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<string, Source>>>> => {
   const own = (table: Table, customer: AnyColumn) => ({ table, mine: sql`${customer} = ${id}` });
   const invoicesOf = sql`select ${invoices.id} from ${invoices} where ${invoices.customerId} = ${id}`;
-  const repliesOf = sql`select ${ticketReplies.id} from ${ticketReplies}
-    join ${tickets} on ${tickets.id} = ${ticketReplies.ticketId} where ${tickets.customerId} = ${id}`;
   const quotesOf = sql`select ${quotes.id} from ${quotes} where ${quotes.customerId} = ${id}`;
   const projectsOf = sql`select ${projects.id} from ${projects} where ${projects.customerId} = ${id}`;
   const servicesOf = sql`select ${services.id} from ${services} where ${services.customerId} = ${id}`;
   const ticketsOf = sql`select ${tickets.id} from ${tickets} where ${tickets.customerId} = ${id}`;
-  const isInternal = sql`${ticketReplies.internal}`;
-  const isForStaff = sql`${customerFiles.standing} = 'internal'`;
-  const isToStaff = sql`${emailLogs.kind} = 'staff'`;
   const isAbout = (about: AnyColumn) => sql`${holderOf(sql`(${about} ->> 'id')::uuid`)} = ${id}`;
+  // Neither notes among staff nor mails of somebody who has no part in the ticket, which wait for staff to let them in.
+  const isShared = sql`not ${ticketReplies.internal} and not ${ticketReplies.held}`;
+  const replies = apart(of(ticketReplies, ticketReplies.ticketId, ticketsOf), isShared);
+  const attached = apart(
+    of(
+      attachments,
+      attachments.replyId,
+      sql`select ${ticketReplies.id} from ${ticketReplies} where ${ticketReplies.ticketId} in (${ticketsOf})`,
+    ),
+    sql`${attachments.replyId} in (select ${ticketReplies.id} from ${ticketReplies} where ${isShared})`,
+  );
+  const files = apart(own(customerFiles, customerFiles.customerId), sql`${customerFiles.standing} <> 'internal'`);
+  // Fields that only staff see, as are all of a product that is ordered with another one.
+  const isAsked = sql`exists (select from ${fields} left join ${products} on ${products.id} = ${fields.productId}
+    where ${fields.id} = ${fieldValues.fieldId} and not ${fields.staffOnly}
+      and (${fields.of} <> 'product' or ${products.groupId} is not null))`;
+  const filled = {
+    customer: apart(own(fieldValues, fieldValues.customerId), isAsked),
+    services: apart(of(fieldValues, fieldValues.serviceId, servicesOf), isAsked),
+    tickets: apart(of(fieldValues, fieldValues.ticketId, ticketsOf), isAsked),
+  };
+  const said = apart(of(projectMessages, projectMessages.projectId, projectsOf), sql`${projectMessages.toCustomer}`);
+  // All but the files of the notes of staff.
+  const handed = apart(
+    of(projectFiles, projectFiles.projectId, projectsOf),
+    sql`${projectFiles.messageId} is null or ${projectFiles.messageId} in
+      (select ${projectMessages.id} from ${projectMessages} where ${projectMessages.toCustomer})`,
+  );
+  // Those that went to someone of the account. Others went to staff, or to somebody else about the account.
+  const mails = apart(own(emailLogs, emailLogs.customerId), sql`${emailLogs.isOwn} and ${emailLogs.kind} <> 'staff'`);
+  const happened = apart(
+    {
+      ...own(activities, activities.customerId),
+      // From where staff did something is about them, and not about the customer.
+      row: sql`to_jsonb(${activities}) - case when ${activities.actor} = 'admin' then 'ip' else '' end`,
+    },
+    // What customers are told of on their pages. The rest of the log is written for staff, and names whom it has to.
+    sql`${activities.activity} ->> '_tag' = any(${sql.param([...HistoryKind.literals])}::text[])`,
+  );
   return {
     profile: {
       customer: own(customers, customers.id),
@@ -141,9 +193,9 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       payMethods: own(payMethods, payMethods.customerId),
       taxIdChecks: own(taxIdChecks, taxIdChecks.customerId),
       // What files are called and how large they are, as with tickets.
-      files: { table: customerFiles, mine: sql`${customerFiles.customerId} = ${id} and not ${isForStaff}` },
+      files: files.shown,
       // What is filled into custom fields. Passwords are sealed, and stay out.
-      fields: own(fieldValues, fieldValues.customerId),
+      fields: filled.customer.shown,
       // What another account said that has become part of this one, as long as it can be had back.
       mergers: own(mergers, mergers.customerId),
       formerAccounts: own(formerAccounts, formerAccounts.customerId),
@@ -160,7 +212,7 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       // Whom they have let into a control panel. What is in the links is not kept.
       passes: of(passes, passes.serviceId, servicesOf),
       billables: own(billables, billables.customerId),
-      fields: of(fieldValues, fieldValues.serviceId, servicesOf),
+      fields: filled.services.shown,
     },
     domains: {
       domains: own(domains, domains.customerId),
@@ -206,24 +258,20 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
     },
     support: {
       tickets: own(tickets, tickets.customerId),
-      replies: { table: ticketReplies, mine: sql`${ticketReplies.ticketId} in (${ticketsOf}) and not ${isInternal}` },
-      fields: of(fieldValues, fieldValues.ticketId, ticketsOf),
+      replies: replies.shown,
+      fields: filled.tickets.shown,
       // What files are called and how large they are. The files themselves are not in it.
-      attachments: of(attachments, attachments.replyId, repliesOf),
+      attachments: attached.shown,
     },
     projects: {
       projects: own(projects, projects.customerId),
       tasks: of(projectTasks, projectTasks.projectId, projectsOf),
-      messages: of(projectMessages, projectMessages.projectId, projectsOf),
-      files: of(projectFiles, projectFiles.projectId, projectsOf),
+      messages: said.shown,
+      files: handed.shown,
     },
-    mails: { mails: { table: emailLogs, mine: sql`${emailLogs.customerId} = ${id} and not ${isToStaff}` } },
+    mails: { mails: mails.shown },
     activity: {
-      activities: {
-        ...own(activities, activities.customerId),
-        // From where staff did something is about them, and not about the customer.
-        row: sql`to_jsonb(${activities}) - case when ${activities.actor} = 'admin' then 'ip' else '' end`,
-      },
+      activities: happened.shown,
       // When staff were in the account in the place of its customer.
       errands: own(errands, errands.customerId),
     },
@@ -236,10 +284,17 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
         sql`select ${staffNotes.id} from ${staffNotes} where ${isAbout(staffNotes.about)}`,
       ),
       todos: { table: todos, mine: isAbout(todos.about) },
-      replies: { table: ticketReplies, mine: sql`${ticketReplies.ticketId} in (${ticketsOf}) and ${isInternal}` },
-      files: { table: customerFiles, mine: sql`${customerFiles.customerId} = ${id} and ${isForStaff}` },
-      // Those that staff got about the customer.
-      mails: { table: emailLogs, mine: sql`${emailLogs.customerId} = ${id} and ${isToStaff}` },
+      replies: replies.kept,
+      attachments: attached.kept,
+      files: files.kept,
+      customerFields: filled.customer.kept,
+      serviceFields: filled.services.kept,
+      ticketFields: filled.tickets.kept,
+      projectMessages: said.kept,
+      projectFiles: handed.kept,
+      mails: mails.kept,
+      activities: happened.kept,
+      tickets: remarksOn(tickets, tickets.customerId, id),
       services: remarksOn(services, services.customerId, id),
       domains: remarksOn(domains, domains.customerId, id),
       quotes: remarksOn(quotes, quotes.customerId, id),
