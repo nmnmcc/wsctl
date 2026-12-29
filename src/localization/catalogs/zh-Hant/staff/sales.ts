@@ -275,6 +275,7 @@ export const sales: StaffTexts["sales"] = {
     stops: "暫停或終止",
   },
   service: {
+    awaitsUser: "在控制面板中，該帳戶仍屬於原客戶的使用者",
     /** Its account goes to another server of its panel. */
     relocation: {
       link: "更換伺服器",

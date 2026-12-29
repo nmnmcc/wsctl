@@ -28,6 +28,7 @@ export const titles: StaffTexts["titles"] = {
   EndCustomer: "アカウントを閉鎖する",
   CustomerTaxId: "VAT 番号",
   CustomerMails: "メール履歴",
+  CustomerHistory: "記録",
   CustomerNotes: "メモ",
   CustomerFiles: "ファイル",
   CustomerMail: "メール",

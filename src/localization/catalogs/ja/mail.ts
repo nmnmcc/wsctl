@@ -96,6 +96,7 @@ export const mail: Messages["mail"] = {
   },
   reports: {
     entries: "件数",
+    gone: "プラグインが無効か削除済みのため、表示できません",
     tooLarge: "ファイルはメールで送れる大きさを超えるため、添付していません",
   },
   signInChange: {

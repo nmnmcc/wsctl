@@ -598,7 +598,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   dailyTask: {
     tax_rates: "公表された税率の反映",
-    exchange_rates: "欧州中央銀行の為替レートの取得",
+    exchange_rates: "為替レートを更新",
     costs: "レジストラからのドメイン拡張子の原価の取得",
     settlements: "決済サービスからの入金情報の取得",
     reprice: "プレミアムドメインの価格の更新",
@@ -672,7 +672,9 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendOnDay: "再開日による停止の解除",
     alignStatus: "アカウントの状態の反映",
     rekey: "移管したサービスのパスワードの変更",
+    changeUser: "コントロールパネルでのサービスの新しいユーザーへの移管",
     links: "サービスのコントロールパネルへのリンク設定",
+    paidUntil: "サービスの支払い済み期限のコントロールパネルへの通知",
     agreedMail: "同意後にサービスのメールを転送",
     register: "ドメインの登録",
     transfer: "ドメインの移管",

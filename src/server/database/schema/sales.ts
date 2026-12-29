@@ -572,6 +572,11 @@ export const services = snakeCase.table(
     setup: setup(),
     /** Whether its customer gets a mail once it is set up. */
     isWelcomed: boolean().notNull().default(true),
+    /**
+     * Whether its account is still with the user of the customer who had it before, at a panel where a customer is one user.
+     * Until it has gone over, nobody is signed in there for it.
+     */
+    awaitsUser: boolean().notNull().default(false),
     /** The package at its panel that staff chose in place of the usual one. */
     packageName: text(),
     /** The language of its account there, if staff chose another than that of the customer. */
@@ -1057,6 +1062,8 @@ export const domains = snakeCase.table(
     premium: json(PremiumCosts),
     registrant: json(Registrant).$type<PlacedRegistrant>().notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),
+    /** Whether it was ordered with its hosting, to whose name servers it goes once both are there, as nobody has named others. */
+    awaitsHosting: boolean().notNull().default(false),
     /** What its registry asks beside the registrant. The registrar says what that is, so no table can. */
     registryValues: json(RegistryValues).notNull().default({}),
     /** The language of a name in other letters than a to z, as its registry is told. */

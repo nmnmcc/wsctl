@@ -12,9 +12,10 @@ import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { Cell, type TalliedReport } from "#domain/Reports";
+import { Cell, isOwn } from "#domain/Reports";
 
 import { queries } from "../../Client.ts";
+import { describedIn } from "../../Reports.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -53,7 +54,8 @@ export const Reports = Html.component({
     view: (h, { text }) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { report, reports: own, titles } = texts;
+      const { reports: own, titles } = texts;
+      const described = describedIn(texts, words);
 
       const { form } = h.props.route.search;
       const dispatches = Option.getOrElse(AsyncResult.value(h.queries.dispatches), () => []);
@@ -68,10 +70,10 @@ export const Reports = Html.component({
         onNone: () => ({}),
         onSome: (all) => Record.fromIterableWith(all, ({ name, value }) => [name, value]),
       });
-      const written = (name: TalliedReport): string => {
+      const written = (name: ReturnType<typeof reportsIn>[number]): string => {
         const cell: Cell | undefined = figures[name];
+        if (cell === undefined || !isOwn(name)) return "";
         const { unit } = listed[name];
-        if (cell === undefined) return "";
         if (unit === undefined || !Cell.isAnyOf(["Count", "Decimal"])(cell)) return writtenIn(h.reads)(cell);
         return unit === "months" || unit === "hours"
           ? format[unit](cell.value)
@@ -83,7 +85,7 @@ export const Reports = Html.component({
           title: own.areas[area],
           places: Array.map(reportsIn(area, visit), (name) => ({
             name,
-            title: report.report[name].title,
+            title: described(name).title,
             contents: [],
           })),
         })),
@@ -122,12 +124,18 @@ export const Reports = Html.component({
                             cell: ({ name, title: called }) =>
                               h.a.attr("href", StaffRoute.Report.href({ params: { name } })).children(called),
                           },
-                          {
-                            name: own.table.value,
-                            isNumber: true,
-                            // Some count things with long names, which may take a second line.
-                            cell: ({ name }) => h.span.class("written").children(written(name)),
-                          },
+                          // Only a plugin knows what its own come to, and how long it takes to find out.
+                          ...(Array.some(places, ({ name }) => isOwn(name))
+                            ? [
+                                {
+                                  name: own.table.value,
+                                  isNumber: true,
+                                  // Some count things with long names, which may take a second line.
+                                  cell: ({ name }: (typeof places)[number]) =>
+                                    h.span.class("written").children(written(name)),
+                                },
+                              ]
+                            : []),
                         ],
                       }),
                     ).key(title),

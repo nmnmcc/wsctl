@@ -7,6 +7,7 @@ import type { Wording } from "#components/Words";
 import { CalendarEntry, CalendarKind, type DayEntries, type EventTime, foretold } from "#domain/Calendar";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { atMinute, type ClockTime } from "#domain/ClockTime";
+import type { DailySubject } from "#domain/DailyWork";
 import type { CalendarEventId } from "#domain/Ids";
 import { Waiting } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -27,6 +28,8 @@ export interface Told {
   readonly key: string;
   readonly kind: CalendarKind;
   readonly name: string;
+  /** The same in fewer words, for a day of the month. */
+  readonly brief: string;
   /** What is told beside its name where there is room. */
   readonly about: string;
   readonly href: string | null;
@@ -47,12 +50,20 @@ const beginsAt = ({ endsAt, endsOn, startsAt, startsOn }: EventTime, on: Calenda
   return on === endsOn && endsAt !== null ? atMinute(0) : null;
 };
 
+/** An invoice and an order need nothing but the number, where it is said what is done with them. */
+const briefly = (words: Wording, texts: StaffTexts, subject: DailySubject): string =>
+  subject._tag === "Invoice"
+    ? (subject.invoice.number ?? "")
+    : subject._tag === "Order"
+      ? subject.order.number
+      : subjectName(words, texts, subject);
+
 const said = (
   { texts, visit, words }: Reads,
   entry: CalendarEntry,
   on: CalendarDate,
   formOf: FormOf,
-): Omit<Told, "kind"> => {
+): Omit<Told, "brief" | "kind"> & { readonly brief?: string } => {
   const { format, messages, translate } = words;
   const { calendar: own } = texts.planning;
   const { common, vocabulary } = messages;
@@ -99,6 +110,7 @@ const said = (
         vocabulary.scheduledTask[task],
         subject === null ? format.number(count) : subjectName(words, texts, subject),
       ),
+      brief: own.briefly(own.tasks[task], subject === null ? format.number(count) : briefly(words, texts, subject)),
       href:
         (subject === null ? null : objectPage(visit, subject)) ??
         (runId === null
@@ -128,10 +140,10 @@ export const toldOf = (
   entry: CalendarEntry,
   on: CalendarDate,
   formOf: FormOf,
-): Told => ({
-  ...said(reads, entry, on, formOf),
-  kind,
-});
+): Told => {
+  const told = said(reads, entry, on, formOf);
+  return { brief: told.name, ...told, kind };
+};
 
 const byClock = Order.mapInput(Order.String, ({ at }: Told) => at ?? "");
 
@@ -162,14 +174,21 @@ export const Block = <M>(
   h: Html.H<M>,
   { words }: Reads,
   told: Told,
-  { hasAbout = false, hasTime }: { readonly hasTime: boolean; readonly hasAbout?: boolean },
+  {
+    hasAbout = false,
+    hasTime,
+    isBrief = false,
+  }: { readonly hasTime: boolean; readonly hasAbout?: boolean; readonly isBrief?: boolean },
 ) => {
-  const { about, at, kind, name } = told;
-  const line = hasTime && at !== null ? `${words.format.clock(at)} ${name}` : name;
+  const { about, at, brief, kind, name } = told;
+  const timed = (text: string) => (hasTime && at !== null ? `${words.format.clock(at)} ${text}` : text);
   return wayTo(h, told)
     .class("calendar-entry", "cut")
-    .attrs({ "data-kind": kind, title: line })
-    .children(line, hasAbout && about !== "" && h.span.class("cut").attr("title", about).children(about));
+    .attrs({ "data-kind": kind, title: timed(name) })
+    .children(
+      timed(isBrief ? brief : name),
+      hasAbout && about !== "" && h.span.class("cut").attr("title", about).children(about),
+    );
 };
 
 /** What one day has, one below the other. */

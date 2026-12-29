@@ -288,6 +288,8 @@ export class Outside extends Context.Service<
     readonly rates: Ref.Ref<HashMap.HashMap<CountryCode, Rate.Rate>>;
     /** What one euro is worth in the currencies that the central bank publishes. */
     readonly exchangeRates: Ref.Ref<HashMap.HashMap<CurrencyCode, number>>;
+    /** What one dollar is worth in the currencies that a service knows which the operator can set up. */
+    readonly otherRates: Ref.Ref<HashMap.HashMap<CurrencyCode, number>>;
     /** What every other system answers as long as it is set. */
     readonly trouble: Ref.Ref<ModuleError | undefined>;
     /** The calls that cost money or change something, in their order. */
@@ -352,6 +354,7 @@ export class Outside extends Context.Service<
       taxIds: Ref.make(HashSet.empty<string>()),
       rates: Ref.make(HashMap.empty<CountryCode, Rate.Rate>()),
       exchangeRates: Ref.make(HashMap.make([CurrencyCode.make("EUR"), 1])),
+      otherRates: Ref.make(HashMap.make([usd, 1])),
       trouble: Ref.make<ModuleError | undefined>(undefined),
       calls: Ref.make<ReadonlyArray<string>>([]),
       console: Ref.make(new URL("wss://console.hetzner.cloud/?token=one")),
@@ -1086,6 +1089,17 @@ const plugins = Loader.playing(
       panel: ({ driver, name }) => panels[name] ?? driver,
       registrar: registrarsOf(play(registry(outside))),
       accessPoint: { einvoicebe: accessPoint(outside) },
+      rateSource: {
+        "open-exchange-rates": {
+          latest: Effect.andThen(
+            called(outside, "other rates"),
+            Effect.all({
+              day: Effect.succeed(CalendarDate.make("2025-01-14")),
+              rates: Ref.get(outside.otherRates),
+            }),
+          ),
+        },
+      },
     };
   }),
 ).pipe(Layer.provideMerge(reaching));
@@ -1192,6 +1206,7 @@ export const anExtension = (values: Partial<ExtensionEdit> = {}): ExtensionEdit 
   letters: null,
   longest: 63,
   lookup: null,
+  nameservers: [],
   prices: [],
   fees: [],
   ...values,

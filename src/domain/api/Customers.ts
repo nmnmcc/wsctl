@@ -35,6 +35,7 @@ import { ErrandRequest } from "../Errands.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
+import { RecordCounts } from "../Logs.ts";
 import { AccountComparison, AccountMerger, OpenMerger } from "../Mergers.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
@@ -121,6 +122,11 @@ export class CustomersApi extends HttpApiGroup.make("customers")
     HttpApiEndpoint.get("fields", "/customer-fields/asked", { success: Schema.Array(AskedField), error }),
     /** A customer: who they are, and what is agreed with them. */
     HttpApiEndpoint.get("get", "/customers/:id", { params, success: CustomerView, error }),
+    /**
+     * How much staff have on record about a customer: what was done, the mails, the notes and the files. What was done
+     * itself is at `/history/Customer/{id}`.
+     */
+    HttpApiEndpoint.get("recordCounts", "/customers/:id/record-counts", { params, success: RecordCounts, error }),
     /** What a customer has, has paid and owes. */
     HttpApiEndpoint.get("totals", "/customers/:id/totals", { params, success: CustomerTotals, error }),
     /** Changes what is written down about a customer. What is left out stays as it is. */

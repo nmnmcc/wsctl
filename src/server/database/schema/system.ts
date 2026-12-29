@@ -58,7 +58,7 @@ import { Matter } from "#domain/Matter";
 import { Draft, Drafts, type Topic } from "#domain/Message";
 import { Permission } from "#domain/Permission";
 import type { PictureType } from "#domain/Pictures";
-import { ReportName } from "#domain/Reports";
+import { AnyReport } from "#domain/Reports";
 import type { RuleName } from "#domain/SettingsVersions";
 import { AccessRequest, Departure } from "#domain/Staff";
 import { FileKind, Scan } from "#domain/StoredFile";
@@ -828,7 +828,7 @@ export const exports = snakeCase.table("exports", {
 /** Reports and exports that go out by themselves as one mail again and again. */
 export const dispatches = snakeCase.table("dispatches", {
   id: id<DispatchId>(),
-  reports: json(Schema.Array(ReportName)).notNull(),
+  reports: json(Schema.Array(AnyReport)).notNull(),
   rhythm: json(Rhythm).notNull(),
   /** The hour of the day where the operator is. */
   hour: integer().notNull(),

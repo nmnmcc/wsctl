@@ -1,5 +1,5 @@
 /** What the operator wants to know about the business: tables that the database computes, and the numbers of today. */
-import { type Array, Schema, Struct } from "effect";
+import { Array, Record, Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { CreditReason } from "./Credit.ts";
@@ -9,6 +9,7 @@ import { DailyState } from "./DailyWork.ts";
 import { CertificateState, Leading } from "./Hosted.ts";
 import { Language } from "./Language.ts";
 import { Related } from "./Matter.ts";
+import { ModuleName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { PursuitStep } from "./Pursuit.ts";
 import * as Rate from "./Rate.ts";
@@ -112,7 +113,11 @@ export const Cell = Schema.TaggedUnion({
   Nothing: {},
 });
 export type Cell = typeof Cell.Type;
-export type CellKind = Exclude<Cell["_tag"], "Nothing">;
+/** What a column holds. */
+export const CellKind = Schema.Literals(
+  Array.filter(Struct.keys(Cell.cases), (kind): kind is Exclude<Cell["_tag"], "Nothing"> => kind !== "Nothing"),
+);
+export type CellKind = typeof CellKind.Type;
 
 /** A report about a period, with the one that it is about unless somebody asks for another, or else about the present. */
 const about = <Columns extends Readonly<Record<string, CellKind>>>(span: SpanName | null, columns: Columns) => ({
@@ -497,6 +502,16 @@ export const reports = {
 export const ReportName = Schema.Literals(Struct.keys(reports));
 export type ReportName = typeof ReportName.Type;
 
+/** A report that a plugin brings: the name of the plugin, and what it calls the report. */
+export const PluginReportName = Schema.TemplateLiteral([ModuleName, ":", ModuleName]);
+export type PluginReportName = typeof PluginReportName.Type;
+
+/** A report of wsctl or of a plugin. */
+export const AnyReport = Schema.Union([ReportName, PluginReportName]);
+export type AnyReport = typeof AnyReport.Type;
+
+export const isOwn: (name: AnyReport) => name is ReportName = Schema.is(ReportName);
+
 /** The columns of a report, and of all of them if none is named. */
 export type ColumnName<Name extends ReportName = ReportName> = {
   readonly [N in Name]: keyof (typeof reports)[N]["columns"];
@@ -555,6 +570,25 @@ export const totals: Readonly<Record<ReportName, ReadonlyArray<ColumnName>>> = {
   project_time: ["hours", "billedHours"],
   project_money: ["paid", "invoices"],
 };
+
+/** What is known of a report before somebody asks for it. */
+export interface Layout {
+  /** The days that it is about unless somebody asks for others. None if it is about the present. */
+  readonly span: SpanName | null;
+  /** In the order of the cells of a row. */
+  readonly columns: ReadonlyArray<{ readonly name: string; readonly kind: CellKind }>;
+  /** The columns whose sums say the most. */
+  readonly totals: ReadonlyArray<string>;
+}
+
+export const layoutOf = (name: ReportName): Layout => ({
+  span: reports[name].span,
+  columns: Array.map(Record.toEntries<string, CellKind>(reports[name].columns), ([column, kind]) => ({
+    name: column,
+    kind,
+  })),
+  totals: totals[name],
+});
 
 /**
  * How one number comes from the rows of a report: what the columns add up to,
@@ -672,7 +706,7 @@ export type Headline = typeof Headline.Type;
 export const mostRows = 500;
 
 export const ReportView = Schema.Struct({
-  name: ReportName,
+  name: AnyReport,
   /** None if the report is about the present. */
   period: Schema.NullOr(Span),
   /** Cells in the order of the columns. */

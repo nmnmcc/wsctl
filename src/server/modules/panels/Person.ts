@@ -42,21 +42,22 @@ export const personAt = Effect.fnUntraced(function* <A>(
   return { person, isTaken: Option.isSome(found) };
 });
 
-/** Finds whoever gets an account, or makes them. */
+/** Finds whoever gets an account, or makes them. Somebody who was there before keeps the password that they have. */
 export const personFor = Effect.fnUntraced(function* <A>(account: Account, { add, ...people }: People<A>) {
   const { isTaken, person } = yield* personAt(account, people);
-  if (Option.isSome(person)) return person.value;
+  if (Option.isSome(person)) return { person: person.value, isUserKnown: true };
   if (isTaken) return yield* notTheirs;
   const { owner } = account;
   const { named } = people;
   return yield* add.pipe(
+    Effect.map((made) => ({ person: made, isUserKnown: false })),
     // Another service of the same order may have come first.
     Effect.catchIf(isRefusal, (refusal) =>
       Effect.flatMap(
         named,
         Option.match({
           onNone: () => Effect.fail(refusal),
-          onSome: (one) => (owner.isProven ? Effect.succeed(one) : notTheirs),
+          onSome: (one) => (owner.isProven ? Effect.succeed({ person: one, isUserKnown: true }) : notTheirs),
         }),
       ),
     ),

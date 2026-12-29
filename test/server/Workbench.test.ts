@@ -1,10 +1,11 @@
 /** What waits for the staff in one list, and who looks after it. */
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Stream, String, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import type { AdminId, CustomerId, InvoiceId, OrderId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import type { Permission } from "#domain/Permission";
 import type { ProjectInput } from "#domain/Projects";
 import type { QueueKind } from "#domain/Vocabulary";
@@ -21,6 +22,7 @@ import * as Projects from "#server/Projects";
 import * as Staff from "#server/Staff";
 import * as Todos from "#server/Todos";
 import * as Workbench from "#server/Workbench";
+import * as WorkbenchFile from "#server/WorkbenchFile";
 
 import * as Desk from "../support/desk.ts";
 import { blank } from "../support/projects.ts";
@@ -39,6 +41,32 @@ const listFor = (id: AdminId, filter: Parameters<typeof Workbench.list>[0] = {})
 const tagOf = ({ what }: QueueEntry) => what._tag;
 const kindsFor = (id: AdminId, filter: Parameters<typeof Workbench.list>[0] = {}) =>
   Effect.map(listFor(id, filter), Array.map(tagOf));
+
+/** The rows of the file, each with its fields. None of them has a line break or what stands between them in it here. */
+const fileFor = (id: AdminId, selection: Parameters<typeof WorkbenchFile.of>[0] = {}, language: Language = "en") =>
+  inquiry(
+    Effect.gen(function* () {
+      const { content } = yield* WorkbenchFile.of(selection, { language, timeZone: "UTC" });
+      const text = yield* Stream.mkString(Stream.decodeText(content));
+      return Array.map(
+        Array.filter(String.split(text, "\r\n"), String.isNonEmpty),
+        String.split(language === "de" ? ";" : ","),
+      );
+    }),
+  ).pipe(Desk.asAdmin(id));
+
+/** What a row says besides names and numbers that are others each time. */
+const told = ([
+  kind,
+  _subject,
+  contents,
+  customer,
+  amount,
+  currency,
+  reason,
+  _administrator,
+  due,
+]: ReadonlyArray<string>) => [kind, contents, customer, amount, currency, reason, due];
 
 /** Accepts an order of a customer. */
 const accept = (customerId: CustomerId, id: OrderId, admin: AdminId) =>
@@ -107,6 +135,40 @@ const busy = Effect.gen(function* () {
 });
 
 layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) => {
+  test.effect("can be kept as a file, in the order of the list and in the words of its reader", () =>
+    Effect.gen(function* () {
+      const { ada, vips } = yield* busy;
+      const ordered = ["Order to check", "Plan 1 · example.com", "Mary Shelley", "10.00", "USD", "", "2025-01-15"];
+      const late = ["Overdue invoice", "Plan 1 · example.com", "Mary Shelley", "10.00", "USD", "", "2025-01-15"];
+      assert.deepStrictEqual(Array.map(yield* fileFor(ada), told), [
+        ["Type", "Contents", "Customer", "Amount", "Currency", "Reason", "Due on"],
+        ordered,
+        late,
+        ordered,
+        late,
+        ["To-do", "", "", "", "", "", "2025-02-02"],
+        ["Payment dispute", "", "Zenobia Quill", "10.00", "USD", "fraudulent", "2025-02-03 12:00"],
+        ["Cancellation request", "Plan 1", "Zenobia Quill", "", "", "Too slow", "2025-02-15"],
+        ["Ticket", "No mail", "Zenobia Quill", "", "", "", ""],
+        ["Service to set up", "Plan 2", "Mary Shelley", "", "", "", ""],
+        ["Failed job", "ada.example", "Zenobia Quill", "", "", "", ""],
+      ]);
+      const inGerman = [
+        "Zu prüfende Bestellung",
+        "Plan 1 · example.com",
+        "Mary Shelley",
+        "10,00",
+        "USD",
+        "",
+        "2025-01-15",
+      ];
+      const [, ...theirs] = yield* fileFor(ada, { groupId: vips, kind: "Order" }, "de");
+      assert.deepStrictEqual(Array.map(theirs, told), [inGerman, inGerman]);
+      const [, ...ofClerk] = yield* fileFor(yield* addClerk("Clerk", ["support"], ["Todo"]));
+      assert.deepStrictEqual(Array.map(ofClerk, told), [["Ticket", "No mail", "Zenobia Quill", "", "", "", ""]]);
+    }),
+  );
+
   test.effect("is one list, in which what is due first comes first", () =>
     Effect.gen(function* () {
       const { ada, vips } = yield* busy;

@@ -119,6 +119,7 @@ export const customers: StaffTexts["customers"] = {
     records: "記録",
     profile: "情報",
   },
+  signInsAndChanges: "ログインと変更",
   notes: {
     add: "メモを追加",
     added: "メモを追加済み",

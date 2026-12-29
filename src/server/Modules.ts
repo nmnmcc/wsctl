@@ -39,6 +39,7 @@ import {
   Merchant,
   type ModuleInput,
   type ModuleName,
+  type ModuleKind,
   ModuleSettings,
   OpenSettings,
   type ModuleView,
@@ -59,6 +60,7 @@ import * as tables from "./database/schema/index.ts";
 import type { AccessPoint } from "./modules/AccessPoint.ts";
 import type { Authority } from "./modules/Authority.ts";
 import type { Connector } from "./modules/Connector.ts";
+import type { RateSource } from "./modules/ExchangeRates.ts";
 import type { Gateway, GatewayModule } from "./modules/Gateway.ts";
 import { isModuleError, type ModuleError, ofSystem } from "./modules/ModuleError.ts";
 import type { Registrar } from "./modules/Registrar.ts";
@@ -226,6 +228,7 @@ const trials = {
   registrar: ({ check }: Registrar) => Effect.asVoid(check([anyName])),
   authority: ({ trial }: Authority) => trial,
   accessPoint: ({ trial }: AccessPoint) => trial,
+  rateSource: ({ latest, trial }: RateSource) => trial ?? Effect.asVoid(latest),
   connector: ({ trial }: Connector) => trial ?? undefined,
 } as const;
 
@@ -410,6 +413,11 @@ export const saveAccessPoint = Effect.fn("Modules.saveAccessPoint")(function* (i
   yield* saveForm("accessPoint", modules, input, trials.accessPoint, nothingMore);
 });
 
+export const saveRateSource = Effect.fn("Modules.saveRateSource")(function* (input: ModuleInput) {
+  const { rateSource: modules } = yield* Registry;
+  yield* saveForm("rateSource", modules, input, trials.rateSource, nothingMore);
+});
+
 export const saveConnector = Effect.fn("Modules.saveConnector")(function* (input: ModuleInput) {
   const { connector: modules } = yield* Registry;
   yield* saveForm("connector", modules, input, trials.connector, nothingMore);
@@ -472,6 +480,7 @@ export const replaceSecret = Effect.fn("Modules.replaceSecret")(function* (
     registrar: () => change(registry.registrar, trials.registrar),
     authority: () => change(registry.authority, trials.authority),
     accessPoint: () => change(registry.accessPoint, trials.accessPoint),
+    rateSource: () => change(registry.rateSource, trials.rateSource),
     connector: () => change(registry.connector, trials.connector),
   };
   yield* changes[kind]();
@@ -534,6 +543,8 @@ const viewsOf = (record: AccountKind) =>
 export const registrarList = viewsOf("registrar").pipe(Effect.withSpan("Modules.registrarList"));
 export const authorityList = viewsOf("authority").pipe(Effect.withSpan("Modules.authorityList"));
 export const accessPointList = viewsOf("accessPoint").pipe(Effect.withSpan("Modules.accessPointList"));
+export const rateSourceList = viewsOf("rateSource").pipe(Effect.withSpan("Modules.rateSourceList"));
+
 export const connectorList = viewsOf("connector").pipe(Effect.withSpan("Modules.connectorList"));
 
 /** What a payment provider tells of itself once it is set up. One that does not open tells nothing. */
@@ -566,6 +577,7 @@ export const account = Effect.fn("Modules.account")(function* (kind: AccountKind
     authority: authorities,
     connector: connectors,
     gateway: gateways,
+    rateSource: rateSources,
     registrar: registrars,
   } = yield* Registry;
   const plain = { notifications: null, currencies: null, keeps: false, isTest: null, merchant: null };
@@ -585,6 +597,7 @@ export const account = Effect.fn("Modules.account")(function* (kind: AccountKind
     }),
     authority: () => plainly(authorities),
     accessPoint: () => plainly(accessPoints),
+    rateSource: () => plainly(rateSources),
     connector: () => plainly(connectors),
   } satisfies Record<AccountKind, unknown>;
   const view: AccountView = yield* views[kind]();
@@ -812,7 +825,7 @@ const setUp = Effect.gen(function* () {
 });
 
 const called =
-  (kind: "accessPoint" | "authority" | "connector" | "panel") =>
+  (kind: Exclude<ModuleKind, "gateway" | "registrar">) =>
   ({ label, name }: Module): readonly [ModuleName, Named] => [name, { kind, label }];
 
 const known = Effect.gen(function* () {
@@ -822,6 +835,7 @@ const known = Effect.gen(function* () {
     connector: connectors,
     gateway: gateways,
     panel,
+    rateSource: rateSources,
     registrar: registrars,
   } = yield* Registry;
   const among = yield* setUp;
@@ -841,6 +855,7 @@ const known = Effect.gen(function* () {
         { kind: "registrar", label, abilities: nature.abilities },
       ]),
       ...Array.map(among("accessPoint", accessPoint), called("accessPoint")),
+      ...Array.map(among("rateSource", rateSources), called("rateSource")),
       ...Array.map(among("connector", connectors), called("connector")),
     ],
   };
@@ -866,6 +881,19 @@ export const accessPoint = Effect.gen(function* () {
   if (name === undefined) return yield* new Refused({ rule: "einvoice_no_access_point" });
   return { name, accessPoint: yield* formerAccessPoint(name) };
 }).pipe(Effect.withSpan("Modules.accessPoint"));
+
+/** The sources of exchange rates that are in use, by their names, in the order in which their plugins were loaded. */
+export const rateSources = Effect.gen(function* () {
+  const { rateSource: modules } = yield* Registry;
+  return yield* Effect.forEach(
+    yield* offeredOf("rateSource", modules.values()),
+    Effect.fnUntraced(function* (name) {
+      const module = yield* moduleIn(modules, name);
+      const { settings } = yield* Effect.fromOption(yield* settingsOf(`rateSource:${name}`), () => new NotFound());
+      return { name, source: yield* module.open(settings) };
+    }),
+  );
+}).pipe(Effect.withSpan("Modules.rateSources"));
 
 /** A connector that is in use, if it is. */
 export const connector = Effect.fn("Modules.connector")(function* (name: ModuleName) {
@@ -1019,6 +1047,7 @@ export const attempt = Effect.fn("Modules.attempt")(function* (
     registrar: () => those(registry.registrar, trials.registrar),
     authority: () => those(registry.authority, trials.authority),
     accessPoint: () => those(registry.accessPoint, trials.accessPoint),
+    rateSource: () => those(registry.rateSource, trials.rateSource),
     connector: () => those(registry.connector, trials.connector),
   };
   return yield* attempts[kind]();
@@ -1032,6 +1061,7 @@ export const test = Effect.fn("Modules.test")(function* (kind: AccountKind, name
     registrar: () => testOf(kind, registry.registrar, name, trials.registrar),
     authority: () => testOf(kind, registry.authority, name, trials.authority),
     accessPoint: () => testOf(kind, registry.accessPoint, name, trials.accessPoint),
+    rateSource: () => testOf(kind, registry.rateSource, name, trials.rateSource),
     connector: () => testOf(kind, registry.connector, name, trials.connector),
   };
   return yield* tests[kind]();

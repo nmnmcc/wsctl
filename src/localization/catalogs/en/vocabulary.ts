@@ -610,7 +610,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   dailyTask: {
     tax_rates: "Published tax rates applied",
-    exchange_rates: "Exchange rates updated from the European Central Bank",
+    exchange_rates: "Exchange rates updated",
     costs: "Costs of domain extensions read from the registrars",
     settlements: "Payouts read from the payment providers",
     reprice: "Prices of premium domains updated",
@@ -684,7 +684,9 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendOnDay: "Lift a suspension on the day set for it",
     alignStatus: "Match the status of an account",
     rekey: "Set a new password for a service that was moved",
+    changeUser: "Move a service to its new user in the panel",
     links: "Set the links in the panel of a service",
+    paidUntil: "Tell the panel until when a service is paid",
     agreedMail: "Forward emails of a service to whoever has agreed",
     register: "Register a domain",
     transfer: "Transfer a domain",

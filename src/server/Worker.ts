@@ -104,7 +104,9 @@ const onService = {
   unsuspendOnDay: (subject) => Provisioning.unsuspend(subject, "onDay"),
   alignStatus: Provisioning.alignStatus,
   rekey: (subject) => Provisioning.setPassword(subject, { password: null, isMailed: false }),
+  changeUser: Provisioning.changeUser,
   links: Provisioning.links,
+  paidUntil: Provisioning.tellPaidUntil,
   agreedMail: SiteMail.passAgreed,
 } satisfies Record<ServiceJob, (subject: Provisioning.Subject) => unknown>;
 

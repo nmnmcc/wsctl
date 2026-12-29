@@ -8,11 +8,11 @@ import * as Form from "#components/Form";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
-import { Permission } from "#domain/Permission";
+import type { Permission } from "#domain/Permission";
 import { ApiKeyInput, ApiKeySecret } from "#domain/Staff";
 
 import { commands } from "../../Client.ts";
-import { permissionFields } from "../../Permissions.ts";
+import { grantable, permissionFields } from "../../Permissions.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -38,15 +38,14 @@ const lifetimes = { "30": 30, "90": 90, "365": 365, null: null } as const;
 /** A key that nobody thinks of any more ends by itself, unless whoever makes it wants something else. */
 const blank = { description: "", permissions: [], networks: [], days: 90 } as const;
 
-const reports = Array.filter(Permission.literals, String.startsWith("reports."));
-
 /** What programs need for what keys are often made for. None of them changes anything. */
-const templates = {
-  accounting: ["customers", "billing", "catalog", ...reports],
-  prices: ["catalog"],
-  monitoring: ["services", "settings", "logs"],
-  tickets: ["support"],
-} as const satisfies Record<string, ReadonlyArray<Permission>>;
+const templatesFrom = (offered: ReadonlyArray<Permission>) =>
+  ({
+    accounting: ["customers", "billing", "catalog", ...Array.filter(offered, String.startsWith("reports."))],
+    prices: ["catalog"],
+    monitoring: ["services", "settings", "logs"],
+    tickets: ["support"],
+  }) as const satisfies Record<string, ReadonlyArray<Permission>>;
 
 export const NewKey = Html.component({
   name: "NewKey",
@@ -67,6 +66,7 @@ export const NewKey = Html.component({
     },
     view: (h, { fresh }) => {
       const { texts, visit, words } = h.reads;
+      const templates = templatesFrom(grantable(words));
       const { profile, titles } = texts;
       const { keys: own } = profile;
 

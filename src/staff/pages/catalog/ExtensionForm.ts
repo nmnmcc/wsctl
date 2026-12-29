@@ -226,6 +226,11 @@ export const ExtensionInputs = <M, Picks extends View.Children<M>[number]>(
               }),
             ],
             fields.checkbox(cell("authCodeRequired"), { label: own.authCodeRequired }),
+            fields.lines(cell("nameservers"), {
+              label: texts.sales.domain.nameservers,
+              hint: own.nameserversHint,
+              rows: 2,
+            }),
             Array.isReadonlyArrayNonEmpty(categories) &&
               fields.checks(cell("categories"), { label: own.categories, options: categories }),
           ),

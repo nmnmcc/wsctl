@@ -1,5 +1,5 @@
 /** What the pages about one customer have in common: who it is, in which state, and the ways between the pages. */
-import { Array, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 import type { AsyncResult } from "effect/reactivity";
 import { UiHttpApi, type View } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -12,12 +12,14 @@ import { Views, Within } from "#components/Views";
 import type { Wording } from "#components/Words";
 import type { CustomerView } from "#domain/Accounts";
 import type { CustomerId } from "#domain/Ids";
+import type { HistoryPart } from "#domain/Logs";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { CustomerActions } from "./CustomerActions.ts";
 import { Marks, Ways } from "./Marks.ts";
+import { Kept, RecordViews } from "./RecordViews.ts";
 import { StickyNotes } from "./StickyNotes.ts";
 
 export class GetCustomer extends UiHttpApi.QueryService<GetCustomer>()("staff/GetCustomer", {
@@ -40,7 +42,7 @@ const views = {
   overview: ["Customer"],
   holdings: ["CustomerProducts"],
   billing: ["CustomerCredit", "CustomerPayMethods", "CustomerStatement", "CustomerTaxId"],
-  records: ["CustomerNotes", "CustomerMails", "CustomerFiles"],
+  records: ["CustomerHistory", "CustomerMails", "CustomerNotes", "CustomerFiles"],
   profile: ["CustomerProfile", "CustomerContacts", "CustomerData"],
 } as const;
 type Tab = (typeof views)[keyof typeof views][number];
@@ -54,6 +56,8 @@ export const CustomerPage = <M, C extends View.Content<M, any>>(
   customer: AsyncResult.AsyncResult<Customer, Failure>,
   current: Tab,
   view: (customer: Customer) => C,
+  /** Which part of the history the page shows, if it is about one. */
+  part: HistoryPart | null = null,
 ) => {
   const { titles } = texts;
   const seen = Array.flatMap(Struct.keys(views), (name) => {
@@ -106,7 +110,10 @@ export const CustomerPage = <M, C extends View.Content<M, any>>(
                 isCurrent: Array.contains(pages, current),
               })),
             ),
-            beside.length > 1 &&
+            Array.contains(views.records, current) &&
+              RecordViews(h, { props: { customerId: found.id, current: Schema.is(Kept)(current) ? current : part } }),
+            !Array.contains(views.records, current) &&
+              beside.length > 1 &&
               Within(
                 h,
                 titles[current],

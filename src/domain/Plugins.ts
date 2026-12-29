@@ -3,6 +3,7 @@ import { Schema, String } from "effect";
 
 import { EventName } from "./Hooks.ts";
 import { AccountKind, ModuleKind, ModuleName, Words } from "./Modules.ts";
+import { PluginReportName } from "./Reports.ts";
 
 /**
  * The schema of the tables of a plugin, named after it. A hyphen becomes an
@@ -42,6 +43,7 @@ export const PluginView = Schema.Struct({
       ...Failures,
     }),
   ),
+  reports: Schema.Array(Schema.Struct({ name: PluginReportName, title: Words })),
   /** What it is told of when it has happened, besides what its connectors are told of. */
   hears: Schema.Array(EventName),
   /** How it has dealt with that. */

@@ -137,6 +137,10 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
     kind: named(vocabulary.productKind),
     requireDomain: onOff,
     temporaryUnder: perhaps(format.host),
+    nameservers: (hosts) =>
+      Array.isReadonlyArrayEmpty(hosts)
+        ? line(own.ofServer)
+        : Array.map(hosts, (host) => ({ text: format.host(host) })),
     suspendsParent: onOff,
     taxable: onOff,
     withdrawable: named(vocabulary.withdrawable),

@@ -665,6 +665,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     setup: "payment",
     requireDomain: false,
     temporaryUnder: null,
+    nameservers: [],
     taxable: true,
     withdrawable: "throughout",
     status: "listed",
@@ -1124,6 +1125,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         longest: 63,
         letters: letters[extension] ?? null,
         lookup: null,
+        nameservers: [],
         fees: Array.map(["EUR", "USD", "JPY"], (currency) => ({
           currency,
           groupId: null,

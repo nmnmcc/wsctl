@@ -47,6 +47,7 @@ import * as Modules from "./Modules.ts";
 import { isRefusal, ModuleError, refused } from "./modules/ModuleError.ts";
 import type { Premium } from "./modules/Registrar.ts";
 import { auditAccount, inquiry, Office, operation } from "./Operation.ts";
+import * as OwnNameservers from "./OwnNameservers.ts";
 import { registrarOf } from "./plugins/Registry.ts";
 import * as Premiums from "./Premiums.ts";
 import { allow, consult, domainAt, inState, offered, perform, type Subject } from "./Registrars.ts";
@@ -58,6 +59,7 @@ import * as Whois from "./Whois.ts";
 /** What the registrar is told of a new domain. */
 const orderOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
   const { settings, today } = yield* Office;
+  const isLedOn = yield* SiteLeads.isOrdered(domain.id);
   return {
     ...Struct.pick(domain, ["name", "years"]),
     idProtection: Domains.has(domain, "idProtection"),
@@ -67,11 +69,11 @@ const orderOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
     // It was asked when the domain was ordered, but another registrar may do it now.
     fields: (yield* RegistryFields.answeredAt(domain, domain.registryValues, {})).values,
     // Only the registrar itself leads a domain on to a website.
-    nameservers: (yield* SiteLeads.isOrdered(domain.id))
+    nameservers: isLedOn
       ? []
       : domain.nameservers.length > 0
         ? domain.nameservers
-        : settings.nameservers,
+        : yield* OwnNameservers.ofDomain(domain),
     /** When the domain will expire, as long as the registrar does not say so. */
     expiresOn: CalendarDate.addYears(today, domain.years),
   };
@@ -147,6 +149,7 @@ const registering = (subject: Subject) =>
         if (isThere) {
           yield* mailCustomer(domain.customerId, { _tag: "DomainRegistered", domainId: domain.id });
           yield* SiteLeads.begin(domain.id);
+          yield* OwnNameservers.follow(domain);
         }
       }),
   });
@@ -235,11 +238,13 @@ const didNotCome = Effect.fnUntraced(function* ({ customerId, id, kind, name }: 
 /** What the customer is told once something is done for a domain. */
 const news = { register: "DomainRegistered", transfer: "DomainTransferred", renew: "DomainRenewed" } as const;
 
-const hasCome = Effect.fnUntraced(function* ({ arrival, customerId, id, kind }: Domains.Domain) {
+const hasCome = Effect.fnUntraced(function* (domain: Domains.Domain) {
+  const { arrival, customerId, id, kind } = domain;
   const { settings } = yield* Office;
   yield* Domains.update(id, { status: "active", course: null });
   yield* mailCustomer(customerId, { _tag: news[kind], domainId: id });
   yield* SiteLeads.begin(id);
+  yield* OwnNameservers.follow(domain);
   if (kind !== "transfer") return;
   // Not every registrar takes more than the registrant with a transfer.
   const others = Predicate.isNotNull(settings.domainContact) ? ["contacts" as const] : [];

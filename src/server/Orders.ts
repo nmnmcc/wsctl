@@ -285,6 +285,7 @@ const addDomain = Effect.fnUntraced(function* (
   priced: Pricing.PricedDomain,
   registrant: PlacedRegistrant,
   { autoRenew = true, leadsTo }: Pick<Booking, "autoRenew" | "leadsTo">,
+  hosted: ReadonlyArray<string>,
 ) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
@@ -315,6 +316,8 @@ const addDomain = Effect.fnUntraced(function* (
           registrant,
           registryValues: values,
           nameservers: item.nameservers,
+          awaitsHosting:
+            Array.isReadonlyArrayEmpty(item.nameservers) && leadsTo === undefined && Array.contains(hosted, item.name),
           language: item.language,
         })
         .returning({ id: tables.domains.id }),
@@ -333,6 +336,7 @@ const addDomains = Effect.fnUntraced(function* (
   ordered: Ordered,
   domains: ReadonlyArray<Pricing.PricedDomain>,
   { registrant, ...wishes }: Pick<Booking, "autoRenew" | "leadsTo" | "registrant">,
+  products: ReadonlyArray<Pricing.PricedItem>,
 ) {
   if (domains.length === 0) return [];
   const { customer } = yield* Account;
@@ -340,8 +344,9 @@ const addDomains = Effect.fnUntraced(function* (
   const whom = Option.orElse(Option.fromNullOr(registrant), () => ownRegistrant(customer));
   if (Option.isNone(whom)) return yield* Ledger.refuse("registrant_required");
   const placed = yield* verifyRegistrant(whom.value).pipe(inPart("registrant"));
+  const hosted = Array.flatMap(products, ({ domain }) => Array.fromNullishOr(domain));
   return yield* Effect.forEach(domains, (domain, index) =>
-    addDomain(ordered, domain, placed, wishes).pipe(inPart(`domains.${index}`)),
+    addDomain(ordered, domain, placed, wishes, hosted).pipe(inPart(`domains.${index}`)),
   );
 });
 
@@ -429,7 +434,7 @@ export const book = Effect.fn("Orders.book")(function* (
   });
   const ordered: Ordered = { record: { orderId: order.id, gateway }, isPaid, asking };
   const services = Array.flatten(yield* Effect.forEach(products, (item) => addItem(ordered, item)));
-  const registered = yield* addDomains(ordered, domains, wishes);
+  const registered = yield* addDomains(ordered, domains, wishes, products);
   yield* Renewals.prepare({ renewals, renewedServices });
   const forOthers = yield* RenewalsForOthers.order(renewalsForOthers);
   if (!(yield* WithdrawalRights.isWaiting(order.id))) {

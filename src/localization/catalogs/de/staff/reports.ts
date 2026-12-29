@@ -8,6 +8,7 @@ export const reports: StaffTexts["reports"] = {
     money: "Geld",
     customers: "Kundenkonten und Vertrieb",
     operations: "Betrieb und Support",
+    plugins: "Aus Erweiterungen",
   },
   find: "Bericht suchen",
   table: { name: "Bericht", value: "Wert" },

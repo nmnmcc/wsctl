@@ -4,13 +4,17 @@
  * at what wsctl itself has failed. The ID of an
  * entry tells its age, whichever log it is from.
  */
+import { and, eq, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, Option, Order, Stream, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
-import { EmailLogId, FailureId } from "#domain/Ids";
+import { type CustomerId, EmailLogId, FailureId } from "#domain/Ids";
 import {
   type ActivityEntry,
+  doingsOf,
   type HistoryFilter,
+  type HistoryPart,
+  type RecordCounts,
   TimelineEntry,
   type TimelineFilter,
   TimelineKind,
@@ -22,10 +26,13 @@ import type { RecordId, RelatedKind } from "#domain/Matter";
 import { type Page, size } from "#domain/Page";
 import { grants } from "#domain/Permission";
 
+import { Database } from "./database/Database.ts";
+import * as tables from "./database/schema/index.ts";
 import * as Failures from "./Failures.ts";
 import * as Incoming from "./Incoming.ts";
 import * as Logs from "./Logs.ts";
 import * as Mails from "./Mails.ts";
+import { asked } from "./Operation.ts";
 import * as Search from "./Search.ts";
 import * as Sight from "./Sight.ts";
 import { self } from "./Staff.ts";
@@ -45,17 +52,17 @@ const partOf = Effect.fnUntraced(function* (
 ) {
   const { Activity, Call, Failure, Incoming: Arrived, Mail, Mistake } = TimelineEntry.cases;
   const since = before === undefined ? {} : { before };
-  const asked = { ...filter, ...since };
+  const wanted = { ...filter, ...since };
   const logs = {
-    Activity: () => Logs.activities(asked, told).pipe(marked((entry) => Activity.make(entry))),
-    Call: () => Logs.calls(asked).pipe(marked((entry) => Call.make(entry))),
-    Mail: () => Mails.log(asked).pipe(marked((entry) => Mail.make(entry))),
-    Incoming: () => Incoming.list(asked).pipe(marked((entry) => Arrived.make(entry))),
+    Activity: () => Logs.activities(wanted, told).pipe(marked((entry) => Activity.make(entry))),
+    Call: () => Logs.calls(wanted).pipe(marked((entry) => Call.make(entry))),
+    Mail: () => Mails.log(wanted).pipe(marked((entry) => Mail.make(entry))),
+    Incoming: () => Incoming.list(wanted).pipe(marked((entry) => Arrived.make(entry))),
     Failure: () =>
       Failures.logged({ ...filter, ...(before === undefined ? {} : { before: FailureId.make(before) }) }).pipe(
         marked((entry) => Failure.make(entry)),
       ),
-    Mistake: () => Logs.mistakes(asked).pipe(marked((entry) => Mistake.make(entry))),
+    Mistake: () => Logs.mistakes(wanted).pipe(marked((entry) => Mistake.make(entry))),
   };
   const parts = yield* Effect.forEach(kinds, (kind) => logs[kind](), { concurrency: 3 });
   const all = Array.flatMap(parts, (part) => part.entries);
@@ -134,11 +141,43 @@ export const view = Effect.fn("Timeline.view")(function* (id: RecordId) {
  * the logs learns what was done of the kinds of events that they may see, and
  * nothing of what other systems were asked or of what went wrong.
  */
-export const of = Effect.fn("Timeline.of")(function* (kind: RelatedKind, id: string, { before, only }: HistoryFilter) {
+export const of = Effect.fn("Timeline.of")(function* (
+  kind: RelatedKind,
+  id: string,
+  { before, only, part }: HistoryFilter,
+) {
   const { permissions } = yield* self;
   if (HashMap.isEmpty(yield* Search.shown(kind, [id]))) return yield* new NotFound();
   const filter = { about: id, ...(before === undefined ? {} : { before }) };
-  return grants(permissions, "logs")
-    ? yield* partOf(filter, only === undefined ? kindsFor(filter) : ["Activity", "Mail", "Failure"])
-    : yield* partOf(filter, ["Activity"], yield* Sight.ofDeeds);
+  const told = grants(permissions, "logs") ? undefined : yield* Sight.ofDeeds;
+  if (part !== undefined) {
+    return yield* partOf(filter, ["Activity"], (activity) =>
+      and(told?.(activity), Logs.isAmong(doingsOf(part))(activity)),
+    );
+  }
+  if (told !== undefined) return yield* partOf(filter, ["Activity"], told);
+  return yield* partOf(filter, only === undefined ? kindsFor(filter) : ["Activity", "Mail", "Failure"]);
+});
+
+/** How much there is about a customer in each part of their records. */
+export const counts = Effect.fn("Timeline.counts")(function* (id: CustomerId) {
+  const { read } = yield* Database;
+  const { permissions } = yield* self;
+  const { activities, customerFiles, customerNotes, emailLogs } = tables;
+  yield* asked(read.query.customers.findFirst({ where: { id }, columns: { id: true } }));
+  const told = grants(permissions, "logs") ? undefined : yield* Sight.ofDeeds;
+  const isTheirs = yield* Sight.ofMails;
+  const isMeant = yield* Logs.inLog({ about: id });
+  const inPart = (part: HistoryPart) =>
+    sql`count(*) filter (where ${Logs.isAmong(doingsOf(part))(activities.activity)})`.mapWith(Number);
+  const [done] = yield* read
+    .select({ tickets: inPart("tickets"), billing: inPart("billing"), access: inPart("access") })
+    .from(activities)
+    .where(and(isMeant(activities, sql`''`), told?.(activities.activity)));
+  return {
+    ...(done ?? { tickets: 0, billing: 0, access: 0 }),
+    mails: yield* read.$count(emailLogs, and(eq(emailLogs.customerId, id), isTheirs(emailLogs))),
+    notes: yield* read.$count(customerNotes, eq(customerNotes.customerId, id)),
+    files: yield* read.$count(customerFiles, eq(customerFiles.customerId, id)),
+  } satisfies RecordCounts;
 });

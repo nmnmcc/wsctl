@@ -592,7 +592,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   dailyTask: {
     tax_rates: "采用公布的税率",
-    exchange_rates: "采用欧洲中央银行的汇率",
+    exchange_rates: "更新汇率",
     costs: "从注册商读取域名后缀的成本",
     settlements: "从支付平台读取结算记录",
     reprice: "更新溢价域名的价格",
@@ -666,7 +666,9 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendOnDay: "在设定的日期恢复服务",
     alignStatus: "同步账户状态",
     rekey: "为转移的服务更换密码",
+    changeUser: "在控制面板中将服务转移给新用户",
     links: "在服务的控制面板中设置链接",
+    paidUntil: "将服务的付费截止日期告知控制面板",
     agreedMail: "同意后转发服务的邮件",
     register: "注册域名",
     transfer: "转入域名",

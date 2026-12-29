@@ -98,6 +98,7 @@ export const services: CustomerTexts["services"] = {
     create: (product: string) => `开通 ${product}`,
   },
   panel: {
+    awaited: "控制面板暂时还不能登录",
     open: "控制面板",
     title: "控制面板入口",
     shortcut: {

@@ -88,7 +88,17 @@ export const ChangeExtensions = Html.component({
 
         /** What is ticked is sent, and nothing else. */
         const put =
-          <Key extends "acceptanceRequired" | "authCodeRequired" | "categories" | "label" | "registrar">(key: Key) =>
+          <
+            Key extends
+              | "acceptanceRequired"
+              | "authCodeRequired"
+              | "categories"
+              | "label"
+              | "nameservers"
+              | "registrar",
+          >(
+            key: Key,
+          ) =>
           (next: Option.Option<NonNullable<Values[Key]> | (null extends Values[Key] ? null : never)>): Values => ({
             extensions,
             ...Struct.omit(asked, [key]),
@@ -224,6 +234,18 @@ export const ChangeExtensions = Html.component({
                   ],
                 },
               ),
+          ),
+          ticked(
+            "nameservers",
+            texts.sales.domain.nameservers,
+            {
+              value: Option.fromUndefinedOr(value.nameservers),
+              now: shared((one): ReadonlyArray<string> => one.nameservers),
+              said: (now) => (Array.isReadonlyArrayEmpty(now) ? own.usualNameservers : format.list(now)),
+              start: [],
+              set: put("nameservers"),
+            },
+            (cell) => fields.lines(cell, { label: texts.sales.domain.nameservers, hint: own.nameserversHint, rows: 2 }),
           ),
           ...Array.map(DomainExtra.literals, (extra) =>
             ticked(

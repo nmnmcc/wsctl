@@ -152,7 +152,7 @@ export const logs = {
     /** Each as something to do. */
     tasks: {
       tax_rates: "Apply the published tax rates",
-      exchange_rates: "Update exchange rates from the European Central Bank",
+      exchange_rates: "Update exchange rates",
       costs: "Read the costs of domain extensions from the registrars",
       settlements: "Read payouts from the payment providers",
       reprice: "Update the prices of premium domains",

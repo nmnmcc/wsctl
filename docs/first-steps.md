@@ -74,7 +74,7 @@ not decide that by itself.
 The currency from the installation is the default one. Others are added in **Settings → Currencies**, with an exchange
 rate. The rate proposes prices and converts your late fee and the like. Each product has a price of its own in each
 currency, and what has none is not offered in it. These prices can also [follow the
-rates](billing.md#several-currencies) of the European Central Bank.
+rates](billing.md#several-currencies) that are published.
 
 ## 4. Mail
 

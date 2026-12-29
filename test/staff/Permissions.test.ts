@@ -1,20 +1,38 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, DateTime, String, Struct } from "effect";
 
-import { Permission, PermissionArea, turned } from "#domain/Permission";
+import { common, OwnPermission, type Permission, PermissionArea, turned } from "#domain/Permission";
+import type { Translated } from "#domain/Translated";
 import { texts } from "#localization/catalogs/en/staff/index";
 import * as Format from "#localization/Format";
 import { areasOf, changesOf, neededName } from "#staff/Permissions";
 
 const format = Format.make({ language: "en", region: null, timeZone: DateTime.zoneMakeOffset(0) });
 
+/** One plugin brings a report. */
+const charges = { name: "our-bank:charges", title: { en: "Charges of the bank" } } as const;
+const words = {
+  format,
+  translate: ({ en = "" }: Translated) => en,
+  reports: [{ ...charges, about: {}, span: null, columns: [], totals: [], picture: null }],
+};
+
 /** What the page of a role says of its changes. */
 const told = (before: ReadonlyArray<Permission>, after: ReadonlyArray<Permission>) =>
-  Array.map(changesOf(texts, { format }, before, after), ({ after: now, before: then, name }) => [name, then, now]);
+  Array.map(changesOf(texts, words, before, after), ({ after: now, before: then, name }) => [name, then, now]);
 
 describe("The table of permissions", () => {
+  it("has the reports of plugins as well, and keeps those that are granted though their plugin is off", () => {
+    const granted: ReadonlyArray<Permission> = ["reports.our-shop:sales", "reports.our-bank:charges"];
+    assert.deepStrictEqual(told([], ["reports.our-bank:charges"]).length, 1);
+    assert.deepStrictEqual(turned(granted, ["reports.our-bank:charges"], false), ["reports.our-shop:sales"]);
+    assert.deepStrictEqual(turned(granted, ["billing"], true), ["billing", ...granted]);
+    assert.deepStrictEqual(common(granted, ["all"]), granted);
+    assert.deepStrictEqual(common(granted, ["reports.our-shop:sales", "billing"]), ["reports.our-shop:sales"]);
+  });
+
   it("has each of them in one place", () => {
-    const all = Array.filter(Permission.literals, (each) => each !== "all");
+    const all = Array.filter(OwnPermission.literals, (each) => each !== "all");
     const areas = areasOf(all);
     assert.deepStrictEqual(Array.map(areas, Struct.get("area")), [...PermissionArea.literals]);
     const placed = Array.flatMap(areas, ({ area, change, delete: gone, look, single }) => [
@@ -34,22 +52,25 @@ describe("The table of permissions", () => {
       ["Passwords and transfer codes", "Off", "On"],
     ]);
     assert.deepStrictEqual(told(["all"], []).length, PermissionArea.literals.length + 15);
-    const reports = Array.filter(Permission.literals, String.startsWith("reports.")).length;
+    const reports = Array.filter(OwnPermission.literals, String.startsWith("reports.")).length + words.reports.length;
     assert.deepStrictEqual(told([], ["reports.income"]), [["Reports", "None", `1 / ${reports}`]]);
   });
 
   it("names what somebody lacks as whoever grants it finds it", () => {
-    assert.strictEqual(neededName(texts, "billing"), "Billing · View");
-    assert.strictEqual(neededName(texts, "billing.change"), "Billing · Change");
-    assert.strictEqual(neededName(texts, "reports"), "Reports");
-    assert.strictEqual(neededName(texts, "all"), "Everything, now and in the future");
+    assert.strictEqual(neededName(texts, words, "billing"), "Billing · View");
+    assert.strictEqual(neededName(texts, words, "billing.change"), "Billing · Change");
+    assert.strictEqual(neededName(texts, words, "reports"), "Reports");
+    assert.strictEqual(neededName(texts, words, "reports.our-bank:charges"), "Reports · Charges of the bank");
+    // Its plugin is off or gone.
+    assert.strictEqual(neededName(texts, words, "reports.our-shop:sales"), "Reports · our-shop:sales");
+    assert.strictEqual(neededName(texts, words, "all"), "Everything, now and in the future");
   });
 
   it("takes each change back alone", () => {
     const before: ReadonlyArray<Permission> = ["customers", "billing", "billing.refunds"];
     const after = turned(turned(before, ["billing"], false), ["customers.delete"], true);
     assert.deepStrictEqual(after, ["customers", "customers.delete"]);
-    const changes = changesOf(texts, { format }, before, after);
+    const changes = changesOf(texts, words, before, after);
     assert.deepStrictEqual(
       Array.map(changes, ({ key, undone }) => [key, undone]),
       [

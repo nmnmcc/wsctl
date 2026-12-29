@@ -4,8 +4,9 @@ import { Array, Equal, Number, Option, Order, pipe, Record, Struct } from "effec
 import * as Amount from "#domain/Amount";
 import { addDays, addMonths, type CalendarDate, isBefore, max, min } from "#domain/CalendarDate";
 import type { Currency } from "#domain/Money";
-import { Cell, type ColumnName, type ReportName, reports } from "#domain/Reports";
+import { type AnyReport, Cell, type ColumnName, isOwn, type ReportName } from "#domain/Reports";
 import { type Span, usualSpans } from "#domain/Spans";
+import type { Described } from "#localization/Reports";
 
 export type Row = ReadonlyArray<Cell>;
 
@@ -130,13 +131,28 @@ const shapes: Readonly<Partial<Record<ReportName, Shape>>> = {
   },
 };
 
-/** How a report looks besides its table. */
-export const shapeOf = (name: ReportName): Shape => shapes[name] ?? {};
+/** A report as a page shows it. */
+export interface Look extends Described {
+  readonly name: AnyReport;
+  readonly isSummed: boolean;
+  readonly more: NonNullable<Shape["more"]>;
+}
+
+/** How a report looks. A plugin says what is drawn of its own. */
+export const lookOf = (name: AnyReport, described: Described): Look => {
+  const { isSummed = false, more = [], picture = described.picture } = isOwn(name) ? (shapes[name] ?? {}) : {};
+  return { ...described, name, isSummed, more, picture };
+};
 
 /** The months that are drawn of a report about fewer of them: a year of which they are a part, up to now if they are in it. */
-export const courseOf = (name: ReportName, { from, until }: Span, today: CalendarDate): Span | undefined => {
+export const courseOf = (
+  { columns, picture, span }: Look,
+  { from, until }: Span,
+  today: CalendarDate,
+): Span | undefined => {
   const isShort = isBefore(addMonths(until, -3, 1), from);
-  if (reports[name].span === null || shapeOf(name).picture?.by !== "month" || !isShort) return undefined;
+  const isByMonth = Array.some(columns, ({ kind, name }) => name === picture?.by && kind === "Month");
+  if (span === null || !isByMonth || !isShort) return undefined;
   const isRecent = !isBefore(from, usualSpans(today).twelve_months.from);
   return usualSpans(isRecent ? max(today, until) : until).twelve_months;
 };
@@ -147,11 +163,9 @@ export const monthFrom = (first: CalendarDate, today: CalendarDate): Span => {
   return { from: first, until: isBefore(today, first) ? last : min(last, today) };
 };
 
-const namesOf = (report: ReportName): ReadonlyArray<ColumnName> => Struct.keys(reports[report].columns);
-
-const cellOf = (report: ReportName, row: Row, column: ColumnName): Option.Option<Cell> =>
+const cellOf = ({ columns }: Look, row: Row, column: string): Option.Option<Cell> =>
   Option.flatMap(
-    Array.findFirstIndex(namesOf(report), (name) => name === column),
+    Array.findFirstIndex(columns, ({ name }) => name === column),
     (index) => Array.get(row, index),
   );
 
@@ -180,7 +194,7 @@ export const asCell = ({ currency, value }: Figure): Cell =>
     : { _tag: "Money", value: { amount: Amount.Amount.make(value), currency } };
 
 /** The sum of a column, one for each currency. */
-export const sumsOf = (report: ReportName, rows: ReadonlyArray<Row>, column: ColumnName): ReadonlyArray<Figure> =>
+export const sumsOf = (report: Look, rows: ReadonlyArray<Row>, column: string): ReadonlyArray<Figure> =>
   pipe(
     Array.map(rows, (row) => Option.flatMap(cellOf(report, row, column), figureOf)),
     Array.getSomes,
@@ -193,8 +207,8 @@ export const sumsOf = (report: ReportName, rows: ReadonlyArray<Row>, column: Col
   );
 
 /** Whether the sums and the pictures say all that the table does. If there are several months, each has more to say. */
-export const isSaidBefore = (report: ReportName, rows: ReadonlyArray<Row>): boolean =>
-  shapeOf(report).isSummed === true &&
+export const isSaidBefore = (report: Look, rows: ReadonlyArray<Row>): boolean =>
+  report.isSummed &&
   rows.length > 0 &&
   Array.dedupe(Array.getSomes(Array.map(rows, (row) => Option.map(cellOf(report, row, "month"), monthIn)))).length < 2;
 
@@ -202,7 +216,7 @@ export interface Picture {
   readonly currency: Currency | null;
   readonly categories: ReadonlyArray<Cell>;
   /** One value for each category, in whole units. */
-  readonly series: ReadonlyArray<{ readonly column: ColumnName; readonly values: ReadonlyArray<number> }>;
+  readonly series: ReadonlyArray<{ readonly column: string; readonly values: ReadonlyArray<number> }>;
   /** Whether only the largest are in it. */
   readonly isCut: boolean;
 }
@@ -214,9 +228,9 @@ export const mostBars = 10;
 const ordered: ReadonlyArray<Cell["_tag"]> = ["Month", "Weekday", "Age"];
 
 /** What is drawn of a report, one picture for each currency. */
-export const picturesOf = (report: ReportName, rows: ReadonlyArray<Row>): ReadonlyArray<Picture> => {
-  const { picture } = shapeOf(report);
-  if (picture === undefined) return [];
+export const picturesOf = (report: Look, rows: ReadonlyArray<Row>): ReadonlyArray<Picture> => {
+  const { picture } = report;
+  if (picture === null) return [];
   const { by, values } = picture;
   const known = pipe(
     rows,

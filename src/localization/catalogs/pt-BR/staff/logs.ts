@@ -158,7 +158,7 @@ export const logs: StaffTexts["logs"] = {
     /** Each as something to do. */
     tasks: {
       tax_rates: "Aplicar as alíquotas publicadas",
-      exchange_rates: "Obter as taxas de câmbio do Banco Central Europeu",
+      exchange_rates: "Atualizar as taxas de câmbio",
       costs: "Ler dos registradores os custos das extensões de domínio",
       settlements: "Ler os repasses dos provedores de pagamento",
       reprice: "Atualizar os preços de domínios premium",

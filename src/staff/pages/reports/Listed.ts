@@ -2,18 +2,18 @@
 import { Array, Struct } from "effect";
 import type { Component } from "effect/ui";
 
-import type { TalliedReport } from "#domain/Reports";
+import type { PluginReportName, TalliedReport } from "#domain/Reports";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import type { Visit } from "../../Visit.ts";
 
-export const areas = ["money", "customers", "operations"] as const;
+export const areas = ["money", "customers", "operations", "plugins"] as const;
 
 /** What a number counts. Money and shares say that themselves. */
 type Unit = "hours" | "months" | keyof StaffTexts["reports"]["figures"];
 
 interface Listed {
-  readonly area: (typeof areas)[number];
+  readonly area: Exclude<(typeof areas)[number], "plugins">;
   readonly unit?: Unit;
 }
 
@@ -65,14 +65,16 @@ const ofProjects: ReadonlyArray<TalliedReport> = ["projects", "project_time", "p
 
 /** The reports of an area that somebody may see. Some have figures that not everyone shall know. */
 export const reportsIn = (
-  area: Listed["area"],
+  area: (typeof areas)[number],
   { may, site }: Pick<Component.Shared.Value<typeof Visit>, "may" | "site">,
-): ReadonlyArray<TalliedReport> =>
-  Array.filter(
-    Struct.keys(listed),
-    (name) =>
-      listed[name].area === area && may(`reports.${name}`) && (site.projects || !Array.contains(ofProjects, name)),
-  );
+): ReadonlyArray<PluginReportName | TalliedReport> =>
+  area === "plugins"
+    ? Array.filter(Array.map(site.reports, Struct.get("name")), (name) => may(`reports.${name}`))
+    : Array.filter(
+        Struct.keys(listed),
+        (name) =>
+          listed[name].area === area && may(`reports.${name}`) && (site.projects || !Array.contains(ofProjects, name)),
+      );
 
 /** All that they may see. */
 export const reportsFor = (visit: Parameters<typeof reportsIn>[1]) =>
