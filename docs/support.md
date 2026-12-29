@@ -164,7 +164,7 @@ and texts. Beside what it finds, you see what goes into the answer:
 
 - A canned reply, from **Support → Canned replies**, has a text in as many languages as you like. A ticket gets the one in its own
   language, or else the one in yours. What stands for the placeholders in this ticket is in it already, on a grey ground. Where the ground is empty, the ticket has
-  nothing for that placeholder.
+  nothing for that placeholder. Its files, such as a form to fill in, come along and stand below the answer, where you can take each out.
 - An article becomes a link to it. Only those are found that the requester can open. Before you type anything, you see the ones
   that are read most.
 
@@ -173,7 +173,8 @@ The arrow keys go through the list, and Enter puts what you see where the cursor
 The page **Canned replies** has them beside the one that is open, those first that are used most. The number is in how many
 messages of the last 30 days each was put. Below its text, which has a tab for each language, a **Preview** shows how it reads in
 a ticket that you choose, while you write. **Changed before sending** says how often somebody had to change the text in an answer:
-if that is often, change it here.
+if that is often, change it here. **Add files** gives it files that go along with the text, up to 10. Whoever has got one in an
+answer keeps it when you take it out here.
 
 A placeholder, such as `{{name}}` or `{{ticket}}`, becomes the name of the requester, the number of the ticket and the like.
 `{{invoice}}` is the number of the invoice that the ticket is about. **New ticket** in the menu of an invoice opens one about
@@ -461,7 +462,7 @@ is a number of minutes, hours or days, or of minutes and hours in which your sta
 
 A rule can change the department, the status and the priority, add tags, pin the ticket to the top of the list, set a
 [custom field](#what-a-department-asks), leave a note, answer the requester, and tell people by mail: those whom you choose, the
-whole department, or both. A **canned reply** goes out in the language of the ticket, as it reads by then, and before what the rule
+whole department, or both. A **canned reply** goes out in the language of the ticket, as it reads by then, with its files, and before what the rule
 writes besides. As long as a rule or a plan sends one, it cannot be deleted. A rule can give the ticket to one person, or to somebody of its department: **in turn**, to whoever has
 waited longest for one, or to **whoever takes care of the fewest**. These two leave a ticket alone that somebody takes care of
 already. If nobody belongs to the department, everybody who sees it counts.

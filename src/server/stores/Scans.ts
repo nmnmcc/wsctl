@@ -24,11 +24,12 @@ import { asked, audit, operation } from "../Operation.ts";
 import * as Outages from "../Outages.ts";
 import * as Stores from "./Stores.ts";
 
-const { attachments, customerFiles, downloadVersions, isClosed, mailTemplates, projectFiles } = tables;
+const { attachments, cannedFiles, customerFiles, downloadVersions, isClosed, mailTemplates, projectFiles } = tables;
 const { quoteFiles, quoteMessages, sendingFiles, templateFiles, ticketReplies } = tables;
 
 /** Whose files can be closed. */
 export const scanned = [
+  cannedFiles,
   attachments,
   sendingFiles,
   projectFiles,
@@ -182,6 +183,11 @@ export const closed = Effect.gen(function* () {
     .innerJoin(quoteMessages, eq(quoteMessages.id, quoteFiles.messageId))
     .where(isClosed(quoteFiles.scan))
     .limit(mostListed);
+  const withCanned = yield* reading
+    .select({ ...Struct.pick(cannedFiles, shown), id: cannedFiles.cannedReplyId })
+    .from(cannedFiles)
+    .where(isClosed(cannedFiles.scan))
+    .limit(mostListed);
   const ofAccounts = yield* reading
     .select({ ...Struct.pick(customerFiles, shown), id: customerFiles.customerId })
     .from(customerFiles)
@@ -210,6 +216,7 @@ export const closed = Effect.gen(function* () {
       ...of([...inTickets, ...onTheirWay], "attachments", (id) => ({ _tag: "Ticket", id })),
       ...of(inProjects, "attachments", (id) => ({ _tag: "Project", id })),
       ...of(inQuotes, "attachments", (id) => ({ _tag: "Quote", id })),
+      ...of(withCanned, "attachments", (id) => ({ _tag: "CannedReply", id })),
       ...of(ofAccounts, "accounts", (id) => ({ _tag: "Customer", id })),
       ...of(ofTemplates, "mails", (template) => ({ _tag: "Template", ...template })),
       ...of(here, "downloads", (id) => ({ _tag: "Download", id })),

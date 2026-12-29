@@ -190,8 +190,11 @@ export const DeskLive = HttpApiBuilder.group(Api, "desk", (handlers) =>
     removeRule: ({ params }) => operation(Automation.removeRule(params.id)),
     cannedReplies: () => inquiry(Support.cannedReplyList),
     placeholders: () => inquiry(TicketFields.placeholders),
-    addCannedReply: ({ payload }) => operation(Support.addCannedReply(payload)),
-    editCannedReply: ({ params, payload }) => operation(Support.editCannedReply(params.id, payload)),
+    addCannedReply: ({ payload }) =>
+      keeping(payload, (input, files) => operation(Support.addCannedReply(input, files)), "attachments"),
+    editCannedReply: ({ params, payload }) =>
+      keeping(payload, (input, files) => operation(Support.editCannedReply(params.id, input, files)), "attachments"),
+    cannedFile: ({ params }) => Effect.map(inquiry(Support.cannedFile(params.id, params.fileId)), download),
     removeCannedReply: ({ params }) => operation(Support.removeCannedReply(params.id)),
     mailFilters: () => inquiry(Incoming.filters),
     addMailFilter: ({ payload }) => operation(Incoming.addFilter(payload)),

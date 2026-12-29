@@ -1,0 +1,594 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9288058e-3d02-4fe1-9751-befb542e5fdb",
+  "prevIds": [
+    "225fa0e2-e2f5-4eef-95cb-9c10d51d0e1d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "canned_files"
+      ],
+      "writes": [
+        "s|tbl|public.canned_files",
+        "n|tbl|public.canned_files",
+        "e|tbl|public.canned_files",
+        "n|rel|public.canned_files",
+        "n|type|public.canned_files",
+        "n|rel|public.canned_files_pkey",
+        "n|rel|public.canned_files_stored_as_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "attachments"
+      ],
+      "writes": [
+        "s|uq|public.attachments.attachments_stored_as_unique",
+        "n|uq|public.attachments.attachments_stored_as_unique",
+        "e|uq|public.attachments.attachments_stored_as_unique",
+        "n|con|public.attachments.attachments_stored_as_unique",
+        "n|rel|public.attachments_stored_as_unique"
+      ],
+      "reads": [
+        "n|tbl|public.attachments",
+        "n|sch|public",
+        "e|col|public.attachments.stored_as"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.attachments.stored_as"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "sending_files"
+      ],
+      "writes": [
+        "s|uq|public.sending_files.sending_files_stored_as_unique",
+        "n|uq|public.sending_files.sending_files_stored_as_unique",
+        "e|uq|public.sending_files.sending_files_stored_as_unique",
+        "n|con|public.sending_files.sending_files_stored_as_unique",
+        "n|rel|public.sending_files_stored_as_unique"
+      ],
+      "reads": [
+        "n|tbl|public.sending_files",
+        "n|sch|public",
+        "e|col|public.sending_files.stored_as"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.sending_files.stored_as"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "attachments",
+        "attachments_stored_as_index"
+      ],
+      "writes": [
+        "s|idx|public.attachments_stored_as_index",
+        "n|idx|public.attachments_stored_as_index",
+        "e|idx|public.attachments_stored_as_index",
+        "n|rel|public.attachments_stored_as_index"
+      ],
+      "reads": [
+        "n|tbl|public.attachments",
+        "n|sch|public",
+        "n|col|public.attachments.stored_as"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "1bea847f4bfc890d"
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sending_files",
+        "sending_files_stored_as_index"
+      ],
+      "writes": [
+        "s|idx|public.sending_files_stored_as_index",
+        "n|idx|public.sending_files_stored_as_index",
+        "e|idx|public.sending_files_stored_as_index",
+        "n|rel|public.sending_files_stored_as_index"
+      ],
+      "reads": [
+        "n|tbl|public.sending_files",
+        "n|sch|public",
+        "n|col|public.sending_files.stored_as"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "5ab8c0fda3f98c2b"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "attachments",
+        "attachments_closed"
+      ],
+      "writes": [
+        "s|idx|public.attachments_closed",
+        "n|idx|public.attachments_closed",
+        "e|idx|public.attachments_closed",
+        "n|rel|public.attachments_closed"
+      ],
+      "reads": [
+        "n|tbl|public.attachments",
+        "n|sch|public",
+        "n|col|public.attachments.stored_as"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "canned_files",
+        "canned_files_canned_reply_id_index"
+      ],
+      "writes": [
+        "s|idx|public.canned_files_canned_reply_id_index",
+        "n|idx|public.canned_files_canned_reply_id_index",
+        "e|idx|public.canned_files_canned_reply_id_index",
+        "n|rel|public.canned_files_canned_reply_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.canned_files",
+        "n|sch|public",
+        "n|col|public.canned_files.canned_reply_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "canned_files",
+        "canned_files_store_id_index"
+      ],
+      "writes": [
+        "s|idx|public.canned_files_store_id_index",
+        "n|idx|public.canned_files_store_id_index",
+        "e|idx|public.canned_files_store_id_index",
+        "n|rel|public.canned_files_store_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.canned_files",
+        "n|sch|public",
+        "n|col|public.canned_files.store_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "canned_files",
+        "canned_files_stored_as_index"
+      ],
+      "writes": [
+        "s|idx|public.canned_files_stored_as_index",
+        "n|idx|public.canned_files_stored_as_index",
+        "e|idx|public.canned_files_stored_as_index",
+        "n|rel|public.canned_files_stored_as_index"
+      ],
+      "reads": [
+        "n|tbl|public.canned_files",
+        "n|sch|public",
+        "n|col|public.canned_files.stored_as"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sending_files",
+        "sending_files_closed"
+      ],
+      "writes": [
+        "s|idx|public.sending_files_closed",
+        "n|idx|public.sending_files_closed",
+        "e|idx|public.sending_files_closed",
+        "n|rel|public.sending_files_closed"
+      ],
+      "reads": [
+        "n|tbl|public.sending_files",
+        "n|sch|public",
+        "n|col|public.sending_files.stored_as"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "canned_files"
+      ],
+      "writes": [
+        "s|fk|public.canned_files.canned_files_canned_reply_id_canned_replies_id_fkey",
+        "n|fk|public.canned_files.canned_files_canned_reply_id_canned_replies_id_fkey",
+        "e|fk|public.canned_files.canned_files_canned_reply_id_canned_replies_id_fkey",
+        "n|con|public.canned_files.canned_files_canned_reply_id_canned_replies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.canned_files",
+        "n|sch|public",
+        "n|tbl|public.canned_replies",
+        "n|sch|public",
+        "n|col|public.canned_files.canned_reply_id",
+        "n|col|public.canned_replies.id",
+        "e|uniqueness|public.canned_replies.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "canned_files"
+      ],
+      "writes": [
+        "s|fk|public.canned_files.canned_files_store_id_stores_id_fkey",
+        "n|fk|public.canned_files.canned_files_store_id_stores_id_fkey",
+        "e|fk|public.canned_files.canned_files_store_id_stores_id_fkey",
+        "n|con|public.canned_files.canned_files_store_id_stores_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.canned_files",
+        "n|sch|public",
+        "n|tbl|public.stores",
+        "n|sch|public",
+        "n|col|public.canned_files.store_id",
+        "n|col|public.stores.id",
+        "e|uniqueness|public.stores.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "canned_files",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_files",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_files",
+        "name": "canned_reply_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_files",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_files",
+        "name": "size",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_files",
+        "name": "stored_as",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_files",
+        "name": "store_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_files",
+        "name": "scan",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attachments",
+        "name": "attachments_closed",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "stored_as",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"scan\" ->> '_tag' <> 'Passed'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_files",
+        "name": "canned_files_canned_reply_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "canned_reply_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_files",
+        "name": "canned_files_store_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "store_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_files",
+        "name": "canned_files_stored_as_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "stored_as",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"scan\" ->> '_tag' <> 'Passed'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sending_files",
+        "name": "sending_files_closed",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "stored_as",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"scan\" ->> '_tag' <> 'Passed'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_files",
+        "name": "canned_files_canned_reply_id_canned_replies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "canned_reply_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "canned_replies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_files",
+        "name": "canned_files_store_id_stores_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "store_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "stores",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_files",
+        "name": "canned_files_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "canned_files",
+        "name": "canned_files_stored_as_unique",
+        "nameExplicit": false,
+        "columns": [
+          "stored_as"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"attachments\",\"attachments_stored_as_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"sending_files\",\"sending_files_stored_as_unique\"]"
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"attachments_stored_as_index\"]",
+      "set": {
+        "where": null
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"sending_files_stored_as_index\"]",
+      "set": {
+        "where": null
+      }
+    }
+  ]
+}

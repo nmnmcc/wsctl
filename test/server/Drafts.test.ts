@@ -293,9 +293,9 @@ layer(World.layer, { buildPerTest: true })("What staff write", (test) => {
       World.isWith((yield* list)[0] ?? {}, { uses: 2, rewrites: 1 });
 
       yield* TestClock.adjust("1 day");
-      yield* operation(Support.editCannedReply(ready, { category: "Billing", name: "Receipt", message })).pipe(
-        Desk.asAdmin(bo),
-      );
+      yield* operation(
+        Support.editCannedReply(ready, { category: "Billing", name: "Receipt", message, files: [] }),
+      ).pipe(Desk.asAdmin(bo));
       const changed = yield* DateTime.now;
       World.isWith((yield* list)[0] ?? {}, { category: "Billing", changed: { at: changed, by: "Bo" } });
     }),

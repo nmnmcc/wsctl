@@ -832,6 +832,10 @@ export const relations = defineRelations(schema, (r) => ({
   },
   cannedReplies: {
     changedBy: r.one.admins({ from: r.cannedReplies.changedById, to: r.admins.id }),
+    files: r.many.cannedFiles(),
+  },
+  cannedFiles: {
+    reply: r.one.cannedReplies({ from: r.cannedFiles.cannedReplyId, to: r.cannedReplies.id, optional: false }),
   },
   announcements: {
     admin: r.one.admins({ from: r.announcements.adminId, to: r.admins.id }),

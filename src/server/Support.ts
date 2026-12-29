@@ -20,6 +20,7 @@ import {
   isNull,
   isNotNull,
   ne,
+  notInArray,
   or,
   type SQL,
   sql,
@@ -55,6 +56,7 @@ import type {
   ActivityId,
   AdminId,
   AttachmentId,
+  CannedFileId,
   CannedReplyId,
   ContactId,
   CustomerId,
@@ -76,6 +78,7 @@ import { countedDays, type ReplyTargets, targetOf } from "#domain/ReplyTimes";
 import { departmentsIn } from "#domain/Settings";
 import {
   type Admission,
+  type CannedReplyEdit,
   type CannedReplyInput,
   type CannedReplyView,
   type ColleagueView,
@@ -85,6 +88,7 @@ import {
   type DepartmentFigures,
   type DepartmentInput,
   type GuestTicketInput,
+  maxAttachments,
   maxCopies,
   meaningsOfTurn,
   mostEvents,
@@ -191,6 +195,7 @@ import { newestYear, yearOf } from "./Years.ts";
 
 const {
   attachments,
+  cannedFiles,
   cannedReplies,
   cannedReplyUses,
   departmentAddresses,
@@ -1851,6 +1856,24 @@ export const looked = Effect.fnUntraced(function* (ticketId: TicketId, adminId: 
 
 type Taking = Pick<StaffReplyInput, "assigneeId">;
 
+/** Files of canned replies, to go along with an answer. Nobody moves or deletes them until the answer is there. */
+export const cannedFilesWhere = (which: SQL) =>
+  Writer.use((writer) =>
+    writer
+      .select(Struct.pick(cannedFiles, ["name", "scan", "size", "storedAs", "storeId"]))
+      .from(cannedFiles)
+      .where(which)
+      .orderBy(cannedFiles.id)
+      .for("share"),
+  );
+
+/** All that goes along with an answer. One that says that there are files does not go out without any of them. */
+export const withCannedFiles = Effect.fnUntraced(function* (ids: ReadonlyArray<CannedFileId>, files: Files) {
+  if (Array.isReadonlyArrayEmpty(ids)) return files;
+  const canned = yield* cannedFilesWhere(inArray(cannedFiles.id, [...ids]));
+  return canned.length === ids.length ? [...files, ...canned] : yield* new NotFound();
+});
+
 /** Whoever gets a ticket along with an answer has to see it. Whoever has it keeps it. */
 export const requireTaker = Effect.fnUntraced(function* (ticket: Ticket, { assigneeId }: Taking) {
   if (Predicate.isNotNullish(assigneeId) && assigneeId !== ticket.assigneeId) {
@@ -1905,7 +1928,7 @@ const answered = Effect.fnUntraced(function* (
 /** Answers a ticket, or adds a note to it. */
 export const answer = Effect.fn("Support.answer")(function* (
   id: TicketId,
-  { seen, ...input }: Omit<StaffReplyInput, "takesIn">,
+  { seen, ...input }: Omit<StaffReplyInput, "cannedFiles" | "takesIn">,
   files: Files,
 ) {
   return yield* asStaff(id, (ticket, adminId) => Effect.asVoid(answered(ticket, adminId, input, files)), seen);
@@ -1936,7 +1959,7 @@ export const answerAlike = Effect.fn("Support.answerAlike")(function* (
  */
 export const answerAsOrdered = Effect.fn("Support.answerAsOrdered")(function* (
   id: TicketId,
-  input: Omit<StaffReplyInput, "seen" | "takesIn">,
+  input: Omit<StaffReplyInput, "cannedFiles" | "seen" | "takesIn">,
   files: Files,
   orderedAt: DateTime.Utc,
 ) {
@@ -2607,7 +2630,10 @@ export const cannedReplyList = Effect.gen(function* () {
   const found = yield* read.query.cannedReplies.findMany({
     orderBy: { category: "asc", name: "asc", id: "asc" },
     columns: { changedById: false },
-    with: { changedBy: { columns: { name: true } } },
+    with: {
+      changedBy: { columns: { name: true } },
+      files: { columns: { id: true, name: true, size: true }, orderBy: { id: "asc" } },
+    },
     extras: {
       uses: ({ id }) => counted(id),
       rewrites: ({ id }) => counted(id, eq(cannedReplyUses.isRewritten, true)),
@@ -2635,7 +2661,29 @@ const changedNow = Effect.gen(function* () {
   return { changedAt: now, changedById: yield* actingAdmin };
 });
 
-export const addCannedReply = Effect.fn("Support.addCannedReply")(function* (input: CannedReplyInput) {
+/** Keeps the files that stay with a canned reply, and those that come. */
+const holdFiles = Effect.fnUntraced(function* (id: CannedReplyId, kept: ReadonlyArray<CannedFileId>, added: Files) {
+  const writer = yield* Writer;
+  yield* writer
+    .delete(cannedFiles)
+    .where(and(eq(cannedFiles.cannedReplyId, id), notInArray(cannedFiles.id, [...kept])));
+  if (Array.isReadonlyArrayNonEmpty(added)) {
+    yield* writer.insert(cannedFiles).values(Array.map(added, (file) => ({ ...file, cannedReplyId: id })));
+  }
+  const all = yield* writer.$count(cannedFiles, eq(cannedFiles.cannedReplyId, id));
+  return yield* all > maxAttachments ? refuse("attachments_too_many") : Effect.void;
+});
+
+/** A file of a canned reply, for whoever wants to see what goes out with it. */
+export const cannedFile = Effect.fn("Support.cannedFile")(function* (cannedReplyId: CannedReplyId, id: CannedFileId) {
+  const { read } = yield* Database;
+  return yield* sending(yield* asked(read.query.cannedFiles.findFirst({ where: { id, cannedReplyId } })));
+});
+
+export const addCannedReply = Effect.fn("Support.addCannedReply")(function* (
+  input: CannedReplyInput,
+  files: Files = [],
+) {
   const writer = yield* Writer;
   yield* checkCanned(input);
   const { id } = yield* known(
@@ -2646,13 +2694,15 @@ export const addCannedReply = Effect.fn("Support.addCannedReply")(function* (inp
         .returning({ id: cannedReplies.id }),
     ),
   );
+  yield* holdFiles(id, [], files);
   yield* cannedReplySaved(input.name);
   return id;
 });
 
 export const editCannedReply = Effect.fn("Support.editCannedReply")(function* (
   id: CannedReplyId,
-  input: CannedReplyInput,
+  { files: kept, ...input }: CannedReplyEdit,
+  added: Files = [],
 ) {
   const writer = yield* Writer;
   yield* checkCanned(input);
@@ -2665,6 +2715,7 @@ export const editCannedReply = Effect.fn("Support.editCannedReply")(function* (
         .returning({ id: cannedReplies.id }),
     ),
   );
+  yield* holdFiles(id, kept, added);
   yield* cannedReplySaved(input.name);
 });
 

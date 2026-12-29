@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { SelectField } from "#components/Control";
 import * as Fields from "#components/Fields";
+import { Enclosures, Files, packing } from "#components/Files";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
@@ -22,26 +23,34 @@ import { Words } from "#components/Words";
 import { CannedReplyId, TicketId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
 import { type Facts as Known, partsOf } from "#domain/Placeholders";
-import { CannedReplyInput, type CannedReplyView, usesDays } from "#domain/Support";
+import { CannedFile, CannedReplyEdit, CannedReplyInput, type CannedReplyView, usesDays } from "#domain/Support";
 import { find as findText } from "#domain/Translated";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { has } from "../../Search.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { TextTabs } from "../setup/Drafts.ts";
 import { ListCannedReplies, ListPlaceholders, placeholdersIn } from "./Desk.ts";
 import { FilledText } from "./ReadyTexts.ts";
+
+const packNew = packing(CannedReplyInput);
+const pack = packing(CannedReplyEdit);
 
 class AddCannedReply extends UiHttpApi.CommandService<AddCannedReply>()("staff/AddCannedReply", {
   ...commands,
   group: "desk",
   endpoint: "addCannedReply",
+  args: { input: CannedReplyInput, added: Files },
+  request: ({ added, input }) => ({ payload: packNew(input, added) }),
 }) {}
 class EditCannedReply extends UiHttpApi.CommandService<EditCannedReply>()("staff/EditCannedReply", {
   ...commands,
   group: "desk",
   endpoint: "editCannedReply",
+  args: { params: Schema.Struct({ id: CannedReplyId }), input: CannedReplyEdit, added: Files },
+  request: ({ added, input, params }) => ({ params, payload: pack(input, added) }),
 }) {}
 class RemoveCannedReply extends UiHttpApi.CommandService<RemoveCannedReply>()("staff/RemoveCannedReply", {
   ...commands,
@@ -59,15 +68,29 @@ class GetFacts extends UiHttpApi.QueryService<GetFacts>()("staff/GetFacts", {
   endpoint: "facts",
 }) {}
 
+const Written = Schema.Struct({
+  ...CannedReplyInput.fields,
+  /** Those that it has already. */
+  files: Schema.Array(CannedFile),
+  enclosures: Enclosures,
+});
 const AddForm = Form.make("AddForm", {
-  input: CannedReplyInput,
+  input: Written,
   command: AddCannedReply,
-  args: (payload) => ({ payload }),
+  args: ({ category, enclosures, message, name }) => ({
+    input: { category, message, name },
+    added: enclosures.files,
+  }),
 });
 const EditForm = Form.about("EditForm", CannedReplyId, {
-  input: CannedReplyInput,
+  input: Written,
   command: EditCannedReply,
-  args: (payload, id) => ({ params: { id }, payload }),
+  args: ({ enclosures, files, ...input }, id) => ({
+    params: { id },
+    input: { ...input, files: Array.map(files, Struct.get("id")) },
+    added: enclosures.files,
+  }),
+  forget: (values) => ({ ...values, enclosures: { ...values.enclosures, files: [] } }),
 });
 const filled = Form.filled(CannedReplyInput);
 
@@ -109,7 +132,7 @@ export const CannedReplies = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["CannedReplies"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     replies: { query: ListCannedReplies, args: () => ({}) },
     placeholders: { query: ListPlaceholders, args: () => ({}) },
@@ -124,8 +147,9 @@ export const CannedReplies = Html.component({
       Picked: ($, { ticket }) => $.run(PatchAddress.make({ patch: { ticket }, isStep: false }).pipe(Command.asNoop)),
     },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { format, house } = words;
+      const enclosures = { files: [], limits: visit.site.files.messages };
       const { common } = words.messages;
       const { cannedReplies: own } = texts.support;
       const { search: asked } = h.props.route;
@@ -140,7 +164,7 @@ export const CannedReplies = Html.component({
 
       /** What there is to write, one language at a time. */
       const inputs = (
-        form: Fields.Parts<typeof CannedReplyInput.Encoded>,
+        form: Fields.Parts<typeof Written.Encoded>,
         open: (language: Language) => { readonly href: string },
       ) => {
         const fields = Fields.of(h, words, form);
@@ -164,6 +188,8 @@ export const CannedReplies = Html.component({
               markdown: [placeholdersIn(words, texts, placeholders)],
             }),
           ),
+          fields.keptFiles(fields.cell("files")),
+          fields.files(fields.cell("enclosures")),
         );
       };
 
@@ -199,7 +225,7 @@ export const CannedReplies = Html.component({
         const { changed, id, name, rewrites, uses } = reply;
         return EditForm(h, {
           key: id,
-          props: { subject: id, initial: filled(reply) },
+          props: { subject: id, initial: { ...filled(reply), files: reply.files, enclosures } },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.sections(
@@ -256,7 +282,10 @@ export const CannedReplies = Html.component({
                 form: h.div.children(
                   edit === "new" &&
                     AddForm(h, {
-                      props: { subject: null, initial: { category: category ?? "", name: "", message: {} } },
+                      props: {
+                        subject: null,
+                        initial: { category: category ?? "", name: "", message: {}, files: [], enclosures },
+                      },
                       onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
                       view: (form) => {
                         const fields = Fields.of(h, words, form);

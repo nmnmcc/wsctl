@@ -10,6 +10,7 @@ import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { TicketBill } from "../Fees.ts";
 import {
   AttachmentId,
+  CannedFileId,
   CannedReplyId,
   CustomerId,
   DepartmentId,
@@ -37,6 +38,7 @@ import {
   SplitQuestion,
   SplitTickets,
   Admission,
+  CannedReplyEdit,
   CannedReplyInput,
   CannedReplyView,
   ColleagueView,
@@ -571,16 +573,26 @@ export class DeskApi extends HttpApiGroup.make("desk")
     HttpApiEndpoint.get("placeholders", "/placeholders", { success: Schema.Array(FieldPlaceholder), error }),
     /** Adds an answer that staff have ready. */
     HttpApiEndpoint.post("addCannedReply", "/canned-replies", {
-      payload: CannedReplyInput,
+      payload: withFiles(CannedReplyInput),
       success: CannedReplyId,
       error,
-    }).annotate(NeedsOfStaff, "support.change"),
+    })
+      .annotate(NeedsOfStaff, "support.change")
+      .middleware(UploadLimit),
     /** Changes an answer that staff have ready. */
     HttpApiEndpoint.put("editCannedReply", "/canned-replies/:id", {
       params: cannedReply,
-      payload: CannedReplyInput,
+      payload: withFiles(CannedReplyEdit),
       error,
-    }).annotate(NeedsOfStaff, "support.change"),
+    })
+      .annotate(NeedsOfStaff, "support.change")
+      .middleware(UploadLimit),
+    /** A file that goes along with an answer that staff have ready. */
+    HttpApiEndpoint.get("cannedFile", "/canned-replies/:id/files/:fileId", {
+      params: { ...cannedReply, fileId: CannedFileId },
+      success: Download,
+      error,
+    }),
     /** Deletes an answer that staff have ready. */
     HttpApiEndpoint.delete("removeCannedReply", "/canned-replies/:id", { params: cannedReply, error }).annotate(
       NeedsOfStaff,

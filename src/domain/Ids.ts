@@ -74,6 +74,8 @@ export type CancelRequestId = typeof CancelRequestId.Type;
 
 export const CannedReplyId = id().pipe(Schema.brand("CannedReplyId"));
 export type CannedReplyId = typeof CannedReplyId.Type;
+export const CannedFileId = id().pipe(Schema.brand("CannedFileId"));
+export type CannedFileId = typeof CannedFileId.Type;
 
 export const CategoryId = id().pipe(Schema.brand("CategoryId"));
 export type CategoryId = typeof CategoryId.Type;

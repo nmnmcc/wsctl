@@ -54,6 +54,7 @@ export interface Kept {
 
 const {
   attachments,
+  cannedFiles,
   customerFiles,
   downloadVersions,
   fileHomes,
@@ -70,6 +71,7 @@ const {
 /** The tables whose rows are files of a kind. Projects and quotes keep theirs as the desk does. */
 type Table =
   | typeof attachments
+  | typeof cannedFiles
   | typeof projectFiles
   | typeof quoteFiles
   | typeof sendingFiles
@@ -80,7 +82,9 @@ type Table =
   | typeof customerFiles
   | typeof portraits;
 const records: { readonly [kind in FileKind]: ReadonlyArray<Table> } = {
-  attachments: [attachments, sendingFiles, projectFiles, quoteFiles],
+  // An answer holds the record of a canned reply whose file it takes along, so that one is asked for first: once it is
+  // free, the answer is there as well.
+  attachments: [cannedFiles, attachments, sendingFiles, projectFiles, quoteFiles],
   mails: [templateFiles],
   downloads: [downloadVersions],
   pictures: [pictures],
@@ -242,24 +246,36 @@ interface Counted {
   readonly bytes: number;
 }
 
-/** How many files of each kind lie in each store, and how large they are together, the machine itself as `null`. */
+/**
+ * How many files of each kind lie in each store, and how large they are together, the machine itself as `null`. One that
+ * several records name is there once.
+ */
 const counted = Effect.gen(function* () {
   const { read } = yield* Database;
-  const ofTable = (kind: FileKind, table: Table) =>
+  const ofKind = (kind: FileKind) =>
     read
-      .select({ storeId: table.storeId, files: count(), bytes: sum(table.size).mapWith(globalThis.Number) })
-      .from(table)
-      .where(isNotNull(table.storedAs))
-      .groupBy(table.storeId)
+      .select({
+        storeId: sql<StoreId | null>`store_id`,
+        files: count(),
+        bytes: sum(sql`size`).mapWith(globalThis.Number),
+      })
+      .from(
+        sql`(${sql.join(
+          Array.map(
+            records[kind],
+            (table) => sql`select ${table.storedAs} as stored_as, ${table.storeId} as store_id, ${table.size} as size
+              from ${table} where ${table.storedAs} is not null`,
+          ),
+          sql` union `,
+        )}) as files`,
+      )
+      .groupBy(sql`store_id`)
       .pipe(
         Effect.orDie,
         Effect.map(Array.map(({ bytes, files, storeId }): Counted => ({ kind, storeId, files, bytes: bytes ?? 0 }))),
       );
 
-  const rows = yield* Effect.all(
-    Array.flatMap(FileKind.literals, (kind) => Array.map(records[kind], (table) => ofTable(kind, table))),
-    { concurrency: "unbounded" },
-  );
+  const rows = yield* Effect.forEach(FileKind.literals, ofKind, { concurrency: "unbounded" });
   return Array.flatten(rows);
 });
 
@@ -436,21 +452,21 @@ const astray = Effect.fnUntraced(function* (kind: FileKind, home: StoreId | null
       .limit(batch)
       .pipe(Effect.orDie),
   );
+  const named = Array.filterMap(Array.flatten(rows), ({ storeId, storedAs }) =>
+    storedAs === null ? Result.failVoid : Result.succeed({ storedAs, storeId }),
+  );
   return Array.take(
-    Array.filterMap(Array.flatten(rows), ({ storeId, storedAs }) =>
-      storedAs === null ? Result.failVoid : Result.succeed({ storedAs, storeId }),
-    ),
+    Array.dedupeWith(named, (one, other) => one.storedAs === other.storedAs),
     batch,
   );
 });
 
-/** Has the record of a file say that it lies in its new store, if it still says where the file was copied from. */
+/** Has the records of a file say that it lies in its new store, if they still say where the file was copied from. */
 const settle = (kind: FileKind, { storeId, storedAs }: Kept, home: StoreId | null) =>
   // Nothing that the rules forbid stands against it: the home of a kind is not removed.
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
-      // A name is in one record only, so at most one of the tables has it.
       const rows = yield* Effect.forEach(records[kind], (table: Table) =>
         writer
           .update(table)
