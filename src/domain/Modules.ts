@@ -246,7 +246,7 @@ export type SettingFields = Readonly<Record<string, Schema.Top & { readonly Deco
 /** Whether a setting is refused when nothing is entered. A choice begins with its first value, so there is always one. */
 const refusesBlank = (setting: SettingFields[string], input: Input): boolean =>
   Option.match(blankOf(input), {
-    onNone: () => true,
+    onNone: () => !SchemaAST.isOptional(setting.ast),
     onSome: (blank) => Option.isNone(Schema.decodeOption(setting)(blank)),
   });
 
@@ -378,9 +378,13 @@ export type ModuleView = typeof ModuleView.Type;
 export const Told = Schema.Struct({ events: Schema.Array(Schema.String), before: Schema.String });
 export type Told = typeof Told.Type;
 
+/** The same with whether wsctl does so by itself where the operator leaves that setting empty. */
+export const Subscribing = Schema.Struct({ ...Told.fields, isArranged: Schema.Boolean });
+export type Subscribing = typeof Subscribing.Type;
+
 export const GatewayView = Schema.Struct({
   ...ModuleView.fields,
-  notifications: Schema.NullOr(Told),
+  notifications: Schema.NullOr(Subscribing),
   /** What the account takes, where it does not take any currency. Only one that opens says. */
   currencies: Schema.NullOr(Schema.Array(CurrencyCode)),
   /** Whether customers can keep payment methods with the account, which are charged by themselves. */

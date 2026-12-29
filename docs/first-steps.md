@@ -87,8 +87,8 @@ is in [Mail](mail.md).
 ## 5. A way to pay
 
 Press **New connection** in **Settings → Payment providers** and choose one. For **Bank transfer** you enter the account
-that customers send the money to. **Stripe** and **PayPal** need keys from there, and have to be told the address under
-**Notifications**. Switch on **Offer to customers** and save. [Panels, registrars and
+that customers send the money to. **Stripe** and **PayPal** need keys from there, with which wsctl also has them tell
+of each payment. Switch on **Offer to customers** and save. [Panels, registrars and
 payments](integrations.md#payment-providers) has the details.
 
 Begin with the test mode of the provider.

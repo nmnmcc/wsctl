@@ -764,6 +764,8 @@ export const setup: StaffTexts["setup"] = {
     notifications: "通知",
     address: (name: string) => `${name} 的通知地址：`,
     events: "事件：",
+    arranged: (name: string) => `下方字段留空时，自动在 ${name} 登记`,
+    byHand: "手动设置",
   },
   ways: {
     connection: "连接",

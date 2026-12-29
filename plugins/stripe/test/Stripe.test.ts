@@ -51,6 +51,8 @@ const refusal = (status: number, message: string): Reply => ({
   body: `{"error":{"type":"invalid_request_error","message":"${message}"}}`,
 });
 
+const endpoint = (id: string, address: string) => `{"id":"${id}","url":"${address}"}`;
+
 const session = (payment: string | null = "pi_1", invoice: string = invoiceId): Reply =>
   ok(
     `{"id":"cs_test_1","url":"https://checkout.stripe.com/c/pay/cs_test_1","client_reference_id":"${invoice}",` +
@@ -352,6 +354,28 @@ layer(database())("Stripe", (it) => {
     }),
   );
 
+  it.effect("is told where to send its notifications, and that alone", () =>
+    Effect.gen(function* () {
+      const { calls, gateway, offered } = yield* play(stripe, Struct.omit(settings, ["webhookSecret"]), {
+        "POST /v1/webhook_endpoints": ok(`{"id":"we_new","url":"${url.href}","secret":"whsec_new"}`),
+        "GET /v1/webhook_endpoints": listOf(
+          endpoint("we_new", url.href),
+          endpoint("we_old", url.href),
+          endpoint("we_shop", "https://shop.example.com/stripe"),
+        ),
+        "DELETE /v1/webhook_endpoints/we_old": ok('{"id":"we_old","deleted":true}'),
+      });
+      assert.isDefined(offered.subscribe);
+      assert.strictEqual(Redacted.value(yield* gateway.subscribe(url)), "whsec_new");
+      const [made, ...others] = yield* calls;
+      assert.deepInclude(made?.[1], { url: url.href });
+      assert.deepStrictEqual(
+        Array.map(others, ([command]) => command),
+        ["GET /v1/webhook_endpoints", "DELETE /v1/webhook_endpoints/we_old"],
+      );
+    }),
+  );
+
   it.effect("is for tests if its key is one of the test mode", () =>
     Effect.gen(function* () {
       const { offered, open } = yield* play(stripe, settings, {});
@@ -622,6 +646,16 @@ layer(database())("Notifications of Stripe", (it) => {
       const before = yield* sign(body, "whsec_before", now);
       const after = yield* sign(body, "whsec_test", now);
       assert.deepStrictEqual(yield* gateway.notified(withHeader(body, `t=${now},${before},${after}`)), []);
+    }),
+  );
+
+  it.effect("are refused as long as nobody knows with what they are signed", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(now * 1000);
+      const { gateway } = yield* play(stripe, Struct.omit(settings, ["webhookSecret"]), {});
+      const body = about("customer.created", "{}");
+      const notification = withHeader(body, `t=${now},${yield* sign(body, "whsec_test", now)}`);
+      assert.deepInclude(yield* Effect.flip(gateway.notified(notification)), { reason: "Refused" });
     }),
   );
 

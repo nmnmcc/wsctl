@@ -815,6 +815,9 @@ export const setup = {
     notifications: "Notifications",
     address: (name: string) => `Address for ${name}:`,
     events: "Events:",
+    /** What wsctl does where nobody has. */
+    arranged: (name: string) => `Set up automatically at ${name} if the field below stays empty`,
+    byHand: "Set up manually",
   },
   /** The ways in which customers can pay. */
   ways: {

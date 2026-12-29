@@ -8,6 +8,7 @@ import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { BareNotice } from "#components/Show";
+import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { SettingsTrial } from "#domain/Connections";
 import {
@@ -19,7 +20,7 @@ import {
   ModuleSettings,
   ModuleView,
   notificationsPath,
-  type Told,
+  type Subscribing,
 } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
 
@@ -96,21 +97,28 @@ export const AccountForm = Html.component({
       const inputs = brought(words, account.fields);
 
       // A provider that sends all of its events has none to choose.
-      const told = ({ events }: Told) =>
-        BareNotice(h, "info")
+      const told = ({ before, events, isArranged }: Subscribing) => {
+        const provider = words.translate(label);
+        const byHand = [
+          h.p(own.address(provider)),
+          h.p(Copyable(h, { key: "address", props: { text: addressIn(visit.site, notificationsPath(name)) } })),
+          Array.isReadonlyArrayNonEmpty(events) && h.p(own.events),
+          Array.isReadonlyArrayNonEmpty(events) &&
+            h.ul(
+              ...Array.map(events, (event) =>
+                h.li.key(event).children(Copyable(h, { key: event, props: { text: event } })),
+              ),
+            ),
+        ] as const;
+        // What is there already stays, also where a form shows nothing of it.
+        const isThere = Array.contains(account.secrets, before) || (account.settings?.[before] ?? "") !== "";
+        return BareNotice(h, "info")
           .class("stack")
           .children(
             h.p(h.strong(own.notifications)),
-            h.p(own.address(words.translate(label))),
-            h.p(Copyable(h, { key: "address", props: { text: addressIn(visit.site, notificationsPath(name)) } })),
-            Array.isReadonlyArrayNonEmpty(events) && h.p(own.events),
-            Array.isReadonlyArrayNonEmpty(events) &&
-              h.ul(
-                ...Array.map(events, (event) =>
-                  h.li.key(event).children(Copyable(h, { key: event, props: { text: event } })),
-                ),
-              ),
+            ...(isArranged && !isThere ? [h.p(own.arranged(provider)), Unfold(h, own.byHand, ...byHand)] : byHand),
           );
+      };
 
       const found = (steps: SettingsTrial["steps"]) =>
         h.section

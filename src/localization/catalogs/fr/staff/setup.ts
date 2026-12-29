@@ -854,6 +854,8 @@ export const setup: StaffTexts["setup"] = {
     notifications: "Notifications",
     address: (name: string) => `Adresse pour ${name} :`,
     events: "Événements :",
+    arranged: (name: string) => `Configurées automatiquement chez ${name} si le champ ci-dessous reste vide`,
+    byHand: "Configurer à la main",
   },
   ways: {
     connection: "Connexion",
