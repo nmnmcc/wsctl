@@ -101,8 +101,12 @@ layer(World.layer, { buildPerTest: true })("An invitation", (test) => {
       const { id: customerId } = yield* World.addCustomer();
       const { link } = yield* invite(customerId);
       const begun = yield* operation(Joining.begin(link));
-      const passkey = Device.make("laptop").create(yield* inquiry(SecondSteps.proposeFirstPasskey(begun)));
+      const offer = yield* inquiry(SecondSteps.proposeFirstPasskey(begun));
+      const passkey = Device.make("laptop").create(offer);
       const profile = { name: "Charles Babbage", language: "fr", token: link } as const;
+      const simple = Device.make("simple", { verifies: false }).create(offer);
+      const alone = Joining.answer(begun, { ...profile, key: { passkey: simple } });
+      assert.strictEqual(yield* outcome(alone), "passkey_alone");
       const { codes, token } = yield* Joining.answer(begun, { ...profile, key: { passkey } });
       assert.isAbove(codes.length, 5);
       assert.strictEqual((yield* place(token))?.id, customerId);

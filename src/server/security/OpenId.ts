@@ -93,7 +93,6 @@ const Discovery = Schema.Struct({
   userinfo_endpoint: Schema.optionalKey(Secure),
   token_endpoint_auth_methods_supported: Schema.optionalKey(Schema.Array(Schema.String)),
 });
-type Discovery = typeof Discovery.Type;
 
 const Token = Schema.RedactedFromValue(Schema.String);
 const Tokens = Schema.Struct({ access_token: Token, id_token: Schema.optionalKey(Token) });
@@ -143,9 +142,19 @@ const nameOf = ({ email, family_name, given_name, name }: Partial<typeof UserInf
   return name ?? (Array.isReadonlyArrayNonEmpty(parts) ? Array.join(parts, " ") : (email ?? ""));
 };
 
-/** Microsoft describes all of its directories at once, with a place for the one of each person. */
-const isDirectories = (issuer: string, described: string): boolean =>
-  String.startsWith("https://login.microsoftonline.com/")(issuer) && String.includes("{tenantid}")(described);
+/** Where a service describes itself, and which one the operator says it is. */
+interface Described extends Pick<Service, "kind"> {
+  readonly issuer: string;
+}
+
+/**
+ * Microsoft describes all of its directories at once, with a place for the one of each person. Anybody can have one, and
+ * say there of an address that it is theirs, so that nothing else is taken for a service like that.
+ */
+const isDirectories = ({ issuer, kind }: Described, described: string): boolean =>
+  kind === "microsoft" &&
+  String.startsWith("https://login.microsoftonline.com/")(issuer) &&
+  String.includes("{tenantid}")(described);
 
 /** Some services end their address with a slash and some do not, and the operator may type it either way. */
 const withoutSlash = String.replace(/\/$/, "");
@@ -182,15 +191,20 @@ export class OpenId extends Context.Service<
       const get = (address: string) => exchange(client, HttpClientRequest.get(address, { acceptJson: true }));
 
       const discoveries = yield* Cache.makeWith(
-        Effect.fnUntraced(function* (issuer: string) {
+        Effect.fnUntraced(function* ({ issuer, kind }: Described) {
           const answer = yield* get(`${withoutSlash(issuer)}/.well-known/openid-configuration`);
           if (!isSuccess(answer)) return yield* unreachable(`${issuer} answered with status ${answer.status}.`);
           const found = yield* json(Discovery)(answer);
-          const isFit = withoutSlash(found.issuer) === withoutSlash(issuer) || isDirectories(issuer, found.issuer);
+          const isFit =
+            withoutSlash(found.issuer) === withoutSlash(issuer) || isDirectories({ issuer, kind }, found.issuer);
           return isFit ? found : yield* refused(`${issuer} describes another service.`);
         }),
         { capacity: 100, timeToLive: remembered("1 hour") },
       );
+
+      /** What a service says of itself. */
+      const describing = ({ issuer, kind }: Pick<Service, "issuer" | "kind">) =>
+        Cache.get(discoveries, { issuer: issuerOf({ issuer, kind }), kind });
 
       // Every service has its keys, which change now and then.
       const keySets = yield* Cache.makeWith(
@@ -217,9 +231,7 @@ export class OpenId extends Context.Service<
           verifier: Redacted.make(yield* randomText),
         };
         const isGitHub = service.kind === "github";
-        const url = new URL(
-          isGitHub ? github.authorize : (yield* Cache.get(discoveries, issuerOf(service))).authorization_endpoint,
-        );
+        const url = new URL(isGitHub ? github.authorize : (yield* describing(service)).authorization_endpoint);
         const parameters = {
           response_type: "code",
           client_id: service.clientId,
@@ -297,7 +309,7 @@ export class OpenId extends Context.Service<
         { nonce, verifier }: Visit,
         code: Redacted.Redacted,
       ) {
-        const found: Discovery = yield* Cache.get(discoveries, issuerOf(service));
+        const found = yield* describing(service);
         const tokens = yield* tokensFrom(
           found.token_endpoint,
           service,
@@ -324,11 +336,13 @@ export class OpenId extends Context.Service<
         );
         // Microsoft has one document for all directories, with a place for the one of the person.
         const issuer = String.replace("{tenantid}", claims.tid ?? "{tenantid}")(found.issuer);
-        const audiences = Predicate.isString(claims.aud) ? [claims.aud] : claims.aud;
+        // A token may be for several programs, and then says which of them has asked for it.
+        const [audience, ...others] = Predicate.isString(claims.aud) ? [claims.aud] : claims.aud;
+        const asker = claims.azp ?? (Array.isReadonlyArrayEmpty(others) ? audience : null);
         const isMeant =
           claims.iss === issuer &&
           isSame(Redacted.make(claims.nonce), Redacted.make(nonce)) &&
-          (audiences.length === 1 || claims.azp === service.clientId);
+          asker === service.clientId;
         if (!isMeant) return yield* refused("The ID token was meant for somebody else.");
         // Some services tell the address only when asked.
         const more =
@@ -358,8 +372,7 @@ export class OpenId extends Context.Service<
             ? redeemGitHub(service, returnUrl, visit, code)
             : redeemOpenId(service, returnUrl, visit, code)
           ).pipe(Effect.withSpan("OpenId.redeem")),
-        check: (service) =>
-          service.kind === "github" ? Effect.void : Effect.asVoid(Cache.get(discoveries, issuerOf(service))),
+        check: (service) => (service.kind === "github" ? Effect.void : Effect.asVoid(describing(service))),
       });
     }),
   );

@@ -46,7 +46,7 @@ import { OwnProductFilter } from "#domain/OwnProducts";
 import { KeptOutcome, OwnChargeFilter, Unpaid } from "#domain/Payments";
 import { OwnProjectFilter } from "#domain/Projects";
 import { OwnQuoteFilter } from "#domain/Quotes";
-import { letsIn } from "#domain/SecretAddress";
+import { letsIn, LinkSecret } from "#domain/SecretAddress";
 import { ServicePart } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
 import { DomainSource, DomainState, Narrowing } from "#domain/Store";
@@ -176,8 +176,8 @@ export const CustomerRoute = Route.union({
     search: { next: text, way: Schema.optionalKey(Schema.Literals(["code", "staff"])) },
   }),
   /** Where somebody keeps the second step that staff were asked to take away. */
-  KeepSecondStep: Route.make("/login/keep/:token", { params: { token: Schema.String } }),
-  RestoreEmail: Route.make("/login/restore/:token", { params: { token: Schema.String } }),
+  KeepSecondStep: Route.make("/login/keep/:token", { params: { token: LinkSecret } }),
+  RestoreEmail: Route.make("/login/restore/:token", { params: { token: LinkSecret } }),
   /** Whoever comes back from another service with which they sign in may make an account with it. */
   Register: Route.make("/register", {
     search: {
@@ -197,22 +197,22 @@ export const CustomerRoute = Route.union({
       do: Schema.optionalKey(Schema.Literal("register")),
     },
   }),
-  ChoosePassword: Route.make("/password/:token", { params: { token: Schema.String } }),
+  ChoosePassword: Route.make("/password/:token", { params: { token: LinkSecret } }),
   /** Where a mail leads that has a link to the new password of a service. */
-  ServicePassword: Route.make("/service-password/:token", { params: { token: Schema.String } }),
+  ServicePassword: Route.make("/service-password/:token", { params: { token: LinkSecret } }),
   /** Where somebody says whether mail of a customer may be forwarded to them. */
-  ForwardConsent: Route.make("/forward/:token", { params: { token: Schema.String } }),
+  ForwardConsent: Route.make("/forward/:token", { params: { token: LinkSecret } }),
   /** Where somebody gets into the control panel of a website of a customer who has sent them a link. */
-  GuestPanel: Route.make("/access/:token", { params: { token: Schema.String } }),
-  VerifyEmail: Route.make("/verify/:token", { params: { token: Schema.String } }),
+  GuestPanel: Route.make("/access/:token", { params: { token: LinkSecret } }),
+  VerifyEmail: Route.make("/verify/:token", { params: { token: LinkSecret } }),
   /** Where the invitation into the account of somebody else leads. */
   Invitation: Route.make("/invitation/:token", {
-    params: { token: Schema.String },
+    params: { token: LinkSecret },
     /** Whoever is new can sign in with another address than the one to which the invitation went. */
     search: { do: Schema.optionalKey(Schema.Literal("address")) },
   }),
   /** Where a link leads with which a program of the operator signs someone in. */
-  Enter: Route.make("/enter/:token", { params: { token: Schema.String }, search: { next: text } }),
+  Enter: Route.make("/enter/:token", { params: { token: LinkSecret }, search: { next: text } }),
   Unsubscribe: Route.make("/unsubscribe/:token", { params: { token: Schema.String } }),
 
   /** The accounts that someone gets into. Whoever was on the way to somewhere goes on there. */
@@ -391,7 +391,7 @@ export const CustomerRoute = Route.union({
   Ticket: Route.make("/tickets/:number", {
     params: { number: TicketNumber },
     search: {
-      key: text,
+      key: Schema.optionalKey(LinkSecret),
       edit: Schema.optionalKey(Schema.Literals(["fields", "copies"])),
       fee: Schema.optionalKey(TicketFeeId),
     },

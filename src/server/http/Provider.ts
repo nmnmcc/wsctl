@@ -39,8 +39,9 @@ const authorize = Effect.gen(function* () {
     request.method === "POST"
       ? yield* formOf(request)
       : Record.filter(yield* HttpServerRequest.ParsedSearchParams, Predicate.isString);
-  const person = Option.getOrNull(yield* Sessions.userOf(yield* HttpApiBuilder.securityDecode(customerCookie)));
-  return yield* Applications.authorize(parameters, person).pipe(
+  const session = yield* HttpApiBuilder.securityDecode(customerCookie);
+  const person = Option.getOrNull(yield* Sessions.userOf(session));
+  return yield* Applications.authorize(parameters, person, yield* Sessions.shownAt(session)).pipe(
     Effect.map(({ url }) => HttpServerResponse.redirect(url, { status: 303, headers: unkept })),
     // A page in plain text, as there is nowhere to send them.
     Effect.catchTag("Refused", ({ rule }) =>

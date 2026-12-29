@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 import { arriving } from "#components/Loaded";
 import { Missing } from "#components/Missing";
 import type { Wording } from "#components/Words";
+import { pageKey } from "#domain/SecretAddress";
 
 import { StaffRoute } from "./routes.ts";
 
@@ -419,7 +420,7 @@ export const pages = {
 
 /** The page for an address. One with another path is another page, and one with another search is the same. */
 export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
-  const key = StaffRoute.printPath(at);
+  const key = pageKey(at, StaffRoute.printPath(at));
   const fallback = arriving(h, words, StaffRoute.print(at));
   const of = <R extends StaffRoute>(route: R) => ({ key, props: { route }, fallback });
   return StaffRoute.match(at, {

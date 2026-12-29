@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Redacted, Ref, Schema, String, Struct } from "effect";
+import { Array, Effect, Exit, Option, Redacted, Ref, Schema, String, Struct } from "effect";
 import { Base64Url } from "effect/encoding";
 import { TestClock } from "effect/testing";
 
@@ -227,6 +227,11 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
         Effect.flatMap(Schema.decodeUnknownEffect(PasskeyCreated)),
       );
       assert.lengthOf(yield* operation(SecondSteps.addPasskey(person, { name: "Laptop", created })), 10);
+      // The longest name that a device may give one.
+      const named = (bytes: number) =>
+        Effect.exit(Schema.encodeEffect(PasskeyCreated)({ ...created, id: new Uint8Array(bytes) }));
+      assert.isTrue(Exit.isSuccess(yield* named(1023)));
+      assert.isTrue(Exit.isFailure(yield* named(1024)));
       const proof = yield* Schema.encodeEffect(PasskeyProof)(device.show(yield* requested())).pipe(
         Effect.map((passkey) => written(passkey, { userHandle: "AA" })),
         Effect.flatMap(Schema.decodeUnknownEffect(PasskeyProof)),
@@ -267,6 +272,27 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const request = yield* Entrance.requestPasskey("customer").pipe(fromHere);
       assert.strictEqual(yield* answer(alone(simple.show(request))), "passkey_alone");
       assert.strictEqual(yield* withPasskey(simple.show(yield* requested())), "done");
+    }),
+  );
+
+  test.effect("does not do without the password for whoever has found a key and set the first PIN on it", () =>
+    Effect.gen(function* () {
+      const found = Effect.fnUntraced(function* (person: Person, realm: Realm, values: Partial<SignIn>) {
+        const key = Device.make(`key of ${realm}`, { verifies: false });
+        yield* adding(person, key);
+        key.lock();
+        const enter = Effect.flatMap(Entrance.requestPasskey(realm).pipe(fromHere), (request) =>
+          answer(alone(key.show(request), realm)),
+        );
+        assert.strictEqual(yield* enter, "passkey_alone");
+        // Whoever knows the password as well is its owner, who has set the PIN.
+        const { token } = yield* signIn(values, realm);
+        const request = yield* Entrance.requestSecondPasskey(realm, token).pipe(fromHere);
+        yield* Entrance.showSecondStep(realm, token, { passkey: key.show(request) }).pipe(fromHere);
+        assert.strictEqual(yield* enter, "done");
+      });
+      yield* found(yield* register(), "customer", {});
+      yield* found(yield* install, "staff", { email: root });
     }),
   );
 

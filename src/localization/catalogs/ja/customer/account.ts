@@ -64,6 +64,7 @@ export const account: CustomerTexts["account"] = {
   },
   consent: {
     asks: (name: string, host: string) => `このアカウントで ${name}（${host}）にログイン`,
+    asksAgain: (name: string, host: string) => `${name}（${host}）には再度ログインが必要です`,
     sent: "提供される情報",
     id: "ID",
     allow: "許可する",

@@ -90,8 +90,20 @@ export const discovery = Effect.gen(function* () {
     id_token_signing_alg_values_supported: [SigningKeys.algorithm],
     token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
     code_challenge_methods_supported: ["S256"],
-    prompt_values_supported: ["none", "consent"],
-    claims_supported: ["iss", "sub", "aud", "exp", "iat", "nonce", "name", "locale", "email", "email_verified"],
+    prompt_values_supported: ["none", "login", "consent"],
+    claims_supported: [
+      "iss",
+      "sub",
+      "aud",
+      "exp",
+      "iat",
+      "auth_time",
+      "nonce",
+      "name",
+      "locale",
+      "email",
+      "email_verified",
+    ],
     authorization_response_iss_parameter_supported: true,
     request_parameter_supported: false,
     request_uri_parameter_supported: false,
@@ -258,6 +270,7 @@ const Asked = Schema.Struct({
   code_challenge: Schema.optional(Schema.String),
   code_challenge_method: Schema.optional(Schema.String),
   prompt: Schema.optional(Schema.String),
+  max_age: Schema.optional(Schema.String),
   request: Schema.optional(Schema.String),
   request_uri: Schema.optional(Schema.String),
 });
@@ -272,6 +285,8 @@ const Pending = Schema.Struct({
   challenge: Schema.NullOr(Schema.String),
   /** Whether the program wants them to be asked again. */
   isAskedAgain: Schema.Boolean,
+  /** Since when they have to have shown who they are, for the program to be sure that it is them. */
+  shownSince: Schema.Int,
   until: Schema.Int,
 });
 type Pending = typeof Pending.Type;
@@ -303,6 +318,13 @@ const applicationOf = (id: ApplicationId) =>
 const consentOf = (applicationId: ApplicationId, userId: UserId) =>
   Database.use(({ read }) => read.query.consents.findFirst({ where: { applicationId, userId } }));
 
+/**
+ * Whether they have shown who they are, and lately enough for the program. Whoever was only let in here, or has made an
+ * account with an order, would be somebody whole there.
+ */
+const isShownFor = ({ shownSince }: Pending, shownAt: DateTime.Utc | null): shownAt is DateTime.Utc =>
+  shownAt !== null && shownAt.epochMilliseconds >= shownSince;
+
 /** Whether someone has allowed a program what it asks for now. */
 const isAllowed = Effect.fnUntraced(function* (pending: Pending, userId: UserId) {
   const consent = yield* consentOf(pending.applicationId, userId);
@@ -321,7 +343,7 @@ const seal = Effect.fnUntraced(function* (pending: Pending) {
 });
 
 /** Gives a program a code for someone, and sends them back with it. */
-const grant = Effect.fnUntraced(function* (pending: Pending, userId: UserId) {
+const grant = Effect.fnUntraced(function* (pending: Pending, userId: UserId, signedInAt: DateTime.Utc) {
   const writer = yield* Writer;
   const now = yield* DateTime.now;
   const { digest, token } = yield* Tokens.make;
@@ -338,18 +360,21 @@ const grant = Effect.fnUntraced(function* (pending: Pending, userId: UserId) {
     returnAddress,
     nonce,
     challenge,
+    signedInAt,
     expiresAt: DateTime.addDuration(now, lifeOfCode),
   });
   return yield* backTo(returnAddress, { code: Redacted.value(token), state: pending.state });
 });
 
 /**
- * Answers a program that sends someone here. Until it is sure which program it
- * is and that the address to go back to is its own, nobody is sent anywhere.
+ * Answers a program that sends someone here, who may have shown at some moment
+ * who they are. Until it is sure which program it is and that the address to go
+ * back to is its own, nobody is sent anywhere.
  */
 export const authorize = Effect.fn("Applications.authorize")(function* (
   parameters: Readonly<Record<string, string>>,
   person: UserSession | null,
+  shownAt: DateTime.Utc | null,
 ) {
   // A program that is not known gets nobody back.
   const unknown = refuse("application_unknown");
@@ -382,10 +407,14 @@ export const authorize = Effect.fn("Applications.authorize")(function* (
       ? asking.code_challenge_method === undefined
       : asking.code_challenge_method === "S256" && isProofLike(challenge)) &&
     (!isSilent || prompts.length === 1) &&
+    (asking.max_age === undefined || /^\d{1,9}$/.test(asking.max_age)) &&
     isShort(asking.state) &&
     isShort(asking.nonce);
   if (!isWellFormed) return yield* wrong("invalid_request");
 
+  const now = yield* DateTime.now;
+  const oldest =
+    asking.max_age === undefined ? 0 : DateTime.subtract(now, { seconds: +asking.max_age }).epochMilliseconds;
   const pending: Pending = {
     applicationId: application.id,
     returnAddress: asking.redirect_uri,
@@ -394,12 +423,15 @@ export const authorize = Effect.fn("Applications.authorize")(function* (
     nonce: asking.nonce ?? null,
     challenge,
     isAskedAgain: Array.contains(prompts, "consent"),
-    until: DateTime.addDuration(yield* DateTime.now, lifeOfQuestion).epochMilliseconds,
+    shownSince: Array.contains(prompts, "login") ? now.epochMilliseconds : oldest,
+    until: DateTime.addDuration(now, lifeOfQuestion).epochMilliseconds,
   };
   // Who still has to set up a second step does that first, on the way.
-  if (person === null || person.needsSecondStep) return isSilent ? yield* back("login_required") : yield* seal(pending);
+  if (person === null || person.needsSecondStep || !isShownFor(pending, shownAt)) {
+    return isSilent ? yield* back("login_required") : yield* seal(pending);
+  }
   if (yield* isAllowed(pending, person.id)) {
-    return { _tag: "Back", url: yield* operation(grant(pending, person.id)) } satisfies Authorization;
+    return { _tag: "Back", url: yield* operation(grant(pending, person.id, shownAt)) } satisfies Authorization;
   }
   return isSilent ? yield* back("consent_required") : yield* seal(pending);
 });
@@ -437,8 +469,12 @@ const claimsOf = (
   ...(Array.contains(scopes, "email") ? { email: user.email, email_verified: user.verifiedAt !== null } : {}),
 });
 
-/** What someone is asked, and whether they have allowed it already. */
-export const question = Effect.fn("Applications.question")(function* (request: string, userId: UserId) {
+/** What someone is asked, whether they have allowed it already, and whether they have to sign in again for it. */
+export const question = Effect.fn("Applications.question")(function* (
+  request: string,
+  userId: UserId,
+  shownAt: DateTime.Utc | null,
+) {
   const { application, pending } = yield* opened(request);
   const { address, name } = application;
   const user = yield* asked(Database.use(({ read }) => read.query.users.findFirst({ where: { id: userId } })));
@@ -447,11 +483,16 @@ export const question = Effect.fn("Applications.question")(function* (request: s
     address: new URL(address),
     claims: claimsOf(user, pending.scopes),
     isAllowed: yield* isAllowed(pending, userId),
+    isShown: isShownFor(pending, shownAt),
   } satisfies ConsentView;
 });
 
 /** Lets the program learn what it asked for, and sends them back to it. */
-export const allow = Effect.fn("Applications.allow")(function* (request: string, userId: UserId) {
+export const allow = Effect.fn("Applications.allow")(function* (
+  request: string,
+  userId: UserId,
+  shownAt: DateTime.Utc | null,
+) {
   const writer = yield* Writer;
   const person: Person = { _tag: "User", id: userId };
   const login = yield* Logins.holdProven(person);
@@ -459,6 +500,7 @@ export const allow = Effect.fn("Applications.allow")(function* (request: string,
   // Who still has to set up a second step does that first, here as on the way.
   if (settings.customerSecondStep && !Logins.isTwoStep(login)) return yield* refuse("second_step_missing");
   const { application, pending } = yield* opened(request);
+  if (!isShownFor(pending, shownAt)) return yield* refuse("sign_in_expired");
   const { applicationId } = pending;
   const { name } = application;
   const before = yield* consentOf(applicationId, userId);
@@ -471,7 +513,7 @@ export const allow = Effect.fn("Applications.allow")(function* (request: string,
     yield* auditPerson(person, { _tag: "ApplicationAllowed", name });
     yield* SecondSteps.tell(person, "application_allowed");
   }
-  return { url: (yield* grant(pending, userId)).href };
+  return { url: (yield* grant(pending, userId, shownAt)).href };
 });
 
 /** Sends someone back to the program, which learns that they did not want it. */
@@ -489,6 +531,7 @@ const IdToken = Schema.Struct({
   aud: Schema.String,
   exp: Schema.Int,
   iat: Schema.Int,
+  auth_time: Schema.Int,
   nonce: Schema.optionalKey(Schema.String),
 });
 
@@ -610,6 +653,7 @@ export const exchange = Effect.fn("Applications.exchange")(function* (
             aud: application.id,
             iat: seconds,
             exp: seconds + Duration.toSeconds(lifeOfToken),
+            auth_time: Math.floor(used.signedInAt.epochMilliseconds / 1000),
             ...(used.nonce === null ? {} : { nonce: used.nonce }),
           },
           yield* SigningKeys.signing,

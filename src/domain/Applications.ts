@@ -120,6 +120,8 @@ export const ConsentView = Schema.Struct({
   claims: Claims,
   /** Whether they have allowed all of it, so that nobody has to be asked. */
   isAllowed: Schema.Boolean,
+  /** Whether they have shown who they are, and lately enough for the application. If not, they sign in again first. */
+  isShown: Schema.Boolean,
 });
 export type ConsentView = typeof ConsentView.Type;
 

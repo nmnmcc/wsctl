@@ -471,7 +471,7 @@ const Added = Schema.Struct({ clientId: Schema.String });
 export const consentOf = Effect.fn("consentOf")(function* (
   customer: BrowserContext,
   url: string,
-  { address, name }: { readonly name: string; readonly address: string },
+  { address, name, prompt }: { readonly name: string; readonly address: string; readonly prompt?: "login" },
 ) {
   const staff = yield* Office;
   const back = `${address}/back`;
@@ -487,6 +487,7 @@ export const consentOf = Effect.fn("consentOf")(function* (
     redirect_uri: back,
     response_type: "code",
     scope: "openid",
+    ...(prompt === undefined ? {} : { prompt }),
   });
   const sent = yield* asked(() => customer.request.get(at(`/oauth/authorize?${query}`), { maxRedirects: 0 }));
   const { pathname, search } = new URL(sent.headers()["location"] ?? "", url);

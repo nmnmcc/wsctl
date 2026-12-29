@@ -277,10 +277,14 @@ const burnChallenge = Effect.fnUntraced(function* (person: Person, challenge: Ui
   return isFirst ? undefined : yield* refuse("passkey_refused");
 });
 
+/** Whether a passkey has to let somebody in alone, or would do better to. */
+type Ability = PasskeyOffer["authenticatorSelection"]["userVerification"];
+
 /** What the browser needs to have a device make a passkey for somebody. */
-export const offerTo = Effect.fnUntraced(function* (
+const offerTo = Effect.fnUntraced(function* (
   person: Person,
   { email, name, passkeys: existing }: Pick<Logins.Login, "email" | "name" | "passkeys">,
+  ability: Ability,
 ) {
   const { url } = yield* Site;
   const { settings } = yield* Office;
@@ -290,22 +294,26 @@ export const offerTo = Effect.fnUntraced(function* (
     user: { id: Base64Url.encode(person.id), name: email, displayName: name },
     pubKeyCredParams: Array.map(PasskeyAlgorithm.literals, (alg) => ({ type: "public-key", alg })),
     excludeCredentials: named(existing),
-    authenticatorSelection: { residentKey: "preferred", userVerification: "preferred" },
+    authenticatorSelection: { residentKey: ability, userVerification: ability },
     attestation: "none",
   };
   return offer;
 });
 
+/** The same for a passkey that stands for a password, so that it has to let them in alone. */
+export const offerFirst = (person: Person, login: Pick<Logins.Login, "email" | "name" | "passkeys">) =>
+  offerTo(person, login, "required");
+
 export const proposePasskey = Effect.fn("SecondSteps.proposePasskey")(function* (person: Person) {
   const login = yield* Logins.byPerson(person);
   yield* Logins.requireProven(login);
-  return yield* offerTo(person, login);
+  return yield* offerTo(person, login, "preferred");
 });
 
 /** The same for somebody who makes an account, and is known by the ID that they get with it. */
 export const proposeFirstPasskey = Effect.fn("SecondSteps.proposeFirstPasskey")(function* (token: Redacted.Redacted) {
   const { email, id } = yield* SignIns.newcomer(token);
-  return yield* offerTo({ _tag: "User", id }, { email, name: email, passkeys: [] });
+  return yield* offerFirst({ _tag: "User", id }, { email, name: email, passkeys: [] });
 });
 
 /** Whom a new passkey was proposed to, by the ID that they get with it. Only `keepPasskey` makes sure that all of it is right. */
@@ -317,15 +325,17 @@ export const proposedTo = Effect.fnUntraced(function* (created: PasskeyCreated) 
 });
 
 /** Keeps a passkey that someone's device has made. Answers recovery codes, if there were none. */
-export const keepPasskey = Effect.fn("SecondSteps.keepPasskey")(function* (
+const keepPasskey = Effect.fn("SecondSteps.keepPasskey")(function* (
   person: Person,
   { created, name }: NewPasskey,
+  ability: Ability,
 ) {
   const site = yield* Site;
   const made = yield* WebAuthn.created(site, created);
   if (Option.isNone(made)) return yield* refuse("passkey_refused");
   const { challenge, counter, isVerified } = made.value;
   if (!(yield* isExpected(challenge, "add", person.id))) return yield* refuse("passkey_refused");
+  if (ability === "required" && !isVerified) return yield* refuse("passkey_alone");
   const writer = yield* Writer;
   const login = yield* Logins.holdProven(person);
   yield* burnChallenge(person, challenge);
@@ -338,18 +348,21 @@ export const keepPasskey = Effect.fn("SecondSteps.keepPasskey")(function* (
   return yield* firstCodes(login);
 });
 
-/** The same for the first one of somebody. Nobody is asked what to call it, so it is known by the device that made it. */
+/**
+ * The same for one that stands for a password, which nobody would have who has made it with a device that does not ask
+ * who holds it. Nobody is asked what to call it, so it is known by the device that made it.
+ */
 export const keepFirstPasskey = Effect.fnUntraced(function* (person: Person, created: PasskeyCreated) {
   const { settings } = yield* Office;
   const { device } = yield* Arrival;
   const { language } = yield* Logins.byPerson(person);
   const { messages } = wordingFor({ language, region: null, timeZone: null }, settings);
-  return yield* keepPasskey(person, { name: messages.device(device), created });
+  return yield* keepPasskey(person, { name: messages.device(device), created }, "required");
 });
 
 /** The same for somebody who signs in already, whom a mail tells of it. */
 export const addPasskey = Effect.fn("SecondSteps.addPasskey")((person: Person, passkey: NewPasskey) =>
-  Effect.tap(keepPasskey(person, passkey), () => tell(person, "passkey_added")),
+  Effect.tap(keepPasskey(person, passkey, "preferred"), () => tell(person, "passkey_added")),
 );
 
 export const removePasskey = Effect.fn("SecondSteps.removePasskey")(function* (person: Person, id: PasskeyId) {
@@ -412,7 +425,7 @@ const examined = Effect.fnUntraced(function* (proof: PasskeyProof, use: Use, sub
     const used = yield* (
       writer
         .update(passkeys)
-        // A key may have learned to ask who holds it only after it was added.
+        // A key may have learned to ask who holds it only after it was added. On its own it does not come this far then.
         .set({ counter, lastUsedAt, ...(isVerified ? { isVerified } : {}) })
         .where(and(eq(passkeys.id, id), eq(passkeys.counter, passkey.counter)))
         .returning({ id: passkeys.id })
@@ -420,7 +433,9 @@ const examined = Effect.fnUntraced(function* (proof: PasskeyProof, use: Use, sub
     // It was removed in the meantime, or its counter says something else by now.
     return Array.isReadonlyArrayEmpty(used) ? yield* refuse("passkey_refused") : undefined;
   });
-  return Option.some({ isVerified, login: login.value, ...settling(person, "passkey", settle) });
+  // Whoever finds a key without a PIN can set one. So it lets nobody in alone before its owner has used it with the PIN.
+  const isEnough = isVerified && passkey.isVerified;
+  return Option.some({ isEnough, login: login.value, ...settling(person, "passkey", settle) });
 });
 
 /** Whose passkey it is that somebody signs in with, and nothing else. */
@@ -429,7 +444,7 @@ export const ownerOfPasskey = Effect.fn("SecondSteps.ownerOfPasskey")(function* 
   if (Option.isNone(found) || Logins.realmOf(found.value.login.person) !== realm)
     return yield* refuse("passkey_refused");
   // A device that has not made sure who holds it is only one of two things.
-  return found.value.isVerified ? found.value : yield* refuse("passkey_alone");
+  return found.value.isEnough ? found.value : yield* refuse("passkey_alone");
 });
 
 /** Looks at a code. Whoever guesses one knows the password already, or reads the mails. */

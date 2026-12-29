@@ -5,6 +5,7 @@ import { TestClock } from "effect/testing";
 
 import type { CodeRequest, SecondStep } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
+import type { PasskeyCreated } from "#domain/Passkeys";
 import type { Person } from "#domain/Person";
 import { Email } from "#domain/Text";
 import { Actor } from "#server/Actor";
@@ -265,8 +266,13 @@ layer(World.layer, { buildPerTest: true })("Whoever has forgotten the password",
       const device = Device.make("laptop");
       const { token } = yield* withCode("password");
       World.isWith(yield* begun(token), { hasSecondStep: false });
-      const passkey = device.create(yield* inquiry(Entrance.proposePasskeyInstead(null, token)));
-      const chosen = Entrance.resetPassword({ token: null, key: { passkey }, endsOthers: true, language: "en" }, token);
+      const offer = yield* inquiry(Entrance.proposePasskeyInstead(null, token));
+      assert.deepStrictEqual(offer.authenticatorSelection, { residentKey: "required", userVerification: "required" });
+      const replaced = (passkey: PasskeyCreated) =>
+        Entrance.resetPassword({ token: null, key: { passkey }, endsOthers: true, language: "en" }, token);
+      const simple = Device.make("simple", { verifies: false });
+      assert.strictEqual(yield* outcome(replaced(simple.create(offer))), "passkey_alone");
+      const chosen = replaced(device.create(offer));
       const { answer, codes, token: session } = yield* chosen;
       assert.strictEqual(answer._tag, "Entered");
       assert.lengthOf(codes, 10);
