@@ -31,6 +31,7 @@ import {
   FieldId,
   IncomingMailId,
   MailFilterId,
+  NetworkIssueId,
   ServiceId,
   TicketId,
   TicketReplyId,
@@ -331,8 +332,9 @@ export const TicketHandover = Schema.Struct({
 });
 export type TicketHandover = typeof TicketHandover.Type;
 
-/** Some tickets. As many are on a page of the list. */
-const some = Schema.Array(TicketId).check(Schema.isMaxLength(50), Schema.isUnique());
+/** As many tickets are on a page of the list. */
+const most = Schema.isMaxLength(50);
+const some = Schema.Array(TicketId).check(most, Schema.isUnique());
 
 /** Tickets that are about the same. */
 export const TicketMerger = Schema.Struct({
@@ -363,6 +365,28 @@ export const TicketsEdit = Schema.Struct({
   untagged: Schema.optionalKey(Tags),
 });
 export type TicketsEdit = typeof TicketsEdit.Type;
+
+/** A ticket as somebody has seen it, by when somebody had written there last. */
+export const SeenTicket = Schema.Struct({ id: TicketId, lastReplyAt: Schema.DateTimeUtc });
+export type SeenTicket = typeof SeenTicket.Type;
+
+/** The same answer to some tickets. Nobody gets any of them by that. */
+export const TicketsAnswer = Schema.Struct({
+  /** Where somebody has written since, there is no answer, as it may be wrong by now. */
+  tickets: Schema.Array(SeenTicket).check(
+    most,
+    Schema.isNonEmpty(),
+    Schema.makeFilter(
+      (tickets) => Array.dedupeWith(tickets, (one, other) => one.id === other.id).length === tickets.length,
+      expects("unique"),
+    ),
+  ),
+  /** Everyone gets it in their language, or in that of the operator if it is not written in theirs. */
+  message: TranslatedBody,
+  /** What becomes of them. */
+  status: TicketStatusId,
+});
+export type TicketsAnswer = typeof TicketsAnswer.Type;
 
 /** Who takes care of some tickets from now on. */
 export const TicketsHandover = Schema.Struct({
@@ -618,6 +642,8 @@ export const StaffTicketEntry = Schema.Struct({
   ...TicketEntry.fields,
   departmentId: DepartmentId,
   requester: Requester,
+  /** The language to answer in. */
+  language: Language,
   assignee: Schema.NullOr(Colleague),
   pinned: Schema.Boolean,
   tags: Schema.Array(Tag),
@@ -667,8 +693,6 @@ export const StaffTicketView = Schema.Struct({
   departmentId: DepartmentId,
   copies: Schema.Array(Email),
   closedBy: Schema.NullOr(Closers),
-  /** The language to answer in. */
-  language: Language,
   createdAt: Schema.DateTimeUtc,
   /** Since when it is done, if it is. */
   closedAt: Schema.NullOr(Schema.DateTimeUtc),
@@ -734,6 +758,11 @@ export const TicketFilter = Schema.Struct({
   customerId: Schema.optionalKey(CustomerId),
   /** Who takes care of it, or `nobody`. */
   assigneeId: Schema.optionalKey(Schema.Union([Schema.Literal("nobody"), AdminId])),
+  /**
+   * A network issue that can be why somebody asked: they did while it lasted, about a service on its server, or without
+   * saying about which although they have one there.
+   */
+  issueId: Schema.optionalKey(NetworkIssueId),
   tag: Schema.optionalKey(Tag),
   order: Schema.optionalKey(TicketOrder),
   /** What a rule can ask of tickets as well, as JSON. */
@@ -742,7 +771,6 @@ export const TicketFilter = Schema.Struct({
 });
 export type TicketFilter = typeof TicketFilter.Type;
 
-/** How many tickets have a status. */
 /** How many tickets that are not done somebody sees. */
 export const TicketCounts = Schema.Struct({
   /** The next word is with the staff. */

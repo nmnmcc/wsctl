@@ -713,6 +713,61 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("answer all who ask because of an outage at once, with what was told of it", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      const front = page.locator("dialog[open]");
+      yield* asked(() => page.setViewportSize(wide));
+      const title = "The network is slow";
+      yield* asked(() => page.goto(at("/admin/network-issues/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("textbox", { name: "Title" }).first().fill(title));
+      yield* asked(() =>
+        page.getByRole("textbox", { name: "Text" }).first().fill("Hello {{name}}, it is over at noon."),
+      );
+      yield* asked(() => page.getByRole("button", { name: "Publish" }).click());
+      yield* asked(() => page.waitForURL(/network-issues\/[0-9a-f-]+/u));
+      const issue = page.url();
+      const first = "Everything is slow";
+      const second = "Slow since this morning";
+      for (const subject of [first, second]) yield* writeTicket(office, subject, "cleo@example.com");
+
+      yield* asked(() =>
+        page.goto(at(`/admin/tickets?as=table&search=${encodeURIComponent(first)}`), {
+          waitUntil: "networkidle",
+        }),
+      );
+      yield* asked(() => page.locator("tbody").getByRole("link", { name: first }).click());
+      const notice = page.locator(".issues-at").getByRole("status").or(page.locator(".issues-at > *"));
+      yield* asked(() => notice.filter({ hasText: title }).getByRole("link", { name: "Tickets about this" }).click());
+      yield* asked(() => page.waitForURL(/issueId=/u));
+      // Staff have written these for them, so they do not wait.
+      yield* asked(() =>
+        page.getByRole("navigation", { name: "Tickets by status" }).getByRole("link", { name: "All open" }).click(),
+      );
+      for (const subject of [first, second]) {
+        yield* asked(() => page.locator("tbody tr").filter({ hasText: subject }).getByRole("checkbox").check());
+      }
+      yield* asked(() => page.getByRole("link", { name: "Reply", exact: true }).click());
+      yield* asked(() => front.getByRole("textbox", { name: "Reply" }).first().waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => front.getByRole("button", { name: "Reply to 2 tickets" }).click());
+      yield* asked(() => page.getByText("2 tickets answered").first().waitFor());
+
+      yield* asked(() => page.goto(issue, { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: second }).click());
+      yield* asked(() => page.getByText("it is over at noon.").first().waitFor());
+      yield* asked(() => page.goto(issue, { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Close issue" }).click());
+      yield* asked(() => front.getByRole("textbox", { name: "Text" }).first().fill("All is well."));
+      yield* asked(() => front.getByRole("button", { name: "Close issue" }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("see at once that a ticket is closed, though what they have answered still waits to go out", () =>
     Effect.gen(function* () {
       const office = yield* Office;

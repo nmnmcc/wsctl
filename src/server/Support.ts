@@ -60,13 +60,16 @@ import type {
   CustomerId,
   DepartmentId,
   FieldId,
+  NetworkIssueId,
   ProjectId,
+  ServerId,
   ServiceId,
   TicketId,
   TicketReplyId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { type Message, noticeOf, type OpenMessage } from "#domain/Message";
+import { phaseOf } from "#domain/NetworkIssues";
 import { pageOf, size } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import { type Facts, filled } from "#domain/Placeholders";
@@ -77,22 +80,22 @@ import {
   type CannedReplyInput,
   type CannedReplyView,
   type ColleagueView,
+  type CopyRecord,
+  type CopySource,
   type DepartmentDetail,
   type DepartmentFigures,
   type DepartmentInput,
   type GuestTicketInput,
-  type CopyRecord,
-  type CopySource,
   maxCopies,
+  meaningsOfTurn,
   mostEvents,
   mostTags,
   numberAlphabet,
-  numberOn,
   numberLength,
+  numberOn,
   type OpenedTicket,
   type OpinionInput,
   type OpinionView,
-  meaningsOfTurn,
   type OwnTicketEntry,
   type OwnTicketFilter,
   type OwnTicketSearch,
@@ -101,6 +104,7 @@ import {
   removalOf,
   type ReplyInput,
   type Requester as RequesterView,
+  type SeenTicket,
   type StaffFieldsInput,
   type StaffReplyInput,
   type StaffTicketEntry,
@@ -114,6 +118,7 @@ import {
   type TicketInput,
   type TicketMark,
   TicketNumber,
+  type TicketsAnswer,
   type TicketStep,
   type TicketTurn,
   type TicketTurns,
@@ -124,9 +129,16 @@ import {
 import type { Email, Tag } from "#domain/Text";
 import * as TicketConditions from "#domain/TicketConditions";
 import type { TicketStatus } from "#domain/TicketStatus";
-import { find as findText, type Translated } from "#domain/Translated";
+import { find as findText, resolve, type Translated } from "#domain/Translated";
 import type { DepartmentUses } from "#domain/Uses";
-import type { ActorKind, Closers, Notation, Priority, TicketMeaning } from "#domain/Vocabulary";
+import {
+  type ActorKind,
+  type Closers,
+  LiveServiceStatus,
+  type Notation,
+  type Priority,
+  type TicketMeaning,
+} from "#domain/Vocabulary";
 import { after } from "#domain/WorkTime";
 
 import { actingAdmin, Actor, columns, contactId as contactOf } from "./Actor.ts";
@@ -1884,6 +1896,25 @@ export const answer = Effect.fn("Support.answer")(function* (
 });
 
 /**
+ * Gives an answer that is the same in many tickets, unless somebody has written in this one since it was seen. Whoever
+ * takes care of it goes on doing so.
+ */
+export const answerAlike = Effect.fn("Support.answerAlike")(function* (
+  { id, lastReplyAt }: SeenTicket,
+  { message, status }: Omit<TicketsAnswer, "tickets">,
+) {
+  const { settings } = yield* Office;
+  return yield* asStaff(
+    id,
+    Effect.fnUntraced(function* (ticket, adminId) {
+      if (!DateTime.Equivalence(ticket.lastReplyAt, lastReplyAt)) return yield* refuse("ticket_changed");
+      const text = resolve(message, [ticket.language, settings.language]);
+      return yield* answered(ticket, adminId, { message: text, status, assigneeId: ticket.assigneeId }, []);
+    }),
+  );
+});
+
+/**
  * Gives an answer that somebody has ordered a moment ago. They may have moved the ticket out of their sight since. If
  * somebody else has written in it, the answer may be wrong by now.
  */
@@ -2059,11 +2090,42 @@ const placesOf = Effect.fnUntraced(function* (isByPriority = false) {
 
 const nobodyHas = { assigneeId: { isNull: true } } as const;
 
+/** When something was wrong with a server, or with all of them. It may last still. */
+interface Trouble {
+  readonly serverId: ServerId | null;
+  readonly startsAt: DateTime.Utc;
+  readonly endsAt: DateTime.Utc | null;
+}
+
+const ofNoService = { serviceId: { isNull: true } } as const;
+
+/** The tickets that some trouble can be the reason for. Not everybody says which of their services they mean. */
+export const askedDuring = ({ endsAt, serverId, startsAt }: Trouble) => ({
+  createdAt: { gte: startsAt, ...(Predicate.isNull(endsAt) ? {} : { lte: endsAt }) },
+  ...(Predicate.isNull(serverId)
+    ? {}
+    : {
+        OR: [
+          { service: { serverId } },
+          { ...ofNoService, customer: { services: { serverId, status: { in: [...LiveServiceStatus.literals] } } } },
+        ],
+      }),
+});
+
+/** The same for an issue that customers are told of. Until it is over, its end is only what is expected. */
+const askedBecauseOf = Effect.fnUntraced(function* (id: NetworkIssueId) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const { endsAt, status, ...issue } = yield* asked(read.query.networkIssues.findFirst({ where: { id } }));
+  const isPast = Predicate.isNotNull(status) && phaseOf({ ...issue, endsAt, status }, now) === "over";
+  return askedDuring({ ...issue, endsAt: isPast ? endsAt : null });
+});
+
 type TicketSelection = Omit<TicketFilter, "before" | "order">;
 
 /** What a filter asks of the tickets that somebody sees. */
 const meant = Effect.fnUntraced(function* (who: Colleague, filter: TicketSelection) {
-  const { assigneeId, conditions, search, status, tag } = filter;
+  const { assigneeId, conditions, issueId, search, status, tag } = filter;
   const isListed =
     conditions === undefined ? undefined : yield* ofOpenTickets(TicketConditions.asReadBy(who.adminId)(conditions));
   return [
@@ -2071,6 +2133,7 @@ const meant = Effect.fnUntraced(function* (who: Colleague, filter: TicketSelecti
     Struct.pick(filter, ["customerId", "departmentId"]),
     assigneeId === undefined ? {} : assigneeId === "nobody" ? nobodyHas : { assigneeId },
     status === undefined ? {} : having(status),
+    issueId === undefined ? {} : yield* askedBecauseOf(issueId),
     search === undefined || search === "" ? {} : searched(search),
     tag === undefined ? {} : { RAW: ({ tags }: Pick<typeof tickets, "tags">) => sql`${tags} ? ${tag}` },
     isListed === undefined ? {} : { RAW: isListed },
@@ -2118,7 +2181,7 @@ export const staffList = Effect.fn("Support.staffList")(function* ({ before, ord
       ...entryOf(settings)(ticket),
       requester,
       assignee: ticket.assignee,
-      ...Struct.pick(ticket, ["departmentId", "pinned", "tags"]),
+      ...Struct.pick(ticket, ["departmentId", "language", "pinned", "tags"]),
       isNew: ticket.isNew && ticket.state.meaning !== "done",
       waitsSince:
         ticket.state.meaning === "waiting" ? ticket[settings.keepPlaceInQueue ? "queuedAt" : "lastReplyAt"] : null,

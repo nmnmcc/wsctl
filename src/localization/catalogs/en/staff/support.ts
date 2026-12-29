@@ -36,6 +36,7 @@ export const support = {
     closesAt: "Auto-close",
     look: { label: "View", split: "Split", table: "Table" },
     deeds: {
+      answer: "Reply",
       state: "Status",
       tags: "Tags",
       close: "Close",
@@ -45,6 +46,8 @@ export const support = {
       remove: "Delete",
     },
     deedTitles: {
+      answer: (tickets: Count): string =>
+        plural(tickets, { one: `Reply to ${tickets.text} ticket`, other: `Reply to ${tickets.text} tickets` }),
       hand: (tickets: Count): string =>
         plural(tickets, { one: `Hand over ${tickets.text} ticket`, other: `Hand over ${tickets.text} tickets` }),
       state: (tickets: Count): string =>
@@ -58,6 +61,8 @@ export const support = {
     },
     /** What was done to several of them, which can be taken back. */
     filed: {
+      answered: (tickets: Count): string =>
+        plural(tickets, { one: `${tickets.text} ticket answered`, other: `${tickets.text} tickets answered` }),
       closed: (tickets: Count): string =>
         plural(tickets, { one: `${tickets.text} ticket closed`, other: `${tickets.text} tickets closed` }),
       pinned: (tickets: Count): string =>
@@ -67,6 +72,8 @@ export const support = {
       changed: (tickets: Count): string =>
         plural(tickets, { one: `${tickets.text} ticket changed`, other: `${tickets.text} tickets changed` }),
     },
+    /** Leads to those that an outage can be the reason for. */
+    ofIssue: "Tickets about this",
     mergeHint: "The oldest one stays, with its number",
     block: (senders: Count): string =>
       plural(senders, { one: `Block ${senders.text} sender`, other: `Block ${senders.text} senders` }),

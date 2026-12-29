@@ -30,6 +30,7 @@ export const support: StaffTexts["support"] = {
     closesAt: "自动关闭",
     look: { label: "视图", split: "分栏", table: "表格" },
     deeds: {
+      answer: "回复",
       state: "状态",
       tags: "标签",
       close: "关闭",
@@ -39,6 +40,7 @@ export const support: StaffTexts["support"] = {
       remove: "删除",
     },
     deedTitles: {
+      answer: (tickets) => `回复 ${tickets.text} 个工单`,
       hand: (tickets) => `转交 ${tickets.text} 个工单`,
       state: (tickets) => `${tickets.text} 个工单的状态`,
       tags: (tickets) => `${tickets.text} 个工单的标签`,
@@ -47,11 +49,14 @@ export const support: StaffTexts["support"] = {
     },
     /** What was done to several of them, which can be taken back. */
     filed: {
+      answered: (tickets) => `已回复 ${tickets.text} 个工单`,
       closed: (tickets) => `已关闭 ${tickets.text} 个工单`,
       pinned: (tickets) => `已置顶 ${tickets.text} 个工单`,
       unpinned: (tickets) => `已取消置顶 ${tickets.text} 个工单`,
       changed: (tickets) => `已更改 ${tickets.text} 个工单`,
     },
+    /** Leads to those that an outage can be the reason for. */
+    ofIssue: "相关工单",
     mergeHint: "保留最早的工单及其编号",
     block: (senders) => `屏蔽 ${senders.text} 个发件人`,
     everyone: "全部工单",

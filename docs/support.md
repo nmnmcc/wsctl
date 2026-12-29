@@ -71,6 +71,24 @@ Whoever answers a ticket that nobody looks after yet looks after it from then on
 mail or from a program. **Assigned to** below the field says so, and there you can choose somebody else. A note changes nothing about that, and neither does an automatic
 answer.
 
+### One answer to many
+
+When something is down, many ask the same. **Reply** in the bar below the ticked tickets of the **Table** answers all of them at
+once. Write the answer in the languages of those who ask: everyone gets it in theirs, and whoever reads one that you left out gets
+it in the usual language of your site. The form says how many get which text. [Placeholders](#writing) such as `{{name}}` are
+filled in for each of them. The tickets are **Answered** then, unless you choose another status, and are taken care of by
+whoever did before. If somebody writes in one of them while you do, that one gets no answer: it stays ticked, and you are told
+why.
+
+As long as an [outage](content.md#network-status) lasts, it stands at the head of each ticket that it can be the reason
+for. **Tickets about this** leads to all of these that wait for you, and there **Reply** begins with what you have
+told of the outage last, in all its languages. When it is over, the same tickets are under
+**Waiting for customer** in this list, to be told so.
+
+A ticket belongs to an outage if it was opened while that lasted, and is about a service on its server. So does one that does not
+say which service it is about, from a customer who has one there. If it is about no server, all that were opened in that time do. If
+the first ones asked before you noticed, correct when it began.
+
 ## Finding them again
 
 **Tags** are words of your own by which you find tickets again, whatever their department or status is. You write them under

@@ -19,6 +19,7 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { AnsweringMany } from "./AnsweringMany.ts";
 import { Choices, statusesIn } from "./Desk.ts";
 import { Hands, ListTakers } from "./HandingOver.ts";
 import { MergeTickets } from "./Merging.ts";
@@ -201,9 +202,17 @@ const Tagging = Html.component({
   .pipe(Component.provide(EditTickets.layer));
 
 /** What was done to several tickets with one press, or in a form. */
-export const TicketsDeed = Schema.Literals(["closed", "pinned", "unpinned", "changed"]);
+export const TicketsDeed = Schema.Literals(["answered", "closed", "pinned", "unpinned", "changed"]);
 const deedOf = (name: string): typeof TicketsDeed.Type =>
-  name === "close" ? "closed" : name === "pin" ? "pinned" : name === "unpin" ? "unpinned" : "changed";
+  name === "close"
+    ? "closed"
+    : name === "answer"
+      ? "answered"
+      : name === "pin"
+        ? "pinned"
+        : name === "unpin"
+          ? "unpinned"
+          : "changed";
 
 /** What the tickets were before it, by which it is taken back, those that were alike together. Nothing if it cannot be. */
 export const Former = Schema.NullOr(Schema.Array(TicketsEdit));
@@ -225,6 +234,7 @@ const formerOf = (name: string, tickets: ReadonlyArray<StaffTicketEntry>): typeo
 const Told = UiSchema.TaggedEnum({
   Done: { name: Schema.String, refused: Refusals(Schema.String) },
   Finished: { name: Schema.String },
+
   Removed: {},
 });
 /** For the list, which stays while the bar goes. */
@@ -249,11 +259,14 @@ export const TicketsActions = Html.component({
       Done: ($, { name, refused }) => {
         const isLeft = ({ id }: StaffTicketEntry) => Array.some(refused, (one) => one.id === id);
         const done = Array.filter($.props.chosen, (ticket) => !isLeft(ticket));
-        const next = $.send(Several.Chosen, Several.Worked({ refused, isTold: true }));
+        const next = $.run(
+          ...($.props.route.search.form === undefined ? [] : [Close.make({ name: "form" }).pipe(Command.asNoop)]),
+        ).send(Several.Chosen, Several.Worked({ refused, isTold: true }));
         return Array.isReadonlyArrayEmpty(done)
           ? next
           : next.emit(Filed.Filed({ deed: deedOf(name), count: done.length, former: formerOf(name, done) }));
       },
+
       Finished: ($, { name }) =>
         $.run(Close.make({ name: "form" }).pipe(Command.asNoop))
           .send(Several.Chosen, Several.Worked({ refused: [], isTold: true }))
@@ -280,6 +293,7 @@ export const TicketsActions = Html.component({
           props: {
             subject: Array.map(tickets, Struct.get("id")),
             entries: [
+              { label: deeds.answer, icon: "mail", href: to("answer") },
               { label: texts.support.ticket.give.label, icon: "send", href: to("hand") },
               { label: deeds.state, icon: "switch", href: to("status") },
               { label: deeds.tags, icon: "coupon", href: to("tags") },
@@ -305,6 +319,7 @@ export const TicketsActions = Html.component({
               form === undefined
                 ? null
                 : {
+                    answer: deedTitles.answer(count),
                     hand: deedTitles.hand(count),
                     status: deedTitles.state(count),
                     tags: deedTitles.tags(count),
@@ -313,15 +328,20 @@ export const TicketsActions = Html.component({
           },
           slots: {
             form:
-              form === "hand"
-                ? HandingOver(h, { props: { ...props, departments: offered }, onEmit })
-                : form === "status"
-                  ? Standing(h, { props: { ...props, statuses: standings }, onEmit })
-                  : form === "tags"
-                    ? Tagging(h, { props, onEmit })
-                    : form === "remove"
-                      ? Removing(h, { props, onEmit: { Removed: () => Told.Removed() } })
-                      : null,
+              form === "answer"
+                ? AnsweringMany(h, {
+                    props: { ...props, statuses: standings, issueId: route.search.issueId },
+                    onEmit: { Answered: ({ refused }) => Told.Done({ name: "answer", refused }) },
+                  })
+                : form === "hand"
+                  ? HandingOver(h, { props: { ...props, departments: offered }, onEmit })
+                  : form === "status"
+                    ? Standing(h, { props: { ...props, statuses: standings }, onEmit })
+                    : form === "tags"
+                      ? Tagging(h, { props, onEmit })
+                      : form === "remove"
+                        ? Removing(h, { props, onEmit: { Removed: () => Told.Removed() } })
+                        : null,
           },
         }),
       );

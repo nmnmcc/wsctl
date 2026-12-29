@@ -16,6 +16,7 @@ import {
   FieldId,
   IncomingMailId,
   MailFilterId,
+  NetworkIssueId,
   OwnTicketStatusId,
   TicketFeeId,
   TicketId,
@@ -24,12 +25,13 @@ import {
   TicketRuleId,
 } from "../Ids.ts";
 import { TicketFromMail } from "../Incoming.ts";
-import { ToldIssue } from "../IssueRecords.ts";
+import { IssueAsAnswer, ToldIssue } from "../IssueRecords.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
 import { Facts } from "../Placeholders.ts";
 import { Redaction } from "../Redaction.ts";
 import { ReplyTimesInput, ReplyTimesView } from "../ReplyTimes.ts";
+import { Refusals } from "../Several.ts";
 import {
   Admission,
   CannedReplyInput,
@@ -61,6 +63,7 @@ import {
   TicketOwner,
   TicketPeople,
   TicketRemoval,
+  TicketsAnswer,
   TicketsEdit,
   TicketsHandover,
   TicketSplit,
@@ -196,6 +199,15 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       NeedsOfStaff,
       "support.change",
     ),
+    /**
+     * Gives the same answer in some tickets, each in the language of whoever asked there. The answer has those in which
+     * somebody else had written meanwhile, as nothing was said there.
+     */
+    HttpApiEndpoint.post("answerSome", "/ticket-answers", {
+      payload: TicketsAnswer,
+      success: Refusals(TicketId),
+      error,
+    }).annotate(NeedsOfStaff, "support.change"),
     /** Gives some tickets to a department and to somebody there, with a note for them in each. */
     HttpApiEndpoint.post("handOverSome", "/ticket-handovers", { payload: TicketsHandover, error }).annotate(
       NeedsOfStaff,
@@ -249,6 +261,12 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
      * a server with services of theirs, or about none. A guest can be anybody, so there it is all of it.
      */
     HttpApiEndpoint.get("issues", "/tickets/:id/issues", { params, success: Schema.Array(ToldIssue), error }),
+    /** What was told last of an issue with the network, as an answer to those who ask because of it. */
+    HttpApiEndpoint.get("issue", "/ticket-issues/:id", {
+      params: { id: NetworkIssueId },
+      success: IssueAsAnswer,
+      error,
+    }),
     /** What was begun in a ticket and is not sent yet, by the one who asks and by their colleagues. */
     HttpApiEndpoint.get("drafts", "/tickets/:id/drafts", { params, success: Drafts, error }),
     /** Keeps what the one who asks has written so far. Without any text nothing is kept. An answer takes the draft away. */

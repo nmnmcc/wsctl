@@ -22,6 +22,7 @@ import type {
   TicketOwner,
   TicketPeople,
   TicketRemoval,
+  TicketsAnswer,
   TicketsEdit,
   TicketsHandover,
   TicketSplit,
@@ -39,7 +40,9 @@ import { refuse } from "./Ledger.ts";
 import { asked, audit, first, inquiry, known, ofAccount, Office, operation } from "./Operation.ts";
 import { itemName, ofService } from "./Reference.ts";
 import * as Sendings from "./Sendings.ts";
+import * as Several from "./Several.ts";
 import {
+  answerAlike,
   asStaff,
   attend,
   checkService,
@@ -673,6 +676,13 @@ export const editSome = Effect.fn("Filing.editSome")(
         file(ticket, adminId, { ...filing, tags: withTags(Array.difference(ticket.tags, untagged), tagged) }),
       ),
     ),
+);
+
+/** Gives the same answer in some tickets, and says where it did not. */
+export const answerSome = Effect.fn("Filing.answerSome")(({ tickets: seen, ...answer }: TicketsAnswer) =>
+  Several.each(seen, (ticket) => operation(answerAlike(ticket, answer))).pipe(
+    Effect.map(Array.map(Struct.evolve({ id: ({ id }) => id }))),
+  ),
 );
 
 /** Gives some tickets to a department and to somebody there. Whoever watches one of them goes on doing so. */

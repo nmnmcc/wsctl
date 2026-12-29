@@ -48,6 +48,7 @@ import { Selection } from "../../Selection.ts";
 import { Texts } from "../../Texts.ts";
 import { ticketsAsked } from "../../Viewed.ts";
 import { Visit } from "../../Visit.ts";
+import { AskedBecauseOf } from "./AnsweringMany.ts";
 import { choices, choicesLayer, colleaguesIn, departmentsIn, DueBy, statusesIn } from "./Desk.ts";
 import { OpenTicket } from "./Inbox.ts";
 import { EditTickets, Former, TicketsActions, TicketsDeed } from "./Many.ts";
@@ -547,6 +548,12 @@ export const Tickets = Html.component({
               props: {
                 customerId,
                 whole: StaffRoute.Tickets.href({ search: Struct.omit(shown, ["before", "customerId"]) }),
+              },
+            }),
+            AskedBecauseOf(h, {
+              props: {
+                issueId: filter.issueId,
+                whole: StaffRoute.Tickets.href({ search: Struct.omit(shown, ["before", "issueId"]) }),
               },
             }),
             isEmpty ? Empty(h, { text: own.empty, add }) : as === "table" ? table : split,

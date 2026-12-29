@@ -33,6 +33,7 @@ export const support: StaffTexts["support"] = {
     closesAt: "Encerramento automático",
     look: { label: "Exibição", split: "Dividida", table: "Tabela" },
     deeds: {
+      answer: "Responder",
       state: "Status",
       tags: "Etiquetas",
       close: "Encerrar",
@@ -42,6 +43,12 @@ export const support: StaffTexts["support"] = {
       remove: "Excluir",
     },
     deedTitles: {
+      answer: (tickets) =>
+        plural(tickets, {
+          one: `Responder a ${tickets.text} chamado`,
+          many: `Responder a ${tickets.text} chamados`,
+          other: `Responder a ${tickets.text} chamados`,
+        }),
       hand: (tickets) =>
         plural(tickets, {
           one: `Repassar ${tickets.text} chamado`,
@@ -75,6 +82,12 @@ export const support: StaffTexts["support"] = {
     },
     /** What was done to several of them, which can be taken back. */
     filed: {
+      answered: (tickets) =>
+        plural(tickets, {
+          one: `${tickets.text} chamado respondido`,
+          many: `${tickets.text} de chamados respondidos`,
+          other: `${tickets.text} chamados respondidos`,
+        }),
       closed: (tickets) =>
         plural(tickets, {
           one: `${tickets.text} chamado encerrado`,
@@ -100,6 +113,8 @@ export const support: StaffTexts["support"] = {
           other: `${tickets.text} chamados alterados`,
         }),
     },
+    /** Leads to those that an outage can be the reason for. */
+    ofIssue: "Chamados sobre isto",
     mergeHint: "O mais antigo permanece, com seu número",
     block: (senders) =>
       plural(senders, {

@@ -63,13 +63,17 @@ export const ToldIssue = Schema.Struct({
 });
 export type ToldIssue = typeof ToldIssue.Type;
 
+/** The same with what was told of it last, for whoever answers those who ask because of it. */
+export const IssueAsAnswer = Schema.Struct({ ...ToldIssue.fields, body: TranslatedBody });
+export type IssueAsAnswer = typeof IssueAsAnswer.Type;
+
 /** Who wrote something, unless they are not there any more. */
 const author = Schema.NullOr(Schema.String);
 
 /** What can become of a mail about an issue. All of them are ordered at once. */
 export const IssueMailState = MailState.pick(["ordered", "sent", "returned", "failed"]);
 
-/** A ticket about a service on the server, opened while something was wrong with it. */
+/** A ticket that was opened while something was wrong, and may be about that. */
 export const IssueTicket = Schema.Struct(Struct.pick(TicketEntry.fields, ["id", "number", "subject", "status"]));
 export type IssueTicket = typeof IssueTicket.Type;
 
@@ -105,7 +109,7 @@ export const NetworkIssueDetail = Schema.Struct({
   failures: Schema.Array(FailureEntry),
   /** What does not work on the server yet and is tried again, as long as the issue lasts, for whoever may see the logs. */
   retried: Schema.Array(RetriedEntry),
-  /** What customers with a service on the server asked in that time, the latest first, for whoever may see the tickets. */
+  /** What was asked in that time and may be about it, the latest first, for whoever may see these tickets. */
   tickets: Schema.Array(IssueTicket),
   /** The credit that was given for it, for whoever may see what customers pay. */
   compensation: Schema.NullOr(CompensationView),

@@ -30,6 +30,7 @@ export const support: StaffTexts["support"] = {
     closesAt: "自動終了",
     look: { label: "表示", split: "分割", table: "表" },
     deeds: {
+      answer: "返信",
       state: "ステータス",
       tags: "タグ",
       close: "終了",
@@ -39,6 +40,7 @@ export const support: StaffTexts["support"] = {
       remove: "削除",
     },
     deedTitles: {
+      answer: (tickets) => `${tickets.text} 件のお問い合わせに返信`,
       hand: (tickets) => `${tickets.text} 件のお問い合わせを引き継ぐ`,
       state: (tickets) => `${tickets.text} 件のお問い合わせのステータス`,
       tags: (tickets) => `${tickets.text} 件のお問い合わせのタグ`,
@@ -47,11 +49,14 @@ export const support: StaffTexts["support"] = {
     },
     /** What was done to several of them, which can be taken back. */
     filed: {
+      answered: (tickets) => `${tickets.text} 件のお問い合わせに返信しました`,
       closed: (tickets) => `${tickets.text} 件のお問い合わせを終了しました`,
       pinned: (tickets) => `${tickets.text} 件のお問い合わせをピン留めしました`,
       unpinned: (tickets) => `${tickets.text} 件のお問い合わせのピン留めを解除しました`,
       changed: (tickets) => `${tickets.text} 件のお問い合わせを変更しました`,
     },
+    /** Leads to those that an outage can be the reason for. */
+    ofIssue: "関連するお問い合わせ",
     mergeHint: "最も古いお問い合わせとその番号が残ります",
     block: (senders) => `${senders.text} 件の差出人をブロック`,
     everyone: "すべてのお問い合わせ",

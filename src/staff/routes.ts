@@ -633,7 +633,7 @@ export const StaffRoute = Route.union({
       as: Schema.optionalKey(Schema.Literal("table")),
       open: Schema.optionalKey(TicketId),
       /** What is done with those that are chosen. */
-      form: Schema.optionalKey(Schema.Literals(["hand", "remove", "status", "tags"])),
+      form: Schema.optionalKey(Schema.Literals(["answer", "hand", "remove", "status", "tags"])),
       saving,
     },
   }),
