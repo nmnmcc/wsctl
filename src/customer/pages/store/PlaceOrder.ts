@@ -11,8 +11,9 @@ import { OrderToQuote, Placed, Placement } from "#domain/Orders";
 import { SiteLead } from "#domain/SiteLeads";
 
 import { CustomerClient } from "../../Client.ts";
+import { losing, ordering } from "./BesideOrder.ts";
 import { HandedOn } from "./HandOn.ts";
-import { Ordering, OrderInput, placementOf } from "./Ordering.ts";
+import { ChosenWay, Ordering, OrderInput, placementOf, wayChosen } from "./Ordering.ts";
 
 export const Wanted = Schema.TaggedUnion({
   Order: { placement: Schema.toType(Placement) },
@@ -39,26 +40,30 @@ export const wantedFrom = (placement: Placement, handedOn: HandedOn | null): Wan
 };
 
 export class PlaceOrder extends Command.Service<PlaceOrder>()("customer/PlaceOrder", {
-  args: { wanted: Wanted },
+  args: {
+    wanted: Wanted,
+    /** With what it is paid at once, if the form for that stands beside it. */
+    way: Schema.NullOr(ChosenWay),
+    ...Struct.pick(Ordering.fields, ["isBasket"]),
+  },
   success: Schema.toType(Schema.Union([Ordered, Quoted])),
   error: Failure,
   ...changing,
 }) {
   static readonly layer = this.toLayer(
-    Effect.map(
-      CustomerClient,
-      ({ orders, quotes }) =>
-        ({ wanted }) =>
-          wanted._tag === "Order"
-            ? orders.place({ payload: wanted.placement }).pipe(
-                Effect.map((placed) => Ordered.make({ placed })),
-                HttpApiClientError.wrap,
-              )
-            : quotes.make({ payload: wanted.order }).pipe(
-                Effect.map((id) => Quoted.make({ id })),
-                HttpApiClientError.wrap,
-              ),
-    ),
+    Effect.gen(function* () {
+      const { orders, quotes } = yield* CustomerClient;
+      const placing = yield* ordering;
+      return ({ isBasket, wanted, way }) =>
+        wanted._tag === "Order"
+          ? placing(way, isBasket, orders.place({ payload: wanted.placement }).pipe(HttpApiClientError.wrap)).pipe(
+              Effect.map((placed) => Ordered.make({ placed })),
+            )
+          : quotes.make({ payload: wanted.order }).pipe(
+              Effect.map((id) => Quoted.make({ id })),
+              HttpApiClientError.wrap,
+            );
+    }),
   );
 }
 
@@ -73,8 +78,11 @@ export const OrderForm = Form.about(
   {
     input: Schema.Struct({ order: OrderInput }),
     command: PlaceOrder,
-    args: ({ order }, { handedOn, leadsTo, ...ordering }) => ({
-      wanted: wantedFrom({ ...placementOf(order, ordering), ...(leadsTo === null ? {} : { leadsTo }) }, handedOn),
+    args: ({ order }, { handedOn, leadsTo, ...told }) => ({
+      wanted: wantedFrom({ ...placementOf(order, told), ...(leadsTo === null ? {} : { leadsTo }) }, handedOn),
+      way: handedOn === null ? wayChosen(told.ways, order) : null,
+      isBasket: told.isBasket,
     }),
+    loses: ({ order }, { ways }, isUnderway) => losing(wayChosen(ways, order), isUnderway),
   },
 );

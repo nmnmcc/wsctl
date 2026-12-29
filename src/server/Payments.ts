@@ -46,6 +46,7 @@ import {
   type Refund,
   type Side,
   type Unpaid,
+  type WayToOrder,
   type WayToPay,
   type WayView,
 } from "#domain/Payments";
@@ -123,6 +124,8 @@ export interface Subject extends Payables.Payment {
   readonly part?: Amount.Amount | undefined;
   /** Whether the customer has agreed that what they pay with is kept. */
   readonly keeps?: boolean | undefined;
+  /** Whether what they pay with stands in the form of the provider already. */
+  readonly inFields?: boolean | undefined;
   /** With what somebody else pays for the customer. */
   readonly link?: {
     readonly token: Redacted.Redacted;
@@ -630,7 +633,7 @@ const dueOf = (invoices: ReadonlyArray<Ledger.Invoice>, part: Amount.Amount | un
 
 /** What is paid, as a processor sees it. */
 const payableOf = Effect.fnUntraced(function* (
-  { id, keeps = false, link, order, part }: Subject,
+  { id, inFields = false, keeps = false, link, order, part }: Subject,
   gateway: GatewayName,
 ) {
   const { settings } = yield* Office;
@@ -652,6 +655,7 @@ const payableOf = Effect.fnUntraced(function* (
           payer: customer,
           holder: customer,
           keeps,
+          inFields,
           returnUrl: yield* order === undefined ? returnPage(id, gateway) : orderReturnPage(order, gateway),
           cancelUrl: yield* Payables.pageOf({ id, order }),
         }
@@ -1633,6 +1637,49 @@ export const seen = Effect.fnUntraced(function* (names: ReadonlyArray<GatewayNam
       ? Result.succeed({ gateway, name, pay: module.nature.pay, keeps, arrivesIn } satisfies WayToPay)
       : Result.failVoid;
   });
+});
+
+/** The processors whose form can stand beside an order. */
+const besideOrders = remembering<ReadonlyArray<GatewayName>>()(
+  "besideOrders",
+  Effect.flatMap(available, (names) =>
+    Effect.filter(names, (name) =>
+      Modules.gateway(name).pipe(
+        Effect.map(({ fields }) => fields !== undefined),
+        Effect.orElseSucceed(() => false),
+      ),
+    ),
+  ).pipe(Effect.withSpan("Payments.besideOrders")),
+);
+
+/** What the form of a processor needs for an amount, if it can stand beside an order. One that does not take it has none. */
+const fieldsFor = Effect.fnUntraced(function* (
+  gateway: GatewayName,
+  payer: Pick<Holder, "country" | "language">,
+  owed: Money,
+) {
+  const { fields } = yield* Modules.gateway(gateway);
+  if (fields === undefined || owed.amount === 0) return null;
+  const converted = yield* conversionOf(null, gateway, owed);
+  return yield* fields(Option.match(converted, { onNone: () => owed, onSome: Struct.get("taken") }), payer);
+});
+
+/** The ways in which somebody can pay for an order that costs so much now, with the forms that can stand beside it. */
+export const seenAtOrder = Effect.fnUntraced(function* (
+  payer: Ways.Payer & Pick<Holder, "country" | "language">,
+  owed: Money,
+) {
+  const ways = yield* seen(yield* forOrder(payer, owed.amount));
+  const beside = yield* besideOrders;
+  return yield* Effect.forEach(ways, (way) =>
+    Array.contains(beside, way.gateway)
+      ? fieldsFor(way.gateway, payer, owed).pipe(
+          // Whoever orders is told why it does not take the amount once they pay with it.
+          Effect.orElseSucceed(() => null),
+          Effect.map((fields): WayToOrder => ({ ...way, fields })),
+        )
+      : Effect.succeed<WayToOrder>({ ...way, fields: null }),
+  );
 });
 
 /**

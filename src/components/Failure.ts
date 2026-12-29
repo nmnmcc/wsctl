@@ -9,7 +9,12 @@ import { denialText } from "#localization/Refusals";
 import { isOutdated } from "./Outdated.ts";
 import type { Wording } from "./Words.ts";
 
+/** What the form of a payment provider does not take, in its own words. It may have none. */
+export const FormRefused = Schema.TaggedStruct("FormRefused", { message: Schema.String });
+export type FormRefused = typeof FormRefused.Type;
+
 export const Failure = Schema.Union([
+  FormRefused,
   ...Denial.members,
   HttpApiError.BadRequestProblem,
   TooLarge,
@@ -39,6 +44,7 @@ export const explain = (failure: Failure, words: Wording): string => {
     WrongMediaType: () => texts.broken,
     InternalServerErrorProblem: ({ instance }) => (instance === undefined ? texts.broken : denial.broken(instance)),
     Unavailable: () => denial.unavailable,
+    FormRefused: ({ message }) => message || common.providerUnavailable,
     HttpApiClientError: ({ kind }) => (kind === "TransportError" ? texts.unreachable : (misunderstood ?? texts.broken)),
   });
 };

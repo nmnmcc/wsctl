@@ -1199,13 +1199,13 @@ They are in **Settings → Payment providers**, and how customers see them is in
 methods](billing.md#how-customers-see-the-ways-to-pay). Switching one off ends new payments only. What was paid before
 still arrives, and can be paid back.
 
-| What it can do        | Stripe                                       | PayPal               | Mollie                                              | Authorize.net                                | GoCardless                                | Bank transfer    |
-| --------------------- | -------------------------------------------- | -------------------- | --------------------------------------------------- | -------------------------------------------- | ----------------------------------------- | ---------------- |
-| Pay an invoice        | in a form of Stripe, or on a page of it      | on a page of PayPal  | on a page of Mollie                                 | on a page of Authorize.net                   | by debit, after a mandate on a page of it | to your account  |
-| Keep a payment method | cards and bank accounts, also without paying | the PayPal account   | what the first payment leaves, cards without paying | cards and bank accounts, also without paying | the mandate, also without paying          | no               |
-| Pay back from wsctl   | yes                                          | yes                  | yes                                                 | cards                                        | yes, once you allow refunds there         | no, only note it |
-| Tell its balance      | yes                                          | if the app may       | no                                                  | no                                           | no                                        | no               |
-| Test environment      | keys of the test mode                        | **Test environment** | an API key of the test mode                         | **Test environment**                         | **Test environment**                      |                  |
+| What it can do        | Stripe                                                        | PayPal               | Mollie                                              | Authorize.net                                | GoCardless                                | Bank transfer    |
+| --------------------- | ------------------------------------------------------------- | -------------------- | --------------------------------------------------- | -------------------------------------------- | ----------------------------------------- | ---------------- |
+| Pay an invoice        | in a form of Stripe, also at the checkout, or on a page of it | on a page of PayPal  | on a page of Mollie                                 | on a page of Authorize.net                   | by debit, after a mandate on a page of it | to your account  |
+| Keep a payment method | cards and bank accounts, also without paying                  | the PayPal account   | what the first payment leaves, cards without paying | cards and bank accounts, also without paying | the mandate, also without paying          | no               |
+| Pay back from wsctl   | yes                                                           | yes                  | yes                                                 | cards                                        | yes, once you allow refunds there         | no, only note it |
+| Tell its balance      | yes                                                           | if the app may       | no                                                  | no                                           | no                                        | no               |
+| Test environment      | keys of the test mode                                         | **Test environment** | an API key of the test mode                         | **Test environment**                         | **Test environment**                      |                  |
 
 wsctl never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed
 notification, or because wsctl asked. What cannot be booked although the money has moved, for example because it is in
@@ -1251,8 +1251,10 @@ the staff get a mail. What was booked for the refund stays, and staff settle it.
 
 Customers can pay by whatever you have switched on in Stripe and Stripe offers for the amount and their country, not only by
 card. With a publishable key, they pay in a form of Stripe on the page of the invoice, and keep a card or bank account there
-as well. Without one, they go to a page of Stripe. Staff who add a payment method for a customer always go to a page of
-Stripe, since the pages for staff load nothing from other makers.
+as well. Whoever orders finds the same form at the checkout: Stripe looks at what they typed before anything is ordered, and
+takes the money as soon as the order is placed. If that does not work out, the order stands all the same and is paid on its
+page. Without a publishable key, they go to a page of Stripe. Staff who add a payment method for a customer always go to a
+page of Stripe, since the pages for staff load nothing from other makers.
 
 A kept payment method that wsctl or staff charge is charged as one whose holder is not there to confirm it (`off_session`).
 One that the customer pays an invoice with on its page is charged as theirs. If their bank wants them to confirm it, the
@@ -1263,6 +1265,9 @@ customers let in the addresses of Stripe for it only while a publishable key is 
 (Checkout) as well as its form (Elements) qualify for the shortest self-assessment of the card industry, SAQ A, in
 its [guide to PCI compliance](https://stripe.com/guides/pci-compliance). Which questionnaire you fill in is still yours
 and your bank's to decide.
+
+At the checkout, Stripe can be told only for all ways to pay at once that they are to be kept. As soon as somebody chooses to
+save theirs there, the form therefore offers only what can be charged again.
 
 The clock of your server has to be right: a notification that is more than five minutes old is turned away.
 

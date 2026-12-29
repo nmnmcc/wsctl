@@ -168,6 +168,8 @@ export class BillingApi extends HttpApiGroup.make("billing")
         order: Schema.optionalKey(OrderId),
         /** Whether whoever pays has agreed that what they pay with is kept. Without that, nothing is. */
         keeps: Schema.optionalKey(Schema.Boolean),
+        /** Whether what they pay with stands in the `fields` of the way already, which finish the payment that this begins. */
+        inFields: Schema.optionalKey(Schema.Boolean),
       }),
       success: Checkout,
       error: limited,

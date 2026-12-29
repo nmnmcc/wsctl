@@ -6,13 +6,14 @@
  * what came of it.
  */
 import type { Appearance, StripeElements, StripeError } from "@stripe/stripe-js";
-import { Effect, Queue, Schema, Stream } from "effect";
+import { Context, Effect, Queue, Ref, Schema, Stream } from "effect";
 import { Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Element } from "#domain/Payments";
+import { Element, ProviderFields, type StripeLocale } from "#domain/Payments";
 
 import { Button } from "./Button.ts";
+import { FormRefused } from "./Failure.ts";
 import { loadScript } from "./Script.ts";
 import { Words } from "./Words.ts";
 
@@ -45,7 +46,7 @@ const appearanceOf = (node: HTMLElement): Appearance => {
   const isDark = drawn(`light-dark(rgb(0, 0, 0), ${white})`) === white;
   const variables = {
     colorPrimary: drawn("var(--main)"),
-    colorBackground: drawn("var(--field)"),
+    colorBackground: drawn("var(--next)"),
     colorText: drawn("var(--ink)"),
     colorDanger: drawn("var(--bad-strong)"),
     fontFamily: getComputedStyle(node).fontFamily,
@@ -60,6 +61,28 @@ const appearanceOf = (node: HTMLElement): Appearance => {
  */
 export const stripeScript = "https://js.stripe.com/endive/stripe.js";
 
+/** Stripe's script with the key of the operator, or nothing if it is not to be had. */
+const stripeOf = Effect.fnUntraced(function* (publishableKey: string, locale: StripeLocale) {
+  // Another form may have loaded it before.
+  if (window.Stripe === undefined) yield* loadScript(stripeScript);
+  return window.Stripe?.(publishableKey, { locale });
+});
+
+/** Draws the form as long as its place is there, and tells how that goes. */
+const drawn = Effect.fnUntraced(function* (elements: StripeElements, node: HTMLElement) {
+  const form = elements.create("payment");
+  yield* Effect.acquireRelease(
+    Effect.sync(() => form.mount(node)),
+    () => Effect.sync(() => form.destroy()),
+  );
+  return Stream.callback<Report>((queue) =>
+    Effect.sync(() => {
+      form.on("ready", () => Queue.offerUnsafe(queue, ready));
+      form.on("loaderror", ({ error }) => Queue.offerUnsafe(queue, refused(error)));
+    }),
+  );
+});
+
 /** Stripe's form, which confirms each time that the page asks for it once more. */
 const StripeForm = Mount.makeStream(
   "StripeForm",
@@ -68,22 +91,10 @@ const StripeForm = Mount.makeStream(
     Stream.unwrap(
       Effect.gen(function* () {
         const { clientSecret, intent, locale, publishableKey, returnUrl } = first;
-        // Another form may have loaded it before.
-        if (window.Stripe === undefined) yield* loadScript(stripeScript);
-        const stripe = window.Stripe?.(publishableKey, { locale });
+        const stripe = yield* stripeOf(publishableKey, locale);
         if (stripe === undefined) return Stream.make(unavailable);
-        const elements: StripeElements = stripe.elements({ clientSecret, appearance: appearanceOf(node) });
-        const form = elements.create("payment");
-        yield* Effect.acquireRelease(
-          Effect.sync(() => form.mount(node)),
-          () => Effect.sync(() => form.destroy()),
-        );
-        const loaded = Stream.callback<Report>((queue) =>
-          Effect.sync(() => {
-            form.on("ready", () => Queue.offerUnsafe(queue, ready));
-            form.on("loaderror", ({ error }) => Queue.offerUnsafe(queue, refused(error)));
-          }),
-        );
+        const elements = stripe.elements({ clientSecret, appearance: appearanceOf(node) });
+        const loaded = yield* drawn(elements, node);
         const confirmParams = { return_url: returnUrl };
         // It only comes back if something went wrong. Otherwise Stripe has sent the browser on.
         const confirmed = changes.pipe(
@@ -150,5 +161,124 @@ export const ProviderForm = Html.component({
         }).attr("aria-busy", state === "confirming" ? "true" : undefined),
       ),
     );
+  },
+});
+
+/** A form that is there before there is a payment, as whoever begins the payment finds it. */
+export interface Filled {
+  /** Has the provider look at what was typed. It says beside each field what is wrong. */
+  readonly check: Effect.Effect<void, FormRefused>;
+  /**
+   * Has the payment that was begun taken from what was typed, after which the browser is somewhere else. So this ends only
+   * if that was not even tried.
+   */
+  readonly pay: (begun: Element) => Effect.Effect<void>;
+}
+
+/**
+ * The form that is on the page now and can be used, if there is one. There is one at most, as an order is paid in one
+ * way, and as a browser shows one page, nobody has to provide where it is noted.
+ */
+export const OpenFields = Context.Reference<Ref.Ref<Filled | null>>("wsctl/components/OpenFields", {
+  defaultValue: () => Ref.makeUnsafe<Filled | null>(null),
+});
+
+/** What both the form and the payment say of what is paid with it. Stripe refuses a payment that says something else. */
+const termsOf = ({ amount, currency, keeps }: ProviderFields & { readonly keeps: boolean }) => ({
+  amount,
+  currency,
+  setupFutureUsage: keeps ? ("off_session" as const) : null,
+});
+
+/** Asks Stripe's script for something, which may be broken as whatever others make. */
+const asked = <A>(ask: () => PromiseLike<A>) =>
+  Effect.tryPromise({ try: ask, catch: () => FormRefused.make({ message: "" }) });
+
+/** Stripe's form before there is a payment. */
+const StripeFields = Mount.makeStream(
+  "StripeFields",
+  { args: { ...ProviderFields.cases.Stripe.fields, keeps: Schema.Boolean } },
+  (node: HTMLDivElement, first, changes) =>
+    Stream.unwrap(
+      Effect.gen(function* () {
+        const open = yield* OpenFields;
+        const stripe = yield* stripeOf(first.publishableKey, first.locale);
+        if (stripe === undefined) return Stream.make(unavailable);
+        const elements = stripe.elements({
+          mode: "payment",
+          captureMethod: "automatic",
+          appearance: appearanceOf(node),
+          ...termsOf(first),
+        });
+        const loaded = yield* drawn(elements, node);
+        const amount = yield* Ref.make(first.amount);
+        const told = (terms: Partial<ReturnType<typeof termsOf>>) =>
+          asked(() => Promise.resolve(elements.update(terms)));
+
+        const check = Effect.flatMap(
+          asked(() => elements.submit()),
+          ({ error }) =>
+            error === undefined ? Effect.void : Effect.fail(FormRefused.make({ message: error.message ?? "" })),
+        );
+        const pay = ({ clientSecret, returnUrl }: Element) =>
+          Effect.gen(function* () {
+            const found = yield* asked(() => stripe.retrievePaymentIntent(clientSecret));
+            const begun = yield* Effect.fromNullishOr(found.paymentIntent);
+            // Credit of the account may have paid a part, of which not everybody knows who orders for it.
+            if (begun.amount !== (yield* Ref.get(amount))) {
+              yield* told({ amount: begun.amount });
+              yield* check;
+            }
+            const confirmParams = { return_url: returnUrl };
+            yield* Effect.ignore(asked(() => stripe.confirmPayment({ elements, clientSecret, confirmParams })));
+            // Stripe has sent the browser on, unless something went wrong. That can be a card that is declined, or only the
+            // connection, so the page does not judge: the server asks Stripe, as it does for all who come back from it.
+            const back = new URL(returnUrl);
+            back.searchParams.set("payment_intent", begun.id);
+            window.location.assign(back);
+            return yield* Effect.never;
+          }).pipe(Effect.ignore);
+        const filled: Filled = { check, pay };
+        yield* Effect.addFinalizer(() => Ref.update(open, (now) => (now === filled ? null : now)));
+
+        const followed = Stream.prepend(changes, [first]).pipe(
+          Stream.changes,
+          // With this one it was made.
+          Stream.drop(1),
+          Stream.mapEffect((next) => Effect.andThen(Ref.set(amount, next.amount), Effect.ignore(told(termsOf(next))))),
+          Stream.drain,
+        );
+        return Stream.merge(
+          // One that is not to be had holds up nobody, as an order can be paid on its own page.
+          Stream.tap(loaded, ({ _tag }) => Ref.set(open, _tag === "Ready" ? filled : null)),
+          followed,
+        );
+      }),
+    ),
+);
+
+/**
+ * The form of a provider beside an order that is still to be placed. If it does not come, nothing is lost: the order is
+ * then paid on its own page.
+ */
+export const FieldsOfProvider = Html.component({
+  name: "FieldsOfProvider",
+  props: Schema.Struct({
+    fields: ProviderFields,
+    /** Whether what they pay with is to be kept. */
+    keeps: Schema.Boolean,
+  }),
+  model: Schema.Struct({ state: Schema.Literals(["loading", "ready", "missing"]) }),
+  message: UiSchema.TaggedEnum({ Reported: { report: Report } }),
+}).make({
+  init: () => ({ state: "loading" }),
+  update: { Reported: (_, { report }) => ({ state: report._tag === "Ready" ? "ready" : "missing" }) },
+  view: (h, { state }) => {
+    const { fields, keeps } = h.props;
+    return h.div
+      .class("element")
+      .attr("hidden", state === "missing" ? "" : undefined)
+      .attr("aria-busy", state === "loading" ? "true" : undefined)
+      .onMount(StripeFields({ ...fields, keeps }).pipe(Mount.map((report) => ({ _tag: "Reported" as const, report }))));
   },
 });

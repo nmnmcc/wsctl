@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import { Check } from "#components/Control";
 import { QuestionField, QuestionFields } from "#components/CustomFields";
+import { FieldsOfProvider } from "#components/Element";
 import type { Fields } from "#components/Fields";
 import * as Form from "#components/Form";
 import { foreign } from "#components/Prose";
@@ -99,18 +100,28 @@ export const WaysPart = <M, Whole extends object>(
         RadioBoxes(within, {
           label: common.payMethods.method,
           name: "way",
-          options: Array.map(ways, (one) =>
-            one.keeps === "nothing"
+          options: Array.map(ways, (one) => {
+            const keepable = one.keeps === "nothing" ? null : one.keeps;
+            const { fields: form } = one;
+            return keepable === null && form === null
               ? one
               : {
                   ...one,
-                  needs: Check(within, {
-                    label: common.payMethods.keeps[one.keeps],
-                    isChecked: keeps.value,
-                    onToggle: (isOn) => tell(keeps.set(isOn)),
-                  }),
-                },
-          ),
+                  needs: within.div.class("stack").children(
+                    form !== null &&
+                      FieldsOfProvider(within, {
+                        key: one.value,
+                        props: { fields: form, keeps: keepable !== null && keeps.value },
+                      }),
+                    keepable !== null &&
+                      Check(within, {
+                        label: common.payMethods.keeps[keepable],
+                        isChecked: keeps.value,
+                        onToggle: (isOn) => tell(keeps.set(isOn)),
+                      }),
+                  ),
+                };
+          }),
           value: way.value ?? "",
           onPick: (picked) => tell(way.set(picked)),
         }),
