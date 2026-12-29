@@ -104,12 +104,28 @@ export const Consent = Html.component({
       const { change, signedIn } = texts.entrance.invitation;
       const { messages } = words;
       const { request } = h.props.route.search;
+      const signOut = (props: { readonly label: string; readonly look: "main" | "text" }) =>
+        SignOut(h, { props: { subject: "customer", ...props }, onEmit: { Done: () => Answered.Left() } });
+      const deny = DenyButton(h, {
+        props: { subject: request, label: own.deny },
+        onEmit: { Done: ({ result }) => Answered.Onward(result) },
+      });
       return Page(h, {
         props: { title: texts.titles.Consent },
         view: (page) =>
           h.section.class("stack").children(
-            Loaded(h, words, h.queries.question, ({ address, claims, isAllowed, name }) =>
-              isAllowed
+            Loaded(h, words, h.queries.question, ({ address, claims, isAllowed, isShown, name }) => {
+              // By a button, as any page elsewhere can lead here and have the application ask for it.
+              if (!isShown) {
+                return h.div
+                  .class("stack")
+                  .children(
+                    h.hgroup.children(page.title(h.h1), h.p(own.asksAgain(name, address.host))),
+                    signOut({ label: messages.entrance.confirm.again, look: "main" }),
+                    deny,
+                  );
+              }
+              return isAllowed
                 ? h.div.class("stack").children(page.title(h.h1), Going(h, { props: { request } }))
                 : h.div.class("stack").children(
                     h.hgroup.children(page.title(h.h1), h.p(own.asks(name, address.host))),
@@ -127,25 +143,18 @@ export const Consent = Html.component({
                       Facts(h, [
                         [
                           signedIn,
-                          h.span.class("row").children(
-                            h.span(visit.person.name),
-                            SignOut(h, {
-                              props: { subject: "customer", label: change, look: "text" },
-                              onEmit: { Done: () => Answered.Left() },
-                            }),
-                          ),
+                          h.span
+                            .class("row")
+                            .children(h.span(visit.person.name), signOut({ label: change, look: "text" })),
                         ],
                       ]),
                     AllowButton(h, {
                       props: { subject: request, label: own.allow, look: "main" },
                       onEmit: { Done: ({ result }) => Answered.Onward(result) },
                     }),
-                    DenyButton(h, {
-                      props: { subject: request, label: own.deny },
-                      onEmit: { Done: ({ result }) => Answered.Onward(result) },
-                    }),
-                  ),
-            ),
+                    deny,
+                  );
+            }),
           ),
       });
     },

@@ -74,6 +74,8 @@ export const services: CustomerTexts["services"] = {
     mail: "E-mail",
     backups: "Backups",
     addon: "Adicional",
+    backupCount: (n) =>
+      plural(n, { one: `${n.text} backup`, many: `${n.text} de backups`, other: `${n.text} backups` }),
     plan: (plan: string, used: string) => `${plan}, ${used}`,
     mailboxes: (n: Count, used: string | null) =>
       plural(n, {
@@ -95,6 +97,7 @@ export const services: CustomerTexts["services"] = {
     address: "Endereço",
     same: "Confere",
     differs: "Diferente",
+    restore: "Restaurar registros",
     checkedAt: "Verificado",
     wrong: "Diferenças",
   },
@@ -148,6 +151,13 @@ export const services: CustomerTexts["services"] = {
     refreshed: "Uso atualizado",
     atMonthsEnd: "No fim de cada mês",
     inEachMonth: "Em cada mês",
+    kinds: "Por tipo",
+    name: "Nome",
+    noDatabases: "Nenhum banco de dados",
+    folders: "Maiores pastas",
+    path: "Caminho",
+    changed: "Última alteração",
+    noFolders: "Nenhuma pasta",
   },
   /** What only machines have on their page. */
   machine: {
@@ -190,6 +200,16 @@ export const services: CustomerTexts["services"] = {
     ended: "Conexão encerrada",
     screen: (name: string) => `Tela de ${name}`,
   },
+  keys: {
+    title: "Chaves SSH",
+    none: "Nenhuma chave SSH",
+    create: "Nova chave SSH",
+    added: "Adicionada em",
+    done: "Chave SSH adicionada",
+    removal: (name: string) => `Excluir ${name}`,
+    lost: "A chave deixa de dar acesso",
+    removed: "Chave SSH excluída",
+  },
   backups: {
     reinstalling: "Máquina em reinstalação",
     notReinstalled: "Máquina não reinstalada",
@@ -201,6 +221,13 @@ export const services: CustomerTexts["services"] = {
     last: "Último backup",
     earliest: "Backup mais antigo",
     kept: "Mantidos",
+    frequency: "Frequência",
+    turns: { Hourly: "A cada hora", Daily: "Diariamente", Weekly: "Semanalmente", Monthly: "Mensalmente" },
+    keptOf: (often, count) => `${often}: ${count}`,
+    next: "Próximo backup",
+    download: "Baixar",
+    downloadLatest: "Baixar backup",
+    packs: { website: "Baixar site", mail: "Baixar e-mails" },
     madeAt: "Data e hora",
     contents: "Conteúdo",
     part: { files: "Arquivos", databases: "Bancos de dados", mail: "E-mails" },

@@ -53,6 +53,7 @@ export const titles: CustomerTexts["titles"] = {
   Invoice: "請求書",
   Corrections: "返金・訂正",
   Correction: "返還請求書・追加請求書",
+  PaymentMade: "お支払い",
   Credit: "残高",
   Statement: "取引明細",
   JointPayment: "請求書をまとめて支払う",

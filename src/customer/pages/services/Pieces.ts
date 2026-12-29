@@ -12,9 +12,11 @@ import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { ServiceId } from "#domain/Ids";
 import { OwnServiceView, type ServiceEntry } from "#domain/Services";
+import { addressIn } from "#domain/Site";
 import { isLiveDomain, isLiveService, isOpenService } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 
+import { addresses } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -61,25 +63,52 @@ const MailboxCount = Html.component({
   })
   .pipe(Component.provide(GetMail.layer));
 
-/** When the last backup was made, as soon as the panel has said that. */
-const LastBackup = Html.component({
-  name: "LastBackup",
-  props: Schema.Struct({ id: ServiceId }),
+const About = Schema.Literals(["often", "last", "file"]);
+
+/** What the panel says of the backups, as soon as it has: how often they are made, when the last one was, or that one as a file. */
+const BackupFact = Html.component({
+  name: "BackupFact",
+  props: Schema.Struct({ id: ServiceId, about: About }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: { backups: { query: GetBackups, args: ({ props: { id } }) => ({ params: { id } }) } },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
-    view: (h) =>
-      h.span(
-        AsyncResult.value(h.queries.backups).pipe(
-          Option.flatMap(({ backups }) => Array.head(backups)),
-          Option.match({ onNone: () => "–", onSome: ({ madeAt }) => h.reads.words.format.moment(madeAt) }),
-        ),
-      ),
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
+      const { format } = words;
+      const { backups: own, pieces } = texts.services;
+      const { about, id } = h.props;
+      const found = Option.getOrNull(AsyncResult.value(h.queries.backups));
+      const [last] = found?.backups ?? [];
+      const download = (href: string) =>
+        h.a
+          .attrs({
+            href: addressIn(visit.site, href),
+            rel: "external",
+            download: "",
+            "aria-label": words.messages.common.about(own.download, pieces.backups),
+          })
+          .children(own.download);
+      const often = Array.map(found?.turns ?? [], ({ _tag }) => own.turns[_tag]);
+      return h.span.children(
+        {
+          often: () =>
+            format.list(often) || (found === null ? "–" : pieces.backupCount(format.count(found.backups.length))),
+          last: () => (last === undefined ? "–" : format.moment(last.madeAt)),
+          file: () =>
+            found === null
+              ? null
+              : last !== undefined && found.downloads
+                ? download(addresses.services.downloadBackup({ params: { id, backup: last.id } }))
+                : Array.contains(found.packs, "website") &&
+                  download(addresses.services.packBackup({ params: { id, content: "website" } })),
+        }[about](),
+      );
+    },
   })
   .pipe(Component.provide(GetBackups.layer));
 
@@ -112,7 +141,14 @@ export const Pieces = Html.component({
     const { addons, cancellation, domain, id, look, registration } = service;
     /** The last day of everything that ends with the website. The domain has its own. */
     const lastDay = isLiveService(service.status) && cancellation !== null ? cancellation.endsOn : null;
-    const ending = lastDay === null ? null : Status(h, "warn", texts.services.service.asked);
+    /** What stands beside everything that is off with the website while that is suspended. */
+    const halted = service.status === "suspended" ? service.suspendedOn : null;
+    const isHalted = service.status === "suspended";
+    const ending = isHalted
+      ? ServiceBadge(h, words, service.status)
+      : lastDay === null
+        ? null
+        : Status(h, "warn", texts.services.service.asked);
     const rights = rightsOf(visit, service);
     const parts = partsOf(rights, service);
     const { may } = rights;
@@ -157,7 +193,7 @@ export const Pieces = Html.component({
         },
         Certificate: () => seen !== null && seen.certificate._tag === "Shown" && seen.certificate.issuer,
         Mail: () => (rights.mail ? MailboxCount(h, { key: keyOf(piece), props: { id } }) : null),
-        Backups: () => (rights.backups ? LastBackup(h, { key: keyOf(piece), props: { id } }) : null),
+        Backups: () => (rights.backups ? BackupFact(h, { key: `often ${id}`, props: { id, about: "often" } }) : null),
         Addon: (which) => {
           const addon = addonIn(which);
           return (
@@ -190,14 +226,20 @@ export const Pieces = Html.component({
           return addon !== null && (ending ?? ServiceBadge(h, words, addon.status));
         },
       });
+    const since = halted !== null && format.day(halted);
     const day = (piece: Piece) =>
       Piece.match(piece, {
         Domain: () => registration !== null && until(registration.expiresOn ?? registration.nextDue),
-        Hosting: () => until(lastDay ?? service.nextDue),
+        Hosting: () => (isHalted ? since : until(lastDay ?? service.nextDue)),
         Certificate: () =>
           seen !== null && seen.certificate._tag === "Shown" && until(format.dayOf(seen.certificate.validUntil)),
-        Mail: () => until(lastDay),
-        Backups: () => until(lastDay),
+        Mail: () => (isHalted ? since : until(lastDay)),
+        Backups: () =>
+          isHalted
+            ? since
+            : lastDay !== null
+              ? until(lastDay)
+              : rights.backups && BackupFact(h, { key: `last ${id}`, props: { id, about: "last" } }),
         Addon: (which) => until(lastDay ?? addonIn(which)?.nextDue ?? null),
       });
     const cost = (piece: Piece) =>
@@ -232,14 +274,16 @@ export const Pieces = Html.component({
             key: keyOf(piece),
             props: { subject: id, label: own.check, look: "text", success: own.checked, object: name(piece) },
           }),
-        Mail: () => link(own.show, hrefOf(service, "mail"), piece),
+        Mail: () => !isHalted && link(own.show, hrefOf(service, "mail"), piece),
         Backups: () =>
-          rights.backups
-            ? link(own.show, hrefOf(service, "backups"), piece)
-            : OpenPanel(h, {
-                key: keyOf(piece),
-                props: { entrance: { id }, to: "backups", label: own.open, look: "text", object: name(piece) },
-              }),
+          isHalted
+            ? BackupFact(h, { key: `file ${id}`, props: { id, about: "file" } })
+            : rights.backups
+              ? link(own.show, hrefOf(service, "backups"), piece)
+              : OpenPanel(h, {
+                  key: keyOf(piece),
+                  props: { entrance: { id }, to: "backups", label: own.open, look: "text", object: name(piece) },
+                }),
         Addon: () => null,
       });
 

@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Predicate, Ref } from "effect";
+import { Array, DateTime, Effect, Predicate, Ref, Stream } from "effect";
 import { TestClock } from "effect/testing";
 
 import { CalendarDate } from "#domain/CalendarDate";
@@ -7,6 +7,7 @@ import type { SiteBackup } from "#domain/SiteBackups";
 import { Failure } from "#plugin/index";
 import { Database } from "#server/database/Database";
 import type * as Panel from "#server/modules/Panel";
+import * as Provisioning from "#server/Provisioning";
 import * as SiteBackups from "#server/SiteBackups";
 
 import * as World from "../support/world.ts";
@@ -67,7 +68,13 @@ layer(World.layer, { buildPerTest: true })("The backups of a service", (test) =>
       assert.deepStrictEqual(yield* as(SiteBackups.view(subject)), {
         backups: [later, older],
         most: null,
+        turns: [{ _tag: "Daily", weekdays: [1, 3, 5], kept: 5 }],
+        // It is a Wednesday, and none was made on it yet.
+        next: CalendarDate.make("2025-01-15"),
         makes: true,
+        restores: true,
+        downloads: true,
+        packs: ["website", "mail"],
         always: ["databases"],
         passwords: ["mail"],
         keptFor: 7,
@@ -182,6 +189,42 @@ layer(World.layer, { buildPerTest: true })("The backups of a service", (test) =>
     }),
   );
 
+  test.effect("are there as files, of which the log knows, also while the service is suspended", () =>
+    Effect.gen(function* () {
+      const { as, subject } = yield* setting;
+      yield* Provisioning.work(subject, World.suspending("Unpaid"));
+      World.isWith(yield* as(SiteBackups.view(subject)), {
+        makes: false,
+        restores: false,
+        downloads: true,
+        packs: ["website", "mail"],
+      });
+      const { content, name } = yield* as(SiteBackups.download(subject, "older"));
+      assert.strictEqual(yield* Stream.mkString(Stream.decodeText(content)), "older of example.com");
+      // The panel had written a path.
+      assert.strictEqual(name, "..-older-of-example.com.tar.gz");
+      yield* as(SiteBackups.pack(subject, "mail"));
+      assert.deepStrictEqual(yield* noted, ["SiteBackupDownloaded", "SiteBackupDownloaded"]);
+      const refused = yield* Effect.all([
+        Effect.flip(as(SiteBackups.make(subject))),
+        Effect.flip(as(SiteBackups.restore(subject, "older", files))),
+      ]);
+      assert.deepStrictEqual(
+        Array.map(refused, (failure) => ("rule" in failure ? failure.rule : failure._tag)),
+        ["service_not_active", "service_not_active"],
+      );
+      assert.deepStrictEqual(yield* orders, []);
+    }),
+  );
+
+  test.effect("are handed out only so often in a day", () =>
+    Effect.gen(function* () {
+      const { as, subject } = yield* setting;
+      yield* Effect.forEach(Array.range(1, 10), () => as(SiteBackups.download(subject, "older")));
+      assert.strictEqual((yield* Effect.flip(as(SiteBackups.pack(subject, "website"))))._tag, "TooMany");
+    }),
+  );
+
   test.effect("are never those of others, and nothing is brought back that a backup does not have", () =>
     Effect.gen(function* () {
       const { as, subject } = yield* setting;
@@ -192,6 +235,9 @@ layer(World.layer, { buildPerTest: true })("The backups of a service", (test) =>
         Effect.flip(World.asCustomer(other)(SiteBackups.view(theirs))),
         Effect.flip(World.asCustomer(other)(SiteBackups.make(theirs))),
         Effect.flip(World.asCustomer(other)(SiteBackups.restore(theirs, "older", files))),
+        Effect.flip(World.asCustomer(other)(SiteBackups.download(theirs, "older"))),
+        Effect.flip(World.asCustomer(other)(SiteBackups.pack(theirs, "website"))),
+        Effect.flip(as(SiteBackups.download(subject, "elsewhere"))),
         Effect.flip(as(SiteBackups.restore(subject, "elsewhere", files))),
         Effect.flip(as(SiteBackups.restore(subject, "older", { ...files, parts: ["mail"] }))),
       ]);

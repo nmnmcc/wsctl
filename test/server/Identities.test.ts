@@ -49,6 +49,14 @@ import * as World from "../support/world.ts";
 const issuer = "https://id.example.com";
 /** A service that would have wsctl ask for somebody without encryption. */
 const plain = "https://plain.example.com";
+/** Where Microsoft describes all of its directories at once. */
+const microsoft = "https://login.microsoftonline.com";
+/** Where the service has what others need of it. */
+const endpoints = {
+  authorization_endpoint: `${issuer}/authorize`,
+  token_endpoint: `${issuer}/token`,
+  jwks_uri: `${issuer}/keys`,
+};
 const slug = Slug.make("example");
 const clientId = "wsctl-client";
 const ada = Email.make("ada@example.com");
@@ -59,17 +67,22 @@ const fromHere = Effect.provideService(Actor, { _tag: "Guest", ip: here } as con
 const Claims = Schema.Struct({
   iss: Schema.String,
   sub: Schema.String,
-  aud: Schema.String,
+  aud: Schema.Union([Schema.String, Schema.Array(Schema.String)]),
+  azp: Schema.optionalKey(Schema.String),
   exp: Schema.Int,
   iat: Schema.Int,
   nonce: Schema.String,
   name: Schema.String,
   email: Schema.String,
   email_verified: Schema.Boolean,
+  tid: Schema.optionalKey(Schema.String),
 });
 
 const toJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const json = (body: string) => ({ body, headers: { "content-type": "application/json" } });
+
+/** What tells to which directory at Microsoft somebody belongs. */
+const from = (tid: string) => ({ iss: `${microsoft}/${tid}/v2.0`, tid });
 
 /** Somebody as the service knows them, and what it puts into their token besides. */
 interface Visitor {
@@ -88,18 +101,19 @@ const service = Effect.gen(function* () {
   const stranger = yield* Effect.flatMap(Jwk.generateKeyPair({ algorithm: "ES256", kid: "now" }), ({ privateKey }) =>
     Jwk.importPrivate(privateKey, "ES256"),
   );
-  const discovery = yield* toJson({
-    issuer,
-    authorization_endpoint: `${issuer}/authorize`,
-    token_endpoint: `${issuer}/token`,
-    jwks_uri: `${issuer}/keys`,
-  });
+  const discovery = yield* toJson({ issuer, ...endpoints });
   const careless = yield* toJson({
     issuer: plain,
     authorization_endpoint: `${plain}/authorize`,
     token_endpoint: `${plain}/token`,
     jwks_uri: `${plain}/keys`,
     userinfo_endpoint: String.replace("https:", "http:")(`${plain}/userinfo`),
+  });
+  const directories = yield* toJson({
+    issuer: `${microsoft}/{tenantid}/v2.0`,
+    authorization_endpoint: `${microsoft}/common/oauth2/v2.0/authorize`,
+    token_endpoint: `${issuer}/token`,
+    jwks_uri: `${issuer}/keys`,
   });
   const keys = yield* toJson({ keys: [pair.publicKey] });
   const user = yield* toJson({ id: 583231, login: "octocat", name: null });
@@ -121,17 +135,19 @@ const service = Effect.gen(function* () {
       ? json(discovery)
       : asked === `GET ${plain}/.well-known/openid-configuration`
         ? json(careless)
-        : asked === `GET ${issuer}/keys`
-          ? json(keys)
-          : isRedeemed
-            ? tokens === undefined
-              ? { ...json(`{"error":"invalid_grant"}`), status: 400 }
-              : json(tokens)
-            : asked === "GET https://api.github.com/user"
-              ? json(user)
-              : asked === "GET https://api.github.com/user/emails"
-                ? json(emails)
-                : { status: 404, body: "{}" };
+        : asked === `GET ${microsoft}/common/v2.0/.well-known/openid-configuration`
+          ? json(directories)
+          : asked === `GET ${issuer}/keys`
+            ? json(keys)
+            : isRedeemed
+              ? tokens === undefined
+                ? { ...json(`{"error":"invalid_grant"}`), status: 400 }
+                : json(tokens)
+              : asked === "GET https://api.github.com/user"
+                ? json(user)
+                : asked === "GET https://api.github.com/user/emails"
+                  ? json(emails)
+                  : { status: 404, body: "{}" };
   };
   const { http, received } = yield* simulate(answer);
 
@@ -576,6 +592,11 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
           Effect.flatMap(visit(visitor, { isForged }), (away) => outcome(arrive(away)));
         assert.strictEqual(yield* failing({ sub: "1", forged: { nonce: "again" } }), "elsewhere_failed");
         assert.strictEqual(yield* failing({ sub: "1", forged: { aud: "someone else" } }), "elsewhere_failed");
+        // One that says which program asked for it says so of wsctl, however many others may read it.
+        assert.strictEqual(yield* failing({ sub: "1", forged: { azp: "someone else" } }), "elsewhere_failed");
+        const both = [clientId, "someone else"];
+        assert.strictEqual(yield* failing({ sub: "1", forged: { aud: both } }), "elsewhere_failed");
+        assert.strictEqual(yield* failing({ sub: "1", forged: { aud: both, azp: clientId } }), "Unknown");
         assert.strictEqual(yield* failing({ sub: "1", forged: { iss: "https://evil.example" } }), "elsewhere_failed");
         assert.strictEqual(yield* failing({ sub: "1" }, true), "elsewhere_failed");
         const at = Math.floor((yield* Clock.currentTimeMillis) / 1000);
@@ -584,6 +605,36 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const away = yield* visit({ sub: "1" });
         const unknown = { ...away, back: { ...away.back, code: Redacted.make("made up") } };
         assert.strictEqual(yield* outcome(arrive(unknown)), "sign_in_expired");
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("knows people of Microsoft by their directory, and believes none of what one says of their address", () =>
+    Effect.gen(function* () {
+      const { asking, visit } = yield* service;
+      const come = (forged: Partial<typeof Claims.Type>) => Effect.flatMap(visit({ sub: "1", forged }), arrive);
+      return yield* Effect.gen(function* () {
+        const home = "7d1e";
+        const foreign = "9f3c";
+        yield* configure("microsoft");
+        const unsure = yield* come(from(home));
+        assert.isNull(unsure.begun);
+        yield* enroll(unsure, yield* World.introduced(ada).pipe(fromHere));
+        assert.strictEqual(yield* outcome(come(from(home))), "Entered");
+        // Whoever runs a directory of their own can give anybody there any number.
+        assert.strictEqual(yield* outcome(come(from(foreign))), "Unknown");
+        assert.strictEqual(yield* outcome(come({ ...from(foreign), tid: home })), "elsewhere_failed");
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("takes the address at which Microsoft has everybody for nothing but Microsoft", () =>
+    Effect.gen(function* () {
+      const { asking } = yield* service;
+      const everybody = { issuer: new URL(`${microsoft}/common/v2.0`) };
+      return yield* Effect.gen(function* () {
+        assert.strictEqual(yield* refusal(configure("oidc", everybody)), "Refused");
+        assert.strictEqual(yield* refusal(configure("microsoft", everybody)), "done");
       }).pipe(asking);
     }).pipe(Effect.scoped),
   );
@@ -762,13 +813,18 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
 
   test.effect("are set up by staff only where they can be found", () =>
     Effect.gen(function* () {
-      const { asking } = yield* service;
+      const { asking, instead } = yield* service;
       return yield* Effect.gen(function* () {
         const elsewhere = new URL("https://nowhere.example.com");
         assert.strictEqual(yield* refusal(configure("oidc", { issuer: elsewhere })), "Unreachable");
         // Who somebody is, and the token to ask for it, go nowhere that anybody on the way can read and answer.
         const open = configure("oidc", { issuer: new URL(plain), slug: Slug.make("plain") });
         assert.strictEqual(yield* refusal(open), "Unreachable");
+        // Once the service has mended what it says of itself, nobody waits for that.
+        const described = `GET ${issuer}/.well-known/openid-configuration`;
+        instead.set(described, { status: 200, body: yield* toJson({ ...endpoints, issuer: plain }) });
+        assert.strictEqual(yield* refusal(configure()), "Refused");
+        instead.delete(described);
         const id = yield* configure();
         // GitHub needs not to be looked for.
         assert.strictEqual(yield* refusal(configure("github", { name: "GitHub" })), "identity_providers_slug_taken");

@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5c44c000-54a7-45a1-aab5-15b1c34bd2e7",
+  "prevIds": [
+    "b27d8e29-35cc-41c1-b662-8e50071ee3f0",
+    "8d05cd6e-51ba-4829-acd6-8d98f1a5d184"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "authorization_codes",
+        "signed_in_at"
+      ],
+      "writes": [
+        "s|col|public.authorization_codes.signed_in_at",
+        "n|col|public.authorization_codes.signed_in_at",
+        "e|col|public.authorization_codes.signed_in_at"
+      ],
+      "reads": [
+        "n|tbl|public.authorization_codes",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "authorization_codes",
+        "name": "signed_in_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

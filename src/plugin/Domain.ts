@@ -6,6 +6,7 @@
  */
 export type { Address } from "#domain/Address";
 export { CalendarDate } from "#domain/CalendarDate";
+export { TransferStep } from "#domain/Domains";
 export * as Days from "#domain/CalendarDate";
 export type { ServiceId } from "#domain/Ids";
 export { Language } from "#domain/Language";

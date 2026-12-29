@@ -60,7 +60,7 @@ const Asked = Html.component({
       mail: () => Mailboxes(h, { props: { service, search } }),
       backups: () => Backups(h, { props: { service, chosen: search.backup ?? null } }),
       usage: () => UsagePage(h, { props: { service, isLimiting: search.form === "limit" } }),
-      access: () => Panel(h, { props }),
+      access: () => Panel(h, { props: { service, search } }),
       console: () => MachineConsole(h, { props }),
       plan: () => Plan(h, { props }),
       cancel: () => Cancel(h, { props }),

@@ -31,6 +31,7 @@ const usual: Words = {
   from: "The first day that counts.",
   groupId: "Only customers of this group.",
   importId: "The import that it is about.",
+  invoice: "Only the part of this invoice.",
   invoiceId: "Only what is about this invoice.",
   invoices: "The IDs of the invoices that are meant.",
   issue: "Only this disturbance.",

@@ -142,7 +142,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     creditLimit: amount,
     creditSteps: each(money),
     creditNeedsOrder: onOff,
-    creditToBank: onOff,
+    creditPaidOut: onOff,
     groupLines: onOff,
     jointPayments: onOff,
     transferDays: days,

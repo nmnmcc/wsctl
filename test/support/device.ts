@@ -33,7 +33,7 @@ export interface Options {
 export const make = (name: string, { algorithm = -7, counts = false, verifies = true }: Options = {}) => {
   const { privateKey, publicKey } = keysOf(algorithm);
   const credential = bytesOf(name);
-  const present = verifies ? 0x05 : 0x01;
+  let present = verifies ? 0x05 : 0x01;
   let signed = 0;
 
   const said = (type: string, challenge: string, changes: object) =>
@@ -68,6 +68,10 @@ export const make = (name: string, { algorithm = -7, counts = false, verifies = 
       const all = joined(authenticatorData, digestOf(clientDataJSON));
       const signature = new Uint8Array(sign(algorithm === -8 ? null : "sha256", all, privateKey));
       return { id: credential, response: { clientDataJSON, authenticatorData, signature } };
+    },
+    /** Has it make sure from now on who holds it, by a PIN that anybody can set on a key that has none. */
+    lock: () => {
+      present = 0x05;
     },
     /** Has it count as if it had signed this often. */
     recount: (times: number) => {

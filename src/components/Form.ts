@@ -274,8 +274,11 @@ interface Options<A, Whole, Subject, Args, Sent, R, RO> {
    * not right yet waits until it is, and what was refused until something else stands there.
    */
   readonly savesItself?: boolean;
-  /** What of it is lost if somebody leaves now, where something else keeps it, such as a draft at the server. */
-  readonly loses?: (values: Whole, subject: Subject) => Holding;
+  /**
+   * What of it is lost if somebody leaves now, where something else keeps it, such as a draft at the server, or where it
+   * is on its way there.
+   */
+  readonly loses?: (values: Whole, subject: Subject, isUnderway: boolean) => Holding;
   /** What or whom it is about, where it is done only once somebody has shown again who they are. */
   readonly names?: (input: A) => string;
   /** The texts that the browser keeps until they are sent, if the page says under which name. */
@@ -492,12 +495,12 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       unsaved: {
         provider: Unsaved,
         optional: true,
-        report: ({ known, values }, { kept, subject: about }) =>
+        report: ({ known, submission, values }, { kept, subject: about }) =>
           isFleeting || Equal.equals(values, known)
             ? "nothing"
             : Equal.equals(values, withKept(known, kept))
               ? "session"
-              : loses(values, about),
+              : loses(values, about, submission._tag === "Pending"),
       },
       unsent: { provider: Unsent, optional: true },
     },

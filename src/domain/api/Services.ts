@@ -24,9 +24,11 @@ import {
   SignInTo,
   UsageHistory,
 } from "../Services.ts";
-import { Restoring, SiteBackups } from "../SiteBackups.ts";
+import { PackContent, Restoring, SiteBackups } from "../SiteBackups.ts";
+import { NewSiteKey, SiteKeys } from "../SiteKeys.ts";
 import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMailView, Unmatched } from "../SiteMail.ts";
 import { SiteRedirectChange, SiteRedirects } from "../SiteRedirects.ts";
+import { SpaceRead } from "../Space.ts";
 import { HostName } from "../Text.ts";
 import { AddonOffer, ChangeInvoice, ChangeQuote, OwnPlans, OwnServiceChange, ServiceChange } from "../Upgrades.ts";
 import {
@@ -44,6 +46,8 @@ const error = [Refused, NotFound];
 const limited = [...error, TooMany];
 const params = { id: ServiceId };
 const oneMailbox = { ...params, mailbox: Schema.String.check(Schema.isMaxLength(320)) };
+const oneBackup = { ...params, backup: Schema.String.check(Schema.isMaxLength(500)) };
+const archive = HttpApiSchema.StreamUint8Array({ contentType: "application/gzip" });
 const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 
 export class ServicesApi extends HttpApiGroup.make("services")
@@ -242,6 +246,27 @@ export class ServicesApi extends HttpApiGroup.make("services")
     })
       .annotate(NeedsOfCustomer, "services.access")
       .middleware(Confirmed),
+    /** The public SSH keys that get into the account of the service, as its panel tells. */
+    HttpApiEndpoint.get("sshKeys", "/services/:id/ssh-keys", { params, success: SiteKeys, error: limited }).annotate(
+      NeedsOfCustomer,
+      "services.access",
+    ),
+    /** Lets a public SSH key into the account of the service, under a name of its own. */
+    HttpApiEndpoint.post("addSshKey", "/services/:id/ssh-keys", { params, payload: NewSiteKey, error: limited })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
+    /** Takes an SSH key away. Whoever is in with it may stay until they leave. */
+    HttpApiEndpoint.delete("removeSshKey", "/services/:id/ssh-keys/:key", {
+      params: { ...params, key: Schema.String.check(Schema.isMaxLength(500)) },
+      error: limited,
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
+    /** What takes the space of the website: its files, its mail and each database, and its largest folders, as far as its panel tells. */
+    HttpApiEndpoint.get("space", "/services/:id/space", { params, success: SpaceRead, error: limited }).annotate(
+      NeedsOfCustomer,
+      "services.access",
+    ),
     /** The backups of the service, as its panel tells, and what was last ordered there. It is as much as being in the panel. */
     HttpApiEndpoint.get("backups", "/services/:id/backups", { params, success: SiteBackups, error: limited }).annotate(
       NeedsOfCustomer,
@@ -257,12 +282,24 @@ export class ServicesApi extends HttpApiGroup.make("services")
      * What has changed in them since is lost. What becomes of it stands beside the backups.
      */
     HttpApiEndpoint.post("restoreBackup", "/services/:id/backups/:backup/restorations", {
-      params: { ...params, backup: Schema.String.check(Schema.isMaxLength(500)) },
+      params: oneBackup,
       payload: Restoring,
       error: limited,
     })
       .annotate(NeedsOfCustomer, "services.access")
       .middleware(Confirmed),
+    /** A backup of the service as a file, if its panel hands them out. The log says that somebody has got it. */
+    HttpApiEndpoint.get("downloadBackup", "/services/:id/backups/:backup/file", {
+      params: oneBackup,
+      success: archive,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /** What the website has now, with its databases, or its mail, as a file that its panel packs for that. */
+    HttpApiEndpoint.get("packBackup", "/services/:id/packs/:content", {
+      params: { ...params, content: PackContent },
+      success: archive,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.access"),
     /** The passes with which others get into the panel of the website for a while, the latest first. */
     HttpApiEndpoint.get("passes", "/services/:id/passes", { params, success: Schema.Array(Pass), error }).annotate(
       NeedsOfCustomer,

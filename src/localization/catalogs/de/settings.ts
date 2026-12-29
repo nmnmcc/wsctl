@@ -108,7 +108,10 @@ export const settings: Messages["settings"] = {
       label: "Guthaben nur mit aktiver Bestellung",
       help: "Ohne eine solche ist kein Kauf von Guthaben möglich",
     },
-    creditToBank: { label: "Auszahlung von Guthaben auf Bankkonten" },
+    creditPaidOut: {
+      label: "Auszahlung von Guthaben",
+      help: "Auf Antrag auf ein Bankkonto; aus einer Rechnungskorrektur auch zurück auf das Zahlungsmittel",
+    },
     groupLines: {
       label: "Gleiche Posten zusammenfassen",
       help: "Gleiche Positionen werden zu einer mit Anzahl",

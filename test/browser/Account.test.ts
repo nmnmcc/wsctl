@@ -987,6 +987,25 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("sign in again where an application wants to be sure that it is them", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const address = "https://bank.example";
+      const consent = yield* consentOf(context, url, { name: "Bank", address, prompt: "login" });
+      yield* asked(() => page.goto(consent, { waitUntil: "networkidle" }));
+      const main = page.locator("main");
+      assert.strictEqual(yield* asked(() => main.getByRole("button", { name: "Erlauben" }).count()), 0);
+      yield* asked(() => main.getByRole("button", { name: "Neu anmelden" }).click());
+      yield* asked(() => page.waitForURL(`${url}/login?**`));
+      yield* signIn(context, url, "customer", lena);
+      yield* asked(() => page.goto(consent, { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByRole("button", { name: "Erlauben" }).waitFor());
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let somebody in for one website and some time, change what they may do, and take it back", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

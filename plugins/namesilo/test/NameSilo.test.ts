@@ -390,7 +390,14 @@ layer(database())("NameSilo", (it) => {
       });
       yield* coming.registrar.transfer(arriving);
       assert.strictEqual((yield* coming.calls).length, 2);
-      assert.strictEqual((yield* coming.registrar.find(name)).status, "pending_transfer");
+      const { progress, status } = yield* coming.registrar.find(name);
+      assert.strictEqual(status, "pending_transfer");
+      assert.deepStrictEqual(progress, { step: "release", since: Domain.CalendarDate.make("2026-12-01") });
+      const asked = yield* open({
+        getDomainInfo: notOurs,
+        checkTransferStatus: ok("<status>Pending Reply from Administrative Contact</status>"),
+      });
+      assert.deepStrictEqual((yield* asked.registrar.find(name)).progress, { step: "consent", since: null });
     }),
   );
 

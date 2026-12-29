@@ -10,8 +10,14 @@ import { Schema } from "effect";
 import { PasskeyId } from "./Ids.ts";
 import { Line } from "./Text.ts";
 
+const upTo = (letters: number) =>
+  Schema.String.check(Schema.isMaxLength(letters)).pipe(Schema.decodeTo(Schema.Uint8ArrayFromBase64Url));
+
 /** Bytes that a browser hands over. No device has more to say. */
-const Bytes = Schema.String.check(Schema.isMaxLength(5000)).pipe(Schema.decodeTo(Schema.Uint8ArrayFromBase64Url));
+const Bytes = upTo(5000);
+
+/** The name that a device knows a passkey by. The standard allows 1023 bytes, which are this many letters. */
+const Name = upTo(1364);
 
 /** The kinds of signatures that wsctl can check, by their numbers in the registry of COSE: EdDSA, ES256 and RS256. */
 export const PasskeyAlgorithm = Schema.Literals([-8, -7, -257]);
@@ -32,10 +38,13 @@ export const PasskeyOffer = Schema.Struct({
   pubKeyCredParams: Schema.mutable(Schema.Array(Schema.Struct({ type, alg: PasskeyAlgorithm }))),
   /** Those that someone has already, so that no device makes a second one. */
   excludeCredentials: Named,
-  /** Best is one that signs in alone, but a simple key is a good second step too. */
+  /**
+   * Whether the device has to know by itself whose passkey it is, and to make sure who holds it. Only one that does both
+   * signs in alone, so it is required of one that stands for a password. A simple key is a good second step too.
+   */
   authenticatorSelection: Schema.Struct({
-    residentKey: Schema.Literal("preferred"),
-    userVerification: Schema.Literal("preferred"),
+    residentKey: Schema.Literals(["preferred", "required"]),
+    userVerification: Schema.Literals(["preferred", "required"]),
   }),
   /** Everyone may use the make that they like. */
   attestation: Schema.Literal("none"),
@@ -44,7 +53,7 @@ export type PasskeyOffer = typeof PasskeyOffer.Type;
 
 /** A passkey that was just made. */
 export const PasskeyCreated = Schema.Struct({
-  id: Bytes,
+  id: Name,
   response: Schema.Struct({
     clientDataJSON: Bytes,
     authenticatorData: Bytes,
@@ -67,7 +76,7 @@ export type PasskeyRequest = typeof PasskeyRequest.Type;
 
 /** What a device has signed to show that it has the passkey. */
 export const PasskeyProof = Schema.Struct({
-  id: Bytes,
+  id: Name,
   response: Schema.Struct({ clientDataJSON: Bytes, authenticatorData: Bytes, signature: Bytes }),
 });
 export type PasskeyProof = typeof PasskeyProof.Type;

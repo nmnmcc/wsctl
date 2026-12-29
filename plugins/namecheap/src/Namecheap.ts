@@ -136,8 +136,23 @@ const Total = Schema.Struct({ text: Schema.FiniteFromString });
 const ListedTransfer = Schema.Struct({
   domainname: Domain.HostName,
   status: Schema.String,
+  statusid: Schema.optionalKey(Schema.FiniteFromString),
+  statusdate: Schema.optionalKey(Schema.String),
   statusdescription: Schema.String,
 });
+
+/**
+ * How a transfer stands, by the numbers that Namecheap lists for that. A transfer with one of those that came to nothing
+ * can still be said to be in progress. What stands in none of them, such as a problem with the charge, says no step.
+ */
+const standing: Readonly<Record<Domain.TransferStep | "failed", ReadonlyArray<number>>> = {
+  checks: [1, 3, 10, 12, 13, 35, -1, -2, -202],
+  consent: [0, 9, 11, 28, 29, -5],
+  release: [14],
+  failed: [
+    2, 4, 8, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 36, 37, 45, 48, 49, 50, 51, -4,
+  ],
+};
 /** A domain that is shared with the account may come without a status. */
 const Details = Schema.Tuple([Schema.Struct({ status: Schema.optionalKey(Schema.String) })]);
 const Expiry = Schema.Tuple([Schema.Struct({ text: Day })]);
@@ -524,9 +539,17 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
         pipe(
           Array.findFirst(sound(ListedTransfer)(transfers), ({ domainname }) => domainname === name),
           Option.filter(({ status }) => status !== "COMPLETED"),
-          Option.map(({ status, statusdescription }) =>
-            status === "CANCELLED" ? Registrar.didNotCome(statusdescription) : Registrar.onItsWay,
-          ),
+          Option.map(({ status, statusdate, statusdescription, statusid }) => {
+            const stands = Array.findFirst(
+              ["failed", "checks", "consent", "release"] as const,
+              (how) => statusid !== undefined && Array.contains(standing[how], statusid),
+            );
+            const how = status === "CANCELLED" ? "failed" : Option.getOrNull(stands);
+            if (how === "failed") return Registrar.didNotCome(statusdescription);
+            return how === null
+              ? Registrar.onItsWay
+              : Registrar.waitingFor(how, Option.getOrNull(Schema.decodeUnknownOption(Day)(statusdate)));
+          }),
         ),
       ),
     );
