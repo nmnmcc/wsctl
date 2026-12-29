@@ -256,7 +256,7 @@ export const Hook = Html.component({
         );
 
         const conditions = Array.dedupe(
-          Array.flatMap(hook.events, (event) => conditionsOf(words, choices, hook.conditions, event)),
+          Array.flatMap(hook.events, (event) => conditionsOf(words, texts, choices, hook.conditions, event)),
         );
 
         return Page(h, {

@@ -4,11 +4,7 @@ import { Array, Number, Option, Order, pipe, String } from "effect";
 
 import { Language } from "#domain/Language";
 import type { Translated } from "#domain/Translated";
-import { normalized } from "#domain/Unicode";
-
-/** A text in the form in which texts are compared: without case, accents of letters, and differences of width. */
-export const folded = (text: string): string =>
-  pipe(text, normalized("NFKD"), String.replace(/[\u0300-\u036F]/g, ""), normalized("NFKC"), String.toUpperCase);
+import { folded } from "#domain/Unicode";
 
 const inEvery = (text: Translated) =>
   Array.flatMap(Language.literals, (language) => Array.fromNullishOr(text[language]));

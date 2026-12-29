@@ -1,9 +1,10 @@
 /** What the pages about hooks share: the forms for them, and the secret that is shown once. */
-import { Array, Number, Redacted } from "effect";
+import { Array, Number, Option, Redacted } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { PlaceForm } from "#components/Address";
 import { finding } from "#components/Directory";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -31,10 +32,11 @@ import {
 import { HookId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
 import { countedDays } from "#domain/Notifications";
-import { inDefault } from "#domain/OwnAmount";
+import { inDefault, type OwnAmount } from "#domain/OwnAmount";
 import type { Permission } from "#domain/Permission";
 import { DomainStatus, InvoiceStatus, OrderStatus, Priority, ServiceStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { countries } from "#localization/Names";
 import { statusName } from "#localization/Statuses";
 
 import { commands, queries } from "../../Client.ts";
@@ -180,6 +182,7 @@ const named = <A extends { readonly id: string }>(
 /** What has to be true of such an event for a hook to tell of it, as far as its conditions can be asked of one. */
 export const conditionsOf = (
   words: Wording,
+  { hooks: own }: StaffTexts,
   { currency, departments, groups, products, ticketStatuses }: HookChoices,
   conditions: HookConditions,
   event: EventName,
@@ -187,12 +190,15 @@ export const conditionsOf = (
   const { format, messages, translate } = words;
   const { vocabulary } = messages;
   const about = subjectsOf(event);
-  const { atLeast } = conditions;
+  const money = (sign: string, amount: OwnAmount | null) =>
+    about.amount && amount !== null ? [`${sign} ${format.money({ amount: inDefault(amount), currency })}`] : [];
   return [
     ...named(groups, conditions.groups, ({ name }) => name),
+    ...Array.map(conditions.countries, (code) => format.country(code)),
     ...(about.ticket
       ? [
           ...named(departments, conditions.departments, ({ name }) => translate(name)),
+          ...Array.map(conditions.words, own.said),
           ...Array.map(conditions.priorities, (one) => vocabulary.priority[one]),
           ...named(ticketStatuses, conditions.ticketStatuses, (status) => statusName(words, status)),
         ]
@@ -202,9 +208,37 @@ export const conditionsOf = (
     ...(about.invoice ? Array.map(conditions.invoiceStatuses, (one) => vocabulary.invoiceStatus[one]) : []),
     ...(about.service ? Array.map(conditions.serviceStatuses, (one) => vocabulary.serviceStatus[one]) : []),
     ...(about.domain ? Array.map(conditions.domainStatuses, (one) => vocabulary.domainStatus[one]) : []),
-    ...(about.amount && atLeast !== null ? [`≥ ${format.money({ amount: inDefault(atLeast), currency })}`] : []),
+    ...money("≥", conditions.atLeast),
+    ...money("≤", conditions.atMost),
   ];
 };
+
+/** The countries in which there are customers are at hand, with those that are chosen. Every other one is found by its name. */
+const CountryChecks = <M, Whole extends object>(
+  h: Html.H<M>,
+  { format, language, messages: { common } }: Wording,
+  own: StaffTexts["hooks"],
+  fields: Fields.Fields<M, Whole>,
+  cell: Form.Cell<Values["conditions"]["countries"], Whole>,
+  present: HookConditions["countries"],
+) =>
+  PlaceForm(h, {
+    key: cell.path,
+    props: { country: Option.none(), language },
+    view: ({ codes }) => {
+      const { field, sought } = fields.finder(cell.path, own.findCountry);
+      const isFound = finding(sought);
+      const isAtHand = (code: string) => sought !== "" || Array.contains<string>([...present, ...cell.value], code);
+      const options = Array.filter(countries(format, codes), ({ label, value }) => isAtHand(value) && isFound(label));
+      return h.div
+        .class("stack stack-s")
+        .children(
+          fields.checks(cell, { label: own.countries, options }),
+          Array.isReadonlyArrayEmpty(options) && sought !== "" && h.p.class("faint").children(common.notFound),
+          field,
+        );
+    },
+  });
 
 /** What is told, when, and how. Only events that the reader may see are offered, and only conditions that can matter. */
 export const HookInputs = <M, Whole extends object>(
@@ -215,7 +249,7 @@ export const HookInputs = <M, Whole extends object>(
   hook: Form.Cell<Values, Whole>,
   {
     channel,
-    choices: { counts, currency, departments, groups, products, ticketStatuses },
+    choices: { counts, countries: present, currency, departments, groups, products, ticketStatuses },
     may,
   }: {
     readonly channel: Channel;
@@ -240,7 +274,7 @@ export const HookInputs = <M, Whole extends object>(
 
   /** Any of some things. Nothing is asked for if there are none. */
   const any = (
-    key: Exclude<keyof HookConditions, "atLeast">,
+    key: Exclude<keyof HookConditions, "atLeast" | "atMost" | "countries" | "words">,
     isApt: boolean,
     options: ReadonlyArray<{ readonly value: string; readonly label: string }>,
   ) => {
@@ -317,7 +351,9 @@ export const HookInputs = <M, Whole extends object>(
         true,
         Array.map(groups, ({ id, name }) => ({ value: id, label: name })),
       ),
+      may("customers") && CountryChecks(h, words, own, fields, Form.at(conditions, "countries"), present),
       any("departments", concerns("ticket"), translated(departments)),
+      concerns("ticket") && fields.phrases(Form.at(conditions, "words"), { label: own.words, hint: own.wordsHint }),
       any("priorities", concerns("ticket"), literal(Priority.literals, vocabulary.priority)),
       any(
         "ticketStatuses",
@@ -329,10 +365,8 @@ export const HookInputs = <M, Whole extends object>(
       any("invoiceStatuses", concerns("invoice"), literal(InvoiceStatus.literals, vocabulary.invoiceStatus)),
       any("serviceStatuses", concerns("service"), literal(ServiceStatus.literals, vocabulary.serviceStatus)),
       any("domainStatuses", concerns("domain"), literal(DomainStatus.literals, vocabulary.domainStatus)),
-      concerns("amount") &&
-        fields.optionalAmount(Form.at(conditions, "atLeast"), currency, {
-          label: own.atLeast,
-        }),
+      concerns("amount") && fields.optionalAmount(Form.at(conditions, "atLeast"), currency, { label: own.atLeast }),
+      concerns("amount") && fields.optionalAmount(Form.at(conditions, "atMost"), currency, { label: own.atMost }),
     ),
     channel === "Program"
       ? may("customers") && fields.checkbox(Form.at(hook, "withContact"), { label: own.withContact })
