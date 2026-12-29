@@ -1164,8 +1164,10 @@ they get by mail as well. Before it gives away the copy, and before it sends a r
 - **Copy of all data** is the same JSON file that staff can load, at once and without anybody of yours. It leaves out what
   staff noted for themselves: notes, to-dos, internal answers in tickets with their files, notes in projects with their
   files, the tags of tickets, fields that only staff see, mails to staff, and remarks on services, domains, quotes,
-  payments and disputes. It leaves out as well what the pages of the customer do not show them, as that can tell of
-  somebody else: mails that wait in a ticket until you let them in, mails that went to others about the account, and
+  payments and disputes. It leaves out as well what the pages of the customer do not show them: drafts of invoices and
+  quotes, items to bill that nobody has decided on, what you do not show of projects, that an order was marked as fraud,
+  for which they read that it was cancelled, and why staff had something end. The same goes for what can tell of somebody
+  else: mails that wait in a ticket until you let them in, mails that went to others about the account, and
   what of the activity log customers are not told of. It says who of your staff did something, but not from which address.
   Each download is in the activity log, and the owner gets a mail about it, as that is what somebody who has taken over an
   account would want.
