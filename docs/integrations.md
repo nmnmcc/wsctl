@@ -617,9 +617,13 @@ kept in the same way, so report what a counter shows, and not what came since th
 
 Proxmox VE and Hetzner Cloud tell at any time whether a machine is on, which addresses it has, and how much of its
 processors is in use. Proxmox VE tells that of the memory too, and of the disk of containers. The customer sees it on the
-page of the service, which asks once a minute while it is open. However many people look, wsctl asks for each machine once
+page of the service, and staff on theirs, which ask once a minute while they are open. However many people look, wsctl asks for each machine once
 a minute at most, and for each server a thousand times an hour. After that, and as long as the server does not
-answer, the page shows what the machine has used last, without its state.
+answer, customers see what the machine has used last, without its state, and staff that the panel does not respond.
+
+Staff start, restart, shut down and reinstall it there, as far as that makes sense: what is off can only be started. While
+the service is suspended, customers get to nothing of the machine, and staff still see it. They cannot start it then, but
+they can reinstall it, such as after a break-in, before they resume the service. It is off again after that.
 
 - The addresses of a virtual machine at Proxmox VE come from the QEMU guest agent in it. Without the agent, the page
   shows the address that staff have entered at the service. Of what the guest tells, only the network cards that Proxmox gave it count.

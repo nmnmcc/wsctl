@@ -426,6 +426,7 @@ export const sales: StaffTexts["sales"] = {
       counterHint: "Stand des Zählers",
       silent: (time: string) => `Keine Antwort des Panels seit ${time}`,
     },
+    machineSilent: "Keine Antwort des Panels",
     editHint: "Ändert nichts auf dem Server",
     cycle: "Abrechnungszeitraum",
     overdueExempt: "Bei Zahlungsverzug nicht sperren",

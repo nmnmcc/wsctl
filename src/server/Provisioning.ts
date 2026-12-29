@@ -50,8 +50,9 @@ import {
   LiveServiceStatus,
   type ServiceStatus,
 } from "#domain/Vocabulary";
+import type { Messages } from "#localization/Messages";
 
-import { Actor, asCustomer, columns } from "./Actor.ts";
+import { Actor, asCustomer, byStaff, columns } from "./Actor.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -821,7 +822,14 @@ const placed = (fits: (status: ServiceStatus) => boolean) =>
 
 /** A running service with its panel, for what only makes sense at one. */
 export const running = placed(isRunningService);
-const live = placed(isLiveService);
+export const live = placed(isLiveService);
+
+/**
+ * Whether whoever acts gets to the machine of a service in this state. While it is suspended, only staff do: they look at
+ * it, and can make it anew.
+ */
+export const getsTo = (status: ServiceStatus) =>
+  Effect.map(Actor, (actor) => (byStaff(actor) ? isLiveService : isRunningService)(status));
 
 /** Why the account of a service is deleted. */
 type End = "asked" | "kept" | "onDay" | "overdue" | "requested" | "withParent" | "withdrawn";
@@ -989,6 +997,10 @@ export const change = (subject: Subject) =>
     record: () => Effect.void,
   });
 
+/** Why a service is suspended, as its panel may show it. */
+const reasonIn = ({ suspension }: Messages, why: Suspension | null) =>
+  why === null ? "" : Suspension.match(why, suspension);
+
 /** Has the panel stop an account or let it run, as its service is here. Nothing changes at the service. */
 export const alignStatus = ({ customerId, id }: Subject) =>
   Effect.gen(function* () {
@@ -1000,9 +1012,7 @@ export const alignStatus = ({ customerId, id }: Subject) =>
         name: status === "suspended" ? "suspend" : "unsuspend",
         begin: (service) => allow(isLiveService(status) && service.status === status),
         ask: (panel, account) =>
-          status === "suspended"
-            ? panel.suspend(account, suspension === null ? "" : Suspension.match(suspension, messages.suspension))
-            : panel.unsuspend(account),
+          status === "suspended" ? panel.suspend(account, reasonIn(messages, suspension)) : panel.unsuspend(account),
         otherwise: undefined,
         record: () => Effect.void,
       },
@@ -1111,16 +1121,23 @@ export const password = Effect.fn("Provisioning.password")(function* (id: Servic
   return (yield* tellsPassword(service)) ? yield* Services.password(id) : yield* new NotFound();
 });
 
-/** What can be done with the panel of a service, by whoever asks. Of one that does not run, nothing. */
+/** What can be done with the panel of a service, by whoever asks. Of one that is suspended, staff see what its machine does. */
 export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (service: Services.Service) {
-  if (!isRunningService(service.status)) return none;
+  if (!(yield* getsTo(service.status))) return none;
   return yield* panelOf(service).pipe(
     Effect.flatMap(({ place }) =>
       Effect.gen(function* () {
         if (place === undefined) return none;
         const { module, panel } = place;
+        const atMachine = {
+          usage: panel.usage !== undefined,
+          machine: panel.machine !== undefined,
+          actions: yield* Effect.filter(Struct.keys(panel.act ?? {}), mayDo),
+        };
+        if (!isRunningService(service.status)) return { ...none, ...atMachine };
         const { nature } = yield* Registry.panelOf(module);
         return {
+          ...atMachine,
           login: panel.login !== undefined,
           passes:
             panel.login !== undefined &&
@@ -1132,12 +1149,9 @@ export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (serv
           redirects: panel.redirects !== undefined && Predicate.isNotNull(service.domain),
           backups: panel.backups !== undefined,
           shortcuts: panel.login === undefined ? [] : nature.shortcuts,
-          usage: panel.usage !== undefined,
-          machine: panel.machine !== undefined,
           naming: panel.nameAddress !== undefined,
           console: panel.console !== undefined,
           password: panel.newPassword !== undefined ? "panel" : panel.setPassword === undefined ? null : "reader",
-          actions: yield* Effect.filter(Struct.keys(panel.act ?? {}), mayDo),
         } satisfies PanelAbilities;
       }),
     ),
@@ -1165,25 +1179,43 @@ export const openTo = Effect.fn("Provisioning.openTo")(function* (
   return HashSet.fromIterable(Array.map(Array.flatten(opened), Struct.get("id")));
 });
 
-/** Does to a machine what its module offers, such as restarting it. */
+/** Has the machine of a service that is suspended be off, whatever somebody has begun to do to it. */
+const keepOff = ({ customerId, id }: Subject) =>
+  operation(
+    withAccount(customerId)(
+      Effect.flatMap(Services.serviceOf(id), ({ status }) =>
+        status === "suspended" ? provision(id, "alignStatus") : Effect.void,
+      ),
+    ),
+  );
+
+/**
+ * Does to a machine what its module offers, such as restarting it. One that is suspended is off again once it was made
+ * anew, as that starts it.
+ */
 export const act = Effect.fn("Provisioning.act")(function* (
   subject: Subject,
   action: MachineAction,
   /** With what it is made anew, if not with what it has. */
   anew: (service: Services.Service) => Anew = Function.identity,
 ) {
-  const { panel } = yield* running(subject, "change");
+  const { panel } = yield* live(subject, "change");
   const run = panel.act?.[action];
   if (run === undefined) return yield* refuse("module_unavailable");
+  const { messages } = yield* inquiry(officeWording);
   return yield* perform(subject, {
     name: action,
     begin: (service) =>
-      Effect.andThen(
-        allowFor(action)(service),
-        Effect.flatMap(mayDo(action), (isAllowed) => (isAllowed ? Effect.void : refuse("action_not_offered"))),
-      ),
+      Effect.gen(function* () {
+        if (!(yield* getsTo(service.status))) return yield* refuse("service_not_active");
+        yield* allowFor(action)(service);
+        return (yield* mayDo(action)) ? undefined : yield* refuse("action_not_offered");
+      }),
     becomes: (service) => ({ ...service, ...anew(service) }),
-    ask: (_, account) => run(account),
+    ask: ({ suspend: stop }, account, { status, suspension }) =>
+      status === "suspended"
+        ? Effect.andThen(run(account), stop(account, reasonIn(messages, suspension)))
+        : run(account),
     otherwise: undefined,
     record: (service) =>
       Effect.gen(function* () {
@@ -1191,7 +1223,7 @@ export const act = Effect.fn("Provisioning.act")(function* (
         yield* Services.update(service.id, { choices, sshKey });
         yield* PlannedChanges.follow(service.id, service.choices, choices);
       }),
-  });
+  }).pipe(Effect.tapErrorTag("ModuleError", () => keepOff(subject)));
 });
 
 const consoles: Limits.Limit = { limit: 20, window: "1 hour" };

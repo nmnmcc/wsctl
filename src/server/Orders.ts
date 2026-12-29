@@ -67,7 +67,7 @@ import {
 import { contentsName } from "#localization/Ordered";
 import { placesName } from "#localization/Purchases";
 
-import { Actor, asCustomer } from "./Actor.ts";
+import { Actor, byStaff } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import { changeFrom, ofChange } from "./AwaitedChanges.ts";
 import * as Blocks from "./Blocks.ts";
@@ -494,7 +494,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const priced = yield* Renewals.cart(cart, yield* Pricing.buyerOf(customer));
   const { total } = priced.totals;
   if (placement.total !== undefined && placement.total !== total) return yield* Ledger.refuse("price_changed");
-  const isAgreed = actor._tag === "Admin" && !asCustomer(actor);
+  const isAgreed = byStaff(actor);
   // Whoever does not know of the credit chooses by the whole sum, and everybody else by what it leaves.
   const due = Amount.subtract(total, yield* Invoices.creditAtOnce(total));
   const ways = Array.flatten(

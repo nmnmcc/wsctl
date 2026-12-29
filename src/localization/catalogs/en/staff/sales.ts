@@ -442,6 +442,7 @@ export const sales = {
       counterHint: "What the counter shows",
       silent: (time: string) => `No response from the panel since ${time}`,
     },
+    machineSilent: "No response from the panel",
     editHint: "Changes nothing on the server",
     cycle: "Billing cycle",
     overdueExempt: "Never suspend for non-payment",

@@ -8,6 +8,7 @@ import { Consequences } from "../Consequences.ts";
 import { Answers, FieldKey } from "../CustomFields.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { ServerId, ServiceId, TransitionId } from "../Ids.ts";
+import { MachineRead } from "../Machines.ts";
 import { UsageLimit } from "../Metering.ts";
 import { MachineAction } from "../Modules.ts";
 import { Page } from "../Page.ts";
@@ -129,7 +130,19 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     }).annotate(NeedsOfStaff, "services.commands"),
     /** What can be done with the service at its panel. */
     HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelAbilities, error }),
-    /** Has the machine do what its module offers, such as restarting it. */
+    /**
+     * What the machine does at the moment: whether it is on, how much of it is in use, and what its addresses are, also
+     * while its service is suspended. Nothing if its panel does not tell.
+     */
+    HttpApiEndpoint.get("machine", "/services/:id/machine", {
+      params,
+      success: Schema.NullOr(MachineRead),
+      error,
+    }),
+    /**
+     * Has the machine do what its module offers, such as restarting it. While its service is suspended, it can only be
+     * reinstalled, and is off again after that.
+     */
     HttpApiEndpoint.post("act", "/services/:id/actions/:action", { params: acting, error }).annotate(
       NeedsOfStaff,
       "services.commands",

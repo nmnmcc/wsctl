@@ -1,6 +1,6 @@
 /** The records of services: what paying, cancelling and editing them changes. The panels are spoken to by jobs. */
 import { and, eq, getColumns, gt, inArray, type SQL, sql } from "drizzle-orm";
-import { Array, Effect, Function, Option, Predicate, Result, Schema, Struct } from "effect";
+import { Array, Effect, Function, HashSet, Option, Predicate, Result, Schema, Struct } from "effect";
 
 import { ServiceAction } from "#domain/Activity";
 import type * as Amount from "#domain/Amount";
@@ -191,7 +191,8 @@ const states: Readonly<Record<ServiceAction, ReadonlyArray<ServiceStatus>>> = {
   start: RunningServiceStatus.literals,
   shutdown: RunningServiceStatus.literals,
   reboot: RunningServiceStatus.literals,
-  reinstall: RunningServiceStatus.literals,
+  // A machine that somebody has broken into is made anew before its service goes on.
+  reinstall: LiveServiceStatus.literals,
 };
 
 /**
@@ -942,6 +943,19 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
   };
 });
 
+/** The operating system that was chosen for the machine of a service, and all else that was chosen for it. */
+export const chosenOf = Effect.fnUntraced(function* (
+  { choices }: Pick<Service, "choices">,
+  product: Pick<typeof tables.products.$inferSelect, "module"> | null,
+) {
+  const systems = yield* PanelChoices.systemsAmong(choices, product);
+  const told = yield* chosenAmong([choices]);
+  const [chosen, options] = Array.partition(choices, (choice) =>
+    HashSet.has(systems, choice.value) ? Result.succeed(choice) : Result.fail(choice),
+  );
+  return { system: Option.getOrNull(Array.head(told(chosen))), options: told(options) };
+});
+
 /** A service of the account as its customer sees it. */
 export const view = Effect.fn("Services.view")(function* (id: ServiceId) {
   const { customer } = yield* Account;
@@ -993,6 +1007,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
     billing: yield* known(Effect.succeed(billingIn(rest))),
     promotion: rest.promotion?.code ?? null,
     hasPassword: Predicate.isNotNull(rest.password),
+    system: (yield* chosenOf(rest, rest.product)).system,
     panel,
     account: yield* PanelChoices.view(rest, rest.product),
     sharedWith: other === undefined ? null : serviceName(other),

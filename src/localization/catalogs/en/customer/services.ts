@@ -161,12 +161,8 @@ export const services = {
   },
   /** What only machines have on their page. */
   machine: {
-    off: "Off",
     changePassword: "Change",
     processor: (n: Count) => plural(n, { one: `Processor, ${n.text} core`, other: `Processor, ${n.text} cores` }),
-    memory: "Memory",
-    disk: "Disk",
-    system: "System",
     specs: (n: Count, memory: string, disk: string) =>
       plural(n, {
         one: `${n.text} core, ${memory} of memory, ${disk} of disk space`,

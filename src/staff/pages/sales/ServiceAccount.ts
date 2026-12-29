@@ -17,22 +17,17 @@ import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
 import { PanelAbilities, StaffServiceView } from "#domain/Services";
 
-import { commands, outside, queries } from "../../Client.ts";
-import { StaffRoute } from "../../routes.ts";
+import { commands, queries } from "../../Client.ts";
+import { ServerLink } from "../../Links.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { GetUsage } from "./GetService.ts";
 import { AgainButton } from "./ServiceMenu.ts";
 
 export class GetUsageDays extends UiHttpApi.QueryService<GetUsageDays>()("staff/GetUsageDays", {
   ...queries,
   group: "staffServices",
   endpoint: "usageDays",
-}) {}
-class GetUsage extends UiHttpApi.QueryService<GetUsage>()("staff/GetUsage", {
-  ...outside,
-  group: "staffServices",
-  endpoint: "usage",
-  staleTime: "5 minutes",
 }) {}
 class GetLook extends UiHttpApi.QueryService<GetLook>()("staff/GetLook", {
   ...queries,
@@ -64,7 +59,8 @@ export const ServiceAccount = Html.component({
   queries: {
     usage: {
       query: GetUsage,
-      args: ({ props: { abilities, service } }) => (abilities.usage ? { params: { id: service.id } } : undefined),
+      args: ({ props: { abilities, service } }) =>
+        abilities.usage && !abilities.machine ? { params: { id: service.id } } : undefined,
     },
     days: {
       query: GetUsageDays,
@@ -89,7 +85,9 @@ export const ServiceAccount = Html.component({
       const { catalog, sales, titles } = texts;
       const own = sales.service;
       const { abilities, service } = h.props;
-      const { account, hasPassword, id, ip, panel, server, serverId, serverName, sshKey, username } = service;
+      const { account, hasPassword, id, ip, panel, server, sshKey, username } = service;
+      // What a machine is and uses now is told with what can be done to it.
+      const isMachine = abilities.machine;
       const look = Option.getOrNull(AsyncResult.value(h.queries.look));
       const isEmpty =
         server === null && ip === "" && username === "" && !hasPassword && sshKey === null && look === null;
@@ -126,21 +124,17 @@ export const ServiceAccount = Html.component({
         look !== null && LookWarnings(h, words, look),
         h.div.class("columns").children(
           Facts(h, [
-            [
-              titles.Server,
-              serverId !== null && visit.sees("Server")
-                ? h.a.attr("href", StaffRoute.Server.href({ params: { id: serverId } })).children(serverName)
-                : serverName,
-            ],
+            [titles.Server, isMachine ? null : ServerLink(h, visit, service)],
             [catalog.packages.package, account === null ? null : (account.packageName ?? account.usualPackage) || null],
             [sales.username, username === "" ? null : h.code(username)],
             [own.storedPassword, hasPassword ? StoredPassword(h, { props: { id, label: own.showPassword } }) : null],
             [words.messages.machine.sshKey, sshKey === null ? null : h.code(sshKey.key)],
-            [sales.ip, ip === "" ? null : h.code(ip)],
+            [sales.ip, isMachine || ip === "" ? null : h.code(ip)],
           ]),
           look !== null && Facts(h, lookFacts(h, words, look)),
         ),
         abilities.usage &&
+          !isMachine &&
           Loaded(h, words, h.queries.usage, ({ diskLimit, diskMegabytes, trafficLimit, trafficMegabytes }) =>
             h.div
               .class("columns")
