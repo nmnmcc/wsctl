@@ -1,0 +1,2 @@
+ALTER TABLE "currencies" DROP CONSTRAINT "currencies_rate", ADD CONSTRAINT "currencies_rate" CHECK ("rate" > 0 and "rate" < 'Infinity' and ("rate" = 1 or not "is_default"));--> statement-breakpoint
+ALTER TABLE "currencies" DROP CONSTRAINT "currencies_published", ADD CONSTRAINT "currencies_published" CHECK ("published" > 0 and "published" < 'Infinity');

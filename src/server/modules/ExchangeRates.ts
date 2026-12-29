@@ -43,9 +43,13 @@ export interface Quote<By> {
 
 const euro = CurrencyCode.make("EUR");
 
+/** Whether a number says what something is worth, which nothing, less than that and what is no amount do not. */
+const isWorth = (rate: number) => Number.isFinite(rate) && rate > 0;
+
 /**
  * Rates with those of another source for the currencies that they lack. Both meet in a currency that both know: the one that
- * is preferred, or the euro, or else any. Where there is none, nothing says how the ones stand to the others.
+ * is preferred, or the euro, or else any. Where there is none, nothing says how the ones stand to the others. What a
+ * source says that is no worth is left out, whoever the source is, so that no price is made from it.
  */
 export const joinedBy =
   <By>(by: By, { day, rates }: Published, preferred: CurrencyCode) =>
@@ -56,14 +60,19 @@ export const joinedBy =
           Array.sort(HashMap.keys(known), Order.String),
           (codes) => [preferred, euro, ...codes],
           Array.findFirst((code) =>
-            Option.zipWith(HashMap.get(known, code), HashMap.get(rates, code), (here, there) => here.rate / there),
+            Option.filter(
+              Option.zipWith(HashMap.get(known, code), HashMap.get(rates, code), (here, there) => here.rate / there),
+              isWorth,
+            ),
           ),
         );
     return Option.match(scale, {
       onNone: () => known,
       onSome: (factor) =>
         HashMap.reduce(rates, known, (all, rate, code) =>
-          HashMap.has(all, code) ? all : HashMap.set(all, code, { rate: rate * factor, day, by }),
+          HashMap.has(all, code) || !isWorth(rate * factor)
+            ? all
+            : HashMap.set(all, code, { rate: rate * factor, day, by }),
         ),
     });
   };
