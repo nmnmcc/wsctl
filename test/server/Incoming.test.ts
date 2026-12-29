@@ -316,6 +316,32 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
     }),
   );
 
+  test.effect("is not genuine because its sender says so where a mail server repeats their words", () =>
+    Effect.gen(function* () {
+      yield* addDepartment("Desk", { email: desk });
+      yield* World.setRules({ copiesByMail: true });
+      const claims = [
+        "spf=pass smtp.mailfrom=dmarc=pass@evil.example; dmarc=none",
+        'spf=pass smtp.mailfrom="a; dmarc=pass"@evil.example; dmarc=none',
+        'spf=pass smtp.mailfrom="a\\"; dmarc=pass; \\""@evil.example; dmarc=none',
+        "spf=pass (evil.example says (so); dmarc=pass) smtp.mailfrom=evil.example; dmarc=none",
+        "dkim=pass header.i=@evil.example header.s=dmarc=pass",
+      ];
+      const copied = yield* Effect.forEach(claims, (claim) =>
+        Effect.andThen(
+          send({ "Authentication-Results": `mx.host.example; ${claim}`, Cc: cleo }),
+          Effect.map(lastTicket, ({ copies }) => copies),
+        ),
+      );
+      assert.deepStrictEqual(
+        copied,
+        Array.map(claims, () => []),
+      );
+      yield* send({ "Authentication-Results": "mx.host.example 1; spf=pass (it says so) ; DMARC/1 = Pass", Cc: cleo });
+      assert.deepStrictEqual((yield* lastTicket).copies, [{ email: cleo, source: "mail" }]);
+    }),
+  );
+
   test.effect("is in the log whatever became of it, for some months", () =>
     Effect.gen(function* () {
       yield* addDepartment("Desk", { email: desk });
