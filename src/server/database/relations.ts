@@ -486,6 +486,10 @@ export const relations = defineRelations(schema, (r) => ({
     upgrade: r.one.upgrades({ from: r.orders.upgradeId, to: r.upgrades.id }),
     withdrawals: r.many.contractWithdrawals(),
     postponements: r.many.postponements(),
+    ticket: r.one.tickets({
+      from: r.orders.id.through(r.ticketOrders.orderId),
+      to: r.tickets.id.through(r.ticketOrders.ticketId),
+    }),
   },
   services: {
     customer: r.one.customers({ from: r.services.customerId, to: r.customers.id, optional: false }),
@@ -670,6 +674,7 @@ export const relations = defineRelations(schema, (r) => ({
     addresses: r.many.departmentAddresses({ from: r.departments.id, to: r.departmentAddresses.departmentId }),
   },
   tickets: {
+    orders: r.many.orders(),
     department: r.one.departments({ from: r.tickets.departmentId, to: r.departments.id, optional: false }),
     customer: r.one.customers({ from: r.tickets.customerId, to: r.customers.id }),
     contact: r.one.contacts({ from: r.tickets.contactId, to: r.contacts.id }),

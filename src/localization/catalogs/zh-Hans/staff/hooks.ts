@@ -350,6 +350,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketPlanned: "已为工单安排操作",
     TicketPlanSettled: "工单的安排已执行或取消",
     TicketBilled: "已从工单计费",
+    TicketOrdered: "已从工单提交订单",
     TicketFeeProposed: "已在工单中提出收费工作",
     TicketFeeAccepted: "已接受收费工作",
     TicketFeeDeclined: "已拒绝收费工作",

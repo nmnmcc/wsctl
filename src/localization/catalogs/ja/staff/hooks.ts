@@ -350,6 +350,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketPlanned: "お問い合わせへの予定の登録",
     TicketPlanSettled: "お問い合わせの予定の実行または取り消し",
     TicketBilled: "お問い合わせからの作業の請求",
+    TicketOrdered: "お問い合わせからの注文の登録",
     TicketFeeProposed: "お問い合わせでの有償作業の提案",
     TicketFeeAccepted: "有償作業の承諾",
     TicketFeeDeclined: "有償作業の辞退",

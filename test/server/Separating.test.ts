@@ -116,6 +116,9 @@ const fill = Effect.fnUntraced(function* (
     }),
   );
   yield* client`insert into objections (invoice_id, ticket_id) values (${invoice}, ${ticket.id})`;
+  const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+  const { order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+  yield* client`insert into ticket_orders (order_id, ticket_id) values (${order.id}, ${ticket.id})`;
   yield* Post.send;
   yield* client`insert into incoming_mails (id, sender_name, subject, message, outcome, ticket_id) values (gen_random_uuid(), ${name}, ${name}, ${name}, 'answered', ${ticket.id})`;
   yield* client`insert into ticket_looks (ticket_id, admin_id, at) values (${ticket.id}, ${colleague}, now())`;
@@ -201,6 +204,7 @@ layer(Post.layer, { buildPerTest: true })("Tickets that were merged", (test) => 
         "ticket_fees",
         "ticket_looks",
         "ticket_opinions",
+        "ticket_orders",
         "ticket_plans",
         "ticket_replies",
         "ticket_scores",

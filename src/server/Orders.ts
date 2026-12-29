@@ -122,7 +122,9 @@ import * as RenewalsForOthers from "./RenewalsForOthers.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Services from "./Services.ts";
 import * as SiteLeads from "./SiteLeads.ts";
+import { permitted } from "./Staff.ts";
 import * as Stock from "./Stock.ts";
+import { colleague, seenBy } from "./Support.ts";
 import * as Taxes from "./Taxes.ts";
 import * as TimeToPay from "./TimeToPay.ts";
 import * as UsagePrices from "./UsagePrices.ts";
@@ -1275,6 +1277,17 @@ export const tryAgain = Effect.fn("Orders.tryAgain")(function* (id: OrderId) {
   return undefined;
 });
 
+/** The ticket in which the customer asked for an order, if whoever looks is somebody who may see it. */
+const askedIn = Effect.fnUntraced(function* (id: OrderId) {
+  if ((yield* Actor)._tag !== "Admin" || !(yield* permitted)("support")) return null;
+  const { read } = yield* Database;
+  const found = yield* read.query.tickets.findFirst({
+    where: { orders: { id }, ...seenBy(yield* colleague) },
+    columns: { id: true, number: true, subject: true },
+  });
+  return found ?? null;
+});
+
 /** An order as staff see it. */
 export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
   const order = yield* details(id);
@@ -1297,6 +1310,7 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
         : { until: untilOf(right, begunOn), isOver: isOver(right, begunOn, today), begins: right.begins },
     dueOn: invoice?.status === "unpaid" ? invoice.dueOn : null,
     renewsOn: renewsOn(order, today),
+    ticket: yield* askedIn(id),
     placedAt: order.createdAt,
     promotion,
     label,

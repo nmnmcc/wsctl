@@ -488,6 +488,8 @@ export const Activity = Schema.TaggedUnion({
   TicketNoted: Ticket,
   /** Staff billed the customer for something while they answered. It became a billable item. */
   TicketBilled: { ...Ticket, description: Text, amount: Money },
+  /** Staff ordered what a customer asked for there. */
+  TicketOrdered: { ...Ticket, ...Order },
   /** Paid work was proposed to the customer in a ticket, and what became of that. */
   TicketFeeProposed: Fee,
   TicketFeeAccepted: Fee,

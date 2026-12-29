@@ -765,6 +765,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ProjectPriceBilled: ({ amount, project }) => `プロジェクト「${project}」を ${format.money(amount)} で請求`,
   TicketBilled: ({ amount, description, ticket }) =>
     `お問い合わせ ${ticket} で「${description}」を ${format.money(amount)} で請求`,
+  TicketOrdered: ({ order, ticket }) => `お問い合わせ ${ticket} から注文 ${order} を登録`,
 });
 
 export const serverFields: Messages["serverFields"] = {

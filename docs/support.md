@@ -203,7 +203,7 @@ Whether the latest message stands at the top or at the bottom is a setting, for 
 
 Beside a ticket stands what you may see of its customer elsewhere: the services and domains, what is unpaid, the credit, how
 many other tickets are open, and the [notes that are kept in sight](#notes-about-a-customer). **Related** has what the ticket
-has led to: paid work that was proposed, billable items and projects, and the invoices that the customer says are wrong. Whoever
+has led to: paid work that was proposed, billable items, orders and projects, and the invoices that the customer says are wrong. Whoever
 may help customers with signing in can also [check a caller](security.md#on-the-phone) there.
 
 Above an open ticket stands what is wrong with the [network](content.md#network-status) now or planned for the next seven days,
@@ -288,6 +288,13 @@ within 14 days. Until there is an answer, you can withdraw it under **Related**.
 You get a mail about the answer, as whoever proposes something watches the ticket from then on. When tickets of the same
 customer are merged, what was proposed goes along. When a ticket goes to another customer, it is removed, and only the log
 still names it. The form with which you give the ticket away says so before.
+
+## Ordering from a ticket
+
+What a customer asks for in a ticket is ordered from there: **New order**, in the menu of the ticket and under **Related**,
+leads to the [order that you place for them](billing.md#orders-that-staff-place). The order is then under **Related** and in
+the **Log** of the ticket, and its page leads back to the ticket. When tickets of the same customer are merged, their orders go
+along. When a ticket goes to another customer, the orders stay with whoever has them, and the ticket no longer names them.
 
 ## A customer at a glance
 

@@ -74,6 +74,9 @@ export const TicketNumber = Schema.String.check(
 ).pipe(Schema.brand("TicketNumber"));
 export type TicketNumber = typeof TicketNumber.Type;
 
+/** A ticket as another record names it. */
+export const TicketName = Schema.Struct({ id: TicketId, number: TicketNumber, subject: Schema.String });
+
 /** What a pattern for the numbers of tickets can have besides letters, digits and hyphens. */
 export interface NumberParts {
   readonly year: string;

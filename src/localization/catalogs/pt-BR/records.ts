@@ -861,6 +861,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ProjectPriceBilled: ({ amount, project }) => `Projeto “${project}” cobrado por ${format.money(amount)}`,
   TicketBilled: ({ amount, description, ticket }) =>
     `${format.money(amount)} cobrados por “${description}” no chamado ${ticket}`,
+  TicketOrdered: ({ order, ticket }) => `Pedido ${order} feito a partir do chamado ${ticket}`,
 });
 
 export const serverFields: Messages["serverFields"] = {

@@ -66,7 +66,7 @@ const usual: Words = {
   successor: "What takes the place of the one that goes, for all that had it.",
   tag: "Only tickets with this tag.",
   task: "Only this kind of work.",
-  ticketId: "Only projects that this ticket belongs to.",
+  ticketId: "Only what came of this ticket.",
   token: "What the link has at its end.",
   topic: "What the mail is about.",
   type: "Only pictures of this type.",

@@ -45,6 +45,7 @@ import type {
   InvoiceId,
   IssueUpdateId,
   NetworkIssueId,
+  OrderId,
   PictureId,
   PriceChangeId,
   ProductId,
@@ -94,7 +95,7 @@ import { searchable } from "../Search.ts";
 import { products, servers } from "./catalog.ts";
 import { contacts, customers, users } from "./customers.ts";
 import { priceChanges } from "./repricing.ts";
-import { billables, invoices, services } from "./sales.ts";
+import { billables, invoices, orders, services } from "./sales.ts";
 import { admins, storeOf } from "./system.ts";
 
 export const readers = pgEnum("readers", Readers.literals);
@@ -407,6 +408,22 @@ export const ticketWatchers = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [primaryKey({ columns: [t.ticketId, t.adminId] }), index().on(t.adminId)],
+);
+
+/** The ticket in which a customer asked for what staff ordered for them. */
+export const ticketOrders = snakeCase.table(
+  "ticket_orders",
+  {
+    orderId: uuid()
+      .$type<OrderId>()
+      .primaryKey()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+  },
+  (t) => [index().on(t.ticketId)],
 );
 
 /** The tickets in which customers say that an invoice is wrong. There is one for each invoice at most. */

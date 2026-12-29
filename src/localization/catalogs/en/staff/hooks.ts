@@ -357,6 +357,7 @@ export const hooks = {
     TicketPlanned: "Action scheduled for a ticket",
     TicketPlanSettled: "Scheduled action for a ticket done or cancelled",
     TicketBilled: "Work billed from a ticket",
+    TicketOrdered: "Order placed from a ticket",
     TicketFeeProposed: "Paid work proposed in a ticket",
     TicketFeeAccepted: "Paid work accepted",
     TicketFeeDeclined: "Paid work declined",

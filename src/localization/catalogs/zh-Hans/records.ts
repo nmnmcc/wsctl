@@ -743,6 +743,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ProjectPriceBilled: ({ amount, project }) => `将项目“${project}”计费，金额 ${format.money(amount)}`,
   TicketBilled: ({ amount, description, ticket }) =>
     `在工单 ${ticket} 中为“${description}”计费 ${format.money(amount)}`,
+  TicketOrdered: ({ order, ticket }) => `从工单 ${ticket} 提交订单 ${order}`,
 });
 
 export const serverFields: Messages["serverFields"] = {

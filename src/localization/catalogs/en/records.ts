@@ -749,6 +749,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ProjectPriceBilled: ({ amount, project }) => `Billed the project “${project}” for ${format.money(amount)}`,
   TicketBilled: ({ amount, description, ticket }) =>
     `Billed ${format.money(amount)} for “${description}” in ticket ${ticket}`,
+  TicketOrdered: ({ order, ticket }) => `Placed order ${order} from ticket ${ticket}`,
 });
 
 /** What was there before is named if there was something. */

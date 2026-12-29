@@ -422,7 +422,11 @@ export const StaffRoute = Route.union({
       saving,
     },
   }),
-  NewOrder: Route.make("/admin/customers/:id/new-order", { params: { id: CustomerId } }),
+  /** What a customer asked for in a ticket is ordered from there. */
+  NewOrder: Route.make("/admin/customers/:id/new-order", {
+    params: { id: CustomerId },
+    search: { ticket: Schema.optionalKey(TicketId) },
+  }),
   Order: Route.make("/admin/orders/:id", {
     params: { id: OrderId },
     search: { form: Schema.optionalKey(OrderForm) },

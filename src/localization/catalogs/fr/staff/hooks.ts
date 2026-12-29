@@ -365,6 +365,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketPlanned: "Action planifiée pour une demande",
     TicketPlanSettled: "Action planifiée d’une demande faite ou abandonnée",
     TicketBilled: "Travail facturé depuis une demande",
+    TicketOrdered: "Commande passée depuis une demande",
     TicketFeeProposed: "Prestation payante proposée dans une demande",
     TicketFeeAccepted: "Prestation payante acceptée",
     TicketFeeDeclined: "Prestation payante refusée",

@@ -15,16 +15,17 @@ import { Facts } from "#components/Show";
 import type { Submission } from "#components/Submission";
 import { Words } from "#components/Words";
 import type { CustomerCard } from "#domain/Accounts";
-import { CustomerId, OrderId } from "#domain/Ids";
+import { CustomerId, OrderId, TicketId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 import { type Assortment, Invoicing } from "#domain/Selling";
 
 import { commands } from "../../Client.ts";
 import { ChosenCustomer, customerQueries } from "../../CustomerField.ts";
-import { CustomerLink } from "../../Links.ts";
+import { CustomerLink, TicketLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { GetTicket } from "../support/Ticket.ts";
 import { GetAssortment } from "./Assortment.ts";
 import { lacksDomain, OrderInput, saleOf, soFar, type Written } from "./OrderInput.ts";
 import { OrderSum, Quoted, QuoteOrder } from "./OrderSum.ts";
@@ -44,11 +45,18 @@ class Sell extends UiHttpApi.CommandService<Sell>()("staff/Sell", {
   endpoint: "placeOrder",
 }) {}
 
-const OrderForm = Form.about("NewOrderForm", CustomerId, {
+const Subject = Schema.Struct({ customerId: CustomerId, ticketId: Schema.optionalKey(TicketId) });
+
+const OrderForm = Form.about("NewOrderForm", Subject, {
   input: OrderInput,
   command: Sell,
-  args: (input, id) => ({ params: { id }, payload: saleOf(input) }),
+  args: (input, { customerId, ...asked }) => ({
+    params: { id: customerId },
+    payload: { ...saleOf(input), ...asked },
+  }),
 });
+
+const noTicket = AsyncResult.success(null);
 
 const Message = UiSchema.TaggedEnum({ Ordered: { id: OrderId } });
 
@@ -60,7 +68,14 @@ export const NewOrder = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { assortment: { query: GetAssortment, args: ({ props: { route } }) => ({ params: route.params }) } },
+  queries: {
+    assortment: { query: GetAssortment, args: ({ props: { route } }) => ({ params: route.params }) },
+    ticket: {
+      query: GetTicket,
+      args: ({ props: { route } }) =>
+        route.search.ticket === undefined ? undefined : { params: { id: route.search.ticket } },
+    },
+  },
 })
   .make({
     init: () => null,
@@ -69,8 +84,9 @@ export const NewOrder = Html.component({
       const { texts, visit, words } = h.reads;
       const { sales, titles } = texts;
       const own = sales.sell;
-      const { params } = h.props.route;
+      const { params, search } = h.props.route;
       const { id } = params;
+      const { ticket: ticketId } = search;
 
       const ordering = ({ contact, currency, extensions, products }: Assortment, customer: CustomerCard) => {
         const scene = { id, words, texts, currency, extensions };
@@ -119,7 +135,7 @@ export const NewOrder = Html.component({
           });
         };
         return OrderForm(h, {
-          props: { subject: id, initial },
+          props: { subject: { customerId: id, ...(ticketId === undefined ? {} : { ticketId }) }, initial },
           onEmit: { Sent: ({ result }) => Message.Ordered({ id: result.id }) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
@@ -191,21 +207,35 @@ export const NewOrder = Html.component({
           LoadedPage(
             h,
             words,
-            AsyncResult.all({ customer: card, assortment: h.queries.assortment }),
-            ({ assortment, customer }) =>
+            AsyncResult.all({
+              customer: card,
+              assortment: h.queries.assortment,
+              ticket: ticketId === undefined ? noTicket : h.queries.ticket,
+            }),
+            ({ assortment, customer, ticket }) =>
               Page(h, {
                 props: { title: titles.NewOrder },
                 view: (page) =>
-                  h.section
-                    .class("stack")
-                    .children(
-                      page.title(h.h1),
-                      Facts(h, [[titles.Customer, CustomerLink(h, words, visit, customer)]]),
-                      ordering(assortment, customer),
-                    ),
+                  h.section.class("stack").children(
+                    page.title(h.h1),
+                    Facts(h, [
+                      [titles.Customer, CustomerLink(h, words, visit, customer)],
+                      [titles.Ticket, ticket === null ? null : TicketLink(h, visit, ticket)],
+                    ]),
+                    ordering(assortment, customer),
+                  ),
               }),
           ),
       });
     },
   })
-  .pipe(Component.provide([customerQueries, GetAssortment.layer, GetChoosable.layer, QuoteOrder.layer, Sell.layer]));
+  .pipe(
+    Component.provide([
+      customerQueries,
+      GetAssortment.layer,
+      GetTicket.layer,
+      GetChoosable.layer,
+      QuoteOrder.layer,
+      Sell.layer,
+    ]),
+  );
