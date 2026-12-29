@@ -229,7 +229,7 @@ export const charge = Effect.fn("Debtors.charge")(function* (id: InvoiceId) {
   const methods = isAutomatic ? yield* Payments.methodsFor(invoice) : [];
   if (Array.isReadonlyArrayEmpty(methods)) return yield* Ledger.refuse("charge_not_automatic");
   yield* Jobs.charge(id);
-  yield* auditAccount({ _tag: "ChargeOrdered", ...Ledger.reference(invoice) });
+  return yield* auditAccount({ _tag: "ChargeOrdered", ...Ledger.reference(invoice) });
 });
 
 /** Reminds the customers of some invoices, each in one mail. Answers the invoices of those who were not reminded. */

@@ -64,7 +64,7 @@ import * as Failures from "./Failures.ts";
 import * as HandWork from "./HandWork.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
-import { invoiceOf, reference, refuse } from "./Ledger.ts";
+import { invoiceOf, reference as referenceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { isReached, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
@@ -779,7 +779,7 @@ export const suspendFor = Effect.fn("Provisioning.suspendFor")(function* (id: In
   const late = yield* Effect.filter(billed, (service) => maySuspend(service, { _tag: "Overdue" }));
   if (Array.isReadonlyArrayEmpty(late)) return yield* refuse("services_not_late");
   yield* Effect.forEach(late, (service) => provision(service.id, "suspendOverdue"), { discard: true });
-  yield* auditAccount({ _tag: "SuspensionOrdered", ...reference(invoice) });
+  return yield* auditAccount({ _tag: "SuspensionOrdered", ...referenceOf(invoice) });
 });
 
 /**

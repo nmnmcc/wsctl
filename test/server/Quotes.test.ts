@@ -188,7 +188,8 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       // It is still noon of 1 February in London, and 21:00 in Tokyo.
       yield* World.setDay("2025-02-01");
       World.isWith(yield* view(customerId, late), { isExpired: true });
-      const { entries } = yield* inquiry(Search.list({ q: "new shop", kind: "Quote" }));
+      const looked = inquiry(Search.list({ q: "new shop", kind: "Quote" }));
+      const { entries } = yield* looked.pipe(Desk.asAdmin(yield* Desk.addAdmin("Ada")));
       const over = Array.map(entries, ({ hit }) => hit._tag === "Quote" && [hit.id, hit.isExpired]);
       assert.sameDeepMembers(over, [
         [last, false],
