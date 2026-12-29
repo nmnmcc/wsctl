@@ -1,14 +1,14 @@
 /**
  * Writes what the comments and the types of the source say as Markdown, a file for each module:
- * `node src/website/source.ts <directory>`. What was in the directory is gone then. To know the types takes most of the time
- * in which the site is made, and some gigabytes, so a process of its own does it.
+ * `node src/website/source.ts <directory>`. What was in the directory is gone then. It waits for the compiler most of the
+ * time, so a process of its own does it, beside which the rest of the site is made.
  */
 import { Configuration, Domain, Parser, Printer } from "@effect/docgen";
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
-import { Array, Effect, FileSystem, Layer, Option, Path, Schema, Stdio, Struct } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { Array, Effect, FileSystem, Layer, Option, Path, Schema, Stdio, String, Struct } from "effect";
 
 import { fileAt, name, site } from "./Project.ts";
+import { typesIn } from "./Types.ts";
 
 /** What another program can call. The rest is pages, words, the demo, this site, and what begins a process. */
 const sources = [
@@ -21,35 +21,88 @@ const sources = [
   "!src/server/http/**",
 ];
 
-const Project = Schema.fromJsonString(Schema.Struct({ compilerOptions: Schema.Record(Schema.String, Schema.Unknown) }));
-
-/** How the compiler sees the source. */
-const compilerOptions = Effect.gen(function* () {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const shown = yield* spawner.string(ChildProcess.make("pnpm", ["exec", "tsc", "--showConfig"]));
-  return (yield* Schema.decodeEffect(Project)(shown)).compilerOptions;
+/**
+ * `docgen` wants to be told all of this. Of what is used of it here, only the options and the links make a difference. It reads
+ * comments and names with a compiler written in JavaScript, which would take minutes and gigabytes to know the types of the whole
+ * source. So it sees nothing but the modules themselves, and `Types.ts` says what the types are.
+ */
+const configuration = Configuration.Configuration.of({
+  projectName: name,
+  projectHomepage: site.href,
+  srcLink: fileAt("src/"),
+  srcDir: "src",
+  outDir: "",
+  theme: Configuration.DEFAULT_THEME,
+  enableSearch: false,
+  enforceDescriptions: false,
+  enforceExamples: false,
+  enforceVersion: false,
+  tscExecutable: "tsc",
+  runExamples: false,
+  exclude: [],
+  parseCompilerOptions: {
+    allowImportingTsExtensions: true,
+    module: "esnext",
+    moduleResolution: "bundler",
+    noLib: true,
+    noResolve: true,
+    target: "esnext",
+    types: [],
+  },
+  examplesCompilerOptions: {},
 });
 
-/** `docgen` wants to be told all of this. Of what is used of it here, only the options and the links make a difference. */
-const configuration = Effect.map(compilerOptions, (parseCompilerOptions) =>
-  Configuration.Configuration.of({
-    projectName: name,
-    projectHomepage: site.href,
-    srcLink: fileAt("src/"),
-    srcDir: "src",
-    outDir: "",
-    theme: Configuration.DEFAULT_THEME,
-    enableSearch: false,
-    enforceDescriptions: false,
-    enforceExamples: false,
-    enforceVersion: false,
-    tscExecutable: "tsc",
-    runExamples: false,
-    exclude: [],
-    parseCompilerOptions,
-    examplesCompilerOptions: {},
-  }),
-);
+type TypeAt = Effect.Success<ReturnType<typeof typesIn>>;
+
+/** Puts the types in place of those that `docgen` could not know. */
+const typed = Effect.fnUntraced(function* (module: Domain.Module, typeAt: TypeAt) {
+  const file = module.source.sourceFile.getFilePath();
+  /** Such as `declare const make: any`, of which all but the type is right. */
+  const signatureOf = ({ position, signature }: Domain.DocEntry) => {
+    const [before] = String.split(": ")(signature);
+    return Effect.map(typeAt(file, position), (type) => `${before}: ${type}`);
+  };
+  const entries = Effect.forEach((one: Domain.DocEntry) =>
+    Effect.map(signatureOf(one), (signature) => new Domain.DocEntry(one.name, one.doc, signature, one.position)),
+  );
+  return new Domain.Module(
+    module.source,
+    module.name,
+    module.doc,
+    module.path,
+    yield* Effect.forEach(
+      module.classes,
+      Effect.fnUntraced(function* ({ doc, methods, name: own, position, properties, signature, staticMethods }) {
+        return new Domain.Class(
+          own,
+          doc,
+          signature,
+          position,
+          yield* entries(methods),
+          yield* entries(staticMethods),
+          yield* entries(properties),
+        );
+      }),
+    ),
+    module.interfaces,
+    yield* Effect.forEach(module.functions, (one) =>
+      Effect.map(signatureOf(one), (signature) => new Domain.Function(one.name, one.doc, signature, one.position)),
+    ),
+    module.typeAliases,
+    yield* Effect.forEach(module.constants, (one) =>
+      Effect.map(signatureOf(one), (signature) => new Domain.Constant(one.name, one.doc, signature, one.position)),
+    ),
+    yield* Effect.forEach(module.exports, (one) =>
+      one.isNamespaceExport
+        ? Effect.succeed(one)
+        : Effect.map(
+            signatureOf(one),
+            (signature) => new Domain.Export(one.name, one.doc, signature, one.position, false),
+          ),
+    ),
+    module.namespaces,
+  );
+});
 
 /**
  * Puts what a module exports from another one in place of the mere name of it, with its comment. `docgen` would only write that
@@ -102,9 +155,12 @@ Effect.gen(function* () {
   const path = yield* Path.Path;
   const { args } = yield* Stdio.Stdio;
   const [directory] = yield* Schema.decodeUnknownEffect(Schema.Tuple([Schema.String]))(yield* args);
-  const usual = yield* configuration;
-  const files = Array.map(yield* fs.glob(sources), (file) => new Domain.File(file, ""));
-  const modules = yield* Effect.provideService(Parser.parseFiles(files), Configuration.Configuration, usual);
+  const files = yield* fs.glob(sources);
+  const typeAt = yield* typesIn(files);
+  const read = yield* Parser.parseFiles(Array.map(files, (file) => new Domain.File(file, ""))).pipe(
+    Effect.provideService(Configuration.Configuration, configuration),
+  );
+  const modules = yield* Effect.forEach(read, (module) => typed(module, typeAt));
   yield* fs.remove(directory, { recursive: true, force: true });
   yield* Effect.forEach(
     Array.map(modules, defining(modules)),
@@ -112,7 +168,7 @@ Effect.gen(function* () {
       const file = path.join(...module.path);
       const written = path.join(directory, `${path.relative("src", file)}.md`);
       const words = yield* Effect.provideService(Printer.printModule(module), Configuration.Configuration, {
-        ...usual,
+        ...configuration,
         // It links to files by their names alone.
         srcLink: fileAt(`${path.dirname(file)}/`),
       });
@@ -121,4 +177,4 @@ Effect.gen(function* () {
     }),
     { discard: true },
   );
-}).pipe(Effect.provide(Layer.merge(NodeServices.layer, Domain.Process.layer)), NodeRuntime.runMain);
+}).pipe(Effect.scoped, Effect.provide(Layer.merge(NodeServices.layer, Domain.Process.layer)), NodeRuntime.runMain);
