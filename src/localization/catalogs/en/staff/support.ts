@@ -296,6 +296,7 @@ export const support = {
     department: "Department",
     product: "Name of the service",
     domain: "Domain of the service",
+    invoice: "Number of the invoice",
     staff: "Name of the staff member",
     company: "Name of the company",
   },

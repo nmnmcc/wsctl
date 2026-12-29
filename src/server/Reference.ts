@@ -83,6 +83,7 @@ export const disputeAmong = (
 ): OpenDispute | null => (first === undefined ? null : { ...first, amount: { amount: first.amount, currency } });
 
 export const ofOrder = { columns: { id: true, number: true } } as const;
+export const ofTicket = { columns: { id: true, number: true, subject: true } } as const;
 export const ofProduct = { columns: { id: true, name: true } } as const;
 
 /** A service by what it is and the domain that it is for. */

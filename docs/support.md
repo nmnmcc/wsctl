@@ -176,6 +176,9 @@ a ticket that you choose, while you write. **Changed before sending** says how o
 if that is often, change it here.
 
 A placeholder, such as `{{name}}` or `{{ticket}}`, becomes the name of the requester, the number of the ticket and the like.
+`{{invoice}}` is the number of the invoice that the ticket is about. **New ticket** in the menu of an invoice opens one about
+it, and in every ticket of a customer you can choose the invoice beside it. The invoice lists its tickets under **Related**, and
+the customer finds the invoice in the ticket.
 You use them in canned replies and in signatures. You can also type one into an answer, and it is filled in once that is sent. In
 code they stay as they are.
 

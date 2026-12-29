@@ -395,6 +395,7 @@ export const TicketField = Schema.Literals([
   "priority",
   "assignee",
   "service",
+  "invoice",
   "copies",
   "pinned",
   "tags",

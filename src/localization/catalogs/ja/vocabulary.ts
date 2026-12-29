@@ -491,6 +491,7 @@ export const vocabulary: Messages["vocabulary"] = {
     priority: "優先度",
     assignee: "担当者",
     service: "対象のサービス",
+    invoice: "請求書",
     copies: "CC",
     closedBy: "終了できる人",
     tags: "タグ",

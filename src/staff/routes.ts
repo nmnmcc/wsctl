@@ -670,7 +670,12 @@ export const StaffRoute = Route.union({
     },
   }),
   NewTicket: Route.make("/admin/tickets/new", {
-    search: { customer: Schema.optionalKey(CustomerId), source: Schema.optionalKey(StaffSource) },
+    search: {
+      customer: Schema.optionalKey(CustomerId),
+      /** The invoice of theirs that it is about. */
+      invoice: Schema.optionalKey(InvoiceId),
+      source: Schema.optionalKey(StaffSource),
+    },
   }),
   Ticket: Route.make("/admin/tickets/:id", {
     params: { id: TicketId },

@@ -258,6 +258,7 @@ export const support: StaffTexts["support"] = {
     department: "部门",
     product: "服务名称",
     domain: "服务的域名",
+    invoice: "账单编号",
     staff: "回复人姓名",
     company: "公司名称",
   },

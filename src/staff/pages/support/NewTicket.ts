@@ -18,10 +18,17 @@ import { serviceChoices } from "#components/ServiceChoices";
 import { Words } from "#components/Words";
 import { contactName } from "#domain/Accounts";
 import { questionOf } from "#domain/CustomFields";
-import { AdminId, ContactId, CustomerId } from "#domain/Ids";
+import { AdminId, ContactId, CustomerId, InvoiceId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
 import { withAnswers, withQuestions } from "#domain/Questions";
-import { askedBy, MadeTicket, TicketForCustomerInput, TicketForGuestInput, TicketInput } from "#domain/Support";
+import {
+  askedBy,
+  MadeTicket,
+  TicketFiling,
+  TicketForCustomerInput,
+  TicketForGuestInput,
+  TicketInput,
+} from "#domain/Support";
 import { Priority, StaffSource } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
@@ -32,7 +39,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListContacts } from "../customers/CustomerContacts.ts";
 import { GetCustomer } from "../customers/Frame.ts";
-import { ListCustomerServices } from "../customers/Records.ts";
+import { ListCustomerInvoices, ListCustomerServices } from "../customers/Records.ts";
 import {
   cannedIn,
   colleaguesIn,
@@ -45,6 +52,7 @@ import {
   readersOf,
   thoseAt,
 } from "./Desk.ts";
+import { GetInvoiceNamed, InvoicesOf } from "./InvoicesOf.ts";
 import { TicketCustomer } from "./TicketCustomer.ts";
 
 const packForCustomer = packing(TicketForCustomerInput);
@@ -67,6 +75,7 @@ class OpenTicketForGuest extends UiHttpApi.CommandService<OpenTicketForGuest>()(
 
 const { email, language, name } = TicketForGuestInput.fields;
 const { serviceId, ...question } = TicketInput.fields;
+const { invoiceId } = TicketFiling.fields;
 
 const Opening = withQuestions({
   ...question,
@@ -76,7 +85,7 @@ const Opening = withQuestions({
   isMailed: Schema.Boolean,
   enclosures: Enclosures,
   to: Schema.TaggedUnion({
-    Customer: { id: CustomerId, serviceId, contactId: Schema.NullOr(ContactId) },
+    Customer: { id: CustomerId, serviceId, invoiceId, contactId: Schema.NullOr(ContactId) },
     Guest: { name, email, language },
   }),
 });
@@ -86,10 +95,10 @@ const Open: Form.Sender<typeof Opening.Type, MadeTicket, OpenTicketFor | OpenTic
   make: ({ enclosures: { files }, isMailed, to, ...rest }) => {
     const asked = { ...withAnswers(rest), internal: !isMailed };
     if (to._tag === "Customer") {
-      const { contactId, id } = to;
+      const { _tag, id, ...about } = to;
       return OpenTicketFor.make({
         params: { id },
-        input: { ...asked, contactId, serviceId: to.serviceId },
+        input: { ...asked, ...about },
         files,
       });
     }
@@ -101,10 +110,17 @@ const Open: Form.Sender<typeof Opening.Type, MadeTicket, OpenTicketFor | OpenTic
 const OpeningForm = Form.make("OpeningForm", { input: Opening, command: Open, args: Function.identity });
 
 type To = (typeof Opening.Encoded)["to"];
-const toCustomer = (id: string): To => ({ _tag: "Customer", id, serviceId: null, contactId: null });
+const toCustomer = (id: string, invoice: string | null = null): To => ({
+  _tag: "Customer",
+  id,
+  serviceId: null,
+  invoiceId: invoice,
+  contactId: null,
+});
 const toGuest = (read: Language): To => ({ _tag: "Guest", name: "", email: "", language: read });
 
 const decode = Schema.decodeOption(CustomerId);
+const named = Schema.decodeUnknownOption(InvoiceId);
 
 /** All that the form needs of the customer whom it is for, as soon as one is chosen: who calls for them, and about what. */
 const Asker = Html.component({
@@ -171,7 +187,7 @@ export const NewTicket = Html.component({
       const { texts, visit, words } = h.reads;
       const { common, vocabulary } = words.messages;
       const { newTicket: own, ticket, tickets } = texts.support;
-      const { customer: customerId, source = "staff" } = h.props.route.search;
+      const { customer: customerId, invoice = null, source = "staff" } = h.props.route.search;
       const canned = Option.getOrElse(AsyncResult.value(h.queries.canned), Array.empty);
       const placeholders = Option.getOrElse(AsyncResult.value(h.queries.placeholders), Array.empty);
       const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), Array.empty);
@@ -199,7 +215,7 @@ export const NewTicket = Html.component({
                     // What was said on the telephone is known to who said it.
                     isMailed: source !== "phone",
                     enclosures: { files: [], limits: visit.site.files.messages },
-                    to: toCustomer(customerId ?? ""),
+                    to: toCustomer(customerId ?? "", invoice),
                   },
                 },
                 onEmit: { Sent: ({ result }) => Message.Opened({ ticket: result }) },
@@ -290,6 +306,22 @@ export const NewTicket = Html.component({
                                 options: serviceChoices(words, services),
                               }),
                           ),
+                        customer !== null &&
+                          InvoicesOf(h, {
+                            props: {
+                              chosen: customer.value.id,
+                              named: Option.getOrNull(named(customer.value.invoiceId)),
+                            },
+                            view: ({ options }) =>
+                              h.div.children(
+                                Array.isReadonlyArrayNonEmpty(options) &&
+                                  fields.optionalSelect(Form.at(customer, "invoiceId"), {
+                                    label: vocabulary.ticketField.invoice,
+                                    none: common.none,
+                                    options,
+                                  }),
+                              ),
+                          }),
                         guest !== null &&
                           pair.children(
                             fields.text(Form.at(guest, "name"), { label: own.name }),
@@ -387,6 +419,8 @@ export const NewTicket = Html.component({
       ListCannedReplies.layer,
       ListPlaceholders.layer,
       ListCustomerServices.layer,
+      ListCustomerInvoices.layer,
+      GetInvoiceNamed.layer,
       ListColleagues.layer,
       ListContacts.layer,
       GetCustomer.layer,

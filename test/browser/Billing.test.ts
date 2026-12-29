@@ -315,7 +315,10 @@ layer(services, {
       yield* asked(() => form.waitFor({ state: "detached" }));
 
       const id = InvoiceId.make(String.replace(/^.*\//u, "")(new URL(page.url()).pathname));
-      const { hold, objection } = yield* staffBilling.invoice({ params: { id } });
+      const {
+        hold,
+        tickets: [objection],
+      } = yield* staffBilling.invoice({ params: { id } });
       assert.strictEqual(hold?._tag, "Objection");
       yield* asked(() => page.locator(`main a[href$='/tickets/${objection?.number}']`).click());
       yield* asked(() => page.locator(`main a[href$='/invoices/${id}']`).waitFor());

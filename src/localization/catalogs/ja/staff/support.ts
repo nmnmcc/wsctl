@@ -259,6 +259,7 @@ export const support: StaffTexts["support"] = {
     department: "部署",
     product: "サービス名",
     domain: "サービスのドメイン",
+    invoice: "請求書の番号",
     staff: "回答者の名前",
     company: "会社名",
   },

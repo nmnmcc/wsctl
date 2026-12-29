@@ -485,6 +485,7 @@ export const vocabulary: Messages["vocabulary"] = {
     priority: "优先级",
     assignee: "负责人",
     service: "相关服务",
+    invoice: "账单",
     copies: "抄送",
     closedBy: "关闭权限",
     tags: "标签",

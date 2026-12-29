@@ -3,8 +3,9 @@ import { eq } from "drizzle-orm";
 import { Array, Effect, Redacted, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
+import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { ActivityId, AdminId, CustomerId, TicketId } from "#domain/Ids";
+import type { ActivityId, AdminId, CustomerId, InvoiceId, TicketId } from "#domain/Ids";
 import { RecordId } from "#domain/Matter";
 import { block } from "#domain/Redaction";
 import { noTargets } from "#domain/ReplyTimes";
@@ -20,12 +21,14 @@ import { Email } from "#domain/Text";
 import { always } from "#domain/WorkTime";
 import { type ActorKind, inPerson } from "#server/Actor";
 import { withFiles } from "#server/Attachments";
+import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
 import * as Incoming from "#server/Incoming";
+import * as Invoices from "#server/Invoices";
 import * as Mails from "#server/Mails";
-import { inquiry, known, operation } from "#server/Operation";
+import { inquiry, known, operation, withAccount } from "#server/Operation";
 import * as ReplyTimes from "#server/ReplyTimes";
 import * as Staff from "#server/Staff";
 import * as Support from "#server/Support";
@@ -464,6 +467,49 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
         "guest grace@example.org: How much is it?",
         `guest ${email}: Still nothing.`,
       ]);
+    }),
+  );
+
+  test.effect("says which invoice a ticket is about, as long as whoever asks has to pay it", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      const { id: other } = yield* World.addCustomer("Eve");
+      const [own, theirs] = yield* Effect.forEach([id, other], (customerId) =>
+        World.onAccount(
+          customerId,
+          Invoices.raise({
+            lines: [{ kind: "manual", description: "Work", amount: Amount.Amount.make(1000), taxable: false }],
+            due: CalendarDate.make("2025-02-15"),
+          }),
+        ),
+      );
+      assert(own !== undefined && theirs !== undefined);
+      const ask = (invoiceId: InvoiceId) =>
+        operation(
+          withAccount(id)(
+            Support.openFor(
+              {
+                departmentId: desk,
+                subject: "Your invoice",
+                message: "Where does {{invoice}} go?",
+                priority: "medium",
+                serviceId: null,
+                invoiceId,
+                answers: {},
+              },
+              [],
+            ),
+          ),
+        ).pipe(asAdmin(admin));
+      assert.strictEqual(yield* answerOf(ask(theirs.id)), "NotFound");
+      const ticket = yield* ask(own.id);
+      const { number, tickets } = yield* inquiry(Billing.staffView(own.id));
+      assert.deepStrictEqual(Array.map(tickets, Struct.get("id")), [ticket.id]);
+      const asked = yield* view(id, ticket.number);
+      assert.deepStrictEqual(said(asked), [`staff Grace: Where does ${number} go?`]);
+      assert.deepStrictEqual(Array.map(asked.invoices, Struct.get("id")), [own.id]);
+      yield* operation(Filing.move(ticket.id, { customerId: other, contactId: null })).pipe(asAdmin(admin));
+      World.isWith(yield* staffView(admin, ticket.id), { invoiceId: null, invoices: [] });
     }),
   );
 

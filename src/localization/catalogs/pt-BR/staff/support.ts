@@ -349,6 +349,7 @@ export const support: StaffTexts["support"] = {
     department: "Departamento",
     product: "Nome do serviço",
     domain: "Domínio do serviço",
+    invoice: "Número da fatura",
     staff: "Nome de quem responde",
     company: "Nome da empresa",
   },

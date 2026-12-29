@@ -232,6 +232,9 @@ export const tickets = snakeCase.table(
     serviceId: uuid()
       .$type<ServiceId>()
       .references(() => services.id, { onDelete: "set null" }),
+    invoiceId: uuid()
+      .$type<InvoiceId>()
+      .references(() => invoices.id, { onDelete: "set null" }),
     assigneeId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
@@ -274,6 +277,7 @@ export const tickets = snakeCase.table(
     index("tickets_searchable").using("gin", sql`${searchable.ticket(t)} gin_trgm_ops`),
     unique().on(t.number),
     index().on(t.customerId, t.lastReplyAt),
+    index().on(t.invoiceId),
     index().on(t.guestEmail),
     index().on(t.status, t.lastReplyAt),
     index().using("gin", t.tags),
@@ -283,7 +287,7 @@ export const tickets = snakeCase.table(
     check(
       "tickets_requester",
       sql`case when ${t.customerId} is null
-        then num_nulls(${t.guestName}, ${t.guestEmail}, ${t.accessKey}) = 0 and num_nonnulls(${t.contactId}, ${t.serviceId}) = 0
+        then num_nulls(${t.guestName}, ${t.guestEmail}, ${t.accessKey}) = 0 and num_nonnulls(${t.contactId}, ${t.serviceId}, ${t.invoiceId}) = 0
         else num_nonnulls(${t.guestName}, ${t.guestEmail}, ${t.accessKey}, ${t.openerKey}, ${t.accessEndsAt}) = 0 end`,
     ),
   ],

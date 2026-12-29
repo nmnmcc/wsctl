@@ -285,7 +285,7 @@ export const StaffInvoiceView = Schema.Struct({
     }),
   ),
   /** The ticket in which the customer says that it is wrong. */
-  objection: Schema.NullOr(Schema.Struct({ id: TicketId, number: TicketNumber })),
+  tickets: Schema.Array(Schema.Struct({ id: TicketId, number: TicketNumber, subject: Schema.String })),
   lines: Schema.Array(
     Schema.Struct({
       ...InvoiceLine.fields,

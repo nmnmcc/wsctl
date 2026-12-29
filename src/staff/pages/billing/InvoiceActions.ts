@@ -229,6 +229,11 @@ export const InvoiceActions = Html.component({
             icon: "mail",
             href: StaffRoute.NewMail.href({ search: { invoice: id } }),
           },
+        visit.sees("NewTicket") && {
+          label: texts.titles.NewTicket,
+          icon: "ticket",
+          href: StaffRoute.NewTicket.href({ search: { customer: customer.id, invoice: id } }),
+        },
         watchEntryOf(texts, h.queries.watched, id),
       ];
       const mayChange = visit.may("billing.change");
