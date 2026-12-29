@@ -1145,7 +1145,6 @@ export const setup: StaffTexts["setup"] = {
     rulesHint: "Bei jeder Anmeldung gilt der erste Treffer; ohne Eintrag werden Rollen in wsctl vergeben",
     addRule: "Gruppe hinzufügen",
     group: "Gruppe",
-    secondStep: "Zweiter Schritt auch hier",
     demanded: "Pflicht für das Team",
     demandedHint: "Außer für Notfallkonten, von denen es eines geben muss",
     ownDirectoryHint: "https://login.microsoftonline.com/<ID>/v2.0",

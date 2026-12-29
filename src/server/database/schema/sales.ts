@@ -28,11 +28,11 @@ import { Charge } from "#domain/Charge";
 import { Choices } from "#domain/Choice";
 import { WithdrawalRecord, WithdrawalRight } from "#domain/ContractWithdrawals";
 import { PremiumCosts } from "#domain/Costs";
-import { CreditCause, CreditReason } from "#domain/Credit";
+import { CreditCause, CreditReason, CreditRefundOutcome } from "#domain/Credit";
 import { Printed } from "#domain/CustomFields";
 import type { Agreed } from "#domain/Discount";
 import { DisputeCause, DisputeState, Evidence } from "#domain/Disputes";
-import { DomainFacts } from "#domain/Domains";
+import { Arrival, asOrdered, DomainFacts, TransferCourse } from "#domain/Domains";
 import { Description } from "#domain/Electronic";
 import { Hold } from "#domain/Hold";
 import { Certificate, CertificateState, Leading } from "#domain/Hosted";
@@ -1034,6 +1034,10 @@ export const domains = snakeCase.table(
     authCode: bytes(),
     /** When its customer was asked for that, as its transfer waits for nothing else since then. */
     codeAskedAt: instant(),
+    /** How its transfer goes on, from its beginning until it is here. */
+    course: json(TransferCourse),
+    /** What is to be done once it has come from another registrar. */
+    arrival: json(Arrival).notNull().default(asOrdered),
     /** Why its transfer came to nothing, in the words of its registrar, until it begins anew. */
     transferFailure: text(),
     /** What the registrar asks if the registry wants more for this name than for others, as it was accepted. */
@@ -2358,6 +2362,28 @@ export const payouts = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [index().on(t.affiliateId), check("payouts_amount", sql`${t.amount} > 0`)],
+);
+
+/**
+ * Credit that goes back to what an invoice was paid with, as its customer wants. A credit entry holds it from the
+ * moment on which they say so, and gets its invoice once the refund is booked. The payment provider is asked outside of
+ * the operation.
+ */
+export const creditRefunds = snakeCase.table(
+  "credit_refunds",
+  {
+    entryId: uuid()
+      .$type<CreditEntryId>()
+      .primaryKey()
+      .references(() => creditEntries.id, { onDelete: "cascade" }),
+    paymentId: uuid()
+      .$type<TransactionId>()
+      .notNull()
+      .references(() => transactions.id, { onDelete: "cascade" }),
+    /** What became of it. Nothing as long as the provider has not told. */
+    outcome: text({ enum: CreditRefundOutcome.literals }),
+  },
+  (t) => [index().on(t.paymentId)],
 );
 
 /**

@@ -227,7 +227,7 @@ export const Order = Html.component({
                           }),
                           onSome: ({ id }) => ({
                             label: own.receipt,
-                            path: addresses.documents.receipt({ params: { id } }),
+                            path: addresses.documents.receipt({ params: { id }, query: {} }),
                           }),
                         },
                       ),

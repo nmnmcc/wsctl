@@ -253,7 +253,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       ],
       affiliates: true,
       commissionToBank: true,
-      creditToBank: true,
+      creditPaidOut: true,
       creditMinimum: 1000,
       creditLimit: 25_000,
       creditSteps: [2000, 5000, 10_000],

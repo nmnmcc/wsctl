@@ -1,0 +1,234 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "807c0c9b-ad44-4613-b4b5-fbfd82d87151",
+  "prevIds": [
+    "719bfa47-aab9-4a21-a600-f6876a6d975e",
+    "b04948f0-d3b2-4d8c-a8a5-65d90643a2f7",
+    "b7d8c6e1-d6da-4ba0-a97e-df389ff8b855",
+    "88e9aa15-f4fa-4e7b-8da4-81b0985e9c62"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "credit_refunds"
+      ],
+      "writes": [
+        "s|tbl|public.credit_refunds",
+        "n|tbl|public.credit_refunds",
+        "e|tbl|public.credit_refunds",
+        "n|rel|public.credit_refunds",
+        "n|type|public.credit_refunds",
+        "n|rel|public.credit_refunds_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "credit_refunds",
+        "credit_refunds_payment_id_index"
+      ],
+      "writes": [
+        "s|idx|public.credit_refunds_payment_id_index",
+        "n|idx|public.credit_refunds_payment_id_index",
+        "e|idx|public.credit_refunds_payment_id_index",
+        "n|rel|public.credit_refunds_payment_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.credit_refunds",
+        "n|sch|public",
+        "n|col|public.credit_refunds.payment_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "credit_refunds"
+      ],
+      "writes": [
+        "s|fk|public.credit_refunds.credit_refunds_entry_id_credit_entries_id_fkey",
+        "n|fk|public.credit_refunds.credit_refunds_entry_id_credit_entries_id_fkey",
+        "e|fk|public.credit_refunds.credit_refunds_entry_id_credit_entries_id_fkey",
+        "n|con|public.credit_refunds.credit_refunds_entry_id_credit_entries_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.credit_refunds",
+        "n|sch|public",
+        "n|tbl|public.credit_entries",
+        "n|sch|public",
+        "n|col|public.credit_refunds.entry_id",
+        "n|col|public.credit_entries.id",
+        "e|uniqueness|public.credit_entries.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "credit_refunds"
+      ],
+      "writes": [
+        "s|fk|public.credit_refunds.credit_refunds_payment_id_transactions_id_fkey",
+        "n|fk|public.credit_refunds.credit_refunds_payment_id_transactions_id_fkey",
+        "e|fk|public.credit_refunds.credit_refunds_payment_id_transactions_id_fkey",
+        "n|con|public.credit_refunds.credit_refunds_payment_id_transactions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.credit_refunds",
+        "n|sch|public",
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.credit_refunds.payment_id",
+        "n|col|public.transactions.id",
+        "e|uniqueness|public.transactions.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "credit_refunds",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_refunds",
+        "name": "entry_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_refunds",
+        "name": "payment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_refunds",
+        "name": "outcome",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_refunds",
+        "name": "credit_refunds_payment_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "payment_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_refunds",
+        "name": "credit_refunds_entry_id_credit_entries_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "entry_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "credit_entries",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_refunds",
+        "name": "credit_refunds_payment_id_transactions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "payment_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "transactions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_refunds",
+        "name": "credit_refunds_pkey",
+        "columns": [
+          "entry_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import { arriving } from "#components/Loaded";
 import { Missing } from "#components/Missing";
 import type { Wording } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
+import { pageKey } from "#domain/SecretAddress";
 import type { ContactPermission } from "#domain/Vocabulary";
 
 import { CustomerRoute } from "./routes.ts";
@@ -95,6 +96,9 @@ export const pages = {
   Correction: Component.lazy("Correction", () =>
     import("./pages/billing/Correction.ts").then((file) => file.Correction),
   ),
+  PaymentMade: Component.lazy("PaymentMade", () =>
+    import("./pages/billing/PaymentMade.ts").then((file) => file.PaymentMade),
+  ),
   BankTransfer: Component.lazy("BankTransfer", () =>
     import("./pages/billing/BankTransfer.ts").then((file) => file.BankTransfer),
   ),
@@ -156,14 +160,14 @@ export const deny = <M>(
   props: { readonly title: string; readonly needed: ContactPermission },
 ) =>
   pages.Denied(h, {
-    key: CustomerRoute.printPath(at),
+    key: pageKey(at, CustomerRoute.printPath(at)),
     props,
     fallback: arriving(h, words, CustomerRoute.print(at)),
   });
 
 /** The page for an address. One with another path is another page, and one with another search is the same. */
 export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute, session: CustomerSession | null) => {
-  const key = CustomerRoute.printPath(at);
+  const key = pageKey(at, CustomerRoute.printPath(at));
   const fallback = arriving(h, words, CustomerRoute.print(at));
   const of = <R extends CustomerRoute>(route: R) => ({ key, props: { route }, fallback });
   return CustomerRoute.match(at, {
@@ -227,6 +231,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute, session
     Invoice: (route) => pages.Invoice(h, of(route)),
     Corrections: (route) => pages.Corrections(h, of(route)),
     Correction: (route) => pages.Correction(h, of(route)),
+    PaymentMade: (route) => pages.PaymentMade(h, of(route)),
     JointPayment: (route) => pages.JointPayment(h, of(route)),
     BankTransfer: (route) => pages.BankTransfer(h, of(route)),
     SharedPayment: (route) => pages.SharedPayment(h, of(route)),

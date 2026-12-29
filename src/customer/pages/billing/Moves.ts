@@ -14,6 +14,7 @@ import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { moduleName } from "#localization/Cells";
 
 import { addresses } from "../../Client.ts";
+import { CustomerRoute } from "../../routes.ts";
 import { methodName } from "./Charged.ts";
 
 const byDay = Order.mapInput(Order.String, ({ day }: { readonly day: CalendarDate }) => day);
@@ -46,6 +47,7 @@ export const Moves = <M>(
             reference: awaited.reference ?? "",
             amount: balance,
             receipt: null,
+            href: null,
           },
         ]),
     ...(charge === null
@@ -59,6 +61,7 @@ export const Moves = <M>(
             reference: "",
             amount: balance,
             receipt: null,
+            href: null,
           },
         ]),
     ...Array.sort(
@@ -70,7 +73,13 @@ export const Moves = <M>(
           state: h.span(vocabulary.transactionKind[moved.kind]),
           reference: moved.reference,
           amount: moved.amount,
-          receipt: moved.kind === "payment" ? addresses.documents.receipt({ params: { id: moved.id } }) : null,
+          receipt:
+            moved.kind === "payment" ? addresses.documents.receipt({ params: { id: moved.id }, query: {} }) : null,
+          // What only puts the books right has no page of its own.
+          href:
+            moved.kind === "strike" || moved.kind === "restore"
+              ? null
+              : CustomerRoute.PaymentMade.href({ params: { id: moved.id } }),
         })),
         ...Array.map(fromCredit, ({ amount, day, id }) => ({
           key: id,
@@ -80,6 +89,7 @@ export const Moves = <M>(
           reference: "",
           amount,
           receipt: null,
+          href: null,
         })),
       ],
       byDay,
@@ -98,7 +108,10 @@ export const Moves = <M>(
           { name: document.day, cell: ({ day }) => day !== null && Day(h, words, day) },
           { name: document.method, cell: ({ way }) => way },
           { name: list.status, cell: ({ state }) => state },
-          { name: document.reference, cell: ({ reference }) => reference },
+          {
+            name: document.reference,
+            cell: ({ href, reference }) => (href === null ? reference : h.a.attr("href", href).children(reference)),
+          },
           {
             name: document.amount,
             cell: ({ amount }) => format.money({ amount, currency }),

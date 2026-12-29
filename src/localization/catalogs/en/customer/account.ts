@@ -58,6 +58,7 @@ export const account = {
   },
   consent: {
     asks: (name: string, host: string) => `Sign-in to ${name} (${host}) with this account`,
+    asksAgain: (name: string, host: string) => `${name} (${host}) requires a new sign-in`,
     sent: "Data sent",
     id: "ID",
     allow: "Allow",

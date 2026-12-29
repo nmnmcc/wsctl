@@ -16,7 +16,6 @@ ALTER TABLE "identity_providers" ADD COLUMN "realm" "realm" DEFAULT 'customer' N
 ALTER TABLE "identity_providers" ALTER COLUMN "realm" DROP DEFAULT;--> statement-breakpoint
 ALTER TABLE "identity_providers" ADD COLUMN "claim" text;--> statement-breakpoint
 ALTER TABLE "identity_providers" ADD COLUMN "demanded" boolean DEFAULT false NOT NULL;--> statement-breakpoint
-ALTER TABLE "identity_providers" ADD COLUMN "second_step" boolean DEFAULT true NOT NULL;--> statement-breakpoint
 ALTER TABLE "sessions" ADD COLUMN "provider_id" uuid;--> statement-breakpoint
 ALTER TABLE "sign_ins" ADD COLUMN "provider_id" uuid;--> statement-breakpoint
 ALTER TABLE "admins" ADD COLUMN "is_emergency" boolean DEFAULT false NOT NULL;--> statement-breakpoint
@@ -33,7 +32,7 @@ ALTER TABLE "identity_provider_rules" ADD CONSTRAINT "identity_provider_rules_ro
 ALTER TABLE "sessions" ADD CONSTRAINT "sessions_provider_id_identity_providers_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "identity_providers"("id") ON DELETE SET NULL;--> statement-breakpoint
 ALTER TABLE "sign_ins" ADD CONSTRAINT "sign_ins_provider_id_identity_providers_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "identity_providers"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "identities" ADD CONSTRAINT "identities_subject" CHECK (num_nonnulls("admin_id", "user_id") = 1);--> statement-breakpoint
-ALTER TABLE "identity_providers" ADD CONSTRAINT "identity_providers_staff" CHECK (case when "realm" = 'staff' then "claim" is not null and "kind" <> 'github' else "claim" is null and not "demanded" and "second_step" end);--> statement-breakpoint
+ALTER TABLE "identity_providers" ADD CONSTRAINT "identity_providers_staff" CHECK (case when "realm" = 'staff' then "claim" is not null and "kind" <> 'github' else "claim" is null and not "demanded" end);--> statement-breakpoint
 -- Nobody knows of which service these are. They begin again.
 DELETE FROM "sign_ins" WHERE "shown" = 'service';--> statement-breakpoint
 ALTER TABLE "sign_ins" ADD CONSTRAINT "sign_ins_service" CHECK (("shown"::text is not distinct from 'service') = ("provider_id" is not null));--> statement-breakpoint

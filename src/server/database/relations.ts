@@ -408,6 +408,8 @@ export const relations = defineRelations(schema, (r) => ({
     admin: r.one.admins({ from: r.transactions.adminId, to: r.admins.id }),
     allocations: r.many.allocations(),
     credit: r.many.creditEntries(),
+    /** What is to go back of it, from the credit that holds it. */
+    awaited: r.many.creditRefunds(),
     refunds: r.many.transactions({ from: r.transactions.id, to: r.transactions.refundOf }),
     refunded: r.one.transactions({ from: r.transactions.refundOf, to: r.transactions.id }),
     disputes: r.many.disputes({ from: r.transactions.id, to: r.disputes.transactionId }),
@@ -459,6 +461,12 @@ export const relations = defineRelations(schema, (r) => ({
     admin: r.one.admins({ from: r.creditEntries.adminId, to: r.admins.id }),
     transaction: r.one.transactions({ from: r.creditEntries.transactionId, to: r.transactions.id }),
     correction: r.one.corrections({ from: r.creditEntries.correctionId, to: r.corrections.id }),
+    /** The refund for which it holds credit. */
+    refund: r.one.creditRefunds({ from: r.creditEntries.id, to: r.creditRefunds.entryId }),
+  },
+  creditRefunds: {
+    entry: r.one.creditEntries({ from: r.creditRefunds.entryId, to: r.creditEntries.id, optional: false }),
+    payment: r.one.transactions({ from: r.creditRefunds.paymentId, to: r.transactions.id, optional: false }),
   },
   errands: {
     admin: r.one.admins({ from: r.errands.adminId, to: r.admins.id, optional: false }),

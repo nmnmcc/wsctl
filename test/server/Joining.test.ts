@@ -157,6 +157,9 @@ layer(World.layer, { buildPerTest: true })("Somebody new among the staff", (test
         Entrance.join({ token: link, name: "Grace Hopper", language: "en", key: { passkey } });
       const theirs = laptop.create(yield* inquiry(Entrance.proposeColleaguePasskey(other.link)));
       assert.strictEqual(yield* outcome(joining(theirs)), "passkey_refused");
+      const simple = Device.make("simple", { verifies: false });
+      const alone = simple.create(yield* inquiry(Entrance.proposeColleaguePasskey(link)));
+      assert.strictEqual(yield* outcome(joining(alone)), "passkey_alone");
 
       const { codes, token } = yield* joining(laptop.create(yield* inquiry(Entrance.proposeColleaguePasskey(link))));
       assert.lengthOf(codes, 10);

@@ -243,17 +243,19 @@ const recover = Command.make(
           ),
         ),
       ),
-      Effect.catchTag("NotFound", () =>
-        Effect.fail(new Ending.Ended({ code: Ending.codes.refused, says: "No administrator has this address." })),
-      ),
-      Effect.catchTag("Refused", (refused) =>
-        refused.rule === "admins_emergency_account"
-          ? new Ending.Ended({
-              code: Ending.codes.refused,
-              says: "This is the last emergency account, and staff need a sign-in service. Lift that first with: wsctl unlock",
-            })
-          : refused,
-      ),
+      Effect.catchTags({
+        NotFound: () =>
+          Effect.fail(new Ending.Ended({ code: Ending.codes.refused, says: "No administrator has this address." })),
+        Refused: (refused) =>
+          Effect.fail(
+            refused.rule === "admins_emergency_account"
+              ? new Ending.Ended({
+                  code: Ending.codes.refused,
+                  says: "This is the last emergency account, and staff need a sign-in service. Lift that first with: wsctl unlock",
+                })
+              : refused,
+          ),
+      }),
     ),
 ).pipe(
   Command.withDescription(

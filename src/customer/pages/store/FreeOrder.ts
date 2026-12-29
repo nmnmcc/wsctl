@@ -112,6 +112,7 @@ const FreeOrderForm = Form.about(
         registrant: null,
         total: Amount.zero,
         ways: [],
+        isBasket: false,
       }),
       account: newcomer === null ? null : { ...openingOf(newcomer.account), email: newcomer.email },
     }),

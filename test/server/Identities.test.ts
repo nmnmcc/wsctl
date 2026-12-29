@@ -24,16 +24,20 @@ import * as SignInServices from "#server/SignInServices";
 import { Tallies } from "#server/Tallies";
 
 import {
+  type Claims,
   clientId,
   configure,
+  endpoints,
   fromHere,
   issuer,
+  microsoft,
   outcome,
   plain,
   posted,
   refusal,
   service,
   slug,
+  toJson,
   type Visitor,
 } from "../support/identities.ts";
 import { overtaken } from "../support/overtaken.ts";
@@ -46,6 +50,9 @@ const arrive = (
   { back, note, slug: at }: { readonly note: string | null; readonly back: Return; readonly slug: Slug },
   signedIn: Identities.Here | null = null,
 ) => Identities.arrive(note, "customer", at, back, signedIn).pipe(fromHere);
+
+/** What tells to which directory at Microsoft somebody belongs. */
+const from = (tid: string) => ({ iss: `${microsoft}/${tid}/v2.0`, tid });
 
 /** For whoever connects their account there. */
 const connecting =
@@ -413,6 +420,11 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
           Effect.flatMap(visit(visitor, { isForged }), (away) => outcome(arrive(away)));
         assert.strictEqual(yield* failing({ sub: "1", forged: { nonce: "again" } }), "elsewhere_failed");
         assert.strictEqual(yield* failing({ sub: "1", forged: { aud: "someone else" } }), "elsewhere_failed");
+        // One that says which program asked for it says so of wsctl, however many others may read it.
+        assert.strictEqual(yield* failing({ sub: "1", forged: { azp: "someone else" } }), "elsewhere_failed");
+        const both = [clientId, "someone else"];
+        assert.strictEqual(yield* failing({ sub: "1", forged: { aud: both } }), "elsewhere_failed");
+        assert.strictEqual(yield* failing({ sub: "1", forged: { aud: both, azp: clientId } }), "Unknown");
         assert.strictEqual(yield* failing({ sub: "1", forged: { iss: "https://evil.example" } }), "elsewhere_failed");
         assert.strictEqual(yield* failing({ sub: "1" }, true), "elsewhere_failed");
         const at = Math.floor((yield* Clock.currentTimeMillis) / 1000);
@@ -421,6 +433,36 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const away = yield* visit({ sub: "1" });
         const unknown = { ...away, back: { ...away.back, code: Redacted.make("made up") } };
         assert.strictEqual(yield* outcome(arrive(unknown)), "sign_in_expired");
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("knows people of Microsoft by their directory, and believes none of what one says of their address", () =>
+    Effect.gen(function* () {
+      const { asking, visit } = yield* service;
+      const come = (forged: Partial<typeof Claims.Type>) => Effect.flatMap(visit({ sub: "1", forged }), arrive);
+      return yield* Effect.gen(function* () {
+        const home = "7d1e";
+        const foreign = "9f3c";
+        yield* configure("microsoft");
+        const unsure = yield* come(from(home));
+        assert.isNull(unsure.begun);
+        yield* enroll(unsure, yield* World.introduced(ada).pipe(fromHere));
+        assert.strictEqual(yield* outcome(come(from(home))), "Entered");
+        // Whoever runs a directory of their own can give anybody there any number.
+        assert.strictEqual(yield* outcome(come(from(foreign))), "Unknown");
+        assert.strictEqual(yield* outcome(come({ ...from(foreign), tid: home })), "elsewhere_failed");
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("takes the address at which Microsoft has everybody for nothing but Microsoft", () =>
+    Effect.gen(function* () {
+      const { asking } = yield* service;
+      const everybody = { issuer: new URL(`${microsoft}/common/v2.0`) };
+      return yield* Effect.gen(function* () {
+        assert.strictEqual(yield* refusal(configure("oidc", everybody)), "Refused");
+        assert.strictEqual(yield* refusal(configure("microsoft", everybody)), "done");
       }).pipe(asking);
     }).pipe(Effect.scoped),
   );
@@ -603,13 +645,18 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
 
   test.effect("are set up by staff only where they can be found", () =>
     Effect.gen(function* () {
-      const { asking } = yield* service;
+      const { asking, instead } = yield* service;
       return yield* Effect.gen(function* () {
         const elsewhere = new URL("https://nowhere.example.com");
         assert.strictEqual(yield* refusal(configure("oidc", { issuer: elsewhere })), "Unreachable");
         // Who somebody is, and the token to ask for it, go nowhere that anybody on the way can read and answer.
         const open = configure("oidc", { issuer: new URL(plain), slug: Slug.make("plain") });
         assert.strictEqual(yield* refusal(open), "Unreachable");
+        // Once the service has mended what it says of itself, nobody waits for that.
+        const described = `GET ${issuer}/.well-known/openid-configuration`;
+        instead.set(described, { status: 200, body: yield* toJson({ ...endpoints, issuer: plain }) });
+        assert.strictEqual(yield* refusal(configure()), "Refused");
+        instead.delete(described);
         const id = yield* configure();
         // GitHub needs not to be looked for.
         assert.strictEqual(yield* refusal(configure("github", { name: "GitHub" })), "identity_providers_slug_taken");

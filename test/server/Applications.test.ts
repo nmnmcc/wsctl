@@ -12,7 +12,7 @@ import { Language } from "#domain/Language";
 import type { Person } from "#domain/Person";
 import type { Replacement } from "#domain/Secrets";
 import { Email } from "#domain/Text";
-import type { SignInChange } from "#domain/Vocabulary";
+import type { SignInChange, SignInWay } from "#domain/Vocabulary";
 import { asThemselves } from "#server/Actor";
 import * as Applications from "#server/Applications";
 import * as Connections from "#server/Connections";
@@ -75,6 +75,10 @@ const told = Effect.gen(function* () {
   );
 });
 
+/** The cookie of a browser in which somebody has signed in now, with what they have shown. */
+const signedIn = (person: Person, ways: ReadonlyArray<SignInWay>) =>
+  Effect.map(operation(Sessions.begin(person, ways)), (token) => `${customerCookie.key}=${Redacted.value(token)}`);
+
 /** A forum, and somebody who is signed in here. */
 const forum = Effect.gen(function* () {
   const { clientId, secret } = yield* operation(
@@ -82,8 +86,7 @@ const forum = Effect.gen(function* () {
   );
   const { id } = yield* World.addCustomer();
   const person = yield* World.ownerOf(id);
-  const token = yield* operation(Sessions.begin(person, ["password"]));
-  const cookie = `${customerCookie.key}=${Redacted.value(token)}`;
+  const cookie = yield* signedIn(person, ["password"]);
   const asked = (more: Readonly<Record<string, string>> = {}, headers: Readonly<Record<string, string>> = { cookie }) =>
     ask(
       `/oauth/authorize?${new URLSearchParams({
@@ -108,11 +111,30 @@ const forum = Effect.gen(function* () {
   return { clientId, secret, person, asked, exchange };
 });
 
-/** Lets the program have what it asks for, and answers the code with which it comes back. */
-const allowed = Effect.fnUntraced(function* (person: Extract<Person, { _tag: "User" }>, response: Response) {
+/** Allows the program what it asks for, as somebody who has shown who they are at a moment, or now. */
+const allowing = Effect.fnUntraced(function* (
+  person: Extract<Person, { _tag: "User" }>,
+  response: Response,
+  shownAt?: DateTime.Utc | null,
+) {
   const request = where(response).searchParams.get("request") ?? "";
-  const { url } = yield* operation(asThemselves(person, "198.51.100.7")(Applications.allow(request, person.id)));
-  return new URL(url).searchParams.get("code") ?? "";
+  const at = shownAt === undefined ? yield* DateTime.now : shownAt;
+  return yield* operation(asThemselves(person, "198.51.100.7")(Applications.allow(request, person.id, at)));
+});
+
+const codeIn = (url: URL) => url.searchParams.get("code") ?? "";
+
+/** Lets the program have what it asks for, and answers the code with which it comes back. */
+const allowed = (person: Extract<Person, { _tag: "User" }>, response: Response) =>
+  Effect.map(allowing(person, response), ({ url }) => codeIn(new URL(url)));
+
+const seconds = (at: DateTime.Utc) => Math.floor(at.epochMilliseconds / 1000);
+
+/** When somebody signed in, as a program reads it in what it gets for a code. */
+const readTime = Effect.fnUntraced(function* (response: Response) {
+  const { id_token } = yield* bodyOf(Applications.TokenAnswer)(response);
+  const { claims } = yield* Jwt.decodeUnverified(id_token);
+  return claims["auth_time"];
 });
 
 const redeemed = (code: string) => ({
@@ -132,10 +154,12 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
         assert.strictEqual(first.status, 303);
         assert.strictEqual(where(first).pathname, "/consent");
         const request = where(first).searchParams.get("request") ?? "";
-        const { claims: shown, ...question } = yield* inquiry(Applications.question(request, person.id));
-        World.isWith(question, { name: "Forum", isAllowed: false });
+        const { claims: shown, ...question } = yield* inquiry(
+          Applications.question(request, person.id, yield* DateTime.now),
+        );
+        World.isWith(question, { name: "Forum", isAllowed: false, isShown: true });
 
-        const { url } = yield* operation(asThemselves(person, "198.51.100.7")(Applications.allow(request, person.id)));
+        const { url } = yield* allowing(person, first);
         const back = new URL(url);
         assert.strictEqual(`${back.origin}${back.pathname}`, home);
         assert.deepStrictEqual([back.searchParams.get("state"), back.searchParams.get("iss")], ["s1", issuer]);
@@ -309,14 +333,73 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
     test.effect("sends nobody to an address that the application names no more", () =>
       Effect.gen(function* () {
         const { asked, clientId, person } = yield* forum;
-        const request = where(yield* asked()).searchParams.get("request") ?? "";
+        const question = yield* asked();
+        const request = where(question).searchParams.get("request") ?? "";
         const moved = ["https://forum.example/elsewhere"];
         const forumNow = { name: "Forum", address: new URL("https://forum.example"), returnAddresses: moved };
         yield* operation(Applications.edit(clientId, forumNow));
-        const allowing = operation(asThemselves(person, "198.51.100.7")(Applications.allow(request, person.id)));
-        assert.isTrue(Exit.isFailure(yield* Effect.exit(allowing)));
+        assert.isTrue(Exit.isFailure(yield* Effect.exit(allowing(person, question))));
         assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.deny(request)))));
-        assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.question(request, person.id)))));
+        const now = yield* DateTime.now;
+        assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.question(request, person.id, now)))));
+      }),
+    );
+
+    test.effect("has whoever comes sign in again when the application wants to be sure that it is them", () =>
+      Effect.gen(function* () {
+        const { asked, exchange, person } = yield* forum;
+        const began = yield* DateTime.now;
+        yield* exchange(redeemed(yield* allowed(person, yield* asked())));
+        yield* TestClock.adjust(Duration.hours(1));
+        const errorAt = (response: Response) => where(response).searchParams.get("error");
+
+        // An hour is not too long ago for one that asks for two, and it reads when that was.
+        const straight = yield* asked({ max_age: "7200" });
+        assert.strictEqual(`${where(straight).origin}${where(straight).pathname}`, home);
+        assert.strictEqual(yield* readTime(yield* exchange(redeemed(codeIn(where(straight))))), seconds(began));
+
+        for (const more of [{ prompt: "login" }, { max_age: "60" }, { max_age: "0" }]) {
+          const question = yield* asked(more);
+          assert.strictEqual(where(question).pathname, "/consent");
+          const request = where(question).searchParams.get("request") ?? "";
+          const shown = Effect.map(inquiry(Applications.question(request, person.id, began)), ({ isShown }) => isShown);
+          assert.isFalse(yield* shown);
+          assert.isTrue(Exit.isFailure(yield* Effect.exit(allowing(person, question, began))));
+          yield* TestClock.adjust(Duration.minutes(1));
+          const now = yield* DateTime.now;
+          const code = yield* allowed(person, question);
+          assert.strictEqual(yield* readTime(yield* exchange(redeemed(code))), seconds(now));
+        }
+        assert.strictEqual(errorAt(yield* asked({ prompt: "none", max_age: "60" })), "login_required");
+        assert.strictEqual(errorAt(yield* asked({ max_age: "soon" })), "invalid_request");
+      }),
+    );
+
+    test.effect("gives no code for whoever was only let in and has not shown the second step", () =>
+      Effect.gen(function* () {
+        const { asked, person } = yield* forum;
+        yield* allowed(person, yield* asked());
+        const cookie = yield* signedIn(person, ["password", "let_in"]);
+        const question = yield* asked({}, { cookie });
+        assert.strictEqual(where(question).pathname, "/consent");
+        assert.isTrue(Exit.isFailure(yield* Effect.exit(allowing(person, question, null))));
+        assert.strictEqual(
+          where(yield* asked({ prompt: "none" }, { cookie })).searchParams.get("error"),
+          "login_required",
+        );
+      }),
+    );
+
+    test.effect("ends with the sign-ins of somebody who signs out everywhere, such as with a new password", () =>
+      Effect.gen(function* () {
+        const { asked, exchange, person } = yield* forum;
+        const code = yield* allowed(person, yield* asked());
+        const tokens = yield* Effect.flatMap(exchange(redeemed(code)), bodyOf(Applications.TokenAnswer));
+        const unused = yield* allowed(person, yield* asked({ prompt: "consent" }));
+        yield* operation(Sessions.endAll(person));
+        const info = yield* ask("/oauth/userinfo", { headers: { authorization: `Bearer ${tokens.access_token}` } });
+        assert.strictEqual(info.status, 401);
+        assert.strictEqual(yield* Effect.flatMap(exchange(redeemed(unused)), errorOf), "invalid_grant");
       }),
     );
 
@@ -326,9 +409,7 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
         yield* World.setRules({ customerSecondStep: true });
         const first = yield* asked();
         assert.strictEqual(where(first).pathname, "/consent");
-        const request = where(first).searchParams.get("request") ?? "";
-        const allowing = operation(asThemselves(person, "198.51.100.7")(Applications.allow(request, person.id)));
-        assert.isTrue(Exit.isFailure(yield* Effect.exit(allowing)));
+        assert.isTrue(Exit.isFailure(yield* Effect.exit(allowing(person, first))));
       }),
     );
 

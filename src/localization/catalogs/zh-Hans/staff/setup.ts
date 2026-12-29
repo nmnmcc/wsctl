@@ -1121,7 +1121,6 @@ export const setup: StaffTexts["setup"] = {
     rulesHint: "每次登录时采用第一个匹配项；未填写时在 wsctl 中分配角色",
     addRule: "添加组",
     group: "组",
-    secondStep: "在此处也需要两步验证",
     demanded: "员工必须使用",
     demandedHint: "应急账户除外，且至少要有一个",
     ownDirectoryHint: "https://login.microsoftonline.com/<ID>/v2.0",

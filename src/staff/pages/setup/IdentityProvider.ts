@@ -279,7 +279,6 @@ export const IdentityProvider = Html.component({
                       [own.who, own.realms[realmOf({ staff })]],
                       [own.registers, registers ? common.yes : common.no],
                       [own.claim, staff?.claim],
-                      [own.secondStep, staff === null ? null : staff.secondStep ? common.yes : common.no],
                       [own.demanded, staff === null ? null : staff.demanded ? common.yes : common.no],
                     ]),
                   ),

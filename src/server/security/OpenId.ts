@@ -124,8 +124,6 @@ const Person = {
   email: Schema.optionalKey(Schema.String),
   email_verified: Schema.optionalKey(Truth),
 };
-/** What else a service says of somebody, among which the operator knows a name. */
-const more = [Schema.Record(Schema.String, Schema.Unknown)] as const;
 const Claims = Schema.StructWithRest(
   Schema.Struct({
     ...Person,
@@ -137,9 +135,10 @@ const Claims = Schema.StructWithRest(
     tid: Schema.optionalKey(Schema.String),
     auth_time: Schema.optionalKey(Schema.Finite),
   }),
-  more,
+  // What else a service says of somebody, among which the operator knows a name.
+  [Schema.Record(Schema.String, Schema.Unknown)],
 );
-const UserInfo = Schema.StructWithRest(Schema.Struct(Person), more);
+const UserInfo = Schema.Struct(Person);
 
 const GitHubUser = Schema.Struct({ id: Schema.Int, login: Schema.String, name: Schema.NullOr(Schema.String) });
 const GitHubEmails = Schema.Array(
@@ -173,15 +172,20 @@ const groupsIn = (said: Readonly<Record<string, unknown>>, name: string): Option
   return Option.map(readGroups(said[name] ?? inside), Array.ensure);
 };
 
+/** Where a service describes itself, and which one the operator says it is. */
+interface Described extends Pick<Service, "kind" | "realm"> {
+  readonly issuer: string;
+}
+
 /**
  * Microsoft describes all of its directories at once, with a place for the one of each person. Anybody can have one, and
  * say there of an address that it is theirs, or of somebody that they are in a group. So nothing else is taken for a
  * service like that, and none that says who is staff.
  */
-const isDirectories = (service: Whereabouts, described: string): boolean =>
-  service.kind === "microsoft" &&
-  service.realm === "customer" &&
-  String.startsWith("https://login.microsoftonline.com/")(issuerOf(service)) &&
+const isDirectories = ({ issuer, kind, realm }: Described, described: string): boolean =>
+  kind === "microsoft" &&
+  realm === "customer" &&
+  String.startsWith("https://login.microsoftonline.com/")(issuer) &&
   String.includes("{tenantid}")(described);
 
 /** Some services end their address with a slash and some do not, and the operator may type it either way. */
@@ -227,21 +231,20 @@ export class OpenId extends Context.Service<
       const get = (address: string) => exchange(client, HttpClientRequest.get(address, { acceptJson: true }));
 
       const discoveries = yield* Cache.makeWith(
-        Effect.fnUntraced(function* (issuer: string) {
+        Effect.fnUntraced(function* (described: Described) {
+          const { issuer } = described;
           const answer = yield* get(`${withoutSlash(issuer)}/.well-known/openid-configuration`);
           if (!isSuccess(answer)) return yield* unreachable(`${issuer} answered with status ${answer.status}.`);
-          return yield* json(Discovery)(answer);
+          const found = yield* json(Discovery)(answer);
+          const isFit = withoutSlash(found.issuer) === withoutSlash(issuer) || isDirectories(described, found.issuer);
+          return isFit ? found : yield* refused(`${issuer} describes another service.`);
         }),
         { capacity: 100, timeToLive: remembered("1 hour") },
       );
 
-      /** What a service says of itself, if it is the one that the operator means. */
-      const describing = Effect.fnUntraced(function* (service: Whereabouts) {
-        const issuer = issuerOf(service);
-        const found = yield* Cache.get(discoveries, issuer);
-        const isFit = withoutSlash(found.issuer) === withoutSlash(issuer) || isDirectories(service, found.issuer);
-        return isFit ? found : yield* refused(`${issuer} describes another service.`);
-      });
+      /** What a service says of itself. */
+      const describing = ({ issuer, kind, realm }: Whereabouts) =>
+        Cache.get(discoveries, { issuer: issuerOf({ issuer, kind }), kind, realm });
 
       // Every service has its keys, which change now and then.
       const keySets = yield* Cache.makeWith(
@@ -379,17 +382,17 @@ export class OpenId extends Context.Service<
         );
         // Microsoft has one document for all directories, with a place for the one of the person.
         const issuer = String.replace("{tenantid}", claims.tid ?? "{tenantid}")(found.issuer);
-        const audiences = Predicate.isString(claims.aud) ? [claims.aud] : claims.aud;
+        // A token may be for several programs, and then says which of them has asked for it.
+        const [audience, ...others] = Predicate.isString(claims.aud) ? [claims.aud] : claims.aud;
+        const asker = claims.azp ?? (Array.isReadonlyArrayEmpty(others) ? audience : null);
         const isMeant =
           claims.iss === issuer &&
           isSame(Redacted.make(claims.nonce), Redacted.make(nonce)) &&
-          (audiences.length === 1 || claims.azp === service.clientId);
+          asker === service.clientId;
         if (!isMeant) return yield* refused("The ID token was meant for somebody else.");
-        const isSilent =
-          claims.email === undefined || (service.claim !== null && Option.isNone(groupsIn(claims, service.claim)));
-        // Some services tell the address only when asked, or the groups.
-        const besides =
-          isSilent && found.userinfo_endpoint !== undefined
+        // Some services tell the address only when asked.
+        const more =
+          claims.email === undefined && found.userinfo_endpoint !== undefined
             ? yield* exchange(
                 client,
                 HttpClientRequest.get(found.userinfo_endpoint, { acceptJson: true }).pipe(
@@ -397,7 +400,7 @@ export class OpenId extends Context.Service<
                 ),
               ).pipe(Effect.flatMap(json(UserInfo)))
             : undefined;
-        const person = besides?.sub === claims.sub ? { ...claims, ...besides } : claims;
+        const person = more?.sub === claims.sub ? { ...claims, ...more } : claims;
         return {
           issuer: claims.iss,
           subject: claims.sub,
@@ -405,7 +408,8 @@ export class OpenId extends Context.Service<
           email: emailOf(person.email),
           // Microsoft does not make sure that the address in a directory is the person's.
           isVerified: service.kind !== "microsoft" && `${person.email_verified}` === "true",
-          groups: service.claim === null ? null : Option.getOrNull(groupsIn(person, service.claim)),
+          // What somebody may do here is only believed as the service has signed it.
+          groups: service.claim === null ? null : Option.getOrNull(groupsIn(claims, service.claim)),
           shownAt: claims.auth_time ?? null,
         } satisfies Account;
       });

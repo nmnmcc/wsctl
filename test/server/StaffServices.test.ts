@@ -9,6 +9,7 @@ import type { Person } from "#domain/Person";
 import { Email, Slug } from "#domain/Text";
 import { Actor, inPerson } from "#server/Actor";
 import { Database } from "#server/database/Database";
+import * as Departures from "#server/Departures";
 import * as Entrance from "#server/Entrance";
 import * as Identities from "#server/Identities";
 import { inquiry, known, operation } from "#server/Operation";
@@ -24,6 +25,7 @@ import {
   fromHere,
   here,
   issuer,
+  microsoft,
   outcome,
   refusal,
   service,
@@ -35,6 +37,7 @@ import * as World from "../support/world.ts";
 const ada = Email.make("ada@example.com");
 const grace = Email.make("grace@example.com");
 const password = Redacted.make("correct horse battery staple");
+const nobody = { tickets: null, todos: null, projects: null, waiting: null };
 
 type Colleague = Extract<Person, { readonly _tag: "Admin" }>;
 
@@ -48,7 +51,7 @@ const role = (name: string, permissions: ReadonlyArray<Permission>) =>
 /** Sets up the service of the company. */
 const forStaff = (terms: Partial<StaffTerms> = {}, values: Partial<ProviderInput> = {}) =>
   configure("oidc", {
-    staff: { claim: "groups", rules: [], demanded: false, secondStep: false, ...terms },
+    staff: { claim: "groups", rules: [], demanded: false, ...terms },
     ...values,
   });
 
@@ -62,7 +65,7 @@ const edited = (terms: Partial<StaffTerms>) =>
     clientId,
     registers: true,
     secretEndsOn: null,
-    staff: { claim: "groups", rules: [], demanded: false, secondStep: false, ...terms },
+    staff: { claim: "groups", rules: [], demanded: false, ...terms },
   }) as const;
 
 const enter = (at: Slug) => Identities.setOut("staff", at, "/admin/tickets");
@@ -258,13 +261,13 @@ layer(World.layer, { buildPerTest: true })("The staff with the service of their 
     }).pipe(Effect.scoped),
   );
 
-  test.effect("show a second step here as well, unless what the service asks of them is enough", () =>
+  test.effect("show a second step here as well, if they have one or all of the staff need one", () =>
     Effect.gen(function* () {
       const { asking, visit } = yield* service;
       return yield* Effect.gen(function* () {
         yield* boss;
         yield* World.setRules({ staffSecondStep: true });
-        const id = yield* forStaff({ secondStep: true });
+        yield* forStaff();
         const hers = yield* joined(grace, yield* role("Desk", ["support"]));
         const away = yield* visit(at(), { by: (to) => Identities.setOutToConnect(hers.person, to, "/admin") });
         yield* arrive(away, hers);
@@ -272,21 +275,51 @@ layer(World.layer, { buildPerTest: true })("The staff with the service of their 
         const { passed: first } = yield* comes;
         assert(first !== null);
         World.isWith(yield* sessionOf(first.token), { needsSecondStep: true });
-        yield* Identities.editProvider(id, edited({ secondStep: false }));
-        const { passed: next } = yield* comes;
-        assert(next !== null);
-        World.isWith(yield* sessionOf(next.token), { needsSecondStep: false });
-        yield* Identities.editProvider(id, edited({ secondStep: true }));
 
         const { code } = yield* withAuthenticator(hers.person);
+        yield* World.setRules({ staffSecondStep: false });
         const { answer, passed } = yield* comes;
         assert.deepStrictEqual(answer, { _tag: "SecondStep", next: "/admin/tickets" });
         assert(passed !== null);
         const token = yield* Entrance.showSecondStep("staff", passed.token, { code: yield* code }).pipe(fromHere);
         World.isWith(yield* sessionOf(token), { needsSecondStep: false });
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
 
-        yield* Identities.editProvider(id, edited({ secondStep: false }));
-        assert.strictEqual(yield* outcome(comes), "Entered");
+  test.effect("come in only from where the staff may, and only as long as their account is open", () =>
+    Effect.gen(function* () {
+      const { asking, visit } = yield* service;
+      return yield* Effect.gen(function* () {
+        const root = yield* boss;
+        yield* forStaff();
+        const hers = yield* joined(grace, yield* role("Desk", ["support"]));
+        yield* arrive(yield* visit(at(), { by: (to) => Identities.setOutToConnect(hers.person, to, "/admin") }), hers);
+        const away = yield* visit(at(), { by: enter });
+        yield* World.setRules({ staffNetworks: ["192.0.2.0/24"] });
+        assert.strictEqual(yield* outcome(arrive(away)), "sign_in_elsewhere");
+        yield* World.setRules({ staffNetworks: [] });
+        yield* operation(Departures.leave(hers.person.id, { at: null, heirs: nobody, removesKeys: false })).pipe(
+          as(root.id),
+        );
+        assert.strictEqual(yield* outcome(arrive(yield* visit(at(), { by: enter }))), "account_closed");
+        // What was set out for among the customers is of no use among the staff, by whatever address it comes back.
+        const { back, note } = yield* visit(at(), { by: enter });
+        const asCustomer = Identities.arrive(note, "customer", slug, back, null).pipe(fromHere);
+        assert.strictEqual(yield* outcome(asCustomer), "sign_in_expired");
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("have no service that anybody can have a directory at", () =>
+    Effect.gen(function* () {
+      const { asking } = yield* service;
+      const staff = { claim: "groups", rules: [], demanded: false };
+      return yield* Effect.gen(function* () {
+        yield* boss;
+        const everybody = { issuer: new URL(`${microsoft}/common/v2.0`), staff };
+        assert.strictEqual(yield* refusal(configure("microsoft", everybody)), "Refused");
+        assert.strictEqual(yield* refusal(configure("oidc", everybody)), "Refused");
       }).pipe(asking);
     }).pipe(Effect.scoped),
   );

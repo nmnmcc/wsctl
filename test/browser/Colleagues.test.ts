@@ -1,6 +1,6 @@
 /** How the staff get in with the service of their company. The tests of the server have one that answers. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect } from "effect";
+import { Array, Effect, Record, String } from "effect";
 import type { Page } from "playwright-core";
 
 import { colleagueEmail, staffEmail } from "#demo/Sample";
@@ -13,9 +13,9 @@ import { at, services } from "./walk.ts";
 const playing = Effect.fnUntraced(function* (page: Page, answers: Readonly<Record<string, unknown>>) {
   const calls: Array<string> = [];
   yield* Effect.forEach(
-    Object.entries(answers),
+    Record.toEntries(answers),
     ([call, json]) => {
-      const [method, path] = call.split(" ");
+      const [method, path] = String.split(" ")(call);
       return asked(() =>
         page.route(`**/api${path}`, (route) => {
           if (route.request().method() !== method) return route.fallback();
@@ -60,7 +60,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })(
         const leading = page.getByRole("link", { name: "Confirm with Aoi staff" });
         yield* asked(() => leading.waitFor());
         assert.deepStrictEqual(yield* obstacles(page), []);
-        assert.isTrue((yield* asked(() => leading.getAttribute("href")))?.endsWith("/login/with/aoi-staff?do=confirm"));
+        assert.match((yield* asked(() => leading.getAttribute("href"))) ?? "", /\/login\/with\/aoi-staff\?do=confirm$/);
         // The browser says of the first answer that it was a refusal, which it was.
         const problems = listenTo(page);
         isShown.now = true;

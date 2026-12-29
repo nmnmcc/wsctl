@@ -77,15 +77,13 @@ export const IdentityProviderInputs = <M>(
             }),
           ),
       }),
-      fields.checkbox(Form.at(terms, "secondStep"), { label: own.secondStep }),
       fields.checkbox(Form.at(terms, "demanded"), { label: own.demanded, hint: own.demandedHint }),
     ];
   };
 
   const chooseRealm = (next: Realm): Values => ({
     ...form.whole.value,
-    staff:
-      next === "customer" ? null : (staff ?? { claim: usualClaim[kind], rules: [], demanded: false, secondStep: true }),
+    staff: next === "customer" ? null : (staff ?? { claim: usualClaim[kind], rules: [], demanded: false }),
   });
 
   return fields.form(

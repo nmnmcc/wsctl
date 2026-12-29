@@ -156,11 +156,11 @@ export const providers = Effect.gen(function* () {
     extras: { people: ({ id }) => read.$count(identities, eq(identities.providerId, id)) },
   });
   const endings = yield* ConnectionSecrets.endings;
-  return yield* Effect.forEach(found, ({ claim, demanded, issuer, realm, rules, secondStep, ...provider }) =>
+  return yield* Effect.forEach(found, ({ claim, demanded, issuer, realm, rules, ...provider }) =>
     Effect.map(returnUrlOf(realm, provider.slug), (returnUrl): ProviderView => ({
       ...provider,
       issuer: issuer === null ? null : new URL(issuer),
-      staff: claim === null ? null : { claim, rules, demanded, secondStep },
+      staff: claim === null ? null : { claim, rules, demanded },
       returnUrl,
       secretEndsOn: endings.get(keyOf(connectionOf(provider.id))) ?? null,
     })),
@@ -204,8 +204,8 @@ const located = Effect.fnUntraced(function* <A extends ProviderEdit>({ issuer: a
   const issuer = address?.href ?? null;
   const realm = realmOf({ staff });
   const [took] = yield* Effect.timed(OpenId.use((openId) => openId.check({ kind: input.kind, issuer, realm })));
-  const { claim, demanded, secondStep } = staff ?? { claim: null, demanded: false, secondStep: true };
-  return { took, provider: { ...input, issuer, realm, claim, demanded, secondStep }, rules: staff?.rules ?? [] };
+  const { claim, demanded } = staff ?? { claim: null, demanded: false };
+  return { took, provider: { ...input, issuer, realm, claim, demanded }, rules: staff?.rules ?? [] };
 });
 
 /** Whoever says how the staff get in can let in anybody, so that they have to be allowed to do that by themselves. */
@@ -307,7 +307,7 @@ export const demandNone = Effect.fn("Identities.demandNone")(function* () {
   const changed = yield* writer
     .update(identityProviders)
     .set({ demanded: false })
-    .where(identityProviders.demanded)
+    .where(eq(identityProviders.demanded, true))
     .returning({ name: identityProviders.name });
   yield* Effect.forEach(changed, ({ name }) => audit({ _tag: "RecordSaved", record: "identity_provider", name }), {
     discard: true,
@@ -435,17 +435,14 @@ const use = Effect.fnUntraced(function* (person: Person, back: Back) {
   return yield* person._tag === "Admin" ? takeRole(person, back) : Effect.void;
 });
 
-/**
- * Signs in someone who has shown who they are at the service, unless they still have to show their second step. Among
- * the staff, the operator can take what the service asks of them as enough.
- */
-const proceed = Effect.fnUntraced(function* (person: Person, back: Back, { id, secondStep }: Provider) {
+/** Signs in someone who has shown who they are at the service, unless they still have to show their second step. */
+const proceed = Effect.fnUntraced(function* (person: Person, back: Back) {
   const { ip } = columns(yield* Actor);
   return yield* operation(
     Effect.gen(function* () {
       const login = yield* Logins.hold(person);
       yield* use(person, back);
-      return yield* Entrance.pass(login, "service", null, { id, isEnough: !secondStep });
+      return yield* Entrance.pass(login, "service", null, back.providerId);
     }),
   ).pipe(asThemselves(person, ip));
 });
@@ -546,7 +543,6 @@ const recruit = Effect.fnUntraced(function* (back: Back, roleId: RoleId) {
 const accept = Effect.fnUntraced(function* (
   { language, name, token }: Extract<Aim, { readonly _tag: "Join" }>,
   back: Back,
-  { id: providerId, secondStep }: Provider,
 ) {
   const { ip } = columns(yield* Actor);
   const { login } = yield* inquiry(Credentials.linkOf(token, "reset"));
@@ -561,7 +557,7 @@ const accept = Effect.fnUntraced(function* (
       yield* Staff.introduce(person.id, { name, language });
       yield* connect(person, back);
       yield* auditPerson(person, { _tag: "AccountJoined" });
-      return yield* Entrance.pass(held, "service", null, { id: providerId, isEnough: !secondStep });
+      return yield* Entrance.pass(held, "service", null, back.providerId);
     }),
   ).pipe(asThemselves(person, ip));
 });
@@ -647,11 +643,11 @@ export const arrive = Effect.fn("Identities.arrive")(function* (
   }
   if (aim._tag === "Confirm" || aim._tag === "Connect") return yield* goOnHere(aim, here, back, holder);
   if (aim._tag === "Join") {
-    const passed = yield* accept(aim, back, service);
+    const passed = yield* accept(aim, back);
     return { ...nothing, answer: { _tag: passed.answer._tag, next: beginningOf(realm) }, passed };
   }
   if (holder !== null) {
-    const passed = yield* proceed(holder, back, service);
+    const passed = yield* proceed(holder, back);
     return { ...nothing, answer: { _tag: passed.answer._tag, next }, passed };
   }
   if (service.registers && standing._tag === "Role") {

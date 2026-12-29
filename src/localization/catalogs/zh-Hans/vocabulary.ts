@@ -663,6 +663,7 @@ export const vocabulary: Messages["vocabulary"] = {
     sync: "查询域名状态",
     nameservers: "设置域名的域名服务器",
     contacts: "设置域名的联系信息",
+    lock: "设置域名的转移锁",
     idProtection: "设置域名的注册信息保护",
     forwards: "停止域名的邮件转发",
     leads: "将域名转到网站",

@@ -1,10 +1,10 @@
 /** How a domain goes on to a website that its customer has here: whoever visits it, and the mail to it. */
-import { Array, Equal, Predicate, Schema } from "effect";
+import { Array, Equal, Option, Predicate, Schema, String } from "effect";
 
 import { ServiceId } from "./Ids.ts";
 import { expects } from "./Problem.ts";
 import type { HostName } from "./Text.ts";
-import { differenceOf, Forward, type ForwardsChange, useOf, type ZoneChange, ZoneRecord } from "./Zone.ts";
+import { differenceOf, Forward, type ForwardsChange, useOf, valueOf, type ZoneChange, ZoneRecord } from "./Zone.ts";
 import { usualTtl } from "./ZoneFile.ts";
 
 /** Whether browsers remember the way to the website for good (301), or ask for it each time (302). */
@@ -39,6 +39,34 @@ export const redirecting = (records: ReadonlyArray<ZoneRecord>, site: HostName, 
       ZoneRecord.cases.Redirect.make({ host, ttl: usualTtl, url, isPermanent: web === "permanent" }),
     ),
   ]);
+};
+
+/** Whether the only record of a name leads to one of these. */
+const isHome = (all: ReadonlyArray<ZoneRecord>, ...targets: ReadonlyArray<string>) =>
+  all.length === 1 && Array.every(all, (record) => Array.contains(targets, valueOf(record)));
+
+/**
+ * What has the visitors of a domain come to the server of its website again: the domain gets the address of the server and no
+ * other, and `www` leads to the domain if there is such a name. What leads there already stays.
+ */
+export const leadingHome = (records: ReadonlyArray<ZoneRecord>, domain: HostName, address: string): ZoneChange => {
+  const home = Schema.decodeOption(ZoneRecord)({
+    _tag: String.includes(":")(address) ? "AAAA" : "A",
+    host: "@",
+    ttl: usualTtl,
+    address,
+  });
+  const at = (host: string) =>
+    Array.filter(records, (record) => useOf(record) === "website" && String.toLowerCase(record.host) === host);
+  const [own, www] = [at("@"), at("www")];
+  const alias = ZoneRecord.cases.CNAME.make({ host: "www", ttl: usualTtl, target: domain });
+  if (Option.isNone(home)) return { added: [], removed: [] };
+  const isAstray = !isHome(own, address);
+  const isAliasAstray = Array.isReadonlyArrayNonEmpty(www) && !isHome(www, address, domain);
+  return {
+    removed: [...(isAstray ? own : []), ...(isAliasAstray ? www : [])],
+    added: [...(isAstray ? [home.value] : []), ...(isAliasAstray ? [alias] : [])],
+  };
 };
 
 const read = Schema.decodeOption(Forward);

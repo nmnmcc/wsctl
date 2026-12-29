@@ -1227,7 +1227,6 @@ export const setup: StaffTexts["setup"] = {
       "Le premier qui convient s’applique à chaque connexion ; sans aucun, les rôles sont attribués dans wsctl",
     addRule: "Ajouter un groupe",
     group: "Groupe",
-    secondStep: "Deuxième étape ici aussi",
     demanded: "Obligatoire pour l’équipe",
     demandedHint: "Sauf pour les comptes de secours ; il en faut au moins un",
     ownDirectoryHint: "https://login.microsoftonline.com/<ID>/v2.0",

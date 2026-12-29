@@ -20,6 +20,24 @@ const second = CalendarDate.make("2025-03-02");
 const third = CalendarDate.make("2025-03-03");
 
 layer(World.layer, { buildPerTest: true })("What a service uses", (test) => {
+  test.effect("is told by databases, the largest first, also while it is suspended, and to nobody else", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const { id } = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const subject = { customerId, id };
+      yield* Provisioning.work(subject, World.suspending("Unpaid"));
+      const { eachDatabase, files } = yield* World.asCustomer(customerId)(Provisioning.space(subject));
+      assert.strictEqual(files, 900);
+      assert.deepStrictEqual(eachDatabase, [
+        { name: "shop", megabytes: 50 },
+        { name: "blog", megabytes: 10 },
+      ]);
+      const { id: other } = yield* World.addCustomer();
+      const failure = yield* Effect.flip(World.asCustomer(other)(Provisioning.space({ customerId: other, id })));
+      assert.strictEqual(failure._tag, "NotFound");
+    }),
+  );
+
   test.effect("is in the log of calls when somebody looks, and not when every service is asked", () =>
     Effect.gen(function* () {
       yield* World.setDay("2025-03-01");

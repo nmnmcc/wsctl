@@ -212,6 +212,10 @@ layer(services, { buildPerTest: true })("A new installation", (test) => {
         other.create({ ...(yield* Installations.proposePasskey(whose)), challenge: "bWFkZSB1cA" }),
       );
       World.isWith(yield* Effect.flip(Effect.fromResult(refused)), { rule: "passkey_refused" });
+      // With a key that anybody can use nobody would let them in the next time.
+      const simple = Device.make("simple", { verifies: false });
+      const alone = yield* installed(simple.create(yield* Installations.proposePasskey(whose)));
+      World.isWith(yield* Effect.flip(Effect.fromResult(alone)), { rule: "passkey_alone" });
       const { codes, token: session } = yield* Effect.fromResult(
         yield* installed(device.create(yield* Installations.proposePasskey(whose))),
       );

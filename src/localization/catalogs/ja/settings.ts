@@ -111,7 +111,10 @@ export const settings: Messages["settings"] = {
       label: "有効な注文がある場合のみ残高を追加",
       help: "有効な注文がない顧客は残高を購入できません",
     },
-    creditToBank: { label: "残高の銀行口座への出金" },
+    creditPaidOut: {
+      label: "残高の出金",
+      help: "申請により銀行口座へ。返還請求書による残高は元の支払い方法への返金も可能",
+    },
     groupLines: {
       label: "同じ明細をまとめる",
       help: "同じ明細を数量付きの 1 行にまとめます",

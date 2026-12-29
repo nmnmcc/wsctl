@@ -18,16 +18,25 @@ import { type Received, simulate } from "./http.ts";
 export const issuer = "https://id.example.com";
 /** A service that would have wsctl ask for somebody without encryption. */
 export const plain = "https://plain.example.com";
+/** Where Microsoft describes all of its directories at once. */
+export const microsoft = "https://login.microsoftonline.com";
+/** Where the service has what others need of it. */
+export const endpoints = {
+  authorization_endpoint: `${issuer}/authorize`,
+  token_endpoint: `${issuer}/token`,
+  jwks_uri: `${issuer}/keys`,
+};
 export const slug = Slug.make("example");
 export const clientId = "wsctl-client";
 const ada = Email.make("ada@example.com");
 export const here = "198.51.100.7";
 export const fromHere = Effect.provideService(Actor, { _tag: "Guest", ip: here } as const);
 
-const Claims = Schema.Struct({
+export const Claims = Schema.Struct({
   iss: Schema.String,
   sub: Schema.String,
-  aud: Schema.String,
+  aud: Schema.Union([Schema.String, Schema.Array(Schema.String)]),
+  azp: Schema.optionalKey(Schema.String),
   exp: Schema.Int,
   iat: Schema.Int,
   nonce: Schema.String,
@@ -36,9 +45,10 @@ const Claims = Schema.Struct({
   email_verified: Schema.Boolean,
   groups: Schema.optionalKey(Schema.Array(Schema.String)),
   auth_time: Schema.optionalKey(Schema.Int),
+  tid: Schema.optionalKey(Schema.String),
 });
 
-const toJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
+export const toJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const json = (body: string) => ({ body, headers: { "content-type": "application/json" } });
 
 /** Somebody as the service knows them, and what it puts into their token besides. */
@@ -60,18 +70,19 @@ export const service = Effect.gen(function* () {
   const stranger = yield* Effect.flatMap(Jwk.generateKeyPair({ algorithm: "ES256", kid: "now" }), ({ privateKey }) =>
     Jwk.importPrivate(privateKey, "ES256"),
   );
-  const discovery = yield* toJson({
-    issuer,
-    authorization_endpoint: `${issuer}/authorize`,
-    token_endpoint: `${issuer}/token`,
-    jwks_uri: `${issuer}/keys`,
-  });
+  const discovery = yield* toJson({ issuer, ...endpoints });
   const careless = yield* toJson({
     issuer: plain,
     authorization_endpoint: `${plain}/authorize`,
     token_endpoint: `${plain}/token`,
     jwks_uri: `${plain}/keys`,
     userinfo_endpoint: String.replace("https:", "http:")(`${plain}/userinfo`),
+  });
+  const directories = yield* toJson({
+    issuer: `${microsoft}/{tenantid}/v2.0`,
+    authorization_endpoint: `${microsoft}/common/oauth2/v2.0/authorize`,
+    token_endpoint: `${issuer}/token`,
+    jwks_uri: `${issuer}/keys`,
   });
   const keys = yield* toJson({ keys: [pair.publicKey] });
   const user = yield* toJson({ id: 583231, login: "octocat", name: null });
@@ -93,17 +104,19 @@ export const service = Effect.gen(function* () {
       ? json(discovery)
       : asked === `GET ${plain}/.well-known/openid-configuration`
         ? json(careless)
-        : asked === `GET ${issuer}/keys`
-          ? json(keys)
-          : isRedeemed
-            ? tokens === undefined
-              ? { ...json(`{"error":"invalid_grant"}`), status: 400 }
-              : json(tokens)
-            : asked === "GET https://api.github.com/user"
-              ? json(user)
-              : asked === "GET https://api.github.com/user/emails"
-                ? json(emails)
-                : { status: 404, body: "{}" };
+        : asked === `GET ${microsoft}/common/v2.0/.well-known/openid-configuration`
+          ? json(directories)
+          : asked === `GET ${issuer}/keys`
+            ? json(keys)
+            : isRedeemed
+              ? tokens === undefined
+                ? { ...json(`{"error":"invalid_grant"}`), status: 400 }
+                : json(tokens)
+              : asked === "GET https://api.github.com/user"
+                ? json(user)
+                : asked === "GET https://api.github.com/user/emails"
+                  ? json(emails)
+                  : { status: 404, body: "{}" };
   };
   const { http, received } = yield* simulate(answer);
 

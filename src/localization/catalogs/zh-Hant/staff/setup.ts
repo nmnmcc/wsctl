@@ -1121,7 +1121,6 @@ export const setup: StaffTexts["setup"] = {
     rulesHint: "每次登入時採用第一個相符項目；未填寫時在 wsctl 中指派角色",
     addRule: "新增群組",
     group: "群組",
-    secondStep: "在此處也需要兩步驟驗證",
     demanded: "員工必須使用",
     demandedHint: "緊急帳戶除外，且至少要有一個",
     ownDirectoryHint: "https://login.microsoftonline.com/<ID>/v2.0",

@@ -160,24 +160,6 @@
       "statementTarget": [
         "column",
         "public",
-        "identity_providers",
-        "second_step"
-      ],
-      "writes": [
-        "s|col|public.identity_providers.second_step",
-        "n|col|public.identity_providers.second_step",
-        "e|col|public.identity_providers.second_step"
-      ],
-      "reads": [
-        "n|tbl|public.identity_providers",
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
         "sessions",
         "provider_id"
       ],
@@ -509,8 +491,7 @@
         "n|col|public.identity_providers.realm",
         "n|col|public.identity_providers.claim",
         "n|col|public.identity_providers.kind",
-        "n|col|public.identity_providers.demanded",
-        "n|col|public.identity_providers.second_step"
+        "n|col|public.identity_providers.demanded"
       ]
     },
     {
@@ -719,22 +700,6 @@
         "notNull": true,
         "dimensions": 0,
         "default": "false",
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "identity_providers",
-        "name": "second_step",
-        "type": "boolean",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": "true",
         "generated": null,
         "identity": null,
         "entityType": "columns"
@@ -1016,7 +981,7 @@
         "schema": "public",
         "table": "identity_providers",
         "name": "identity_providers_staff",
-        "value": "case when \"realm\" = 'staff' then \"claim\" is not null and \"kind\" <> 'github' else \"claim\" is null and not \"demanded\" and \"second_step\" end",
+        "value": "case when \"realm\" = 'staff' then \"claim\" is not null and \"kind\" <> 'github' else \"claim\" is null and not \"demanded\" end",
         "entityType": "checks"
       }
     },

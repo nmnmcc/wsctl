@@ -46,8 +46,6 @@ export const StaffTerms = Schema.Struct({
   ),
   /** Whether nobody of the staff gets any further without the service, except with an emergency account. */
   demanded: Schema.Boolean,
-  /** Whether they show their second step here as well. If not, what the service asks of them is enough. */
-  secondStep: Schema.Boolean,
 });
 export type StaffTerms = typeof StaffTerms.Type;
 

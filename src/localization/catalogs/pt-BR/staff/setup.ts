@@ -1218,7 +1218,6 @@ export const setup: StaffTexts["setup"] = {
     rulesHint: "A primeira correspondência vale em cada acesso; sem nenhuma, as funções são definidas no wsctl",
     addRule: "Adicionar grupo",
     group: "Grupo",
-    secondStep: "Segunda etapa também aqui",
     demanded: "Obrigatório para a equipe",
     demandedHint: "Exceto para contas de emergência, das quais é preciso haver uma",
     ownDirectoryHint: "https://login.microsoftonline.com/<ID>/v2.0",

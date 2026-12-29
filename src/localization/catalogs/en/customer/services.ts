@@ -81,6 +81,7 @@ export const services = {
     mail: "Email",
     backups: "Backups",
     addon: "Add-on",
+    backupCount: (n: Count) => plural(n, { one: `${n.text} backup`, other: `${n.text} backups` }),
     plan: (plan: string, used: string) => `${plan}, ${used}`,
     mailboxes: (n: Count, used: string | null) =>
       plural(n, {
@@ -102,6 +103,7 @@ export const services = {
     address: "Address",
     same: "Matches",
     differs: "Differs",
+    restore: "Restore records",
     checkedAt: "Checked",
     wrong: "Differences",
   },
@@ -158,6 +160,14 @@ export const services = {
     refreshed: "Usage updated",
     atMonthsEnd: "At the end of each month",
     inEachMonth: "In each month",
+    /** What takes the space. */
+    kinds: "By kind",
+    name: "Name",
+    noDatabases: "No databases",
+    folders: "Largest folders",
+    path: "Path",
+    changed: "Last change",
+    noFolders: "No folders",
   },
   /** What only machines have on their page. */
   machine: {
@@ -182,7 +192,7 @@ export const services = {
     /** That a name need not be given for an address. */
     usualName: "Empty: default name",
   },
-  /** The backups of a website at its panel. */
+  /** The screen of a machine. */
   console: {
     open: "Open console",
     keys: "Send Ctrl+Alt+Del",
@@ -194,6 +204,18 @@ export const services = {
     ended: "Connection ended",
     screen: (name: string) => `Screen of ${name}`,
   },
+  /** The SSH keys that get into a website beside its password. */
+  keys: {
+    title: "SSH keys",
+    none: "No SSH keys",
+    create: "New SSH key",
+    added: "Added",
+    done: "SSH key added",
+    removal: (name: string) => `Delete ${name}`,
+    lost: "The key no longer gives access",
+    removed: "SSH key deleted",
+  },
+  /** The backups of a website at its panel. */
   backups: {
     reinstalling: "Machine is being reinstalled",
     notReinstalled: "Machine not reinstalled",
@@ -205,6 +227,15 @@ export const services = {
     last: "Last backup",
     earliest: "Earliest backup",
     kept: "Backups kept",
+    frequency: "Frequency",
+    turns: { Hourly: "Hourly", Daily: "Daily", Weekly: "Weekly", Monthly: "Monthly" },
+    /** How many are kept of those that are made so often. */
+    keptOf: (often: string, count: string) => `${often}: ${count}`,
+    next: "Next backup",
+    download: "Download",
+    downloadLatest: "Download backup",
+    /** What the panel packs as it is now. */
+    packs: { website: "Download website", mail: "Download email" },
     madeAt: "Time",
     contents: "Contents",
     part: { files: "Files", databases: "Databases", mail: "Email" },

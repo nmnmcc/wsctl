@@ -5,6 +5,7 @@ import { Language } from "./Language.ts";
 import { PasskeyCreated, PasskeyProof, PasskeyRequest, PasskeyView } from "./Passkeys.ts";
 import { NewPassword, Password, RecoveryCodes, SecondCode, TotpCode } from "./Password.ts";
 import { expects, secretly } from "./Problem.ts";
+import { LinkSecret } from "./SecretAddress.ts";
 import { Email, Line, Slug } from "./Text.ts";
 import { CodePurpose, SignInNotice, SignInWay } from "./Vocabulary.ts";
 
@@ -153,7 +154,7 @@ export const lastStep = ({ isDemanded, passkeys, totpSince }: SignInView): "pass
         : null;
 
 /** The secret of a link that was sent by mail. */
-export const LinkToken = Schema.Redacted(Schema.String.check(Schema.isMaxLength(100)));
+export const LinkToken = Schema.Redacted(LinkSecret);
 
 export const ResetRequest = Schema.Struct({ email: Email });
 

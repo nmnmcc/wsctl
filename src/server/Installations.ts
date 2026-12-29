@@ -185,7 +185,7 @@ export const proposePasskey = Effect.fn("Installations.proposePasskey")(function
   ...person
 }: FirstPasskeyByLink) {
   yield* requireOpen(token);
-  return yield* inquiry(SecondSteps.offerTo({ _tag: "Admin", id: yield* newId }, { ...person, passkeys: [] }));
+  return yield* inquiry(SecondSteps.offerFirst({ _tag: "Admin", id: yield* newId }, { ...person, passkeys: [] }));
 });
 
 /** With what somebody signs in who sets up the installation, and who they are. */

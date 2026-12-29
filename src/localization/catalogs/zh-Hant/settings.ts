@@ -105,7 +105,7 @@ export const settings: Messages["settings"] = {
       label: "僅限有生效訂單的客戶加值",
       help: "沒有有效訂單的客戶不能儲值",
     },
-    creditToBank: { label: "餘額可提取至銀行帳戶" },
+    creditPaidOut: { label: "提取餘額", help: "申請後提取至銀行帳戶；貸項通知單的餘額也可退回原付款方式" },
     groupLines: {
       label: "合併相同的明細",
       help: "相同項目合併為一行並註明數量",

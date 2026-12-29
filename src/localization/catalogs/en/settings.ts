@@ -108,7 +108,10 @@ export const settings: Messages["settings"] = {
     creditLimit: { label: "Credit limit for purchases", help: "Empty: no limit" },
     creditSteps: { label: "Suggested amounts" },
     creditNeedsOrder: { label: "Credit only with an active order", help: "Customers without one cannot buy credit" },
-    creditToBank: { label: "Payout of credit to bank accounts" },
+    creditPaidOut: {
+      label: "Payout of credit",
+      help: "To a bank account on request; from a credit note also back to the payment method",
+    },
     groupLines: { label: "Group similar lines", help: "Equal lines become one with a quantity" },
     jointPayments: { label: "Joint payment of several invoices", help: "Staff can always do it" },
     transferDays: {

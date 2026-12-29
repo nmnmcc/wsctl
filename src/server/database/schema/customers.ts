@@ -640,8 +640,6 @@ export const identityProviders = snakeCase.table(
     claim: text(),
     /** Whether none of the staff gets any further without it. */
     demanded: boolean().notNull().default(false),
-    /** Whether whoever signs in with it shows their second step here as well. */
-    secondStep: boolean().notNull().default(true),
   },
   (t) => [
     unique("identity_providers_slug_taken").on(t.slug),
@@ -652,7 +650,7 @@ export const identityProviders = snakeCase.table(
     ),
     check(
       "identity_providers_staff",
-      sql`case when ${t.realm} = 'staff' then ${t.claim} is not null and ${t.kind} <> 'github' else ${t.claim} is null and not ${t.demanded} and ${t.secondStep} end`,
+      sql`case when ${t.realm} = 'staff' then ${t.claim} is not null and ${t.kind} <> 'github' else ${t.claim} is null and not ${t.demanded} end`,
     ),
   ],
 );
@@ -773,6 +771,8 @@ export const authorizationCodes = snakeCase.table(
     nonce: text(),
     /** What the program will show with the code, which only it knows. */
     challenge: text(),
+    /** When they last showed here who they are, which the program learns. */
+    signedInAt: instant().notNull(),
     expiresAt: instant().notNull(),
   },
   (t) => [ofConsent("authorization_codes_consent", t), index().on(t.expiresAt)],

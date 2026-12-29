@@ -57,6 +57,7 @@ export const account: CustomerTexts["account"] = {
   },
   consent: {
     asks: (name: string, host: string) => `使用此账户登录 ${name}（${host}）`,
+    asksAgain: (name: string, host: string) => `${name}（${host}）要求重新登录`,
     sent: "传送的资料",
     id: "编号",
     allow: "允许",

@@ -1201,7 +1201,6 @@ export const setup = {
     rulesHint: "The first match applies at every sign-in; without any, roles are assigned in wsctl",
     addRule: "Add group",
     group: "Group",
-    secondStep: "Two-step sign-in here as well",
     demanded: "Required for staff",
     demandedHint: "Except for emergency accounts, of which there has to be one",
     ownDirectoryHint: "https://login.microsoftonline.com/<ID>/v2.0",

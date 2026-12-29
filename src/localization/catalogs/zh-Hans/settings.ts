@@ -108,7 +108,7 @@ export const settings: Messages["settings"] = {
       label: "仅限有生效订单的客户充值",
       help: "没有有效订单的客户不能充值",
     },
-    creditToBank: { label: "余额可提取至银行账户" },
+    creditPaidOut: { label: "提取余额", help: "申请后提取至银行账户；贷项通知单的余额也可退回原付款方式" },
     groupLines: {
       label: "合并相同的明细",
       help: "相同条目合并为一行并注明数量",

@@ -7,6 +7,7 @@ import { Api } from "#domain/api/Api";
 import * as Applications from "../Applications.ts";
 import * as Connections from "../Connections.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as Sessions from "../Sessions.ts";
 import * as SigningKeys from "../SigningKeys.ts";
 
 export const ConsentsLive = HttpApiBuilder.group(Api, "consents", (handlers) =>
@@ -15,9 +16,13 @@ export const ConsentsLive = HttpApiBuilder.group(Api, "consents", (handlers) =>
     withdraw: ({ params }) =>
       Effect.flatMap(CurrentUser, ({ session }) => operation(Applications.withdraw(session.id, params.id))),
     question: ({ query }) =>
-      Effect.flatMap(CurrentUser, ({ session }) => inquiry(Applications.question(query.request, session.id))),
+      Effect.flatMap(CurrentUser, ({ session, token }) =>
+        inquiry(Effect.flatMap(Sessions.shownAt(token), (at) => Applications.question(query.request, session.id, at))),
+      ),
     allow: ({ payload }) =>
-      Effect.flatMap(CurrentUser, ({ session }) => operation(Applications.allow(payload.request, session.id))),
+      Effect.flatMap(CurrentUser, ({ session, token }) =>
+        operation(Effect.flatMap(Sessions.shownAt(token), (at) => Applications.allow(payload.request, session.id, at))),
+      ),
     deny: ({ payload }) => inquiry(Applications.deny(payload.request)),
   }),
 );

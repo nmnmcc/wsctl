@@ -186,12 +186,10 @@ const from = alias(identityProviders, "from_service");
 const isFrom = and(eq(from.id, sessions.providerId), from.enabled);
 
 /**
- * What staff who have come from a service have shown there, and what they still have to. Whoever has come from one that is
- * enough need not have set up a second step here. If the operator demands a service, nobody gets any further who has not
- * come from one that is demanded, except with an emergency account. That one is asked for a second step in any case.
+ * Whether staff have come from a service that the operator demands. If there is one, nobody gets any further who has not,
+ * except with an emergency account. That one is asked for a second step in any case.
  */
 const shownThere = {
-  isEnough: sql<boolean>`coalesce(not ${from.secondStep}, false)`,
   isMissing: sql<boolean>`(${from.demanded} is not true and exists (select from ${identityProviders} where ${identityProviders.enabled} and ${identityProviders.demanded}))`,
   isEmergency: sql<boolean>`coalesce(${admins.isEmergency}, false)`,
 };
@@ -200,9 +198,9 @@ const shownThere = {
 const lackOf = (
   { staffSecondStep }: Pick<Settings, "staffSecondStep">,
   hasTwoSteps: boolean,
-  { isEmergency, isEnough, isMissing }: { readonly [Fact in keyof typeof shownThere]: boolean },
+  { isEmergency, isMissing }: { readonly [Fact in keyof typeof shownThere]: boolean },
 ) => ({
-  needsSecondStep: !hasTwoSteps && !isEnough && (staffSecondStep || (isMissing && isEmergency)),
+  needsSecondStep: !hasTwoSteps && (staffSecondStep || (isMissing && isEmergency)),
   needsService: isMissing && !isEmergency,
 });
 
@@ -489,11 +487,12 @@ export const holderOf = Effect.fn("Sessions.holderOf")(function* (token: Redacte
       : Option.map(Option.fromNullOr(found.userId), (id): Person => ({ _tag: "User", id }));
 });
 
-/** Whether whoever has the token has ever shown there all that says who they are, and was not only let in. */
-export const isShown = Effect.fn("Sessions.isShown")(function* (token: Redacted.Redacted) {
+/** When whoever has the token last showed there all that says who they are. Nobody has who was only let in. */
+export const shownAt = Effect.fn("Sessions.shownAt")(function* (token: Redacted.Redacted) {
   const { read } = yield* Database;
-  const its = and(eq(sessions.digest, yield* Tokens.digestOf(token)), isNotNull(sessions.confirmedAt));
-  return (yield* read.$count(sessions, its)) > 0;
+  const its = eq(sessions.digest, yield* Tokens.digestOf(token));
+  const found = yield* first(read.select({ at: sessions.confirmedAt }).from(sessions).where(its));
+  return found?.at ?? null;
 });
 
 /** Where somebody has shown who they are and is still signed in, the place used last first. */

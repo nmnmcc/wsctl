@@ -77,27 +77,21 @@ const welcome = Effect.fnUntraced(function* (realm: Realm, what: "passkey" | "si
   return ip;
 });
 
-/** The service at which somebody has shown who they are, and whether they need show no second step here after that. */
-interface Vouching {
-  readonly id: IdentityProviderId;
-  readonly isEnough: boolean;
-}
-
 /**
  * Where somebody stands who has shown the first thing: they are in, or have to
  * show another. If the first was something from a mail, `readAt` is the address
- * where they read it, which is theirs once they have shown the other as well.
+ * where they read it, which is theirs once they have shown the other as well. If
+ * it was an account elsewhere, `providerId` is the service.
  */
 export const pass = Effect.fn("Entrance.pass")(function* (
   login: Held,
   shown: SignInWay,
   readAt: Email | null,
-  service: Vouching | null = null,
+  providerId: IdentityProviderId | null = null,
 ) {
   const { email, isOpen, person } = login;
   if (!isOpen) return yield* refuse("account_closed");
-  const isAsked = Logins.isTwoStep(login) && service?.isEnough !== true;
-  const providerId = service === null ? null : service.id;
+  const isAsked = Logins.isTwoStep(login);
   return {
     answer: isAsked
       ? ({ _tag: "SecondStep", email, ...SecondSteps.meansOf(login) } as const)
@@ -523,7 +517,7 @@ export const proposeColleaguePasskey = Effect.fn("Entrance.proposeColleaguePassk
   token: Redacted.Redacted,
 ) {
   const { login, person } = yield* colleagueOf(token);
-  return yield* SecondSteps.offerTo(person, login);
+  return yield* SecondSteps.offerFirst(person, login);
 });
 
 /**
@@ -569,7 +563,7 @@ export const proposePasskeyInstead = Effect.fn("Entrance.proposePasskeyInstead")
 ) {
   const { login } = yield* chooserOf(token, begunHere);
   yield* requireOneStep(login);
-  return yield* SecondSteps.offerTo(login.person, login);
+  return yield* SecondSteps.offerFirst(login.person, login);
 });
 
 /** Has a passkey take the place of the password, which somebody else may know if they have forgotten it. */

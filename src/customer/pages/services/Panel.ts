@@ -14,12 +14,14 @@ import { minimumLength, NewPassword } from "#domain/Password";
 import { OwnServiceView } from "#domain/Services";
 
 import { commands } from "../../Client.ts";
+import { ServicePartSearch } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { hasUnconfirmedAddress } from "../../UnconfirmedAddress.ts";
 import { Visit } from "../../Visit.ts";
 import { Access, ShowPassword } from "./Access.ts";
 import { Entrances } from "./Entrances.ts";
 import { Tabs, titleOf } from "./Frame.ts";
+import { Keys } from "./Keys.ts";
 import { OpenPanel } from "./OpenPanel.ts";
 import { Passes } from "./Passes.ts";
 import { rightsOf } from "./Rights.ts";
@@ -53,7 +55,7 @@ const PanelPassword = Revealed.make("PanelPassword", ServiceId, {
 
 export const Panel = Html.component({
   name: "Panel",
-  props: Schema.Struct({ service: OwnServiceView }),
+  props: Schema.Struct({ service: OwnServiceView, search: ServicePartSearch }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -64,7 +66,7 @@ export const Panel = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { panel: own, parts } = texts.services;
-      const { service } = h.props;
+      const { search, service } = h.props;
       const { id } = service;
       const rights = rightsOf(visit, service);
       const name = titleOf(words, service);
@@ -114,6 +116,7 @@ export const Panel = Html.component({
                   }),
               ),
             ),
+            rights.keys && Keys(h, { props: { service, isAdding: search.form === "key" } }),
             rights.passes &&
               // Until their own address is confirmed, nobody can have mails sent from here.
               Passes(h, { props: { id, gives: rights.givesPasses && !hasUnconfirmedAddress(visit) } }),

@@ -8,19 +8,20 @@ import { ElectronicButtons } from "#components/Electronic";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
-import { Figures, Head, Part } from "#components/Record";
-import { Day, Facts } from "#components/Show";
+import { Detail, Figures, Part } from "#components/Record";
+import { Day, Facts, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { isReceived } from "#domain/Electronic";
-import { destinationName } from "#localization/Cells";
+import { creditContents, destinationName } from "#localization/Cells";
 
 import { addresses, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { CorrectionState } from "./CorrectionState.ts";
+import { DestinationForm, RefundCorrection } from "./Destination.ts";
 
 class GetCorrection extends UiHttpApi.QueryService<GetCorrection>()("customer/GetCorrection", {
   ...queries,
@@ -45,7 +46,8 @@ export const Correction = Html.component({
       const { document, vocabulary } = messages;
       const { corrections: own, invoice: ofInvoice, invoices } = texts.billing;
       return LoadedPage(h, words, h.queries.correction, (note) => {
-        const { amount, destination, einvoice, id, invoice, issuedOn, kind, lines, number, reason } = note;
+        const { amount, back, destination, einvoice, id, invoice, issuedOn, kind, lines, number, reason } = note;
+        const { underWay, uses } = note;
         const { currency } = amount;
         const money = (value: Amount.Amount) => format.money({ amount: value, currency });
         const rows = Array.map(lines, (line, index) => ({ ...line, index }));
@@ -60,10 +62,14 @@ export const Correction = Html.component({
         return Page(h, {
           props: { title: document.numbered(vocabulary.documentKind[kind], number), isPrivate: true },
           view: (page) =>
-            h.article.class("stack stack-l").children(
-              Head(h, {
+            Detail(
+              h,
+              {
                 title: page.title(h.h1),
-                state: CorrectionState(h, words, texts, note),
+                state:
+                  underWay === null
+                    ? CorrectionState(h, words, texts, note)
+                    : Status(h, "warn", own.underWay(format.money(underWay))),
                 actions: [
                   DownloadButton(h, visit.site, {
                     label: "PDF",
@@ -75,29 +81,32 @@ export const Correction = Html.component({
                       )
                     : []),
                 ],
-              }),
-              Figures(h, [
-                [document.issuedOn, Day(h, words, issuedOn)],
-                [
-                  invoices.invoice,
-                  invoice === null
-                    ? null
-                    : h.a
-                        .attr("href", CustomerRoute.Invoice.href({ params: { id: invoice.id } }))
-                        .children(invoice.number),
-                ],
-                [own.reason, reason],
-                [own.destination, destination === null ? null : destinationName(words, naming, destination)],
-                [document.amount, format.money(amount)],
-              ]),
-              Part(
-                h,
-                { title: own.details },
-                Facts(h, [
-                  [document.billTo, PartyLines(h, words, note.buyer)],
-                  [ofInvoice.issuer, PartyLines(h, words, note.seller)],
+                figures: Figures(h, [
+                  [document.issuedOn, Day(h, words, issuedOn)],
+                  [
+                    invoices.invoice,
+                    invoice === null
+                      ? null
+                      : h.a
+                          .attr("href", CustomerRoute.Invoice.href({ params: { id: invoice.id } }))
+                          .children(invoice.number),
+                  ],
+                  [own.reason, reason],
+                  [own.destination, destination === null ? null : destinationName(words, naming, destination)],
+                  [document.amount, format.money(amount)],
                 ]),
-              ),
+                aside: [
+                  back !== null && DestinationForm(h, words, texts, { id, back }),
+                  Part(
+                    h,
+                    { title: own.details },
+                    Facts(h, [
+                      [document.billTo, PartyLines(h, words, note.buyer)],
+                      [ofInvoice.issuer, PartyLines(h, words, note.seller)],
+                    ]),
+                  ),
+                ],
+              },
               Part(
                 h,
                 { title: texts.billing.owed.contents },
@@ -126,9 +135,33 @@ export const Correction = Html.component({
                   ],
                 }),
               ),
+              Array.isReadonlyArrayNonEmpty(uses) &&
+                Part(
+                  h,
+                  { title: own.uses },
+                  Table(h, words, {
+                    rows: uses,
+                    key: (use) => use.id,
+                    empty: { add: null },
+                    columns: [
+                      { name: document.day, cell: ({ createdAt }) => Recent(h, words, createdAt) },
+                      {
+                        name: texts.billing.owed.contents,
+                        cell: (use) => creditContents(words, naming, { ...use, paidBy: null }),
+                      },
+                      {
+                        name: document.amount,
+                        cell: (use) => format.moneyChange({ amount: use.amount, currency }),
+                        isNumber: true,
+                        isBeside: true,
+                      },
+                      { name: own.left, cell: ({ left }) => money(left), isNumber: true },
+                    ],
+                  }),
+                ),
             ),
         });
       });
     },
   })
-  .pipe(Component.provide(GetCorrection.layer));
+  .pipe(Component.provide([GetCorrection.layer, RefundCorrection.layer]));

@@ -376,6 +376,11 @@ export const Activity = Schema.TaggedUnion({
   SiteBackupOrdered: Service,
   SiteBackupFailed: Service,
   SiteRestoreOrdered: { ...Service, madeAt: BackupTime },
+  /** A public SSH key gets into the account of the service, or does not any more. */
+  SshKeyAdded: { ...Service, name: Text, fingerprint: Text },
+  SshKeyRemoved: { ...Service, name: Text, fingerprint: Text },
+  /** Somebody has got all that is in the website as a file. */
+  SiteBackupDownloaded: { ...Service, file: Text },
   SiteRestored: { ...Service, madeAt: BackupTime },
   SiteRestoreFailed: { ...Service, madeAt: BackupTime },
   /** Its account goes to another server of its panel. The servers have the names that staff gave them. */
@@ -452,6 +457,10 @@ export const Activity = Schema.TaggedUnion({
   /** The customer wants to have money on a bank account. */
   PayoutRequested: { kind: PayoutSource, amount: Money, account: AccountEnding },
   PayoutWithdrawn: { amount: Money },
+  /** The customer wants credit from a credit note back where the invoice was paid from. */
+  CreditSentBack: { ...Invoice, note: Text, amount: Money },
+  /** The payment provider refused that, and the credit is there again. */
+  CreditNotSentBack: { ...Invoice, note: Text, amount: Money },
   PayoutDeclined: { amount: Money, reason: Text },
 
   BillableAdded: Billable,

@@ -344,7 +344,9 @@ and security**, where they can choose, and have more than one:
 - An **authenticator** is an app that shows a new code every 30 seconds. Each code works once.
 - A **passkey** is kept by a phone, a computer or a security key. It cannot be typed into a wrong page, as it works only at the
   address of your wsctl. A device that makes sure who holds it, by a fingerprint for example, also signs in **without a
-  password**.
+  password**. A key that gets its PIN only later does so once it was used with the PIN as a second step, as whoever finds
+  a key without one could set it. One that somebody chooses instead of a password has to ask who holds it
+  from the start.
 
 Whoever has a new phone sets up the authenticator on it in one step: a code from the new one takes the place of the old one.
 
@@ -354,8 +356,8 @@ shown first and count only after **Done**, which has to come within an hour. Unt
 left without any if the page closes in between.
 
 You can **demand** a second step of all staff and of all customers, in **Settings → Sign-in and security**. Whoever has
-none then sets one up before anything else, also if they were signed in already, and cannot remove the last one. Staff who come from [the service of your
-company](#staff-with-the-account-of-your-company) need none here if you say that it asks for enough. API
+none then sets one up before anything else, also if they were signed in already, and cannot remove the last one. Those who come from [the service of your
+company](#staff-with-the-account-of-your-company) need one as well. API
 keys go on as before, because programs have nothing to show. Without the demand, look in **Settings → Administrators**
 who has one, and whether it is a passkey or an authenticator.
 
@@ -492,6 +494,7 @@ password could have given it to an address of their own:
   [domains that they offered](billing.md#a-domain-that-a-customer-hands-over). The log of the account has each offer that was taken
   back. The link of an invitation says that it is over, and asks for another one with one press.
 - Whoever they have [let into a control panel](integrations.md#somebody-else-in-the-control-panel) for a while gets in no more.
+- [Your other applications](#in-your-other-applications) learn nothing more of them with what they got at the last sign-in.
 - Colleagues whom one of the staff has invited, or whose invitation they had sent to another address, cannot join any more. Invite
   them again in **Settings → Administrators**.
 - What one of the staff has [planned to be published](operating.md#changing-the-settings), settings or changes of a product, waits in
@@ -637,16 +640,16 @@ URL says which.
   no more than you.
 
 **Group claim** is the name under which the service tells the groups. A name with dots leads to what is inside of something
-else. If the service does not say anything by that name, nobody gets in with it, nobody loses anything, and the page of
-the service says so.
+else. It has to be in the ID token, which the service signs. If there is nothing by that name, nobody gets in with it, nobody
+loses anything, and the page of the service says so.
 
-| Service            | Group claim                      | What stands under **Group**                                                                                       |
-| ------------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Google Workspace   | `hd`                             | Your domain, such as `example.com`. Google tells no groups, so everybody gets the same role                       |
-| Microsoft Entra ID | `roles`                          | The value of an _app role_ of the app registration, which you assign to people or groups under _Enterprise apps_  |
-|                    | `groups`                         | The object ID of a group, once you have added the _groups claim_ under _Token configuration_                      |
-| Okta               | `groups`                         | The name of a group, once the app has a _groups claim_ of that name                                               |
-| Keycloak           | `realm_access.roles` or `groups` | The name of a role or a group, once a mapper of the client adds it to the ID token or to the answer of _userinfo_ |
+| Service            | Group claim                      | What stands under **Group**                                                                                      |
+| ------------------ | -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Google Workspace   | `hd`                             | Your domain, such as `example.com`. Google tells no groups, so everybody gets the same role                      |
+| Microsoft Entra ID | `roles`                          | The value of an _app role_ of the app registration, which you assign to people or groups under _Enterprise apps_ |
+|                    | `groups`                         | The object ID of a group, once you have added the _groups claim_ under _Token configuration_                     |
+| Okta               | `groups`                         | The name of a group, once the app has a _groups claim_ of that name                                              |
+| Keycloak           | `realm_access.roles` or `groups` | The name of a role or a group, once a mapper of the client adds it to the ID token                               |
 
 At Microsoft, enter the issuer of your own directory, as anybody can have an account in some other. Prefer app roles there:
 Entra ID leaves out the groups of somebody who is in more than 200 of them. At Google, always enter your domain as a group.
@@ -657,8 +660,9 @@ and is not there for staff.
 already with the same address is not taken for the same person, as an address proves nothing. They sign in as before, once, and
 connect the two. Whoever was invited can accept the invitation with the service instead of a password.
 
-**Two-step sign-in here as well** asks for the [second step](#two-steps) in wsctl after the service. Without it, what the service
-asks for is enough, also if you demand a second step of all staff. So untick it only if the service asks for two things itself.
+The [second step](#two-steps) in wsctl stays what it is: whoever has set one up shows it after the service as well, and if you
+demand one of all staff, those who come from the service need one, too. If the service asks for two things itself and that is
+enough for you, do not demand it here, and require the service instead.
 
 **Required for staff** lets nobody of the staff any further without the service. A password or a passkey then leads only to a page
 from which they go to the service. Those who are signed in already go there as well before anything else.
@@ -701,10 +705,12 @@ shows what exactly is sent, and lets them sign in as somebody else. A mail
 tells them that they allowed it, like any other change of their sign-in. They go back with a code, which the application changes once within two minutes, with
 its secret, for an ID token signed with RS256 and a token with which it asks for more for an hour. Next time they go
 back at once, unless the application asks for more than they have allowed. Under **Sign-in and security** they see the applications that they have allowed and withdraw them; the
-tokens then stop working, and the application has to ask again.
+tokens then stop working, and the application has to ask again. The tokens end as well when somebody signs out everywhere else or
+chooses a new password. How long the application itself keeps them signed in is up to the application.
 
 wsctl sends nobody to an address that the application has not named, or names no more when they answer. PKCE with `S256` is used if the application sends a
-challenge, and `prompt=none` and `prompt=consent` are understood. The subject is the same for every application, and the log
+challenge, and `prompt=none`, `prompt=login`, `prompt=consent` and `max_age` are understood. Whoever has not signed in since the
+moment that the application asks for does so again on the way, and the ID token says when that was (`auth_time`). The subject is the same for every application, and the log
 says who allowed or withdrew what.
 
 An application stands among all [connections](integrations.md#whether-a-connection-works). Its page has how many people
@@ -727,10 +733,9 @@ with which secret the application still comes, and **End now** ends the former o
 have the secret, choose **Ends immediately** when you replace it.
 
 Some things wsctl does not do as a provider: no refresh tokens, no logout that reaches the applications, no applications
-without a secret such as a page that runs only in the browser, no registration of applications by themselves, and no new
-question for the password when an application asks with `prompt=login` or `max_age`. Staff do not sign in to these
-applications as staff. Whoever has come to wsctl by [a link from your portal](api.md#lead-someone-in-from-a-portal) has not shown who they
-are, so they sign in once on their way to an application, and an application that asks with `prompt=none` gets `login_required`.
+without a secret such as a page that runs only in the browser, and no registration of applications by themselves. Staff do not sign in to these
+applications as staff. Whoever has come to wsctl by [a link from your portal](api.md#lead-someone-in-from-a-portal), or was
+[let in](#a-second-step-that-is-lost) without their second step, has not shown who they are, so they sign in once on their way to an application, and an application that asks with `prompt=none` gets `login_required`.
 
 wsctl changes the key with which it signs every 90 days, by itself. The new key stands beside the old one in `/oauth/keys` for a
 day before anything is signed with it, so applications notice nothing. If somebody else may have the key, such as with a stolen

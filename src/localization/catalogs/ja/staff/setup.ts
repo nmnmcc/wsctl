@@ -1121,7 +1121,6 @@ export const setup: StaffTexts["setup"] = {
     rulesHint: "ログインのたびに最初に一致したものを適用、なければ役割は wsctl で設定",
     addRule: "グループを追加",
     group: "グループ",
-    secondStep: "wsctl でも 2 段階認証を求める",
     demanded: "スタッフに必須とする",
     demandedHint: "緊急用アカウントを除く（1 つ以上が必要）",
     ownDirectoryHint: "https://login.microsoftonline.com/<ID>/v2.0",
