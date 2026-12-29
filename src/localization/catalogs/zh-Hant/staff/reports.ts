@@ -218,6 +218,7 @@ export const reports: StaffTexts["reports"] = {
       consequence: "不再向其傳送檔案",
     },
     unreached: "無權查看全部內容",
+    heldBack: "有權查看全部內容的員工儲存之前，不會對外寄送",
     question: (what: string) => `刪除「${what}」的定期寄送`,
     consequence: "不再傳送",
   },

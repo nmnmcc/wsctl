@@ -1,7 +1,8 @@
 /**
  * Reports and exports that go out by themselves as one mail again and again. Whoever says what goes to whom must be
  * allowed to see all of it, for they could have it sent to themselves, and the same is true of the colleagues who get
- * it: one who may not see all of it any more gets it no longer.
+ * it: one who may not see all of it any more gets it no longer. What goes elsewhere stays here as soon as whoever said
+ * so may not see all of it any more, for the address may be their own.
  */
 import { and, eq, lt } from "drizzle-orm";
 import { Array, ByteSize, Data, DateTime, Effect, Option, pipe, Ref, Stream, String, Struct } from "effect";
@@ -14,7 +15,7 @@ import { covers, grants } from "#domain/Permission";
 import { reports } from "#domain/Reports";
 import { companyCountry } from "#domain/Settings";
 
-import { Actor, system } from "./Actor.ts";
+import { actingAdmin, Actor, system } from "./Actor.ts";
 import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -31,8 +32,9 @@ import { type Reads, wordingFor } from "./Wording.ts";
 
 const { dispatchAdmins, dispatches, dispatchExports } = tables;
 
-/** What goes out with each, and those of the staff who are to get it. */
+/** What goes out with each, those of the staff who are to get it, and whoever has said so. */
 const parts = {
+  author: { with: { role: true } },
   exports: { orderBy: { name: "asc", id: "asc" } },
   admins: { with: { role: true }, orderBy: { name: "asc", id: "asc" } },
 } as const;
@@ -48,10 +50,23 @@ const isReached = (dispatch: Stored, { disabled, role }: Stored["admins"][number
 /** Those of the staff who get it. */
 export const colleaguesOf = (dispatch: Stored) => Array.filter(dispatch.admins, (admin) => isReached(dispatch, admin));
 
-/** Whom a mail with it goes to. */
-export const subscribersOf = Effect.fn("Dispatches.subscribersOf")(function* (id: DispatchId) {
-  const dispatch = yield* one(id);
-  return { colleagues: colleaguesOf(dispatch), addresses: dispatch.addresses };
+export const subscribersOf = Effect.fn("Dispatches.subscribersOf")((id: DispatchId) =>
+  Effect.map(one(id), colleaguesOf),
+);
+
+/** Whether it was to go elsewhere, and does not as whoever has said so may not see all of it any more. */
+const isHeldBack = (dispatch: Stored): boolean =>
+  (dispatch.toServer || Array.isReadonlyArrayNonEmpty(dispatch.addresses)) &&
+  (dispatch.author === null || !isReached(dispatch, dispatch.author));
+
+const requireFree = Effect.fnUntraced(function* (dispatch: Stored) {
+  return isHeldBack(dispatch) ? yield* refuse("permission_lost") : dispatch;
+});
+
+/** The addresses of others that a mail with it goes to. */
+export const outsidersOf = Effect.fn("Dispatches.outsidersOf")(function* (id: DispatchId) {
+  const { addresses } = yield* requireFree(yield* one(id));
+  return addresses;
 });
 
 const viewOf = (dispatch: Stored, here: DateTime.Zoned): DispatchView => ({
@@ -73,6 +88,7 @@ const viewOf = (dispatch: Stored, here: DateTime.Zoned): DispatchView => ({
     name: admin.name,
     isReached: isReached(dispatch, admin),
   })),
+  isHeldBack: isHeldBack(dispatch),
   nextAt: dispatch.enabled ? Option.getOrNull(Option.map(nextTime(dispatch, here), DateTime.toUtc)) : null,
 });
 
@@ -131,7 +147,10 @@ const fill = Effect.fnUntraced(function* (id: DispatchId, input: DispatchInput) 
   });
   const colleagues = Array.union(input.colleagues, Array.map(theirs, Struct.get("id")));
   const addresses = Array.filter(input.addresses, (address) => !Array.some(theirs, ({ email }) => email === address));
-  yield* writer.update(dispatches).set({ addresses }).where(eq(dispatches.id, id));
+  yield* writer
+    .update(dispatches)
+    .set({ addresses, authorId: yield* actingAdmin })
+    .where(eq(dispatches.id, id));
   yield* writer.delete(dispatchExports).where(eq(dispatchExports.dispatchId, id));
   yield* writer.delete(dispatchAdmins).where(eq(dispatchAdmins.dispatchId, id));
   if (Array.isReadonlyArrayNonEmpty(input.exports)) {
@@ -211,9 +230,9 @@ export const remove = Effect.fn("Dispatches.remove")(function* (id: DispatchId) 
 /** Has it go out with the time counted from a day: as a mail to those who read it, and as files to the server. */
 const sentOut = Effect.fnUntraced(function* (dispatch: Stored, day: CalendarDate) {
   const { addresses, admins, id: dispatchId, toServer } = dispatch;
-  if (admins.length + addresses.length > 0) {
-    yield* mail({ _tag: "Subscribers", dispatchId }, { _tag: "StaffReports", dispatchId, day });
-  }
+  const message = { _tag: "StaffReports", dispatchId, day } as const;
+  if (Array.isReadonlyArrayNonEmpty(admins)) yield* mail({ _tag: "Subscribers", dispatchId }, message);
+  if (Array.isReadonlyArrayNonEmpty(addresses)) yield* mail({ _tag: "Outsiders", dispatchId }, message);
   if (toServer) yield* deliverReports({ dispatchId, day });
   yield* audit({ _tag: "ReportsSent", reports: yield* titleOf(dispatch) });
 });
@@ -222,7 +241,7 @@ const sentOut = Effect.fnUntraced(function* (dispatch: Stored, day: CalendarDate
 export const send = Effect.fn("Dispatches.send")(function* (id: DispatchId) {
   const writer = yield* Writer;
   const { now, today } = yield* Office;
-  const dispatch = yield* handled(id);
+  const dispatch = yield* requireFree(yield* handled(id));
   yield* writer.update(dispatches).set({ sentAt: now }).where(eq(dispatches.id, id));
   yield* sentOut(dispatch, today);
 });
@@ -284,7 +303,7 @@ export const deliver = Effect.fn("Dispatches.deliver")(function* ({
   dispatchId,
 }: Extract<Job, { readonly _tag: "DeliverReports" }>) {
   const place = yield* DeliveryServer.place;
-  const { exports: sent, period, reports: names } = yield* inquiry(one(dispatchId));
+  const { exports: sent, period, reports: names } = yield* inquiry(Effect.flatMap(one(dispatchId), requireFree));
   const span = spanFor(period, day);
   const files = [
     ...Array.map(names, (name) => ({

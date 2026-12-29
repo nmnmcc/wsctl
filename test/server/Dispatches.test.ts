@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Exit, HashMap, Layer, Option, Ref, Schema, String } from "effect";
 import { TestClock } from "effect/testing";
 
+import { CalendarDate } from "#domain/CalendarDate";
 import { DispatchInput } from "#domain/Dispatches";
 import { ExportInput } from "#domain/Exports";
 import type { AdminId, DispatchId } from "#domain/Ids";
@@ -64,7 +65,7 @@ const sent = Effect.gen(function* () {
   yield* Post.clear;
   yield* World.Outside.use(({ waiting }) => Ref.set(waiting, []));
   yield* Dispatches.order;
-  yield* Post.send;
+  yield* World.work;
   return yield* Post.letters;
 });
 const readersNow = Effect.map(sent, (all) => Array.map(all, ({ recipient }) => recipient));
@@ -188,6 +189,35 @@ layer(Post.layer, { buildPerTest: true })("What goes out regularly", (test) => {
     }),
   );
 
+  test.effect(
+    "leaves the house only as long as whoever has said so may see all of it, until somebody else says so",
+    () =>
+      Effect.gen(function* () {
+        const ada = yield* Desk.addAdmin("Ada");
+        const ben = yield* Desk.addAdmin("Ben");
+        const id = yield* add(ben, { colleagues: [ada] });
+        World.isWith(yield* viewed(ada, id), { isHeldBack: false });
+
+        yield* allow(ben, ["reports.support", "settings.change"]);
+        yield* TestClock.adjust("1 hour");
+        assert.deepStrictEqual(yield* readersNow, ["ada@staff.example"]);
+        World.isWith(yield* viewed(ada, id), { isHeldBack: true });
+        const { read } = yield* Database;
+        const failed = yield* read.query.failures.findMany({ columns: { task: true, trouble: true } });
+        assert.deepStrictEqual(failed, [
+          { task: "mail", trouble: { _tag: "Rule", rule: "permission_lost", detail: null } },
+        ]);
+        const send = operation(Dispatches.send(id)).pipe(Desk.asAdmin(ada));
+        World.isWith(yield* Effect.flip(send), { rule: "permission_lost" });
+
+        const input = yield* Schema.decodeEffect(DispatchInput)({ ...usual, colleagues: [ada] });
+        yield* operation(Dispatches.edit(id, input)).pipe(Desk.asAdmin(ada));
+        World.isWith(yield* viewed(ada, id), { isHeldBack: false });
+        yield* TestClock.adjust("1 day");
+        assert.sameMembers(yield* readersNow, ["ada@staff.example", "office@example.com"]);
+      }),
+  );
+
   test.effect("keeps its exports, which cannot be deleted as long as they go out", () =>
     Effect.gen(function* () {
       const ada = yield* Desk.addAdmin("Ada");
@@ -224,6 +254,8 @@ layer(Layer.provideMerge(SftpServer.layer, Post.layer), { buildPerTest: true })(
   test.effect("gets the files of what goes out, under names that lead nowhere else", () =>
     Effect.gen(function* () {
       const ada = yield* Desk.addAdmin("Ada");
+      // Somebody always may do everything.
+      yield* Desk.addAdmin("Ben");
       yield* paid;
       const server = yield* SftpServer;
       const target = {
@@ -258,6 +290,13 @@ layer(Layer.provideMerge(SftpServer.layer, Post.layer), { buildPerTest: true })(
       const subjects = Array.map(yield* Post.letters, ({ subject }) => subject);
       assert.isFalse(Array.some(subjects, String.startsWith("Reports")), "nobody gets it as a mail");
       World.isWith(yield* viewed(ada, id), { toServer: true });
+
+      yield* allow(ada, ["reports.support", "settings.change"]);
+      const refused = yield* Effect.flip(
+        Dispatches.deliver({ _tag: "DeliverReports", dispatchId: id, day: CalendarDate.make("2025-01-16") }),
+      );
+      World.isWith(refused, { rule: "permission_lost" });
+      yield* allow(ada, ["all"]);
 
       // It stays as long as something goes there.
       assert.strictEqual(yield* Desk.answerOf(DeliveryServer.save(null)), "delivery_server_in_use");

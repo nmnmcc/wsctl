@@ -308,6 +308,7 @@ export const reports: StaffTexts["reports"] = {
       consequence: "Nenhum arquivo vai mais para lá",
     },
     unreached: "Sem acesso a todo o conteúdo",
+    heldBack: "Nada é enviado para fora até que alguém com acesso a todo o conteúdo salve o envio",
     question: (what: string) => `Excluir o envio regular de ${what}`,
     consequence: "Nada mais é enviado",
   },

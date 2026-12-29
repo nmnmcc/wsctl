@@ -219,6 +219,7 @@ export const reports: StaffTexts["reports"] = {
       consequence: "ファイルは送信されなくなります",
     },
     unreached: "一部の内容に閲覧権限なし",
+    heldBack: "全内容の閲覧権限を持つスタッフが保存するまで、社外には送信されません",
     question: (what: string) => `「${what}」の定期送信を削除`,
     consequence: "以後は送信されません",
   },
