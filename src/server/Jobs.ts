@@ -84,13 +84,15 @@ const laneOf = Job.match({
   Prune: (): Lane => "files",
 });
 
+/** So often a job is tried. */
 export const maxAttempts = 8;
 
 const laneQueue = (name: Lane) =>
   PersistedQueue.make({
     name,
     schema: JobStore.Stored,
-    maxAttempts,
+    // One whose last try has ended wsctl comes once more, for a worker to give it up. The queue would tell nobody.
+    maxAttempts: maxAttempts + 1,
     retrySchedule: Schedule.exponential("10 seconds", 3).pipe(
       Schedule.modifyDelay(({ duration }) => Effect.succeed(Duration.min(duration, Duration.hours(6)))),
     ),

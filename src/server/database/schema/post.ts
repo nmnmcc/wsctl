@@ -157,9 +157,15 @@ export const mailAccounts = snakeCase.table(
 );
 
 /**
- * Mails that were taken in and are still in their mailbox. They are written
- * down together with what became of them and forgotten once they are deleted
- * there, so that each is taken in once, whatever happens in between.
+ * How far wsctl is with a mail: a round has begun to read it, a job of its own is to go on with it, or the database has it,
+ * so that it is to be deleted in its mailbox.
+ */
+export const intake = pgEnum("intake", ["begun", "left", "filed"]);
+
+/**
+ * Mails that wsctl has begun to take in and that are still in their mailbox. Each is written down before it is read, as
+ * nothing else would be known of one that ends wsctl. That it is filed is noted together with what became of it, and it
+ * is forgotten once it is deleted there, so that each is taken in once, whatever happens in between.
  */
 export const takenMails = snakeCase.table(
   "taken_mails",
@@ -171,8 +177,9 @@ export const takenMails = snakeCase.table(
     /** The numbers of a mailbox mean something else once this has changed. */
     validity: bigint({ mode: "bigint" }).notNull(),
     uid: bigint({ mode: "number" }).notNull(),
-    /** Whether the database has it, so that it is to be deleted there. Otherwise a job of its own is to take it in. */
-    isFiled: boolean().notNull().default(true),
+    /** How many bytes it has. */
+    size: integer().notNull(),
+    intake: intake().notNull().default("begun"),
   },
   (t) => [primaryKey({ columns: [t.accountId, t.validity, t.uid] })],
 );

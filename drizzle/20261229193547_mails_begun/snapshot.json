@@ -1,0 +1,134 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "34d19f43-e5f6-4b57-8c6e-64b2bdbfda8f",
+  "prevIds": [
+    "54375192-1509-4ad3-8693-4cb8d5e7871d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "intake"
+      ],
+      "writes": [
+        "s|enum|public.intake",
+        "n|enum|public.intake",
+        "e|enum|public.intake",
+        "n|type|public.intake"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "taken_mails",
+        "size"
+      ],
+      "writes": [
+        "s|col|public.taken_mails.size",
+        "n|col|public.taken_mails.size",
+        "e|col|public.taken_mails.size"
+      ],
+      "reads": [
+        "n|tbl|public.taken_mails",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "taken_mails",
+        "intake"
+      ],
+      "writes": [
+        "s|col|public.taken_mails.intake",
+        "n|col|public.taken_mails.intake",
+        "e|col|public.taken_mails.intake"
+      ],
+      "reads": [
+        "n|tbl|public.taken_mails",
+        "n|sch|public",
+        "n|enum|public.intake"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "taken_mails",
+        "is_filed"
+      ],
+      "writes": [
+        "s|col|public.taken_mails.is_filed",
+        "n|col|public.taken_mails.is_filed",
+        "e|col|public.taken_mails.is_filed"
+      ],
+      "reads": [
+        "n|tbl|public.taken_mails",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "intake",
+        "values": [
+          "begun",
+          "left",
+          "filed"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "taken_mails",
+        "name": "size",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "taken_mails",
+        "name": "intake",
+        "type": "intake",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'begun'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"taken_mails\",\"is_filed\"]"
+    }
+  ]
+}
