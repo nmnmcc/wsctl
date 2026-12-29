@@ -1535,7 +1535,10 @@ export const invoiceItems = snakeCase.table(
       .where(sql`${t.standing} <> 'withdrawn'`),
     // A line names what it is for when it is written (see the migration "records_deleted"), and forgets it only with the
     // record, which changes nothing that the invoice says.
-    check("invoice_items_service", sql`${t.serviceId} is null or ${t.kind} in ('service', 'setup', 'promo')`),
+    check(
+      "invoice_items_service",
+      sql`${t.serviceId} is null or ${t.kind}::text in ('service', 'setup', 'rest', 'promo')`,
+    ),
     check("invoice_items_fields", sql`${t.fields} = '[]' or ${t.kind} = 'service'`),
     check(
       "invoice_items_about",
@@ -2115,13 +2118,22 @@ export const quoteItems = snakeCase.table(
     taxable: boolean().notNull(),
     /** Whether it is what the change of a service costs that the quote offers. */
     isChange: boolean().notNull().default(false),
+    /** What it sells, and for which domain. Without a product it is only billed. */
+    productId: uuid()
+      .$type<ProductId>()
+      .references((): AnyPgColumn => products.id, { onDelete: "set null" }),
+    cycle: cycle(),
+    domain: text().$type<HostName>(),
   },
   (t) => [
     index().on(t.quoteId),
     uniqueIndex("quote_items_change")
       .on(t.quoteId)
       .where(sql`${t.isChange}`),
+    index().on(t.productId),
     check("quote_items_quantity", sql`${t.quantity} > 0`),
+    check("quote_items_cycle", sql`${t.productId} is null or ${t.cycle} is not null`),
+    check("quote_items_order", sql`${t.productId} is null or not ${t.isChange}`),
     check("quote_items_discount", sql`${t.discount} between 0 and 100000`),
   ],
 );

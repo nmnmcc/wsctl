@@ -153,12 +153,8 @@ export const services: CustomerTexts["services"] = {
   },
   /** What only machines have on their page. */
   machine: {
-    off: "停止中",
     changePassword: "変更",
     processor: (n: Count) => `プロセッサ（${n.text} コア）`,
-    memory: "メモリ",
-    disk: "ディスク",
-    system: "システム",
     specs: (n: Count, memory: string, disk: string) => `${n.text} コア、メモリ ${memory}、ディスク ${disk}`,
     reverse: "逆引き DNS",
     /** What tells SSH keys apart. */

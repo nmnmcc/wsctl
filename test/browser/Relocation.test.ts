@@ -1,6 +1,9 @@
-/** How staff move a service to another server of its panel, from what that server needs to the end of the old account. */
+/**
+ * What staff do at the panel from the page of a service: they move it to another server, from what that server needs to the
+ * end of the old account, and see to its machine.
+ */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Redacted, Schedule } from "effect";
+import { Array, Effect, Redacted, Schedule, String } from "effect";
 import type { Page } from "playwright-core";
 
 import { open, signIn } from "#demo/Browser";
@@ -8,7 +11,7 @@ import { staffEmail } from "#demo/Sample";
 
 import { Installation } from "./installation.ts";
 import { asked, entryIn, listenTo, opened, wide } from "./person.ts";
-import { at, looks, Office, services } from "./walk.ts";
+import { at, looks, Office, serverOf, services } from "./walk.ts";
 
 const press = (page: Page, name: string) => asked(() => page.getByRole("button", { name, exact: true }).last().click());
 
@@ -33,11 +36,60 @@ const setting = Effect.gen(function* () {
   if (certificate !== null) yield* staff.setup.trustCertificate({ params, payload: { certificate } });
   const { entries } = yield* staff.staffServices.list({ query: { search: "toechter.example", status: "active" } });
   const all = yield* Effect.forEach(entries, (entry) => staff.staffServices.get({ params: { id: entry.id } }));
-  const service = yield* Effect.fromOption(Array.findFirst(all, ({ parent }) => parent === null));
+  const isWebsite = ({ domain, parent }: (typeof all)[number]) => parent === null && domain === "toechter.example";
+  const service = yield* Effect.fromOption(Array.findFirst(all, isWebsite));
   return { from: server.name, service, staff };
 });
 
 layer(services, { timeout: "3 minutes", excludeTestServices: true })("A service", (it) => {
+  it.effect("with a machine says whether that is on, and offers what can be done to it as it is", () =>
+    Effect.gen(function* () {
+      const address = String.replace("/services/", "/admin/services/")(yield* serverOf());
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const main = page.getByRole("main");
+      const machine = main
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name: "Machine", exact: true }) });
+      const possible = Effect.forEach(["Start", "Shut down", "Restart", "Reinstall"], (name) =>
+        asked(() => machine.getByRole("button", { name, exact: true }).isEnabled()),
+      );
+      // Nobody here has a panel of machines, so what one would tell is put into the answer.
+      const tell = (isRunning: boolean) =>
+        asked(() =>
+          page.route("**/api/staff/services/*/machine", (route) =>
+            route.fulfill({
+              json: {
+                readAt: "2026-03-01T12:00:00.000Z",
+                isRunning,
+                cores: 2,
+                load: null,
+                memoryMegabytes: null,
+                memoryLimit: 4096,
+                diskMegabytes: 31_744,
+                diskLimit: 81_920,
+                addresses: [{ address: "203.0.113.24", reverse: null }],
+              },
+            }),
+          ),
+        );
+      const visit = Effect.fnUntraced(function* (state: string) {
+        yield* asked(() => page.goto(address));
+        yield* asked(() => machine.getByText(state, { exact: true }).waitFor());
+      });
+
+      yield* tell(true);
+      yield* visit("On");
+      yield* asked(() => machine.getByText("31 GB of 80 GB").waitFor());
+      assert.deepStrictEqual(yield* possible, [false, true, true, true]);
+      yield* looks(page, problems);
+
+      yield* tell(false);
+      yield* visit("Off");
+      assert.deepStrictEqual(yield* possible, [true, false, false, true]);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect(
     "goes to another server when staff say so, and its old account once nobody needs it",
     () =>

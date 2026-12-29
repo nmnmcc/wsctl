@@ -192,7 +192,7 @@ const termsOf = ({ amount, currency, keeps }: ProviderFields & { readonly keeps:
 
 /** Asks Stripe's script for something, which may be broken as whatever others make. */
 const asked = <A>(ask: () => PromiseLike<A>) =>
-  Effect.tryPromise({ try: ask, catch: () => FormRefused.make({ message: "" }) });
+  Effect.tryPromise({ try: ask, catch: () => new FormRefused({ message: "" }) });
 
 /** Stripe's form before there is a payment. */
 const StripeFields = Mount.makeStream(
@@ -217,8 +217,7 @@ const StripeFields = Mount.makeStream(
 
         const check = Effect.flatMap(
           asked(() => elements.submit()),
-          ({ error }) =>
-            error === undefined ? Effect.void : Effect.fail(FormRefused.make({ message: error.message ?? "" })),
+          ({ error }) => (error === undefined ? Effect.void : new FormRefused({ message: error.message ?? "" })),
         );
         const pay = ({ clientSecret, returnUrl }: Element) =>
           Effect.gen(function* () {

@@ -95,6 +95,7 @@ export const Doing = <M>(
   last: Usage | null,
 ) => {
   const { machine: own, usage } = texts.services;
+  const { machine: shared } = words.messages;
   const { cores, diskLimit, diskMegabytes, load, memoryLimit, memoryMegabytes } = machine;
   const { format } = words;
   const size = (label: string, used: number | null, limit: number | null, isBad = false) =>
@@ -109,9 +110,9 @@ export const Doing = <M>(
         value: (load ?? 0) * 100,
         most: load === null ? null : 100,
       }),
-    size(own.memory, memoryMegabytes, memoryLimit),
+    size(shared.memory, memoryMegabytes, memoryLimit),
     size(
-      own.disk,
+      shared.disk,
       diskMegabytes,
       diskLimit,
       diskMegabytes !== null && diskLimit !== null && diskMegabytes >= diskLimit * nearlyAll,
@@ -186,7 +187,7 @@ export const System = <M>(
       : own.specs(format.count(machine.cores), sizeOf(words, machine.memoryLimit), sizeOf(words, machine.diskLimit));
   return Part(
     h,
-    { title: own.system },
+    { title: messages.machine.system },
     Facts(h, [
       [
         system === null ? "" : translate(system.name),

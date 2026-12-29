@@ -4,6 +4,7 @@
  * failed. Such answers are problems as RFC 9457 has them, and those in which
  * wsctl says why it did not do something have a `_tag` instead.
  */
+import { Duration } from "effect";
 import { HttpApiError, HttpApiMiddleware } from "effect/http-api";
 
 /**
@@ -11,6 +12,9 @@ import { HttpApiError, HttpApiMiddleware } from "effect/http-api";
  * something by it: a filter with a wrong name would find the records of everybody.
  */
 export const exactly = { onExcessProperty: "error" } as const;
+
+/** For so long at least, a call is known again by its key, and answered as it was the first time. */
+export const knownAgainFor = Duration.days(1);
 
 /** The status says all that there is to know of what kind of problem it is. */
 const type = "about:blank";

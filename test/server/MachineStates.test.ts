@@ -14,6 +14,7 @@ import * as OwnServices from "#server/OwnServices";
 import type { Subject } from "#server/Provisioning";
 import * as Provisioning from "#server/Provisioning";
 
+import * as Desk from "../support/desk.ts";
 import { answerOf } from "../support/desk.ts";
 import { edKey } from "../support/keys.ts";
 import * as Post from "../support/mail.ts";
@@ -87,6 +88,21 @@ layer(World.layer, { buildPerTest: true })("What a machine does", (test) => {
       const website = { ...subject, id: hosting.id };
       assert.isFalse((yield* Provisioning.abilities(website)).machine);
       assert.strictEqual(yield* answerOf(Machines.view(website)), "module_unavailable");
+    }),
+  );
+
+  test.effect("is told to staff also while its service is suspended, as it is from then on", () =>
+    Effect.gen(function* () {
+      const subject = yield* World.runningMachine;
+      const clerk = Desk.asAdmin(yield* Desk.addAdmin("Clara"));
+      assert.isTrue((yield* clerk(Machines.view(subject)))?.isRunning);
+      yield* clerk(Provisioning.suspend(subject, { _tag: "Staff", note: "" }));
+      yield* World.tellState(subject.id, { isRunning: false, load: null });
+      assert.isFalse((yield* clerk(Machines.view(subject)))?.isRunning);
+      World.isWith(yield* clerk(Provisioning.abilities(subject)), { machine: true, login: false, password: null });
+      const customer = World.asCustomer(subject.customerId);
+      World.isWith(yield* customer(Provisioning.abilities(subject)), { machine: false, actions: [] });
+      assert.strictEqual(yield* answerOf(customer(Machines.view(subject))), "service_not_active");
     }),
   );
 

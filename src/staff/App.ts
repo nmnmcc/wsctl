@@ -42,6 +42,7 @@ import { Forbidden } from "./Forbidden.ts";
 import { going } from "./Going.ts";
 import * as Navigation from "./Navigation.ts";
 import { Notices } from "./Notices.ts";
+import * as Offline from "./Offline.ts";
 import { show } from "./Pages.ts";
 import { needsOf, StaffRoute, usualOn } from "./routes.ts";
 import { FindEverything, SearchField } from "./Search.ts";
@@ -64,6 +65,8 @@ const Message = UiSchema.TaggedEnum({
   Pressed: { tag: Schema.String },
   ChoseMode: { mode: Mode },
   SignedOut: {},
+  /** Nothing of theirs is left on this device. */
+  Forgot: {},
   /** They see everything as themselves again. */
   LookedNormally: {},
   /** Somebody takes back what they were just told of. */
@@ -107,7 +110,7 @@ const Frame = Html.component({
     mode: Mode,
   }),
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts, visit: Visit, offline: Offline.Offline },
   queries: {
     counts: { query: GetCounts, args: ({ props: { visit } }) => (visit.session === null ? undefined : {}) },
     queue: {
@@ -143,7 +146,8 @@ const Frame = Html.component({
       );
     },
     ChoseMode: ($, { mode }) => ({ ...$.model, mode }),
-    SignedOut: ($) => $.run(Leave.make({ to: StaffRoute.SignIn.href() }).pipe(Command.asNoop)),
+    SignedOut: ($) => $.run(Offline.Forget.make().pipe(Command.map(() => Message.Forgot()))),
+    Forgot: ($) => $.run(Leave.make({ to: StaffRoute.SignIn.href() }).pipe(Command.asNoop)),
     LookedNormally: ($) => $.run(AskAgain.make().pipe(Command.asNoop)),
     ChoseLanguage: ($, { language }) =>
       $.run(Choose.make({ choice: "language", value: language }).pipe(Command.asNoop)),
@@ -347,6 +351,7 @@ const Frame = Html.component({
                 })),
                 mode,
                 hasSignOut: true,
+                doubt: Offline.lostWith(texts, words, h.reads.offline.unsent.length),
               },
               slots: {
                 first: null,
@@ -378,6 +383,7 @@ const Frame = Html.component({
               },
             }),
           ),
+          Offline.OfflineNotice(h, { props: { hasList: route._tag === "Queue" } }),
           session.looksAs !== null &&
             h.aside
               .class("notice notice-warn")
@@ -457,6 +463,7 @@ const Provided = Component.provide(Frame, [
   },
   { provider: Texts, props: ({ texts }) => ({ texts }) },
   { provider: Visit, props: ({ visit }) => visit },
+  { provider: Offline.Offline, props: ({ visit }) => ({ owner: visit.session?.id ?? null }) },
   Rights,
   Around,
   Side,
@@ -466,7 +473,7 @@ const Provided = Component.provide(Frame, [
   CountQueue.layer,
   FindEverything.layer,
   LookNormally.layer,
-  Answering.layer.pipe(Layer.provideMerge(Undo.layer)),
+  Layer.merge(Answering.layer, Offline.layer).pipe(Layer.provideMerge(Undo.layer)),
   Choose.layer,
   GoingOn.layer,
   stepping,

@@ -1,5 +1,5 @@
 /** Why the server did not do or show something, in words. */
-import { Array, Match, Schema } from "effect";
+import { Array, Match, Schema, SchemaTransformation } from "effect";
 import { HttpApiClientError, HttpApiError } from "effect/http-api";
 
 import { TooLarge, Unavailable, WrongMediaType } from "#domain/api/Protocol";
@@ -10,17 +10,30 @@ import { isOutdated } from "./Outdated.ts";
 import type { Wording } from "./Words.ts";
 
 /** What the form of a payment provider does not take, in its own words. It may have none. */
-export const FormRefused = Schema.TaggedStruct("FormRefused", { message: Schema.String });
-export type FormRefused = typeof FormRefused.Type;
+export class FormRefused extends Schema.TaggedError<FormRefused, { readonly brand: unique symbol }>()("FormRefused", {
+  message: Schema.String,
+}) {}
+
+/** A problem says what it is by its status alone, which no reader insists on. So its name is written down with it. */
+const named = <const Tag extends string, T, E>(tag: Tag, problem: Schema.Codec<T, E>) =>
+  Schema.TaggedStruct(tag, { problem }).pipe(
+    Schema.decodeTo(
+      Schema.toType(problem),
+      SchemaTransformation.transform({
+        decode: ({ problem: one }) => one,
+        encode: (one) => ({ _tag: tag, problem: one }),
+      }),
+    ),
+  );
 
 export const Failure = Schema.Union([
   FormRefused,
   ...Denial.members,
-  HttpApiError.BadRequestProblem,
-  TooLarge,
-  WrongMediaType,
-  HttpApiError.InternalServerErrorProblem,
-  Unavailable,
+  named("BadRequestProblem", HttpApiError.BadRequestProblem),
+  named("TooLarge", TooLarge),
+  named("WrongMediaType", WrongMediaType),
+  named("InternalServerErrorProblem", HttpApiError.InternalServerErrorProblem),
+  named("Unavailable", Unavailable),
   HttpApiClientError.HttpApiClientError,
 ]);
 export type Failure = typeof Failure.Type;

@@ -20,7 +20,7 @@ import { Day, Facts, Status } from "#components/Show";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import { InvoiceId, QuoteId } from "#domain/Ids";
-import type { QuoteView } from "#domain/Quotes";
+import { placesOrder, type QuoteView } from "#domain/Quotes";
 import { addressIn } from "#domain/Site";
 
 import { addresses, commands, queries } from "../../Client.ts";
@@ -95,17 +95,18 @@ export const Quote = Html.component({
       const { invoice, quotes: own } = texts.billing;
       const { form } = h.props.route.search;
 
-      /** Whether whoever looks may accept it, which places an order if it was made of a cart. */
-      const mayAccept = (order: QuoteView["order"]) =>
-        order === null || (visit.session !== null && mayAccess(visit.session, "orders"));
+      /** Whether whoever looks may accept it, which may place an order. */
+      const mayAccept = (quote: QuoteView) =>
+        !placesOrder(quote) || (visit.session !== null && mayAccess(visit.session, "orders"));
 
       /** What the customer can still do about it. */
-      const answers = ({ id, isAsked, isExpired, order, stage }: QuoteView) =>
-        stage === "accepted"
+      const answers = (quote: QuoteView) => {
+        const { id, isAsked, isExpired, order, stage } = quote;
+        return stage === "accepted"
           ? []
           : stage === "delivered" && !isExpired
             ? ([
-                mayAccept(order) &&
+                mayAccept(quote) &&
                   LinkButton(h, {
                     label: own.accept,
                     look: "main",
@@ -123,6 +124,7 @@ export const Quote = Html.component({
               isAsked || order !== null
               ? []
               : ([AskAgainButton(h, { props: { subject: id, label: own.askAgain, look: "main" } })] as const);
+      };
 
       const paidIn = ({ deposit }: QuoteView) =>
         deposit === null
@@ -135,7 +137,7 @@ export const Quote = Html.component({
       return LoadedPage(h, words, h.queries.quote, (quote) => {
         const { currency, id, introduction, isExpired, notes, number, stage, subject, total, validUntil } = quote;
         const isOpen = stage === "delivered" && !isExpired;
-        const isAccepting = isOpen && mayAccept(quote.order) && form === "accept";
+        const isAccepting = isOpen && mayAccept(quote) && form === "accept";
         const mayChange = isOpen && quote.order === null;
         const isChanging = mayChange && form === "change";
         const back = CustomerRoute.Quote.href({ params: { id } });

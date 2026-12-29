@@ -23,6 +23,8 @@ import { StaffNoteInput } from "#domain/Notes";
 
 import { commands, queries } from "../../Client.ts";
 import { HitLink, kindNames } from "../../Hits.ts";
+import { Give } from "../../Offline.ts";
+import { Deed } from "../../Outbox.ts";
 import { recordQueries } from "../../RecordField.ts";
 import { ListRoleNames } from "../../Roles.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -38,11 +40,6 @@ class ListStaffNotes extends UiHttpApi.QueryService<ListStaffNotes>()("staff/Lis
   group,
   endpoint: "notes",
 }) {}
-class AddStaffNote extends UiHttpApi.CommandService<AddStaffNote>()("staff/AddStaffNote", {
-  ...commands,
-  group,
-  endpoint: "addNote",
-}) {}
 export class RemoveStaffNotes extends UiHttpApi.CommandService<RemoveStaffNotes>()("staff/RemoveStaffNotes", {
   ...commands,
   group,
@@ -51,8 +48,8 @@ export class RemoveStaffNotes extends UiHttpApi.CommandService<RemoveStaffNotes>
 
 const AddForm = Form.make("AddForm", {
   input: StaffNoteInput,
-  command: AddStaffNote,
-  args: (payload) => ({ payload }),
+  command: Give,
+  args: (input) => ({ deed: Deed.cases.AddNote.make({ input }) }),
 });
 const RemoveNotes = work("RemoveNotes", StaffNoteId, {
   command: RemoveStaffNotes,
@@ -226,7 +223,6 @@ export const Notes = Html.component({
       ListStaffNotes.layer,
       ListAssignees.layer,
       ListRoleNames.layer,
-      AddStaffNote.layer,
       RemoveStaffNotes.layer,
       recordQueries,
     ]),

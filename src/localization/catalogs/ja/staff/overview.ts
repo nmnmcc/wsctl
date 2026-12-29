@@ -1,3 +1,4 @@
+import type { Count } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const overview: StaffTexts["overview"] = {
@@ -26,6 +27,20 @@ export const overview: StaffTexts["overview"] = {
     gone: "処理待ちではなくなりました",
     action: "操作",
     time: "時刻",
+  },
+  /** The server cannot be reached, and what staff do meanwhile is kept until it can. */
+  offline: {
+    lost: (time: string) => `接続が切れています（${time} 時点のデータ）`,
+    away: "接続が切れています",
+    unsent: "未送信",
+    count: (n: Count) => `${n.text} 件が未送信`,
+    kept: "この端末に保存しました。接続が戻ると送信されます",
+    text: "本文",
+    late: "すでに届いている可能性あり",
+    insist: "このまま送信",
+    dropped: "この端末から削除されます。元に戻せません",
+    todos: (n: Count) => `${n.text} 件のタスク`,
+    step: (what: string, name: string) => `${what}：${name}`,
   },
   notices: {
     title: "通知",

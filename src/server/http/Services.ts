@@ -241,6 +241,7 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     createdByHand: ({ params: { id }, payload }) =>
       explained(Effect.flatMap(placing(id, payload), (service) => Provisioning.createdByHand(service, payload))),
     abilities: ({ params }) => Effect.flatMap(subjectOf(params.id), Provisioning.abilities),
+    machine: ({ params }) => Effect.flatMap(subjectOf(params.id), Machines.view),
     act: ({ params }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Machines.act(subject, params.action))),
     relocation: ({ params }) => Effect.flatMap(subjectOf(params.id), Relocations.view),

@@ -20,6 +20,9 @@ export const inPerson = (id: AdminId, ip = "") =>
 export const asCustomer = (actor: ActorKind): boolean =>
   actor._tag === "User" || (actor._tag === "Admin" && actor.errand !== null);
 
+/** Whether staff act for themselves, who may do more than customers may, and more than what goes on by itself does. */
+export const byStaff = (actor: ActorKind): boolean => actor._tag === "Admin" && !asCustomer(actor);
+
 /** The administrator who acts, if one does. */
 export const adminId = (actor: ActorKind): Option.Option<AdminId> =>
   actor._tag === "Admin" ? Option.some(actor.id) : Option.none();

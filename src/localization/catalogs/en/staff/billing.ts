@@ -333,6 +333,8 @@ export const billing = {
     details: "Details, on the quote only",
     staffNotes: "Internal notes",
     withDeposit: "With deposit",
+    isOrdered: "Order and set up after acceptance",
+    namedLater: "Empty: setup waits until staff enter it",
     deposit: "Deposit",
     restAfter: "Remainder due after acceptance (days)",
     send: "Send quote",

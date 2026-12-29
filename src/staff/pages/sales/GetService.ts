@@ -18,6 +18,14 @@ export class GetCourse extends UiHttpApi.QueryService<GetCourse>()("staff/GetSer
   endpoint: "course",
 }) {}
 
+/** How much of it is used now. */
+export class GetUsage extends UiHttpApi.QueryService<GetUsage>()("staff/GetUsage", {
+  ...outside,
+  group,
+  endpoint: "usage",
+  staleTime: "5 minutes",
+}) {}
+
 /** What the panel has as the account of the service. */
 export class GetAccount extends UiHttpApi.QueryService<GetAccount>()("staff/GetServiceAccount", {
   ...outside,

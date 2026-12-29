@@ -128,6 +128,34 @@ layer(World.layer, { buildPerTest: true })("Credit notes and debit notes of all 
     }),
   );
 
+  test.effect("name whoever had a provider send money back, and nobody if the provider did so by itself", () =>
+    Effect.gen(function* () {
+      const { id: ada } = yield* World.addCustomer();
+      const hedy = yield* addAdmin("Hedy");
+      const invoice = yield* raise(ada);
+      yield* Payments.returned({ id: invoice.id }, "stripe", { session: "session-1" });
+      const { payments } = yield* view(invoice.id);
+      const payment = yield* known(Effect.succeed(payments[0]));
+      yield* Payments.refund(payment.id, {
+        amount: Amount.Positive.make(200),
+        way: { _tag: "Gateway" },
+        reason: "Late",
+        notify: false,
+      }).pipe(asAdmin(hedy));
+      yield* World.tell({
+        _tag: "Refunded",
+        payment: payment.reference,
+        reference: "refund-2",
+        amount: World.dollars(300),
+      });
+      const issued = Array.map(yield* found({}), Struct.pick(["number", "admin"]));
+      assert.deepStrictEqual(issued, [
+        { number: "CN-2", admin: null },
+        { number: "CN-1", admin: "Hedy" },
+      ]);
+    }),
+  );
+
   test.effect("are found by kind, words, year, issuer, currency and customer, and counted", () =>
     Effect.gen(function* () {
       const { id: ada } = yield* World.addCustomer();

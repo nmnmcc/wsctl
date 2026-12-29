@@ -345,6 +345,8 @@ export const billing: StaffTexts["billing"] = {
     details: "Detalhes, só no orçamento",
     staffNotes: "Notas internas",
     withDeposit: "Com entrada",
+    isOrdered: "Pedir e configurar após a aceitação",
+    namedLater: "Vazio: a configuração espera até a equipe informar",
     deposit: "Entrada",
     restAfter: "Restante vence após o aceite (dias)",
     send: "Enviar orçamento",

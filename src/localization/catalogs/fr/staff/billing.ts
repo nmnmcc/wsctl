@@ -354,6 +354,8 @@ export const billing: StaffTexts["billing"] = {
     details: "Précisions, sur le devis seulement",
     staffNotes: "Notes internes",
     withDeposit: "Avec acompte",
+    isOrdered: "Commander et mettre en service après l’acceptation",
+    namedLater: "Vide : la mise en service attend que l’équipe l’indique",
     deposit: "Acompte",
     restAfter: "Solde dû après acceptation (jours)",
     send: "Envoyer le devis",

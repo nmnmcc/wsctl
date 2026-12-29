@@ -25,11 +25,13 @@ import { activityText } from "#localization/ActivityText";
 
 import { commands, queries } from "../../Client.ts";
 import { HitLink, relatedOf } from "../../Hits.ts";
+import { Give } from "../../Offline.ts";
+import { Deed } from "../../Outbox.ts";
 import { recordQueries } from "../../RecordField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { ListAssignees } from "./Assignees.ts";
-import { progressOf, SettleTodos } from "./Finishing.ts";
+import { progressOf } from "./Finishing.ts";
 import { TodoForm } from "./TodoForm.ts";
 
 const group = "planning";
@@ -41,23 +43,24 @@ class EditTodo extends UiHttpApi.CommandService<EditTodo>()("staff/EditTodo", {
   group,
   endpoint: "editTodo",
 }) {}
-class SettleStep extends UiHttpApi.CommandService<SettleStep>()("staff/SettleStep", {
-  ...commands,
-  group,
-  endpoint: "settleStep",
-}) {}
 class RemoveTodo extends UiHttpApi.CommandService<RemoveTodo>()("staff/RemoveTodo", {
   ...commands,
   group,
   endpoint: "removeTodo",
 }) {}
 
-const SettleButton = Action.make("SettleButton", Schema.Struct({ id: TodoId, isDone: Schema.Boolean }), {
-  command: SettleTodos,
-  args: ({ id, isDone }) => ({ payload: { isDone, todos: [id] } }),
-});
-const StepTick = Toggle.make("StepTick", Schema.Struct({ id: TodoId, stepId: TodoStepId }), (params, isDone) =>
-  SettleStep.make({ params, payload: { isDone } }),
+const SettleButton = Action.make(
+  "SettleButton",
+  Schema.Struct({ id: TodoId, title: Schema.String, isDone: Schema.Boolean }),
+  {
+    command: Give,
+    args: ({ id, isDone, title }) => ({ deed: Deed.cases.Settle.make({ isDone, title, todos: [id] }) }),
+  },
+);
+const StepTick = Toggle.make(
+  "StepTick",
+  Schema.Struct({ todoId: TodoId, title: Schema.String, stepId: TodoStepId, step: Schema.String }),
+  (subject, isDone) => Give.make({ deed: Deed.cases.SettleStep.make({ ...subject, isDone }) }),
 );
 const EditForm = Form.about("EditForm", TodoId, {
   input: TodoInput,
@@ -129,7 +132,7 @@ export const Todo = Html.component({
         ]);
       };
 
-      const stepsOf = ({ id, steps }: TodoView) =>
+      const stepsOf = ({ id, steps, title }: TodoView) =>
         Part(
           h,
           {
@@ -148,7 +151,7 @@ export const Todo = Html.component({
                     StepTick(h, {
                       key: step.id,
                       props: {
-                        subject: { id, stepId: step.id },
+                        subject: { todoId: id, title, stepId: step.id, step: step.title },
                         id: step.id,
                         isOn: step.doneAt !== null,
                         label: own.tick(step.title),
@@ -215,7 +218,7 @@ export const Todo = Html.component({
                       : SettleButton(h, {
                           key: `${isDone}`,
                           props: {
-                            subject: { id, isDone: !isDone },
+                            subject: { id, title, isDone: !isDone },
                             label: isDone ? own.reopen : texts.overview.queue.finish,
                             look: isDone ? "side" : "main",
                           },
@@ -285,8 +288,6 @@ export const Todo = Html.component({
       TodoLog.layer,
       ListAssignees.layer,
       EditTodo.layer,
-      SettleStep.layer,
-      SettleTodos.layer,
       RemoveTodo.layer,
       recordQueries,
     ]),

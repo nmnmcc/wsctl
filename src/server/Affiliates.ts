@@ -53,7 +53,7 @@ import type { Settings } from "#domain/Settings";
 import { type Span, usualSpans } from "#domain/Spans";
 import * as Tax from "#domain/Tax";
 
-import { Actor, asCustomer, columns } from "./Actor.ts";
+import { Actor, asCustomer, byStaff, columns } from "./Actor.ts";
 import { billedOf, policyOf } from "./Corrections.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -865,7 +865,7 @@ export const payOut = Effect.fn("Affiliates.payOut")(function* (part?: PayoutToC
   const { today } = yield* Office;
   const { customer } = yield* Account;
   const { affiliateId, isStopped, payable } = yield* payableNow;
-  const isByStaff = actor._tag === "Admin" && !asCustomer(actor);
+  const isByStaff = byStaff(actor);
   if (isStopped && !isByStaff) return yield* Ledger.refuse("affiliate_stopped");
   const minimum = isByStaff ? Amount.zero : yield* minimumNow;
   const wanted = part?.amount ?? payable;

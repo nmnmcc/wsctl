@@ -8,13 +8,14 @@ import { Price } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
 import { type Agreed, due } from "#domain/Discount";
+import type { ProductId } from "#domain/Ids";
 import { OrderToQuote } from "#domain/Orders";
 import { PromotionCode } from "#domain/Promotions";
 import type { OwnQuoteAcceptance, QuotedOrder } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { answersIn } from "#domain/RegistryFields";
 import { SoldDomain, SoldProduct } from "#domain/Selling";
-import { extensionOf } from "#domain/Text";
+import { extensionOf, type HostName } from "#domain/Text";
 import { DomainExtra } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 import { firstOf } from "#localization/Purchases";
@@ -269,7 +270,16 @@ export const tell = Effect.fn("HeldOrders.tell")(function* ({
 });
 
 /** What a private customer is told who can withdraw from what was held, once it is ordered. */
-export const noticeOf = Effect.fn("HeldOrders.noticeOf")(function* ({ domains, products }: HeldOrder) {
+export const noticeOf = Effect.fn("HeldOrders.noticeOf")(function* ({
+  domains,
+  products,
+}: {
+  readonly products: ReadonlyArray<{
+    readonly productId: ProductId;
+    readonly addons: ReadonlyArray<{ readonly productId: ProductId }>;
+  }>;
+  readonly domains: ReadonlyArray<{ readonly name: HostName }>;
+}) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { settings } = yield* Office;
@@ -311,6 +321,17 @@ const refusePasswords = Effect.fnUntraced(function* (products: HeldOrder["produc
   return undefined;
 });
 
+/**
+ * Confirms an order that comes of a quote to whoever can withdraw from it. The mail about the quote says nothing of that
+ * right, which its customer keeps with this one.
+ */
+export const confirmRight = ({
+  customerId,
+  id,
+  withdrawal,
+}: Pick<typeof tables.orders.$inferSelect, "customerId" | "id" | "withdrawal">) =>
+  withdrawal === null ? Effect.void : mailCustomer(customerId, { _tag: "OrderConfirmation", orderId: id });
+
 /** Places an order that was held, whose invoice the customer pays as they like. */
 export const place = Effect.fn("HeldOrders.place")(function* (
   { discount, ...order }: HeldOrder,
@@ -342,9 +363,6 @@ export const place = Effect.fn("HeldOrders.place")(function* (
     isConfirmed: false,
     bill: { ...bill, due: yield* TimeToPay.forOrder(null) },
   });
-  // The mail about the quote says nothing of the right to withdraw, which whoever has it keeps with this one.
-  if (entered.order.withdrawal !== null) {
-    yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: entered.order.id });
-  }
+  yield* confirmRight(entered.order);
   return entered;
 });

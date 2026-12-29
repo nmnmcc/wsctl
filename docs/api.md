@@ -313,7 +313,7 @@ your program and wsctl did for each other in one place.
 ## Trying again
 
 If an answer gets lost, you do not know whether the call was done. So give every call that makes something, which are those with
-`POST`, a key of its own in the header `Idempotency-Key`. If there is no answer, send the same call with the same key again. wsctl
+`POST`, a key of its own in the header `Idempotency-Key`. Other calls that change something take one too. If there is no answer, send the same call with the same key again. wsctl
 does it once and answers both alike:
 
 ```bash

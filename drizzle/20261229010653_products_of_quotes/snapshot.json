@@ -1,0 +1,329 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a89c5349-e803-4f4a-b5d9-53e71abc994f",
+  "prevIds": [
+    "719bfa47-aab9-4a21-a600-f6876a6d975e",
+    "b04948f0-d3b2-4d8c-a8a5-65d90643a2f7",
+    "b7d8c6e1-d6da-4ba0-a97e-df389ff8b855",
+    "88e9aa15-f4fa-4e7b-8da4-81b0985e9c62"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "invoice_item_kind"
+      ],
+      "writes": [
+        "s|enum|public.invoice_item_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quote_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|public.quote_items.product_id",
+        "n|col|public.quote_items.product_id",
+        "e|col|public.quote_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|public.quote_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quote_items",
+        "cycle"
+      ],
+      "writes": [
+        "s|col|public.quote_items.cycle",
+        "n|col|public.quote_items.cycle",
+        "e|col|public.quote_items.cycle"
+      ],
+      "reads": [
+        "n|tbl|public.quote_items",
+        "n|sch|public",
+        "n|enum|public.cycle"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quote_items",
+        "domain"
+      ],
+      "writes": [
+        "s|col|public.quote_items.domain",
+        "n|col|public.quote_items.domain",
+        "e|col|public.quote_items.domain"
+      ],
+      "reads": [
+        "n|tbl|public.quote_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quote_items",
+        "quote_items_product_id_index"
+      ],
+      "writes": [
+        "s|idx|public.quote_items_product_id_index",
+        "n|idx|public.quote_items_product_id_index",
+        "e|idx|public.quote_items_product_id_index",
+        "n|rel|public.quote_items_product_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.quote_items",
+        "n|sch|public",
+        "n|col|public.quote_items.product_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_items"
+      ],
+      "writes": [
+        "s|fk|public.quote_items.quote_items_product_id_products_id_fkey",
+        "n|fk|public.quote_items.quote_items_product_id_products_id_fkey",
+        "e|fk|public.quote_items.quote_items_product_id_products_id_fkey",
+        "n|con|public.quote_items.quote_items_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.quote_items",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.quote_items.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_items"
+      ],
+      "writes": [
+        "s|ck|public.quote_items.quote_items_cycle",
+        "n|ck|public.quote_items.quote_items_cycle",
+        "e|ck|public.quote_items.quote_items_cycle",
+        "n|con|public.quote_items.quote_items_cycle"
+      ],
+      "reads": [
+        "n|tbl|public.quote_items",
+        "n|sch|public",
+        "n|col|public.quote_items.product_id",
+        "n|col|public.quote_items.cycle"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_items"
+      ],
+      "writes": [
+        "s|ck|public.quote_items.quote_items_order",
+        "n|ck|public.quote_items.quote_items_order",
+        "e|ck|public.quote_items.quote_items_order",
+        "n|con|public.quote_items.quote_items_order"
+      ],
+      "reads": [
+        "n|tbl|public.quote_items",
+        "n|sch|public",
+        "n|col|public.quote_items.product_id",
+        "n|col|public.quote_items.is_change"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_service"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.service_id",
+        "n|col|public.invoice_items.kind",
+        "e|col|public.invoice_items.service_id",
+        "e|col|public.invoice_items.kind"
+      ],
+      "sqlHash": "cd0f2482b71f9fcb"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_items",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_items",
+        "name": "cycle",
+        "type": "cycle",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_items",
+        "name": "domain",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_items",
+        "name": "quote_items_product_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_items",
+        "name": "quote_items_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_items",
+        "name": "quote_items_cycle",
+        "value": "\"product_id\" is null or \"cycle\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_items",
+        "name": "quote_items_order",
+        "value": "\"product_id\" is null or not \"is_change\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"invoice_item_kind\"]",
+      "set": {
+        "values": [
+          "service",
+          "setup",
+          "rest",
+          "promo",
+          "domain_register",
+          "domain_transfer",
+          "domain_renew",
+          "domain_late",
+          "domain_extra",
+          "domain_renew_other",
+          "upgrade",
+          "usage",
+          "late_fee",
+          "funds",
+          "manual"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"invoice_items\",\"invoice_items_service\"]",
+      "set": {
+        "value": "\"service_id\" is null or \"kind\"::text in ('service', 'setup', 'rest', 'promo')"
+      }
+    }
+  ]
+}

@@ -118,7 +118,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The right 
     Effect.gen(function* () {
       const { url } = yield* Installation;
       const office = yield* Office;
-      const byHand = yield* firstOf(office, "quotes");
+      const byHand = yield* firstOf(office, "quotes?search=Umzug");
       const products = yield* asked(() => office.request.get(at("/api/staff/products")));
       const { id: productId } = yield* Effect.fromOption(
         Array.findFirst(

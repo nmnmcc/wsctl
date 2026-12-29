@@ -2583,6 +2583,50 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
   });
   yield* office.staff.staffQuotes.send({ params: { id: quote } });
+  // Somebody without an account gets one as soon as this is accepted, and the machines are ordered with it.
+  const offer = yield* office.staff.staffQuotes.add({
+    payload: yield* given(QuoteInput, {
+      recipient: {
+        _tag: "Prospect",
+        prospect: {
+          name: "Samir Nasser",
+          company: "Nasser Studio",
+          email: "samir@example.com",
+          address: {
+            country: "IE",
+            area: "",
+            locality: "Dublin",
+            district: "",
+            postcode: "D02 X285",
+            sortingCode: "",
+            lines: ["12 Fade Street"],
+          },
+          taxId: "",
+          language: "en",
+        },
+        currency: "EUR",
+      },
+      subject: "Three servers for a shop",
+      validUntil: CalendarDate.addDays(today, 21),
+      introduction: "One server each for the shop, its database and its copies, as discussed on the phone.",
+      lines: [
+        {
+          description: "VPS S",
+          details: "2 cores, 4 GB of memory",
+          quantity: 3,
+          unitPrice: 9000,
+          discount: 10_000,
+          taxable: true,
+          product: { productId: machine, cycle: "annually", domain: null },
+        },
+      ],
+      deposit: null,
+      steps: [],
+      notes: "",
+      staffNotes: "Wants to open in spring.",
+    }),
+  });
+  yield* office.staff.staffQuotes.send({ params: { id: offer } });
 
   const { projects, projectSetup } = office.staff;
   // Whoever orders the move of a website gets a project with these tasks.

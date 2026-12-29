@@ -34,6 +34,20 @@ export const overview = {
     action: "Action",
     time: "Time",
   },
+  /** The server cannot be reached, and what staff do meanwhile is kept until it can. */
+  offline: {
+    lost: (time: string) => `Connection lost, data as of ${time}`,
+    away: "Connection lost",
+    unsent: "Unsent",
+    count: (n: Count) => plural(n, { one: `${n.text} item not sent`, other: `${n.text} items not sent` }),
+    kept: "Kept on this device, sent once the connection is back",
+    text: "Text",
+    late: "May have arrived already",
+    insist: "Send anyway",
+    dropped: "Deleted from this device; cannot be undone",
+    todos: (n: Count) => plural(n, { one: `${n.text} to-do`, other: `${n.text} to-dos` }),
+    step: (what: string, name: string) => `${what}: ${name}`,
+  },
   notices: {
     title: "Notifications",
     none: "No notifications",

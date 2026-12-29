@@ -161,7 +161,6 @@ export const services: CustomerTexts["services"] = {
   },
   /** What only machines have on their page. */
   machine: {
-    off: "Desligado",
     changePassword: "Alterar",
     processor: (n: Count) =>
       plural(n, {
@@ -169,9 +168,6 @@ export const services: CustomerTexts["services"] = {
         many: `Processador, ${n.text} núcleos`,
         other: `Processador, ${n.text} núcleos`,
       }),
-    memory: "Memória",
-    disk: "Disco",
-    system: "Sistema",
     specs: (n: Count, memory: string, disk: string) =>
       plural(n, {
         one: `${n.text} núcleo, ${memory} de memória, ${disk} de disco`,

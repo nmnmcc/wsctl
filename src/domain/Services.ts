@@ -698,6 +698,8 @@ export const StaffServiceView = Schema.Struct({
   anchorDay: Schema.Int,
   /** The day that it will be due on once an invoice for the days until then is paid. */
   move: Schema.NullOr(Schema.Struct({ day: CalendarDate, invoice: InvoiceName })),
+  /** The operating system that was chosen for it, which is among the options too. */
+  system: Schema.NullOr(ChosenOption),
   /** The panel that its product is for. Staff do the work themselves if there is none. */
   panel: Schema.NullOr(PanelName),
   /** What was chosen of its account there. Nothing without a panel. */

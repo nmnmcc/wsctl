@@ -2350,7 +2350,7 @@ Each product has **Right of withdrawal** under **Prices**, and the rules have th
 
 What counts is what the product said when it was ordered. A renewal of a domain is done as soon as it is paid.
 
-Nobody can withdraw here from work that you have agreed on in a ticket, or from a quote whose lines you have written yourself. What renews by
+Nobody can withdraw here from work that you have agreed on in a ticket, or from the lines of a quote that are only billed. What renews by
 itself is no new contract. A renewal that a customer orders is one.
 
 ### Withdrawals that reach you otherwise
@@ -2695,8 +2695,8 @@ Some reports look ahead or compare:
 
 Staff write a quote for a customer or for somebody without an account, and send it with a day until which it can be accepted.
 Above its lines stands what you propose in your own words, and each line can say more below its description. **Take from
-product** fills in a line with the name, the description and the price of a product. **Internal notes** are seen by
-nobody else. The quote goes out as a mail with the PDF. If nobody has answered it, a mail reminds of it so many days before it ends as
+product** fills in a line with the name, the description and the price of a product, which is then [ordered with the
+quote](#a-quote-that-sells-products). **Internal notes** are seen by nobody else. The quote goes out as a mail with the PDF. If nobody has answered it, a mail reminds of it so many days before it ends as
 **Remind about open quotes** in **Settings → Invoices** says, unless it was sent only then. After its last day nobody can accept it.
 
 **Sales → Quotes** has a view for each state with how many quotes are in it, and says what each comes to with the taxes of its
@@ -2709,8 +2709,7 @@ and lines for a signature, for those who send it back on paper.
 When it is accepted, by the customer or by staff, it becomes an invoice that is due as that of [an order](#orders) is,
 and the form of whoever accepts it names the day. Staff who accept it for a customer can give more time. They write down
 how the customer has said so, who it was and on which day, with a note, and find that on the page of the quote
-afterwards. The customer does not see it. For all of this the recipient needs an account. The customer gets a mail that
-says what was agreed on and when it is to be paid, unless staff accept the quote and choose that no mail goes out. If
+afterwards. The customer does not see it. The customer gets a mail that says what was agreed on and when it is to be paid, unless staff accept the quote and choose that no mail goes out. If
 **With deposit** is on, it becomes two invoices: one for the share of the deposit, due then, and one for the rest, due
 the given number of days later. Each line is divided between them, so that both are together what the quote costs, and
 each has its own taxes, which may differ by a cent from those of the whole. The quote shows both amounts before it is
@@ -2732,6 +2731,29 @@ you change it. When a quote has expired or is not offered any more, its customer
 Whatever a customer writes goes to staff as a mail, and is among [what waits](operating.md#what-waits) until somebody
 answers it, sends the quote again, or closes it. The answer goes to the customer as a mail too. All of this needs an
 account.
+
+Somebody without an account cannot accept a quote on a page, but can say so by phone, by mail or on paper. Once staff accept
+it, wsctl makes an account of what the quote says of them, in its currency, and mails them a link to choose a password. For
+that, whoever accepts needs the permission to change customers. If somebody signs in with the address already, the form shows
+their accounts, and the new one is only made if you say that it is to be theirs too. If the quote is for one of the accounts
+that they have, change its recipient first.
+
+### A quote that sells products
+
+As long as **Order and set up after acceptance** is on at a line that was taken from a product, accepting the quote orders it:
+as many services as the line says. The order needs nobody to accept it once more. Its services are set up when the product
+says so, which is mostly once the invoice is paid, and the page of the quote leads to the order. Without that box the line is
+only billed, like one that you have written yourself.
+
+- The first period costs what the line says. Its discount is for that alone: each renewal costs the unit price, less what the
+  [group](#customer-groups) of the customer pays less by then. The quote says so on the page and in the PDF.
+- A line can name the domain or host name of what it sells. A product that needs one and has none waits, also after it is
+  paid, until staff have entered the name on the page of the service and set it up.
+- With a deposit, the services are set up once the deposit is paid, for all of their first period. If the rest is not paid,
+  they are suspended as long after the day on which it is due as any other service that is late.
+- Whoever accepts the quote on the page has to be allowed to order. Private customers can [withdraw](#withdrawal-from-a-contract)
+  from what they order with a quote, as from any other order, and are asked whether it is to begin at once.
+- A product that is billed until a fixed day of the month costs something else on each day, so it can only be billed.
 
 ### A quote for a change of a service
 
