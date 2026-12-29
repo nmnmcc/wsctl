@@ -6,12 +6,13 @@ import { Day, Moment, Status } from "#components/Show";
 import { DisputeBadge, InvoiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
 import { DisputeId, FailureId, PayoutRequestId, TaxReturnId, TodoId } from "#domain/Ids";
+import { customerOf as customerIn } from "#domain/Search";
 import { type Due, type QueueEntry, Waiting } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { disputeReason } from "#localization/Disputed";
 import { purchasesName } from "#localization/Purchases";
 
-import { HitBadge, holderOf, joined, shown } from "../../Hits.ts";
+import { HitBadge, joined, shown } from "../../Hits.ts";
 import { neededNames } from "../../Permissions.ts";
 import { StaffRoute } from "../../routes.ts";
 import { workName } from "../logs/TroubleText.ts";
@@ -94,9 +95,7 @@ export const customerOf = ({ texts, words }: Reads, { record, what }: QueueEntry
     ? texts.overview.queue.customers(words.format.count(what.customers))
     : record === null
       ? null
-      : record._tag === "Customer"
-        ? record.customer.name
-        : holderOf(record);
+      : customerIn(record);
 
 /** How it stands, as far as that says more than that it waits. */
 export const stateOf = <M>(h: Html.H<M>, { texts, words }: Reads, { record, what }: QueueEntry) => {

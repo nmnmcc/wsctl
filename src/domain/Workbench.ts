@@ -157,11 +157,11 @@ const narrowing = {
   groupId: Schema.optionalKey(CustomerGroupId),
 };
 
-export const QueueFilter = Schema.Struct({
-  ...narrowing,
-  kind: Schema.optionalKey(QueueKind),
-  ...QueueOrder.fields,
-});
+/** What is asked for of all that waits, in whichever order. */
+export const QueueSelection = Schema.Struct({ ...narrowing, kind: Schema.optionalKey(QueueKind) });
+export type QueueSelection = typeof QueueSelection.Type;
+
+export const QueueFilter = Schema.Struct({ ...QueueSelection.fields, ...QueueOrder.fields });
 export type QueueFilter = typeof QueueFilter.Type;
 
 export const QueueCountsFilter = Schema.Struct(narrowing);

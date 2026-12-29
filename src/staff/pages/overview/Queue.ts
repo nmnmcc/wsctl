@@ -5,7 +5,7 @@ import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
-import { IconButton } from "#components/Button";
+import { DownloadButton, IconButton } from "#components/Button";
 import { explain, Failure } from "#components/Failure";
 import { Filter, FilterChoice, FilterOrder, FilterText } from "#components/Filter";
 import { List } from "#components/List";
@@ -36,7 +36,7 @@ import { TodoId } from "#domain/Ids";
 import { QueueLook } from "#domain/Vocabulary";
 import { needsOfHanding, QueueEntry, QueueOrder, Waiting } from "#domain/Workbench";
 
-import { commands, queries } from "../../Client.ts";
+import { addresses, commands, queries } from "../../Client.ts";
 import { UnsentList } from "../../Offline.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -335,6 +335,10 @@ export const Queue = Html.component({
               actions: [
                 Opening(h, {
                   props: { label: titles.NewTodo, href: StaffRoute.Todos.href({ search: { edit: "new" } }) },
+                }),
+                DownloadButton(h, visit.site, {
+                  label: texts.reports.exports.export,
+                  path: addresses.planning.queueFile({ query: Struct.omit(askedOf(filter), ["order"]) }),
                 }),
                 h.div
                   .class("segments looks")

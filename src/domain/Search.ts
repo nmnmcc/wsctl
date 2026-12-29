@@ -90,6 +90,28 @@ export const Hit = Schema.TaggedUnion({
   Mistake: MistakeEntry.fields,
 });
 export type Hit = typeof Hit.Type;
+
+/** Whose it is, if it belongs to anybody. A customer belongs to nobody. */
+export const holderOf: (hit: Hit) => string | null = Hit.match({
+  Customer: () => null,
+  Contact: ({ customer }) => customer.name,
+  Service: ({ customer }) => customer.name,
+  Domain: ({ customer }) => customer.name,
+  Invoice: ({ customer }) => customer.name,
+  Order: ({ customer }) => customer.name,
+  Quote: ({ recipient }) => recipient,
+  Ticket: ({ requester }) => requester,
+  Project: ({ customer }) => customer?.name ?? null,
+  Server: () => null,
+  Payment: ({ customer }) => customer.name,
+  Billable: ({ customer }) => customer.name,
+  Dispute: ({ customer }) => customer.name,
+  Card: ({ customer }) => customer.name,
+  Mistake: () => null,
+});
+
+/** The customer whom a record is about, whether it is theirs or they are it. */
+export const customerOf = (hit: Hit): string | null => (hit._tag === "Customer" ? hit.customer.name : holderOf(hit));
 export const HitKind = Schema.Literals(Struct.keys(Hit.cases));
 export type HitKind = typeof HitKind.Type;
 

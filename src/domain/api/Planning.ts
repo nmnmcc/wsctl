@@ -1,6 +1,6 @@
 /** What the staff plan and note down among themselves. */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import {
   CalendarEventInput,
@@ -49,6 +49,7 @@ import {
   QueueFilter,
   QueueOrder,
   QueueRefusals,
+  QueueSelection,
 } from "../Workbench.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { Calendar } from "./Files.ts";
@@ -146,6 +147,15 @@ export class PlanningApi extends HttpApiGroup.make("planning")
     HttpApiEndpoint.get("queue", "/queue", { query: QueueFilter, success: QueueOrder.Part(QueueEntry), error }),
     /** How much of each kind waits for the one who asks. */
     HttpApiEndpoint.get("queueCounts", "/queue/counts", { query: QueueCountsFilter, success: QueueCounts, error }),
+    /**
+     * All that waits for the one who asks and matches, for a spreadsheet, in their language: what is due first comes first,
+     * and each overdue invoice has a line of its own.
+     */
+    HttpApiEndpoint.get("queueFile", "/queue/file", {
+      query: QueueSelection,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
+      error,
+    }),
     /** What the staff did on a day, the latest first, as far as the one who asks may see it. */
     HttpApiEndpoint.get("queueDone", "/queue/done", { query: DoneFilter, success: Page(ActivityEntry), error }),
     /**
