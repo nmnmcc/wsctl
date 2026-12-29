@@ -56,6 +56,8 @@ import { codeOf, scriptOf, WidgetPreview, widgetPreviewPath } from "#domain/Widg
 import type { SharedMessages } from "#localization/Messages";
 import { App as StaffApp } from "#staff/App";
 import { clients as staffClients } from "#staff/Client";
+import { Connection } from "#staff/Connection";
+import { Outbox } from "#staff/Outbox";
 import { pages as staffPages } from "#staff/Pages";
 import * as Staff from "#staff/routes";
 import * as StaffTexts from "#staff/Texts";
@@ -529,14 +531,20 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
   ready({
     look: sightOf(StaffRoute, Staff.isOpen),
     routes: StaffRoute,
-    clients: Layer.mergeAll(
-      staffClients,
-      RegistrarClient.forStaff,
-      SharedClient.layer,
-      Confirmer.layer,
-      SessionStanding.layer,
-      Rereading.layer,
-      unattended,
+    clients: Outbox.layer.pipe(
+      Layer.provideMerge(
+        Layer.mergeAll(
+          staffClients,
+          RegistrarClient.forStaff,
+          SharedClient.layer,
+          Confirmer.layer,
+          SessionStanding.layer,
+          Rereading.layer,
+          Connection.layer,
+          unattended,
+        ),
+      ),
+      Layer.provide(KeyValueStore.layerMemory),
     ),
     viewer: Effect.gen(function* () {
       const token = yield* HttpApiBuilder.securityDecode(staffCookie);

@@ -8,14 +8,15 @@ import { catalogs } from "#localization/Catalogs";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
-import { operation } from "#server/Operation";
+import { inquiry, operation } from "#server/Operation";
 import { Vault } from "#server/security/Vault";
 import * as Sessions from "#server/Sessions";
 import * as Staff from "#server/Staff";
+import * as Todos from "#server/Todos";
 
 import { cookieOf, inVain, jsonOf, patiently, send } from "../support/calls.ts";
 import * as TestDatabase from "../support/database.ts";
-import { addAdmin } from "../support/desk.ts";
+import { addAdmin, asAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const services = Backend.layer.pipe(Layer.provide(HttpServer.layerServices), Layer.provideMerge(World.layer));
@@ -100,6 +101,29 @@ layer(services, { buildPerTest: true })("A call with a key of its own", (test) =
       });
       assert.strictEqual(other.status, 200);
       assert.strictEqual(yield* customers, 2);
+    }),
+  );
+
+  test.effect("is known again of any change, also once somebody has signed in anew", () =>
+    Effect.gen(function* () {
+      const id = yield* addAdmin("Ada");
+      const tick = (token: Redacted.Redacted, isDone: boolean) =>
+        send("/api/staff/queue/todos", {
+          method: "PUT",
+          headers: { cookie: cookieOf("staff", token), "idempotency-key": "tick" },
+          body: { todos: [todo], isDone },
+        });
+      const signIn = operation(Sessions.begin({ _tag: "Admin", id }, ["password"]));
+      const todo = yield* operation(
+        Todos.add({ title: "Order disks", text: "", dueOn: null, assigneeId: id, about: null, steps: [] }),
+      ).pipe(asAdmin(id));
+      assert.strictEqual((yield* tick(yield* signIn, true)).status, 204);
+      // A colleague has opened it again since, which what comes a second time does not undo.
+      yield* operation(Todos.settle({ todos: [todo], isDone: false })).pipe(asAdmin(id));
+      const again = yield* tick(yield* signIn, true);
+      assert.strictEqual(again.headers.get("idempotent-replayed"), "true");
+      assert.isNull((yield* inquiry(Todos.view(todo)).pipe(asAdmin(id))).doneAt);
+      assert.strictEqual((yield* tick(yield* signIn, false)).status, 422);
     }),
   );
 

@@ -102,7 +102,7 @@ const Lacking = Html.component({
       .class("stack")
       .children(
         h.h1(failure.title),
-        h.p(failure.broken),
+        h.p(failure.unreachable),
         h.div(LinkButton(h, { label: retry, icon: "renew", href: address }).attr("rel", "external")),
       );
   },

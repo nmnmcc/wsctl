@@ -227,6 +227,8 @@ delete it. If it was on its way already, you also get a mail that says so.
 In the API, `PUT /api/staff/tickets/{id}/sending` sends an answer in this way, and `DELETE` of the same address takes it back. One
 that goes to the usual address (`POST /api/staff/tickets/{id}/replies`) is sent at once.
 
+Without a connection the answer is kept on your device, and [sent once the server is there again](operating.md#without-a-connection).
+
 ## Two who answer at once
 
 If a colleague has the ticket open as well, **Online** beside the conversation says who, and whether they are writing an answer

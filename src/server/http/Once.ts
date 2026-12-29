@@ -23,6 +23,8 @@ import { denying, isDenial } from "./Protocol.ts";
 
 const header = "idempotency-key";
 
+const changesNothing = ["GET", "HEAD", "OPTIONS"];
+
 /**
  * What can stand in a header as it is, and is not too long to be kept. The draft of the IETF puts it between quotation
  * marks, and many programs do not: both mean the same key.
@@ -57,11 +59,11 @@ const badKey = (message: string) =>
     errors: [{ path: ["headers", header], message }],
   });
 
-/** The key that a request has, if it is one that changes something each time. */
+/** The key that a request has, if it is one that changes something. */
 const keyOf = Effect.gen(function* () {
   const { headers, method } = yield* HttpServerRequest.HttpServerRequest;
   const sent = headers[header];
-  if (method !== "POST" || sent === undefined) return null;
+  if (Array.contains(changesNothing, method) || sent === undefined) return null;
   const [, quoted, bare] = written.exec(sent) ?? [];
   return quoted ?? bare ?? (yield* badKey("A key has 1 to 255 characters without spaces and quotation marks."));
 });

@@ -1,4 +1,4 @@
-import { pluralOf } from "../../../Plural.ts";
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 const plural = pluralOf("de");
@@ -30,6 +30,21 @@ export const overview: StaffTexts["overview"] = {
     gone: "Wartet nicht mehr",
     action: "Aktion",
     time: "Zeit",
+  },
+  /** The server cannot be reached, and what staff do meanwhile is kept until it can. */
+  offline: {
+    lost: (time: string) => `Verbindung unterbrochen, Stand ${time}`,
+    away: "Verbindung unterbrochen",
+    unsent: "Nicht gesendet",
+    count: (n: Count) =>
+      plural(n, { one: `${n.text} Eintrag nicht gesendet`, other: `${n.text} Einträge nicht gesendet` }),
+    kept: "Auf diesem Gerät gespeichert, wird mit der nächsten Verbindung gesendet",
+    text: "Text",
+    late: "Vielleicht schon angekommen",
+    insist: "Trotzdem senden",
+    dropped: "Wird von diesem Gerät gelöscht; nicht widerrufbar",
+    todos: (n: Count) => plural(n, { one: `${n.text} Aufgabe`, other: `${n.text} Aufgaben` }),
+    step: (what: string, name: string) => `${what}: ${name}`,
   },
   notices: {
     title: "Benachrichtigungen",
