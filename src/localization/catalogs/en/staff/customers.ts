@@ -108,9 +108,11 @@ export const customers = {
     keep: "Keep terms of the previous group",
   },
   add: {
-    save: "Create and invite",
     known: "Email address belongs to an existing user",
     link: "Link to this user",
+    signIn: "Sign-in",
+    invite: "Email a link to set a password",
+    welcome: "Send welcome email",
   },
   views: {
     overview: "Overview",

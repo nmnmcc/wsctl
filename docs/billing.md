@@ -292,7 +292,8 @@ which they were placed. **Export** downloads what the list shows then, all pages
 Tick some orders [in the list](first-steps.md#lists) to accept, refuse or delete them at once, or to try those again
 whose setup failed. Those for which a rule
 forbids it stay as they are and stay ticked, and you read why. **Write to customers** begins a
-[mail](mail.md#write-to-customers) to all who placed the chosen orders, each of them once.
+[mail](mail.md#write-to-customers) to all who placed the chosen orders, each of them once. An order that waits can also be
+accepted or rejected from the page of its customer.
 
 **Cancel unpaid orders** cancels an order that is still unpaid so many days after its invoice was due. It is off at
 first, so that unpaid orders stay. An order of which something runs already, because its product is set up **When ordered**,

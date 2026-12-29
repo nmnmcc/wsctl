@@ -115,7 +115,6 @@ export const billing: StaffTexts["billing"] = {
     creditHint: "Bereits Gezahltes wird Guthaben",
     debit: "Nachbelastung ausstellen",
     reason: "Grund",
-    notify: "Per E-Mail an das Kundenkonto senden",
     /** What a debit note does to the invoice that it adds to. */
     wholeDue: "Gesamte Rechnung fällig",
     reminders: "Zahlungserinnerungen und Mahnungen",

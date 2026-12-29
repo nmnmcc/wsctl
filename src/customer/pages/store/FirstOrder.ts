@@ -1,13 +1,14 @@
 /** The order of somebody new here, with which their account is made. Without the one there is not the other. */
-import { Array, Effect, Equal, Schema, Struct } from "effect";
+import { Array, Effect, Schema, Struct } from "effect";
 import { HttpApiClientError } from "effect/http-api";
-import { Command, UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Command } from "effect/ui";
+import type { Html } from "effect/ui/html";
 
 import { changing } from "#components/Everything";
 import { Failure } from "#components/Failure";
 import type { Fields } from "#components/Fields";
 import * as Form from "#components/Form";
+import { saying } from "#components/Saying";
 import { SharedClient } from "#components/SharedClient";
 import type { Wording } from "#components/Words";
 import { FirstAccount } from "#domain/Accounts";
@@ -113,21 +114,7 @@ export const Said = Schema.Struct({
 });
 export type Said = typeof Said.Type;
 
-const Events = UiSchema.TaggedEnum({ Said: { said: Said } });
-
-/** Tells the page of it each time that it is different, from around what depends on it. */
-export const Saying = Html.component({
-  name: "Saying",
-  props: Schema.Struct({ said: Said }),
-  model: Schema.Null,
-  message: UiSchema.TaggedEnum({ Changed: {} }),
-  events: Events,
-}).make({
-  init: () => null,
-  onPropsChange: ({ said }, previous) => (Equal.equals(said, previous.said) ? undefined : { _tag: "Changed" as const }),
-  update: { Changed: ($) => $.emit(Events.Said({ said: $.props.said })) },
-  parts: () => ({}),
-});
+export const Saying = saying(Said);
 
 /** Who they are and who the invoice is for, or the way in for those who have an account already. */
 export const AccountParts = <M, Whole extends object>(

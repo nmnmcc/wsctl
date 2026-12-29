@@ -129,7 +129,6 @@ export const billing: StaffTexts["billing"] = {
     creditHint: "Les sommes déjà versées deviennent du crédit",
     debit: "Émettre une note de débit",
     reason: "Motif",
-    notify: "Envoyer au client",
     /** What a debit note does to the invoice that it adds to. */
     wholeDue: "Échéance de toute la facture",
     reminders: "Rappels et relances",

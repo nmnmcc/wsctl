@@ -13,6 +13,7 @@ import * as TaxId from "#domain/TaxId";
 import type { Taxed } from "#domain/TaxRules";
 
 import { Actor, columns } from "./Actor.ts";
+import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after } from "./database/Search.ts";
@@ -25,7 +26,7 @@ import { isRefusal } from "./modules/ModuleError.ts";
 import { Account, asked, auditAccount, first, inquiry, known, office, operation, withAccount } from "./Operation.ts";
 import { Registry } from "./plugins/Registry.ts";
 import * as Rewriting from "./Rewriting.ts";
-import { isKnowable, lastAnswer, missing } from "./TaxIdStates.ts";
+import { isKnowable, lastAnswer, missing, ofNumber } from "./TaxIdStates.ts";
 
 const { customers, taxIdChecks } = tables;
 
@@ -116,20 +117,20 @@ const ask = Effect.fn("TaxIds.ask")(function* ({ id, taxId }: Owner) {
   return true;
 });
 
-const find = (id: CustomerId) =>
+const ownerOf = (id: CustomerId) =>
   Database.use(({ read }) =>
     read.query.customers.findFirst({ where: { id }, columns: { id: true, taxId: true } }),
   ).pipe(asked, inquiry);
 
 /** Asks about a number that a customer has entered, unless they have changed it since. */
 export const check = Effect.fnUntraced(function* (id: CustomerId, number: string) {
-  const owner = yield* find(id);
+  const owner = yield* ownerOf(id);
   if (Option.exists(TaxId.read(owner.taxId), ({ text }) => text === number)) yield* ask(owner);
 });
 
 /** Asks again because staff want to know it now. */
 export const checkNow = Effect.fn("TaxIds.checkNow")(function* (id: CustomerId) {
-  const isAnswered = yield* ask(yield* find(id));
+  const isAnswered = yield* ask(yield* ownerOf(id));
   yield* Effect.when(Ledger.refuse("module_unavailable"), Effect.succeed(!isAnswered));
 });
 
@@ -226,6 +227,28 @@ export interface Vouch {
   readonly finding: Finding | null;
 }
 
+/** What an authority says of a number, if it does within the time that somebody waits for it. */
+const heard = Effect.fnUntraced(function* (taxId: string) {
+  const answer = yield* Cache.get(yield* Vouched, taxId).pipe(
+    Effect.timeout(patience),
+    // That it did not answer is in the log already.
+    Effect.orElseSucceed(() => Option.none<Answer>()),
+    // Nor is a mistake of its plugin a reason to sell nothing.
+    Effect.catchCause((cause) =>
+      Effect.as(Effect.logError("A tax authority could not be asked.", cause), Option.none<Answer>()),
+    ),
+  );
+  return Option.getOrNull(answer);
+});
+
+/** Asks at once about a number that staff write down for a new customer. Nothing if there is nobody to ask. */
+export const find = Effect.fn("TaxIds.find")(function* (taxId: string) {
+  yield* beyond;
+  const number = TaxId.read(taxId);
+  if (Option.isNone(number) || !(yield* inquiry(isKnowable(number.value)))) return null;
+  return ofNumber(number.value, yield* heard(taxId));
+});
+
 /**
  * Asks at once about the number of somebody who has no account yet, if it decides about their taxes. As long as nobody
  * confirms it, they pay them.
@@ -240,22 +263,9 @@ export const vouch = Effect.fn("TaxIds.vouch")(function* ({ address, taxId }: Pi
   const isAsked =
     (yield* Cache.has(vouched, taxId)) || (yield* Limits.isWithin(["taxId", Limits.visitorOf(ip)], questions));
   if (!isAsked) return unanswered;
-  const answer = yield* Cache.get(vouched, taxId).pipe(
-    Effect.timeout(patience),
-    // That it did not answer is in the log already.
-    Effect.orElseSucceed(() => Option.none<Answer>()),
-    // Nor is a mistake of its plugin a reason to sell nothing.
-    Effect.catchCause((cause) =>
-      Effect.as(Effect.logError("A tax authority could not be asked.", cause), Option.none<Answer>()),
-    ),
-  );
-  return Option.match(answer, {
-    onNone: () => unanswered,
-    onSome: (finding): Vouch => ({
-      stranger: { ...stranger, confirmedTaxId: finding.isValid ? number.text : null },
-      finding,
-    }),
-  });
+  const finding = yield* heard(taxId);
+  if (finding === null) return unanswered;
+  return { stranger: { ...stranger, confirmedTaxId: finding.isValid ? number.text : null }, finding } satisfies Vouch;
 });
 
 /**

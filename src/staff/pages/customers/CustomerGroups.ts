@@ -173,8 +173,10 @@ export const CustomerGroups = Html.component({
                       onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
                       view: (form) => {
                         const fields = Fields.of(h, words, form);
+                        const asked = groupFields(fields, h.reads);
                         return fields.form(
-                          ...groupFields(fields, h.reads),
+                          ...asked.basics,
+                          ...asked.terms,
                           fields.finish(common.save, StaffRoute.CustomerGroups.href()),
                         );
                       },

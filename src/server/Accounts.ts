@@ -251,10 +251,11 @@ export const open = Effect.fn("Accounts.open")(function* (ownerId: UserId, value
  * signed up with the address, but not shown that it is theirs, may be somebody
  * else and gets nothing.
  */
-export const create = Effect.fn("Accounts.create")(function* (
-  { isKnown = false, ...values }: NewCustomer,
-  tells = true,
-) {
+export const create = Effect.fn("Accounts.create")(function* ({
+  isKnown = false,
+  isTold: hears = true,
+  ...values
+}: NewCustomer) {
   const { read } = yield* Database;
   const before = yield* read.query.users.findFirst({ ...proof, where: { email: values.email } });
   if (before !== undefined && !isProven(before)) return yield* refuse("address_unproven");
@@ -262,7 +263,7 @@ export const create = Effect.fn("Accounts.create")(function* (
   if (before !== undefined && !isKnown) return yield* refuse("address_known");
   const owner = before === undefined ? yield* Users.add(Struct.pick(values, ["email", "language", "name"])) : before;
   const id = yield* insert({ ...values, ownerId: owner.id }, "staff");
-  if (!tells) return id;
+  if (!hears) return id;
   if (before === undefined) yield* Credentials.invite({ _tag: "User", id: owner.id });
   else yield* mailCustomer(id, { _tag: "Welcome" });
   return id;

@@ -238,8 +238,8 @@ all the same. A server or a registrar that does not answer is named with the rea
 Domains, and whatever else is not on such a server, can also be entered one by one, or by a program [through the
 API](api.md):
 
-1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, so do this when you are
-   ready for them. They see the pages in the language in which they choose it, and mails and documents of the account stay in
+1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, unless you switch that
+   off until you are ready for them. They see the pages in the language in which they choose it, and mails and documents of the account stay in
    the one that you have entered.
 2. Choose **Add service** on the page of the customer: the product, its options, its server and, once that is
    chosen, username and password as they are there, the price that was agreed, and the first day that is not paid for
@@ -269,8 +269,17 @@ Above the customers stand the views **Overdue**, **New**, which are those of the
 [**Duplicates**](billing.md#two-accounts-of-one-customer), **Inactive** and **Closed**.
 Their numbers follow what you search and filter. A search finds a customer by name, company, email address, phone number or
 tax ID, and by the domains and services that they have. If nobody is found for an email address, **New customer** begins
-with it. If somebody signs in with that address already, the form shows their accounts, and the new customer is only saved once
-you tick **Link to this user**: they then have both accounts, and read what is meant for either. **Export** has the customers that the list shows, on all its pages.
+with it. **Export** has the customers that the list shows, on all its pages.
+
+**New customer** needs an email address, a name and a country. All the rest can wait:
+
+- Write the VAT number of a company, and the [tax authority](billing.md#reverse-charge) is asked as soon as it is
+  whole. The field says whether it is valid, and the company and its address are filled in if the authority tells them. What
+  you have written yourself stays.
+- If somebody signs in with the email address already, the form shows their accounts, and the new customer is only saved
+  once you tick **Link to this user**: they then have both accounts, and read what is meant for either.
+- **Sign-in** has the switch for the mail by which they choose a password. Somebody who has one is welcomed instead. Without the mail
+  nobody is told anything, and **Send password reset link** on the page of the person lets them in later.
 
 Tick some rows, or all on the page with the box in the head, and a bar shows how many they are and what can be done with
 them. With customers that is **Write email**, **Add to group**, **Mark as inactive** and **Export**. Lists of orders, of

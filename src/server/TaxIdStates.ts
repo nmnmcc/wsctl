@@ -3,7 +3,7 @@
  * has confirmed can decide that they owe the taxes themselves. As long as it
  * has not, taxes are charged.
  */
-import { Effect, Option, Struct } from "effect";
+import { Effect, Option } from "effect";
 
 import type { CustomerId } from "#domain/Ids";
 import type { CartQuote } from "#domain/Store";
@@ -71,18 +71,27 @@ export const ofPayer = Effect.gen(function* () {
   return state === null ? null : ({ state, name: "", address: null } satisfies Told);
 }).pipe(Effect.withSpan("TaxIdStates.ofPayer"));
 
+/** Whose number it is, as far as the authority has told that. */
+const holderOf = ({ country }: TaxId.VatNumber, finding: Finding | null) => {
+  const { address, name } = finding ?? notFound;
+  return { name, address: Option.getOrNull(readAddress(country, address)) };
+};
+
+/** What an authority has just said of a number that is nobody's here yet. */
+export const ofNumber = (number: TaxId.VatNumber, finding: Finding | null): typeof TaxId.RegisteredTaxId.Type => ({
+  number: number.text,
+  state: finding?.isValid === true ? "confirmed" : stateAfter(finding),
+  ...holderOf(number, finding),
+});
+
 /**
  * The same for somebody without an account, of whose number an authority may have said something just now. It tells whose
  * number it is, so that they need not write that.
  */
 export const ofStranger = Effect.fn("TaxIdStates.ofStranger")(function* (who: Taxed, finding: Finding | null) {
   const state = yield* decisive(who, () => Effect.succeed(finding));
-  if (state === null) return null;
-  const { address, name } = finding ?? notFound;
-  const country = Option.map(TaxId.read(who.taxId), Struct.get("country"));
-  return {
-    state,
-    name,
-    address: Option.getOrNull(Option.flatMap(country, (code) => readAddress(code, address))),
-  } satisfies Told;
+  const number = TaxId.read(who.taxId);
+  return state === null || Option.isNone(number)
+    ? null
+    : ({ state, ...holderOf(number.value, finding) } satisfies Told);
 });

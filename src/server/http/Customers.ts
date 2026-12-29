@@ -105,6 +105,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     editContact: (request) => change(Contacts.editAll(request.params.contactId, request.payload))(request),
     removeContact: (request) => change(Contacts.remove(request.params.contactId))(request),
     inviteContact: (request) => change(Contacts.inviteAgain(request.params.contactId))(request),
+    findTaxId: ({ params }) => TaxIds.find(params.number),
     taxIdChecks: (request) => read(TaxIds.list(request.query))(request),
     checkTaxId: ({ params }) => explained(TaxIds.checkNow(params.id)),
     cards: ({ query }) => inquiry(Accounts.cards(query.search)),

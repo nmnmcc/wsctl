@@ -28,15 +28,20 @@ export class RemoveGroup extends UiHttpApi.CommandService<RemoveGroup>()("staff/
   endpoint: "removeGroup",
 }) {}
 
+/** What a group is, and what holds for its customers beside the discount. */
 export const groupFields = <M, Whole extends typeof GroupInput.Encoded>(
   fields: Fields<M, Whole>,
   { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
 ) => {
   const { groups: own } = texts.customers;
   const { term } = words.messages.vocabulary;
-  return [
-    fields.text(fields.cell("name"), { label: own.name }),
-    fields.rate(fields.cell("discount"), { label: own.discount, hint: own.discountHint }),
-    ...Array.map(GroupTerm.literals, (one) => fields.checkbox(fields.cell(one), { label: term[one] })),
-  ];
+  return {
+    basics: [
+      fields.text(fields.cell("name"), { label: own.name }),
+      fields.rate(fields.cell("discount"), { label: own.discount, hint: own.discountHint }),
+    ],
+    terms: Array.map(GroupTerm.literals, (one) =>
+      fields.checkbox(fields.cell(one), { label: term[one], isSwitch: true }),
+    ),
+  };
 };

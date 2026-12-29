@@ -231,6 +231,7 @@ export const CustomerGroup = Html.component({
                 props: { subject: id, initial: filled({ ...group, tellsCustomers: true }) },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
+                  const { basics, terms } = groupFields(fields, h.reads);
                   const { discount: wanted, tellsCustomers } = form.whole.value;
                   return Priced(h, {
                     props: { id, discount: Option.getOrNull(written(wanted)) },
@@ -254,15 +255,20 @@ export const CustomerGroup = Html.component({
                           ],
                           [own.created, Day(h, words, format.dayOf(createdAt))],
                         ]),
-                        fields.beside(
-                          h.div.class("form form-sheet").children(
-                            ...groupFields(fields, h.reads),
-                            wanted !== discount &&
-                              prices !== null &&
-                              prices.mails > 0 &&
-                              fields.checkbox(fields.cell("tellsCustomers"), {
-                                label: own.tell(format.count(prices.mails)),
-                              }),
+                        h.div.class("form-effect").children(
+                          fields.sheet(
+                            fields.group(
+                              "group",
+                              { label: texts.customers.fields.group },
+                              ...basics,
+                              wanted !== discount &&
+                                prices !== null &&
+                                prices.mails > 0 &&
+                                fields.checkbox(fields.cell("tellsCustomers"), {
+                                  label: own.tell(format.count(prices.mails)),
+                                }),
+                            ),
+                            fields.group("terms", { label: texts.customers.terms.title }, ...terms),
                             fields.save(),
                           ),
                           prices && members(group, prices, tellsCustomers),

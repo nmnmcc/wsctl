@@ -128,8 +128,14 @@ export const NewCustomer = reachable(
     ...answers,
     email: Email,
     currency: CurrencyCode,
+    /** The group that they are in from the start. Without it they are in none. */
+    groupId: Schema.optionalKey(Schema.NullOr(CustomerGroupId)),
+    /** What they receive of their documents, if it is not what everybody does. */
+    receiving: Schema.optionalKey(Receiving),
     /** Whether it may belong to somebody who signs in with this address already. Without this it is refused then. */
     isKnown: Schema.optionalKey(Schema.Boolean),
+    /** Whether they have an email about it, by which whoever has no password yet chooses one. Without this they do. */
+    isTold: Schema.optionalKey(Schema.Boolean),
   }),
 );
 export type NewCustomer = typeof NewCustomer.Type;

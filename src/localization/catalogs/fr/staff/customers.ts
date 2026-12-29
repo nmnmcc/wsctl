@@ -115,9 +115,11 @@ export const customers: StaffTexts["customers"] = {
     keep: "Garder les conditions de l’ancien groupe",
   },
   add: {
-    save: "Créer et inviter",
     known: "Adresse e-mail d’un utilisateur existant",
     link: "Associer à cet utilisateur",
+    signIn: "Connexion",
+    invite: "Envoyer par e-mail un lien pour choisir un mot de passe",
+    welcome: "Envoyer l’e-mail de bienvenue",
   },
   views: {
     overview: "Vue d’ensemble",

@@ -1,7 +1,7 @@
 /** The accounts that somebody gets into, on their own page and before a new customer is made for their address. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi, type View } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { limitsIn } from "#components/Contact";
@@ -80,7 +80,7 @@ export const UserAccounts = <M>(
 };
 
 /** The same of somebody who was just found. */
-const Found = Html.component({
+export const FoundAccounts = Html.component({
   name: "FoundAccounts",
   props: Schema.Struct({ id: UserId }),
   model: Schema.Null,
@@ -95,12 +95,15 @@ const Found = Html.component({
   })
   .pipe(Component.provide([GetUser.layer]));
 
-const Looking = Html.component({
+/**
+ * Finds out whether somebody signs in with an address already, for what a form shows then. The page provides
+ * `ListUsers`.
+ */
+export const KnownUser = Html.component({
   name: "KnownUser",
   props: Schema.Struct({ email: Schema.String }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { texts: Texts },
   queries: {
     // Nobody is asked about before the address is whole.
     users: {
@@ -108,31 +111,21 @@ const Looking = Html.component({
       args: ({ props: { email } }) => (Schema.is(Email)(email) ? { query: { search: email } } : undefined),
     },
   },
-  slots: ["choice"],
-})
-  .make({
-    init: () => null,
-    update: ($) => $.model,
-    view: (h) => {
-      const { email } = h.props;
-      const known = Option.flatMap(AsyncResult.value(h.queries.users), ({ entries }) =>
-        Array.findFirst(entries, (user) => user.email === email),
-      );
-      return Option.match(known, {
-        onNone: () => h.span.attr("hidden", ""),
-        onSome: ({ id }) =>
-          h.section
-            .class("stack")
-            .children(
-              h.p.class("notice notice-warn").attr("role", "status").children(h.reads.texts.customers.add.known),
-              Found(h, { key: id, props: { id } }),
-              h.slots.choice,
-            ),
-      });
-    },
-  })
-  .pipe(Component.provide([ListUsers.layer]));
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  parts: ({ props: { email }, queries: { users } }) => ({
+    known: Option.getOrNull(
+      Option.flatMap(AsyncResult.value(users), ({ entries }) =>
+        Option.map(
+          Array.findFirst(entries, (user) => user.email === email),
+          Struct.get("id"),
+        ),
+      ),
+    ),
+  }),
+});
 
-/** Tells who has an address already, with the choice that the new account shall be theirs too. */
-export const KnownUser = <M, C extends View.Children<M>[number]>(h: Html.H<M>, email: string, choice: C) =>
-  Looking(h, { props: { email }, slots: { choice } });
+/** Says that an account for the address would belong to somebody who is there already. */
+export const KnownNotice = <M>(h: Html.H<M>, { texts }: { readonly texts: StaffTexts }) =>
+  h.p.class("notice notice-warn").attr("role", "status").children(texts.customers.add.known);

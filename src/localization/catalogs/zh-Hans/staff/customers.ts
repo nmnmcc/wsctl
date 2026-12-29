@@ -108,9 +108,11 @@ export const customers: StaffTexts["customers"] = {
     keep: "保留原客户组的条款",
   },
   add: {
-    save: "创建并邀请",
     known: "电子邮件地址属于现有用户",
     link: "关联此用户",
+    signIn: "登录",
+    invite: "通过电子邮件发送设置密码的链接",
+    welcome: "发送欢迎邮件",
   },
   views: {
     overview: "总览",

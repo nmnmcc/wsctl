@@ -43,9 +43,9 @@ import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
 import { Share } from "../Rate.ts";
 import { Refusals, some } from "../Several.ts";
-import { TaxIdCheck, TaxIdCheckFilter } from "../TaxId.ts";
+import { RegisteredTaxId, TaxIdCheck, TaxIdCheckFilter } from "../TaxId.ts";
 import { TermCounts, TermsChange } from "../Terms.ts";
-import { OptionalLine } from "../Text.ts";
+import { Line, OptionalLine } from "../Text.ts";
 import { EntryLink, EntryRequest } from "../Users.ts";
 import { OpenCustomerStatus } from "../Vocabulary.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
@@ -325,6 +325,15 @@ export class CustomersApi extends HttpApiGroup.make("customers")
     })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
+    /**
+     * Asks the tax authority at once about a number for which there is no account yet, and says whose it is. Nothing if no
+     * authority knows such numbers. An account that is made with the number within the hour has the same answer.
+     */
+    HttpApiEndpoint.get("findTaxId", "/tax-ids/:number", {
+      params: { number: Line },
+      success: Schema.NullOr(RegisteredTaxId),
+      error: Forbidden,
+    }).annotate(NeedsOfStaff, "customers.change"),
     /** What tax authorities have answered about the numbers of the customer. */
     HttpApiEndpoint.get("taxIdChecks", "/customers/:id/tax-id-checks", {
       params,

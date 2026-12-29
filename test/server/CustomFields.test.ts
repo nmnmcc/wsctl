@@ -254,7 +254,7 @@ layer(World.layer, { buildPerTest: true })("Custom fields", (test) => {
       const another = {
         ...Struct.pick(
           yield* inquiry(ofAccount(id)(Accounts.staffView)),
-          Struct.keys(Struct.omit(NewCustomer.to.fields, ["answers", "isKnown"])),
+          Struct.keys(Struct.omit(NewCustomer.to.fields, ["answers", "isKnown", "isTold"])),
         ),
         name: "Grace Hopper",
         email: Email.make("grace@example.net"),

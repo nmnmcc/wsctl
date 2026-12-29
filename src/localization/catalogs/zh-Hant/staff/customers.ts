@@ -108,9 +108,11 @@ export const customers: StaffTexts["customers"] = {
     keep: "保留原群組的條款",
   },
   add: {
-    save: "建立並邀請",
     known: "電子郵件地址屬於現有使用者",
     link: "關聯此使用者",
+    signIn: "登入",
+    invite: "透過電子郵件傳送設定密碼的連結",
+    welcome: "傳送歡迎郵件",
   },
   views: {
     overview: "總覽",

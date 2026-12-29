@@ -108,7 +108,6 @@ export const billing: StaffTexts["billing"] = {
     creditHint: "支払い済みの分は残高に入ります",
     debit: "追加請求書を発行する",
     reason: "理由",
-    notify: "顧客に送信する",
     /** What a debit note does to the invoice that it adds to. */
     wholeDue: "請求書全体の期日",
     reminders: "支払い案内と督促",

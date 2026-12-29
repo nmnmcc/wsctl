@@ -34,7 +34,7 @@ import { Rate } from "./Rate.ts";
 import { SearchTextsView } from "./SearchTexts.ts";
 import { Arrival } from "./StockWaits.ts";
 import { Charged } from "./Tax.ts";
-import { TaxIdState } from "./TaxId.ts";
+import { FoundTaxId } from "./TaxId.ts";
 import { CountryCode, CurrencyCode, Extension, HostName, OptionalLine, Slug } from "./Text.ts";
 import { FoundText } from "./Translated.ts";
 import { DomainExtra, DomainKind, ExtensionLabel, OptionKind, PayType, Quantities } from "./Vocabulary.ts";
@@ -79,16 +79,6 @@ export type ListedTaxes = typeof ListedTaxes.Type;
  */
 export const Stranger = Schema.Struct({ ...Struct.pick(Address.fields, ["country", "area"]), taxId: OptionalLine });
 export type Stranger = typeof Stranger.Type;
-
-/** What is known of the number of a buyer who would owe the taxes themselves with it. */
-const QuotedTaxId = Schema.Struct({
-  /** Taxes are charged unless it is confirmed. */
-  state: TaxIdState,
-  /** Whose it is, for somebody without an account, if the authority tells that. */
-  name: Schema.String,
-  /** The same of the address, as far as it can be read as one of its country. */
-  address: Schema.NullOr(Address),
-});
 
 /** A cart of which somebody wants to know what it costs. */
 export const QuoteRequest = Schema.Struct({
@@ -466,7 +456,7 @@ export const CartQuote = Schema.Struct({
   /** Where a visitor is taken to be for that. Nothing for customers, whose account says it. */
   taxedIn: Schema.NullOr(CountryCode),
   /** The tax number of the buyer. Nothing if it changes nothing about the taxes. */
-  taxId: Schema.NullOr(QuotedTaxId),
+  taxId: Schema.NullOr(FoundTaxId),
   total: Amount,
   /** What the credit of the account pays of that as soon as it is ordered, if whoever asks may know of it. */
   credit: Amount,

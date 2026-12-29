@@ -108,9 +108,11 @@ export const customers: StaffTexts["customers"] = {
     keep: "現在のグループの条件を維持する",
   },
   add: {
-    save: "作成して招待する",
     known: "このメールアドレスのユーザーはすでに存在します",
     link: "このユーザーに関連付ける",
+    signIn: "ログイン",
+    invite: "パスワード設定用のリンクをメールで送る",
+    welcome: "登録のお知らせをメールで送る",
   },
   views: {
     overview: "概要",
