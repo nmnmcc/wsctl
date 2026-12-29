@@ -236,6 +236,7 @@ export const support: StaffTexts["support"] = {
     draft: "Brouillon",
     draftAt: (at: string): string => `Brouillon ${at}`,
     lost: "Non enregistré",
+    onDevice: "Conservé sur cet appareil uniquement",
     unsent: "Non envoyé",
     overtaken: (at: string): string => `Non envoyé, nouveau message : ${at}`,
     newMessages: "Nouveaux messages",

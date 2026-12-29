@@ -186,7 +186,6 @@ const {
   departments,
   incomingMails,
   ticketAliases,
-  ticketDrafts,
   ticketLooks,
   ticketOpinions,
   ticketPlans,
@@ -1635,7 +1634,7 @@ export const openWork = Effect.fn("Support.openWork")(function* ({
 });
 
 /** One message of staff. */
-type Saying = Omit<StaffReplyInput, "note" | "seen"> & Pick<Words, "notation">;
+type Saying = Omit<StaffReplyInput, "note" | "seen" | "takesIn"> & Pick<Words, "notation">;
 
 /** A text without what nobody sees in it. */
 const plainly = (text: string) => String.trim(String.replaceAll(/\s+/gu, " ")(text));
@@ -1869,18 +1868,10 @@ const answered = Effect.fnUntraced(function* (
 /** Answers a ticket, or adds a note to it. */
 export const answer = Effect.fn("Support.answer")(function* (
   id: TicketId,
-  { seen, ...input }: StaffReplyInput,
+  { seen, ...input }: Omit<StaffReplyInput, "takesIn">,
   files: Files,
 ) {
-  const writer = yield* Writer;
-  return yield* asStaff(
-    id,
-    Effect.fnUntraced(function* (ticket, adminId) {
-      yield* answered(ticket, adminId, input, files);
-      yield* writer.delete(ticketDrafts).where(and(eq(ticketDrafts.ticketId, id), eq(ticketDrafts.adminId, adminId)));
-    }),
-    seen,
-  );
+  return yield* asStaff(id, (ticket, adminId) => Effect.asVoid(answered(ticket, adminId, input, files)), seen);
 });
 
 /**
@@ -1889,7 +1880,7 @@ export const answer = Effect.fn("Support.answer")(function* (
  */
 export const answerAsOrdered = Effect.fn("Support.answerAsOrdered")(function* (
   id: TicketId,
-  input: Omit<StaffReplyInput, "seen">,
+  input: Omit<StaffReplyInput, "seen" | "takesIn">,
   files: Files,
   orderedAt: DateTime.Utc,
 ) {

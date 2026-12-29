@@ -63,6 +63,18 @@ const writeTicket = Effect.fnUntraced(function* (office: BrowserContext, subject
   );
 });
 
+/** The first draft that a page saves stays on its way for as long as the page is there, as on a line that hangs. */
+const hangingAtFirst = `const send = window.fetch;
+window.fetch = (input, init) => {
+  const { dataset } = document.documentElement;
+  if (dataset.hangs === undefined && init?.method === "PUT" && String(input).includes("/drafts/")) {
+    dataset.hangs = "";
+    return new Promise(() => undefined);
+  }
+  return send(input, init);
+};`;
+const Begun = Schema.Struct({ own: Schema.Array(Schema.Struct({ message: Schema.String })) });
+
 const collator = new Intl.Collator("en");
 const inEnglish = Order.make<string>((self, that) => {
   const result = collator.compare(self, that);
@@ -147,6 +159,8 @@ layer(services, {
       yield* asked(() => page.goBack());
       yield* asked(() => field.waitFor());
       assert.strictEqual(yield* asked(() => field.inputValue()), "Not done yet");
+      // It is the same draft that they go on with, and not another one with the same text.
+      yield* asked(() => field.fill("Not done yet, but soon"));
 
       // A form in front of the page goes alone, and what is written behind it stays.
       yield* asked(() => page.locator("main .head").getByRole("button").last().click());
@@ -159,15 +173,19 @@ layer(services, {
       // What closes is there until it has faded out.
       yield* asked(() => question.waitFor({ state: "detached" }));
       assert.strictEqual(yield* asked(() => subject.count()), 0);
-      assert.strictEqual(yield* asked(() => field.inputValue()), "Not done yet");
+      assert.strictEqual(yield* asked(() => field.inputValue()), "Not done yet, but soon");
 
       // The time of the draft can be that of an earlier text, so it says nothing of this one.
       const { id } = yield* firstOf(yield* Office, "tickets?search=Umlaute");
       yield* asked(() => page.request.get(at(`/api/staff/tickets/${id}/drafts`)).then((answer) => answer.text())).pipe(
-        Effect.repeat({ until: String.includes("Not done yet"), schedule: Schedule.spaced("200 millis"), times: 50 }),
+        Effect.repeat({ until: String.includes("but soon"), schedule: Schedule.spaced("200 millis"), times: 50 }),
       );
       yield* asked(() => page.reload({ waitUntil: "networkidle" }));
-      assert.strictEqual(yield* asked(() => field.inputValue()), "Not done yet");
+      assert.strictEqual(yield* asked(() => field.inputValue()), "Not done yet, but soon");
+      const later = yield* opened(yield* Office);
+      yield* asked(() => later.goto(page.url(), { waitUntil: "networkidle" }));
+      const same = later.getByRole("region", { name: "Write" }).getByRole("textbox");
+      assert.strictEqual(yield* asked(() => same.inputValue()), "Not done yet, but soon");
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -204,9 +222,9 @@ layer(services, {
         assert.strictEqual(yield* asked(() => field.inputValue()), "We begin on Monday.");
 
         yield* asked(() =>
-          colleague.request.put(at(`${theirs}/draft`), {
+          colleague.request.put(at(`${theirs}/drafts/0198f000-0000-7000-8000-000000000001`), {
             headers,
-            data: { message: "A draft comes on Friday.", internal: false, note: "" },
+            data: { message: "A draft comes on Friday.", internal: false, note: "", number: 1, takesIn: [] },
           }),
         );
         yield* asked(() => colleague.request.put(at(`${theirs}/presence`), { headers }));
@@ -239,6 +257,55 @@ layer(services, {
           [],
         );
       }).pipe(Effect.scoped),
+  );
+
+  it.effect("lose nothing of an answer with the window, whatever is still on its way then", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      yield* writeTicket(office, "The mail is slow", "slow@example.com");
+      const { id } = yield* firstOf(office, "tickets?search=The+mail+is+slow");
+      /** Writes in the ticket, and leaves as soon as the last letter is there. */
+      const write = Effect.fnUntraced(function* (text: string, last: string, leave: (page: Page) => Promise<unknown>) {
+        const page = yield* opened(office);
+        yield* asked(() => page.addInitScript(hangingAtFirst));
+        yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
+        const field = page.getByRole("region", { name: "Write" }).getByRole("textbox").first();
+        const found = yield* asked(() => field.inputValue());
+        yield* asked(() => field.fill(text));
+        yield* asked(() => page.locator("[data-hangs]").waitFor({ state: "attached" }));
+        yield* asked(() => field.fill(`${text}${last}`));
+        yield* asked(() => leave(page));
+        return found;
+      });
+      const drafts = asked(() => office.request.get(at(`/api/staff/tickets/${id}/drafts`))).pipe(
+        Effect.flatMap((answer) => asked(() => answer.json())),
+        Effect.flatMap(Schema.decodeUnknownEffect(Begun)),
+        Effect.map(({ own }) => Array.map(own, Struct.get("message"))),
+      );
+      const isThere = (text: string) =>
+        Effect.repeat(drafts, {
+          until: (all) => Array.length(all) === 1 && all[0] === text,
+          schedule: Schedule.spaced("200 millis"),
+          times: 50,
+        });
+
+      assert.strictEqual(yield* write("We look into it.", " It is the disk.", (page) => page.close()), "");
+      assert.deepStrictEqual(yield* isThere("We look into it. It is the disk."), ["We look into it. It is the disk."]);
+
+      const found = yield* write("It is a cable.", " We come at noon.", (page) => page.goto("about:blank"));
+      assert.strictEqual(found, "We look into it. It is the disk.");
+      assert.deepStrictEqual(yield* isThere("It is a cable. We come at noon."), ["It is a cable. We come at noon."]);
+
+      // A browser takes less than this along when a page goes, so the next page brings it.
+      const long = String.repeat(9_000)("A log. ");
+      yield* write(long, "The end.", (page) => page.close());
+      const page = yield* opened(office);
+      yield* asked(() => page.goto(at("/admin/projects"), { waitUntil: "networkidle" }));
+      assert.deepStrictEqual(Array.map(yield* isThere(`${long}The end.`), String.takeRight(8)), ["The end."]);
+      yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
+      const field = page.getByRole("region", { name: "Write" }).getByRole("textbox").first();
+      assert.strictEqual(yield* asked(() => field.inputValue()), `${long}The end.`);
+    }).pipe(Effect.scoped),
   );
 
   it.effect("put a canned reply and an article where the cursor is, once they have seen what it is", () =>

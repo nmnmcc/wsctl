@@ -17,6 +17,7 @@ import { Activity } from "./Activity.ts";
 import { TicketPlanView } from "./Automation.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
 import { Answers, AskedField, FieldKey, FilledField } from "./CustomFields.ts";
+import { DraftSave } from "./Drafts.ts";
 import { FeeEntry } from "./Fees.ts";
 import { Doer } from "./History.ts";
 import {
@@ -271,6 +272,8 @@ export const StaffReplyInput = Schema.Struct({
   assigneeId: Schema.optionalKey(Schema.NullOr(AdminId)),
   note,
   canned,
+  /** The drafts of whoever writes it that it consists of. Nothing is left in them then, unless they were changed since. */
+  takesIn: Schema.optionalKey(DraftSave.fields.takesIn),
 });
 export type StaffReplyInput = typeof StaffReplyInput.Type;
 

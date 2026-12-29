@@ -2,7 +2,7 @@
  * What staff see of a ticket. If others have written while they did, what was
  * said stands beside what was not sent.
  */
-import { Array, DateTime, Option, pipe, Schema, Struct } from "effect";
+import { Array, DateTime, Option, pipe, Predicate, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -27,7 +27,7 @@ import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
 import * as Wish from "#components/Wish";
 import { Words } from "#components/Words";
-import { Drafts, Sending, Unsent } from "#domain/Drafts";
+import { Drafts, Unsent } from "#domain/Drafts";
 import { ActivityId, TicketId, TicketReplyId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
 import {
@@ -50,7 +50,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Billing } from "./Billing.ts";
 import { ClosedCourse, ClosedFigures, closerOf } from "./Closed.ts";
-import { Composer, Composition, spoken } from "./Composer.ts";
+import { spoken, Writing } from "./Composer.ts";
 import { Describing } from "./Describing.ts";
 import { type Choices, choices, choicesLayer, DueBy, isSeenBy, latestOf } from "./Desk.ts";
 import { EditTicket, Filing, filingOf } from "./Filing.ts";
@@ -89,18 +89,22 @@ const Message = UiSchema.TaggedEnum({
   HandedOver: { isAway: Schema.Boolean },
   Written: { isNote: Schema.Boolean },
   /** An answer has come back unsent. */
-  CameBack: { ticketId: TicketId, unsent: Unsent },
+  CameBack: { ticketId: TicketId, unsent: Schema.NullOr(Unsent) },
   /** One was refused, as something has happened since they knew this of the ticket. */
   Overtaken: { seen: Schema.NullOr(ActivityId) },
   /** What was not sent is thrown away. */
   Discarded: {},
-  Recalled: { sending: Sending },
+  Recalled: {},
   /** The ticket with which to go on. */
   Found: { next: Schema.NullOr(TicketId) },
   Removed: {},
 });
 
 const { Ticket: address } = Router.navigable(StaffRoute);
+
+/** Why one of them was not sent, if one came back. */
+const unsentOf = (drafts: Drafts["own"]): Unsent | null =>
+  Option.getOrNull(Array.findFirst(Array.map(drafts, Struct.get("unsent")), Predicate.isNotNull));
 
 export const Talk = Html.component({
   name: "Talk",
@@ -133,16 +137,16 @@ export const Talk = Html.component({
       provider: Answering.Answering,
       report: (_, { drafts, ticket }) => ({ ticketId: ticket.id, sending: drafts.sending }),
       onChange: ({ returned }) =>
-        returned === null || returned.unsent === null
+        returned === null
           ? undefined
-          : Message.CameBack({ ticketId: returned.ticketId, unsent: returned.unsent }),
+          : Message.CameBack({ ticketId: returned.ticketId, unsent: unsentOf(returned.drafts) }),
     },
   },
   queries: choices,
 })
   .make({
     init: ($) => ({
-      unsent: $.props.drafts.own?.unsent ?? null,
+      unsent: unsentOf($.props.drafts.own),
       wish: Wish.none,
       asked: null,
       isGone: false,
@@ -204,7 +208,7 @@ export const Talk = Html.component({
           isElsewhere
             ? $.set({ ...model, isGone: true }).send(GoingOn, away)
             : $.send(GoingOn, goneTo(StaffRoute.Ticket.href({ params: { id } }))),
-        CameBack: ({ ticketId, unsent }) => (ticketId === id ? { ...model, unsent } : model),
+        CameBack: ({ ticketId, unsent }) => (ticketId === id && unsent !== null ? { ...model, unsent } : model),
         Overtaken: ({ seen }) => ({
           ...model,
           unsent: {
@@ -216,7 +220,7 @@ export const Talk = Html.component({
           },
         }),
         Discarded: () => ({ ...model, unsent: null }),
-        Recalled: ({ sending }) => $.send(Answering.Answering, Answering.TookBack({ ticketId: id, sending })),
+        Recalled: () => $.send(Answering.Answering, Answering.TookBack({ ticketId: id })),
         Written: ({ isNote }) => {
           const known = { ...model, unsent: null };
           // Beside a list, whoever has answered goes on in that list.
@@ -485,7 +489,7 @@ export const Talk = Html.component({
               .class("row-apart")
               .children(
                 h.strong(visit.session?.name),
-                rights.may() && Button(h, { label: common.undo, look: "text", onPress: Message.Recalled({ sending }) }),
+                rights.may() && Button(h, { label: common.undo, look: "text", onPress: Message.Recalled() }),
               ),
             Prose(h, sending.message),
           );
@@ -494,8 +498,7 @@ export const Talk = Html.component({
       const composed = {
         ticket,
         departmentId: filing.departmentId,
-        draft: drafts.own,
-        left: answering.left,
+        drafts: drafts.own,
         returned: answering.returned,
         isBehind: unsent !== null,
       };
@@ -516,14 +519,13 @@ export const Talk = Html.component({
         isStale && Notice(h, "warn", common.conversation.stale).attr("role", "status"),
         !isGone &&
           rights.may() &&
-          Composition(h, {
+          Writing(h, {
             props: composed,
             onEmit: {
               Written: ({ isNote }) => Message.Written({ isNote }),
               Overtaken: ({ seen: known }) => Message.Overtaken({ seen: known }),
               Discarded: () => Message.Discarded(),
             },
-            view: () => Composer(h, { props: composed }),
           }),
       ] as const;
       const last = Array.reduce(said, unsent?.since ?? ticket.createdAt, (latest, { createdAt }) =>

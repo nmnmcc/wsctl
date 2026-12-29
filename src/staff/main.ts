@@ -19,6 +19,7 @@ import { App } from "./App.ts";
 import { clients as sideClients, sendingKeys } from "./Client.ts";
 import { Connection } from "./Connection.ts";
 import { Outbox } from "./Outbox.ts";
+import { Pad } from "./Pad.ts";
 import { pages } from "./Pages.ts";
 import { StaffRoute } from "./routes.ts";
 import { load } from "./Texts.ts";
@@ -59,7 +60,7 @@ const page = Effect.gen(function* () {
       ),
     ),
   );
-  const clients = Outbox.layer.pipe(
+  const clients = Layer.merge(Outbox.layer, Pad.layer).pipe(
     Layer.provideMerge(
       Layer.mergeAll(sideClients, RegistrarClient.forStaff, SharedClient.layer).pipe(Layer.provide(attentive)),
     ),

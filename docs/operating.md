@@ -270,8 +270,11 @@ same order as soon as the server is there again. **Unsent** in **Workbench → T
   does whatever else is refused. **Send anyway** sends it all the same.
 - What was tried once and could not be sent for 22 hours is not sent by itself any more, as the server knows a call again for a
   day. Look whether it is there already before you press **Send anyway**.
+- What you have begun to write in a ticket stays on this device in the same way, and becomes a [draft](support.md#drafts) as soon as
+  the server is there again.
 - What you have done is sent in your name only. If a colleague signs in with the same browser, they do not see it. If you sign
   out, it is deleted from the device, and wsctl asks you before.
+- A browser that must not keep anything for this site has no place for all this. What cannot be sent then stays in its form.
 
 ### What you are told
 

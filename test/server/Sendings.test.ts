@@ -3,7 +3,8 @@ import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import type { AdminId, TicketId } from "#domain/Ids";
+import type { DraftSave } from "#domain/Drafts";
+import { type AdminId, DraftId, type TicketId } from "#domain/Ids";
 import type { StaffReplyInput } from "#domain/Support";
 import { withFiles } from "#server/Attachments";
 import * as Drafts from "#server/Drafts";
@@ -41,6 +42,12 @@ const order = (
   ).pipe(asAdmin(admin));
 
 const undo = (admin: AdminId, ticket: TicketId) => operation(Sendings.undo(ticket)).pipe(asAdmin(admin));
+/** The draft that somebody writes in their window. */
+const draftId = DraftId.make("0198f000-0000-7000-8000-000000000001");
+const save = (admin: AdminId, ticket: TicketId, message: string, state: Partial<DraftSave> = {}) =>
+  operation(
+    Drafts.save(ticket, draftId, { message, internal: false, note: "", number: 1, takesIn: [], ...state }),
+  ).pipe(asAdmin(admin));
 const draftsOf = (admin: AdminId, ticket: TicketId) => inquiry(Drafts.view(ticket)).pipe(asAdmin(admin));
 
 const said = (admin: AdminId, ticket: TicketId) =>
@@ -60,10 +67,11 @@ layer(World.layer, { buildPerTest: true })("An answer", (test) => {
     Effect.gen(function* () {
       const { ann, ticket } = yield* desk;
       const { id } = ticket;
-      yield* operation(Drafts.save(id, { message: "Restar", internal: false, note: "" })).pipe(asAdmin(ann));
-      const { sendsAt } = yield* order(ann, id, { status: "closed", note: "It was the queue." }, ["log.txt"]);
+      yield* save(ann, id, "Restar");
+      const takesIn = [{ id: draftId, number: 2 }];
+      const { sendsAt } = yield* order(ann, id, { status: "closed", note: "It was the queue.", takesIn }, ["log.txt"]);
       World.isWith(yield* draftsOf(ann, id), {
-        own: null,
+        own: [],
         sending: {
           message: "Restarted.",
           internal: false,
@@ -107,8 +115,13 @@ layer(World.layer, { buildPerTest: true })("An answer", (test) => {
       yield* order(ann, id, {}, ["log.txt"]);
       assert.strictEqual((yield* stored).length, 1);
       assert.strictEqual(yield* answerOf(undo(ben, id)), "answer_sent");
-      yield* operation(Drafts.save(id, { message: "One more thing.", internal: false, note: "" })).pipe(asAdmin(ann));
-      World.isWith(yield* undo(ann, id), { message: "Restarted.\n\nOne more thing.", internal: false });
+      yield* TestClock.adjust("1 second");
+      yield* save(ann, id, "One more thing.");
+      World.isWith(yield* undo(ann, id), { message: "Restarted.", internal: false });
+      assert.deepStrictEqual(Array.map((yield* draftsOf(ann, id)).own, Struct.get("message")), [
+        "Restarted.",
+        "One more thing.",
+      ]);
       yield* TestClock.adjust("1 minute");
       assert.deepStrictEqual(yield* telling(Sendings.run), []);
       assert.deepStrictEqual(yield* said(ann, id), ["Nothing arrives."]);
@@ -127,13 +140,22 @@ layer(World.layer, { buildPerTest: true })("An answer", (test) => {
       assert.deepStrictEqual(yield* said(ann, id), ["Nothing arrives.", "It works again."]);
       const since = DateTime.subtractDuration(yield* DateTime.now, "30 seconds");
       const unsent = { rule: "ticket_changed", since } as const;
-      World.isWith((yield* draftsOf(ann, id)).own ?? undefined, { message: "Restarted.", unsent });
+      const back = (yield* draftsOf(ann, id)).own;
+      assert.lengthOf(back, 1);
+      World.isWith(back[0], { message: "Restarted.", unsent });
       // That stays with it while its writer goes on with it, and is over once it is sent.
-      const save = (message: string) =>
-        operation(Drafts.save(id, { message, internal: false, note: "" })).pipe(asAdmin(ann));
-      World.isWith((yield* save("Good to hear.")) ?? undefined, { message: "Good to hear.", unsent });
-      assert.isNull(yield* save(""));
-      World.isWith((yield* save("Good.")) ?? undefined, { message: "Good.", unsent: null });
+      const takesIn = Array.map(back, Struct.pick(["id", "number"]));
+      World.isWith((yield* save(ann, id, "Good to hear.", { takesIn })) ?? undefined, {
+        message: "Good to hear.",
+        unsent,
+      });
+      assert.lengthOf((yield* draftsOf(ann, id)).own, 1);
+      World.isWith((yield* save(ann, id, "Good!", { number: 2, takesIn })) ?? undefined, { message: "Good!", unsent });
+      assert.isNull(yield* save(ann, id, "", { number: 3, takesIn }));
+      World.isWith((yield* save(ann, id, "Good.", { number: 4, takesIn })) ?? undefined, {
+        message: "Good.",
+        unsent: null,
+      });
 
       // A note of a colleague may be why it should not go out.
       yield* order(ann, id);
@@ -225,7 +247,7 @@ layer(World.layer, { buildPerTest: true })("An answer", (test) => {
       yield* order(ann, other.id);
       const merged = yield* telling(operation(Filing.merge({ tickets: [ticket.id, other.id] })).pipe(asAdmin(ben)));
       assert.include(merged, "StaffAnswerUnsent to Person");
-      World.isWith((yield* draftsOf(ann, ticket.id)).own ?? undefined, { message: "Restarted." });
+      World.isWith((yield* draftsOf(ann, ticket.id)).own[0], { message: "Restarted." });
     }),
   );
 });

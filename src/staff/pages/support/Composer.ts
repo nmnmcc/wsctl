@@ -2,7 +2,7 @@
  * Where staff answer a ticket, or leave a note for each other. What stands there is saved while they write. An answer
  * waits for a moment before it goes out, and then there are only the ways to begin the next one.
  */
-import { Array, DateTime, Equal, Option, pipe, Schema, String, Struct } from "effect";
+import { Array, DateTime, Equal, Option, Order, pipe, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html";
@@ -19,7 +19,18 @@ import { told } from "#components/Toasts";
 import { Holding } from "#components/Unsaved";
 import { Words, type Wording } from "#components/Words";
 import { quotesIn } from "#components/Writing";
-import { above, blankDraft, DraftInput, DraftView, Sending } from "#domain/Drafts";
+import {
+  above,
+  allOf,
+  blankDraft,
+  DraftInput,
+  Drafts,
+  DraftState,
+  type DraftView,
+  isBlank,
+  Sending,
+  without,
+} from "#domain/Drafts";
 import { ActivityId, AdminId, CannedReplyId, DepartmentId, TicketId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 import { StaffReplyInput, StaffTicketView } from "#domain/Support";
@@ -32,6 +43,7 @@ import { ticketKeys } from "../../Navigation.ts";
 import { Give } from "../../Offline.ts";
 import { Deed, type Upshot } from "../../Outbox.ts";
 import { StaffRoute } from "../../routes.ts";
+import * as Sheets from "../../Sheets.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { colleaguesIn, latestOf, ListColleagues, ListStatuses, readersOf, statusesIn, thoseAt } from "./Desk.ts";
@@ -103,6 +115,8 @@ const AnswerForm = Form.about(
     id: TicketId,
     number: Schema.String,
     seen: Latest,
+    /** The drafts of which the text consists. */
+    takesIn: Schema.Array(DraftState),
     /** What of the text is lost with a step: the server may have it already, or the window, or neither. */
     loses: Holding,
   }),
@@ -119,7 +133,7 @@ const AnswerForm = Form.about(
       enclosures: Enclosures,
     }),
     command: Say,
-    args: ({ assignee, canned, enclosures, internal, message, note, status }, { id, number, seen }) => ({
+    args: ({ assignee, canned, enclosures, internal, message, note, status }, { id, number, seen, takesIn }) => ({
       params: { id },
       number,
       input: {
@@ -127,6 +141,7 @@ const AnswerForm = Form.about(
         internal,
         ...(note === "" ? {} : { note }),
         ...(Array.isReadonlyArrayEmpty(canned) ? {} : { canned }),
+        ...(Array.isReadonlyArrayEmpty(takesIn) ? {} : { takesIn }),
         // What others have done meanwhile does not make a note wrong.
         ...(internal
           ? {}
@@ -152,8 +167,28 @@ const AnswerForm = Form.about(
   },
 );
 
-const isBlank = ({ message, note }: DraftInput) =>
-  String.isEmpty(String.trim(message)) && String.isEmpty(String.trim(note));
+/** A draft that was written before, or somewhere else. */
+const Earlier = Schema.Struct({ ...DraftState.fields, ...DraftInput.fields });
+type Earlier = typeof Earlier.Type;
+
+/** What comes into the form while it is open. */
+const Arrival = Schema.Struct({
+  /** What is new. */
+  added: Schema.Array(Earlier),
+  /** All that the form then consists of, if nobody has changed anything in it yet. */
+  whole: Schema.Array(Earlier),
+  isBelow: Schema.Boolean,
+});
+
+/** A draft without all else that is known of it. */
+const earlier = ({ id, internal, message, note, number }: Earlier): Earlier => ({
+  id,
+  number,
+  message,
+  internal,
+  note,
+});
+const byChange = Order.mapInput(DateTime.Order, ({ changedAt }: DraftView) => changedAt);
 
 /** What the message is with a text that was ready, and the number that tells one such change from the next. */
 const Extended = Schema.Struct({ ...chosen, number: Schema.Int });
@@ -164,6 +199,11 @@ const deeds = {
     result: Schema.NullOr(Sending),
     /** Whether it waits on this device, which is told already. */
     isKept: Schema.Boolean,
+    wasNote: Schema.Boolean,
+    /** What was written while it was on its way. */
+    rest: DraftInput,
+    /** The drafts of which it consists. */
+    takesIn: Schema.Array(DraftState),
   },
   Began: { internal: Schema.Boolean },
   Discarded: {},
@@ -172,12 +212,12 @@ const Done = UiSchema.TaggedEnum({ ...deeds, Chose: chosen });
 const Message = UiSchema.TaggedEnum({
   ...deeds,
   Wrote: { draft: DraftInput },
-  /** What came back stands in the form. */
-  Took: {},
+  /** What came from elsewhere stands in the form. */
+  Took: { draft: DraftInput, gathered: Schema.Array(Earlier) },
   /** An answer was refused, as somebody else was faster. */
   WasOvertaken: {},
-  /** Something has happened to the ticket, or what was sent has come back. */
-  Refreshed: {},
+  /** Something has happened to the ticket, or drafts have come from elsewhere. */
+  Refreshed: { arrived: Schema.Array(Earlier) },
 });
 const Events = UiSchema.TaggedEnum({
   Written: { isNote: Schema.Boolean },
@@ -186,7 +226,7 @@ const Events = UiSchema.TaggedEnum({
   Discarded: {},
 });
 
-const Sheets = Schema.Struct({
+const Paper = Schema.Struct({
   isOpen: Schema.Boolean,
   /** What the form began with, and how many there were before it. */
   begun: DraftInput,
@@ -196,13 +236,15 @@ const Sheets = Schema.Struct({
   isNote: Schema.Boolean,
   /** The last thing of the ticket that they knew of when they began to write. */
   seen: Latest,
+  /** The drafts that were not written in this form and whose text stands there. */
+  gathered: Schema.Array(Earlier),
   /** What the form is to take in. */
-  returned: Schema.NullOr(Answering.Returned),
+  arrival: Schema.NullOr(Arrival),
 });
 
 const Desk = Component.sharedKey({
   name: "Composer",
-  schema: Sheets,
+  schema: Paper,
   message: Message,
   receives: ["Wrote", "Took", "WasOvertaken", "Sent", "Began", "Discarded"],
 });
@@ -210,45 +252,55 @@ const Desk = Component.sharedKey({
 const props = Schema.Struct({
   ticket: StaffTicketView,
   departmentId: DepartmentId,
-  /** What the server had of it when the page came. */
-  draft: Schema.NullOr(DraftView),
-  /** What they had written when they left a ticket last. */
-  left: Schema.NullOr(Answering.Kept),
+  /** What the server has of theirs. */
+  drafts: Drafts.fields.own,
   /** What has come back last, to whichever ticket. */
   returned: Schema.NullOr(Answering.Returned),
   /** Whether it stands beside what others have written meanwhile. */
   isBehind: Schema.Boolean,
 });
+const composed = Schema.Struct({
+  ...props.fields,
+  /** What this window and this device have of the texts. */
+  written: Sheets.Written,
+});
+
+const ofSheet = ({ draft, id, number }: Sheets.Kept): Earlier => ({ id, number, ...draft });
+
+/** What has come of the ticket from elsewhere since it was opened. */
+const arrivedIn = ({ returned, ticket: { id }, written }: typeof composed.Type): ReadonlyArray<Earlier> => [
+  ...Array.map(Sheets.writtenBefore(written, id), ofSheet),
+  ...(returned?.ticketId === id ? Array.map(returned.drafts, earlier) : []),
+];
 
 /** Knows what is written in a ticket, from the first word until it is sent and comes back. */
-export const Composition = Html.component({
+const Composition = Html.component({
   name: "Composer",
-  props,
-  model: Schema.Struct({
-    ...Sheets.fields,
-    /** The number of the last that came back and was taken in. */
-    number: Schema.Int,
-  }),
+  props: composed,
+  model: Paper,
   message: Message,
   events: Events,
   shares: {
     key: Desk,
-    value: ({ model }) => Struct.omit(model, ["number"]),
-    schema: Sheets,
+    value: ({ model }) => model,
+    schema: Paper,
     receives: ["Wrote", "Took", "WasOvertaken", "Sent", "Began", "Discarded"],
   },
   reads: { words: Words },
+  // Whoever comes back finds the form as they have left it. What they have written there is a draft from before then.
+  restore: (model, { ticket, written }) => {
+    const own = Sheets.writtenHere(written, ticket.id);
+    return own === undefined ? model : { ...model, gathered: [ofSheet(own)] };
+  },
 }).make({
-  init: ({ props: { draft, left, returned, ticket } }) => {
-    // What they had written when they left goes before, unless they have gone on with it elsewhere.
-    const isLast =
-      left?.ticketId === ticket.id &&
-      (left.at === null || (draft !== null && !DateTime.isLessThan(left.at, draft.changedAt)));
-    const begun = isLast
-      ? left.draft
-      : draft === null
-        ? blankDraft
-        : Struct.pick(draft, ["message", "internal", "note"]);
+  init: ({ props: { drafts, ticket, written } }) => {
+    // The server was asked just now, so it knows best of all that it has.
+    const only = Array.filter(Sheets.writtenBefore(written, ticket.id), Sheets.isUnsaved);
+    const gathered = without(
+      [...Array.map(drafts, earlier), ...Array.map(only, ofSheet)],
+      Array.flatMap(only, ({ takesIn }) => takesIn),
+    );
+    const begun = allOf(gathered);
     return {
       isOpen: true,
       begun,
@@ -256,60 +308,74 @@ export const Composition = Html.component({
       isBlank: isBlank(begun),
       isNote: begun.internal,
       seen: latestOf(ticket),
-      returned: null,
-      number: returned?.number ?? 0,
+      gathered,
+      arrival: null,
     };
   },
-  onPropsChange: ({ returned, ticket }, previous) =>
-    latestOf(ticket) === latestOf(previous.ticket) && Equal.equals(returned, previous.returned)
+  onPropsChange: (given, previous) => {
+    const arrived = Array.difference(arrivedIn(given), arrivedIn(previous));
+    return latestOf(given.ticket) === latestOf(previous.ticket) && Array.isReadonlyArrayEmpty(arrived)
       ? undefined
-      : Message.Refreshed(),
+      : Message.Refreshed({ arrived });
+  },
   update: ($, message) => {
     const { model } = $;
-    const { returned, ticket } = $.props;
+    const { returned, ticket, written } = $.props;
     const { id: ticketId } = ticket;
-    const begin = (begun: DraftInput) => ({
+    const begin = (begun: DraftInput, gathered: ReadonlyArray<Earlier>) => ({
       ...model,
       isOpen: true,
       begun,
+      gathered,
       count: model.count + 1,
       isBlank: isBlank(begun),
       isNote: begun.internal,
       seen: latestOf(ticket),
     });
+    const writing = (draft: DraftInput, gathered = model.gathered) =>
+      Sheets.Wrote({ ticketId, draft, takesIn: Array.map(gathered, Sheets.stateOf) });
     return Message.match(message, {
       Wrote: ({ draft }) =>
-        $.set({ ...model, isBlank: isBlank(draft), isNote: draft.internal }).send(
-          Answering.Answering,
-          Answering.Wrote({ ticketId, draft }),
+        $.set({ ...model, isBlank: isBlank(draft), isNote: draft.internal }).send(Sheets.Sheets, writing(draft)),
+      Took: ({ draft, gathered }) =>
+        $.set({ ...model, gathered, arrival: null, isBlank: isBlank(draft), isNote: draft.internal }).send(
+          Sheets.Sheets,
+          writing(draft, gathered),
         ),
-      Took: () => ({ ...model, returned: null }),
       WasOvertaken: () => $.emit(Events.Overtaken({ seen: model.seen })),
-      Sent: ({ isKept: waits, result }) => {
-        if (waits && !model.isNote) {
-          return $.set({ ...model, isOpen: false, isBlank: true })
-            .emit(Events.Written({ isNote: false }))
-            .send(Answering.Answering, Answering.Wrote({ ticketId, draft: blankDraft }));
-        }
-        const noted = $.emit(Events.Written({ isNote: true }));
-        if (waits) return noted;
-        return result === null
-          ? noted.send(ToastProvider, told($.reads.words.messages.common.saved))
-          : $.set({ ...model, isOpen: false, isBlank: true })
-              .emit(Events.Written({ isNote: false }))
-              .send(Answering.Answering, Answering.Sent({ ticketId, sending: result }));
+      Sent: ({ isKept: waits, rest, result, takesIn, wasNote }) => {
+        const gathered = without(model.gathered, takesIn);
+        const next = $.set(
+          wasNote || !isBlank(rest) ? { ...model, gathered } : { ...model, gathered, isOpen: false, isBlank: true },
+        )
+          .emit(Events.Written({ isNote: wasNote }))
+          .send(Sheets.Sheets, Sheets.Finished({ takesIn }));
+        return result !== null
+          ? next.send(Answering.Answering, Answering.Sent({ ticketId, sending: result }))
+          : waits
+            ? next
+            : next.send(ToastProvider, told($.reads.words.messages.common.saved));
       },
-      Began: ({ internal }) => begin({ ...blankDraft, internal }),
-      Discarded: () =>
-        $.set(begin(blankDraft))
-          .emit(Events.Discarded())
-          .send(Answering.Answering, Answering.Wrote({ ticketId, draft: blankDraft })),
-      Refreshed: () => {
+      Began: ({ internal }) => begin({ ...blankDraft, internal }, []),
+      Discarded: () => $.set(begin(blankDraft, [])).emit(Events.Discarded()).send(Sheets.Sheets, writing(blankDraft)),
+      Refreshed: ({ arrived }) => {
         const known = model.isBlank ? { ...model, seen: latestOf(ticket) } : model;
-        if (returned === null || returned.ticketId !== ticketId || returned.number === model.number) return known;
+        const added = without(arrived, [
+          ...Array.map(model.gathered, Sheets.stateOf),
+          ...Sheets.takenIn(Sheets.writtenHere(written, ticketId)),
+        ]);
+        if (Array.isReadonlyArrayEmpty(added)) return known;
         return model.isOpen
-          ? { ...known, returned, number: returned.number, seen: latestOf(ticket) }
-          : { ...begin(returned.draft), number: returned.number };
+          ? {
+              ...known,
+              seen: latestOf(ticket),
+              arrival: {
+                added,
+                whole: without([...model.gathered, ...added], []),
+                isBelow: returned?.isBelow ?? false,
+              },
+            }
+          : begin(allOf(added), added);
       },
     });
   },
@@ -323,7 +389,7 @@ export const Composition = Html.component({
 const KeeperMessage = UiSchema.TaggedEnum({
   Wrote: {},
   WasOvertaken: {},
-  CameBack: { returned: Answering.Returned },
+  Arrived: { arrival: Arrival },
   WasExtended: { extended: Extended },
 });
 const KeeperEvents = UiSchema.TaggedEnum({ Joined: { draft: DraftInput }, Extended: chosen });
@@ -339,7 +405,7 @@ const Keeper = Html.component({
     desk: {
       provider: Desk,
       optional: true,
-      onChange: ({ returned }) => (returned === null ? undefined : KeeperMessage.CameBack({ returned })),
+      onChange: ({ arrival }) => (arrival === null ? undefined : KeeperMessage.Arrived({ arrival })),
     },
   },
 }).make({
@@ -356,8 +422,15 @@ const Keeper = Html.component({
     Wrote: ($) => $.send(Desk, Message.Wrote({ draft: $.props.draft })),
     WasOvertaken: ($) => $.send(Desk, Message.WasOvertaken()),
     WasExtended: ($, { extended: { cannedId, text } }) => $.emit(KeeperEvents.Extended({ text, cannedId })),
-    CameBack: ($, { returned: { draft, isWhole } }) =>
-      $.emit(KeeperEvents.Joined({ draft: isWhole ? draft : above(draft, $.props.draft) })).send(Desk, Message.Took()),
+    // The text and what stands in it are told at once: what the server is told to take away is somewhere else then.
+    Arrived: ($, { arrival: { added, isBelow, whole } }) => {
+      const { draft: now } = $.props;
+      const { desk } = $.reads;
+      const isUntouched = Equal.equals(now, desk?.begun);
+      const draft = isBelow ? above(now, allOf(added)) : isUntouched ? allOf(whole) : above(allOf(added), now);
+      const gathered = isUntouched ? whole : [...(desk?.gathered ?? []), ...added];
+      return $.emit(KeeperEvents.Joined({ draft })).send(Desk, Message.Took({ draft, gathered }));
+    },
   },
   view: (h) => h.span.attr("hidden", ""),
 });
@@ -370,12 +443,12 @@ export const spoken = ({ format, openedAt }: Pick<Wording, "format" | "openedAt"
 const Place = Html.ref("Place", "section");
 
 /** Draws it, within its composition. */
-export const Composer = Html.component({
+const Composer = Html.component({
   name: "Sheet",
   props,
   model: Schema.Struct({ extended: Schema.NullOr(Extended) }),
   message: Done,
-  reads: { words: Words, texts: Texts, visit: Visit, answering: Answering.Answering, desk: Desk },
+  reads: { words: Words, texts: Texts, visit: Visit, sheets: Sheets.Sheets, desk: Desk },
   queries: {
     statuses: { query: ListStatuses, args: () => ({}) },
     colleagues: { query: ListColleagues, args: () => ({}) },
@@ -393,11 +466,11 @@ export const Composer = Html.component({
             )
           : $.send(Desk, message),
     view: (h, { extended }) => {
-      const { begun, count, isBlank: isEmpty, isOpen, seen } = h.reads.desk;
-      const { answering, texts, visit, words } = h.reads;
+      const { begun, count, gathered, isBlank: isEmpty, isOpen, seen } = h.reads.desk;
+      const { sheets, texts, visit, words } = h.reads;
       const { composer: own, ticket: about, tickets } = texts.support;
       const { common } = words.messages;
-      const { departmentId, draft, isBehind, ticket } = h.props;
+      const { departmentId, drafts, isBehind, ticket } = h.props;
       const { copies, id, language, requester } = ticket;
       const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), Array.empty);
       const statuses = Option.getOrElse(AsyncResult.value(h.queries.statuses), Array.empty);
@@ -406,9 +479,13 @@ export const Composer = Html.component({
       const { email } = requester._tag === "Customer" ? (requester.contact ?? requester) : requester;
       // Whoever answers what is nobody's takes care of it.
       const taker = ticket.assignee ?? visit.session;
-      const savedAt = answering.saved?.ticketId === id ? answering.saved.at : (draft?.changedAt ?? null);
-      const state = answering.isLost
-        ? h.span.class("late small").children(own.lost)
+      const written = Sheets.writtenHere(sheets, id);
+      const savedAt =
+        written?.there?.at ??
+        Array.match(drafts, { onEmpty: () => null, onNonEmpty: (all) => Array.max(all, byChange).changedAt });
+      const isNowhere = written !== undefined && written.trouble !== null;
+      const state = isNowhere
+        ? h.span.class("late small").children(sheets.canKeep ? own.onDevice : own.lost)
         : isEmpty || savedAt === null
           ? null
           : h.span
@@ -433,7 +510,8 @@ export const Composer = Html.component({
               id,
               number: ticket.number,
               seen: isBehind ? latestOf(ticket) : seen,
-              loses: answering.isLost ? "page" : answering.isSaved ? "nothing" : "window",
+              takesIn: written === undefined ? Array.map(gathered, Sheets.stateOf) : Sheets.takenIn(written),
+              loses: Sheets.holdingOf(sheets, written),
             },
             initial: {
               ...begun,
@@ -443,7 +521,16 @@ export const Composer = Html.component({
               enclosures: { files: [], limits: visit.site.files.messages },
             },
           },
-          onEmit: { Sent: ({ result }) => Done.Sent({ result: soonOf(result), isKept: isKept(result) }) },
+          onEmit: {
+            Sent: ({ about: { takesIn }, rest, result, values }) =>
+              Done.Sent({
+                result: soonOf(result),
+                isKept: isKept(result),
+                wasNote: values.internal,
+                rest: Struct.pick(rest, ["message", "internal", "note"]),
+                takesIn,
+              }),
+          },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             const message = fields.cell("message");
@@ -467,7 +554,7 @@ export const Composer = Html.component({
                 },
                 onEmit: { Inserted: ({ cannedId, text }) => Done.Chose({ text, cannedId }) },
               });
-            const written = { message: message.value, internal: internal.value, note: note.value };
+            const now = { message: message.value, internal: internal.value, note: note.value };
             return h.section
               .ref(Place)
               .class("composer", isNote && "message-note")
@@ -475,7 +562,7 @@ export const Composer = Html.component({
               .children(
                 form.control(h, "keeper", (within, tell) =>
                   Keeper(within, {
-                    props: { draft: written, isOvertaken, extended },
+                    props: { draft: now, isOvertaken, extended },
                     onEmit: {
                       Joined: ({ draft: joined }) => tell({ ...form.whole.value, ...joined }),
                       Extended: ({ cannedId, text }) =>
@@ -622,3 +709,26 @@ export const Composer = Html.component({
     },
   })
   .pipe(Component.provide([ListStatuses.layer, ListColleagues.layer, AddTicketNote.layer, SendAnswer.layer]));
+
+/** The two of them. What was written in this window changes with every key, and only they are drawn anew for that. */
+export const Writing = Html.component({
+  name: "Writing",
+  props,
+  model: Schema.Null,
+  message: Events,
+  events: Events,
+  reads: { written: { provider: Sheets.Sheets, report: (_, { ticket }) => ticket.id } },
+}).make({
+  init: () => null,
+  update: ($, event) => $.emit(event),
+  view: (h) =>
+    Composition(h, {
+      props: { ...h.props, written: h.reads.written },
+      onEmit: {
+        Written: ({ isNote }) => Events.Written({ isNote }),
+        Overtaken: ({ seen }) => Events.Overtaken({ seen }),
+        Discarded: () => Events.Discarded(),
+      },
+      view: () => Composer(h, { props: h.props }),
+    }),
+});

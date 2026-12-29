@@ -2,7 +2,7 @@
  * What staff do with a ticket besides answering it: who takes care of it, whom
  * it belongs to, what its messages say, and which tickets are one.
  */
-import { and, desc, eq, inArray, isNotNull, isNull, max, ne, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, max, ne, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Array, DateTime, Effect, Equal, Option, Order, pipe, Predicate, Schema, Struct } from "effect";
 
@@ -568,18 +568,7 @@ export const merge = Effect.fn("Filing.merge")(function* ({ into, tickets: ids }
           .onConflictDoNothing();
       }
       yield* Sendings.giveUp(formerIds);
-      // Of what somebody has begun in several of them, the latest stays.
-      const begun = yield* writer
-        .select()
-        .from(ticketDrafts)
-        .where(inArray(ticketDrafts.ticketId, formerIds))
-        .orderBy(desc(ticketDrafts.changedAt));
-      if (Array.isReadonlyArrayNonEmpty(begun)) {
-        yield* writer
-          .insert(ticketDrafts)
-          .values(Array.map(begun, (draft) => ({ ...draft, ticketId: id })))
-          .onConflictDoNothing();
-      }
+      yield* writer.update(ticketDrafts).set({ ticketId: id }).where(inArray(ticketDrafts.ticketId, formerIds));
       yield* writer.delete(tickets).where(inArray(tickets.id, formerIds));
       yield* writer.insert(ticketAliases).values(
         Array.map(others, (other) => ({

@@ -5,7 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { TicketPlanInput } from "../Automation.ts";
 import { Payer } from "../Billables.ts";
 import { Consequences } from "../Consequences.ts";
-import { DraftInput, DraftOwner, Drafts, DraftView, Present, PresentInTicket, Sending } from "../Drafts.ts";
+import { DraftOwner, Drafts, DraftSave, DraftView, Present, PresentInTicket, Sending } from "../Drafts.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { TicketBill } from "../Fees.ts";
 import {
@@ -13,6 +13,7 @@ import {
   CannedReplyId,
   CustomerId,
   DepartmentId,
+  DraftId,
   FieldId,
   IncomingMailId,
   MailFilterId,
@@ -251,10 +252,14 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     HttpApiEndpoint.get("issues", "/tickets/:id/issues", { params, success: Schema.Array(ToldIssue), error }),
     /** What was begun in a ticket and is not sent yet, by the one who asks and by their colleagues. */
     HttpApiEndpoint.get("drafts", "/tickets/:id/drafts", { params, success: Drafts, error }),
-    /** Keeps what the one who asks has written so far. Without any text nothing is kept. An answer takes the draft away. */
-    HttpApiEndpoint.put("saveDraft", "/tickets/:id/draft", {
-      params,
-      payload: DraftInput,
+    /**
+     * Keeps what the one who asks has written so far, under a name that they give it. Each window in which somebody writes
+     * needs one of its own, and counts what it saves with `number`: what has a lower one than is there already is not
+     * kept. Name the draft in `takesIn` of the answer that comes of it, so that it is gone with that.
+     */
+    HttpApiEndpoint.put("saveDraft", "/tickets/:id/drafts/:draftId", {
+      params: { ...params, draftId: DraftId },
+      payload: DraftSave,
       success: Schema.NullOr(DraftView),
       error,
     }).annotate(NeedsOfStaff, "support.change"),
@@ -271,10 +276,10 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     /** What the placeholders stand for in a text for this ticket, if the one who asks writes it. */
     HttpApiEndpoint.get("facts", "/tickets/:id/facts", { params, success: Facts, error }),
     /**
-     * Goes on with what a colleague has begun, who has no draft any more then. It comes below what the one who asks has
-     * written, and is a note if one of the two was.
+     * Goes on with what a colleague has begun, who has no draft any more then. It is a draft of the one who asks from then
+     * on, beside those that they have already.
      */
-    HttpApiEndpoint.post("takeDraft", "/tickets/:id/draft/takeover", {
+    HttpApiEndpoint.post("takeDraft", "/tickets/:id/drafts/takeover", {
       params,
       payload: DraftOwner,
       success: DraftView,
