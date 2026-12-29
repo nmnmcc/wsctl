@@ -53,9 +53,7 @@ export const stepFields = (
   const { cell } = fields;
   const valueOf = valueIn(words, texts, { currencies, departments: [] });
   const before = filled(published);
-  const undo = (next: Values) => fields.changes(words.messages.common.undo, next);
   return {
-    undo,
     dayField: (day: Form.Cell<number, Values>, side: Side, label: string) =>
       h.div.class("cell-field").children(
         fields.integer(day, {
@@ -69,7 +67,10 @@ export const stepFields = (
         ? null
         : h.div
             .class("row")
-            .children(ValueLines(h, rule, valueOf(rule, published)), undo(cell(rule).set(before[rule]))),
+            .children(
+              ValueLines(h, rule, valueOf(rule, published)),
+              fields.undo(texts.settings.setting[rule].label, cell(rule).set(before[rule])),
+            ),
   };
 };
 

@@ -53,7 +53,7 @@ export const LinesTotal = Html.component({
     view: (h) => {
       const { words } = h.reads;
       const { currency } = h.props;
-      return h.div.attr("aria-live", "polite").children(
+      return h.div.attrs({ "aria-live": "polite", "aria-atomic": "true" }).children(
         Option.getOrNull(
           Option.map(AsyncResult.value(h.queries.sum), (sum) =>
             Facts(

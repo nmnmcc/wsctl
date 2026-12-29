@@ -7,6 +7,7 @@ import { LinkButton } from "./Button.ts";
 import { GoingOn } from "./GoingOn.ts";
 import { PatchAddress } from "./Searching.ts";
 import { Empty } from "./Show.ts";
+import { Words } from "./Words.ts";
 
 /** Where there is room for a list and one of its entries. */
 export const beside = "(width >= 52.5rem)";
@@ -56,6 +57,19 @@ export const withStanding = <A extends Entry>(
     ? entries
     : [...Array.take(entries, stood.place), stood.entry, ...Array.drop(entries, stood.place)];
 
+/** What the one that is open is called, if the list has it. */
+export const calledIn = <A extends Entry>(
+  entries: ReadonlyArray<A>,
+  open: string | null | undefined,
+  nameOf: (entry: A) => string,
+): string | null =>
+  Option.getOrNull(
+    Option.map(
+      Array.findFirst(entries, ({ id }) => id === open),
+      nameOf,
+    ),
+  );
+
 /** The keys that go through the list while one of its entries is open. */
 export const turning = <M>(turned: (by: number) => M) =>
   HtmlSubscription.shortcuts([
@@ -63,26 +77,50 @@ export const turning = <M>(turned: (by: number) => M) =>
     { key: "k", message: turned(-1), repeat: true },
   ]);
 
-const Message = UiSchema.TaggedEnum({ Measured: { isWide: Schema.Boolean } });
+const Message = UiSchema.TaggedEnum({
+  Measured: { isWide: Schema.Boolean },
+  Opened: { called: Schema.NullOr(Schema.String) },
+});
 
 /** Whether an entry stands beside its list. The keys that lead through lists are those of that list then, and of none in the entry. */
 export const IsBeside = Component.sharedKey({ name: "Room", schema: Schema.Boolean });
 
 /**
  * Whether there is room for both. The style decides what is shown, and this what a link of the list does. It also knows
- * whether something has just been taken away that the list still has.
+ * whether something has just been taken away that the list still has, and says which entry somebody has opened: the focus
+ * stays in the list, so whoever does not see the entry would not know that it is there.
  */
 const Room = Html.component({
   name: "Room",
-  model: Schema.Struct({ isWide: Schema.Boolean }),
+  props: Schema.Struct({
+    /** The entry that somebody has opened, and what it is called. */
+    open: Schema.NullOr(Schema.String),
+    called: Schema.NullOr(Schema.String),
+  }),
+  model: Schema.Struct({
+    isWide: Schema.Boolean,
+    /** What was opened since the page is there. What it came with is no news. */
+    opened: Schema.NullOr(Schema.String),
+  }),
   message: Message,
-  reads: { going: GoingOn },
+  reads: { going: GoingOn, words: Words },
   shares: { key: IsBeside, value: ({ model }) => model.isWide, schema: Schema.Boolean },
 }).make({
-  init: () => ({ isWide: false }),
-  update: { Measured: (_, { isWide }) => ({ isWide }) },
+  init: () => ({ isWide: false, opened: null }),
+  onPropsChange: ({ called, open }, previous) => (open === previous.open ? undefined : Message.Opened({ called })),
+  update: {
+    Measured: ($, { isWide }) => ({ ...$.model, isWide }),
+    Opened: ($, { called }) => ({ ...$.model, opened: called }),
+  },
   subscriptions: () => [HtmlSubscription.onMediaQuery(beside, (isWide) => Message.Measured({ isWide }))],
-  parts: (p, { isWide }) => ({ isWide, isOld: p.reads.going.leaving !== "nothing" }),
+  parts: (p, { isWide, opened }) => {
+    const { common } = p.reads.words.messages;
+    return {
+      isWide,
+      isOld: p.reads.going.leaving !== "nothing",
+      said: opened === null ? "" : common.about(common.opened, opened),
+    };
+  },
 });
 
 /** Another entry begins at its top, however far the one before it was read. */
@@ -102,6 +140,7 @@ export const Panes = <M, L extends View.Children<M>[number], E extends View.Chil
   h: Html.H<M>,
   {
     back,
+    called,
     entry,
     isOffered,
     isSlim = false,
@@ -117,6 +156,8 @@ export const Panes = <M, L extends View.Children<M>[number], E extends View.Chil
      * what somebody has entered in it or has asked for. What belongs to one entry alone has the key of that entry.
      */
     readonly open: string | null | undefined;
+    /** What it is called, for whoever only hears that it is open, or null if the list does not know. */
+    readonly called: string | null;
     /**
      * Nobody has opened the entry: it stands beside the list, and where there is no room for both the list is there. It
      * is not even asked for while it may be the one that was just taken away.
@@ -131,8 +172,10 @@ export const Panes = <M, L extends View.Children<M>[number], E extends View.Chil
   },
 ) =>
   Room(h, {
-    view: ({ isOld, isWide }) =>
+    props: { open: isOffered ? null : (open ?? null), called: isOffered ? null : called },
+    view: ({ isOld, isWide, said }) =>
       h.div.class("panes", isSlim && "panes-slim", entry !== null && !isOffered && "panes-open").children(
+        h.div.class("unseen").attr("role", "status").children(said),
         h.div.class("pane-list").children(list(isWide)),
         entry === null || (isOffered && isOld)
           ? h.div

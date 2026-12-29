@@ -13,7 +13,17 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
-import { beside, nextAfter, opening, Panes, standingOf, turnedBy, turning, withStanding } from "#components/Panes";
+import {
+  beside,
+  calledIn,
+  nextAfter,
+  opening,
+  Panes,
+  standingOf,
+  turnedBy,
+  turning,
+  withStanding,
+} from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
@@ -382,6 +392,7 @@ export const Queue = Html.component({
                 ? list(false)
                 : Panes(h, {
                     open,
+                    called: calledIn(waiting, open, nameOf),
                     isOffered: opened === undefined,
                     back: { label: own.back, href: StaffRoute.Queue.href({ search: shown }) },
                     list: (hasBeside) => h.div.class("stack").children(narrowing, list(hasBeside)),

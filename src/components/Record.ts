@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import { Onward, Siblings } from "./Place.ts";
 import { Stated } from "./Show.ts";
+import type { Wording } from "./Words.ts";
 
 /** What is not given has a type of its own, or it would need anything there is. */
 type Content<M> = View.Children<M>[number];
@@ -51,6 +52,16 @@ export const Part = <M, C extends View.Children<M>, More extends Content<M> = nu
   { more, title }: { readonly title: string; readonly more?: More },
   ...children: C
 ) => h.section.class("stack").children(h.div.class("row-apart").children(h.h2(title), more), ...children);
+
+/**
+ * A link beside the name of a part that says only what is behind it, such as all of it. Others on the page are called the same,
+ * so whoever only hears it is told of which part it is.
+ */
+export const PartLink = <M>(
+  h: Html.H<M>,
+  { messages: { common } }: Wording,
+  { href, label, of }: { readonly href: string; readonly label: string; readonly of: string },
+) => h.a.attrs({ href, "aria-label": common.about(label, of) }).children(label);
 
 /** What one wants to know first about a thing, side by side: when it is due, what it costs, whose it is. */
 export const Figures = <M, const Values extends ReadonlyArray<Content<M>>>(

@@ -351,6 +351,7 @@ export const DeedRows = <M, Whole extends Doing>(
             fields.changesBeside(
               "delete",
               words.messages.common.takeOut,
+              names[deed],
               change(
                 without(
                   deed,

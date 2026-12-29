@@ -242,6 +242,21 @@
 .office-page:has(.draft-notice) main {
   --bar: 8rem;
 }
+/*
+ * In a low window, such as one that is enlarged, nothing stays in view but the page: below all that, a field with the focus
+ * would find no room.
+ */
+@media (height < 30rem) {
+  .bar,
+  .errand,
+  .draft-notice {
+    position: static;
+  }
+  .office-page main,
+  .shop > .content {
+    --bar: 0rem;
+  }
+}
 /* What the operator has above or below every page. */
 .around {
   inline-size: 100%;
@@ -650,13 +665,19 @@
   }
   /* The side does not scroll, as the pages lie beside it. In a low window, such as one that is enlarged, all areas share it. */
   .areas {
+    --head: 4.75rem;
+    --row: clamp(1.5rem, (100dvb - var(--head)) / var(--areas), 3rem);
     display: grid;
-    grid-auto-rows: minmax(1.5rem, 3rem);
+    grid-auto-rows: var(--row);
     align-content: start;
-    block-size: calc(100dvb - 4.75rem);
+    block-size: calc(100dvb - var(--head));
     padding: 0;
   }
+  .area {
+    position: static;
+  }
   .area-link {
+    position: relative;
     justify-content: center;
     block-size: 100%;
     min-block-size: 0;
@@ -678,12 +699,19 @@
       color: transparent;
     }
   }
+  /* An area without pages of its own only shows what it is called. All others are heard, and say it above their pages. */
   .area-link > .area-name {
     position: absolute;
     inset-block-start: 0;
     inset-inline-start: 4.5rem;
-    z-index: 1;
-    display: none;
+    inline-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .area:is(:hover, :focus-within):not(:has(> ul)) .area-name,
+  .area > ul::before {
+    display: flex;
     align-items: center;
     inline-size: 14rem;
     block-size: 3rem;
@@ -691,16 +719,42 @@
     background: var(--side);
     color: #fff;
     font-weight: 700;
+    clip-path: none;
   }
+  /*
+   * The pages of an area lie beside it. They begin where it stands, or as far above as they need to end within the window:
+   * the room above them gives way. Where even that is too little, they scroll.
+   */
   .area > ul {
     position: absolute;
-    /* Without the pixel something of the page can be seen between it and the name above it. */
-    inset-block-start: calc(3rem - 1px);
+    inset-block: 0;
     inset-inline-start: 4.5rem;
+    flex-direction: column;
     inline-size: 14rem;
-    padding-block: 0 0.75rem;
-    background: var(--side);
+    padding: 0;
+    overflow-y: auto;
+    pointer-events: none;
 
+    &::before {
+      content: attr(aria-label) / "";
+      flex: none;
+    }
+    &::after {
+      content: "";
+      order: -1;
+      flex: 0 1 calc(var(--head) + var(--place) * var(--row));
+    }
+    &::before,
+    & > li {
+      pointer-events: auto;
+    }
+    & > li {
+      flex: none;
+      background: var(--side);
+    }
+    & > li:last-child {
+      padding-block-end: 0.75rem;
+    }
     & a {
       padding-inline-start: 1.5rem;
     }
@@ -708,21 +762,12 @@
       inset-inline-start: 0.5rem;
     }
   }
-  /* The last ones open upwards, so that they stay within the window. */
-  .area:nth-last-child(-n + 3) > ul {
-    inset-block: auto 0;
-    padding-block-start: 3rem;
+  .area:is(:hover, :focus-within) > ul {
+    display: flex;
   }
-  .area:nth-last-child(-n + 3) > .area-link > .area-name {
-    z-index: 2;
-  }
-  .area:is(:hover, :focus-within) {
-    & > ul {
-      display: block;
-    }
-    & > .area-link > .area-name {
-      display: flex;
-    }
+  /* The pointer may rest on another area. What has the focus lies above what that one shows. */
+  .area:focus-within :is(ul, .area-name) {
+    z-index: 1;
   }
 }
 @media (width < 37.5rem) {
@@ -750,8 +795,11 @@
     padding-inline-start: 0.25rem;
     overflow: hidden;
     font-weight: 700;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.25;
+    /* The buttons leave little room, and the bar is high enough for two lines. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
   .office .search {
     order: 1;

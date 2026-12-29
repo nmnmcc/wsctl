@@ -157,6 +157,8 @@ export const common = {
   late: (days: Count): string => plural(days, { one: `${days.text} day overdue`, other: `${days.text} days overdue` }),
   /** What is done, or what something is, before the name of what it is about. It is heard where the name is not seen beside it. */
   about: (what: string, name: string) => `${what}: ${name}`,
+  /** Beside a list, before the name of what is open now. It is only heard. */
+  opened: "Opened",
   /** The places of things in an order that people make. */
   places: {
     name: "Order",

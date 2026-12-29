@@ -15,7 +15,17 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { type Found, Pager } from "#components/Pager";
-import { beside, nextAfter, opening, Panes, standingOf, turnedBy, turning, withStanding } from "#components/Panes";
+import {
+  beside,
+  calledIn,
+  nextAfter,
+  opening,
+  Panes,
+  standingOf,
+  turnedBy,
+  turning,
+  withStanding,
+} from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
@@ -357,6 +367,7 @@ export const Tickets = Html.component({
 
       const split = Panes(h, {
         open,
+        called: calledIn(waiting, open, ({ subject }) => subject),
         isSlim: true,
         isOffered: opened === undefined,
         back: { label: own.everyone, href: StaffRoute.Tickets.href({ search: shown }) },

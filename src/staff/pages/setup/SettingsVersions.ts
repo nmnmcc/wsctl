@@ -299,6 +299,7 @@ export const SettingsVersions = Html.component({
                 ? Empty(h, { text: common.nothing })
                 : Panes(h, {
                     open: `${shown}`,
+                    called: own.version(written(shown)),
                     isOffered: search.number === undefined,
                     back: {
                       label: titles.SettingsVersions,

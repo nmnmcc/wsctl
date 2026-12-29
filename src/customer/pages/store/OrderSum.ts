@@ -76,7 +76,7 @@ export const Due = <M>(
 ) =>
   h.p
     .class("order-due")
-    .attrs({ "aria-live": "polite", "aria-busy": isWaiting ? "true" : undefined })
+    .attrs({ "aria-live": "polite", "aria-atomic": "true", "aria-busy": isWaiting ? "true" : undefined })
     .children(
       h.span(bill.due),
       h.strong(quote === null ? "–" : format.money({ amount: dueOf(quote), currency: quote.currency })),
@@ -121,7 +121,12 @@ export const OrderSum = <M, R extends Removable, C extends View.Children<M>, P e
     .attr("aria-label", bill.title)
     .children(
       isCart
-        ? h.div.class("row-apart").children(h.h2(bill.title), h.a.attrs(toCart).children(common.edit))
+        ? h.div
+            .class("row-apart")
+            .children(
+              h.h2(bill.title),
+              h.a.attrs({ ...toCart, "aria-label": common.about(common.edit, bill.title) }).children(common.edit),
+            )
         : h.h2(bill.title),
       place,
       (quote !== null || Array.isReadonlyArrayNonEmpty(lines)) &&

@@ -31,10 +31,10 @@ export const OrderPart = <M, C extends View.Children<M>>(
     readonly lang?: string | undefined;
     /** What tells it from other parts of that title. */
     readonly about?: string | null;
-    /** Another way to say it all, or where it is changed. */
+    /** Another way to say it all, or where it is changed. What is heard of it says more where others are called the same. */
     readonly link?:
-      | { readonly label: string; readonly href: string }
-      | { readonly label: string; readonly onPress: NoInfer<M> }
+      | { readonly label: string; readonly heard?: string; readonly href: string }
+      | { readonly label: string; readonly heard?: string; readonly onPress: NoInfer<M> }
       | null;
   },
   ...children: C
@@ -49,8 +49,8 @@ export const OrderPart = <M, C extends View.Children<M>>(
           about !== null && h.div.class("faint small").children(about),
           link !== null &&
             ("href" in link
-              ? h.a.attr("href", link.href).children(link.label)
-              : Button(h, { label: link.label, look: "text", onPress: link.onPress })),
+              ? h.a.attrs({ href: link.href, "aria-label": link.heard }).children(link.label)
+              : Button(h, { label: link.label, look: "text", onPress: link.onPress }).attr("aria-label", link.heard)),
         ),
       h.div.class("stack").children(...children),
     );

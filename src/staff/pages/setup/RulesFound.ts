@@ -78,7 +78,6 @@ export const RulesFound = Html.component({
       const { texts, visit, words } = h.reads;
       const { permissions, setup } = texts;
       const { hub, versions } = setup;
-      const { common } = words.messages;
       const { rules } = h.props;
       const [currency] = visit.site.currencies;
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
@@ -158,7 +157,7 @@ export const RulesFound = Html.component({
                               .class("row")
                               .children(
                                 ValueLines(h, `${rule} before`, valueOf(rule, settings)),
-                                fields.changes(common.undo, cell(rule).set(before[rule])),
+                                fields.undo(labelOf(rule), cell(rule).set(before[rule])),
                               ),
                     },
                   ],

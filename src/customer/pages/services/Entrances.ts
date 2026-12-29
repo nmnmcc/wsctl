@@ -32,7 +32,11 @@ export const Entrances = Html.component({
           { name: pieces.piece, cell: (shortcut) => own.shortcut[shortcut] },
           {
             name: null,
-            cell: (to) => OpenPanel(h, { key: to, props: { entrance, to, label: pieces.open, look: "text" } }),
+            cell: (to) =>
+              OpenPanel(h, {
+                key: to,
+                props: { entrance, to, label: pieces.open, look: "text", object: own.shortcut[to] },
+              }),
           },
         ],
       }),

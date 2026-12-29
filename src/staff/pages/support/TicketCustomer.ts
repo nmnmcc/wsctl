@@ -5,7 +5,7 @@ import { Component, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Lines } from "#components/Lines";
-import { Part } from "#components/Record";
+import { Part, PartLink } from "#components/Record";
 import { Breaking, Facts } from "#components/Show";
 import { CustomerBadge, DomainBadge, TicketBadge } from "#components/Status";
 import { Words } from "#components/Words";
@@ -97,6 +97,8 @@ export const TicketCustomer = Html.component({
       const money = known?.money;
       /** The first of some records, and the way to the others if there are more. */
       const some = <A extends { readonly id: string }, const C extends View.Children<never>>(
+        /** What they are. */
+        of: string,
         result: AsyncResult.AsyncResult<{ readonly entries: ReadonlyArray<A> }, unknown>,
         href: string,
         show: (entry: A) => C,
@@ -108,7 +110,7 @@ export const TicketCustomer = Html.component({
               .class("stack stack-s")
               .children(
                 ...Array.map(Array.take(entries, few), (entry) => h.div.key(entry.id).children(...show(entry))),
-                entries.length > few && h.a.class("small").attr("href", href).children(messages.common.all),
+                entries.length > few && PartLink(h, words, { href, label: messages.common.all, of }).class("small"),
               );
       };
       const others = Option.match(AsyncResult.value(tickets), {
@@ -123,7 +125,11 @@ export const TicketCustomer = Html.component({
             title: titles.Customer,
             more:
               visit.sees("Customer") &&
-              h.a.attr("href", StaffRoute.Customer.href({ params: { id: customer.id } })).children(own.openCustomer),
+              PartLink(h, words, {
+                href: StaffRoute.Customer.href({ params: { id: customer.id } }),
+                label: own.openCustomer,
+                of: titles.Customer,
+              }),
           },
           Facts(h, [
             [labels.name, CustomerLink(h, words, visit, customer)],
@@ -140,14 +146,14 @@ export const TicketCustomer = Html.component({
             ],
             [
               titles.Services,
-              some(services, StaffRoute.Services.href({ search }), (service) => [
+              some(titles.Services, services, StaffRoute.Services.href({ search }), (service) => [
                 ServiceLink(h, words, visit, service),
                 service.status !== "active" && SetupBadge(h, words, texts, service),
               ]),
             ],
             [
               titles.Domains,
-              some(domains, StaffRoute.Domains.href({ search }), (domain) => [
+              some(titles.Domains, domains, StaffRoute.Domains.href({ search }), (domain) => [
                 h.div
                   .class("row")
                   .children(
@@ -162,14 +168,18 @@ export const TicketCustomer = Html.component({
                 ? null
                 : h.div.class("stack stack-s").children(
                     h.strong(format.money(money.unpaid)),
-                    some(invoices, StaffRoute.Invoices.href({ search: unpaidOf(customer.id) }), (invoice) => [
-                      InvoiceLink(h, words, visit, invoice),
-                    ]),
+                    some(
+                      labels.unpaid,
+                      invoices,
+                      StaffRoute.Invoices.href({ search: unpaidOf(customer.id) }),
+                      (invoice) => [InvoiceLink(h, words, visit, invoice)],
+                    ),
                   ),
             ],
             [
               titles.Projects,
               some(
+                titles.Projects,
                 projects,
                 StaffRoute.Projects.href({ search: ticketId === null ? {} : { ticketId } }),
                 ({ id, title }) => [h.a.attr("href", StaffRoute.Project.href({ params: { id } })).children(title)],

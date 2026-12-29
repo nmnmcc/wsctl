@@ -214,6 +214,7 @@ export const Currencies = Html.component({
                       key: code,
                       props: {
                         label: own.makeStandard,
+                        about: format.currency(code),
                         href: StaffRoute.Currencies.href({ search: { standard: code } }),
                         look: "text",
                       },

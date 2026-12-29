@@ -175,16 +175,24 @@ export const TaskLists = Html.component({
                             h.div
                               .class("entry-changes")
                               .children(
-                                fields.changesBeside("up", common.moveUp, Form.moved(tasks, index, -1), index > 0),
+                                fields.changesBeside(
+                                  "up",
+                                  common.moveUp,
+                                  fields.numberOf(index),
+                                  Form.moved(tasks, index, -1),
+                                  index > 0,
+                                ),
                                 fields.changesBeside(
                                   "down",
                                   common.moveDown,
+                                  fields.numberOf(index),
                                   Form.moved(tasks, index, 1),
                                   index < tasks.value.length - 1,
                                 ),
                                 fields.changesBeside(
                                   "delete",
                                   common.takeOut,
+                                  fields.numberOf(index),
                                   Form.removed(tasks, index),
                                   tasks.value.length > 1,
                                 ),
@@ -234,6 +242,7 @@ export const TaskLists = Html.component({
 
               return Panes(h, {
                 open: edit === "new" ? edit : list?.id,
+                called: edit === "new" ? own.add : (list?.name ?? null),
                 isOffered: edit === undefined,
                 back: { label: texts.titles.TaskLists, href: all },
                 list: () =>

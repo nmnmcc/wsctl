@@ -97,7 +97,12 @@ export const Plans = Html.component({
                   plan.state === "planned" &&
                     DropButton(h, {
                       key: plan.id,
-                      props: { subject: { id: ticketId, planId: plan.id }, label: own.drop, look: "text" },
+                      props: {
+                        subject: { id: ticketId, planId: plan.id },
+                        label: own.drop,
+                        look: "text",
+                        object: words.format.instant(plan.dueAt),
+                      },
                     }),
                 ),
               ),

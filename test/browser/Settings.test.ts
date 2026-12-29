@@ -19,6 +19,7 @@ import {
   narrow,
   obstacles,
   opened,
+  settled,
   signIn,
   thereAre,
   visitor,
@@ -186,7 +187,7 @@ layer(services, {
       const box = page.getByRole("checkbox", { name: "Select Terminate unpaid services" });
       assert.isTrue(yield* asked(() => box.isDisabled()));
       yield* asked(() => page.getByRole("link", { name: "Errors" }).click());
-      yield* asked(() => page.getByRole("button", { name: "Undo", exact: true }).click());
+      yield* asked(() => page.getByRole("button", { name: "Undo: Terminate unpaid services" }).click());
       yield* asked(() => box.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
@@ -217,9 +218,41 @@ layer(services, {
       assert.deepStrictEqual(yield* cutOff(page), []);
       yield* asked(() => row.getByRole("button", { name: "Cancel schedule" }).click());
       yield* asked(() => row.getByText(/^Scheduled: /).waitFor({ state: "detached" }));
-      yield* asked(() => row.getByRole("button", { name: "Undo", exact: true }).click());
+      yield* asked(() => row.getByRole("button", { name: "Undo: Time to pay for an order" }).click());
       yield* asked(() => row.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keep the field with the focus in sight in a low window, also while something waits in the draft", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const headers = { "sec-fetch-site": "same-origin" };
+      yield* asked(() =>
+        office.request.put(at("/api/staff/settings/draft"), { headers, data: { firstInvoiceDays: 45 } }),
+      );
+      yield* asked(() => page.goto(at("/admin/setup/company"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator(".draft-notice").waitFor());
+      // A window of a laptop whose reader has everything four times as large.
+      yield* asked(() => page.setViewportSize({ width: 320, height: 256 }));
+      const fields = page.locator("main form :is(input:not([type=checkbox], [type=radio]), select, textarea)");
+      yield* asked(() => fields.first().focus());
+      const hidden = yield* Effect.forEach(Array.range(1, 12), () =>
+        Effect.gen(function* () {
+          yield* asked(() => page.keyboard.press("Tab"));
+          yield* settled(page);
+          return yield* asked(() =>
+            page.locator(":focus").evaluate((field) => {
+              const { bottom, height, left, top } = field.getBoundingClientRect();
+              const isSeen = (y: number) => field.contains(document.elementFromPoint(left + 4, y));
+              return height > 64 || (isSeen(top + 2) && isSeen(bottom - 2)) ? "" : field.outerHTML;
+            }),
+          );
+        }),
+      );
+      assert.deepStrictEqual(Array.filter(hidden, String.isNonEmpty), []);
+      yield* asked(() => office.request.delete(at("/api/staff/settings/draft/firstInvoiceDays"), { headers }));
     }).pipe(Effect.scoped),
   );
 

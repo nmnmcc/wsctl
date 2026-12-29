@@ -8,7 +8,7 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Pager } from "#components/Pager";
-import { Part } from "#components/Record";
+import { Part, PartLink } from "#components/Record";
 import { Several } from "#components/Several";
 import { Day, Breaking } from "#components/Show";
 import { DomainBadge } from "#components/Status";
@@ -109,15 +109,19 @@ export const CustomerProducts = Html.component({
           h,
           {
             title: titles.Billables,
-            more: h.div
-              .class("row")
-              .children(
-                visit.sees("NewBillable") &&
-                  h.a.attr("href", StaffRoute.NewBillable.href({ params })).children(common.new),
-                h.a
-                  .attr("href", StaffRoute.Billables.href({ search: { customerId: params.id, state: "open" } }))
-                  .children(common.all),
-              ),
+            more: h.div.class("row").children(
+              visit.sees("NewBillable") &&
+                PartLink(h, words, {
+                  href: StaffRoute.NewBillable.href({ params }),
+                  label: common.new,
+                  of: titles.Billables,
+                }),
+              PartLink(h, words, {
+                href: StaffRoute.Billables.href({ search: { customerId: params.id, state: "open" } }),
+                label: common.all,
+                of: titles.Billables,
+              }),
+            ),
           },
           Loaded(h, words, h.queries.billables, ({ entries }) =>
             Array.isReadonlyArrayEmpty(entries)

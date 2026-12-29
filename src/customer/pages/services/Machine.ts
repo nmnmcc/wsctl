@@ -70,7 +70,7 @@ export const SignIn = <M>(
         its.password,
         seesPassword || password !== null
           ? h.div.class("row-apart").children(
-              seesPassword && AccountPassword(h, { props: { id, label: pieces.show } }),
+              seesPassword && AccountPassword(h, { props: { id, label: pieces.show, object: its.password } }),
               password !== null &&
                 h.a
                   .attrs({

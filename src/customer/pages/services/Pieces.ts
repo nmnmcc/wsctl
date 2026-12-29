@@ -27,7 +27,7 @@ import { GetBackups, GetMail } from "./Queries.ts";
 import { partsOf, rightsOf } from "./Rights.ts";
 import { sizeOf, usedTogether } from "./Used.ts";
 
-/** How many mailboxes and forwards there are, as soon as the panel has said that. */
+/** How many mailboxes and forwards there are, as soon as the panel has said that. It is no news: alone, nobody knew what it is about. */
 const MailboxCount = Html.component({
   name: "MailboxCount",
   props: Schema.Struct({ id: ServiceId }),
@@ -41,7 +41,7 @@ const MailboxCount = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      return h.span.attr("aria-live", "polite").children(
+      return h.span(
         Option.match(AsyncResult.value(h.queries.mail), {
           onNone: () => "–",
           onSome: ({ forwards, mailboxes }) => {
@@ -74,7 +74,7 @@ const LastBackup = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) =>
-      h.span.attr("aria-live", "polite").children(
+      h.span(
         AsyncResult.value(h.queries.backups).pipe(
           Option.flatMap(({ backups }) => Array.head(backups)),
           Option.match({ onNone: () => "–", onSome: ({ madeAt }) => h.reads.words.format.moment(madeAt) }),
@@ -230,7 +230,7 @@ export const Pieces = Html.component({
           may("services.change") &&
           LookButton(h, {
             key: keyOf(piece),
-            props: { subject: id, label: own.check, look: "text", success: own.checked },
+            props: { subject: id, label: own.check, look: "text", success: own.checked, object: name(piece) },
           }),
         Mail: () => link(own.show, hrefOf(service, "mail"), piece),
         Backups: () =>
@@ -238,7 +238,7 @@ export const Pieces = Html.component({
             ? link(own.show, hrefOf(service, "backups"), piece)
             : OpenPanel(h, {
                 key: keyOf(piece),
-                props: { entrance: { id }, to: "backups", label: own.open, look: "text" },
+                props: { entrance: { id }, to: "backups", label: own.open, look: "text", object: name(piece) },
               }),
         Addon: () => null,
       });

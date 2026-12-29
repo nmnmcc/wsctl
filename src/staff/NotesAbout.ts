@@ -4,7 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Part } from "#components/Record";
+import { Part, PartLink } from "#components/Record";
 import { Day } from "#components/Show";
 import { Words } from "#components/Words";
 import { Related } from "#domain/Matter";
@@ -45,7 +45,10 @@ export const NotesAbout = Html.component({
         Array.isReadonlyArrayNonEmpty(notes) &&
           Part(
             h,
-            { title: texts.titles.Notes, more: h.a.attr("href", adding).children(words.messages.common.add) },
+            {
+              title: texts.titles.Notes,
+              more: PartLink(h, words, { href: adding, label: words.messages.common.add, of: texts.titles.Notes }),
+            },
             h.ul
               .class("stack stack-s")
               .children(

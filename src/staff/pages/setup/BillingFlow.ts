@@ -86,7 +86,7 @@ export const BillingFlow = Html.component({
       const stepsOf = (fields: Fields.Fields<never, Values>, published: SettingsForm, known: Values) => {
         const { cell } = fields;
         const before = filled(published);
-        const { dayField, once, undo } = stepFields(h, words, texts, fields, {
+        const { dayField, once } = stepFields(h, words, texts, fields, {
           currencies: visit.site.currencies,
           published,
         });
@@ -129,7 +129,10 @@ export const BillingFlow = Html.component({
                 ? null
                 : h.div
                     .class("row")
-                    .children(daysOf(before.invoiceDaysBefore[what]), undo(day.set(before.invoiceDaysBefore[what]))),
+                    .children(
+                      daysOf(before.invoiceDaysBefore[what]),
+                      fields.undo(words.messages.common.about(label, about), day.set(before.invoiceDaysBefore[what])),
+                    ),
             isOn: null,
           };
         });
@@ -210,7 +213,12 @@ export const BillingFlow = Html.component({
             place: known.overdueNoticeDays[index] ?? Number.POSITIVE_INFINITY,
             day: dayField(day, "after", words.messages.vocabulary.pursuitStep.notice),
             before: null,
-            isOn: fields.changesBeside("delete", own.removeNotice, Form.removed(notices, index)),
+            isOn: fields.changesBeside(
+              "delete",
+              own.removeNotice,
+              fields.numberOf(index),
+              Form.removed(notices, index),
+            ),
           })),
           {
             key: "fee",

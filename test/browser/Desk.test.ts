@@ -2606,7 +2606,7 @@ layer(services, {
       yield* asked(() => page.getByRole("link", { name: "Edit", exact: true }).click());
       const subject = page.getByRole("textbox", { name: "Subject" });
       yield* asked(() => subject.fill("More room for the shop"));
-      const takeOut = page.getByRole("button", { name: "Remove", exact: true });
+      const takeOut = page.getByRole("button", { name: /^Remove: \d+$/u });
       assert.isTrue(yield* asked(() => takeOut.first().isDisabled()));
       assert.strictEqual(yield* asked(() => page.getByLabel("With deposit").count()), 0);
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
@@ -3062,7 +3062,7 @@ layer(services, {
       yield* asked(() => page.setViewportSize({ width: 1680, height: 1000 }));
       yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
       const held = page.locator("main section", { has: page.getByRole("heading", { name: "Products" }) }).last();
-      yield* asked(() => held.getByRole("link", { name: "All", exact: true }).click());
+      yield* asked(() => held.getByRole("link", { name: "All: Products", exact: true }).click());
       const list = `**/admin/customers/${id}/products`;
       yield* asked(() => page.waitForURL(list));
       const service = page.locator("main tbody a[href*='/admin/services/']").first();

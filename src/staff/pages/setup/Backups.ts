@@ -146,7 +146,7 @@ const ServerKey = Html.component({
           }),
         ),
         h.p.class("faint small").children(publicKey === null ? own.noKey : own.keyHint),
-        publicKey !== null && Copyable(h, { props: { text: publicKey } }),
+        publicKey !== null && Copyable(h, { props: { text: publicKey, about: own.publicKey } }),
       );
     },
   })
@@ -502,7 +502,7 @@ export const Backups = Html.component({
                                   label: own.download,
                                   href: addressIn(visit.site, addresses.backups.copy({ params: { name: copy.name } })),
                                   isPlain: true,
-                                  description: copy.name,
+                                  object: copy.name,
                                 },
                               }),
                       },

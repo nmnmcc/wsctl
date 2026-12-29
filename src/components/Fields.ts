@@ -4,8 +4,10 @@ import {
   Equal,
   identity,
   Match,
+  Number,
   Option,
   pipe,
+  Result,
   Predicate,
   Redacted,
   String,
@@ -328,9 +330,29 @@ export const of = <M, Whole extends object>(
   const changes = (label: string, next: Whole, icon?: IconName) =>
     form.changes(Button(h, { label, icon, look: icon === undefined ? "text" : "side" }), next);
 
+  /** Takes back a change to something beside it. A form can have several of them. */
+  const undo = (what: string, before: Whole) =>
+    form.changes(
+      Button(h, { label: common.undo, look: "text" }).attr("aria-label", common.about(common.undo, what)),
+      before,
+    );
+
   /** The same without words, beside what it changes. */
-  const changesBeside = (icon: IconName, label: string, next: Whole, isPossible = true) =>
-    form.changes(IconButton(h, { icon, label, isOff: !isPossible }), next);
+  const changesBeside = (
+    icon: IconName,
+    label: string,
+    /** What it changes, for whoever does not see beside what it stands, or null if the label says so itself. */
+    changed: string | null,
+    next: Whole,
+    isPossible = true,
+  ) =>
+    form.changes(
+      IconButton(h, { icon, label, isOff: !isPossible }).attr(
+        "aria-label",
+        changed === null ? label : common.about(label, changed),
+      ),
+      next,
+    );
 
   /** A sheet to write on. What is above it knows where the cursor is. */
   const sheet = (
@@ -371,7 +393,7 @@ export const of = <M, Whole extends object>(
               Icon(h, "clip"),
               h.span.class("files-name").children(file.name),
               h.span.class("faint").children(problems[index] ?? format.fileSize(file.size)),
-              changesBeside("close", common.files.remove(file.name), Form.removed(chosen, index)),
+              changesBeside("close", common.files.remove(file.name), null, Form.removed(chosen, index)),
             ),
         ),
       ),
@@ -634,11 +656,16 @@ export const of = <M, Whole extends object>(
       }),
       Unfold(
         h,
+        // Several fields of a form have them, so whoever only hears it is told of which one.
         h.span
           .class("with-icon")
           .children(
             Icon(h, "globe"),
-            h.span(common.otherLanguages, Array.isReadonlyArrayNonEmpty(others) && ` · ${format.list(others)}`),
+            h.span(
+              common.otherLanguages,
+              Array.isReadonlyArrayNonEmpty(others) && ` · ${format.list(others)}`,
+              h.span.class("unseen").children(` · ${options.label}`),
+            ),
           ),
         h.div.class("stack").children(
           Array.map(
@@ -655,14 +682,23 @@ export const of = <M, Whole extends object>(
     );
   };
 
+  /** What an entry is called that has no name. Its group says of what it is one. */
+  const numberOf = (index: number): string => format.number(index + 1);
+
   /** The buttons that move an entry of a list, or take it out. */
   const placing = <A>(list: Form.Cell<ReadonlyArray<A>, Whole>, index: number, isRemovable: boolean) =>
     h.div
       .class("entry-changes")
       .children(
-        changesBeside("up", common.moveUp, Form.moved(list, index, -1), index > 0),
-        changesBeside("down", common.moveDown, Form.moved(list, index, 1), index < list.value.length - 1),
-        changesBeside("delete", common.takeOut, Form.removed(list, index), isRemovable),
+        changesBeside("up", common.moveUp, numberOf(index), Form.moved(list, index, -1), index > 0),
+        changesBeside(
+          "down",
+          common.moveDown,
+          numberOf(index),
+          Form.moved(list, index, 1),
+          index < list.value.length - 1,
+        ),
+        changesBeside("delete", common.takeOut, numberOf(index), Form.removed(list, index), isRemovable),
       );
 
   /** Any number of entries that have the same fields, and below them what adds one. */
@@ -684,8 +720,19 @@ export const of = <M, Whole extends object>(
       readonly isOrdered?: boolean;
     },
     adding: D,
-  ) =>
-    grouped(
+  ) => {
+    // A list in an entry of another one says which, as each entry has one of the same name.
+    const called = pipe(
+      String.split(cell.path, "."),
+      Array.filterMap((segment) =>
+        Option.match(Number.parse(segment), {
+          onNone: () => Result.failVoid,
+          onSome: (index) => Result.succeed(numberOf(index)),
+        }),
+      ),
+      Array.reduce(options.label, (label, number) => common.about(label, number)),
+    );
+    return grouped(
       cell.path,
       options,
       form.isRequired(cell, []),
@@ -696,6 +743,10 @@ export const of = <M, Whole extends object>(
           h.div
             .key(`${index}`)
             .class("entry")
+            .attrs({
+              role: "group",
+              "aria-label": common.places.place(called, format.count(index + 1), format.count(cell.value.length)),
+            })
             .children(
               h.div.class("entry-fields").children(entry(each)),
               isOrdered === true
@@ -703,12 +754,20 @@ export const of = <M, Whole extends object>(
                 : h.div
                     .class("entry-changes")
                     .children(
-                      changesBeside("delete", common.takeOut, Form.removed(cell, index), !isLasting(each.value)),
+                      changesBeside(
+                        "delete",
+                        common.takeOut,
+                        numberOf(index),
+                        Form.removed(cell, index),
+                        !isLasting(each.value),
+                      ),
                     ),
             ),
       ),
       adding,
-    );
+      // Only then, as a name replaces the legend, with all that stands in it.
+    ).attrs(called === options.label ? {} : { "aria-label": called });
+  };
 
   /** Entries of which a button adds a blank one, in an order that can be changed. */
   const entries = <A, C extends View.Content<M, any>>(
@@ -1184,11 +1243,11 @@ export const of = <M, Whole extends object>(
      * The end of a form that changes what is there: it says how much is not saved yet, and leads back to how it was. It stays
      * in view as long as something is different, also if the form has saved that by itself.
      */
-    save: (look?: Look, otherwise?: string) => {
+    save: (look?: Look, otherwise?: string, saved?: string) => {
       const { former, maySend, savesItself, submission, unsaved } = form;
       if (!maySend) return null;
       const isChanged = form.isRecord && !Equal.equals(form.whole.value, former);
-      const send = Submit(h, common.save, submission, look);
+      const send = Submit(h, common.save, submission, look, false, saved);
       return h.div
         .class("stack", isChanged && "unsaved")
         .children(
@@ -1221,7 +1280,9 @@ export const of = <M, Whole extends object>(
     digits,
     cell: <K extends keyof Whole & string>(key: K) => Form.at(form.whole, key),
     changes,
+    undo,
     changesBeside,
+    numberOf,
     placing,
     group,
     /** Controls that a page draws itself, all of which change one and the same list. */

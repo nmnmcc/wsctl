@@ -7,7 +7,7 @@ import { keptFacts, withGaps } from "#components/CustomFields";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
-import { Detail, Figures, Part } from "#components/Record";
+import { Detail, Figures, Part, PartLink } from "#components/Record";
 import { Breaking, Day, Facts, Notice, Recent } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { Table } from "#components/Table";
@@ -177,20 +177,18 @@ export const Domain = Html.component({
                       Part(h, { title: own.nameservers }, HostLines(h, domain.nameservers)),
                 isLive && visit.site.looksAtDomains && DomainLook(h, { props: { id } }),
                 Array.isReadonlyArrayNonEmpty(domain.registryFields) &&
-                  h.section
-                    .class("stack")
-                    .children(
-                      h.div
-                        .class("row-apart")
-                        .children(
-                          h.h2(messages.registry.asked.title),
-                          visit.may("services.commands") &&
-                            h.a
-                              .attr("href", StaffRoute.Domain.href({ params: { id }, search: { form: "registry" } }))
-                              .children(common.edit),
-                        ),
-                      Facts(h, withGaps(words, keptFacts(words, domain.registryFields))),
+                  h.section.class("stack").children(
+                    h.div.class("row-apart").children(
+                      h.h2(messages.registry.asked.title),
+                      visit.may("services.commands") &&
+                        PartLink(h, words, {
+                          href: StaffRoute.Domain.href({ params: { id }, search: { form: "registry" } }),
+                          label: common.edit,
+                          of: messages.registry.asked.title,
+                        }),
                     ),
+                    Facts(h, withGaps(words, keptFacts(words, domain.registryFields))),
+                  ),
                 Part(
                   h,
                   { title: own.costs.title },

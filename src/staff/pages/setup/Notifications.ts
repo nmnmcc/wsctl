@@ -377,7 +377,13 @@ export const Notifications = Html.component({
                             Array.every(needsOfHook(hook), visit.may) &&
                             TestButton(h, {
                               key: hook.id,
-                              props: { subject: hook.id, label: own.test, success: own.tested, look: "text" },
+                              props: {
+                                subject: hook.id,
+                                label: own.test,
+                                success: own.tested,
+                                look: "text",
+                                object: hook.name,
+                              },
                             }),
                         },
                       ],

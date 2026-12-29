@@ -293,7 +293,9 @@ export const ReplyTimes = Html.component({
                   ),
                   h.div
                     .class("entry-changes")
-                    .children(fields.changesBeside("delete", common.takeOut, Form.removed(list, index))),
+                    .children(
+                      fields.changesBeside("delete", common.takeOut, fields.numberOf(index), Form.removed(list, index)),
+                    ),
                 );
             },
           ),
@@ -362,7 +364,9 @@ export const ReplyTimes = Html.component({
                     { label: own.reader, options },
                   ),
                 ),
-                h.div.class("entry-changes").children(fields.changesBeside("delete", common.takeOut, without)),
+                h.div
+                  .class("entry-changes")
+                  .children(fields.changesBeside("delete", common.takeOut, fields.numberOf(index), without)),
               );
           }),
           h.div(

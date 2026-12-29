@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import { keptFactsWith, QuestionFields, withGaps, withoutSecrets } from "#components/CustomFields";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { PartLink } from "#components/Record";
 import * as Revealed from "#components/Revealed";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
@@ -74,27 +75,26 @@ export const TicketFields = Html.component({
                 props: {
                   id: { id, field: field.id },
                   label: texts.sales.service.showPassword,
+                  object: words.translate(field.name),
                 },
               }),
             ),
           ),
         );
-      return h.section
-        .class("card stack")
-        .children(
-          h.div
-            .class("row-apart")
-            .children(
-              h.h2(own.fields),
-              Array.isReadonlyArrayNonEmpty(asked) &&
-                h.a
-                  .attr("href", StaffRoute.Ticket.href({ params: { id }, search: { form: "fields" } }))
-                  .children(words.messages.common.edit),
-            ),
-          factsOf(asked),
-          Array.isReadonlyArrayNonEmpty(keptFields) &&
-            h.div.class("stack").children(h.h3(own.keptFields), factsOf(keptFields)),
-        );
+      return h.section.class("card stack").children(
+        h.div.class("row-apart").children(
+          h.h2(own.fields),
+          Array.isReadonlyArrayNonEmpty(asked) &&
+            PartLink(h, words, {
+              href: StaffRoute.Ticket.href({ params: { id }, search: { form: "fields" } }),
+              label: words.messages.common.edit,
+              of: own.fields,
+            }),
+        ),
+        factsOf(asked),
+        Array.isReadonlyArrayNonEmpty(keptFields) &&
+          h.div.class("stack").children(h.h3(own.keptFields), factsOf(keptFields)),
+      );
     },
   })
   .pipe(Component.provide(ShowPassword.layer));

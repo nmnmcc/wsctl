@@ -8,7 +8,7 @@ import { LinkButton } from "#components/Button";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { beginningOf, foreign, Prose } from "#components/Prose";
-import { Head, Part } from "#components/Record";
+import { Head, Part, PartLink } from "#components/Record";
 import { Day } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -142,7 +142,11 @@ export const Home = Html.component({
                 h,
                 {
                   title: titles.News,
-                  more: h.a.attr("href", CustomerRoute.News.href()).children(texts.content.news.all),
+                  more: PartLink(h, words, {
+                    href: CustomerRoute.News.href(),
+                    label: texts.content.news.all,
+                    of: titles.News,
+                  }),
                 },
                 Table(h, words, {
                   rows: Array.take(entries, newsAtStart),

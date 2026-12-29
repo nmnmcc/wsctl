@@ -127,7 +127,12 @@ export const ServiceAccount = Html.component({
             [titles.Server, isMachine ? null : ServerLink(h, visit, service)],
             [catalog.packages.package, account === null ? null : (account.packageName ?? account.usualPackage) || null],
             [sales.username, username === "" ? null : h.code(username)],
-            [own.storedPassword, hasPassword ? StoredPassword(h, { props: { id, label: own.showPassword } }) : null],
+            [
+              own.storedPassword,
+              hasPassword
+                ? StoredPassword(h, { props: { id, label: own.showPassword, object: own.storedPassword } })
+                : null,
+            ],
             [words.messages.machine.sshKey, sshKey === null ? null : h.code(sshKey.key)],
             [sales.ip, isMachine || ip === "" ? null : h.code(ip)],
           ]),

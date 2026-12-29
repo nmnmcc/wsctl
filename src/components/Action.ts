@@ -61,7 +61,8 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
       /** Nothing can be done with it now. */
       isOff: Schema.optionalKey(Schema.Boolean),
       doubt: Schema.optionalKey(Doubt),
-      /** What or whom it is about, where it is done only once somebody has shown again who they are, and no question names it. */
+      /** What or whom it is about, where others on the page are called the same, or no question says it. It is heard, and named to
+       *  whoever has to show again who they are. */
       object: Schema.optionalKey(Schema.String),
       /** What is told once it was done, unless the page shows that by itself. */
       success: Schema.optionalKey(Schema.String),
@@ -99,7 +100,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
         Failed: ({ failure }) => ({ isOpen: false, submission: failed(failure) }),
       }),
     view: (h, { isOpen, submission }) => {
-      const { doubt, icon, isBare = false, isOff = false, isOn, label, look = "side" } = h.props;
+      const { doubt, icon, isBare = false, isOff = false, isOn, label, look = "side", object } = h.props;
       const { rights, words } = h.reads;
       if (!rights.may(needs)) return h.span.attr("hidden", "");
       const press = {
@@ -115,7 +116,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
             ? IconButton(h, { ...press, icon, isBare })
             : Button(h, { ...press, look, icon });
       return h.div.class("action").children(
-        trigger,
+        object === undefined ? trigger : trigger.attr("aria-label", words.messages.common.about(label, object)),
         Outcome(h, words, submission),
         Predicate.isNotUndefined(doubt) &&
           Doubting(h, words, {

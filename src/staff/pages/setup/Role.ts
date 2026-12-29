@@ -103,7 +103,7 @@ export const roleFields = <M>(
             { name: rights.name, cell: ({ name }) => name },
             { name: rights.before, cell: ({ before }) => before },
             { name: rights.after, cell: ({ after }) => after },
-            { name: null, cell: ({ undone }) => fields.changes(common.undo, permissions.set(undone)) },
+            { name: null, cell: ({ name, undone }) => fields.undo(name, permissions.set(undone)) },
           ],
         }),
       ),

@@ -120,7 +120,13 @@ const UsageInputs = <M>(
             name: null,
             isShort: true,
             cell: ({ index }) =>
-              index > 0 && fields.changesBeside("delete", words.messages.common.takeOut, Form.removed(list, index)),
+              index > 0 &&
+              fields.changesBeside(
+                "delete",
+                words.messages.common.takeOut,
+                fields.numberOf(index),
+                Form.removed(list, index),
+              ),
           },
         ],
       }),
@@ -158,7 +164,7 @@ const UsageInputs = <M>(
         ),
       ),
     ),
-    fields.save("side"),
+    fields.save("side", undefined, metering.title),
   );
 };
 

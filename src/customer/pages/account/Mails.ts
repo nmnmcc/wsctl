@@ -11,7 +11,7 @@ import { LineItem } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
-import { opening, Panes } from "#components/Panes";
+import { calledIn, opening, Panes } from "#components/Panes";
 import { Figures, Head } from "#components/Record";
 import { PatchAddress, staying } from "#components/Searching";
 import { Day, Empty, Moment, Breaking } from "#components/Show";
@@ -166,6 +166,14 @@ export const Mails = Html.component({
             ),
             Panes(h, {
               open,
+              called: calledIn(
+                Option.getOrElse(
+                  Option.map(AsyncResult.value(h.queries.mails), ({ entries }) => entries),
+                  Array.empty,
+                ),
+                open,
+                ({ subject }) => subject,
+              ),
               isOffered: false,
               list: (isWide) =>
                 Loaded(h, words, h.queries.mails, (mails) =>

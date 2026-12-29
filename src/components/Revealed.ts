@@ -44,8 +44,8 @@ export const make = <Id, IdCode, Args, Sent, R>(
       nothing: Schema.optionalKey(Schema.String),
       /** What is asked before, where asking makes a new secret and the old one is lost. */
       doubt: Schema.optionalKey(Doubt),
-      /** What it opens, for whoever has to show again who they are. */
-      object: Schema.optionalKey(Schema.String),
+      /** What it opens. The buttons that show and copy it say so, and it is named to whoever has to show again who they are. */
+      object: Schema.String,
     }),
     model: Schema.Struct({ answer: Schema.optionalKey(Schema.NullOr(Schema.Redacted(Schema.String))) }),
     message: Message,
@@ -72,7 +72,7 @@ export const make = <Id, IdCode, Args, Sent, R>(
             )
           : answer === null
             ? h.props.nothing
-            : h.code(Copyable(h, { props: { text: Redacted.value(answer) } })),
+            : h.code(Copyable(h, { props: { text: Redacted.value(answer), about: h.props.object } })),
       ),
   });
 };
