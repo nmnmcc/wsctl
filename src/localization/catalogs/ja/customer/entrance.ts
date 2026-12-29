@@ -88,6 +88,11 @@ export const entrance: CustomerTexts["entrance"] = {
     agreed: "同意しました。今後はメールが届きます",
     declined: "拒否しました。メールは転送されません",
   },
+  parting: {
+    asks: (name, host) => `${name}（${host}）からの要求`,
+    going: "ログアウト中…",
+    stay: "ログインしたままにする",
+  },
   unsubscribe: {
     others: "その他のメール",
     billing: "請求書とお支払い",

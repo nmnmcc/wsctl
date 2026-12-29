@@ -91,6 +91,11 @@ export const entrance: CustomerTexts["entrance"] = {
     agreed: "Zugestimmt; die E-Mails kommen ab jetzt an",
     declined: "Abgelehnt; es wird nichts weitergeleitet",
   },
+  parting: {
+    asks: (name, host) => `Angefordert von ${name} (${host})`,
+    going: "Abmeldung läuft …",
+    stay: "Angemeldet bleiben",
+  },
   unsubscribe: {
     others: "Weitere E-Mails",
     billing: "Rechnungen und Zahlungen",

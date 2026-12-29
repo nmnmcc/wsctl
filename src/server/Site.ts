@@ -7,6 +7,7 @@ import { CustomerRoute, pageAt } from "#customer/routes";
 import type { Realm } from "#domain/Access";
 import { accountInAddress } from "#domain/api/Access";
 import { CustomerSide } from "#domain/api/CustomerSide";
+import type { Obstacle } from "#domain/Applications";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Event } from "#domain/Hooks";
 import type {
@@ -313,6 +314,10 @@ const tokenPages = {
 
 /** Where someone is asked whether a program may learn of them what it wants. */
 export const consentPage = (request: string) => link(() => CustomerRoute.Consent.href({ search: { request } }));
+/** Where they read why a program cannot have them signed in. */
+export const obstaclePage = (why: Obstacle) => link(() => CustomerRoute.ConsentStopped.href({ search: { why } }));
+/** Where they sign out because a program asks for it. */
+export const signOutPage = (request: string) => link(() => CustomerRoute.Parting.href({ search: { request } }));
 
 /** Where a service with which customers sign in sends them back to. */
 export const signInReturnPage = (realm: Realm, slug: Slug) =>

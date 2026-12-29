@@ -63,6 +63,16 @@ export const account: CustomerTexts["account"] = {
     allow: "允许",
     deny: "拒绝",
     going: "正在登录…",
+    noGroups: "无",
+    access: "访问",
+    lasting: (page) => `随时，直至在“${page}”中撤销`,
+    stopped: {
+      application: "应用未在此设置",
+      address: "应用的回调地址未登记",
+      expired: "登录耗时过长",
+    },
+    begin: "可从应用重新开始登录",
+    unsettled: "只有应用的运营方可以更正",
   },
   phonePin: {
     title: "电话 PIN 码",

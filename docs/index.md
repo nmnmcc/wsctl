@@ -71,8 +71,8 @@ If you come from another billing system, look here first.
   service](security.md#with-other-services), and staff with [the account of your
   company](security.md#staff-with-the-account-of-your-company). It learns of a colleague who has left when they sign in the
   next time, as it does not speak SCIM.
-- **As a provider of identities it is small.** Your [other applications](security.md#in-your-other-applications) can let
-  customers sign in with OpenID Connect, but get no refresh tokens and no logout, and need a secret of their own.
+- **It does not tell applications that somebody has signed out.** Your [other applications](security.md#in-your-other-applications)
+  can let customers sign in with OpenID Connect and have them sign out here, but whoever signs out here stays signed in there.
 - **Only cPanel links back to it.** DirectAdmin, Plesk and Proxmox VE show no [links to pages of
   wsctl](integrations.md#links-back-to-wsctl).
 - **It is no accounting software.** It exports reports as CSV files, and its postings as a journal and as a batch for

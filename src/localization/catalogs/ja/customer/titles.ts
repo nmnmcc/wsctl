@@ -29,6 +29,8 @@ export const titles: CustomerTexts["titles"] = {
   OwnData: "保存データ",
   Security: "ログインとセキュリティ",
   Consent: "許可",
+  ConsentStopped: "ログインできません",
+  Parting: "ログアウト",
   Members: "メンバー",
   Member: "メンバー",
   Contacts: "担当者",

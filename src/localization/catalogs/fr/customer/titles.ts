@@ -29,6 +29,8 @@ export const titles: CustomerTexts["titles"] = {
   OwnData: "Données conservées",
   Security: "Connexion et sécurité",
   Consent: "Autorisation",
+  ConsentStopped: "Connexion impossible",
+  Parting: "Se déconnecter",
   Members: "Membres",
   Member: "Membre",
   Contacts: "Contacts",

@@ -140,6 +140,8 @@ export const vocabulary: Messages["vocabulary"] = {
     openid: "識別情報",
     profile: "名前と言語",
     email: "メールアドレスとその確認状況",
+    groups: "グループ",
+    offline_access: "いつでもアクセス",
   },
   captchaPlace: {
     checkout: "注文の確定",

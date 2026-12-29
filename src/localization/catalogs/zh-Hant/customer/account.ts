@@ -63,6 +63,16 @@ export const account: CustomerTexts["account"] = {
     allow: "允許",
     deny: "拒絕",
     going: "正在登入…",
+    noGroups: "無",
+    access: "存取",
+    lasting: (page) => `隨時，直至在「${page}」中撤銷`,
+    stopped: {
+      application: "應用程式未在此設定",
+      address: "應用程式的回呼位址未登記",
+      expired: "登入耗時過長",
+    },
+    begin: "可從應用程式重新開始登入",
+    unsettled: "只有應用程式的營運方可以更正",
   },
   phonePin: {
     title: "電話 PIN 碼",

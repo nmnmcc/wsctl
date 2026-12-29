@@ -88,6 +88,11 @@ export const entrance: CustomerTexts["entrance"] = {
     agreed: "已同意，此后邮件会转发到此",
     declined: "已拒绝，不转发任何邮件",
   },
+  parting: {
+    asks: (name, host) => `由 ${name}（${host}）发起`,
+    going: "正在退出…",
+    stay: "保持登录",
+  },
   unsubscribe: {
     others: "其他邮件",
     billing: "账单、付款",

@@ -262,7 +262,6 @@ export const rule: Messages["rule"] = {
   no_role_there: "Compte professionnel dans aucun groupe ayant un rôle ici",
   emergency_unfit: "Tous les droits et la connexion en deux étapes nécessaires pour un compte de secours",
   captcha_incomplete: "Clé de site ou clé secrète manquante",
-  application_unknown: "Application non configurée ici ou adresse de retour non enregistrée",
   phone_pin_off: "Codes téléphoniques désactivés",
   phone_pin_wrong: "Code téléphonique erroné",
   module_refused:

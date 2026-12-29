@@ -159,6 +159,8 @@ const home: Readonly<Record<Tag, { readonly area: Area | null; readonly of: Tag 
   ServicePassword: null,
   Invitation: null,
   Consent: null,
+  ConsentStopped: null,
+  Parting: null,
   Unsubscribe: null,
   NotFound: null,
 };
@@ -344,6 +346,8 @@ const doors: ReadonlyArray<Tag> = [
   "Enter",
   "Unsubscribe",
   "Consent",
+  "ConsentStopped",
+  "Parting",
   "LostTicket",
 ];
 export const isDoor = (route: CustomerRoute, session: CustomerSession | null): boolean =>

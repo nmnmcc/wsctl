@@ -64,6 +64,16 @@ export const account: CustomerTexts["account"] = {
     allow: "Erlauben",
     deny: "Ablehnen",
     going: "Anmeldung läuft …",
+    noGroups: "Keine",
+    access: "Zugriff",
+    lasting: (page) => `Jederzeit, bis zum Widerruf unter „${page}“`,
+    stopped: {
+      application: "Anwendung hier nicht eingerichtet",
+      address: "Rücksprungadresse der Anwendung nicht hinterlegt",
+      expired: "Anmeldung hat zu lange gedauert",
+    },
+    begin: "Eine neue Anmeldung beginnt in der Anwendung",
+    unsettled: "Beheben kann das nur, wer die Anwendung betreibt",
   },
   phonePin: {
     title: "Telefon-PIN",

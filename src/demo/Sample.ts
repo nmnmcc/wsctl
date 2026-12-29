@@ -456,6 +456,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       name: "Community",
       address: "https://community.example/",
       returnAddresses: ["http://localhost:4000/session/callback"],
+      signOutAddresses: ["http://localhost:4000/"],
+      keepsSecret: true,
+      groups: [],
     }),
   });
   // With it, the website says what everything costs.

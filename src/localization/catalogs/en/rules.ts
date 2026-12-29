@@ -260,7 +260,6 @@ export const rule: Messages["rule"] = {
   no_role_there: "Work account in no group that has a role here",
   emergency_unfit: "Full access and two-step sign-in needed for an emergency account",
   captcha_incomplete: "Site key or secret key missing",
-  application_unknown: "Application not set up here, or redirect URL not registered",
   phone_pin_off: "Phone PINs turned off",
   phone_pin_wrong: "Wrong phone PIN",
   module_refused: "Rejected by the panel, registrar, payment provider, mail server, storage or other system",

@@ -63,6 +63,16 @@ export const account: CustomerTexts["account"] = {
     allow: "許可する",
     deny: "拒否する",
     going: "ログイン中…",
+    noGroups: "なし",
+    access: "アクセス",
+    lasting: (page) => `いつでも（「${page}」で取り消すまで）`,
+    stopped: {
+      application: "アプリケーションが登録されていません",
+      address: "アプリケーションのリダイレクト先アドレスが登録されていません",
+      expired: "ログインに時間がかかりすぎました",
+    },
+    begin: "ログインはアプリケーションからやり直せます",
+    unsettled: "修正できるのはアプリケーションの運営者だけです",
   },
   phonePin: {
     title: "電話用 PIN",

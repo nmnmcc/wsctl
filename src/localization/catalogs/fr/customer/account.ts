@@ -63,6 +63,16 @@ export const account: CustomerTexts["account"] = {
     allow: "Autoriser",
     deny: "Refuser",
     going: "Connexion en cours…",
+    noGroups: "Aucun",
+    access: "Accès",
+    lasting: (page) => `À tout moment, jusqu’au retrait sous « ${page} »`,
+    stopped: {
+      application: "Application non configurée ici",
+      address: "Adresse de retour de l’application non enregistrée",
+      expired: "Connexion trop longue",
+    },
+    begin: "Une nouvelle connexion commence dans l’application",
+    unsettled: "Seul l’exploitant de l’application peut corriger cela",
   },
   phonePin: {
     title: "Code téléphonique",

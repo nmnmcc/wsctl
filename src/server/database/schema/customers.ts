@@ -24,7 +24,7 @@ import { firstCustomerNumber } from "#domain/Accounts";
 import { Activity } from "#domain/Activity";
 import { Address, Whereabouts } from "#domain/Address";
 import * as Amount from "#domain/Amount";
-import { Scope } from "#domain/Applications";
+import { GroupTold, Scope } from "#domain/Applications";
 import { Closure } from "#domain/Closing";
 import { KeptRequest, PermissionGrant, Rights } from "#domain/ContactRights";
 import { DataAnswer, DataRequestKind } from "#domain/DataRequests";
@@ -35,6 +35,7 @@ import type {
   AdminId,
   ApiKeyId,
   ApplicationId,
+  AuthorizationId,
   ContactId,
   CustomerGroupId,
   CustomerId,
@@ -722,6 +723,12 @@ export const applications = snakeCase.table("applications", {
   address: text().notNull(),
   /** Where people may be sent back to it, letter by letter. */
   returnAddresses: json(Schema.Array(Schema.String)).notNull(),
+  /** Where they may go on, letter by letter, once it has had them sign out here. */
+  signOutAddresses: json(Schema.Array(Schema.String)).notNull(),
+  /** Whether it runs where nobody else reads a secret. If not, it has none. */
+  keepsSecret: boolean().notNull(),
+  /** The groups that it learns of. A product or a group that is gone has nobody in it. */
+  groups: json(Schema.Array(GroupTold)).notNull(),
   createdAt: instant()
     .notNull()
     .default(sql`now()`),
@@ -748,22 +755,17 @@ export const consents = snakeCase.table(
   (t) => [primaryKey({ columns: [t.applicationId, t.userId] }), index().on(t.userId)],
 );
 
-/** What is given to a program goes with the consent, when that is withdrawn. */
-const ofConsent = (name: string, t: { readonly applicationId: AnyPgColumn; readonly userId: AnyPgColumn }) =>
-  foreignKey({
-    name,
-    columns: [t.applicationId, t.userId],
-    foreignColumns: [consents.applicationId, consents.userId],
-  }).onDelete("cascade");
-
 /**
- * What a program changes once for tokens, shortly after someone was sent back
- * to it with it. It holds what the program asked for then.
+ * One time that someone was sent back to a program, with all that it has from
+ * that: the code, which it changes once for tokens, and what it renews these
+ * with. Whatever ends it ends all of that, such as a consent that is withdrawn.
  */
-export const authorizationCodes = snakeCase.table(
-  "authorization_codes",
+export const authorizations = snakeCase.table(
+  "authorizations",
   {
-    digest: bytes().primaryKey(),
+    id: id<AuthorizationId>(),
+    /** The digest of the code. */
+    code: bytes().notNull().unique(),
     applicationId: uuid().$type<ApplicationId>().notNull(),
     userId: uuid().$type<UserId>().notNull(),
     scopes: json(Schema.Array(Scope)).notNull(),
@@ -773,9 +775,23 @@ export const authorizationCodes = snakeCase.table(
     challenge: text(),
     /** When they last showed here who they are, which the program learns. */
     signedInAt: instant().notNull(),
+    /** When the program changed the code. Whoever shows it once more has it from somebody else. */
+    redeemedAt: instant(),
+    /** The digest of what the program renews its tokens with, which is another one each time. */
+    renewal: bytes(),
+    /** Until when the program can go on with it. */
     expiresAt: instant().notNull(),
   },
-  (t) => [ofConsent("authorization_codes_consent", t), index().on(t.expiresAt)],
+  (t) => [
+    foreignKey({
+      name: "authorizations_consent",
+      columns: [t.applicationId, t.userId],
+      foreignColumns: [consents.applicationId, consents.userId],
+    }).onDelete("cascade"),
+    index().on(t.applicationId, t.userId),
+    index().on(t.expiresAt),
+    check("authorizations_renewal", sql`${t.renewal} is null or ${t.redeemedAt} is not null`),
+  ],
 );
 
 /** With which a program asks who someone is, for a while. */
@@ -783,12 +799,13 @@ export const accessTokens = snakeCase.table(
   "access_tokens",
   {
     digest: bytes().primaryKey(),
-    applicationId: uuid().$type<ApplicationId>().notNull(),
-    userId: uuid().$type<UserId>().notNull(),
-    scopes: json(Schema.Array(Scope)).notNull(),
+    authorizationId: uuid()
+      .$type<AuthorizationId>()
+      .notNull()
+      .references(() => authorizations.id, { onDelete: "cascade" }),
     expiresAt: instant().notNull(),
   },
-  (t) => [ofConsent("access_tokens_consent", t), index().on(t.expiresAt)],
+  (t) => [index().on(t.authorizationId), index().on(t.expiresAt)],
 );
 
 /** A passkey of someone who signs in. Their device has the secret half of its keys. */

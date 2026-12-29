@@ -28,6 +28,8 @@ export const titles = {
   OwnData: "Stored data",
   Security: "Sign-in and security",
   Consent: "Permission",
+  ConsentStopped: "Sign-in not possible",
+  Parting: "Sign out",
   Members: "Members",
   Member: "Member",
   Contacts: "Contacts",

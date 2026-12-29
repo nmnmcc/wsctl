@@ -64,6 +64,19 @@ export const account = {
     allow: "Allow",
     deny: "Decline",
     going: "Signing in…",
+    /** In none of the groups of the application. */
+    noGroups: "None",
+    access: "Access",
+    /** That it goes on while nobody is there. */
+    lasting: (page: string) => `At any time, until withdrawn under ${page}`,
+    /** Why nobody gets to the application. */
+    stopped: {
+      application: "Application not set up here",
+      address: "Redirect URL of the application not registered",
+      expired: "Sign-in took too long",
+    },
+    begin: "A new sign-in begins in the application",
+    unsettled: "Only the operator of the application can correct this",
   },
   phonePin: {
     title: "Phone PIN",

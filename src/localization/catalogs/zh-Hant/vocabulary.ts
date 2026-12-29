@@ -140,6 +140,8 @@ export const vocabulary: Messages["vocabulary"] = {
     openid: "身分",
     profile: "姓名和語言",
     email: "電子郵件地址及其確認狀態",
+    groups: "群組",
+    offline_access: "隨時存取",
   },
   captchaPlace: {
     checkout: "送出訂單",

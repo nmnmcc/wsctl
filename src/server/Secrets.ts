@@ -87,6 +87,12 @@ export const replace = Effect.fn("Secrets.replace")(function* (
   yield* keep(holder, kept);
 });
 
+/** Ends all of them, as the program has none any more. */
+export const endAll = Effect.fn("Secrets.endAll")(function* (holder: Holder) {
+  const writer = yield* Writer;
+  yield* writer.delete(sharedSecrets).where(isOf(holder));
+});
+
 /** Ends a secret that was replaced. The present one has nothing in its place. */
 export const end = Effect.fn("Secrets.end")(function* (holder: Holder, id: SecretId) {
   const writer = yield* Writer;

@@ -140,6 +140,8 @@ export const vocabulary: Messages["vocabulary"] = {
     openid: "Identität",
     profile: "Name und Sprache",
     email: "E-Mail-Adresse und deren Bestätigung",
+    groups: "Gruppen",
+    offline_access: "Zugriff jederzeit",
   },
   captchaPlace: {
     checkout: "Bestellung",

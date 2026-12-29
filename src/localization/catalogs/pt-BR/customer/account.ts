@@ -63,6 +63,16 @@ export const account: CustomerTexts["account"] = {
     allow: "Permitir",
     deny: "Recusar",
     going: "Entrando…",
+    noGroups: "Nenhum",
+    access: "Acesso",
+    lasting: (page) => `A qualquer momento, até a revogação em ${page}`,
+    stopped: {
+      application: "Aplicativo não configurado aqui",
+      address: "Endereço de retorno do aplicativo não registrado",
+      expired: "O acesso demorou demais",
+    },
+    begin: "Um novo acesso começa no aplicativo",
+    unsettled: "Só quem opera o aplicativo pode corrigir isso",
   },
   phonePin: {
     title: "PIN de telefone",

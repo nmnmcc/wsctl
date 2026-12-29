@@ -10,7 +10,7 @@ import { permissionsAt } from "#domain/ContactRights";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, UserId } from "#domain/Ids";
 import type { Leaving, OwnMembership } from "#domain/Users";
-import { AccountMailKind, ContactPermission, OpenServiceStatus } from "#domain/Vocabulary";
+import { AccountMailKind, ContactPermission, OpenServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import { otherReaders } from "./Accounts.ts";
 import { Database } from "./database/Database.ts";
@@ -20,7 +20,7 @@ import { Account, ofAccount, Office } from "./Operation.ts";
 import * as Reach from "./Reach.ts";
 import * as Sessions from "./Sessions.ts";
 
-const { activities, invoices, quotes, services } = tables;
+const { activities, customers, invoices, quotes, services } = tables;
 
 /** Finds the row of each account. */
 const byCustomer = <A extends { readonly customerId: CustomerId | null }>(rows: ReadonlyArray<A>) => {
@@ -33,7 +33,7 @@ const placesOf = Effect.fnUntraced(function* (userId: UserId, isKeptOut: boolean
   const { read } = yield* Database;
   const { now } = yield* Office;
   const memberships = yield* Sessions.memberships(userId);
-  const customers = yield* read.query.customers.findMany({
+  const accounts = yield* read.query.customers.findMany({
     where: { id: { in: Array.map(memberships, ({ id }) => id) } },
     columns: { id: true },
     with: {
@@ -44,7 +44,7 @@ const placesOf = Effect.fnUntraced(function* (userId: UserId, isKeptOut: boolean
   });
   return Array.flatMap(memberships, (membership) =>
     Array.map(
-      Array.filter(customers, ({ id }) => id === membership.id),
+      Array.filter(accounts, ({ id }) => id === membership.id),
       ({ contacts, money, owner }) => {
         const contact = membership.isOwner ? null : (contacts[0] ?? null);
         const rights = contact?.rights ?? null;
@@ -70,15 +70,37 @@ const seeing = (places: ReadonlyArray<Place>, permission: ContactPermission) =>
   Array.filter(places, ({ permissions }) => Array.contains(permissions, permission));
 const idsOf = (places: ReadonlyArray<Place>) => Array.map(places, ({ membership }) => membership.id);
 
+/** Whether somebody sees a service in one of their accounts. */
+const areSeen = (places: ReadonlyArray<Place>) =>
+  Effect.map(
+    Effect.forEach(seeing(places, "services"), ({ limit, membership }) =>
+      Effect.map(Effect.provideService(Reach.ofServices, Reach.OnlyWebsite, limit), (within) =>
+        and(eq(services.customerId, membership.id), within(services)),
+      ),
+    ),
+    (reached) => or(sql`false`, ...reached),
+  );
+
+/** Which products run in the accounts of somebody, as far as they see them there, and in which groups these accounts are. */
+export const holdings = Effect.fn("OwnAccounts.holdings")(function* (userId: UserId) {
+  const { read } = yield* Database;
+  const places = yield* placesOf(userId, false);
+  const isRunning = inArray(services.status, RunningServiceStatus.literals);
+  const held = yield* read
+    .selectDistinct({ id: services.productId })
+    .from(services)
+    .where(and(yield* areSeen(places), isRunning));
+  const belonging = yield* read
+    .selectDistinct({ id: customers.groupId })
+    .from(customers)
+    .where(inArray(customers.id, idsOf(seeing(places, "services"))));
+  return { products: Array.map(held, ({ id }) => id), customerGroups: Array.map(belonging, ({ id }) => id) };
+});
+
 /** What waits in the accounts, by which each finds its own. */
 const waiting = Effect.fnUntraced(function* (userId: UserId, places: ReadonlyArray<Place>) {
   const { read } = yield* Database;
   const { today } = yield* Office;
-  const reached = yield* Effect.forEach(seeing(places, "services"), ({ limit, membership }) =>
-    Effect.map(Effect.provideService(Reach.ofServices, Reach.OnlyWebsite, limit), (within) =>
-      and(eq(services.customerId, membership.id), within(services)),
-    ),
-  );
   return {
     services: byCustomer(
       yield* (
@@ -88,7 +110,7 @@ const waiting = Effect.fnUntraced(function* (userId: UserId, places: ReadonlyArr
           // An add-on is no service of its own, and does not stand in the list of them either.
           .where(
             and(
-              or(sql`false`, ...reached),
+              yield* areSeen(places),
               isNull(services.parentId),
               inArray(services.status, OpenServiceStatus.literals),
             ),

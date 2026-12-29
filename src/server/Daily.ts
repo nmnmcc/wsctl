@@ -1315,7 +1315,7 @@ const deleted = Effect.fnUntraced(function* (table: PgTable, condition: SQL) {
 const outdated = Effect.gen(function* () {
   const { read } = yield* Database;
   const { now, today } = yield* Office;
-  const { accessTokens, assignments, authorizationCodes, blocks, changes, tickets } = tables;
+  const { accessTokens, assignments, authorizations, blocks, changes, tickets } = tables;
   const {
     digestEntries,
     domainFindings: findings,
@@ -1361,7 +1361,7 @@ const outdated = Effect.gen(function* () {
     [sessions, lt(sessions.expiresAt, now)],
     [signIns, lt(signIns.expiresAt, now)],
     [wrongTries, lt(wrongTries.until, now)],
-    [authorizationCodes, lt(authorizationCodes.expiresAt, now)],
+    [authorizations, lt(authorizations.expiresAt, now)],
     [accessTokens, lt(accessTokens.expiresAt, now)],
     [formerSettings, lt(formerSettings.until, now)],
     [sharedSecrets, lt(sharedSecrets.endsAt, now)],

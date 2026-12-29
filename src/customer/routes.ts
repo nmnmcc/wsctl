@@ -2,6 +2,7 @@
 import { Array, Option, Schema, Struct } from "effect";
 import { Route } from "effect/ui";
 
+import { Obstacle } from "#domain/Applications";
 import { Years } from "#domain/Cart";
 import { AnnouncementFilter, FindingKind } from "#domain/Content";
 import { OwnCorrectionFilter } from "#domain/Corrections";
@@ -237,6 +238,10 @@ export const CustomerRoute = Route.union({
   Security: Route.make("/account/security", { search: { edit: Schema.optionalKey(SecurityPart) } }),
   /** Where someone allows another program of the operator to learn who they are. */
   Consent: Route.make("/consent", { search: { request: Schema.String } }),
+  /** Where they read why that cannot be. */
+  ConsentStopped: Route.make("/consent/stopped", { search: { why: Obstacle } }),
+  /** Where somebody signs out because another program of the operator asks for it. */
+  Parting: Route.make("/sign-out", { search: { request: Schema.String } }),
   Members: Route.make("/account/members", {
     search: {
       do: Schema.optionalKey(Schema.Literal("invite")),
@@ -442,6 +447,8 @@ const open: ReadonlyArray<Name> = [
   "ChoosePassword",
   "ServicePassword",
   "ForwardConsent",
+  "ConsentStopped",
+  "Parting",
   "GuestPanel",
   "VerifyEmail",
   "Invitation",
