@@ -1,5 +1,5 @@
 /** Quotes: offers with lines of their own, to customers and to people who are not customers yet. */
-import { Array, Schema, Struct } from "effect";
+import { Array, Predicate, Schema, Struct } from "effect";
 
 import { Address } from "./Address.ts";
 import * as Amount from "./Amount.ts";
@@ -7,16 +7,17 @@ import { CalendarDate, Year } from "./CalendarDate.ts";
 import { CartDomain, CartProduct, Nameservers } from "./Cart.ts";
 import { CartWithdrawal } from "./ContractWithdrawals.ts";
 import { Printed } from "./CustomFields.ts";
-import { CustomerId, QuoteFileId, QuoteId, QuoteMessageId, ServiceId } from "./Ids.ts";
+import { Cycle } from "./Cycle.ts";
+import { CustomerId, ProductId, QuoteFileId, QuoteId, QuoteMessageId, ServiceId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Currency, Money } from "./Money.ts";
 import { Party } from "./Party.ts";
 import * as Rate from "./Rate.ts";
-import { CustomerName, InvoiceMention, ServiceName } from "./Reference.ts";
+import { CustomerName, InvoiceMention, OrderName, ServiceName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
 import { SshKey } from "./SshKey.ts";
 import * as Tax from "./Tax.ts";
-import { Body, CurrencyCode, Email, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
+import { Body, CurrencyCode, Email, HostName, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { ServiceChange } from "./Upgrades.ts";
 import { AcceptanceWay, QuoteStage } from "./Vocabulary.ts";
@@ -73,6 +74,15 @@ export const Prospect = Schema.Struct({
 });
 export type Prospect = typeof Prospect.Type;
 
+/** A product of the catalogue that a line sells. As many services are set up as the line says, once it is paid as its product wants. */
+export const QuotedProduct = Schema.Struct({
+  productId: ProductId,
+  cycle: Cycle,
+  /** What it is set up for. Where a product needs one and has none, it waits until staff have named it. */
+  domain: Schema.NullOr(HostName),
+});
+export type QuotedProduct = typeof QuotedProduct.Type;
+
 export const QuoteLine = Schema.Struct({
   description: Line,
   /** Says more about it on the quote. An invoice has only the description. */
@@ -86,6 +96,11 @@ export const QuoteLine = Schema.Struct({
    * other quote has none.
    */
   isChange: Schema.optionalKey(Schema.Boolean),
+  /**
+   * What is ordered with it once the quote is accepted. It renews at the price of one before the discount. A line without a
+   * product is only billed.
+   */
+  product: Schema.optionalKey(Schema.NullOr(QuotedProduct)),
 });
 export type QuoteLine = typeof QuoteLine.Type;
 
@@ -187,9 +202,13 @@ export const ToldAcceptance = Schema.Struct({
 });
 export type ToldAcceptance = typeof ToldAcceptance.Type;
 
-/** How a quote is accepted for a customer. */
+/** How a quote is accepted for its recipient, who gets an account with that if they have none. */
 export const QuoteAcceptance = Schema.Struct({
   ...OwnQuoteAcceptance.fields,
+  /**
+   * Whether that account may belong to somebody who signs in with the address already. Without this it is refused then.
+   */
+  isKnown: Schema.optionalKey(Schema.Boolean),
   told: ToldAcceptance,
   /** The day by which its invoice is to be paid, or that for the deposit. Without one, it is the usual day. */
   due: Schema.NullOr(CalendarDate),
@@ -286,11 +305,14 @@ export const QuoteView = Schema.Struct({
   lines: Schema.Array(
     Schema.Struct({
       ...QuoteLine.fields,
+      product: Schema.NullOr(QuotedProduct),
       description: Schema.String,
       details: Schema.String,
       /** Is negative where a promotion takes something off. */
       unitPrice: Amount.Amount,
       amount: Amount.Amount,
+      /** What each further period costs of all that it sells. Nothing if it sells nothing that renews. */
+      renewal: Schema.NullOr(Amount.Amount),
     }),
   ),
   /** Less the taxes, if the prices contain them. */
@@ -312,6 +334,10 @@ export const QuoteView = Schema.Struct({
   messages: Schema.Array(QuoteMessageView),
 });
 export type QuoteView = typeof QuoteView.Type;
+
+/** Whether something new is ordered as soon as it is accepted, which only somebody accepts who may order. */
+export const placesOrder = ({ lines, order }: Pick<QuoteView, "lines" | "order">): boolean =>
+  order !== null || Array.some(lines, ({ product }) => Predicate.isNotNullish(product));
 
 const Recipient = Schema.TaggedUnion({ Customer: CustomerName.fields, Prospect: { prospect: Prospect } });
 
@@ -335,6 +361,8 @@ export const StaffQuoteView = Schema.Struct({
   told: Schema.NullOr(ToldAcceptance),
   /** The service that it changes once it is accepted and paid. It has none if it changes none, or if that is gone. */
   service: Schema.NullOr(ServiceName),
+  /** The order that has come of it. */
+  placed: Schema.NullOr(OrderName),
 });
 export type StaffQuoteView = typeof StaffQuoteView.Type;
 

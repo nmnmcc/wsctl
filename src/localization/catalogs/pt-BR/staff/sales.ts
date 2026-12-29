@@ -452,6 +452,7 @@ export const sales: StaffTexts["sales"] = {
       counterHint: "Valor exibido pelo contador",
       silent: (time: string) => `O painel não responde desde ${time}`,
     },
+    machineSilent: "O painel não responde",
     editHint: "Não altera nada no servidor",
     cycle: "Ciclo de cobrança",
     overdueExempt: "Nunca suspender por falta de pagamento",

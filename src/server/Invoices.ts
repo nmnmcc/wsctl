@@ -44,7 +44,7 @@ import { termsOf } from "./Terms.ts";
 
 /** What a line is for. Its kind says what it names. */
 type Subject =
-  | { readonly kind: "service" | "setup" | "promo"; readonly serviceId: ServiceId; readonly moves?: true }
+  | { readonly kind: "service" | "setup" | "rest" | "promo"; readonly serviceId: ServiceId; readonly moves?: true }
   | {
       readonly kind: "domain_register" | "domain_transfer" | "domain_renew" | "domain_late";
       readonly domainId: DomainId;

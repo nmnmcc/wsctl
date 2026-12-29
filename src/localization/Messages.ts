@@ -773,6 +773,13 @@ export interface SharedMessages extends Pick<
   /** What can be done to a virtual machine. */
   readonly machine: {
     readonly title: string;
+    readonly on: string;
+    readonly off: string;
+    readonly processors: string;
+    readonly memory: string;
+    readonly disk: string;
+    /** The operating system. */
+    readonly system: string;
     readonly reinstallQuestion: (name: string) => string;
     readonly reinstallConsequence: string;
     /** The public key that gets into it. */

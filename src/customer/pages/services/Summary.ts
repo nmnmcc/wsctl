@@ -17,6 +17,7 @@ import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { isPaying } from "#domain/Hold";
+import { isUseful } from "#domain/Machines";
 import { OwnServiceView } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
 import { isLiveService, isOpenService } from "#domain/Vocabulary";
@@ -122,7 +123,7 @@ export const Summary = Html.component({
         : isAstray && look !== null
           ? LeadingBadge(h, words, look.leading)
           : machine !== null && !machine.isRunning
-            ? Status(h, "quiet", texts.services.machine.off)
+            ? Status(h, "quiet", messages.machine.off)
             : ownEnd !== null && status === "active"
               ? Status(h, "warn", texts.home.endsOn(format.day(ownEnd)))
               : ServiceBadge(h, words, status);
@@ -157,8 +158,7 @@ export const Summary = Html.component({
       /** What can be done to a machine as it is now, as far as that is known. */
       const actions = Array.filter(
         ["reboot", "shutdown", "start"] as const,
-        (action) =>
-          Array.contains(rights.actions, action) && (machine === null || (action === "start") !== machine.isRunning),
+        (action) => Array.contains(rights.actions, action) && isUseful(action, machine),
       );
       const menu = ServiceMenu(h, {
         props: {

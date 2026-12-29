@@ -41,6 +41,12 @@ export const shared: SharedMessages = closely({
   invoice,
   machine: {
     title: "机器",
+    on: "已开机",
+    off: "已关机",
+    processors: "处理器",
+    memory: "内存",
+    disk: "硬盘",
+    system: "系统",
     reinstallQuestion: (name) => `重装 ${name}`,
     reinstallConsequence: "删除磁盘上的全部数据，保留地址",
     sshKey: "SSH 密钥",

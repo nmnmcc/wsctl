@@ -1,4 +1,5 @@
 import { Context, Effect, Layer } from "effect";
+import { HttpClient, HttpClientRequest } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
 
 import { changing, known } from "#components/Everything";
@@ -17,6 +18,17 @@ export class StaffClient extends Context.Service<StaffClient, HttpApiClient.ForA
 export class StaffQuestions extends Context.Service<StaffQuestions, StaffClient["Service"]>()("wsctl/staff/Questions") {
   static readonly layer = Layer.effect(this, Effect.map(StaffClient, questionsOf));
 }
+
+/** The key of a request, by which the server knows it again. */
+const CallKey = Context.Reference<string | null>("wsctl/staff/CallKey", { defaultValue: () => null });
+
+/** Has what is asked for sent with a key, so that it is done once, however often it is sent. */
+export const keyed = (key: string) => Effect.provideService(CallKey, key);
+
+/** Has a client send the keys along. */
+export const sendingKeys = HttpClient.mapRequestEffect((request: HttpClientRequest.HttpClientRequest) =>
+  Effect.map(CallKey, (key) => (key === null ? request : HttpClientRequest.setHeader(request, "idempotency-key", key))),
+);
 
 /** Both of them. */
 export const clients = StaffQuestions.layer.pipe(Layer.provideMerge(StaffClient.layer));

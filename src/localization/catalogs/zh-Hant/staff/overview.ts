@@ -1,3 +1,4 @@
+import type { Count } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const overview: StaffTexts["overview"] = {
@@ -26,6 +27,20 @@ export const overview: StaffTexts["overview"] = {
     gone: "已不在待處理中",
     action: "操作",
     time: "時間",
+  },
+  /** The server cannot be reached, and what staff do meanwhile is kept until it can. */
+  offline: {
+    lost: (time: string) => `連線中斷，資料截至 ${time}`,
+    away: "連線中斷",
+    unsent: "未傳送",
+    count: (n: Count) => `${n.text} 項未傳送`,
+    kept: "已存在本機，恢復連線後傳送",
+    text: "內容",
+    late: "可能已經送達",
+    insist: "仍然傳送",
+    dropped: "從本機刪除，無法復原",
+    todos: (n: Count) => `${n.text} 項待辦事項`,
+    step: (what: string, name: string) => `${what}：${name}`,
   },
   notices: {
     title: "通知",

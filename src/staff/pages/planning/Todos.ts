@@ -17,8 +17,10 @@ import { Words } from "#components/Words";
 import { Related } from "#domain/Matter";
 import { TodoInput } from "#domain/Todos";
 
-import { commands, queries } from "../../Client.ts";
+import { queries } from "../../Client.ts";
 import { HitLink } from "../../Hits.ts";
+import { Give } from "../../Offline.ts";
+import { Deed } from "../../Outbox.ts";
 import { recordQueries } from "../../RecordField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -27,7 +29,7 @@ import { DueText } from "../overview/Entries.ts";
 import { ChoiceOfDue, ChoiceOfWhose, whoseOf } from "../overview/Narrowing.ts";
 import { Shelves } from "../overview/Shelves.ts";
 import { ListAssignees } from "./Assignees.ts";
-import { Finishing, progressOf, SettleTodos, TodoTick } from "./Finishing.ts";
+import { Finishing, progressOf, TodoTick } from "./Finishing.ts";
 import { TodoForm } from "./TodoForm.ts";
 
 const group = "planning";
@@ -37,13 +39,12 @@ class ListTodos extends UiHttpApi.QueryService<ListTodos>()("staff/ListTodos", {
   group,
   endpoint: "todos",
 }) {}
-class AddTodo extends UiHttpApi.CommandService<AddTodo>()("staff/AddTodo", {
-  ...commands,
-  group,
-  endpoint: "addTodo",
-}) {}
 
-const AddForm = Form.make("AddForm", { input: TodoInput, command: AddTodo, args: (payload) => ({ payload }) });
+const AddForm = Form.make("AddForm", {
+  input: TodoInput,
+  command: Give,
+  args: (input) => ({ deed: Deed.cases.AddTodo.make({ input }) }),
+});
 
 const isRelated = Schema.is(Related);
 
@@ -198,4 +199,4 @@ export const Todos = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListTodos.layer, ListAssignees.layer, AddTodo.layer, SettleTodos.layer, recordQueries]));
+  .pipe(Component.provide([ListTodos.layer, ListAssignees.layer, recordQueries]));

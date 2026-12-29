@@ -47,6 +47,7 @@ import {
 } from "effect";
 
 import * as Amount from "#domain/Amount";
+import { knownAgainFor } from "#domain/api/Protocol";
 import * as CalendarDate from "#domain/CalendarDate";
 import { isOver as isPast } from "#domain/ContractWithdrawals";
 import { Recurring } from "#domain/Cycle";
@@ -1375,7 +1376,7 @@ const outdated = Effect.gen(function* () {
     [receiptAddresses, lt(receiptAddresses.createdAt, ago(60))],
     [tries, lt(tries.backAt, sql`now()`)],
     [mistakes, lt(mistakes.createdAt, old)],
-    [keptCalls, lt(keptCalls.begunAt, sql`now() - interval '1 day'`)],
+    [keptCalls, lt(keptCalls.begunAt, sql`now() - ${Duration.toSeconds(knownAgainFor)} * interval '1 second'`)],
     [premiumNames, lt(premiumNames.foundAt, Premiums.outdated(now))],
     [assignments, yield* Workbench.settled],
     [ticketVisits, lt(ticketVisits.seenAt, ago(1))],

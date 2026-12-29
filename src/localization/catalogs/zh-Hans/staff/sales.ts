@@ -418,6 +418,7 @@ export const sales: StaffTexts["sales"] = {
       counterHint: "计数器显示的数值",
       silent: (time: string) => `自 ${time} 起面板无应答`,
     },
+    machineSilent: "面板无应答",
     editHint: "不改动服务器",
     cycle: "计费周期",
     overdueExempt: "欠费时不暂停",

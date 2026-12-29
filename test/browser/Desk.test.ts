@@ -1,7 +1,7 @@
 /** What staff do with lists and records, all day long. */
 import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Order, Schedule, Schema, String, Struct } from "effect";
-import type { BrowserContext, Locator, Request } from "playwright-core";
+import type { BrowserContext, Locator, Page, Request } from "playwright-core";
 
 import { colleagueEmail, hanako, joao, lena, staffEmail } from "#demo/Sample";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -87,6 +87,12 @@ new PerformanceObserver((list) => {
 
 /** Whether a button is there, and cannot be pressed. */
 const isOff = (button: Locator) => asked(() => button.getAttribute("aria-disabled"));
+
+/** The part of the workbench with what waits on this device. */
+const unsentIn = (page: Page) => page.locator("main section:has(> .row-apart > h2:text-is('Unsent'))");
+
+/** Whether a request asks for something that is done once, however often it is asked for. */
+const isSending = (request: Request) => request.headers()["idempotency-key"] !== undefined;
 
 /** Whether a request puts something into the draft of the settings. */
 const isDrafting = (request: Request) =>
@@ -733,6 +739,117 @@ layer(services, {
       yield* asked(() => main.getByRole("button", { name: "Reopen" }).waitFor({ timeout: 1000 }));
       yield* asked(() => main.getByRole("button", { name: "Undo" }).waitFor({ timeout: 1000 }));
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("go on without a connection, and find each thing done once when it is back", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const title = "Call the tunnel";
+      yield* asked(() =>
+        office.request.post(at("/api/staff/todos"), {
+          headers: { "sec-fetch-site": "same-origin" },
+          data: { title, text: "", dueOn: null, assigneeId: null, about: null, steps: [] },
+        }),
+      );
+      const page = yield* opened(office);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* settled(page);
+      yield* asked(() => page.getByRole("row", { name: title }).getByRole("checkbox").check());
+      const keys = Array.empty<string>();
+      page.on("request", (request) => {
+        const key = request.headers()["idempotency-key"];
+        if (key !== undefined) keys.push(key);
+      });
+      const main = page.locator("main");
+      const unsent = unsentIn(page);
+
+      // The server gets this and does it, and its answer never arrives.
+      yield* asked(() =>
+        page.route("**/api/**", (route) =>
+          isSending(route.request()) ? route.fetch().then(() => route.abort()) : route.abort(),
+        ),
+      );
+      yield* asked(() => main.getByRole("button", { name: "Mark as done" }).click());
+      yield* asked(() => unsent.getByRole("row", { name: title }).waitFor());
+      yield* asked(() => page.getByText(/^Connection lost, data as of/u).waitFor());
+      yield* asked(() => main.getByRole("link", { name: "Renew the contract with the data centre" }).waitFor());
+      assert.lengthOf(keys, 1);
+
+      yield* asked(() => page.unroute("**/api/**"));
+      yield* asked(() => page.getByRole("button", { name: "Try again" }).click());
+      yield* asked(() => unsent.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByText(/^Connection lost/u).waitFor({ state: "detached" }));
+      assert.lengthOf(keys, 2);
+      assert.lengthOf(Array.dedupe(keys), 1);
+      yield* asked(() => main.getByRole("link", { name: title }).waitFor({ state: "detached" }));
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keep an answer that is overtaken while they have no connection, until they say what becomes of it", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const subject = "The lift has no signal";
+      const { url } = yield* Installation;
+      const customer = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(customer, url, "customer", lena);
+      const departmentId = yield* firstDepartment(office);
+      yield* post(
+        customer,
+        "/api/tickets",
+        `{
+          "departmentId": "${departmentId}",
+          "subject": "${subject}",
+          "message": "How do I get down?",
+          "priority": "medium",
+          "serviceId": null,
+          "answers": {}
+        }`,
+      );
+      const page = yield* opened(office);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() =>
+        page.goto(at(`/admin/tickets?as=table&search=${encodeURIComponent(subject)}`), { waitUntil: "networkidle" }),
+      );
+      const main = page.locator("main");
+      yield* asked(() => main.getByRole("link", { name: subject }).first().click());
+      yield* asked(() => page.waitForURL(/\/admin\/tickets\/[\da-f-]{36}$/u));
+      const id = String.slice(-36)(page.url());
+      yield* asked(() =>
+        main.getByRole("region", { name: "Write" }).getByRole("textbox").first().fill("Take the stairs."),
+      );
+      yield* settled(page);
+      yield* asked(() => page.route("**/api/**", (route) => route.abort()));
+      yield* asked(() => main.getByRole("button", { name: "Send", exact: true }).click());
+      yield* asked(() => page.getByText("Kept on this device, sent once the connection is back").waitFor());
+      yield* asked(() =>
+        page
+          .getByRole("link", { name: /^Workbench/u })
+          .first()
+          .click(),
+      );
+      const unsent = unsentIn(page);
+      yield* asked(() => unsent.getByText("Take the stairs.").waitFor({ state: "attached" }));
+
+      const number = yield* asked(() => unsent.getByRole("link").innerText());
+      yield* post(customer, `/api/tickets/${number}/replies`, '{ "message": "The fire brigade is here." }');
+      yield* asked(() => page.unroute("**/api/**"));
+      yield* asked(() => page.getByRole("button", { name: "Try again" }).click());
+      yield* asked(() => unsent.getByText("Ticket changed or answered in the meantime").waitFor());
+      yield* looks(page, []);
+
+      // Whoever signs out leaves nothing behind on the device, and is asked before.
+      yield* asked(() => page.getByRole("button", { name: /^Account/u }).click());
+      yield* asked(() => page.getByRole("button", { name: "Sign out" }).click());
+      const question = page.getByRole("alertdialog", { name: "1 item not sent" });
+      yield* asked(() => question.getByRole("button", { name: "Cancel" }).click());
+
+      yield* asked(() => unsent.getByRole("button", { name: "Send anyway" }).click());
+      yield* asked(() => unsent.waitFor({ state: "detached" }));
+      yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByText("The fire brigade is here.").first().waitFor());
+      assert.strictEqual(yield* asked(() => main.locator("article").getByText("Take the stairs.").count()), 1);
     }).pipe(Effect.scoped),
   );
 
@@ -2612,6 +2729,47 @@ layer(services, {
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
       yield* asked(() => page.getByRole("heading", { level: 1, name: "More room for the shop" }).waitFor());
       yield* asked(() => page.locator("aside, .beside").getByRole("link", { name: "Starter" }).first().waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("quote a product to somebody without an account, who has one and an order once they agree", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/quotes/new"), { waitUntil: "networkidle" }));
+      const field = (name: string) => page.getByLabel(name, { exact: true });
+      yield* asked(() => field("Recipient").selectOption({ label: "Without an account" }));
+      yield* asked(() => field("Name").fill("Ines Moreau"));
+      yield* asked(() => field("Email address").fill("ines.moreau@example.com"));
+      yield* asked(() => field("Currency").selectOption("EUR"));
+      yield* asked(() => page.getByRole("textbox", { name: "Subject" }).fill("Two servers"));
+      yield* asked(() => page.getByLabel(/^Take from product/u).selectOption({ label: "VPS S, Yearly: €90.00" }));
+      yield* asked(() => field("Quantity").last().fill("2"));
+      yield* asked(() => page.getByRole("checkbox", { name: "Order and set up after acceptance" }).waitFor());
+      yield* looks(page, problems);
+      yield* asked(() => page.getByRole("button", { name: "Save quote" }).click());
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "Two servers" }).waitFor());
+      yield* asked(() => page.getByText("Price from then on: €180.00, Yearly").waitFor());
+
+      yield* asked(() => page.getByRole("link", { name: "Accept for the customer" }).click());
+      const front = page.locator("dialog[open]");
+      const effects = front.locator(".effects li");
+      yield* thereAre(effects, 3);
+      assert.deepStrictEqual(Array.map(yield* asked(() => effects.allInnerTexts()), String.replaceAll(/\s+/gu, " ")), [
+        "New customer ines.moreau@example.com",
+        "Invoice €198.00",
+        "Order 2 × VPS S",
+      ]);
+      yield* looks(page, problems);
+      yield* asked(() => front.getByRole("button", { name: "Accept for the customer" }).click());
+      yield* asked(() => page.waitForURL(/\/admin\/invoices\/[\da-f-]{36}$/u));
+      yield* asked(() => page.getByRole("link", { name: "Ines Moreau" }).first().waitFor());
+      yield* asked(() => page.goto(at("/admin/quotes"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Two servers" }).first().click());
+      yield* asked(() => page.locator("aside a[href*='/admin/orders/']").first().click());
+      yield* thereAre(page.getByRole("main").getByRole("link", { name: "VPS S", exact: true }), 2);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

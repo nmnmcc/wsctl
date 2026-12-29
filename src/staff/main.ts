@@ -1,6 +1,6 @@
 /** The script of the pages for staff. */
 import { Effect, Layer, Schema } from "effect";
-import { FetchHttpClient } from "effect/http";
+import { FetchHttpClient, HttpClient } from "effect/http";
 import { Router } from "effect/ui";
 import { BrowserRouter, HtmlHydrate } from "effect/ui/html";
 
@@ -15,7 +15,9 @@ import { CustomerRoute } from "#customer/routes";
 import { StaffVisit } from "#domain/Site";
 
 import { App } from "./App.ts";
-import { clients as sideClients } from "./Client.ts";
+import { clients as sideClients, sendingKeys } from "./Client.ts";
+import { Connection } from "./Connection.ts";
+import { Outbox } from "./Outbox.ts";
 import { pages } from "./Pages.ts";
 import { StaffRoute } from "./routes.ts";
 import { load } from "./Texts.ts";
@@ -42,15 +44,28 @@ const page = Effect.gen(function* () {
       Effect.tap((root) => showing(Effect.map(props, (next) => root.setProps(next)))),
     );
     yield* takeOver(pages, route, hydrated);
+    // What is unsent is listed there, and nobody could load it once the server is away.
+    yield* Effect.sync(() => void pages.Queue.preload());
   });
-  const clients = Layer.mergeAll(sideClients, RegistrarClient.forStaff, SharedClient.layer).pipe(
+  const attentive = Layer.effect(
+    HttpClient.HttpClient,
+    Effect.zipWith(HttpClient.HttpClient, Connection, (client, { hearing }) => sendingKeys(hearing(client))),
+  ).pipe(
     Layer.provide(
       http(
         base,
         Effect.map(made, ({ shared }) => shared.common),
       ),
     ),
-    Layer.provideMerge(Layer.mergeAll(Confirmer.layer, SessionStanding.layer, Rereading.layer, unattended)),
+  );
+  const clients = Outbox.layer.pipe(
+    Layer.provideMerge(
+      Layer.mergeAll(sideClients, RegistrarClient.forStaff, SharedClient.layer).pipe(Layer.provide(attentive)),
+    ),
+    Layer.provideMerge(
+      Layer.mergeAll(Confirmer.layer, SessionStanding.layer, Rereading.layer, Connection.layer, unattended),
+    ),
+    Layer.provide(storage),
   );
   return Layer.effectDiscard(taken).pipe(
     Layer.provide([BrowserRouter.layer({ routes: StaffRoute, base }), clients, storage, FetchHttpClient.layer]),

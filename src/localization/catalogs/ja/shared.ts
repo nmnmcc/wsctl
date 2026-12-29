@@ -41,6 +41,12 @@ export const shared: SharedMessages = closely({
   invoice,
   machine: {
     title: "マシン",
+    on: "稼働中",
+    off: "停止中",
+    processors: "プロセッサ",
+    memory: "メモリ",
+    disk: "ディスク",
+    system: "システム",
     reinstallQuestion: (name) => `${name} を再インストール`,
     reinstallConsequence: "ディスク上のデータはすべて削除されます。アドレスは変わりません",
     sshKey: "SSH 鍵",

@@ -318,6 +318,8 @@ export const billing: StaffTexts["billing"] = {
     details: "Einzelheiten, nur auf dem Angebot",
     staffNotes: "Interne Notizen",
     withDeposit: "Mit Anzahlung",
+    isOrdered: "Nach der Annahme bestellen und einrichten",
+    namedLater: "Leer: wird erst eingerichtet, wenn Mitarbeitende den Namen eintragen",
     deposit: "Anzahlung",
     restAfter: "Rest fällig nach Annahme (Tage)",
     send: "Angebot senden",

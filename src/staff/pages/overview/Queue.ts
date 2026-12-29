@@ -37,13 +37,14 @@ import { QueueLook } from "#domain/Vocabulary";
 import { needsOfHanding, QueueEntry, QueueOrder, Waiting } from "#domain/Workbench";
 
 import { commands, queries } from "../../Client.ts";
+import { UnsentList } from "../../Offline.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetCounts } from "../../Waiting.ts";
 import { ListGroups } from "../customers/Groups.ts";
 import { ListAssignees } from "../planning/Assignees.ts";
-import { FinishButton, Finishing, SettleTodos } from "../planning/Finishing.ts";
+import { FinishButton, Finishing } from "../planning/Finishing.ts";
 import { draftLabel } from "../setup/Parts.ts";
 import { GetFirstSteps } from "./Counts.ts";
 import { aboutOf, customerOf, DueText, placeOf, stateOf } from "./Entries.ts";
@@ -247,6 +248,7 @@ export const Queue = Html.component({
 
       const actions = (chosen: ReadonlyArray<QueueEntry>) => {
         const references = Array.getSomes(Array.map(chosen, referenceOf));
+        const [only, ...others] = chosen;
         const done = Array.flatMap(chosen, ({ id, what }) => (Waiting.guards.Todo(what) ? [TodoId.make(id)] : []));
         return [
           Array.isReadonlyArrayNonEmpty(references) &&
@@ -256,7 +258,9 @@ export const Queue = Html.component({
             }),
           done.length === chosen.length &&
             Array.isReadonlyArrayNonEmpty(done) &&
-            FinishButton(h, { props: { todos: done } }),
+            FinishButton(h, {
+              props: { todos: done, title: only !== undefined && others.length === 0 ? nameOf(only) : null },
+            }),
         ];
       };
 
@@ -374,6 +378,7 @@ export const Queue = Html.component({
                 " ",
                 visit.sees("DailyWork") && h.a.attr("href", StaffRoute.DailyWork.href()).children(texts.logs.daily.see),
               ),
+            UnsentList(h, {}),
             Shelves(h, { props: { route, parts: conditions } }),
             look === "list" && narrowing,
             filter.kind === "Invoice" &&
@@ -429,7 +434,6 @@ export const Queue = Html.component({
       ListGroups.layer,
       GetCounts.layer,
       GetFirstSteps.layer,
-      SettleTodos.layer,
       LookAtQueue.layer,
       PatchAddress.layer,
     ]),

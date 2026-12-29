@@ -219,7 +219,7 @@
   text-decoration: none;
 }
 /* What there is to know on every page is as wide as the window. */
-:is(.shop, .office-page, .entrance-page, .notices) > .notice {
+:is(.shop, .office-page, .office-page > .as-is, .entrance-page, .notices) > .notice {
   --start: calc(var(--margin) - 6px);
   margin: 0;
   padding-inline-end: var(--margin);

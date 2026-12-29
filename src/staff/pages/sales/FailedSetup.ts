@@ -20,7 +20,7 @@ import { ByHandInput, type FailedSetup, SetupInput, StaffServiceView } from "#do
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerLink, OrderLink, type Reader } from "../../Links.ts";
+import { CustomerLink, OrderLink, type Reader, ServerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -80,7 +80,7 @@ const filledAgain = Form.filled(SetupInput);
 export const FailedFigures = <M>(
   h: Html.H<M>,
   { texts, visit, words }: { readonly texts: StaffTexts; readonly visit: Reader; readonly words: Wording },
-  { customer, order, serverId, serverName }: StaffServiceView,
+  { customer, order, ...server }: StaffServiceView,
   { attempts, nextAt, triedAt }: FailedSetup,
 ) => {
   const { titles } = texts;
@@ -88,12 +88,7 @@ export const FailedFigures = <M>(
   return Figures(h, [
     [titles.Customer, CustomerLink(h, words, visit, customer)],
     [titles.Order, order === null ? null : OrderLink(h, visit, order)],
-    [
-      titles.Server,
-      serverId !== null && visit.sees("Server")
-        ? h.a.attr("href", StaffRoute.Server.href({ params: { id: serverId } })).children(serverName)
-        : serverName,
-    ],
+    [titles.Server, ServerLink(h, visit, server)],
     [own.attempts, attempts === 0 ? null : words.format.number(attempts)],
     [own.last, Moment(h, words, triedAt)],
     [own.nextTry, nextAt === null ? null : Moment(h, words, nextAt)],
