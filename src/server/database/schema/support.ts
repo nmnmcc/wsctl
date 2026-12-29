@@ -644,6 +644,10 @@ export const ticketRules = snakeCase.table(
     position: integer().notNull(),
     conditions: json(TicketConditions).notNull(),
     ...action(),
+    /** What a rule sends cannot be deleted. */
+    cannedId: uuid()
+      .$type<CannedReplyId>()
+      .references(() => cannedReplies.id),
     /** Somebody to whom a rule gives tickets cannot be deleted before that is settled. */
     assigneeId: uuid()
       .$type<AdminId>()
@@ -654,7 +658,12 @@ export const ticketRules = snakeCase.table(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [settingHasValue("ticket_rules", t), givenOnce("ticket_rules", t), index().on(t.fieldId)],
+  (t) => [
+    settingHasValue("ticket_rules", t),
+    givenOnce("ticket_rules", t),
+    index().on(t.fieldId),
+    index().on(t.cannedId),
+  ],
 );
 
 const ofRule = () =>
@@ -758,6 +767,10 @@ export const ticketPlans = snakeCase.table(
     /** The last thing that had happened to the ticket when it was planned. */
     since: uuid().$type<ActivityId>().notNull(),
     ...action(),
+    /** One that is still to be sent cannot be deleted. */
+    cannedId: uuid()
+      .$type<CannedReplyId>()
+      .references(() => cannedReplies.id, { onDelete: "set null" }),
     assigneeId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
@@ -775,6 +788,7 @@ export const ticketPlans = snakeCase.table(
     settingHasValue("ticket_plans", t),
     givenOnce("ticket_plans", t),
     index().on(t.fieldId),
+    index().on(t.cannedId),
   ],
 );
 

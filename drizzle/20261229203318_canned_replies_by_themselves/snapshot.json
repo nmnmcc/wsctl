@@ -1,0 +1,254 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8de795bd-62dd-4a3c-9606-611158e0310d",
+  "prevIds": [
+    "b46db668-2985-4f2b-824d-44765406f591",
+    "d4336aed-f515-4dd9-8a62-ddd2e6570828"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_plans",
+        "canned_id"
+      ],
+      "writes": [
+        "s|col|public.ticket_plans.canned_id",
+        "n|col|public.ticket_plans.canned_id",
+        "e|col|public.ticket_plans.canned_id"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_plans",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_rules",
+        "canned_id"
+      ],
+      "writes": [
+        "s|col|public.ticket_rules.canned_id",
+        "n|col|public.ticket_rules.canned_id",
+        "e|col|public.ticket_rules.canned_id"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ticket_plans",
+        "ticket_plans_canned_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ticket_plans_canned_id_index",
+        "n|idx|public.ticket_plans_canned_id_index",
+        "e|idx|public.ticket_plans_canned_id_index",
+        "n|rel|public.ticket_plans_canned_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_plans",
+        "n|sch|public",
+        "n|col|public.ticket_plans.canned_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ticket_rules",
+        "ticket_rules_canned_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ticket_rules_canned_id_index",
+        "n|idx|public.ticket_rules_canned_id_index",
+        "e|idx|public.ticket_rules_canned_id_index",
+        "n|rel|public.ticket_rules_canned_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public",
+        "n|col|public.ticket_rules.canned_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_plans"
+      ],
+      "writes": [
+        "s|fk|public.ticket_plans.ticket_plans_canned_id_canned_replies_id_fkey",
+        "n|fk|public.ticket_plans.ticket_plans_canned_id_canned_replies_id_fkey",
+        "e|fk|public.ticket_plans.ticket_plans_canned_id_canned_replies_id_fkey",
+        "n|con|public.ticket_plans.ticket_plans_canned_id_canned_replies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_plans",
+        "n|sch|public",
+        "n|tbl|public.canned_replies",
+        "n|sch|public",
+        "n|col|public.ticket_plans.canned_id",
+        "n|col|public.canned_replies.id",
+        "e|uniqueness|public.canned_replies.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_rules"
+      ],
+      "writes": [
+        "s|fk|public.ticket_rules.ticket_rules_canned_id_canned_replies_id_fkey",
+        "n|fk|public.ticket_rules.ticket_rules_canned_id_canned_replies_id_fkey",
+        "e|fk|public.ticket_rules.ticket_rules_canned_id_canned_replies_id_fkey",
+        "n|con|public.ticket_rules.ticket_rules_canned_id_canned_replies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public",
+        "n|tbl|public.canned_replies",
+        "n|sch|public",
+        "n|col|public.ticket_rules.canned_id",
+        "n|col|public.canned_replies.id",
+        "e|uniqueness|public.canned_replies.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plans",
+        "name": "canned_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rules",
+        "name": "canned_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plans",
+        "name": "ticket_plans_canned_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "canned_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rules",
+        "name": "ticket_rules_canned_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "canned_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plans",
+        "name": "ticket_plans_canned_id_canned_replies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "canned_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "canned_replies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rules",
+        "name": "ticket_rules_canned_id_canned_replies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "canned_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "canned_replies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

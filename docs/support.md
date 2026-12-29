@@ -461,7 +461,8 @@ is a number of minutes, hours or days, or of minutes and hours in which your sta
 
 A rule can change the department, the status and the priority, add tags, pin the ticket to the top of the list, set a
 [custom field](#what-a-department-asks), leave a note, answer the requester, and tell people by mail: those whom you choose, the
-whole department, or both. It can give the ticket to one person, or to somebody of its department: **in turn**, to whoever has
+whole department, or both. A **canned reply** goes out in the language of the ticket, as it reads by then, and before what the rule
+writes besides. As long as a rule or a plan sends one, it cannot be deleted. A rule can give the ticket to one person, or to somebody of its department: **in turn**, to whoever has
 waited longest for one, or to **whoever takes care of the fewest**. These two leave a ticket alone that somebody takes care of
 already. If nobody belongs to the department, everybody who sees it counts.
 
@@ -490,7 +491,9 @@ it. You see only the tickets of your departments, and need the permission to wor
 ## Planning something
 
 Beside each ticket, staff can plan the same things for a later time: after some hours, or at a certain moment. “Close this in
-three days, unless the customer writes” is one. Its **Condition** is **Always**, **Unless the customer replies first** or
+three days, unless the customer writes” is one. If that is a day on which your staff do not work, by the
+[hours](#when-an-answer-is-due) that you have set, it happens on the next one on which they do, at the same time, unless you untick
+**Move to the next working day**. To have wsctl tell colleagues, name them in the note that it leaves. Its **Condition** is **Always**, **Unless the customer replies first** or
 **Unless the ticket changes first**. What wsctl itself does in the meantime does not count.
 
 What is planned for the same moment happens in the order in which it was planned. If something does not work, wsctl

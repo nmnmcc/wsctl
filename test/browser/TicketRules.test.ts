@@ -48,6 +48,10 @@ layer(services, {
       yield* asked(() => page.keyboard.press("Escape"));
       yield* asked(() => page.getByRole("button", { name: /Low and Medium|Medium and Low/ }).waitFor());
 
+      yield* press("New action");
+      yield* pick("Actions", "Canned reply");
+      yield* pick("Canned reply", "Ask for the address");
+
       // It is tried before anybody saves it.
       yield* press("Try");
       yield* asked(() => page.getByText("Emails", { exact: true }).waitFor());
@@ -64,6 +68,7 @@ layer(services, {
           { _tag: "Priority", isNot: true, priorities: ["low", "medium"] },
         ],
       });
+      assert.isNotNull(made?.does.cannedId);
 
       // With the keyboard: lift it, up by one, put it down.
       yield* asked(() => page.getByRole("button", { name: /Long wait/ }).focus());

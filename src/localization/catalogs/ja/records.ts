@@ -526,6 +526,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketRedacted: ({ ticket }) => `お問い合わせ ${ticket} の文字を黒塗り`,
   TicketMessageDeleted: ({ ticket }) => `お問い合わせ ${ticket} のメッセージを削除`,
   TicketRuled: ({ rule, ticket }) => `お問い合わせ ${ticket} にルール「${rule}」を適用`,
+  TicketReplyDue: ({ ticket }) => `お問い合わせ ${ticket} の回答期限をスタッフに通知`,
   TicketPlanned: ({ ticket }) => `お問い合わせ ${ticket} に操作を予定`,
   TicketPlanSettled: ({ state, ticket }) =>
     ({

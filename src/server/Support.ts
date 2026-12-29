@@ -2264,7 +2264,7 @@ type ActionColumns = Omit<TicketAction, "assignment" | "field"> & {
 
 /** What a rule or a plan does, as its record has it. */
 export const actionOf = ({ assigneeId, fieldId, fieldValue, sharing, ...action }: ActionColumns): TicketAction => ({
-  ...Struct.pick(action, ["departmentId", "status", "priority", "tags", "pinned", "note", "answer"]),
+  ...Struct.pick(action, ["departmentId", "status", "priority", "tags", "pinned", "note", "cannedId", "answer"]),
   assignment:
     assigneeId === null ? (sharing === null ? null : { _tag: sharing }) : { _tag: "Person", adminId: assigneeId },
   field: Predicate.isNull(fieldId) || Predicate.isNull(fieldValue) ? null : { fieldId, value: fieldValue },
@@ -2669,9 +2669,17 @@ export const editCannedReply = Effect.fn("Support.editCannedReply")(function* (
 });
 
 export const removeCannedReply = Effect.fn("Support.removeCannedReply")(function* (id: CannedReplyId) {
+  const { read } = yield* Database;
   const writer = yield* Writer;
+  const sends = { cannedId: id };
+  const rule = yield* read.query.ticketRules.findFirst({ where: sends, columns: { id: true } });
+  const plan = yield* read.query.ticketPlans.findFirst({
+    where: { ...sends, state: "planned" },
+    columns: { id: true },
+  });
+  if (rule !== undefined || plan !== undefined) return yield* refuse("canned_reply_in_use");
   const { name } = yield* asked(
     first(writer.delete(cannedReplies).where(eq(cannedReplies.id, id)).returning({ name: cannedReplies.name })),
   );
-  yield* audit({ _tag: "RecordDeleted", record: "cannedReply", name });
+  return yield* audit({ _tag: "RecordDeleted", record: "cannedReply", name });
 });

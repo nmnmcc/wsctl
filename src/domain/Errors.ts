@@ -135,6 +135,7 @@ export const ProgramRule = Schema.Literals([
   /** There is no server that takes the files of reports. */
   "delivery_server_missing",
   /** Something goes there regularly. */
+  "canned_reply_in_use",
   "delivery_server_in_use",
   "bank_entry_settled",
   "documents_too_many",

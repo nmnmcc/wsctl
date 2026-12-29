@@ -142,6 +142,7 @@ export const rule: Messages["rule"] = {
   backup_directory_missing: "WSCTL_BACKUP_DIR non défini sur le serveur",
   sftp_key_missing: "Clé de wsctl manquante",
   delivery_server_missing: "Aucun serveur SFTP pour les rapports",
+  canned_reply_in_use: "Une règle ou une action planifiée envoie cette réponse type",
   delivery_server_in_use: "Des rapports réguliers vont à ce serveur",
   bank_entry_settled: "Encaissement déjà rapproché ou ignoré",
   contact_not_member: "Invitation du contact pas encore acceptée",

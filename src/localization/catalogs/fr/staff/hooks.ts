@@ -378,6 +378,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketRedacted: "Texte d’une demande caviardé",
     TicketMessageDeleted: "Message d’une demande supprimé",
     TicketRuled: "Règle appliquée à une demande",
+    TicketReplyDue: "Équipe avertie d’une réponse attendue",
     TicketPlanned: "Action planifiée pour une demande",
     TicketPlanSettled: "Action planifiée d’une demande faite ou abandonnée",
     TicketBilled: "Travail facturé depuis une demande",

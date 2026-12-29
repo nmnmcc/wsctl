@@ -138,7 +138,7 @@ export const Planning = Html.component({
       return PlanForm(h, {
         props: {
           subject: ticketId,
-          initial: { due: aWhile, limit: "until_reply", does: noAction },
+          initial: { due: aWhile, skipsRestDays: true, limit: "until_reply", does: noAction },
         },
         onEmit: { Sent: () => Message.Sent() },
         view: (form) => {
@@ -164,6 +164,7 @@ export const Planning = Html.component({
             ),
             after !== null && fields.integer(Form.at(after, "hours"), { label: own.hours }),
             at !== null && fields.moment(Form.at(at, "at"), { label: own.moment }),
+            fields.checkbox(fields.cell("skipsRestDays"), { label: own.skipsRestDays }),
             ActionFields(h, h.reads, form, fields.cell("does"), choices, departmentId),
             fields.select(fields.cell("limit"), {
               label: own.limit,

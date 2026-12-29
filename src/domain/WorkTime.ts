@@ -6,7 +6,7 @@
 import { Array, DateTime, Duration, Option, Schema, Struct } from "effect";
 
 import { addDays, CalendarDate, daysUntil, ofInstant, weekday } from "./CalendarDate.ts";
-import { ClockTime, minuteOf, momentAt } from "./ClockTime.ts";
+import { clockOf, ClockTime, minuteOf, momentAt } from "./ClockTime.ts";
 import { expects, fitting } from "./Problem.ts";
 import { TranslatedLine } from "./Translated.ts";
 
@@ -77,6 +77,8 @@ export const always: WorkWeek = {
   sunday: wholeDay,
 };
 
+const dayOf = ({ timeZone }: WorkTime, moment: DateTime.Utc) => ofInstant(DateTime.setZone(moment, timeZone));
+
 /** The hours of a day, if somebody works then. */
 export const shiftOn = ({ restDays, week }: Pick<WorkTime, "restDays" | "week">, day: CalendarDate): Shift | null =>
   Option.match(
@@ -120,6 +122,14 @@ export const workday = (time: Days, from: CalendarDate, days: number): CalendarD
   return days === 0 ? from : workday(time, next, days - 1);
 };
 
+/** The same time on the next day on which somebody works, if nobody does on the day of a moment. */
+export const onWorkday = (time: WorkTime, moment: DateTime.Utc): DateTime.Utc => {
+  const day = dayOf(time, moment);
+  const next = workday(time, day, 0);
+  if (next === day) return moment;
+  return DateTime.toUtc(momentAt(next, clockOf(DateTime.setZone(moment, time.timeZone)), time.timeZone));
+};
+
 /** How many working days lie between two days, as `workday` counts them. There is none between a day and an earlier one. */
 export const workdaysUntil = (time: Days, from: CalendarDate, until: CalendarDate): number => {
   const days = Array.makeBy(Math.max(daysUntil(from, until) + 1, 1), (after) => addDays(from, after));
@@ -138,8 +148,6 @@ const spanOn = (
     until: at(until === "00:00" ? addDays(day, 1) : day, until),
   }));
 };
-
-const dayOf = ({ timeZone }: WorkTime, moment: DateTime.Utc) => ofInstant(DateTime.setZone(moment, timeZone));
 
 /** No answer is waited for so long. Where nobody ever works, nothing is ever due. */
 const mostDays = 3 * 366;

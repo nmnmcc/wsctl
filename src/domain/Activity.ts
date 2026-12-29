@@ -534,6 +534,8 @@ export const Activity = Schema.TaggedUnion({
   TicketMessageDeleted: Ticket,
   /** A rule of the operator has done something with it. */
   TicketRuled: { ...Ticket, rule: Text },
+  /** Staff were reminded that an answer is due in it. */
+  TicketReplyDue: Ticket,
   TicketPlanned: Ticket,
   /** Something planned was done, or will not be any more. */
   TicketPlanSettled: { ...Ticket, state: PlanState.pick(["done", "dropped", "failed"]) },

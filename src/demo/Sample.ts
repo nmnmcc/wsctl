@@ -2545,6 +2545,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     params: { id: asked.id },
     payload: yield* given(TicketPlanInput, {
       due: { _tag: "After", hours: 48 },
+      skipsRestDays: true,
       limit: "until_reply",
       does: {
         ...noAction,

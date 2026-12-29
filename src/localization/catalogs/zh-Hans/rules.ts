@@ -139,6 +139,7 @@ export const rule: Messages["rule"] = {
   backup_directory_missing: "服务器上未设置 WSCTL_BACKUP_DIR",
   sftp_key_missing: "缺少 wsctl 的密钥",
   delivery_server_missing: "没有用于报表的 SFTP 服务器",
+  canned_reply_in_use: "有规则或计划操作会发送此预设回复",
   delivery_server_in_use: "定期报表正发送到此服务器",
   bank_entry_settled: "该到账已匹配或已忽略",
   contact_not_member: "联系人尚未接受邀请",

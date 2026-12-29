@@ -485,6 +485,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketRedacted: ({ ticket }) => `Blacked out words in ticket ${ticket}`,
   TicketMessageDeleted: ({ ticket }) => `Deleted a message in ticket ${ticket}`,
   TicketRuled: ({ rule, ticket }) => `Applied the rule “${rule}” to ticket ${ticket}`,
+  TicketReplyDue: ({ ticket }) => `Reminded staff that a reply to ticket ${ticket} is due`,
   TicketPlanned: ({ ticket }) => `Scheduled an action for ticket ${ticket}`,
   TicketPlanSettled: ({ state, ticket }) =>
     ({
