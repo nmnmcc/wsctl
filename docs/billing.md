@@ -1232,7 +1232,8 @@ Unpaid invoices say how they are to be paid and what is **Scheduled**: what wsct
 is a reminder, a charge, an overdue notice, a late fee, the suspension or termination of a service, or the cancellation of the
 invoice, or the day on which a domain ends that the invoice would renew. It follows from your rules, from the terms of the customer
 and from what was done before, so it changes as soon as one of them does. A card that has expired is said to be, as it cannot be
-charged. **Overdue** can be narrowed down to what is late for at least 7, 14, 30, 60 or 90 days. The report **Unpaid invoices**
+charged. **Overdue** can be narrowed down to what is late for at least 7, 14, 30, 60 or 90 days, and to what a colleague looks
+after or nobody does. The report **Unpaid invoices**
 and its file have the same step and day for each.
 
 Tick some invoices to do something to all of them. A bar at the lower edge has the likeliest as buttons, and the rest in its menu:
@@ -1246,6 +1247,7 @@ Tick some invoices to do something to all of them. A bar at the lower edge has t
 | **Send again**                       | unpaid or paid             | Each customer gets the mail about the invoice, or the receipt, again     |
 | **Extend due date**                  | unpaid                     | All get the same later day                                               |
 | **Await payment**                    | unpaid                     | All wait until the same day                                              |
+| **Assign**                           | overdue                    | A colleague looks after them, or nobody does any more                    |
 | **Hand over to collection**          | unpaid and not on hold     | As [below](#debts-that-somebody-else-collects)                           |
 | **Cancel invoices**                  | drafts or unpaid           | With one reason for all of them                                          |
 | **Merge invoices**                   | unpaid, of one customer    | As [with others](#copies-parts-and-one-for-several)                      |

@@ -1789,6 +1789,34 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("let staff give an overdue invoice to somebody, and find what each of them looks after", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const problems = listenTo(page);
+      const row = page.locator(".records tbody tr:not(.group)");
+      const bar = page.getByRole("group", { name: "Selection" });
+      const inFront = page.locator("dialog[open]");
+      const whose = page.locator("main .filter").getByLabel("Assigned to");
+
+      yield* asked(() => page.goto(at("/admin/invoices?status=overdue&assignee=nobody"), { waitUntil: "networkidle" }));
+      const number = yield* asked(() => row.locator("th a").innerText());
+      yield* asked(() => row.getByRole("checkbox").click());
+      yield* asked(() => bar.getByRole("button", { name: "More" }).click());
+      yield* asked(() => bar.getByRole("link", { name: "Assign" }).click());
+      yield* asked(() => inFront.getByLabel("Assigned to").selectOption({ label: "Ada" }));
+      yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* asked(() => row.waitFor({ state: "detached" }));
+
+      yield* asked(() => whose.selectOption({ label: "Ada" }));
+      yield* asked(() => row.getByText(number, { exact: true }).waitFor());
+      assert.match(page.url(), /assignee=/u);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("are called as in the menu, and have those that share their place below that", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

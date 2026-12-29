@@ -21,6 +21,7 @@ import { Colleague } from "./Support.ts";
 import { OptionalLine } from "./Text.ts";
 import { Trouble } from "./Trouble.ts";
 import { EndCause, QueueKind } from "./Vocabulary.ts";
+import { WhoseWork } from "./WhoseWork.ts";
 
 /** Until when something has to be done: on a day, on the clocks of the operator, or at a moment. */
 export const Due = Schema.TaggedUnion({
@@ -124,10 +125,6 @@ export const needsOfHanding: typeof needsOfWaiting = {
   Todo: "any",
   Failure: "settings.change",
 };
-
-/** What is given to the one who asks or to nobody, only what is given to nobody, or what this administrator has. */
-export const WhoseWork = Schema.Union([Schema.Literals(["mine", "nobody"]), AdminId]);
-export type WhoseWork = typeof WhoseWork.Type;
 
 /** What the queue lists by itself. To-dos have a page of their own, with all that there is to say of each. */
 export const ListedKind = QueueKind.pick([

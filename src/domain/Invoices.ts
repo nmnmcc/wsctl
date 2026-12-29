@@ -37,6 +37,7 @@ import { TicketNumber } from "./Support.ts";
 import { Charged, Shares } from "./Tax.ts";
 import { CurrencyCode, HostName, Line, Notes, OptionalLine } from "./Text.ts";
 import { InvoiceItemKind, InvoiceStatus, Standing } from "./Vocabulary.ts";
+import { WhoseWork } from "./WhoseWork.ts";
 
 /** A line in the list of a customer's invoices. */
 export const InvoiceEntry = Schema.Struct({
@@ -403,6 +404,8 @@ const narrowing = {
   issuedUntil: Schema.optionalKey(CalendarDate),
   /** Late for at least so many days. With 0 it is due today or was before. */
   lateBy: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }))),
+  /** Who looks after it while it is overdue. */
+  assignee: Schema.optionalKey(WhoseWork),
   /** How it is to be paid, or how some of it was. */
   gateway: Schema.optionalKey(GatewayName),
   currency: Schema.optionalKey(CurrencyCode),

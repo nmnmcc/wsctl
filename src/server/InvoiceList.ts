@@ -10,6 +10,7 @@ import {
   isNotNull,
   lt,
   lte,
+  not,
   or,
   type SQL,
   sql,
@@ -30,6 +31,7 @@ import {
 } from "#domain/Invoices";
 import { convert } from "#domain/Money";
 import { size } from "#domain/Page";
+import type { WhoseWork } from "#domain/WhoseWork";
 
 import * as Ahead from "./Ahead.ts";
 import { entryOf } from "./Billing.ts";
@@ -42,9 +44,10 @@ import * as Invoices from "./Invoices.ts";
 import { Office } from "./Operation.ts";
 import { ofPurchase, purchasesBilled } from "./Purchases.ts";
 import { ofDispute } from "./Reference.ts";
+import { self } from "./Staff.ts";
 import { worth } from "./Worths.ts";
 
-const { allocations, currencies, customers, invoiceItems, invoices, transactions } = tables;
+const { allocations, assignments, currencies, customers, invoiceItems, invoices, transactions } = tables;
 
 const openOf = ({ credit, paid, payable }: Readonly<Record<"credit" | "paid" | "payable", SQLWrapper>>) =>
   sql`(${payable} - ${paid} - ${credit})`;
@@ -76,11 +79,23 @@ const isShelf = Schema.is(InvoiceShelf);
 const being = (status: InvoiceSumsFilter["status"], today: CalendarDate): SQL | undefined =>
   status === undefined ? undefined : isShelf(status) ? shelves(today)[status] : eq(invoices.status, status);
 
+/** Whether somebody looks after them, and who. */
+const givenTo = Effect.fnUntraced(function* (assignee: WhoseWork) {
+  const { read } = yield* Database;
+  const among = (which: SQL) =>
+    inArray(invoices.id, read.select({ id: assignments.id }).from(assignments).where(which));
+  const isNobodys = not(among(isNotNull(assignments.assigneeId)));
+  if (assignee === "nobody") return isNobodys;
+  if (assignee !== "mine") return among(eq(assignments.assigneeId, assignee));
+  const { id } = yield* self;
+  return or(isNobodys, among(eq(assignments.assigneeId, id)));
+});
+
 /** The condition that a filter makes, but for the status. */
 export const meant = Effect.fnUntraced(function* (filter: InvoiceSumsFilter) {
   const { read } = yield* Database;
   const { today } = yield* Office;
-  const { currency, customerId, gateway, issuedFrom, issuedUntil, lateBy, search, serviceId } = filter;
+  const { assignee, currency, customerId, gateway, issuedFrom, issuedUntil, lateBy, search, serviceId } = filter;
   const paidWith = (name: string) =>
     exists(
       read
@@ -122,6 +137,7 @@ export const meant = Effect.fnUntraced(function* (filter: InvoiceSumsFilter) {
     lateBy === undefined ? undefined : lte(invoices.dueOn, addDays(today, -lateBy)),
     gateway === undefined ? undefined : or(eq(invoices.gateway, gateway), paidWith(gateway)),
     currency === undefined ? undefined : eq(customers.currency, currency),
+    assignee === undefined ? undefined : yield* givenTo(assignee),
     search === undefined || search === "" ? undefined : found(search),
   );
 });
