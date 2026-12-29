@@ -1,5 +1,5 @@
 /** The site as a directory of files. Any host can serve them, below any path. */
-import { Array, Effect, Fiber, FileSystem, Path, Schema } from "effect";
+import { Array, Effect, Fiber, FileSystem, HashSet, Path, Schema } from "effect";
 
 import * as Demo from "#demo/Demo";
 import { contract, sideOf } from "#server/http/Contract";
@@ -54,21 +54,22 @@ export const pages = Effect.fn("Website.pages")(function* (directory: string) {
       ...Reference.views<never>(),
     }),
   ];
-  const files = yield* Effect.forEach(sheets, (sheet) =>
-    // Between two pages it is the turn of all that goes on beside them.
-    Effect.andThen(
-      Effect.yieldNow,
-      Effect.map(render(sheet), (html) => ({ name: fileOf(sheet.path), html })),
-    ),
-  );
 
   const write = Effect.fnUntraced(function* (name: string, content: string) {
     const file = path.join(directory, name);
     yield* fs.makeDirectory(path.dirname(file), { recursive: true });
     yield* fs.writeFileString(file, content);
   });
-  yield* Effect.forEach(files, ({ html, name }) => write(name, html), { concurrency: "unbounded", discard: true });
-  yield* style(directory, classesOf(Array.map(files, ({ html }) => html)));
+  // All pages together take gigabytes, so each is written before the next one is made, and only its classes are kept.
+  const classes = yield* Effect.forEach(
+    sheets,
+    Effect.fnUntraced(function* (sheet) {
+      const html = yield* render(sheet);
+      yield* write(fileOf(sheet.path), html);
+      return classesOf(html);
+    }),
+  );
+  yield* style(directory, HashSet.fromIterable(Array.flatMap(classes, Array.fromIterable)));
   yield* write("colors.css", sheetOf(usual));
   yield* write("sitemap.xml", sitemap(sheets));
   const whole = yield* contract({ url: "https://my.example.com", description: "Yours, as WSCTL_URL names it" });
