@@ -29,7 +29,7 @@ import {
 import { HandAction, type ServiceAction } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import { waitsUntil } from "#domain/Hold";
-import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
+import type { CustomerId, InvoiceId, ServerId, ServiceId } from "#domain/Ids";
 import type { ConsoleAccess, ReverseName } from "#domain/Machines";
 import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
 import type { Filling, ServerAccess, ServerConnection, ServerTrial, ServerTrouble } from "#domain/Servers";
@@ -64,13 +64,13 @@ import * as Failures from "./Failures.ts";
 import * as HandWork from "./HandWork.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
-import { refuse } from "./Ledger.ts";
+import { invoiceOf, reference as referenceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { isReached, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
 import { type Concern, logged, panelInUse } from "./Modules.ts";
 import { untrusted } from "./modules/Http.ts";
-import { isRefusal, ModuleError } from "./modules/ModuleError.ts";
+import { isRefusal, ModuleError, unsupported } from "./modules/ModuleError.ts";
 import type * as Panel from "./modules/Panel.ts";
 import { Probe } from "./modules/Probe.ts";
 import {
@@ -86,6 +86,7 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
+import * as OwnNameservers from "./OwnNameservers.ts";
 import * as PanelChoices from "./PanelChoices.ts";
 import * as PanelLinks from "./PanelLinks.ts";
 import { hasAccount } from "./PanelPackages.ts";
@@ -99,7 +100,7 @@ import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Servers from "./Servers.ts";
 import * as Services from "./Services.ts";
-import { hasOneUser, otherHolder } from "./SharedAccounts.ts";
+import { hasOneUser, ofSameUser, otherHolder } from "./SharedAccounts.ts";
 import { termsOf } from "./Terms.ts";
 import * as Unreached from "./Unreached.ts";
 
@@ -177,12 +178,18 @@ export const heldOf = ({ domain, id, moduleData, username }: Services.Service): 
 
 /**
  * A panel as far as whoever acts may use it. Where a customer is one user, whoever gets into that user or chooses its
- * password gets to all that is theirs, so whoever gets to one website only does neither there.
+ * password gets to all that is theirs. So whoever gets to one website only does neither there, and nobody does as long as
+ * that is the user of another customer.
  */
-const openPanel = Effect.fnUntraced(function* (module: string, server: Server, settings: Schema.Json) {
+const openPanel = Effect.fnUntraced(function* (
+  module: string,
+  server: Server,
+  settings: Schema.Json,
+  awaitsUser: boolean,
+) {
   const { driver, nature } = yield* Registry.panelOf(module);
   const all: Panel.Panel = yield* driver.open(yield* serverOf(server), settings);
-  const isKept = nature.oneUser && Predicate.isNotNull(yield* Reach.OnlyWebsite);
+  const isKept = awaitsUser || (nature.oneUser && Predicate.isNotNull(yield* Reach.OnlyWebsite));
   const panel: Panel.Panel = isKept ? Struct.omit(all, ["login", "newPassword", "setPassword"]) : all;
   return panel;
 });
@@ -191,9 +198,9 @@ const openPanel = Effect.fnUntraced(function* (module: string, server: Server, s
  * A service with its panel. A service without a module or a server is at no
  * panel: there is nothing to do for it, or staff do it.
  */
-export const panelOf = Effect.fnUntraced(function* <S extends Pick<Services.Service, "productId" | "serverId">>(
-  service: S,
-) {
+export const panelOf = Effect.fnUntraced(function* <
+  S extends Pick<Services.Service, "awaitsUser" | "productId" | "serverId">,
+>(service: S) {
   const { read } = yield* Database;
   const { module, moduleSettings } = (yield* Services.productOf(service)) ?? { module: null, moduleSettings: {} };
   const server = Predicate.isNull(service.serverId)
@@ -205,7 +212,7 @@ export const panelOf = Effect.fnUntraced(function* <S extends Pick<Services.Serv
       : {
           module,
           serverId: server.id,
-          panel: yield* openPanel(module, server, moduleSettings),
+          panel: yield* openPanel(module, server, moduleSettings, service.awaitsUser),
         };
   return { service, place, byHand: Predicate.isNull(module) };
 });
@@ -220,7 +227,8 @@ export const accountOf = Effect.fnUntraced(function* (service: Services.Service,
   const others = Predicate.isNull(service.serverId)
     ? []
     : yield* read.query.services.findMany({
-        where: { customerId: customer.id, serverId: service.serverId, id: { ne: service.id } },
+        // What is still with the user of somebody else says nothing of the one of this customer.
+        where: { customerId: customer.id, serverId: service.serverId, id: { ne: service.id }, awaitsUser: false },
         columns: { moduleData: true },
         orderBy: { id: "desc" },
       });
@@ -438,25 +446,6 @@ interface Candidate {
   readonly accounts: number;
 }
 
-/** The servers of a panel that take new services, or those of one group. */
-const open = (module: PanelName, group: string) =>
-  and(
-    eq(tables.servers.module, module),
-    eq(tables.servers.disabled, false),
-    group === "" ? undefined : eq(tables.servers.groupName, group),
-  );
-
-/** The servers one of which gets the services of a product. A product that staff set up has none. */
-export const serversFor = Effect.fn("Provisioning.serversFor")(function* ({
-  module,
-  serverGroup,
-}: Pick<typeof tables.products.$inferSelect, "module" | "serverGroup">) {
-  if (Predicate.isNull(module)) return [];
-  const { read } = yield* Database;
-  const { ip, nameservers } = tables.servers;
-  return yield* read.select({ ip, nameservers }).from(tables.servers).where(open(module, serverGroup));
-});
-
 /** The preferred server if it has room, or else the one of the product's group that is next by the rule of the group. */
 export const nextServer = Effect.fn("Provisioning.nextServer")(function* (
   module: PanelName,
@@ -468,7 +457,7 @@ export const nextServer = Effect.fn("Provisioning.nextServer")(function* (
   const found = yield* read
     .select({ id: servers.id, name: servers.name, maxAccounts: servers.maxAccounts })
     .from(servers)
-    .where(open(module, group))
+    .where(Servers.isOpen(module, group))
     .orderBy(asc(servers.createdAt), asc(servers.id));
   const occupied = yield* read
     .select({ id: services.serverId, accounts: count() })
@@ -496,7 +485,12 @@ export const nextServer = Effect.fn("Provisioning.nextServer")(function* (
 const takeServer = Effect.fnUntraced(function* (module: PanelName, group: string, preferred: ServerId | null) {
   const writer = yield* Writer;
   const { serverGroups, servers } = tables;
-  yield* writer.select({ id: servers.id }).from(servers).where(open(module, group)).orderBy(servers.id).for("update");
+  yield* writer
+    .select({ id: servers.id })
+    .from(servers)
+    .where(Servers.isOpen(module, group))
+    .orderBy(servers.id)
+    .for("update");
   yield* writer
     .select({ name: serverGroups.name })
     .from(serverGroups)
@@ -532,6 +526,20 @@ const allow = (isAllowed: boolean) => (isAllowed ? Effect.void : refuse("service
 
 const allowFor = (action: ServiceAction) => (service: Services.Service) => allow(Services.isPossible(action, service));
 
+/** Keeps how the panel calls the account of a service, and by what it finds it again. */
+const holds = Effect.fnUntraced(function* (service: Services.Service, created: Panel.Created) {
+  const { data, ip = "", isUserKnown = false, username } = created;
+  const [other] = isUserKnown ? yield* ofSameUser({ ...service, username }) : [];
+  yield* Services.update(service.id, {
+    username,
+    // One user has one password. If no other service tells it, an earlier attempt has made that user with this one.
+    ...(other !== undefined && { password: other.password }),
+    // What staff have entered stays. Customers read it, and learn nothing of the network of the operator.
+    ip: service.ip === "" && !isOfOwnNetwork(ip) ? ip : service.ip,
+    moduleData: { ...service.moduleData, ...data },
+  });
+});
+
 /** Records that a service has its account now, and tells the customer how to use it if that is wanted. */
 const begins = Effect.fnUntraced(function* (
   service: Services.Service,
@@ -539,15 +547,7 @@ const begins = Effect.fnUntraced(function* (
   isWelcomed: boolean,
 ) {
   const { settings, today } = yield* Office;
-  if (created !== undefined) {
-    const { data, ip = "", username } = created;
-    yield* Services.update(service.id, {
-      username,
-      // What staff have entered stays. Customers read it, and learn nothing of the network of the operator.
-      ip: service.ip === "" && !isOfOwnNetwork(ip) ? ip : service.ip,
-      moduleData: { ...service.moduleData, ...data },
-    });
-  }
+  if (created !== undefined) yield* holds(service, created);
   const product = yield* Services.productOf(service);
   yield* Services.update(service.id, {
     status: Services.runningStatus(service),
@@ -555,7 +555,11 @@ const begins = Effect.fnUntraced(function* (
     ...(service.endsOn === null ? yield* Services.lasting(today, product?.termDays ?? null) : {}),
   });
   yield* Metering.fromZero(service.id);
+  if (Predicate.isNotNull(service.domain)) {
+    yield* OwnNameservers.follow({ customerId: service.customerId, name: service.domain });
+  }
   if (Array.isReadonlyArrayNonEmpty(settings.panelLinks)) yield* provision(service.id, "links");
+  yield* provision(service.id, "paidUntil");
   if (!isWelcomed) return;
   yield* mailCustomer(service.customerId, { _tag: "ServiceWelcome", serviceId: service.id });
   yield* PasswordLinks.sendFirst(service);
@@ -767,6 +771,20 @@ export const suspend = (subject: Subject, suspension: Suspension, terms = usual)
         }),
     });
   });
+
+/** Has the services suspended that an invoice of the account is for and that are late, before that happens by itself. */
+export const suspendFor = Effect.fn("Provisioning.suspendFor")(function* (id: InvoiceId) {
+  const { read } = yield* Database;
+  const invoice = yield* invoiceOf(id);
+  const isBilled = { lines: { invoiceId: id } } as const;
+  const billed = yield* read.query.services.findMany({
+    where: { OR: [isBilled, { addons: { ...isBilled, product: { suspendsParent: true } } }] },
+  });
+  const late = yield* Effect.filter(billed, (service) => maySuspend(service, { _tag: "Overdue" }));
+  if (Array.isReadonlyArrayEmpty(late)) return yield* refuse("services_not_late");
+  yield* Effect.forEach(late, (service) => provision(service.id, "suspendOverdue"), { discard: true });
+  return yield* auditAccount({ _tag: "SuspensionOrdered", ...referenceOf(invoice) });
+});
 
 /**
  * Which suspensions are lifted: whatever it is for, or only one for a debt, for a limit, that staff wanted until a day,
@@ -1058,11 +1076,70 @@ export const setPassword = Effect.fn("Provisioning.setPassword")(function* (
       Effect.gen(function* () {
         if (Option.isNone(answer)) return;
         const sealed = yield* Vault.use((vault) => vault.seal("service", answer.value));
-        yield* Services.update(service.id, { password: sealed });
+        yield* Effect.forEach(
+          [service, ...(yield* ofSameUser(service))],
+          ({ id }) => Services.update(id, { password: sealed }),
+          { discard: true },
+        );
         if (isMailed) yield* PasswordLinks.send(service);
       }),
   });
   return Option.isSome(given) ? given.value : yield* refuse("module_unavailable");
+});
+
+/** Whether the account of a service has to stay with the user of its customer, as its panel gives it to nobody else. */
+export const staysWithUser = Effect.fn("Provisioning.staysWithUser")(function* (service: Services.Service) {
+  if (!isLiveService(service.status) || !(yield* hasOneUser(service))) return false;
+  return yield* panelOf(service).pipe(
+    Effect.map(({ place }) => place?.panel.handOver === undefined),
+    Effect.catchTag("ModuleError", () => Effect.succeed(true)),
+  );
+});
+
+/**
+ * Has the account of a service that another customer takes over go to the user of that one, where a customer is one user.
+ * The name and the password that the service had are those of its customer until now, so it gets new ones at once, with
+ * which the user is made if there is none yet.
+ */
+export const leaveUser = Effect.fn("Provisioning.leaveUser")(function* (service: Services.Service) {
+  const product = yield* Services.productOf(service);
+  if (!isLiveService(service.status) || Predicate.isNullish(product?.module) || !(yield* hasOneUser(service))) return;
+  const { nature } = yield* panelInUse(product.module);
+  const vault = yield* Vault;
+  yield* Services.update(service.id, {
+    awaitsUser: true,
+    username: yield* usernameFor(nature, service.domain),
+    password: yield* vault.seal("service", yield* madePassword),
+  });
+  yield* provision(service.id, "changeUser");
+});
+
+/** Has the panel give the account of a service to the user of whoever has the service now. */
+export const changeUser = Effect.fn("Provisioning.changeUser")(function* (subject: Subject) {
+  const { customerId, id } = subject;
+  const service = yield* inquiry(ofAccount(customerId)(Services.serviceOf(id)));
+  // It may have been deleted in the meantime.
+  if (!Services.isPossible("changeUser", service)) return;
+  yield* perform(subject, {
+    name: "changeUser",
+    begin: allowFor("changeUser"),
+    ask: ({ handOver }, account) =>
+      handOver === undefined ? unsupported("The panel gives accounts to no other user.") : handOver(account),
+    otherwise: undefined,
+    record: (found, created) =>
+      Effect.gen(function* () {
+        if (found.customerId === customerId) {
+          if (created !== undefined) yield* holds(found, created);
+          yield* Services.update(id, { awaitsUser: false });
+          return;
+        }
+        // Another customer has got the service while the panel was at work, and learns nothing of this one.
+        if (created !== undefined) {
+          yield* Services.update(id, { moduleData: { ...found.moduleData, ...created.data } });
+        }
+        yield* provision(id, "changeUser");
+      }),
+  });
 });
 
 /** Puts the links to pages here that the operator chose into the panel of a service, or takes them away. */
@@ -1085,6 +1162,17 @@ export const links = Effect.fn("Provisioning.links")(function* ({ customerId, id
     )
     .pipe(logged(place.module, "links", account.username, about(service.customerId, id, place.serverId)));
   yield* operation(PanelLinks.keep(id, made));
+});
+
+/** Tells a panel that wants to know it until when the account of a service is paid for. */
+export const tellPaidUntil = Effect.fn("Provisioning.tellPaidUntil")(function* ({ customerId, id }: Subject) {
+  const { account, place, service } = yield* inquiry(
+    ofAccount(customerId)(Effect.flatMap(Services.serviceOf(id), (found) => placeOf(found))),
+  );
+  if (place?.panel.paidUntil === undefined || !isLiveService(service.status)) return;
+  yield* place.panel
+    .paidUntil(account, Services.paidUntil(service))
+    .pipe(logged(place.module, "paid", account.username, about(service.customerId, id, place.serverId)));
 });
 
 /** What can be another one once a machine is made anew. */
@@ -1116,10 +1204,10 @@ const none: PanelAbilities = {
 
 /**
  * Whether whoever acts is told the password that is kept of a service. Where a customer is one user it opens all that is
- * theirs, so whoever gets to one website only is not.
+ * theirs, so whoever gets to one website only is not. Nobody is as long as the user is that of another customer.
  */
 export const tellsPassword = Effect.fn("Provisioning.tellsPassword")(function* (service: Services.Service) {
-  if (Predicate.isNull(service.password) || !isRunningService(service.status)) return false;
+  if (Predicate.isNull(service.password) || service.awaitsUser || !isRunningService(service.status)) return false;
   return Predicate.isNull(yield* Reach.OnlyWebsite) || !(yield* hasOneUser(service));
 });
 
@@ -1181,10 +1269,10 @@ export const abilities = ({ customerId, id }: Subject) =>
 
 /** Which of some services have a panel that someone can be signed in to. Those of one plan at one server are alike. */
 export const openTo = Effect.fn("Provisioning.openTo")(function* (
-  services: ReadonlyArray<Pick<Services.Service, "id" | "productId" | "serverId" | "status">>,
+  services: ReadonlyArray<Pick<Services.Service, "awaitsUser" | "id" | "productId" | "serverId" | "status">>,
 ) {
   const alike = Array.groupBy(
-    Array.filter(services, ({ status }) => isRunningService(status)),
+    Array.filter(services, ({ awaitsUser, status }) => !awaitsUser && isRunningService(status)),
     ({ productId, serverId }): string => `${productId} ${serverId}`,
   );
   const opened = yield* Effect.forEach(Record.values(alike), (group) =>

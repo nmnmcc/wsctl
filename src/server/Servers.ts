@@ -4,6 +4,7 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Array, Effect, Predicate, Result, Struct } from "effect";
 
 import type { ServerId } from "#domain/Ids";
+import type { PanelName } from "#domain/Modules";
 import type {
   Filling,
   Fingerprint,
@@ -17,7 +18,14 @@ import type {
 import type { ServerCheck, ServiceStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
-import { productTrials, serverChecks, serverGroups, servers, services } from "./database/schema/index.ts";
+import {
+  type products,
+  productTrials,
+  serverChecks,
+  serverGroups,
+  servers,
+  services,
+} from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import { panelInUse } from "./Modules.ts";
 import type { PanelModule } from "./modules/Panel.ts";
@@ -163,6 +171,21 @@ export const trust = Effect.fn("Servers.trust")(function* (id: ServerId, certifi
   if (verified) return yield* refuse("certificate_checked");
   yield* writer.update(servers).set({ fingerprint: certificate }).where(eq(servers.id, id));
   return yield* audit({ _tag: "CertificateTrusted", name, fingerprint: certificate });
+});
+
+/** Which servers of a panel take new services, of one group if it says so. */
+export const isOpen = (module: PanelName, group: string) =>
+  and(eq(servers.module, module), eq(servers.disabled, false), group === "" ? undefined : eq(servers.groupName, group));
+
+/** The servers one of which gets the services of a product. A product that staff set up has none. */
+export const openFor = Effect.fn("Servers.openFor")(function* ({
+  module,
+  serverGroup,
+}: Pick<typeof products.$inferSelect, "module" | "serverGroup">) {
+  if (Predicate.isNull(module)) return [];
+  const { read } = yield* Database;
+  const { ip, nameservers } = servers;
+  return yield* read.select({ ip, nameservers }).from(servers).where(isOpen(module, serverGroup));
 });
 
 /** The groups that servers name, and how each of them fills. */

@@ -143,6 +143,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Set the payment provider of invoice ${number}: ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Replaced invoice ${number} with ${by}`,
   InvoiceHeld: ({ invoice: number, hold }) => `Put invoice ${number} on hold: ${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `Had invoice ${number} charged`,
+  SuspensionOrdered: ({ invoice: number }) => `Had the services of invoice ${number} suspended`,
   InvoiceReleased: ({ invoice: number }) => `Took invoice ${number} off hold`,
   InvoiceReopened: ({ invoice: number }) => `Reopened invoice ${number}`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
@@ -292,6 +294,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       change: `Changed the plan of service ${service} at its panel`,
       password: `Changed the password of service ${service}`,
       login: `Signed in to the panel of service ${service}`,
+      changeUser: `Moved service ${service} to its new user in the panel`,
       start: `Started the machine of service ${service}`,
       shutdown: `Shut down the machine of service ${service}`,
       reboot: `Restarted the machine of service ${service}`,
@@ -425,6 +428,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `Requested a change of quote ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `Requested quote ${quote} again`,
   QuoteAccepted: ({ quote, invoice: number }) => `Accepted quote ${quote}, invoice ${number}`,
+  QuoteOpened: ({ quote }) => `Opened quote ${quote}`,
   QuoteDeclined: ({ quote }) => `Declined quote ${quote}`,
   CampaignMoved: ({ name, status }) => `Campaign “${name}”: ${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `Put quote ${quote} on hold`,
@@ -677,8 +681,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Added ${plural(format.count(rules), { one: `${format.number(rules)} tax rule`, other: `${format.number(rules)} tax rules` })} for the European Union`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>
     pricesFollowed
-      ? `Applied the exchange rates of the European Central Bank of ${format.day(day)}; prices adjusted`
-      : `Applied the exchange rates of the European Central Bank of ${format.day(day)}`,
+      ? `Applied the published exchange rates of ${format.day(day)}; prices adjusted`
+      : `Applied the published exchange rates of ${format.day(day)}`,
   TaxRateChanged: ({ before, country, rate }) =>
     `Tax rate of ${format.country(country)} changed from ${format.rate(before)} to ${format.rate(rate)}`,
   JobFailed: ({ task, subject }) => `Failed job: ${vocabulary.task[task]}${subject === "" ? "" : ` (${subject})`}`,
@@ -802,6 +806,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "bot protection",
   application: "application",
   accessPoint: "Peppol access point",
+  rateSource: "source of exchange rates",
   connector: "connector",
   authority: "tax authority",
   staffNote: "note",

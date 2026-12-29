@@ -121,6 +121,12 @@ const placed = { ...account, data: { orgId: customer, subscriptionId: "42" } };
 
 const page = "offset=0&limit=100";
 
+/** The organization of the customer who had a service before, and a website where changes are tried out. */
+const before = "2f6c1d7a-93be-4b0e-8f25-6a0d4e9b7c18";
+const staging = "c4e8a5b1-7d20-4f3a-9b66-1e5f0d2a8c97";
+const handOver = ({ handOver: give }: Panel.Panel, given: Panel.Account) =>
+  give === undefined ? Effect.die("It gives nothing away.") : give(given);
+
 const backupsOf = ({ backups }: Panel.Panel) =>
   backups === undefined ? Effect.die("There are no backups.") : Effect.succeed(backups);
 
@@ -205,7 +211,11 @@ layer(database())("Enhance", (it) => {
         [`POST /api/orgs/${customer}/websites`]: json({ id: website }, 201),
       });
       const made = yield* panel.create({ ...account, owner: { ...account.owner, language: "zh-Hant" } });
-      assert.deepStrictEqual(made, { username: "jo@example.org", data: { orgId: customer, subscriptionId: "42" } });
+      assert.deepStrictEqual(made, {
+        username: "jo@example.org",
+        data: { orgId: customer, subscriptionId: "42" },
+        isUserKnown: false,
+      });
       assert.deepStrictEqual(yield* requests, [
         [`GET /api/orgs/${main}/plans?${page}`],
         [`GET /api/orgs/${main}/customers?${page}`],
@@ -257,7 +267,8 @@ layer(database())("Enhance", (it) => {
         });
         return yield* panel.earlier(account);
       });
-      const own = Option.some({ username: "jo@example.org", data: { orgId: customer, subscriptionId: "42" } });
+      const data = { orgId: customer, subscriptionId: "42" };
+      const own = Option.some({ username: "jo@example.org", data, isUserKnown: true });
       assert.deepStrictEqual(yield* earlier("jo@example.org", account.id), own);
       assert.deepStrictEqual(yield* earlier("jo@example.org", ""), Option.none());
       assert.deepStrictEqual(yield* earlier("bo@example.org", account.id), Option.none());
@@ -387,6 +398,94 @@ layer(database())("Enhance", (it) => {
         reason: "Refused",
         detail: "The service does not know its subscription in Enhance.",
       });
+    }),
+  );
+
+  it.effect("gives a subscription with its websites to another customer, and ends the one that is left empty", () =>
+    Effect.gen(function* () {
+      const old = { orgId: before, subscriptionId: "17" };
+      const left = [
+        site("example.com", { subscriptionId: 17 }),
+        site("other.example", { id: login, subscriptionId: 16 }),
+      ];
+      const trial = site("try.example.com", { id: staging, subscriptionId: 17, kind: "staging" });
+      /** What has gone by now. The next list of websites is without it. */
+      const gone = new Set<string>();
+      const goes = (id: string) => () => {
+        gone.add(id);
+        return none(204);
+      };
+      const { panel, requests } = yield* open({
+        [`GET /api/orgs/${main}/customers`]: listing([org({ ownerEmail: "jo@example.org" })]),
+        [`GET /api/orgs/${before}/subscriptions/17`]: json(subscription({ id: 17, planId: 5, suspendedBy: main })),
+        [`GET /api/orgs/${customer}/subscriptions`]: listing([]),
+        [`POST /api/orgs/${main}/customers/${customer}/subscriptions`]: json({ id: 42 }, 201),
+        [`GET /api/orgs/${before}/websites`]: ({ url }) =>
+          listing(Array.filter(url.searchParams.get("kind") === "staging" ? [trial] : left, ({ id }) => !gone.has(id))),
+        [`PATCH /api/orgs/${before}/websites/${website}`]: goes(website),
+        [`PATCH /api/orgs/${before}/websites/${staging}`]: goes(staging),
+        [`PATCH /api/orgs/${customer}/subscriptions/42`]: none(204),
+        [`DELETE /api/orgs/${before}/subscriptions/17`]: none(204),
+      });
+      const given = yield* handOver(panel, { ...account, data: old });
+      assert.deepStrictEqual(given, {
+        username: "jo@example.org",
+        data: { orgId: customer, subscriptionId: "42" },
+        isUserKnown: true,
+      });
+      const target = `{"orgId":"${customer}","subscriptionId":42}`;
+      assert.deepStrictEqual(
+        Array.filter(yield* requests, ([request = ""]) => !String.startsWith("GET ")(request)),
+        [
+          [`POST /api/orgs/${main}/customers/${customer}/subscriptions`, `{"planId":5,"friendlyName":"${account.id}"}`],
+          [`PATCH /api/orgs/${before}/websites/${website}`, target],
+          [`PATCH /api/orgs/${before}/websites/${staging}`, target],
+          // It was suspended before, and Enhance keeps what is deleted without force.
+          [`PATCH /api/orgs/${customer}/subscriptions/42`, '{"isSuspended":true}'],
+          [`DELETE /api/orgs/${before}/subscriptions/17`],
+        ],
+      );
+    }),
+  );
+
+  it.effect("deletes no subscription in which a website is left", () =>
+    Effect.gen(function* () {
+      const { panel, requests } = yield* open({
+        [`GET /api/orgs/${main}/customers`]: listing([org({ ownerEmail: "jo@example.org" })]),
+        [`GET /api/orgs/${before}/subscriptions/17`]: json(subscription({ id: 17 })),
+        [`GET /api/orgs/${customer}/subscriptions`]: listing([subscription()]),
+        [`GET /api/orgs/${before}/websites`]: listing([site("example.com", { subscriptionId: 17 })]),
+        [`PATCH /api/orgs/${before}/websites/${website}`]: none(204),
+      });
+      const failure = yield* failureOf(handOver(panel, { ...account, data: { orgId: before, subscriptionId: "17" } }));
+      assert.include(failure.detail, "has left a website");
+      assert.isFalse(Array.some(yield* requests, ([request = ""]) => String.startsWith("DELETE ")(request)));
+    }),
+  );
+
+  it.effect("finds what it has given away if the answer got lost, and gives nothing that does not exist", () =>
+    Effect.gen(function* () {
+      const old = { ...account, data: { orgId: before, subscriptionId: "17" } };
+      const customers = { [`GET /api/orgs/${main}/customers`]: listing([org({ ownerEmail: "jo@example.org" })]) };
+      const ended = { [`GET /api/orgs/${before}/subscriptions/17`]: json(subscription({ id: 17, status: "deleted" })) };
+      const done = yield* open({
+        ...customers,
+        ...ended,
+        [`GET /api/orgs/${customer}/subscriptions`]: listing([subscription()]),
+      });
+      const given = yield* handOver(done.panel, old);
+      assert.deepStrictEqual(given.data, { orgId: customer, subscriptionId: "42" });
+      const never = yield* open({
+        ...customers,
+        ...ended,
+        [`GET /api/orgs/${customer}/subscriptions`]: listing([]),
+      });
+      const failure = yield* failureOf(handOver(never.panel, old));
+      assert.include(failure.detail, "does not exist any more");
+      const theirs = yield* open(customers);
+      const stays = yield* handOver(theirs.panel, placed);
+      assert.deepStrictEqual(stays.data, placed.data);
+      assert.lengthOf(yield* theirs.requests, 1);
     }),
   );
 

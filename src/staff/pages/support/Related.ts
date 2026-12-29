@@ -25,9 +25,9 @@ import { contentsName } from "#localization/Ordered";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { StateBadge } from "../../States.ts";
+import { Published } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Published } from "../content/ArticleFields.ts";
 import { ListProjects } from "../projects/Queries.ts";
 
 class ListBilled extends UiHttpApi.QueryService<ListBilled>()("staff/ListBilledInTicket", {

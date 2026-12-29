@@ -6,6 +6,7 @@ import { DateTime, Predicate, Schema } from "effect";
 import { Component } from "effect/ui";
 
 import * as CalendarDate from "#domain/CalendarDate";
+import type { PluginReport } from "#domain/PluginReports";
 import { Reading, SiteView } from "#domain/Site";
 import type { CountryCode } from "#domain/Text";
 import { clocksOf, orUtc } from "#domain/Zones";
@@ -27,6 +28,8 @@ export interface Wording extends Reader.Words<SharedMessages> {
   readonly passwordLength: number;
   /** What names the modules of plugins that payments and answers name. */
   readonly naming: Naming;
+  /** The reports that plugins bring. Staff read of them alone. */
+  readonly reports: ReadonlyArray<PluginReport>;
 }
 
 /** What the words for a reader are made of. */
@@ -47,6 +50,7 @@ export const wordingOf = ({ messages, openedAt, reading, site }: Read): Wording 
     companyCountry: site.companyCountry,
     passwordLength: site.passwordLength,
     naming: { modules: site.modules, translate: reader.translate },
+    reports: site.reports,
   };
 };
 

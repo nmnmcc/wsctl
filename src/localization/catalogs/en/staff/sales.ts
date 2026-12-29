@@ -288,6 +288,7 @@ export const sales = {
     stops: "Suspension or end",
   },
   service: {
+    awaitsUser: "In the panel, the account still belongs to the previous customer’s user",
     /** Its account goes to another server of its panel. */
     relocation: {
       link: "Change server",
@@ -685,6 +686,18 @@ export const sales = {
     take: "Apply",
   },
   domain: {
+    /** What was seen of it when it was looked at. */
+    look: {
+      website: "Website",
+      mail: "Email",
+      again: "Check again",
+      checked: "Checked",
+      /** How many of all its name servers do. */
+      answering: (count: Count, all: string) =>
+        plural(count, { one: `${count.text} of ${all} answers`, other: `${count.text} of ${all} answer` }),
+    },
+    expiryNotice: "Expiry notice",
+    invoiceOf: (amount: string) => `Invoice ${amount}`,
     tabs: { dns: "DNS and email", leaving: "Transfer" },
     comparison: { field: "Field", here: "In wsctl", same: "Same" },
     costs: { title: "Costs", term: "Period" },

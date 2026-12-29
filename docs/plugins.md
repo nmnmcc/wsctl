@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority or an access point to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates or a report to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority) and [access points](#an-access-point) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates) and [reports](#a-report) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -17,37 +17,38 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 
 ## The plugins that come with wsctl
 
-| Package                       | Brings                                        |
-| ----------------------------- | --------------------------------------------- |
-| `@nmnmcc/wsctl-bank-transfer` | Bank transfer                                 |
-| `@nmnmcc/wsctl-stripe`        | Stripe                                        |
-| `@nmnmcc/wsctl-paypal`        | PayPal                                        |
-| `@nmnmcc/wsctl-gocardless`    | GoCardless                                    |
-| `@nmnmcc/wsctl-mollie`        | Mollie                                        |
-| `@nmnmcc/wsctl-authorize-net` | Authorize.net                                 |
-| `@nmnmcc/wsctl-alipay`        | Alipay, for merchants in mainland China       |
-| `@nmnmcc/wsctl-alipay-global` | Alipay through Antom, for merchants elsewhere |
-| `@nmnmcc/wsctl-wechat-pay`    | WeChat Pay, in mainland China and outside it  |
-| `@nmnmcc/wsctl-unionpay`      | UnionPay, for merchants in mainland China     |
-| `@nmnmcc/wsctl-vies`          | VIES, for VAT numbers of the European Union   |
-| `@nmnmcc/wsctl-hmrc`          | HMRC, for VAT numbers of the United Kingdom   |
-| `@nmnmcc/wsctl-cpanel`        | cPanel & WHM                                  |
-| `@nmnmcc/wsctl-directadmin`   | DirectAdmin                                   |
-| `@nmnmcc/wsctl-enhance`       | Enhance                                       |
-| `@nmnmcc/wsctl-hestiacp`      | HestiaCP                                      |
-| `@nmnmcc/wsctl-interworx`     | InterWorx                                     |
-| `@nmnmcc/wsctl-plesk`         | Plesk                                         |
-| `@nmnmcc/wsctl-virtualmin`    | Virtualmin                                    |
-| `@nmnmcc/wsctl-proxmox`       | Proxmox VE                                    |
-| `@nmnmcc/wsctl-virtualizor`   | Virtualizor                                   |
-| `@nmnmcc/wsctl-solusvm1`      | SolusVM 1                                     |
-| `@nmnmcc/wsctl-solusvm2`      | SolusVM 2                                     |
-| `@nmnmcc/wsctl-hetzner`       | Hetzner Cloud                                 |
-| `@nmnmcc/wsctl-pterodactyl`   | Pterodactyl                                   |
-| `@nmnmcc/wsctl-namecheap`     | Namecheap                                     |
-| `@nmnmcc/wsctl-namesilo`      | NameSilo                                      |
-| `@nmnmcc/wsctl-resellerclub`  | ResellerClub                                  |
-| `@nmnmcc/wsctl-einvoicebe`    | e-invoice.be, an access point of Peppol       |
+| Package                             | Brings                                        |
+| ----------------------------------- | --------------------------------------------- |
+| `@nmnmcc/wsctl-bank-transfer`       | Bank transfer                                 |
+| `@nmnmcc/wsctl-stripe`              | Stripe                                        |
+| `@nmnmcc/wsctl-paypal`              | PayPal                                        |
+| `@nmnmcc/wsctl-gocardless`          | GoCardless                                    |
+| `@nmnmcc/wsctl-mollie`              | Mollie                                        |
+| `@nmnmcc/wsctl-authorize-net`       | Authorize.net                                 |
+| `@nmnmcc/wsctl-alipay`              | Alipay, for merchants in mainland China       |
+| `@nmnmcc/wsctl-alipay-global`       | Alipay through Antom, for merchants elsewhere |
+| `@nmnmcc/wsctl-wechat-pay`          | WeChat Pay, in mainland China and outside it  |
+| `@nmnmcc/wsctl-unionpay`            | UnionPay, for merchants in mainland China     |
+| `@nmnmcc/wsctl-vies`                | VIES, for VAT numbers of the European Union   |
+| `@nmnmcc/wsctl-hmrc`                | HMRC, for VAT numbers of the United Kingdom   |
+| `@nmnmcc/wsctl-open-exchange-rates` | Open Exchange Rates, for about 170 currencies |
+| `@nmnmcc/wsctl-cpanel`              | cPanel & WHM                                  |
+| `@nmnmcc/wsctl-directadmin`         | DirectAdmin                                   |
+| `@nmnmcc/wsctl-enhance`             | Enhance                                       |
+| `@nmnmcc/wsctl-hestiacp`            | HestiaCP                                      |
+| `@nmnmcc/wsctl-interworx`           | InterWorx                                     |
+| `@nmnmcc/wsctl-plesk`               | Plesk                                         |
+| `@nmnmcc/wsctl-virtualmin`          | Virtualmin                                    |
+| `@nmnmcc/wsctl-proxmox`             | Proxmox VE                                    |
+| `@nmnmcc/wsctl-virtualizor`         | Virtualizor                                   |
+| `@nmnmcc/wsctl-solusvm1`            | SolusVM 1                                     |
+| `@nmnmcc/wsctl-solusvm2`            | SolusVM 2                                     |
+| `@nmnmcc/wsctl-hetzner`             | Hetzner Cloud                                 |
+| `@nmnmcc/wsctl-pterodactyl`         | Pterodactyl                                   |
+| `@nmnmcc/wsctl-namecheap`           | Namecheap                                     |
+| `@nmnmcc/wsctl-namesilo`            | NameSilo                                      |
+| `@nmnmcc/wsctl-resellerclub`        | ResellerClub                                  |
+| `@nmnmcc/wsctl-einvoicebe`          | e-invoice.be, an access point of Peppol       |
 
 They are in the folder `plugins` of the source, each with its tests, and they load before any other. What each needs on
 the other side is in [Panels, registrars and payments](integrations.md).
@@ -100,11 +101,12 @@ stands with what it said.
 - **Off**: a plugin that is switched off is loaded but asked for nothing new. Customers cannot pay through its
   providers, its authorities are not asked, its registrars are not reached, and its panels take no new server. What began
   with it goes on: a payment under way is booked when its notification arrives, a payment can be refunded, and an account
-  that a panel has is suspended, changed and deleted as before. It no longer hears of what happens. Its settings and
-  tables stay.
+  that a panel has is suspended, changed and deleted as before. It no longer hears of what happens, and its reports are not
+  there. Its settings and tables stay.
 - **Gone**: a plugin that is no longer installed leaves its settings and tables behind. They are listed under **Data of
   removed plugins**, where **Delete** drops them. What wsctl has booked stays as it is: a payment keeps the name of its
-  provider for ever.
+  provider for ever. Whoever may see a report of it still may once it is back, and what [goes out
+  regularly](operating.md#regular-reports) with it says that it is not available.
 
 A plugin cannot go while something needs it, as a server without its panel or a domain without its registrar could only
 fail. `wsctl migrate` then changes nothing, names what is in the way, and `wsctl serve` does not start: servers and
@@ -133,8 +135,7 @@ back](operating.md#go-back) to the moment before undoes that. The provider does 
 more. If it is to forget the payment methods as well, remove them on the page of each customer while the plugin is still
 installed.
 
-Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities,
-registrars and access points each have their page, and a panel is chosen with a new server.
+Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points and sources of exchange rates each have their page, and a panel is chosen with a new server.
 
 ## Beginning a plugin
 
@@ -234,7 +235,7 @@ A plugin says everything in English, and in each other language of wsctl as much
 said in English, so a language that wsctl adds stops no plugin. English gives the shape: `Plugin.texts` does not compile
 when another language has a text that English does not, or one of another kind. Each module has a `label`, one line
 `about` it, and the words of each setting. Pages name things and advise nobody, so keep these texts short, without a
-full stop. A payment provider has besides the button `pay` with which customers pay through it, and a panel the words of
+full stop. A report has the words of its columns in place of settings. A payment provider has besides the button `pay` with which customers pay through it, and a panel the words of
 its `access`, with which staff let wsctl in.
 Translate what is meant, as a native technical writer would, with the [words that wsctl
 uses](https://github.com/nmnmcc/wsctl/blob/main/GLOSSARY.md).
@@ -394,39 +395,42 @@ staff name another, how long the name of an account may be, which of the setting
 account can have there, and what `options` of a product may set besides. Staff who accept an order choose among these
 languages, and `create` finds the choice in `account.owner.language`. Nobody has to choose, and then it is the language of
 the customer, which can also be one that the panel does not have. If a customer is one user at the panel, who gets into all that is theirs, it says
-`oneUser: true`, and wsctl gives no service there to another customer. If it makes machines that take an SSH key, `takesKey` says
+`oneUser: true`. Then `create` says with `isUserKnown` whether that user may have been there before and keeps their password, and
+wsctl gives a service there to another customer only if the driver has `handOver`. If it makes machines that take an SSH key, `takesKey` says
 with which settings: only then customers are asked for one, and `create` finds it in `account.sshKey`. `systems` names the
 settings that say which operating system a machine gets: customers who [make one anew](integrations.md#a-machine-made-anew)
 choose among the values that an option has for it, and `act.reinstall` finds the choice in `account.options`. Machines have an address of
 their own. If other accounts get one too, `hasOwnAddress` says with which settings, and nobody is told the address of the server
 before they order. The `driver` does the rest:
 
-| Function                        | What it does                                                                                                                                                                                                                                              |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `test`                          | says whether the server is there and lets wsctl in                                                                                                                                                                                                        |
-| `accounts`                      | lists the accounts of a server, if the panel can: staff then compare them with the services, and take over those that nobody has                                                                                                                          |
-| `nameservers`                   | tells the name servers that domains of its accounts are led to, if the panel can: they stand in the form for a new server                                                                                                                                 |
-| `packages`                      | lists the packages or plans that the operator has set up there, with their limits, if the panel can: staff then make products of them. What it does not tell of a limit is left out, and `null` says that there is none                                   |
-| `signIn`                        | signs staff in to the panel itself, if it can                                                                                                                                                                                                             |
-| `open`                          | gives, for a server and the settings of a product, what the rest of this table does with an account                                                                                                                                                       |
-| `create`, `earlier`             | makes an account, or finds the one that an attempt made whose answer got lost                                                                                                                                                                             |
-| `suspend`, `unsuspend`          | stops it, and lets it run again                                                                                                                                                                                                                           |
-| `terminate`                     | deletes it. One that is gone already is deleted                                                                                                                                                                                                           |
-| `change`                        | gives it what the product and the options say now                                                                                                                                                                                                         |
-| `setPassword` or `newPassword`  | gives it a password, or has the panel choose one                                                                                                                                                                                                          |
-| `usage`                         | tells how much disk space and traffic it uses, if the panel can. Products [can have a price for that](billing.md#paying-by-use), so traffic is what a counter shows, and never what came since the last call                                              |
-| `machine`                       | tells what a machine does at the moment, if the panel can: whether it is on, its addresses, and what it uses of its processors, its memory and its disk. What it does not tell is `null`                                                                  |
-| `backups`                       | lists the backups of an account, and has one made, if the panel can. That only begins there. `schedule` says when the panel makes some by itself, and how many of them it keeps                                                                           |
-| `backups.restoring`             | brings back parts of a backup, if the panel can. It says what always comes along and with what old passwords come back, as the customer is told both before. `restored` says later what has become of it                                                  |
-| `backups.download`              | hands out a backup as an archive, piece by piece, if the panel can. A panel that only packs what the account has now does so with `pack`. `Http.opened` reads an answer that is too large for the memory                                                  |
-| `space`                         | tells what takes the space of an account: files, databases and mail, each database, and the largest folders. What the panel does not tell is `null`                                                                                                       |
-| `keys`                          | lists the public SSH keys that get into an account, adds one and removes one, if the panel can. It answers `null` where nobody gets in by SSH, and gives no `id` to a key that it cannot remove without others                                            |
-| `nameAddress`                   | has an address of a machine lead back to a name, or without one to that which it had at first, if the panel can. It refuses an address that is not one of the machine                                                                                     |
-| `relocation`                    | takes an account to another server of the panel, if the panel can. The new server gets it by itself, and `fetched` says later what has become of it. An account is only `Done` if the panel says so of this very one                                      |
-| `backups.snapshots`             | makes a copy of a machine that the operator pays for as long as it is kept, and deletes it, if the provider can. wsctl has one made before a machine is made anew, if its customer wants it. `terminate` deletes all of them with the machine             |
-| `console`                       | gives an address that begins with `wss://` and a password, with which a browser gets to the screen and the keyboard of a machine once, if the provider itself has such a thing. The host has to be among `consoleHosts`, as the pages connect to no other |
-| `redirects`                     | has addresses of the website of an account lead on to others, if the panel can. It lists those that can be told by a path, an address and a status alone, and leaves out all others                                                                       |
-| `login`, `mail`, `links`, `act` | what only some panels can: wsctl offers it where the panel has it                                                                                                                                                                                         |
+| Function                        | What it does                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test`                          | says whether the server is there and lets wsctl in                                                                                                                                                                                                                                                                                    |
+| `accounts`                      | lists the accounts of a server, if the panel can: staff then compare them with the services, and take over those that nobody has                                                                                                                                                                                                      |
+| `nameservers`                   | tells the name servers that domains of its accounts are led to, if the panel can: they stand in the form for a new server                                                                                                                                                                                                             |
+| `packages`                      | lists the packages or plans that the operator has set up there, with their limits, if the panel can: staff then make products of them. What it does not tell of a limit is left out, and `null` says that there is none                                                                                                               |
+| `signIn`                        | signs staff in to the panel itself, if it can                                                                                                                                                                                                                                                                                         |
+| `open`                          | gives, for a server and the settings of a product, what the rest of this table does with an account                                                                                                                                                                                                                                   |
+| `create`, `earlier`             | makes an account, or finds the one that an attempt made whose answer got lost                                                                                                                                                                                                                                                         |
+| `suspend`, `unsuspend`          | stops it, and lets it run again                                                                                                                                                                                                                                                                                                       |
+| `terminate`                     | deletes it. One that is gone already is deleted                                                                                                                                                                                                                                                                                       |
+| `change`                        | gives it what the product and the options say now                                                                                                                                                                                                                                                                                     |
+| `setPassword` or `newPassword`  | gives it a password, or has the panel choose one                                                                                                                                                                                                                                                                                      |
+| `handOver`                      | has an account go to the user of another customer, where a customer is one user, if the panel can. The account names the new owner, and its data still say where it is. Nobody whom the old customer has let in there stays, and nothing else of theirs goes along. It answers as `create` does, also if the account is there already |
+| `usage`                         | tells how much disk space and traffic it uses, if the panel can. Products [can have a price for that](billing.md#paying-by-use), so traffic is what a counter shows, and never what came since the last call                                                                                                                          |
+| `machine`                       | tells what a machine does at the moment, if the panel can: whether it is on, its addresses, and what it uses of its processors, its memory and its disk. What it does not tell is `null`                                                                                                                                              |
+| `backups`                       | lists the backups of an account, and has one made, if the panel can. That only begins there. `schedule` says when the panel makes some by itself, and how many of them it keeps                                                                                                                                                       |
+| `backups.restoring`             | brings back parts of a backup, if the panel can. It says what always comes along and with what old passwords come back, as the customer is told both before. `restored` says later what has become of it                                                                                                                              |
+| `backups.download`              | hands out a backup as an archive, piece by piece, if the panel can. A panel that only packs what the account has now does so with `pack`. `Http.opened` reads an answer that is too large for the memory                                                                                                                              |
+| `space`                         | tells what takes the space of an account: files, databases and mail, each database, and the largest folders. What the panel does not tell is `null`                                                                                                                                                                                   |
+| `keys`                          | lists the public SSH keys that get into an account, adds one and removes one, if the panel can. It answers `null` where nobody gets in by SSH, and gives no `id` to a key that it cannot remove without others                                                                                                                        |
+| `nameAddress`                   | has an address of a machine lead back to a name, or without one to that which it had at first, if the panel can. It refuses an address that is not one of the machine                                                                                                                                                                 |
+| `relocation`                    | takes an account to another server of the panel, if the panel can. The new server gets it by itself, and `fetched` says later what has become of it. An account is only `Done` if the panel says so of this very one                                                                                                                  |
+| `backups.snapshots`             | makes a copy of a machine that the operator pays for as long as it is kept, and deletes it, if the provider can. wsctl has one made before a machine is made anew, if its customer wants it. `terminate` deletes all of them with the machine                                                                                         |
+| `console`                       | gives an address that begins with `wss://` and a password, with which a browser gets to the screen and the keyboard of a machine once, if the provider itself has such a thing. The host has to be among `consoleHosts`, as the pages connect to no other                                                                             |
+| `redirects`                     | has addresses of the website of an account lead on to others, if the panel can. It lists those that can be told by a path, an address and a status alone, and leaves out all others                                                                                                                                                   |
+| `paidUntil`                     | hears until when the account is paid for, for a licence or anything else that you buy elsewhere for as long: once the account is made, with each payment for its next term, and when that is moved or taken back. The day can be earlier than the last one, and is `null` for what is not paid for by the term                        |
+| `login`, `mail`, `links`, `act` | what only some panels can: wsctl offers it where the panel has it                                                                                                                                                                                                                                                                     |
 
 The [reference](#reference) says more of each. wsctl calls them again when an answer did not come, so what is done
 already is no failure. Creating needs the most care: an account of the same name may be that of an earlier attempt, or somebody else's.
@@ -540,6 +544,80 @@ without wsctl taking part, and only with a `payee` it speaks of a transfer.
 
 `Authority.make` takes the settings, the prefixes of the VAT numbers that it knows, such as `GB`, and `open`, which gives
 `check`: what the authority says of a number, and of the number of whoever asks, if it keeps a record of who asked.
+
+## A source of exchange rates
+
+`RateSource.make` takes the settings and `open`, which gives `latest`: the day of the rates that it has published last, and what one
+and the same amount is in each currency, such as one dollar. wsctl asks for them [when staff look them up, and once a
+day](billing.md#several-currencies) if they want that. A currency gets the rate of the first source that is on and knows it, in the
+order in which the plugins are loaded, and the European Central Bank comes last. Sources go together by a currency that both know, so tell
+the euro or the dollar with yours.
+
+## A report
+
+`Report.make` takes the columns of a report with what each holds, the time that it is about, and `rows`, which reads them. It stands
+under **From plugins** among the reports, and has what those of wsctl have: periods, a table with sums and links, a CSV file in the language
+of whoever takes it, [mails and files that go out by themselves](operating.md#regular-reports), and the
+[API](api.md), where it is called `our-bank:charges` after its plugin and itself.
+
+```ts
+import { Money, Report, Tables } from "@nmnmcc/wsctl/plugin";
+import { and, asc, eq, gte, lte } from "drizzle-orm";
+import { Stream } from "effect";
+
+const { currencies, customers, invoices } = Tables.records;
+
+/** What the bank takes of each paid invoice, which is a hundredth. */
+export const charges = Report.make({
+  span: "this_month",
+  columns: { day: "Day", customer: "Record", charge: "Money", currency: "Text" },
+  totals: ["charge"],
+  picture: { by: "customer", values: ["charge"] },
+  rows: ({ from, until }) =>
+    Stream.fromIterableEffect(
+      Tables.Database.use(({ read }) =>
+        read
+          .select({
+            day: invoices.paidOn,
+            id: customers.id,
+            name: customers.name,
+            total: invoices.total,
+            code: currencies.code,
+            decimals: currencies.decimals,
+          })
+          .from(invoices)
+          .innerJoin(customers, eq(customers.id, invoices.customerId))
+          .innerJoin(currencies, eq(currencies.code, customers.currency))
+          .where(and(gte(invoices.paidOn, from), lte(invoices.paidOn, until)))
+          .orderBy(asc(invoices.paidOn)),
+      ),
+    ).pipe(
+      Stream.map(({ code, day, decimals, id, name, total }) => ({
+        day,
+        customer: { name, about: { _tag: "Customer", id } },
+        charge: { amount: Money.Amount.scale(total, 1, 100), currency: { code, decimals } },
+        currency: code,
+      })),
+    ),
+});
+```
+
+- `columns` have a kind each, which says how a value is written: a `Day` as the reader writes days, `Money` with its currency, a
+  `Record` as a link to a customer, an invoice or anything else that has a page, a `ServiceStatus` in the words of wsctl. `Report.Cell`
+  in the [reference](#reference) has them all. Where nothing is known, the value is null.
+- `span` is the time that it is about unless somebody asks for another, such as `this_month`, and null if it is about the
+  present. `rows` is told the first and the last day, today, and your time zone.
+- `totals` are the columns that are added up, `Count`, `Decimal` and `Money` alone, and money for each currency by itself. `picture`
+  draws some of them by another column: months in their order, and of anything else the ten that have the most.
+- Amounts say their currency on a page and in a mail. In a file each is a number, so give a report with money a column of the name
+  `currency`: only the file shows it.
+
+`Tables.records` has all tables of wsctl, to read them. They may be others with the next version, as no other part of the plugin API
+is, so test a report with the version that you run. The rows are a stream, so a
+report that reads its rows in parts is never in memory as a whole.
+
+Each report has a permission of its own, which [roles](security.md#roles) grant one by one or with all reports. So it says no more than whoever
+sees it is meant to know: what it reads is not narrowed down to what they may see elsewhere.
 
 ## A connector
 

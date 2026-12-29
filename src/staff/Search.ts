@@ -4,7 +4,7 @@
  * Without scripts, and for those who want to see more, it leads to a page
  * with the results.
  */
-import { Array, Option, pipe, Predicate, Schema, String } from "effect";
+import { Array, Number, Option, pipe, Predicate, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Mount, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
@@ -14,7 +14,8 @@ import { Icon } from "#components/Icon";
 import { SentByKey } from "#components/SentByKey";
 import { Words } from "#components/Words";
 import { TimelineKind } from "#domain/Logs";
-import { isEnough } from "#domain/Search";
+import { isEnough, mostOfKind } from "#domain/Search";
+import { TemplateName } from "#domain/Templates";
 import { normalized } from "#domain/Unicode";
 
 import { queries } from "./Client.ts";
@@ -22,6 +23,7 @@ import { going } from "./Going.ts";
 import { HitBadge, iconOfHit, kindNames, shown, summaryOf } from "./Hits.ts";
 import * as Navigation from "./Navigation.ts";
 import { reportsFor } from "./pages/reports/Listed.ts";
+import { describedIn } from "./Reports.ts";
 import { StaffRoute } from "./routes.ts";
 import { withCommand } from "./Shortcuts.ts";
 import { Texts } from "./Texts.ts";
@@ -123,7 +125,7 @@ export const SearchField = Html.component({
               ...Array.map(reportsFor(visit), (name) => ({
                 href: () => StaffRoute.Report.href({ params: { name } }),
                 icon: "report" as const,
-                label: texts.report.report[name].title,
+                label: describedIn(texts, words)(name).title,
                 about: titles.Reports,
               })),
               ...(visit.sees("Log")
@@ -132,6 +134,14 @@ export const SearchField = Html.component({
                     icon: "note" as const,
                     label: texts.logs.views[kind],
                     about: titles.Log,
+                  }))
+                : []),
+              ...(visit.sees("MailTemplates")
+                ? Array.map(TemplateName.literals, (message) => ({
+                    href: () => StaffRoute.MailTemplate.href({ params: { message } }),
+                    icon: "mail" as const,
+                    label: texts.templates.title[message],
+                    about: titles.MailTemplates,
                   }))
                 : []),
               ...Array.map(Navigation.ownFor(visit.session), ({ href, icon, tag }) => ({
@@ -156,6 +166,10 @@ export const SearchField = Html.component({
     const names = kindNames(texts);
     const show = shown(words);
     const kinds = isEnough(text) ? Option.getOrElse(AsyncResult.value(found), () => []) : [];
+    /** Of each kind that has too many, nobody has counted more. */
+    const count = Number.sumAll(Array.map(kinds, Struct.get("count")));
+    const amount = words.format.number(count);
+    const isWhole = Array.every(kinds, (kind) => kind.count < mostOfKind);
     const hits = pipe(
       kinds,
       Array.flatMap(({ entries, kind }) =>
@@ -268,7 +282,10 @@ export const SearchField = Html.component({
                     h.button
                       .class("palette-all")
                       .attr("type", "submit")
-                      .children(own.all, h.kbd(withCommand(texts, system, "Enter"))),
+                      .children(
+                        count === 0 ? own.all : own.allOf(isWhole ? amount : own.atLeast(amount)),
+                        h.kbd(withCommand(texts, system, "Enter")),
+                      ),
                 ),
           }),
         ),

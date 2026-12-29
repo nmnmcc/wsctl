@@ -21,6 +21,7 @@ import { commands, queries } from "../../Client.ts";
 import { modulePlace } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 
 const group = "setup";
 
@@ -35,9 +36,10 @@ const failuresOf = ({ hearing, modules }: PluginView) =>
   Array.reduce([hearing, ...modules], 0, (sum, { failures }) => sum + failures);
 
 /** What ends when a plugin is switched off. */
-const broughtBy = ({ hears, modules }: PluginView) =>
+const broughtBy = ({ hears, modules, reports }: PluginView) =>
   Array.dedupe([
     ...Array.map(modules, ({ kind }) => kind),
+    ...(Array.isReadonlyArrayNonEmpty(reports) ? ["report" as const] : []),
     ...(Array.isReadonlyArrayNonEmpty(hears) ? ["listener" as const] : []),
   ]);
 
@@ -68,20 +70,20 @@ export const Plugins = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["Plugins"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: { plugins: { query: ListPlugins, args: () => ({}) } },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { common } = words.messages;
       const own = texts.setup.plugins;
       const { format } = words;
       const { only, open } = h.props.route.search;
 
-      /** What people know it by: what its modules are called, or its own name where it only listens. */
+      /** What people know it by: what its modules are called, or its own name where it has none. */
       const nameOf = ({ modules, name }: PluginView) =>
         Array.isReadonlyArrayNonEmpty(modules)
           ? format.list(Array.map(modules, ({ label }) => words.translate(label)))
@@ -105,7 +107,7 @@ export const Plugins = Html.component({
       };
 
       const About = (plugin: PluginView) => {
-        const { about, hearing, hears, modules, name, newer, origin } = plugin;
+        const { about, enabled, hearing, hears, modules, name, newer, origin, reports } = plugin;
         const failedAt = Array.filterMap([{ ...hearing, name }, ...modules], ({ failedAt: at, name: module }) =>
           at === null ? Result.failVoid : Result.succeed({ at, module }),
         );
@@ -118,13 +120,24 @@ export const Plugins = Html.component({
             [own.packed, h.code(origin)],
             [
               own.brings,
-              Array.isReadonlyArrayEmpty(modules)
+              Array.isReadonlyArrayEmpty(modules) && Array.isReadonlyArrayEmpty(reports)
                 ? null
                 : h.ul.children(
                     ...Array.map(modules, ({ kind, label, name: module }) =>
                       h.li
                         .key(`${kind}:${module}`)
                         .children(h.a.attr("href", modulePlace[kind](module).href).children(words.translate(label))),
+                    ),
+                    ...Array.map(reports, ({ name: report, title }) =>
+                      h.li
+                        .key(report)
+                        .children(
+                          enabled && visit.may(`reports.${report}`)
+                            ? h.a
+                                .attr("href", StaffRoute.Report.href({ params: { name: report } }))
+                                .children(words.translate(title))
+                            : words.translate(title),
+                        ),
                     ),
                   ),
             ],

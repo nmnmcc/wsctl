@@ -180,17 +180,19 @@ layer(World.layer, { buildPerTest: true })("What another customer takes over", (
     Effect.gen(function* () {
       const machine = yield* World.runningMachine;
       const bob = yield* World.addCustomer("Bob");
-      const productId = yield* World.addProduct({ prices: { monthly: 1000 }, values: { module: "enhance" } });
+      // Virtualizor gives a machine to nobody else without changing it.
+      const values = { module: "virtualizor", moduleSettings: { planId: 1, osId: 2, serverId: 0, ips: 1 } };
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 }, values });
       yield* operation(
         Effect.gen(function* () {
           const writer = yield* Writer;
           const secret = yield* Vault.use((vault) => vault.seal("server", Redacted.make("token")));
-          const hostname = HostName.make("enhance.example.net");
+          const hostname = HostName.make("virtualizor.example.net");
           const { id: serverId } = yield* known(
             first(
               writer
                 .insert(servers)
-                .values({ name: "Websites", module: "enhance", hostname, username: "org", secret, nameservers: [] })
+                .values({ name: "Machines", module: "virtualizor", hostname, username: "key", secret, nameservers: [] })
                 .returning({ id: servers.id }),
             ),
           );

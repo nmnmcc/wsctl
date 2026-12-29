@@ -14,7 +14,7 @@ environment first, with each thing that you will need: set up, suspend, reactiva
 ## Whether a connection works
 
 **Settings → All connections** has everything outside that wsctl works with in one list: payment providers, registrars,
-mail accounts, notifications, services to sign in with, your own applications, access points, tax authorities, and the other systems of
+mail accounts, notifications, services to sign in with, your own applications, access points, tax authorities, sources of exchange rates, and the other systems of
 yours that [a plugin](plugins.md#a-connector) tells of what happens. What does not work, or waits for
 somebody's consent, stands at the top, and the number in red beside **Connections** says how much of that there is. Each
 connection has
@@ -38,7 +38,7 @@ knows of it.
 asks the other system with what you have just filled in, and saves nothing of it. A secret that you leave empty is then the one that is
 stored, unless you have entered another address for it to go to.
 
-The page of an account at a payment provider, a registrar, an access point, a tax authority or another system shows more: the last 30
+The page of an account at a payment provider, a registrar, an access point, a tax authority, a source of exchange rates or another system shows more: the last 30
 days, how many calls there were today and how many got no answer, how long an answer took on average in these days, whether
 the account is one for tests where the provider tells, the last test, the settings, and the last calls. The test has a line for
 each thing that was asked, with how long it took: whether wsctl is let in, whose account it is at a payment provider that
@@ -328,6 +328,9 @@ wsctl uses `/api` at the address of the control panel, at port 443.
 - To suspend and to reactivate are those of the subscription; Enhance keeps no reason. To delete deletes the subscription
   with its websites and all their data.
 - A new password is that of the login, so it is the same for all services of the customer.
+- If a service [goes to another customer](#whose-user-it-is), the organisation of the new customer gets a subscription to the
+  same plan, the websites move into it with all that is in them, and the subscription that they came from is deleted once it
+  is empty.
 - Customers go from the page of their service to Enhance as the owner of their organisation, through a link that signs
   them in once.
 
@@ -461,7 +464,9 @@ those of the plan, if they are given.
 - The host name of a machine is the domain of its service, or else the username that wsctl chose. If the answer to the
   creation of a machine gets lost, wsctl takes the machine of the user with this host name. So give the machines of one
   customer different domains.
-- wsctl keeps the ID of each machine and of its user, and does nothing to a machine that has another user now.
+- wsctl keeps the ID of each machine and of its user, and does nothing to a machine that has another user now. So a
+  machine cannot [go to another customer](#whose-user-it-is): Virtualizor changes its user only together with settings
+  that it would reset to their defaults.
 - To suspend and to reactivate are those of Virtualizor, which stop a machine and keep its user from starting it.
 - To shut down asks the system of the machine to end. To reinstall installs the template anew, with the password of the
   service; what was on the disk is lost.
@@ -584,6 +589,9 @@ and the limits: memory, swap, disk, processor, block I/O weight, databases, addi
 - To suspend and to reactivate are those of Pterodactyl. To shut down sends the signal that stops a server gracefully,
   and to restart one that stops it and starts it again.
 - A new password is that of the user, so it is the same for all servers of the customer.
+- If a server [goes to another customer](#whose-user-it-is), it gets the user of that one, and whoever the old customer has
+  let in there is removed. That needs a key that opens the Client API; without one, a server with such guests stays with
+  its user until you have removed them in Pterodactyl.
 - What a server uses is its disk. Pterodactyl does not say for which time it counts traffic, so wsctl does not show it.
 
 When the product or an option changes, the limits change with it; the egg, the image, the startup command and the
@@ -813,8 +821,14 @@ whose user it takes for a new service:
 - Otherwise it is the user of another service that the customer has at this server, or a new one. If somebody has the
   address there already, the service waits in **Operations → Status → Health** and is tried again, until the
   customer has opened the link in the mail with which wsctl asked them to confirm the address.
-- A service there cannot be [given to another customer](billing.md#another-customer-takes-over), who would get into
-  everything that the old one has there. Sell the new customer a service of their own, and move the content at the panel.
+- A service there that [another customer takes over](billing.md#another-customer-takes-over) goes to the user of that one,
+  by the same rules, and the old customer keeps their user with all else that they have there. It takes a moment: until it
+  is done, nobody gets from wsctl into the panel or sees a password, and both sides read why on the page of the service. If the panel
+  does not answer, the service waits under **Operations → Status → Health** and is tried again.
+- The services of a customer at one server have one password, that of their user. Whoever gets a user for the first time finds a new
+  one on the page of the service. Whoever has one already keeps the password.
+- Virtualizor cannot give a machine to another user without changing it, so a machine there stays with its customer. Sell
+  the new customer one of their own, and move the content.
 - A service of an account whose address changes stays with the user that it has. Whoever shall not get in any more has to be
   removed there.
 
@@ -907,11 +921,14 @@ Once a day wsctl asks for the addresses and the name servers of the domain of ev
 every domain that is registered. It compares the addresses with the address of the service, of its server and of the host
 name of its server. A domain that leads elsewhere or nowhere does not reach the account: its name servers or its records of
 the kinds A and AAAA are wrong, or its websites are somewhere else on purpose. wsctl also reads the certificate that the
-website shows at the first of the addresses, and tells whether browsers trust it and until when it is valid.
+website shows at the first of the addresses, and tells whether browsers trust it and until when it is valid. It notes as well
+which servers take the mail of the domain, and asks each of its name servers whether it answers for the domain.
 
 The page of a service and that of a domain show this to staff and to the customer. If the domain of a service leads
 astray, its customer reads there what the domain should have and what was found, and has it looked at again with
-**Check** after a change, without waiting for the next day. If your registrar keeps the records of the domain and answers for it,
+**Check** after a change, without waiting for the next day. On the page of a domain, staff have **Check again** for that, and
+read there where the mail goes and which name server does not answer. Mail that is somewhere else is no fault, as many
+keep theirs with another provider. If your registrar keeps the records of the domain and answers for it,
 **Restore records** has the domain and `www` lead to the server again, and leaves all other records alone. The last changes of the
 records are below, each with the way back. A domain whose website is not here only shows
 what was seen, as nothing is wrong with that. **Sales → Domains** says of every name to which server it leads and until when its
@@ -920,7 +937,7 @@ without a service of its own name is there only if it leads to none of your serv
 Under **Certificates with problems** are those whose certificates need care. In both,
 **Check all again** has all names looked at within minutes, at most once an hour. The report **Hosted domains** in **Reports** has those of all
 services as a file. Only public addresses are asked, on
-port 443, and nothing is changed anywhere: the certificates themselves come from the panels. **Check domains every day**
+port 443, and name servers on port 53, and nothing is changed anywhere: the certificates themselves come from the panels. **Check domains every day**
 in **Settings → Automation** switches the daily looks off, and the pages of services and domains then say nothing of it.
 
 ## Registrars
@@ -1022,8 +1039,7 @@ domain has besides its name.
 
 The page of a domain says which name servers it has: those that the registrar tells, or else those that were entered in
 wsctl, or else those that [the daily look](#where-domains-lead) found. Whoever changes them, a customer or staff, chooses
-whose they are: yours, which are those of the server where the domain has its hosting, or else the **Default name servers** of
-**Settings → Domains**; those of the registrar, if it keeps records for the domain; or those of another provider, which are
+whose they are: yours, which are those that [a new domain would get](billing.md#name-servers); those of the registrar, if it keeps records for the domain; or those of another provider, which are
 entered. If the registrar answers for the domain now, the form says how many records have no effect after that, and **Check**
 [compares them](#dns-records-and-email-forwarding).
 

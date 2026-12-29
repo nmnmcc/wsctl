@@ -11,7 +11,7 @@ import { Cycle } from "./Cycle.ts";
 import { ExportId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { type ModuleKind, ModuleName, type NamedModules } from "./Modules.ts";
-import { neededTo, Permission } from "./Permission.ts";
+import { neededTo, OwnPermission, type Permission } from "./Permission.ts";
 import type { Problem } from "./Problem.ts";
 import { Cell, type CellKind } from "./Reports.ts";
 import { CountryCode, Line } from "./Text.ts";
@@ -294,7 +294,7 @@ export const needsOfExport = ({
     ? [neededFor[kind], "billing"]
     : [neededFor[kind]];
 
-export const changingOf = (kind: ExportKind): Permission => neededTo(Permission.literals, "POST", neededFor[kind]);
+export const changingOf = (kind: ExportKind): Permission => neededTo(OwnPermission.literals, "POST", neededFor[kind]);
 
 /** The kinds of which someone may make exports, by what they may do. */
 export const kindsFor = (may: (needed: Permission) => boolean): ReadonlyArray<ExportKind> =>

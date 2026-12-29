@@ -144,6 +144,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "proteção contra robôs",
   application: "aplicativo",
   accessPoint: "ponto de acesso Peppol",
+  rateSource: "fonte de taxas de câmbio",
   connector: "conector",
   authority: "autoridade fiscal",
   staffNote: "nota",
@@ -237,6 +238,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Provedor de pagamento da fatura ${number} definido: ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Fatura ${number} substituída por ${by}`,
   InvoiceHeld: ({ invoice: number, hold }) => `Fatura ${number} suspensa: ${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `Cobrança da fatura ${number} iniciada`,
+  SuspensionOrdered: ({ invoice: number }) => `Suspensão dos serviços da fatura ${number} iniciada`,
   InvoiceReleased: ({ invoice: number }) => `Suspensão da fatura ${number} encerrada`,
   InvoiceReopened: ({ invoice: number }) => `Fatura ${number} novamente em aberto`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
@@ -391,6 +394,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       change: `Plano do serviço ${service} alterado no painel`,
       password: `Senha do serviço ${service} alterada`,
       login: `Acesso ao painel do serviço ${service}`,
+      changeUser: `Serviço ${service} transferido ao novo usuário no painel`,
       start: `Máquina do serviço ${service} iniciada`,
       shutdown: `Máquina do serviço ${service} desligada`,
       reboot: `Máquina do serviço ${service} reiniciada`,
@@ -528,6 +532,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `Alteração do orçamento ${quote} solicitada`,
   QuoteRenewalRequested: ({ quote }) => `Orçamento ${quote} solicitado novamente`,
   QuoteAccepted: ({ quote, invoice: number }) => `Orçamento ${quote} aceito, fatura ${number}`,
+  QuoteOpened: ({ quote }) => `Orçamento ${quote} aberto`,
   QuoteDeclined: ({ quote }) => `Orçamento ${quote} recusado`,
   CampaignMoved: ({ name, status }) => `Campanha “${name}”: ${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `Orçamento ${quote} colocado em espera`,
@@ -787,8 +792,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `${plural(format.count(rules), { one: `${format.number(rules)} regra de imposto adicionada`, many: `${format.number(rules)} de regras de imposto adicionadas`, other: `${format.number(rules)} regras de imposto adicionadas` })} para a União Europeia`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>
     pricesFollowed
-      ? `Taxas de câmbio do Banco Central Europeu de ${format.day(day)} adotadas; preços ajustados`
-      : `Taxas de câmbio do Banco Central Europeu de ${format.day(day)} adotadas`,
+      ? `Taxas de câmbio publicadas em ${format.day(day)} adotadas; preços ajustados`
+      : `Taxas de câmbio publicadas em ${format.day(day)} adotadas`,
   TaxRateChanged: ({ before, country, rate }) =>
     `Alíquota alterada de ${format.rate(before)} para ${format.rate(rate)} (${format.country(country)})`,
   JobFailed: ({ task, subject }) =>

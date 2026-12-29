@@ -302,6 +302,7 @@ export const sales: StaffTexts["sales"] = {
     stops: "Suspensão ou fim",
   },
   service: {
+    awaitsUser: "No painel, a conta ainda pertence ao usuário do cliente anterior",
     /** Its account goes to another server of its panel. */
     relocation: {
       link: "Trocar de servidor",
@@ -689,6 +690,20 @@ export const sales: StaffTexts["sales"] = {
     take: "Adotar",
   },
   domain: {
+    look: {
+      website: "Site",
+      mail: "E-mail",
+      again: "Verificar de novo",
+      checked: "Verificado",
+      answering: (count, all) =>
+        plural(count, {
+          one: `${count.text} de ${all} responde`,
+          many: `${count.text} de ${all} respondem`,
+          other: `${count.text} de ${all} respondem`,
+        }),
+    },
+    expiryNotice: "Aviso de vencimento",
+    invoiceOf: (amount) => `Fatura de ${amount}`,
     tabs: { dns: "DNS e e-mail", leaving: "Transferência" },
     comparison: { field: "Campo", here: "No wsctl", same: "Igual" },
     costs: { title: "Custos", term: "Período" },

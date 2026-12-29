@@ -12,7 +12,7 @@ import { StaffSide } from "#domain/api/StaffSide";
 import type { ErrandRequest } from "#domain/Errands";
 import { Forbidden, Unauthorized } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
-import { looking } from "#domain/Permission";
+import { looks, OwnPermission } from "#domain/Permission";
 import { type ApiKeyInput, ApiKeySecret } from "#domain/Staff";
 import { Backend } from "#server/http/Backend";
 import { exampleOf } from "#server/http/Examples";
@@ -125,7 +125,7 @@ layer(services, { buildPerTest: true })("The key of a program", (test) => {
 
   test.effect("changes nothing if it may only look", () =>
     Effect.gen(function* () {
-      const key = Redacted.value((yield* make({ permissions: looking })).key);
+      const key = Redacted.value((yield* make({ permissions: Array.filter(OwnPermission.literals, looks) })).key);
       const calls = Array.empty<{ readonly method: string; readonly path: string }>();
       HttpApi.reflect(StaffSide, {
         onGroup: Function.constVoid,

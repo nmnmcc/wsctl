@@ -94,6 +94,8 @@ export const needsOfEvent = {
   InvoiceWayChosen: "billing",
   InvoiceReplaced: "billing",
   InvoiceHeld: "billing",
+  ChargeOrdered: "billing",
+  SuspensionOrdered: "billing",
   InvoiceReleased: "billing",
   InvoiceReopened: "billing",
   CreditNoteIssued: "billing",
@@ -144,6 +146,7 @@ export const needsOfEvent = {
   BillableStopped: "billing",
   BillableDeleted: "billing",
   QuoteDelivered: "billing",
+  QuoteOpened: "billing",
   QuoteMade: "billing",
   QuoteMessaged: "billing",
   QuoteChangeRequested: "billing",
@@ -482,6 +485,7 @@ export const isOf = (area: EventArea, event: EventName): boolean => {
 /** The part of wsctl in which staff look after records of a kind. An event says of each kind alike that one was saved. */
 const areaOfRecord: Readonly<Record<RecordKind, EventArea>> = {
   accessPoint: "settings",
+  rateSource: "settings",
   connector: "settings",
   admin: "admins",
   affiliate: "billing",

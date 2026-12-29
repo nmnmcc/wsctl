@@ -135,6 +135,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "防機器人保護",
   application: "應用程式",
   accessPoint: "Peppol 存取點",
+  rateSource: "匯率來源",
   connector: "連接器",
   authority: "稅務機關",
   staffNote: "便箋",
@@ -224,6 +225,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     gateway === "" ? `取消帳單 ${number} 的付款平台` : `設定帳單 ${number} 的付款平台：${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `以 ${by} 替換帳單 ${number}`,
   InvoiceHeld: ({ invoice: number, hold }) => `擱置帳單 ${number}：${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `發起帳單 ${number} 的扣款`,
+  SuspensionOrdered: ({ invoice: number }) => `暫停帳單 ${number} 的服務`,
   InvoiceReleased: ({ invoice: number }) => `解除擱置帳單 ${number}`,
   InvoiceReopened: ({ invoice: number }) => `帳單 ${number} 恢復為未付`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
@@ -347,6 +350,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       change: `在控制面板變更服務 ${service} 的方案`,
       password: `變更服務 ${service} 的密碼`,
       login: `登入服務 ${service} 的控制面板`,
+      changeUser: `在控制面板中將服務 ${service} 轉移給新使用者`,
       start: `啟動服務 ${service} 的機器`,
       shutdown: `關閉服務 ${service} 的機器`,
       reboot: `重新啟動服務 ${service} 的機器`,
@@ -457,6 +461,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `申請修改報價單 ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `重新申請報價單 ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `接受報價單 ${quote}，產生帳單 ${number}`,
+  QuoteOpened: ({ quote }) => `開啟報價單 ${quote}`,
   QuoteDeclined: ({ quote }) => `拒絕報價單 ${quote}`,
   CampaignMoved: ({ name, status }) => `郵件活動「${name}」：${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `擱置報價單 ${quote}`,
@@ -684,9 +689,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ExtensionsChanged: ({ extensions }) => `批次修改 ${format.number(extensions)} 個網域後綴`,
   UnionRulesAdded: ({ rules }) => `為歐盟新增 ${format.number(rules)} 條稅務規則`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>
-    pricesFollowed
-      ? `採用歐洲中央銀行 ${format.day(day)} 的匯率；價格隨之調整`
-      : `採用歐洲中央銀行 ${format.day(day)} 的匯率`,
+    pricesFollowed ? `採用 ${format.day(day)} 公布的匯率；價格隨之調整` : `採用 ${format.day(day)} 公布的匯率`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)} 的稅率由 ${format.rate(before)} 變為 ${format.rate(rate)}`,
   JobFailed: ({ task, subject }) => `工作失敗：${vocabulary.task[task]}${subject === "" ? "" : `（${subject}）`}`,

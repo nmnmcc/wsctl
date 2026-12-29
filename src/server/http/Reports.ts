@@ -6,7 +6,7 @@ import { Api } from "#domain/api/Api";
 import { changingOf, needsOfExport } from "#domain/Exports";
 import type { ExportId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
-import { type ReportName, TalliedReport } from "#domain/Reports";
+import { type AnyReport, isOwn, TalliedReport } from "#domain/Reports";
 
 import * as BooksByMonth from "../BooksByMonth.ts";
 import { beyond } from "../database/Changes.ts";
@@ -16,6 +16,7 @@ import * as Exports from "../Exports.ts";
 import * as Headlines from "../Headlines.ts";
 import * as Journal from "../Journal.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as PluginReports from "../PluginReports.ts";
 import * as Reports from "../Reports.ts";
 import * as TaxReturns from "../TaxReturns.ts";
 import { permitted } from "./Access.ts";
@@ -23,7 +24,7 @@ import { explained } from "./Elsewhere.ts";
 import { send } from "./Sheets.ts";
 
 /** Who asks for a report, if their role grants that one. */
-const reader = (name: ReportName) => permitted(`reports.${name}`);
+const reader = (name: AnyReport) => permitted(`reports.${name}`);
 
 /** An export that is kept, if whoever asks may see what it holds. */
 const kept = (id: ExportId) => Effect.tap(inquiry(Exports.get(id)), (found) => permitted(...needsOfExport(found)));
@@ -39,7 +40,10 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
         ),
       ),
     get: ({ params: { name }, query }) => Effect.andThen(reader(name), inquiry(Reports.view(name, query))),
-    headlines: ({ params: { name }, query }) => Effect.andThen(reader(name), inquiry(Headlines.of(name, query))),
+    fromPlugins: () =>
+      Effect.flatMap(CurrentStaff, ({ session }) => inquiry(PluginReports.seenBy(session.permissions))),
+    headlines: ({ params: { name }, query }) =>
+      Effect.andThen(reader(name), isOwn(name) ? inquiry(Headlines.of(name, query)) : Effect.succeed([])),
     file: ({ params: { name }, query }) =>
       Effect.flatMap(reader(name), (session) => Effect.map(inquiry(Reports.file(name, query, session)), send)),
     exports: () => inquiry(Exports.list),

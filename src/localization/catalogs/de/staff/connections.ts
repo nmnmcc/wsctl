@@ -14,6 +14,7 @@ export const connections: StaffTexts["connections"] = {
     signIn: "Anmeldedienste",
     accessPoint: "Zugangspunkte",
     authority: "Steuerbehörden",
+    rateSource: "Wechselkurse",
     connector: "Andere Systeme",
   },
   funds: {

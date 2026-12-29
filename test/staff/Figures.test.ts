@@ -4,14 +4,17 @@ import { Array, Option } from "effect";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Currency } from "#domain/Money";
-import type { Cell } from "#domain/Reports";
+import type { Cell, ReportName } from "#domain/Reports";
 import { CurrencyCode } from "#domain/Text";
+import { report } from "#localization/catalogs/en/report";
+import { describing } from "#localization/Reports";
 import { changeOf } from "#staff/Change";
 import {
   courseOf,
   isSaidBefore,
   isTelling,
   isUpright,
+  lookOf,
   monthFrom,
   mostBars,
   picturesOf,
@@ -48,21 +51,24 @@ const rows = [
   income("2026-02-01", yen, 0),
 ];
 
-const isWorthIt = (some: ReadonlyArray<Row>) => Array.map(picturesOf("income", some), isTelling);
+const isWorthIt = (some: ReadonlyArray<Row>) => Array.map(picturesOf(look("income"), some), isTelling);
+
+/** How a report of wsctl looks. */
+const look = (name: ReportName) => lookOf(name, describing(report, [], () => "")(name));
 
 const span = (from: string, until: string) => ({ from: CalendarDate.make(from), until: CalendarDate.make(until) });
 
 describe("The figures of a report", () => {
   it("are added up for each currency", () => {
-    assert.deepStrictEqual(sumsOf("income", rows, "net"), [
+    assert.deepStrictEqual(sumsOf(look("income"), rows, "net"), [
       { currency: euro, value: 8_950 },
       { currency: yen, value: 500 },
     ]);
-    assert.deepStrictEqual(sumsOf("income", rows, "payments"), [{ currency: null, value: 4 }]);
+    assert.deepStrictEqual(sumsOf(look("income"), rows, "payments"), [{ currency: null, value: 4 }]);
   });
 
   it("are drawn for each currency, with the months in their order", () => {
-    const [euros, yens] = picturesOf("income", rows);
+    const [euros, yens] = picturesOf(look("income"), rows);
     assert.deepStrictEqual(euros?.series, [{ column: "net", values: [120, -30.5] }]);
     assert.deepStrictEqual(yens?.series, [{ column: "net", values: [500, 0] }]);
     assert.deepStrictEqual(euros?.categories, [month("2026-01-01"), month("2026-02-01")]);
@@ -83,32 +89,32 @@ describe("The figures of a report", () => {
       count(index),
       money(euro, index),
     ]);
-    const [picture] = picturesOf("promotions", codes);
+    const [picture] = picturesOf(look("promotions"), codes);
     assert.strictEqual(picture?.categories.length, mostBars);
     assert.isTrue(picture?.isCut);
   });
 
   it("are not said once more as a table when they are about one month", () => {
-    assert.isTrue(isSaidBefore("income", Array.take(rows, 2)));
-    assert.isFalse(isSaidBefore("income", rows));
-    assert.isFalse(isSaidBefore("income", []));
-    assert.isFalse(isSaidBefore("payments", rows));
+    assert.isTrue(isSaidBefore(look("income"), Array.take(rows, 2)));
+    assert.isFalse(isSaidBefore(look("income"), rows));
+    assert.isFalse(isSaidBefore(look("income"), []));
+    assert.isFalse(isSaidBefore(look("payments"), rows));
   });
 
   it("have the months around them, unless they are about months already", () => {
     const today = CalendarDate.make("2026-12-25");
     // So long as it is this year, the last of them is the present one.
     assert.deepStrictEqual(
-      courseOf("income", span("2026-10-01", "2026-10-31"), today),
+      courseOf(look("income"), span("2026-10-01", "2026-10-31"), today),
       span("2026-01-01", "2026-12-25"),
     );
     assert.deepStrictEqual(
-      courseOf("income", span("2024-03-01", "2024-03-31"), today),
+      courseOf(look("income"), span("2024-03-01", "2024-03-31"), today),
       span("2023-04-01", "2024-03-31"),
     );
-    assert.isUndefined(courseOf("income", span("2026-01-01", "2026-12-25"), today));
+    assert.isUndefined(courseOf(look("income"), span("2026-01-01", "2026-12-25"), today));
     // What is not counted by months has no course.
-    assert.isUndefined(courseOf("payments", span("2026-10-01", "2026-10-31"), today));
+    assert.isUndefined(courseOf(look("payments"), span("2026-10-01", "2026-10-31"), today));
     assert.deepStrictEqual(monthFrom(CalendarDate.make("2026-11-01"), today), span("2026-11-01", "2026-11-30"));
     assert.deepStrictEqual(monthFrom(CalendarDate.make("2026-12-01"), today), span("2026-12-01", "2026-12-25"));
   });

@@ -525,6 +525,17 @@ export const ofDomain = Effect.fn("Outlook.ofDomain")(function* (session: Custom
   return own === undefined ? null : yield* entryOf(own, yield* billingFor(session));
 });
 
+/** The next invoice for a domain that comes by itself, for staff. Nothing if none does. */
+export const invoiceOfDomain = Effect.fn("Outlook.invoiceOfDomain")(function* (id: DomainId) {
+  const { customer } = yield* Account;
+  const { today } = yield* Office;
+  const [own] = yield* domains(yield* owed, yield* Pricing.buyerOf(customer), id);
+  if (own === undefined || !own.isAutomatic || Array.isReadonlyArrayNonEmpty(own.owed)) return null;
+  // It may be years away, further than what the outlook lists.
+  const on = (yield* Renewals.invoicedOn)("domains", own.day);
+  return CalendarDate.isAfter(on, today) ? { on, amount: yield* accountMoney(own.next.total) } : null;
+});
+
 const titles = ["source", "product", "domain", "cycle", "nextDue", "gateway", "autoRenew", "amount"] as const;
 
 const nothing: Cell = { _tag: "Nothing" };

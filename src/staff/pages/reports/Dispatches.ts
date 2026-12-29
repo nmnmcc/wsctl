@@ -13,6 +13,7 @@ import { DispatchView, Rhythm, type Timing } from "#domain/Dispatches";
 import { DispatchId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
+import { describedIn } from "../../Reports.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -85,15 +86,15 @@ export const Dispatches = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { report, reports } = texts;
-      const { sending: own } = reports;
+      const { sending: own } = texts.reports;
+      const described = describedIn(texts, words);
 
       const zone = visit.site.timeZone;
       const isElsewhere = DateTime.zoneToString(format.here(words.openedAt).zone) !== zone;
 
       const contents = ({ exports, reports: names }: DispatchView) => [
         ...Array.map(names, (name) => ({
-          title: report.report[name].title,
+          title: described(name).title,
           href: StaffRoute.Report.href({ params: { name } }),
         })),
         ...Array.map(exports, ({ id, name }) => ({ title: name, href: StaffRoute.Export.href({ params: { id } }) })),

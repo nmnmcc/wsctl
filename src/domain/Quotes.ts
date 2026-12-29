@@ -8,7 +8,7 @@ import { CartDomain, CartProduct, Nameservers } from "./Cart.ts";
 import { CartWithdrawal } from "./ContractWithdrawals.ts";
 import { Printed } from "./CustomFields.ts";
 import { Cycle } from "./Cycle.ts";
-import { CustomerId, ProductId, QuoteFileId, QuoteId, QuoteMessageId, ServiceId } from "./Ids.ts";
+import { AdminId, CustomerId, ProductId, QuoteFileId, QuoteId, QuoteMessageId, ServiceId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Currency, Money } from "./Money.ts";
 import { Party } from "./Party.ts";
@@ -231,6 +231,10 @@ export const QuoteWish = Schema.TaggedUnion({
 });
 export type QuoteWish = typeof QuoteWish.Type;
 
+/** What staff keep about a quote for themselves. */
+export const QuoteNote = Schema.Struct({ staffNotes: Notes });
+export type QuoteNote = typeof QuoteNote.Type;
+
 export const QuoteMessageInput = Schema.Struct({ message: Body });
 export type QuoteMessageInput = typeof QuoteMessageInput.Type;
 
@@ -342,9 +346,22 @@ export const placesOrder = ({ lines, order }: Pick<QuoteView, "lines" | "order">
 
 const Recipient = Schema.TaggedUnion({ Customer: CustomerName.fields, Prospect: { prospect: Prospect } });
 
+/** How a quote gets on with its reader. */
+const reading = {
+  /**
+   * How often its customer has opened it on the pages, where the same person counts once an hour. Whoever has no account
+   * gets it as a file, of which nobody knows that.
+   */
+  openings: Schema.Int,
+  openedAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** The day on which its reader is reminded that it ends. Nothing if they were already, or are not to be. */
+  remindOn: Schema.NullOr(CalendarDate),
+};
+
 /** A line in the list of quotes that staff see. */
 export const StaffQuoteEntry = Schema.Struct({
   ...QuoteEntry.fields,
+  ...reading,
   recipient: Recipient,
   /** With the taxes of today, or with those of its invoices. */
   total: Money,
@@ -354,6 +371,7 @@ export type StaffQuoteEntry = typeof StaffQuoteEntry.Type;
 /** A quote as staff see it. */
 export const StaffQuoteView = Schema.Struct({
   ...Struct.omit(QuoteView.fields, ["withdrawal"]),
+  ...reading,
   /** The day on which its invoice is due if it is accepted now and staff name no other. Without an account there is none. */
   dueOn: Schema.NullOr(CalendarDate),
   recipient: Recipient,
@@ -400,6 +418,12 @@ export const StaffQuoteFilter = Schema.Struct({
   ...filter,
   stage: Schema.optionalKey(QuoteStage),
   customerId: Schema.optionalKey(CustomerId),
+  /** The administrator who has sent it. */
+  senderId: Schema.optionalKey(AdminId),
+  /** The first day on which it may end. */
+  endsFrom: Schema.optionalKey(CalendarDate),
+  /** The last day on which it may end. */
+  endsUntil: Schema.optionalKey(CalendarDate),
 });
 export type StaffQuoteFilter = typeof StaffQuoteFilter.Type;
 

@@ -83,6 +83,7 @@ export const ServiceAction = Schema.Literals([
   "change",
   "password",
   "login",
+  "changeUser",
   ...MachineAction.literals,
 ]);
 export type ServiceAction = typeof ServiceAction.Type;
@@ -118,6 +119,7 @@ export type DomainAction = typeof DomainAction.Type;
 /** What staff keep in lists and edit there. */
 export const RecordKind = Schema.Literals([
   "accessPoint",
+  "rateSource",
   "connector",
   "admin",
   "affiliate",
@@ -248,6 +250,10 @@ export const Activity = Schema.TaggedUnion({
   InvoiceReplaced: { ...Invoice, by: Text },
   /** It is left alone for now. */
   InvoiceHeld: { ...Invoice, hold: HoldKind },
+  /** Staff did not wait for the day on which it is charged. What comes of that is told by itself. */
+  ChargeOrdered: Invoice,
+  /** Staff did not wait for the day on which the services that it is for are suspended. */
+  SuspensionOrdered: Invoice,
   InvoiceReleased: Invoice,
   /** It was paid, and something is to be paid again. */
   InvoiceReopened: Invoice,
@@ -472,6 +478,8 @@ export const Activity = Schema.TaggedUnion({
   BillableDeleted: Billable,
 
   QuoteDelivered: { quoteId: QuoteId, quote: Text },
+  /** Its customer has looked at it, before they answered it. */
+  QuoteOpened: { quoteId: QuoteId, quote: Text },
   /** The customer has made it of their cart, for somebody at an address or for the owner of the account. */
   QuoteMade: { quoteId: QuoteId, quote: Text, recipient: Schema.NullOr(Text), until: CalendarDate },
   /** A customer or staff have written to the other side about it. */

@@ -135,6 +135,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "防机器人保护",
   application: "应用",
   accessPoint: "Peppol 接入点",
+  rateSource: "汇率来源",
   connector: "连接器",
   authority: "税务机关",
   staffNote: "便笺",
@@ -224,6 +225,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     gateway === "" ? `取消账单 ${number} 的支付平台` : `设置账单 ${number} 的支付平台：${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `用 ${by} 替换账单 ${number}`,
   InvoiceHeld: ({ invoice: number, hold }) => `搁置账单 ${number}：${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `发起账单 ${number} 的扣款`,
+  SuspensionOrdered: ({ invoice: number }) => `暂停账单 ${number} 的服务`,
   InvoiceReleased: ({ invoice: number }) => `解除搁置账单 ${number}`,
   InvoiceReopened: ({ invoice: number }) => `账单 ${number} 恢复为未付`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
@@ -346,6 +349,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       change: `在控制面板变更服务 ${service} 的套餐`,
       password: `修改服务 ${service} 的密码`,
       login: `登录服务 ${service} 的控制面板`,
+      changeUser: `在控制面板中将服务 ${service} 转移给新用户`,
       start: `启动服务 ${service} 的机器`,
       shutdown: `关闭服务 ${service} 的机器`,
       reboot: `重启服务 ${service} 的机器`,
@@ -456,6 +460,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `申请修改报价单 ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `重新申请报价单 ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `接受报价单 ${quote}，生成账单 ${number}`,
+  QuoteOpened: ({ quote }) => `打开报价单 ${quote}`,
   QuoteDeclined: ({ quote }) => `拒绝报价单 ${quote}`,
   CampaignMoved: ({ name, status }) => `邮件活动“${name}”：${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `搁置报价单 ${quote}`,
@@ -682,9 +687,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ExtensionsChanged: ({ extensions }) => `批量修改 ${format.number(extensions)} 个域名后缀`,
   UnionRulesAdded: ({ rules }) => `为欧盟添加 ${format.number(rules)} 条税务规则`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>
-    pricesFollowed
-      ? `采用欧洲中央银行 ${format.day(day)} 的汇率；价格随之调整`
-      : `采用欧洲中央银行 ${format.day(day)} 的汇率`,
+    pricesFollowed ? `采用 ${format.day(day)} 公布的汇率；价格随之调整` : `采用 ${format.day(day)} 公布的汇率`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)} 的税率由 ${format.rate(before)} 变为 ${format.rate(rate)}`,
   JobFailed: ({ task, subject }) => `任务失败：${vocabulary.task[task]}${subject === "" ? "" : `（${subject}）`}`,

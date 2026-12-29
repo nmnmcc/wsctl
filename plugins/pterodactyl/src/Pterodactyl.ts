@@ -41,6 +41,7 @@ const Settings = Schema.Struct({
 
 const User = Schema.Struct({
   id: Schema.Int,
+  uuid: Schema.String,
   email: Schema.String,
   username: Schema.String,
   first_name: Schema.String,
@@ -56,6 +57,8 @@ const Machine = Schema.Struct({
   /** The short ID, by which the Client API knows a server. */
   identifier: Schema.String,
   suspended: Schema.Boolean,
+  name: Schema.String,
+  description: Schema.String,
   user: Schema.Int,
   /** The first allocation, which every change of the limits names again. */
   allocation: Schema.Int,
@@ -65,6 +68,17 @@ const Machine = Schema.Struct({
 type Machine = typeof Machine.Type;
 
 const One = Schema.Struct({ attributes: Machine });
+
+/** A server with whoever its owner has let in. */
+const Shared = Schema.Struct({
+  attributes: Schema.Struct({
+    relationships: Schema.Struct({
+      subusers: Schema.Struct({
+        data: Schema.Array(Schema.Struct({ attributes: Schema.Struct({ user_id: Schema.Int }) })),
+      }),
+    }),
+  }),
+});
 
 /** In bytes. */
 const Stats = Schema.Struct({ attributes: Schema.Struct({ resources: Schema.Struct({ disk_bytes: Schema.Finite }) }) });
@@ -203,13 +217,30 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     });
   });
 
+  /**
+   * Takes everybody off a server whom its owner has let in. The Application API tells them, and the Client API takes them
+   * off, so a key that opens the first alone is enough if there are none.
+   */
+  const emptyOf = Effect.fn("Pterodactyl.emptyOf")(function* ({ id, identifier }: Machine) {
+    const { attributes } = yield* ask(
+      get(application(`/servers/${id}`), { urlParams: { include: "subusers" } }),
+      Shared,
+    );
+    yield* Effect.forEach(
+      attributes.relationships.subusers.data,
+      ({ attributes: { user_id } }) =>
+        Effect.flatMap(userNumbered(user_id), ({ uuid }) => send(del(client(`/servers/${identifier}/users/${uuid}`)))),
+      { discard: true },
+    );
+  });
+
   /** Sends a signal to a server through the Client API. */
   const power = (signal: "restart" | "start" | "stop") => (account: Panel.Account) =>
     Effect.flatMap(existing(account), ({ identifier }) =>
       order(post(client(`/servers/${identifier}/power`)).pipe(bodyJsonUnsafe({ signal }))),
     );
 
-  return { ask, existing, find, order, power, userNumbered, userOf };
+  return { ask, emptyOf, existing, find, order, power, userNumbered, userOf };
 };
 
 const megabytes = (bytes: number): number => Math.round(bytes / 1024 ** 2);
@@ -238,13 +269,17 @@ export const pterodactyl = Panel.make({
   driver: Effect.map(Http.Http, (http) => ({
     test: (server) => Effect.asVoid(connect(http, server).ask(get(application("/locations")), Schema.Unknown)),
     open: (server, settings) => {
-      const { ask, existing, find, order, power, userNumbered, userOf } = connect(http, server);
+      const { ask, emptyOf, existing, find, order, power, userNumbered, userOf } = connect(http, server);
 
       return {
         earlier: (account) =>
           Effect.map(
             find(account),
-            Option.map(({ user }) => ({ username: account.username, data: { userId: `${user}` } })),
+            Option.map(({ user }) => ({
+              username: account.username,
+              data: { userId: `${user}` },
+              isUserKnown: true,
+            })),
           ),
         create: Effect.fn("Pterodactyl.create")(function* (account) {
           const wanted = yield* settingsFor(account, settings);
@@ -252,9 +287,9 @@ export const pterodactyl = Panel.make({
           const made = yield* find(account);
           if (Option.isSome(made)) {
             const { id, username } = yield* userNumbered(made.value.user);
-            return { username, data: { userId: `${id}` } };
+            return { username, data: { userId: `${id}` }, isUserKnown: true };
           }
-          const user: User = yield* userOf(account);
+          const { isUserKnown, person: user } = yield* userOf(account);
           yield* Panel.once(
             ask(
               post(application("/servers")).pipe(
@@ -275,7 +310,23 @@ export const pterodactyl = Panel.make({
             ),
             Effect.map(find(account), Option.isSome),
           );
-          return { username: user.username, data: { userId: `${user.id}` } };
+          return { username: user.username, data: { userId: `${user.id}` }, isUserKnown };
+        }),
+        // Whoever was let in goes first, so that a key which cannot do that changes nothing.
+        handOver: Effect.fn("Pterodactyl.handOver")(function* (account) {
+          const machine = yield* existing(account);
+          const { isUserKnown, person: user } = yield* userOf(account);
+          if (machine.user !== user.id) {
+            yield* emptyOf(machine);
+            const { description, id, name } = machine;
+            yield* order(
+              patch(application(`/servers/${id}/details`)).pipe(
+                // What is left out would be empty.
+                bodyJsonUnsafe({ external_id: account.id, name, user: user.id, description }),
+              ),
+            );
+          }
+          return { username: user.username, data: { userId: `${user.id}` }, isUserKnown };
         }),
         // There is no place for the reason.
         suspend: Effect.fn("Pterodactyl.suspend")(function* (account) {

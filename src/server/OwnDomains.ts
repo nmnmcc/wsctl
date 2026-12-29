@@ -1,7 +1,8 @@
 /** A domain of an account with all that its pages tell its customer, and the staff. */
-import { Effect, Struct } from "effect";
+import { Array, Effect, Option, Order, Struct } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
+import { addDays, type CalendarDate, isAfter } from "#domain/CalendarDate";
 import type { StaffDomainView } from "#domain/Domains";
 import type { DomainId } from "#domain/Ids";
 import type { OwnDomainView } from "#domain/OwnDomains";
@@ -11,7 +12,7 @@ import { isLiveDomain, OpenDomainStatus } from "#domain/Vocabulary";
 import { Database } from "./database/Database.ts";
 import * as DomainOffers from "./DomainOffers.ts";
 import * as Domains from "./Domains.ts";
-import { Account, asked, ofAccount } from "./Operation.ts";
+import { Account, asked, ofAccount, Office } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import * as OwnServices from "./OwnServices.ts";
 import * as Provisioning from "./Provisioning.ts";
@@ -42,10 +43,29 @@ export const view = Effect.fn("OwnDomains.view")(function* (session: CustomerSes
   } satisfies OwnDomainView;
 });
 
+/** The first day after today on which the customer is told that a domain expires, if one is left before it does. */
+const noticeBefore = Effect.fnUntraced(function* (expiresOn: CalendarDate) {
+  const { settings, today } = yield* Office;
+  const days = Array.map(settings.domainNoticesBefore, (before) => addDays(expiresOn, -before));
+  return Option.getOrNull(Array.findFirst(Array.sort(days, Order.String), (day) => isAfter(day, today)));
+});
+
 /** The same for staff. */
 export const staffView = Effect.fn("OwnDomains.staffView")(function* (id: DomainId) {
   const domain = yield* Domains.staffView(id);
-  return { ...domain, late: yield* ofAccount(domain.customer.id)(Renewals.phases(id)) } satisfies StaffDomainView;
+  return yield* ofAccount(domain.customer.id)(
+    Effect.gen(function* () {
+      const website = yield* OwnServices.websiteOf(domain.name);
+      return {
+        ...domain,
+        late: yield* Renewals.phases(id),
+        noticeOn:
+          isLiveDomain(domain.status) && domain.expiresOn !== null ? yield* noticeBefore(domain.expiresOn) : null,
+        coming: yield* Outlook.invoiceOfDomain(id),
+        website: website === null ? null : Struct.pick(website, ["id", "product", "domain"]),
+      } satisfies StaffDomainView;
+    }),
+  );
 });
 
 /**

@@ -23,14 +23,7 @@ import { pageOf, size } from "#domain/Page";
 import { filledWith } from "#domain/RegistryFields";
 import type { Settings } from "#domain/Settings";
 import { type HostName, isInternational } from "#domain/Text";
-import {
-  type DomainExtra,
-  DomainField,
-  isComingDomain,
-  isLiveDomain,
-  LiveDomainStatus,
-  RunningServiceStatus,
-} from "#domain/Vocabulary";
+import { type DomainExtra, DomainField, isComingDomain, isLiveDomain, LiveDomainStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -41,6 +34,7 @@ import * as Invoices from "./Invoices.ts";
 import { mail, mailCustomer, registrar } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
+import * as OwnNameservers from "./OwnNameservers.ts";
 import { linesOf, verifyRegistrant } from "./Places.ts";
 import { type Coming, follow, plannedView, withPlanned } from "./PlannedPrices.ts";
 import { abilitiesOf } from "./plugins/Registry.ts";
@@ -619,18 +613,6 @@ const details = Effect.fnUntraced(function* (
   // Customers read what they pay in the end, and staff what was agreed.
   const due = customerId === undefined ? agreedNow : whole;
   const what = yield* taxed;
-  const hosting = yield* read.query.services.findFirst({
-    where: {
-      customerId: customer.id,
-      domain: domain.name,
-      status: { in: [...RunningServiceStatus.literals] },
-      server: true,
-    },
-    columns: {},
-    with: { server: { columns: { nameservers: true } } },
-    orderBy: { id: "desc" },
-  });
-  const { settings } = yield* Office;
   const isOffered = yield* offeredAt(domain.registrar);
   const own: DomainView = {
     ...Struct.pick(domain, [
@@ -648,10 +630,7 @@ const details = Effect.fnUntraced(function* (
       "nameservers",
       "priceGuaranteedUntil",
     ]),
-    hostNameservers: Array.match(hosting?.server?.nameservers ?? [], {
-      onEmpty: () => settings.nameservers,
-      onNonEmpty: (nameservers) => nameservers,
-    }),
+    hostNameservers: yield* OwnNameservers.ofDomain({ ...domain, customerId: customer.id }),
     registryFields: filledWith(yield* RegistryFields.askedAt(domain), domain.registryValues),
     extras: Array.map(domain.extras, ({ endsOn, extra, recurringAmount, status }) => ({
       extra,
@@ -712,5 +691,5 @@ export const staffView = Effect.fn("Domains.staffView")(function* (id: DomainId)
           currency: domain.premium.renew.currency,
         },
     left: yield* DomainWork.leftOf(id),
-  } satisfies Omit<StaffDomainView, "late">;
+  } satisfies Omit<StaffDomainView, "coming" | "late" | "noticeOn" | "website">;
 });

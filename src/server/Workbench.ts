@@ -29,6 +29,7 @@ import {
   type QueueEntry,
   type QueueFilter,
   QueueOrder,
+  type QueueSelection,
   Waiting,
 } from "#domain/Workbench";
 
@@ -56,6 +57,7 @@ import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
 import * as TaxReturns from "./TaxReturns.ts";
 import * as Todos from "./Todos.ts";
+import type { Wording } from "./Wording.ts";
 
 const {
   admins,
@@ -322,8 +324,6 @@ const kindsFor = (who: Self, only?: QueueKind) =>
     (kind) => maySee(who, kind) && !Array.contains(who.leavesOut, kind),
   );
 
-type QueueSelection = Omit<QueueFilter, "before" | "order">;
-
 interface Wanted extends QueueCountsFilter {
   readonly kinds: ReadonlyArray<QueueKind>;
   /** Only what has this ID. */
@@ -413,15 +413,16 @@ const fields = {
   planned: Schema.NullOr(CalendarDate),
   since: Schema.DateTimeUtcFromString,
 };
+const Waits = Schema.Struct(fields);
+const decodeWaits = Schema.decodeUnknownEffect(Schema.Struct({ entry: Waits }));
 const Row = Schema.Struct({ ...fields, place: Schema.String });
 const decodeRow = Schema.decodeUnknownEffect(Schema.Struct({ entry: Row }));
 
 /** An entry of a table such as `waiting`, and what has to be known of it besides. */
-const entryOf = (besides: SQL) => sql`jsonb_build_object(
+const entryOf = (besides?: SQL) => sql`jsonb_build_object(
   'id', id, 'what', what, 'about', about, 'at', at, 'day', day, 'planned', planned, 'since', since,
   'assignee', (select jsonb_build_object('id', ${admins.id}, 'name', ${admins.name})
-    from ${admins} where ${admins.id} = assignee_id),
-  ${besides}) as entry`;
+    from ${admins} where ${admins.id} = assignee_id)${besides === undefined ? sql`` : sql`, ${besides}`}) as entry`;
 
 const isRelated = Schema.is(Related);
 
@@ -447,7 +448,7 @@ export const recordsOf = (entries: ReadonlyArray<Pick<typeof Row.Type, "about">>
   Search.shownAll(Array.flatMap(entries, ({ about }) => (about !== null && isRelated(about) ? [about] : [])));
 
 /** Some entries with their records. What is about a record that is not there for the one who asks is missing, unless it is told of all the same. */
-const withRecords = Effect.fnUntraced(function* (entries: ReadonlyArray<Omit<typeof Row.Type, "place">>) {
+const withRecords = Effect.fnUntraced(function* (entries: ReadonlyArray<typeof Waits.Type>) {
   const records = yield* recordsOf(entries);
   const found = Array.fromIterable(HashMap.values(records));
   const inOrders = yield* Orders.contentsIn(
@@ -482,6 +483,22 @@ export const list = Effect.fn("Workbench.list")(function* ({ before, kind, order
     entries: Array.getSomes(yield* withRecords(entries)),
     next,
   };
+});
+
+/** Everything that waits for the one who asks and matches, each invoice by itself, in the order of the list. */
+export const everything = Effect.fn("Workbench.everything")(function* ({ kind, ...filter }: QueueSelection) {
+  const { stream } = yield* Database;
+  const kinds = kindsFor(yield* self, kind);
+  if (Array.isReadonlyArrayEmpty(kinds)) return Stream.empty;
+  const context = yield* Effect.context<Effect.Services<ReturnType<typeof withRecords>>>();
+  return stream(sql`with ${yield* waiting({ ...filter, kinds })}
+    select ${entryOf()} from waiting order by ${place}, id`).pipe(
+    Stream.mapEffect((row) => Effect.map(Effect.orDie(decodeWaits(row)), Struct.get("entry"))),
+    Stream.grouped(100),
+    Stream.mapEffect((some) => Effect.map(withRecords(some), Array.getSomes)),
+    Stream.flattenIterable,
+    Stream.provideContext(context),
+  );
 });
 
 const Dated = Schema.Struct({ ...fields, on: CalendarDate, count: Schema.Int });
@@ -552,10 +569,9 @@ export const counts = Effect.fn("Workbench.counts")(function* (filter: QueueCoun
   );
 });
 
-/** What a record is called in the log. */
-export const nameOf = Effect.fnUntraced(function* (record: Hit) {
-  const { translate } = yield* officeWording;
-  return Hit.match(record, {
+/** What a record is called by whoever has it in a list or in the log. */
+export const nameIn = ({ translate }: Pick<Wording, "translate">, record: Hit): string =>
+  Hit.match(record, {
     Customer: ({ customer }) => customer.name,
     Contact: ({ name }) => name,
     Service: ({ service: { domain, product } }) => domain ?? translate(product),
@@ -571,8 +587,11 @@ export const nameOf = Effect.fnUntraced(function* (record: Hit) {
     Dispute: ({ reference }) => reference,
     Card: ({ label }) => label,
     Mistake: ({ trace }) => trace,
+    Article: ({ title }) => translate(title),
   });
-});
+
+/** What a record is called in the log. */
+export const nameOf = (record: Hit) => Effect.map(officeWording, (wording) => nameIn(wording, record));
 
 const Match = Schema.Struct({ id: RecordId, about: Schema.NullOr(Matter), title: Schema.NullOr(Schema.String) });
 const decodeMatches = Schema.decodeUnknownEffect(Schema.Array(Match));

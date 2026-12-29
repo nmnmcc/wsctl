@@ -56,6 +56,9 @@ import { allow, byHand, consult, domainAt, inState, offered, perform, type Subje
 import * as RegistryFields from "./RegistryFields.ts";
 import * as Signing from "./Signing.ts";
 
+/** What the record of a domain says once somebody has led it somewhere, from where it does not follow its hosting. */
+const ledTo = (nameservers: ReadonlyArray<HostName>) => ({ nameservers, awaitsHosting: false });
+
 /** Has the registrar lead a domain elsewhere, or with nothing to its own name servers. */
 export const applyNameservers = (subject: Subject, nameservers: Delegation | null) =>
   perform(subject, {
@@ -70,7 +73,7 @@ export const applyNameservers = (subject: Subject, nameservers: Delegation | nul
         const known = yield* Effect.option(registrar.find(name));
         return Option.match(known, { onNone: () => [], onSome: Struct.get("nameservers") });
       }),
-    record: ({ id }, servers) => Domains.update(id, { nameservers: servers }),
+    record: ({ id }, servers) => Domains.update(id, ledTo(servers)),
   });
 
 /** Keeps what a domain is to have that is still to come. Its registrar is told of it once it is there. */
@@ -101,9 +104,9 @@ export const setNameservers = Effect.fn("Management.setNameservers")(function* (
 ) {
   const domain = yield* domainAt(subject);
   yield* Domains.isExpected(domain)
-    ? prepare(subject, "nameservers", { nameservers: nameservers ?? [] })
+    ? prepare(subject, "nameservers", ledTo(nameservers ?? []))
     : Predicate.isNull(domain.registrar)
-      ? byHand(subject, "nameservers", ({ id }) => Domains.update(id, { nameservers: nameservers ?? [] }))
+      ? byHand(subject, "nameservers", ({ id }) => Domains.update(id, ledTo(nameservers ?? [])))
       : applyNameservers(subject, nameservers);
 });
 

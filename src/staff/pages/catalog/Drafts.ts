@@ -43,6 +43,7 @@ export const partsOn = {
     "requireDomain",
     "temporaryUnder",
     "delivery",
+    "nameservers",
     "setup",
     "welcomeTemplateId",
     "termDays",
@@ -80,7 +81,12 @@ const Postpone = Action.make("PostponeProductPart", Schema.Struct({ id: ProductI
 });
 
 /** What each part is called where it is changed. */
-export const partNames = ({ catalog, settings, titles }: StaffTexts): { readonly [Part in ProductPart]: string } => {
+export const partNames = ({
+  catalog,
+  sales,
+  settings,
+  titles,
+}: StaffTexts): { readonly [Part in ProductPart]: string } => {
   const own = catalog.products;
   return {
     name: catalog.name,
@@ -95,6 +101,7 @@ export const partNames = ({ catalog, settings, titles }: StaffTexts): { readonly
     requireDomain: own.requireDomain,
     temporaryUnder: own.temporaryUnder,
     delivery: own.panel,
+    nameservers: sales.domain.nameservers,
     setup: own.when,
     welcomeTemplateId: own.welcome,
     termDays: own.termDays,

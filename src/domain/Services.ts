@@ -451,6 +451,11 @@ export const ServiceView = Schema.Struct({
   /** The day on which it ends by itself. */
   endsOn: Schema.NullOr(CalendarDate),
   username: Schema.String,
+  /**
+   * Whether its account at the panel is still with the user of the customer who had the service before. Until it has gone
+   * over, nobody is signed in there for it, nor sees or changes its password.
+   */
+  awaitsUser: Schema.Boolean,
   /** The key that gets into a server since it was made. Nothing if none was named. */
   sshKey: Schema.NullOr(NamedKey),
   ip: Schema.String,

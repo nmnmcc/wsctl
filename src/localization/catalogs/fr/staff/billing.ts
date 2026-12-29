@@ -61,6 +61,15 @@ export const billing: StaffTexts["billing"] = {
     cancel: "Annuler les factures",
     mergeQuestion: (count: string) => `Regrouper ${count} factures`,
     mergeWhich: "Au moins deux factures d’un même client",
+    chargeConsequence: "Avec le moyen de paiement enregistré de chaque client",
+    suspend: "Suspendre les services",
+    suspendQuestion: (n: Count) =>
+      plural(n, {
+        one: `Suspendre les services de ${n.text} facture`,
+        many: `Suspendre les services de ${n.text} de factures`,
+        other: `Suspendre les services de ${n.text} factures`,
+      }),
+    suspendConsequence: "Les clients sont prévenus par e-mail",
   },
   invoice: {
     title: (number: string) => `Facture ${number}`,
@@ -349,6 +358,12 @@ export const billing: StaffTexts["billing"] = {
     expired: "Expiré",
   },
   quote: {
+    opened: "Ouvertures",
+    lastOpened: "Dernière ouverture",
+    times: (count) => `${count.text} fois`,
+    reminder: "Rappel",
+    payment: "Paiement",
+    dueIfNow: "À payer si accepté aujourd’hui",
     number: "Numéro",
     subject: "Objet",
     kind: "Destinataire",

@@ -275,6 +275,7 @@ export const sales: StaffTexts["sales"] = {
     stops: "暫停或終止",
   },
   service: {
+    awaitsUser: "在控制面板中，該帳戶仍屬於原客戶的使用者",
     /** Its account goes to another server of its panel. */
     relocation: {
       link: "更換伺服器",
@@ -654,6 +655,15 @@ export const sales: StaffTexts["sales"] = {
     take: "採用",
   },
   domain: {
+    look: {
+      website: "網站",
+      mail: "郵件",
+      again: "重新檢查",
+      checked: "已檢查",
+      answering: (count, all) => plural(count, { other: `${all} 台中 ${count.text} 台有回應` }),
+    },
+    expiryNotice: "到期通知",
+    invoiceOf: (amount) => `帳單 ${amount}`,
     tabs: { dns: "DNS 與郵件", leaving: "轉移" },
     comparison: { field: "欄位", here: "wsctl", same: "一致" },
     costs: { title: "費用", term: "週期" },

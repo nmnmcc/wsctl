@@ -64,6 +64,13 @@ const Subscription = Schema.Struct({
   friendlyName: Schema.String,
 });
 
+/** One subscription by itself, which is still told once it is deleted. */
+const Subscribed = Schema.Struct({
+  status: Schema.String,
+  planId: Schema.Int,
+  suspendedBy: Schema.optional(Schema.String),
+});
+
 const Website = Schema.Struct({
   id: Schema.String,
   domain: Schema.Struct({ domain: Schema.String }),
@@ -179,7 +186,7 @@ const placeOf = ({
     : Effect.succeed({ orgId, subscription: subscriptionId });
 };
 
-const createdAs = ({ owner }: Panel.Account, orgId: string, subscription: number) => ({
+const createdAs = ({ owner }: Panel.Account, orgId: string, subscription: number | string) => ({
   username: owner.email,
   data: { orgId, subscriptionId: `${subscription}` },
 });
@@ -459,12 +466,33 @@ export const enhance = Panel.make({
           ),
         );
 
+      /** All websites of a subscription, those among them where changes are tried out as well. */
+      const websitesOf = (orgId: string, subscription: string) =>
+        Effect.map(
+          Effect.forEach(["normal", "staging"], (kind) =>
+            all(at`/orgs/${orgId}/websites`, Website, { kind, showDeleted: "false" }),
+          ),
+          (kinds) => Array.filter(Array.flatten(kinds), ({ subscriptionId }) => `${subscriptionId}` === subscription),
+        );
+
       /** The subscription that an earlier attempt made for a service in an organization. */
       const madeIn = (orgId: string, { id }: Panel.Held) =>
         Effect.map(
           all(at`/orgs/${orgId}/subscriptions`, Subscription),
           Array.findFirst((subscription) => isActive(subscription) && subscription.friendlyName === id),
         );
+
+      /** Subscribes an organization to a plan for a service, unless an earlier attempt has. */
+      const subscribed = Effect.fn("Enhance.subscribed")(function* (
+        orgId: string,
+        account: Panel.Held,
+        planId: number,
+      ) {
+        const made = yield* madeIn(orgId, account);
+        if (Option.isSome(made)) return made.value.id;
+        const request = post(at`/orgs/${main}/customers/${orgId}/subscriptions`);
+        return (yield* ask(request.pipe(bodyJsonUnsafe({ planId, friendlyName: account.id })), Numbered)).id;
+      });
 
       /** The owner of the organization of a service. */
       const ownedBy = Effect.fn("Enhance.ownedBy")(function* (account: Panel.Held) {
@@ -486,23 +514,15 @@ export const enhance = Panel.make({
           const made = yield* Effect.forEach(theirs, ({ id }) =>
             Effect.map(
               madeIn(id, account),
-              Option.map((subscription) => createdAs(account, id, subscription.id)),
+              Option.map((subscription) => ({ ...createdAs(account, id, subscription.id), isUserKnown: true })),
             ),
           );
           return Option.firstSomeOf(made);
         }),
         create: Effect.fn("Enhance.create")(function* (account) {
           const planId = yield* planIdOf(account);
-          const orgId = yield* customerOf(connection, account);
-          const made = yield* madeIn(orgId, account);
-          const subscriptionId = Option.isSome(made)
-            ? made.value.id
-            : (yield* ask(
-                post(at`/orgs/${main}/customers/${orgId}/subscriptions`).pipe(
-                  bodyJsonUnsafe({ planId, friendlyName: account.id }),
-                ),
-                Numbered,
-              )).id;
+          const { isUserKnown, person: orgId } = yield* customerOf(connection, account);
+          const subscriptionId = yield* subscribed(orgId, account, planId);
           const { domain } = account;
           if (domain !== null) {
             yield* Panel.once(
@@ -513,7 +533,37 @@ export const enhance = Panel.make({
               ),
             );
           }
-          return createdAs(account, orgId, subscriptionId);
+          return { ...createdAs(account, orgId, subscriptionId), isUserKnown };
+        }),
+        // Its websites go to a subscription of the new organization, with their mail and their databases.
+        handOver: Effect.fn("Enhance.handOver")(function* (account) {
+          const { orgId: before, subscription } = yield* placeOf(account);
+          const { isUserKnown, person: orgId } = yield* customerOf(connection, account);
+          if (orgId === before) return { ...createdAs(account, orgId, subscription), isUserKnown };
+          const old = at`/orgs/${before}/subscriptions/${subscription}`;
+          const answer = yield* send(get(old), [404]);
+          const left = answer.status === 404 ? undefined : yield* Http.json(Subscribed)(answer);
+          if (left === undefined || !isActive(left)) {
+            // An earlier attempt has come this far, and its answer got lost.
+            const made = yield* madeIn(orgId, account);
+            return Option.isSome(made)
+              ? { ...createdAs(account, orgId, made.value.id), isUserKnown }
+              : yield* Failure.refused("The subscription of the service does not exist any more in Enhance.");
+          }
+          const subscriptionId = yield* subscribed(orgId, account, left.planId);
+          yield* Effect.forEach(
+            yield* websitesOf(before, subscription),
+            ({ id }) =>
+              order(patch(at`/orgs/${before}/websites/${id}`).pipe(bodyJsonUnsafe({ orgId, subscriptionId }))),
+            { discard: true },
+          );
+          if (left.suspendedBy !== undefined) yield* subscribe(orgId, `${subscriptionId}`, { isSuspended: true });
+          // A subscription takes what is still in it along when it is deleted.
+          if (Array.isReadonlyArrayNonEmpty(yield* websitesOf(before, subscription)))
+            return yield* Failure.refused("Enhance has left a website with the organization that it was to leave.");
+          // Without force, Enhance only marks it as deleted.
+          yield* send(del(old), [404]);
+          return { ...createdAs(account, orgId, subscriptionId), isUserKnown };
         }),
         // Enhance keeps no reason.
         suspend: Effect.fn("Enhance.suspend")(function* (account) {

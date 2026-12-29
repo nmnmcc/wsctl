@@ -1,5 +1,5 @@
 /** How the permissions of roles and keys are chosen and shown: a row for each area, with how far one gets there. */
-import { Array, Option, pipe, Result, String, Struct } from "effect";
+import { Array, Option, pipe, Result, Schema, String, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { CalledByHeading } from "#components/Called";
@@ -8,18 +8,37 @@ import type { Fields } from "#components/Fields";
 import type { Cell } from "#components/Form";
 import { Unfold } from "#components/Unfold";
 import type { Wording } from "#components/Words";
-import { grants, looking, type Need, Permission, PermissionArea, turned } from "#domain/Permission";
-import { ReportName } from "#domain/Reports";
+import { grants, looks, type Need, OwnPermission, type Permission, PermissionArea, turned } from "#domain/Permission";
+import { type AnyReport, PluginReportName, ReportName } from "#domain/Reports";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+
+import { describedIn } from "./Reports.ts";
 
 type Told = Pick<StaffTexts, "permissions" | "report">;
 type Permissions = ReadonlyArray<Permission>;
+type Reports = Pick<Wording, "reports" | "translate">;
+
+const ofReport = (name: AnyReport): Permission => `reports.${name}`;
+
+/** Everything that can be granted one by one: what wsctl has by itself, and the reports of plugins that are on. */
+export const grantable = ({ reports }: Pick<Wording, "reports">): Permissions => [
+  ...Array.filter(OwnPermission.literals, (each) => each !== "all"),
+  ...Array.map(reports, ({ name }) => ofReport(name)),
+];
+
+/** The report that a permission is about. One whose plugin is off or gone is still granted, and has its name left. */
+const reportIn = (permission: Permission): Option.Option<AnyReport> =>
+  Option.orElse(
+    Array.findFirst(ReportName.literals, (name) => permission === ofReport(name)),
+    () => Schema.decodeUnknownOption(PluginReportName)(String.replace(/^reports\./, "")(permission)),
+  );
 
 /** What a permission is called beside the others of its area. */
-export const nameOf = ({ permissions: { special, verbs }, report }: Told, permission: Permission): string =>
-  pipe(
-    Array.findFirst(ReportName.literals, (name) => permission === `reports.${name}`),
-    Option.map((name) => report.report[name].title),
+export const nameOf = (texts: Told, words: Reports, permission: Permission): string => {
+  const { special, verbs } = texts.permissions;
+  return pipe(
+    reportIn(permission),
+    Option.map((name) => describedIn(texts, words)(name).title),
     Option.orElse(() =>
       pipe(
         Struct.keys(special),
@@ -36,22 +55,23 @@ export const nameOf = ({ permissions: { special, verbs }, report }: Told, permis
     ),
     Option.getOrElse(() => verbs.look),
   );
+};
 
 /** What one needs to do something, as whoever grants it finds it. */
-export const neededName = (texts: Told, needed: Need): string => {
+export const neededName = (texts: Told, words: Reports, needed: Need): string => {
   const { areas, everything } = texts.permissions;
   if (needed === "all") return everything;
   const area = Option.getOrElse(
     Array.findFirst(PermissionArea.literals, (each) => each === needed || String.startsWith(`${each}.`)(needed)),
     () => null,
   );
-  const name = needed === "reports" ? "" : nameOf(texts, needed);
+  const name = needed === "reports" ? "" : nameOf(texts, words, needed);
   return Array.join(Array.filter([area === null ? "" : areas[area], name], String.isNonEmpty), " · ");
 };
 
 /** All that one needs, or asks for. */
-export const neededNames = (texts: Told, { format }: Wording, needs: ReadonlyArray<Need>): string =>
-  format.list(Array.map(needs, (needed) => neededName(texts, needed)));
+export const neededNames = (texts: Told, words: Wording, needs: ReadonlyArray<Need>): string =>
+  words.format.list(Array.map(needs, (needed) => neededName(texts, words, needed)));
 
 /** Those of them that lie in an area, which is what stands before the dot. */
 const within = (area: PermissionArea, permissions: Permissions): Permissions =>
@@ -65,7 +85,7 @@ const byArea = (permissions: Permissions) =>
   );
 
 /** Those of them with which one looks and does no more. */
-const looksIn = (permissions: Permissions): Permissions => Array.intersection(permissions, looking);
+const looksIn = (permissions: Permissions): Permissions => Array.filter(permissions, looks);
 
 const areSame = (some: Permissions, others: Permissions): boolean =>
   some.length === others.length && Array.isReadonlyArrayEmpty(Array.difference(some, others));
@@ -110,7 +130,12 @@ interface Changed {
 }
 
 /** What is different from what was there before, for each area and each single permission. */
-export const changesOf = (texts: Told, words: Pick<Wording, "format">, before: Permissions, after: Permissions) => {
+export const changesOf = (
+  texts: Told,
+  words: Pick<Wording, "format" | "reports" | "translate">,
+  before: Permissions,
+  after: Permissions,
+) => {
   const { areas, off, on, verbs } = texts.permissions;
   const furthest = (permissions: Permissions, rights: AreaRights): string => {
     const seen = heldOf(permissions, rights.look).length;
@@ -127,39 +152,36 @@ export const changesOf = (texts: Told, words: Pick<Wording, "format">, before: P
     Array.reduce(some, after, (all, each) => turned(all, [each], grants(before, each)));
   const isChanged = (some: Permissions) => Array.some(some, (each) => grants(before, each) !== grants(after, each));
 
-  return Array.flatMap(
-    areasOf(Array.filter(Permission.literals, (each) => each !== "all")),
-    (rights): ReadonlyArray<Changed> => {
-      const { area, single } = rights;
-      const own = Array.flatMap(steps, (step) => rights[step]);
-      return [
-        ...(isChanged(own)
-          ? [
-              {
-                key: area,
-                area,
-                name: areas[area],
-                before: furthest(before, rights),
-                after: furthest(after, rights),
-                undone: undone(own),
-              },
-            ]
-          : []),
-        ...pipe(
-          area === "reports" ? [] : single,
-          Array.filter((each) => isChanged([each])),
-          Array.map((each) => ({
-            key: each,
-            area,
-            name: nameOf(texts, each),
-            before: grants(before, each) ? on : off,
-            after: grants(after, each) ? on : off,
-            undone: undone([each]),
-          })),
-        ),
-      ];
-    },
-  );
+  return Array.flatMap(areasOf(grantable(words)), (rights): ReadonlyArray<Changed> => {
+    const { area, single } = rights;
+    const own = Array.flatMap(steps, (step) => rights[step]);
+    return [
+      ...(isChanged(own)
+        ? [
+            {
+              key: area,
+              area,
+              name: areas[area],
+              before: furthest(before, rights),
+              after: furthest(after, rights),
+              undone: undone(own),
+            },
+          ]
+        : []),
+      ...pipe(
+        area === "reports" ? [] : single,
+        Array.filter((each) => isChanged([each])),
+        Array.map((each) => ({
+          key: each,
+          area,
+          name: nameOf(texts, words, each),
+          before: grants(before, each) ? on : off,
+          after: grants(after, each) ? on : off,
+          undone: undone([each]),
+        })),
+      ),
+    ];
+  });
 };
 
 /** So many of so many. */
@@ -196,7 +218,7 @@ const RightsTable = <M, Whole extends object>(
     const boxes = h.div
       .class("rights-single")
       .attrs({ role: "group", "aria-label": areas[area] })
-      .children(...Array.map(single, (each) => box(each, [each], nameOf(texts, each), false)));
+      .children(...Array.map(single, (each) => box(each, [each], nameOf(texts, words, each), false)));
     // There are many reports, and most people see all of them or none.
     return area === "reports"
       ? Unfold(h, amountOf(words, heldOf(cell.value, single).length, single.length), boxes)
@@ -262,7 +284,7 @@ export const permissionFields = <M, Whole extends object>(
   },
 ) => {
   const { onlyLook, ownChoice, template } = texts.permissions;
-  const offered = Array.filter(Permission.literals, (each) => each !== "all" && may(each));
+  const offered = Array.filter(grantable(words), may);
   const ready: ReadonlyArray<{ readonly label: string; readonly grants: Permissions }> = [
     ...(everything === null ? [] : [{ label: everything, grants: ["all" as const] }]),
     { label: onlyLook, grants: looksIn(offered) },
@@ -313,6 +335,7 @@ export const PermissionList = <M>(
   if (Array.contains(permissions, "all")) return h.div(everything);
   if (Array.isReadonlyArrayEmpty(permissions)) return h.div(nothing);
   const { format } = words;
+  const looking = looksIn(grantable(words));
   // Where one sees everything and does nothing, the name of the area is enough.
   const [seen, others] = Array.partition(byArea(permissions), (each) =>
     areSame(each.permissions, within(each.area, looking)) ? Result.succeed(areas[each.area]) : Result.fail(each),
@@ -320,7 +343,7 @@ export const PermissionList = <M>(
   return h.ul.children(
     Array.isReadonlyArrayNonEmpty(seen) && h.li.key("look").children(granted(verbs.look, format.list(seen))),
     ...Array.map(others, ({ area, permissions: some }) =>
-      h.li.key(area).children(granted(areas[area], format.list(Array.map(some, (each) => nameOf(texts, each))))),
+      h.li.key(area).children(granted(areas[area], format.list(Array.map(some, (each) => nameOf(texts, words, each))))),
     ),
   );
 };

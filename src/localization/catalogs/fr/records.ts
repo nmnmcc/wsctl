@@ -144,6 +144,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "protection contre les robots",
   application: "application",
   accessPoint: "point d’accès Peppol",
+  rateSource: "source de taux de change",
   connector: "connecteur",
   authority: "administration fiscale",
   staffNote: "note",
@@ -235,6 +236,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Prestataire de paiement de la facture ${number} défini : ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Remplacement de la facture ${number} par ${by}`,
   InvoiceHeld: ({ invoice: number, hold }) => `Mise en attente de la facture ${number} : ${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `Prélèvement de la facture ${number} lancé`,
+  SuspensionOrdered: ({ invoice: number }) => `Suspension des services de la facture ${number} lancée`,
   InvoiceReleased: ({ invoice: number }) => `Fin de la mise en attente de la facture ${number}`,
   InvoiceReopened: ({ invoice: number }) => `Facture ${number} de nouveau à payer`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
@@ -394,6 +397,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       change: `Changement de formule du service ${service} sur son panneau`,
       password: `Changement du mot de passe du service ${service}`,
       login: `Connexion au panneau du service ${service}`,
+      changeUser: `Transfert du service ${service} à son nouvel utilisateur sur le panneau`,
       start: `Démarrage de la machine du service ${service}`,
       shutdown: `Arrêt de la machine du service ${service}`,
       reboot: `Redémarrage de la machine du service ${service}`,
@@ -538,6 +542,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `Demande de modification du devis ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `Nouvelle demande du devis ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `Acceptation du devis ${quote}, facture ${number}`,
+  QuoteOpened: ({ quote }) => `Ouverture du devis ${quote}`,
   QuoteDeclined: ({ quote }) => `Refus du devis ${quote}`,
   CampaignMoved: ({ name, status }) => `Campagne « ${name} » : ${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `Mise en attente du devis ${quote}`,
@@ -811,8 +816,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Ajout de ${format.number(rules)} ${plural(format.count(rules), { one: "règle de taxe", many: "de règles de taxe", other: "règles de taxe" })} pour l’Union européenne`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>
     pricesFollowed
-      ? `Taux de change de la Banque centrale européenne du ${format.day(day)} repris ; prix ajustés`
-      : `Taux de change de la Banque centrale européenne du ${format.day(day)} repris`,
+      ? `Taux de change publiés du ${format.day(day)} appliqués ; prix ajustés`
+      : `Taux de change publiés du ${format.day(day)} appliqués`,
   TaxRateChanged: ({ before, country, rate }) =>
     `Taux de taxe passé de ${format.rate(before)} à ${format.rate(rate)} (${format.country(country)})`,
   JobFailed: ({ task, subject }) =>

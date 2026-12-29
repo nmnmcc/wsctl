@@ -842,7 +842,8 @@ changed the role, and when:
 - For projects: **All projects**, **Create projects**, **Edit projects**, with their links and the time of others,
   and **Bill projects**, which has time worked invoiced. Without the first, **View**, **Change** and **Delete** are about the projects that someone is
   responsible for, has a task of, or watches, as [projects](projects.md#who-sees-a-project) say.
-- Each report has its own, as some have figures that not everyone should know. An export is downloaded by whoever may see the records that it holds, such as invoices with **View** of billing,
+- Each report has its own, as some have figures that not everyone should know, and so has each that a [plugin](plugins.md#a-report)
+  brings. An export is downloaded by whoever may see the records that it holds, such as invoices with **View** of billing,
   and made, changed and removed by whoever may change them. The books belong to billing too.
 
 **View** of customers shows who they are and how to reach them. What they owe and have paid ahead is there only with **View** of

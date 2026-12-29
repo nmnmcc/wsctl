@@ -18,10 +18,10 @@ import { AnnouncementId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
+import { Published } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { AnnouncementSheet, isSame, ListSubjects, SubjectLink } from "./AnnouncementFields.ts";
-import { Published } from "./ArticleFields.ts";
 import { ListPictures } from "./PictureForm.ts";
 
 class GetAnnouncement extends UiHttpApi.QueryService<GetAnnouncement>()("staff/GetAnnouncement", {

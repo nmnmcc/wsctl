@@ -1,6 +1,7 @@
 import { Array, Effect, Result } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { CalendarEventInput } from "#domain/Calendar";
 import { needsOfView, type ViewedList } from "#domain/SavedViews";
@@ -15,7 +16,9 @@ import * as SavedViews from "../SavedViews.ts";
 import * as Several from "../Several.ts";
 import * as Todos from "../Todos.ts";
 import * as Workbench from "../Workbench.ts";
+import * as WorkbenchFile from "../WorkbenchFile.ts";
 import { permitted } from "./Access.ts";
+import { send } from "./Sheets.ts";
 import { address } from "./Whence.ts";
 
 /** Makes sure that somebody may give away what they name, before any of it is. */
@@ -57,6 +60,8 @@ export const PlanningLive = HttpApiBuilder.group(Api, "planning", (handlers) =>
     assignees: ({ query }) => inquiry(Colleagues.able(query.kind ?? "Todo")),
     queue: ({ query }) => inquiry(Workbench.list(query)),
     queueCounts: ({ query }) => inquiry(Workbench.counts(query)),
+    queueFile: ({ query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(WorkbenchFile.of(query, session)), send)),
     queueDone: ({ query }) => inquiry(Workbench.done(query)),
     assignWork: ({ payload }) => Effect.andThen(mayHand(payload), Workbench.assign(payload)),
     scheduleWork: ({ payload }) => Effect.andThen(mayHand(payload), Workbench.schedule(payload)),

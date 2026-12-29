@@ -64,16 +64,18 @@ import * as StaffTexts from "#staff/Texts";
 
 import * as Blocks from "../Blocks.ts";
 import * as Captcha from "../Captcha.ts";
+import type { Database } from "../database/Database.ts";
 import * as Entrance from "../Entrance.ts";
 import { frameOf } from "../Front.ts";
 import * as Identities from "../Identities.ts";
 import { shownAlways } from "../mail/Frame.ts";
 import { escaped } from "../Markup.ts";
-import * as Modules from "../Modules.ts";
 import { inquiry, office, supposing } from "../Operation.ts";
 import { admittedBy } from "../Others.ts";
 import * as OwnWords from "../OwnWords.ts";
 import * as Payments from "../Payments.ts";
+import type { BroughtReports } from "../plugins/Loader.ts";
+import type { Registry } from "../plugins/Registry.ts";
 import * as Previews from "../Previews.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Sessions from "../Sessions.ts";
@@ -81,7 +83,7 @@ import * as Rules from "../Settings.ts";
 import { Site } from "../Site.ts";
 import * as SiteClosings from "../SiteClosings.ts";
 import * as Store from "../Store.ts";
-import { siteView } from "../Surroundings.ts";
+import { type Named, namedForCustomers, namedForStaff, siteView } from "../Surroundings.ts";
 import { Assets, type Wanted } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
 import * as Blocking from "./Blocking.ts";
@@ -144,8 +146,8 @@ interface Side<A extends Place, Viewer, Clients, R, Admitting> {
   readonly unwelcome: (viewer: Viewer, here: string) => string | null;
   /** The languages that whoever has none yet can read the pages in. */
   readonly languages: (settings: Settings) => ReadonlyArray<Language>;
-  /** The names of modules that whoever looks may know. */
-  readonly names: (viewer: Viewer) => typeof Modules.named;
+  /** What plugins bring that whoever looks may know. */
+  readonly names: (viewer: Viewer) => Effect.Effect<Named, never, BroughtReports | Database | Registry>;
   /** Whether whoever asks finds the pages closed while they are. */
   readonly isShutOut: (viewer: Viewer) => boolean;
   /** What of other makers may run on a page. Staff are never at the mercy of any of them. */
@@ -480,7 +482,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
         : person === null
           ? CustomerRoute.SignIn.href({ search: { next: here } })
           : CustomerRoute.Accounts.href({ search: { next: here } }),
-    names: () => Modules.namedOpenly,
+    names: () => namedForCustomers,
     isShutOut: ({ isStaff }) => !isStaff,
     // The form of a payment provider may come on any page, as the pages change without loading anew, and so may the
     // console of a machine for whoever is in an account.
@@ -575,7 +577,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
                 ? StaffRoute.Queue.href()
                 : null,
     unwelcome: ({ session }, here) => (session === null ? StaffRoute.SignIn.href({ search: { next: here } }) : null),
-    names: ({ session }) => (session === null ? Modules.namedOpenly : Modules.named),
+    names: ({ session }) => (session === null ? namedForCustomers : namedForStaff(session)),
     isShutOut: () => false,
     admitted: () => Effect.succeed(nobody),
     page: (_, { _tag }) => _tag,

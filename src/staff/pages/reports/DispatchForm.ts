@@ -24,10 +24,11 @@ import {
 } from "#domain/Dispatches";
 import { DispatchId, ExportId } from "#domain/Ids";
 import { noNumber } from "#domain/Problem";
-import { ReportName, reports } from "#domain/Reports";
+import { AnyReport, isOwn } from "#domain/Reports";
 import { clocksOf } from "#domain/Zones";
 
 import { commands, queries } from "../../Client.ts";
+import { describedIn } from "../../Reports.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetDeliveryServer } from "./DeliveryServerForm.ts";
@@ -81,7 +82,7 @@ export const DispatchForm = Html.component({
     /** What goes out already, or null if it is something new. */
     known: Schema.NullOr(DispatchView),
     /** What a new one has at first. */
-    reports: Schema.Array(ReportName),
+    reports: Schema.Array(AnyReport),
     exports: Schema.Array(ExportId),
     /** The page without the form. */
     back: Schema.String,
@@ -102,7 +103,8 @@ export const DispatchForm = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { back, known } = h.props;
-      const { report, reports: labels, titles } = texts;
+      const { reports: labels, titles } = texts;
+      const described = describedIn(texts, words);
       const { sending: own } = labels;
       const { format, messages } = words;
       const { common } = messages;
@@ -128,14 +130,22 @@ export const DispatchForm = Html.component({
             { label: titles.Reports },
             h.div.class("stack stack-s").children(
               ...Array.map(areas, (area) => {
-                const names = reportsIn(area, visit);
+                const open = reportsIn(area, visit);
+                // One whose plugin is off or gone is still there to be taken out.
+                const names =
+                  area === "plugins"
+                    ? Array.union(
+                        open,
+                        Array.filter(chosen.value, (name) => !isOwn(name)),
+                      )
+                    : open;
                 const count = Array.intersection(names, chosen.value).length;
                 return (
                   Array.isReadonlyArrayNonEmpty(names) &&
                   Unfold(
                     h,
                     h.span(labels.areas[area], count > 0 && ` · ${format.number(count)}`),
-                    ...Array.map(names, (name) => fields.member(chosen, name, { label: report.report[name].title })),
+                    ...Array.map(names, (name) => fields.member(chosen, name, { label: described(name).title })),
                   ).key(area)
                 );
               }),
@@ -196,7 +206,7 @@ export const DispatchForm = Html.component({
               },
             ),
             // What is about the present is about no other days.
-            Array.some(chosen.value, (name) => reports[name].span !== null) &&
+            Array.some(chosen.value, (name) => described(name).span !== null) &&
               fields.select(fields.cell("period"), {
                 label: common.spans.label,
                 options: Array.map(Period.literals, (value) => ({ value, label: periods[value] })),

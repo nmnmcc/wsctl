@@ -135,6 +135,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "ボット対策",
   application: "アプリケーション",
   accessPoint: "Peppol アクセスポイント",
+  rateSource: "為替レートの提供元",
   connector: "外部連携",
   authority: "税務当局",
   staffNote: "メモ",
@@ -226,6 +227,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `請求書 ${number} の決済サービスを指定：${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `請求書 ${number} を ${by} に差し替え`,
   InvoiceHeld: ({ invoice: number, hold }) => `請求書 ${number} を保留：${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `請求書 ${number} の決済を実行`,
+  SuspensionOrdered: ({ invoice: number }) => `請求書 ${number} のサービスを停止`,
   InvoiceReleased: ({ invoice: number }) => `請求書 ${number} の保留を解除`,
   InvoiceReopened: ({ invoice: number }) => `請求書 ${number} を未払いに戻す`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
@@ -355,6 +358,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       change: `コントロールパネルでサービス ${service} のプランを変更`,
       password: `サービス ${service} のパスワードを変更`,
       login: `サービス ${service} のコントロールパネルにログイン`,
+      changeUser: `コントロールパネルでサービス ${service} を新しいユーザーに移管`,
       start: `サービス ${service} のマシンを起動`,
       shutdown: `サービス ${service} のマシンをシャットダウン`,
       reboot: `サービス ${service} のマシンを再起動`,
@@ -469,6 +473,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `見積書 ${quote} の変更を依頼`,
   QuoteRenewalRequested: ({ quote }) => `見積書 ${quote} を再依頼`,
   QuoteAccepted: ({ quote, invoice: number }) => `見積書 ${quote} を承諾（請求書 ${number}）`,
+  QuoteOpened: ({ quote }) => `見積書 ${quote} を閲覧`,
   QuoteDeclined: ({ quote }) => `見積書 ${quote} を辞退`,
   CampaignMoved: ({ name, status }) => `キャンペーン「${name}」：${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `見積書 ${quote} を保留`,
@@ -704,8 +709,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   UnionRulesAdded: ({ rules }) => `EU 向けの税率ルールを ${format.number(rules)} 件追加`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>
     pricesFollowed
-      ? `欧州中央銀行の ${format.day(day)} の為替レートを取り込み、価格を調整`
-      : `欧州中央銀行の ${format.day(day)} の為替レートを取り込み`,
+      ? `${format.day(day)} に公表された為替レートを適用し、価格を調整`
+      : `${format.day(day)} に公表された為替レートを適用`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)} の税率を ${format.rate(before)} から ${format.rate(rate)} に変更`,
   JobFailed: ({ task, subject }) => `処理の失敗：${vocabulary.task[task]}${subject === "" ? "" : `（${subject}）`}`,

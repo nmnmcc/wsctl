@@ -1236,18 +1236,27 @@ and its file have the same step and day for each.
 
 Tick some invoices to do something to all of them. A bar at the lower edge has the likeliest as buttons, and the rest in its menu:
 
-| What                        | With which invoices     | What happens                                                         |
-| --------------------------- | ----------------------- | -------------------------------------------------------------------- |
-| **Send reminder**           | unpaid, with exceptions | As [below](#reminders-of-your-own)                                   |
-| **Send again**              | unpaid or paid          | Each customer gets the mail about the invoice, or the receipt, again |
-| **Extend due date**         | unpaid                  | All get the same later day                                           |
-| **Await payment**           | unpaid                  | All wait until the same day                                          |
-| **Hand over to collection** | unpaid and not on hold  | As [below](#debts-that-somebody-else-collects)                       |
-| **Cancel invoices**         | drafts or unpaid        | With one reason for all of them                                      |
-| **Merge invoices**          | unpaid, of one customer | As [with others](#copies-parts-and-one-for-several)                  |
-| **Open as PDF**             | all that have a number  | One file with all of them                                            |
+| What                                 | With which invoices        | What happens                                                             |
+| ------------------------------------ | -------------------------- | ------------------------------------------------------------------------ |
+| **Send reminder**                    | unpaid, with exceptions    | As [below](#reminders-of-your-own)                                       |
+| **Collect**                          | unpaid, with a method kept | Each is charged now, as on the day on which that happens by itself       |
+| **One payment for several invoices** | unpaid, of one customer    | Leads to the form that makes a [link](#when-somebody-else-pays) for them |
+| **Suspend services**                 | overdue, for a service     | Their late services are suspended now, and customers are told            |
+| **Send again**                       | unpaid or paid             | Each customer gets the mail about the invoice, or the receipt, again     |
+| **Extend due date**                  | unpaid                     | All get the same later day                                               |
+| **Await payment**                    | unpaid                     | All wait until the same day                                              |
+| **Hand over to collection**          | unpaid and not on hold     | As [below](#debts-that-somebody-else-collects)                           |
+| **Cancel invoices**                  | drafts or unpaid           | With one reason for all of them                                          |
+| **Merge invoices**                   | unpaid, of one customer    | As [with others](#copies-parts-and-one-for-several)                      |
+| **Open as PDF**                      | all that have a number     | One file with all of them                                                |
 
 An action is offered only if it fits all that you chose. What is refused stays ticked, with the reason. All others are done.
+
+**Collect** charges the payment method that each customer keeps for that, and after one that was declined the next one, if they
+want that. Whoever does not pay by themselves, or not so much, is not charged. What came of it is on the page of each invoice
+soon after. **Suspend services** does for the chosen invoices what [your rules](#a-renewal-from-invoice-to-suspension) would do
+later. It spares whoever they spare, such as customers whose money is on its way or who have named a day.
+
 **Send reminder** is on the page of an invoice as well, with the same form.
 
 ### One invoice at a glance
@@ -1382,6 +1391,26 @@ A **label** (popular, new, sale) draws attention to an extension in the store. *
 customers narrow the list down. You name them in every language in **Extension categories**, say which extensions are in each,
 and put them into the order in which the store shows them. An extension can be in several.
 
+### Name servers
+
+A new domain, or one that comes from another provider, gets the first of these that there are:
+
+1. those that the customer or you have entered in the order,
+2. those of the hosting that the customer has for this domain here: the **Name servers** of the product, on its page **Setup**, or else
+   those of the server on which it is,
+3. the **Name servers** of the extension, or of [several at once](#several-extensions-at-once),
+4. those of the hosting that is ordered with the domain and is still to be set up, if every server on which that can be has the
+   same,
+5. the **Default name servers** in **Settings → Domains**.
+
+Some registries register a domain only once its name servers answer for it. The name servers of its hosting do so as soon as that is
+set up, which may be later. Enter some for such an extension that answer for every domain. When a domain and its hosting come
+from one order, wsctl leads the domain to the name servers of the hosting once both are there, unless somebody has named others for it
+by then.
+
+The name servers of a product are also those of which its customers read on the page of the service and in the mail about it. Other
+name servers for an extension, a product or a server hold for what comes from then on: domains that are here stay where they lead.
+
 ### The search for a domain
 
 **Domains** in the store has the prices of all extensions: for a registration, a transfer and a renewal, and for the redemption,
@@ -1402,8 +1431,8 @@ file. An address can look up 20 lists in an hour, as each of them asks registrar
 ### Domains from other providers
 
 A domain can also stay where it is. Whoever configures a product with **Existing domain** reads which name servers and which
-address the domain has now, and which it needs for the product, each with a button that copies it. The name servers are those of
-the servers on which the product can be set up, or else those in **Settings → Domains**, and the address is that of the server.
+address the domain has now, and which it needs for the product, each with a button that copies it. The name servers are [those of
+the product](#name-servers), and the address is that of the server.
 Either is left out if it is known only once the product is set up: where the servers of the group differ in it, and for the
 address also where each account gets one of its own. A name below a domain, such as `shop.example.com`, needs only an address.
 From one IP address, 60 domains can be looked at in a minute.
@@ -1481,8 +1510,8 @@ registrar changes the cost.
 
 ### Several extensions at once
 
-Choose extensions in the list, and then **Edit**, to set the same for all of them: their registrar, categories and label,
-whether a transfer needs a code and a registration an accepted order, what [extras](#extras-of-domains) cost, and for how many
+Choose extensions in the list, and then **Edit**, to set the same for all of them: their registrar, categories, label and [name
+servers](#name-servers), whether a transfer needs a code and a registration an accepted order, what [extras](#extras-of-domains) cost, and for how many
 years they are offered. Below each of these stands what they have now, or **Several values**. Tick what you want to change.
 Whatever has no tick stays as it is at each of them.
 
@@ -2459,10 +2488,12 @@ that is paid for.
 - With **New password for the control panel**, whoever knew the old one gets in no more. Only panels that can change a
   password have it. The new customer sees the new one on the page of the service. A suspended service
   keeps the one it has until somebody changes it.
+- At Enhance and Pterodactyl, where [a customer is one user](integrations.md#whose-user-it-is), the service goes to the user of the
+  new customer. The old one gets in there no more, and needs no new password for what they keep.
 - With **Notify both customers by email**, both get [a mail](mail.md) that does not name the other one, and the new customer
   gets the invoice. A credit note for what was taken off an invoice is mailed in any case.
 - The registrar learns nothing. The holder of a domain stays the same until somebody changes it.
-- A service at [Enhance, Pterodactyl or Virtualizor](integrations.md#whose-user-it-is) cannot go to another customer.
+- A machine at [Virtualizor](integrations.md#whose-user-it-is) cannot go to another customer.
 
 ## Discounts
 
@@ -2664,12 +2695,16 @@ the customer is charged, for whoever asks you for that.
 Each account has one currency, for good once there is an order, an invoice or credit. Products, options and domains have
 their own price in each. What has no price in a currency is not offered in it.
 
-The exchange rates are yours to enter, or those of the European Central Bank. In **Settings → Currencies**, **Look up bank
-rates** shows them beside yours and changes nothing. If prices follow the rates, the page also shows what each product would
-cost by them. **Apply bank rates** has them hold. With **Update exchange rates from the European Central Bank every day**
-both happen with the daily work. The bank publishes about 30 currencies on working days, as what one euro is worth in
-each. wsctl tells them in your default currency, which has to be among them. A currency that the bank does not publish
-keeps the rate that you entered.
+The exchange rates are yours to enter, or those that are published. In **Settings → Currencies**, **Look up published
+rates** shows them beside yours, with who has published each and when, and changes nothing. If prices follow the rates, the page also shows what each product would
+cost by them. **Apply published rates** has them hold. With **Update exchange rates every day**
+both happen with the daily work. wsctl tells them in your default currency, which has to be among them. A currency for which nobody
+publishes a rate keeps the one that you entered.
+
+The European Central Bank publishes about 30 currencies on working days. For others, such as many of Africa, South America and the Gulf,
+set up **Open Exchange Rates** in **Settings → All connections → New connection**, which needs an account there, or [a
+plugin](plugins.md#a-source-of-exchange-rates) for the bank that your country goes by. Such a source goes first, and the European Central
+Bank has what it lacks. As long as one of them does not answer, all rates stay as they are.
 
 The rates propose prices that are missing, and convert what you have set once for everybody in your default currency, such as
 the late fee and the fixed commission. With **Adjust prices to the exchange rates** they set prices as well: whenever rates are taken, each price in
@@ -2695,7 +2730,8 @@ What a report is made of stands below its figures, for the same period: below **
 taxes by country, the companies that owe the tax themselves, and the invoices, below **Unpaid amounts by age** who owes how much,
 each unpaid invoice with the day of its last reminder, and what was overdue at the end of each month. Above it stand what is unpaid and overdue in your default currency, how many customers are late, and who is the longest. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
 customers, services, invoices and tickets lead to them. Any of them can go [out by itself](operating.md#regular-reports) every
-month.
+month. A [plugin](plugins.md#a-report) can bring reports of your own. They stand under **From plugins**, with the
+same periods, sums, pictures and files.
 
 Amounts in several currencies are never added up in a table. Above **Income** stands what all of them come to in your default
 currency, beside the time before, and the list of payments says it of each payment in another one. That goes by the rate that
@@ -2751,11 +2787,18 @@ Some reports look ahead or compare:
 Staff write a quote for a customer or for somebody without an account, and send it with a day until which it can be accepted.
 Above its lines stands what you propose in your own words, and each line can say more below its description. **Take from
 product** fills in a line with the name, the description and the price of a product, which is then [ordered with the
-quote](#a-quote-that-sells-products). **Internal notes** are seen by nobody else. The quote goes out as a mail with the PDF. If nobody has answered it, a mail reminds of it so many days before it ends as
+quote](#a-quote-that-sells-products). **Internal notes** are seen by nobody else, and can be changed on the page of the quote
+also once it is accepted. The quote goes out as a mail with the PDF. If nobody has answered it, a mail reminds of it so many days before it ends as
 **Remind about open quotes** in **Settings → Invoices** says, unless it was sent only then. After its last day nobody can accept it.
 
 **Sales → Quotes** has a view for each state with how many quotes are in it, and says what each comes to with the taxes of its
-recipient. **Export** makes a file of those that the list has. The page of a quote says when it was sent, and what was done with it since.
+recipient. The list says how often the customer has opened a quote and when last, until when it can be accepted, and when the
+mail reminds of it. You narrow it down to who has sent the quotes and to the days on which they end. **Export** makes a file of
+those that the list has. The page of a quote says when it was sent and opened, what comes next, and what was done with it since.
+
+A quote counts as opened once somebody of the account sees its page in a browser, once an hour for each person. Staff who look
+at the account do not count, and neither does the PDF in the mail, of which wsctl does not know whether anybody reads it: its mails
+have nothing in them that tells. So nothing is said of quotes for people without an account.
 
 **Schedule** says in which steps the work is done, what each begins with and how long it takes. It stands below the sums,
 on the page and in the PDF. At the end of the PDF are the address of the page on which the customer can accept the quote,

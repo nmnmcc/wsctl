@@ -9,7 +9,7 @@ order: 11
 Once a day, from the **Time of the daily work** on, wsctl does this, in this order:
 
 1. follows the [tax rates](billing.md#rates-of-the-european-union) that are published,
-2. takes the [exchange rates](billing.md#several-currencies) of the European Central Bank, if **Update exchange rates from the European Central Bank every day** in **Settings → Currencies** is on,
+2. takes the [exchange rates](billing.md#several-currencies) that are published, if **Update exchange rates every day** in **Settings → Currencies** is on,
 3. asks the registrars what [extensions cost](billing.md#costs-and-margins), and sets the prices whose rule says so,
 4. asks the payment providers what they have [sent to your bank](billing.md#transfers-that-your-bank-tells-of),
 5. brings the prices of premium names of domains up to date,
@@ -227,9 +227,13 @@ permission to do the work yourself, except for to-dos. The day moves an invoice 
 which a bank waits for an answer. The colleague is told [at the bell](#what-you-are-told), and by mail if they want that. **Mark as done** takes to-dos off the list.
 **Undo** in the message below takes back what you have just done to several, so that each has again whom and what day it had. Their own view has [more of each](#to-dos).
 
+**Export** makes a file of what the list has just then, all pages of it, for a spreadsheet: what kind of work each entry is, what it
+is about and whose, the amount, the reason, who looks after it, until when, and since when it waits. Each late invoice has a row of
+its own there.
+
 **Done** lists what the staff did on a day, from the activity log, with the way to what it was done with. How they sign in
 themselves is not in it. Programs have the same in the [API](api.md):
-`GET /api/staff/queue` and `GET /api/staff/queue/done`.
+`GET /api/staff/queue`, `GET /api/staff/queue/file` and `GET /api/staff/queue/done`.
 
 ### Saved views
 
@@ -327,13 +331,14 @@ the arrows choose, and Enter opens. It knows
   The number that a ticket had before it was merged leads to the one that remains,
 - invoices, orders and payments by their amount, written with its decimals or its currency, such as `267.75` or `€80`,
 - payments and disputes by the number that the payment provider gave them, and stored cards by their last four digits,
-- and the pages of the staff by their names.
+- articles of the help by their titles and what they say in every language, drafts included,
+- and the pages of the staff by their names, among them each report and each email template.
 
 Parts of words are enough, and capitals and accents do not matter. _Mueller_ finds _Müller_, and the other way round. Everyone finds only what their role may see, and tickets
 only of their departments. People come before what is only named like them. Whoever may see customers also finds what a customer has by the customer: a name brings the services,
 domains, invoices, orders, quotes, tickets, projects and disputes of whoever is called that, after all that says the name itself.
 
-**Show all results** leads to one list of everything, with what fits best first, and so does Enter as long as nothing is chosen.
+Below what fits best stands how many results there are. **Show all results** leads to one list of all of them, with what fits best first, and so does Enter as long as nothing is chosen.
 It says whose each thing is, how it stands, when something was last done with it, and how much it is about. Above it each kind
 has a view of its own with the number of results, of which no more than 1,000 are counted.
 
@@ -689,12 +694,13 @@ another one than that for the [backups](#backups-by-wsctl), and shows the line t
 wsctl saves the server, it writes a file there, reads it back, lists the folder and removes the file. All of this needs a role
 with **Everything**. From then on **Send regularly** has a box for the server. Each report and each export becomes a CSV file of any
 size, called like it with the day behind it, such as `income-2026-12-01.csv`; of the name of an export only letters and digits stay, with
-hyphens between them. A file that is there already under that name is replaced. If the server does not answer, wsctl tries again,
+hyphens between them, and a report of a plugin has the name of that plugin before its own. A file that is there already under that name is replaced. If the server does not answer, wsctl tries again,
 and then the job is among the [failed ones](#work-in-the-background).
 
 Below the reports, **Regular reports** lists all of it, with when it goes out next and when it did last. There you change it,
 send it now, or pause it. What would have gone out in a pause is not sent afterwards, and what was due several times while
-wsctl did not run goes out once.
+wsctl did not run goes out once. While the plugin of a report is off or removed, the mail says that the report is not available, and the
+server gets no file of it.
 
 Whoever sets it up needs **Change** of the settings, and must be allowed to see every report and every record that goes out. The same
 is true of each colleague who gets it. Whose role no longer has one of them gets no more of these mails, which the list says beside

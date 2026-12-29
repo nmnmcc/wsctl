@@ -1,17 +1,18 @@
 /** The rows of a report as a table, and as pictures. */
-import { Array, Option, pipe, Record, String, Struct } from "effect";
+import { Array, Option, pipe, String } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Bars, Columns } from "#components/Chart";
 import { type Column, Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import { addMonths, type CalendarDate } from "#domain/CalendarDate";
-import { Cell, type ColumnName, mostRows, type ReportName, reports } from "#domain/Reports";
+import { Cell, mostRows } from "#domain/Reports";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { cellText } from "#localization/Cells";
+import { labelOf } from "#localization/Reports";
 
 import { pageOf, type Reader } from "../../Links.ts";
-import { asCell, isUpright, mostBars, type Picture, type Row } from "./Figures.ts";
+import { asCell, isUpright, type Look, mostBars, type Picture, type Row } from "./Figures.ts";
 
 export interface Reads {
   readonly words: Wording;
@@ -96,13 +97,11 @@ export const CellTable = <M>(
 export const ReportTable = <M>(
   h: Html.H<M>,
   reads: Reads,
-  name: ReportName,
+  { columns, title }: Look,
   { isComplete, rows }: { readonly rows: ReadonlyArray<Row>; readonly isComplete: boolean },
 ) => {
   const { texts, words } = reads;
   const { report, reports: own } = texts;
-  const { columns } = reports[name];
-  const names: ReadonlyArray<ColumnName> = Struct.keys(columns);
   const shown = shownIn(h, reads);
   const lines: ReadonlyArray<Numbered> = Array.map(rows, (cells, index) => ({ cells, index }));
   const notes = Array.filter(
@@ -117,18 +116,17 @@ export const ReportTable = <M>(
     key: ({ index }) => `${index}`,
     empty: { text: own.empty, add: null },
     // So many figures are compared side by side, also where there is no room for all of them at once.
-    ...(names.length > 7 ? { moved: report.report[name].title } : {}),
+    ...(columns.length > 7 ? { moved: title } : {}),
     columns: pipe(
-      Array.zip(names, Record.values<string, string>(columns)),
-      Array.map(([column, kind], index) => ({ column, kind, index })),
+      Array.map(columns, ({ kind, label, name: column }, index) => ({ column, kind, label, index })),
       Array.filter(
         ({ column, index }) =>
           column !== "currency" &&
           // Where all is in one currency nothing was converted.
           (column !== "converted" || Array.some(rows, (cells) => cells[index]?._tag === "Money")),
       ),
-      Array.map(({ column, index, kind }): Column<Numbered, ReturnType<typeof shown>> => ({
-        name: report.column[column],
+      Array.map(({ index, kind, label }): Column<Numbered, ReturnType<typeof shown>> => ({
+        name: label,
         isNumber: Array.contains(numeric, kind),
         cell: ({ cells }) => Option.match(Array.get(cells, index), { onNone: () => "", onSome: shown }),
       })),
@@ -145,6 +143,7 @@ export const ReportTable = <M>(
 export const Drawing = <M>(
   h: Html.H<M>,
   reads: Reads,
+  look: Look,
   picture: Picture,
   {
     hot,
@@ -156,7 +155,7 @@ export const Drawing = <M>(
     readonly leadsTo: (month: CalendarDate) => string;
   },
 ) => {
-  const { report, reports: own } = reads.texts;
+  const { reports: own } = reads.texts;
   const { format } = reads.words;
   const written = writtenIn(reads);
   const { categories, currency, isCut, series } = picture;
@@ -164,8 +163,8 @@ export const Drawing = <M>(
     written(asCell({ currency, value: currency === null ? value : Math.round(value * 10 ** currency.decimals) }));
   return h.section.class("stack").children(
     ...Array.map(series, ({ column, values }) => {
-      const title =
-        currency === null ? report.column[column] : own.chart.inCurrency(report.column[column], currency.code);
+      const label = labelOf(look, column);
+      const title = currency === null ? label : own.chart.inCurrency(label, currency.code);
       return (isUpright(picture) ? Columns : Bars)(
         h,
         title,
