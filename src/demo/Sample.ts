@@ -120,33 +120,33 @@ const field = {
 /** Where people write to by mail. */
 const helpAddress = "support@example.com";
 
-/** Mails for the desk, as mail servers hand them over. The sample has no request for them, so others have to take them in. */
-const lettersAbout = (ticket: TicketNumber): ReadonlyArray<string> =>
-  Array.map(
+/** A mail for the desk, as mail servers hand it over. The sample has no request for it, so others have to take it in. */
+const letter = (from: string, subject: string, text: string): string =>
+  Array.join(
     [
-      ["Thandiwe Nkosi <thandiwe@example.com>", "Moving my site", "Can you move my site from my old provider?"],
-      // Jonas got the mail from Lena, and has no part in the ticket.
-      [
-        "Jonas Schmidt <jonas@example.net>",
-        `AW: ${ticketTag(ticket)} Umlaute im Domainnamen`,
-        "Und toechter.at bitte!",
-      ],
-      ["Best prices <offers@example.org>", "[SPAM] More visitors for your site", "Only today!"],
-    ] as const,
-    ([from, subject, text]) =>
-      Array.join(
-        [
-          "Authentication-Results: mail.example.com; spf=pass; dkim=pass; dmarc=pass",
-          `From: ${from}`,
-          `To: ${helpAddress}`,
-          `Subject: ${subject}`,
-          "Content-Language: en",
-          "",
-          text,
-        ],
-        "\r\n",
-      ),
+      "Authentication-Results: mail.example.com; spf=pass; dkim=pass; dmarc=pass",
+      `From: ${from}`,
+      `To: ${helpAddress}`,
+      `Subject: ${subject}`,
+      "Content-Language: en",
+      "",
+      text,
+    ],
+    "\r\n",
   );
+
+const lettersAbout = (ticket: TicketNumber): ReadonlyArray<string> => [
+  letter("Thandiwe Nkosi <thandiwe@example.com>", "Moving my site", "Can you move my site from my old provider?"),
+  // Jonas got the mail from Lena, and has no part in the ticket.
+  letter(
+    "Jonas Schmidt <jonas@example.net>",
+    `AW: ${ticketTag(ticket)} Umlaute im Domainnamen`,
+    "Und toechter.at bitte!",
+  ),
+];
+
+/** A mail that nobody wants, for which there is a filter. */
+export const unwanted = letter("Best prices <offers@example.org>", "[SPAM] More visitors for your site", "Only today!");
 
 /** What a product has of a trait of its section: that it has it, or how much. */
 const has = {};
@@ -1877,7 +1877,9 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
       ),
     { discard: true },
   );
-  yield* desk.addMailFilter({ payload: yield* given(MailFilterInput, { kind: "subject_start", value: "[SPAM]" }) });
+  yield* desk.addMailFilter({
+    payload: yield* given(MailFilterInput, { kind: "subject_start", value: "[SPAM]", sparesCustomers: true }),
+  });
   yield* desk.addCannedReply({
     payload: yield* given(CannedReplyInput, {
       category: "Websites",

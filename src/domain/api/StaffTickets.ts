@@ -41,6 +41,8 @@ import {
   DepartmentView,
   FieldPlaceholder,
   MadeTicket,
+  FilteredMail,
+  FilterMatches,
   MailFilterInput,
   MailFilterView,
   ReadyFilter,
@@ -545,6 +547,18 @@ export class DeskApi extends HttpApiGroup.make("desk")
       success: MailFilterId,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
+    /** What a filter would have kept out in the last 30 days, had it been there. */
+    HttpApiEndpoint.post("tryMailFilter", "/mail-filter-trials", {
+      payload: MailFilterInput,
+      success: FilterMatches,
+      error,
+    }).annotate(NeedsOfStaff, "support.change"),
+    /** The mails that filters have kept out, the latest first. */
+    HttpApiEndpoint.get("filteredMails", "/filtered-mails", {
+      query: { before: Schema.optionalKey(IncomingMailId) },
+      success: Page(FilteredMail),
+      error,
+    }),
     /** Deletes a filter of mails. */
     HttpApiEndpoint.delete("removeMailFilter", "/mail-filters/:id", { params: mailFilter, error }).annotate(
       NeedsOfStaff,

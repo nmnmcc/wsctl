@@ -71,6 +71,7 @@ import {
   FollowUpId,
   HookDeliveryId,
   HookId,
+  IncomingMailId,
   IdentityProviderId,
   InvoiceId,
   MailAccountId,
@@ -719,7 +720,10 @@ export const StaffRoute = Route.union({
       edit: Schema.optionalKey(Schema.String),
     },
   }),
-  MailFilters: Route.make("/admin/mail-filters", { search: { edit: Schema.optionalKey(New) } }),
+  MailFilters: Route.make("/admin/mail-filters", {
+    /** `before` is where the mails below the filters go on that they have kept out. */
+    search: { edit: Schema.optionalKey(New), before: Schema.optionalKey(IncomingMailId) },
+  }),
   /** All of them, those of one kind of owner, or those of the department that the address names. */
   CustomFields: Route.make("/admin/custom-fields", {
     search: {

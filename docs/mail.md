@@ -701,6 +701,11 @@ stands in the log with the filter that applied. **Block** beside a mail that wai
 small letters are the same to a filter, and the answers of your staff to mails of wsctl are always taken. Filters are
 for mails only: whoever is blocked can still use the pages.
 
+A filter can let in what comes from the address of a customer or of a contact, unless your mail server says that their DMARC
+has failed. Below a new filter stands what it would have kept out in the last 30 days. The list of the filters says who has
+added each, when it last kept a mail out and how many in the last 30 days, and below it are the mails that they have kept out.
+Open one of them to read it and to make a ticket of it.
+
 ### Staff answer by mail
 
 Whoever gets a mail about a message in a ticket can simply answer it. The answer goes to the customer under the name of the

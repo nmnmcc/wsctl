@@ -71,7 +71,8 @@ const asked = Effect.gen(function* () {
   return { ...ticket, key, Subject: `Re: ${ticketTag(ticket.number)} No mail` };
 });
 
-const block = (kind: MailFilterKind, value: string) => operation(Incoming.addFilter({ kind, value }));
+const block = (kind: MailFilterKind, value: string, sparesCustomers = false) =>
+  operation(Incoming.addFilter({ kind, value, sparesCustomers }));
 
 layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
   test.effect("waits in the ticket if its sender has no part there, until staff let it in", () =>
@@ -240,10 +241,60 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
       yield* send({ From: "notspam@example.org" });
       assert.lengthOf(yield* tickets, 2);
       assert.strictEqual(yield* answerOf(block("sender", "SPAM@example.org")), "mail_filters_taken");
-      const [filter] = yield* Incoming.filters;
+      const [filter] = yield* inquiry(Incoming.filters);
       assert.isDefined(filter);
       yield* operation(Incoming.removeFilter(filter.id));
-      assert.lengthOf(yield* Incoming.filters, 4);
+      assert.lengthOf(yield* inquiry(Incoming.filters), 4);
+    }),
+  );
+
+  test.effect("is let in from a customer and shown to staff if a filter keeps it out from others", () =>
+    Effect.gen(function* () {
+      yield* addDepartment("Desk", { email: desk });
+      const ada = Email.make("ada@example.com");
+      const { id: customerId } = yield* World.addCustomer("Ada", { email: ada });
+      const wanted = { kind: "subject", value: "OFFER", sparesCustomers: true } as const;
+      yield* send({ From: "me@casino.example", Subject: "An offer" });
+      yield* send({ From: "me@casino.example", Subject: "An offer" });
+      yield* send({ From: "you@casino.example", Subject: "Offers" });
+      yield* send({ From: ada, Subject: "Your offer" });
+      assert.lengthOf(yield* tickets, 4);
+
+      // What it would keep out is found by the rule by which it does so.
+      const matches = yield* inquiry(Incoming.matchesOf(wanted));
+      assert.deepStrictEqual(matches, {
+        count: 3,
+        mails: [
+          { sender: Email.make("me@casino.example"), subject: "An offer", count: 2 },
+          { sender: Email.make("you@casino.example"), subject: "Offers", count: 1 },
+        ],
+      });
+      assert.strictEqual((yield* inquiry(Incoming.matchesOf({ ...wanted, sparesCustomers: false }))).count, 4);
+
+      yield* block("subject", "offer", true);
+      yield* block("text", "casino");
+      yield* send({ From: "me@casino.example", Subject: "Offer!" });
+      yield* send({ From: ada, Subject: "That offer" });
+      yield* send({ From: ada, Subject: "A question" }, "What about your casino?");
+      assert.lengthOf(yield* tickets, 5);
+      const { entries } = yield* inquiry(Incoming.filtered());
+      assert.deepStrictEqual(
+        Array.map(entries, ({ customer, filter, subject }) => [subject, filter, customer?.id ?? null]),
+        [
+          ["A question", "casino", customerId],
+          ["Offer!", "offer", null],
+        ],
+      );
+      assert.deepStrictEqual(
+        Array.map(yield* inquiry(Incoming.filters), ({ kept, value }) => ({ kept, value })),
+        [
+          { kept: 1, value: "offer" },
+          { kept: 1, value: "casino" },
+        ],
+      );
+      yield* World.setDay("2025-02-20");
+      World.isWith((yield* inquiry(Incoming.filters))[0], { kept: 0, latestAt: entries[1]?.createdAt });
+      assert.strictEqual((yield* inquiry(Incoming.matchesOf(wanted))).count, 0);
     }),
   );
 

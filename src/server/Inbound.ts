@@ -98,7 +98,7 @@ class Unfiled extends Data.TaggedError("Unfiled")<{
   readonly verdict: Extract<Incoming.Verdict, { readonly outcome: "ignored" | "refused" }>;
 }> {}
 
-const ignore = (reason: IgnoredMail, filter: string | null = null) =>
+const ignore = (reason: IgnoredMail, filter: Incoming.Meant | null = null) =>
   new Unfiled({ verdict: { outcome: "ignored", reason, filter } });
 
 const refuse = (reason: RefusedMail, ticketId: TicketId | null = null) =>
@@ -511,10 +511,10 @@ const file = Effect.fnUntraced(function* (
     if (Option.isSome(answer)) return answer.value;
   }
   if (Array.contains(own.addresses, from)) return yield* ignore("own");
-  const filter = yield* Incoming.filterFor({ ...arrival, sender: from });
-  if (Option.isSome(filter)) return yield* ignore("filtered", filter.value.value);
-  if (yield* Incoming.sendsMany(from)) return yield* ignore("too_many");
   const senders = letter.isDoubtful ? [] : yield* sendersFrom(from);
+  const filter = yield* Incoming.filterFor({ ...arrival, sender: from }, Array.isReadonlyArrayNonEmpty(senders));
+  if (Option.isSome(filter)) return yield* ignore("filtered", filter.value);
+  if (yield* Incoming.sendsMany(from)) return yield* ignore("too_many");
   // Whoever writes under the address of a customer would have the answers sent to themselves.
   const copies = settings.copiesByMail && letter.isGenuine ? letter.others : [];
   const ticket = yield* ticketOf(letter);

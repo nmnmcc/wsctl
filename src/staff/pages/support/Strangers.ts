@@ -27,7 +27,7 @@ class GetStrangers extends UiHttpApi.QueryService<GetStrangers>()("staff/GetStra
 
 const BlockButton = Action.make("BlockButton", Email, {
   command: AddMailFilter,
-  args: (value) => ({ payload: { kind: "sender" as const, value } }),
+  args: (value) => ({ payload: { kind: "sender" as const, value, sparesCustomers: false } }),
 });
 
 export const Strangers = Html.component({
@@ -78,7 +78,7 @@ export const Strangers = Html.component({
                   ...findingFacts(h, texts, findings),
                   [
                     own.earlier,
-                    earlier === 0
+                    earlier === 0 || !visit.sees("Log")
                       ? format.number(earlier)
                       : h.a
                           .attr("href", StaffRoute.Log.href({ search: { kind: "Incoming", search: sender } }))
@@ -99,11 +99,12 @@ export const Strangers = Html.component({
                   ],
                   [
                     own.original,
-                    PartLink(h, words, {
-                      href: StaffRoute.LogEntry.href({ params: { id } }),
-                      label: texts.overview.queue.open,
-                      of: own.original,
-                    }),
+                    visit.sees("LogEntry") &&
+                      PartLink(h, words, {
+                        href: StaffRoute.LogEntry.href({ params: { id } }),
+                        label: texts.overview.queue.open,
+                        of: own.original,
+                      }),
                   ],
                 ]),
               ),

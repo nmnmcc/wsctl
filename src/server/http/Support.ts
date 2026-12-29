@@ -188,6 +188,8 @@ export const DeskLive = HttpApiBuilder.group(Api, "desk", (handlers) =>
     removeCannedReply: ({ params }) => operation(Support.removeCannedReply(params.id)),
     mailFilters: () => inquiry(Incoming.filters),
     addMailFilter: ({ payload }) => operation(Incoming.addFilter(payload)),
+    tryMailFilter: ({ payload }) => inquiry(Incoming.matchesOf(payload)),
+    filteredMails: ({ query }) => inquiry(Incoming.filtered(query.before)),
     removeMailFilter: ({ params }) => operation(Incoming.removeFilter(params.id)),
   }),
 );
