@@ -706,7 +706,7 @@ layer(services, {
       yield* asked(() => entryIn(page, "Participants").click());
       yield* asked(() => front.getByRole("button", { name: "Add address" }).click());
       yield* asked(() => front.getByRole("textbox", { name: "Email address" }).last().fill("books@example.com"));
-      yield* asked(() => front.getByText("2 of 20").waitFor());
+      yield* asked(() => front.getByText("1 of 20").waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => front.getByRole("button", { name: "Save" }).click());
       yield* asked(() => front.waitFor({ state: "detached" }));

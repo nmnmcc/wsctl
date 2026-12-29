@@ -53,6 +53,7 @@ describe("A domain that leads on to a website", () => {
       "A vpn 203.0.113.2",
       "TXT @ owner=lena",
       "MX @ mx.elsewhere.example",
+      'CAA @ 0 issue "ca.example"',
       "A @ 192.0.2.10",
       "CNAME www shop.example",
     ]);
