@@ -122,7 +122,11 @@ layer(services, {
       yield* asked(() => page.locator(".calendar-month").getByRole("link", { name: "Wed, 20 Jan" }).focus());
       yield* asked(() => page.keyboard.press("Enter"));
       yield* asked(() => page.getByRole("heading", { level: 2, name: "Wed, 20 Jan" }).waitFor());
-      yield* asked(() => page.keyboard.press("Tab"));
+      // What is planned on a day comes after its number. The sample has its meeting on the weekday of today.
+      const next = page.locator(".calendar-month").getByRole("link", { name: "Thu, 21 Jan" });
+      const isThere = asked(() => next.evaluate((link) => link === document.activeElement));
+      const tabbed = asked(() => page.keyboard.press("Tab")).pipe(Effect.andThen(isThere));
+      assert.isTrue(yield* Effect.repeat(tabbed, { until: Boolean, times: 9 }));
       yield* asked(() => page.keyboard.press("Enter"));
       yield* asked(() => page.getByRole("heading", { level: 2, name: "Thu, 21 Jan" }).waitFor());
       // Each step can be gone back.
