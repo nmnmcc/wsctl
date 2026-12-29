@@ -76,6 +76,12 @@ const said = (
       href: formOf(id),
       at: beginsAt(time, on),
     }),
+    Note: ({ id, title }) => ({
+      ...plain,
+      key: id,
+      name: title,
+      href: StaffRoute.Note.href({ params: { id } }),
+    }),
     Work: ({ id, title, ...time }) => ({
       ...plain,
       key: id,

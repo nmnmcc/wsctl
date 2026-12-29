@@ -21,6 +21,7 @@ const note = (title: string, values: Partial<StaffNoteInput> = {}): StaffNoteInp
   readersChange: false,
   pinned: false,
   about: null,
+  days: null,
   ...values,
 });
 

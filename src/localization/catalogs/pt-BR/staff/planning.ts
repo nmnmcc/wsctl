@@ -129,6 +129,7 @@ export const planning: StaffTexts["planning"] = {
     role: "Função",
     editors: "Edição",
     readersChange: "Editável por quem lê",
+    inCalendar: "Mostrar no calendário",
     pinned: "Fixada no topo",
     isPinned: "Fixada",
     pin: "Fixar",

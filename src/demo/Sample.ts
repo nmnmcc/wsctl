@@ -435,6 +435,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       readersChange: true,
       pinned: true,
       about: null,
+      days: { startsOn: CalendarDate.addDays(meetsOn, 3), endsOn: CalendarDate.addDays(meetsOn, 5) },
     }),
   });
   yield* Effect.forEach(

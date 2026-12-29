@@ -54,16 +54,16 @@ const Message = UiSchema.TaggedEnum({
 });
 
 type Event = Extract<CalendarEntry, { readonly _tag: "Event" }>;
-type Work = Extract<CalendarEntry, { readonly _tag: "Work" }>;
+type Placed = Extract<CalendarEntry, { readonly _tag: "Event" | "Note" | "Work" }>;
 
-const isPlaced = CalendarEntry.isAnyOf(["Event", "Work"]);
+const isPlaced = CalendarEntry.isAnyOf(["Event", "Note", "Work"]);
 
 /** Whether it is there all day, be it on one of several days. */
-const isWhole = ({ endsAt, endsOn, startsAt, startsOn }: Event | Work, on: CalendarDate): boolean =>
+const isWhole = ({ endsAt, endsOn, startsAt, startsOn }: Placed, on: CalendarDate): boolean =>
   startsAt === null || (startsOn < on && (on < endsOn || endsAt === null));
 
 /** From which minute of a day to which it takes place. */
-const stretchOf = ({ endsAt, endsOn, startsAt, startsOn }: Event | Work, on: CalendarDate) => {
+const stretchOf = ({ endsAt, endsOn, startsAt, startsOn }: Placed, on: CalendarDate) => {
   const from = startsOn < on || startsAt === null ? 0 : minuteOf(startsAt);
   const until = on < endsOn ? day : endsAt === null ? from : minuteOf(endsAt);
   return { from, until: Number.clamp(until, { minimum: from + shortest, maximum: day }) };

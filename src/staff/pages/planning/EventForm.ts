@@ -18,6 +18,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Audience, ListAffectedServers } from "../content/IssueForms.ts";
+import { SpanFields } from "./SpanFields.ts";
 
 const group = "planning";
 
@@ -102,22 +103,13 @@ export const EventForm = Html.component({
       const inputs = (drawn: Fields.Parts<typeof CalendarEventInput.Encoded>) => {
         const fields = Fields.of(h, words, drawn);
         const { set, value } = drawn.whole;
-        const { endsOn, publish, repeats, serverId, startsOn } = value;
+        const { publish, repeats, serverId } = value;
         // Customers read of work at a server that is done once.
         const canPublish = serverId !== null && repeats === null && visit.may("content.change");
         return fields.form(
           fields.text(fields.cell("title"), { label: own.title }),
           h.div.class("columns").children(
-            fields.day(
-              // The last day is not left behind.
-              {
-                path: "startsOn",
-                value: startsOn,
-                set: (next) => set({ ...value, startsOn: next, endsOn: endsOn < next ? next : endsOn }),
-              },
-              { label: own.startsOn },
-            ),
-            fields.day(fields.cell("endsOn"), { label: own.endsOn }),
+            ...SpanFields(texts, fields, { path: "", value, set: (days) => set({ ...value, ...days }) }),
             fields.optionalText(fields.cell("startsAt"), {
               label: own.startsAt,
               type: "time",

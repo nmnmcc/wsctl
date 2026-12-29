@@ -23,6 +23,7 @@ import * as Calendar from "#server/Calendar";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
+import * as Notes from "#server/Notes";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Staff from "#server/Staff";
 import * as Todos from "#server/Todos";
@@ -52,6 +53,7 @@ const plain = { text: "", assigneeId: null, about: null, steps: [] };
 
 const nameOf: (entry: CalendarEntry) => string = CalendarEntry.match({
   Event: ({ title }) => title,
+  Note: ({ title }) => title,
   Work: ({ title }) => title.en ?? "",
   Due: ({ what }) => (what._tag === "Todo" ? what.title : what._tag),
   TaxReturn: ({ name }) => name,
@@ -111,6 +113,32 @@ layer(World.layer, { buildPerTest: true })("The calendar", (test) => {
           assert.instanceOf(yield* Effect.flip(inquiry(Calendar.event(id))), NotFound);
         }),
       );
+    }),
+  );
+
+  test.effect("has the notes that are put on some days, for whoever reads them", () =>
+    Effect.gen(function* () {
+      const [ada, grace] = [yield* Desk.addAdmin("Ada"), yield* Desk.addAdmin("Grace")];
+      const written = (title: string, reader: "Everyone" | "Self", startsOn: string, endsOn: string) =>
+        operation(
+          Notes.add({
+            title,
+            text: "Text",
+            reader: { _tag: reader },
+            readersChange: false,
+            pinned: false,
+            about: null,
+            days: { startsOn: day(startsOn), endsOn: day(endsOn) },
+          }),
+        ).pipe(Desk.asAdmin(ada));
+      const duty = yield* written("Duty", "Everyone", "2026-01-12", "2026-01-13");
+      yield* written("Gifts", "Self", "2026-01-13", "2026-01-13");
+      const from = shown("2026-01-13", "2026-01-14");
+      assert.deepStrictEqual(yield* from.pipe(Desk.asAdmin(ada)), [["2026-01-13", "event", 2, "Duty", "Gifts"]]);
+      // Whoever may do everything finds what a colleague wrote for themselves only by asking for it.
+      assert.deepStrictEqual(yield* from.pipe(Desk.asAdmin(grace)), [["2026-01-13", "event", 1, "Duty"]]);
+      yield* operation(Notes.remove(duty)).pipe(Desk.asAdmin(ada));
+      assert.deepStrictEqual(yield* from.pipe(Desk.asAdmin(grace)), []);
     }),
   );
 

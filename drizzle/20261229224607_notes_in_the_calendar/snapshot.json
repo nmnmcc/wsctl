@@ -1,0 +1,154 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "225fa0e2-e2f5-4eef-95cb-9c10d51d0e1d",
+  "prevIds": [
+    "8e4584be-01cc-4bec-a79b-1e5f76b7a244"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "staff_notes",
+        "starts_on"
+      ],
+      "writes": [
+        "s|col|public.staff_notes.starts_on",
+        "n|col|public.staff_notes.starts_on",
+        "e|col|public.staff_notes.starts_on"
+      ],
+      "reads": [
+        "n|tbl|public.staff_notes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "staff_notes",
+        "ends_on"
+      ],
+      "writes": [
+        "s|col|public.staff_notes.ends_on",
+        "n|col|public.staff_notes.ends_on",
+        "e|col|public.staff_notes.ends_on"
+      ],
+      "reads": [
+        "n|tbl|public.staff_notes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "staff_notes",
+        "staff_notes_starts_on_index"
+      ],
+      "writes": [
+        "s|idx|public.staff_notes_starts_on_index",
+        "n|idx|public.staff_notes_starts_on_index",
+        "e|idx|public.staff_notes_starts_on_index",
+        "n|rel|public.staff_notes_starts_on_index"
+      ],
+      "reads": [
+        "n|tbl|public.staff_notes",
+        "n|sch|public",
+        "n|col|public.staff_notes.starts_on"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "staff_notes"
+      ],
+      "writes": [
+        "s|ck|public.staff_notes.staff_notes_days",
+        "n|ck|public.staff_notes.staff_notes_days",
+        "e|ck|public.staff_notes.staff_notes_days",
+        "n|con|public.staff_notes.staff_notes_days"
+      ],
+      "reads": [
+        "n|tbl|public.staff_notes",
+        "n|sch|public",
+        "n|col|public.staff_notes.starts_on",
+        "n|col|public.staff_notes.ends_on"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_notes",
+        "name": "starts_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_notes",
+        "name": "ends_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_notes",
+        "name": "staff_notes_starts_on_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "starts_on",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_notes",
+        "name": "staff_notes_days",
+        "value": "(\"starts_on\" is null) = (\"ends_on\" is null) and (\"ends_on\" is null or \"ends_on\" >= \"starts_on\")",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -135,6 +135,7 @@ export const planning = {
     role: "Role",
     editors: "Editable by",
     readersChange: "Editable by its readers",
+    inCalendar: "Show in the calendar",
     pinned: "Pinned to the top",
     isPinned: "Pinned",
     pin: "Pin",

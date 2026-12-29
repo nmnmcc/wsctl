@@ -127,6 +127,7 @@ export const planning: StaffTexts["planning"] = {
     role: "役割",
     editors: "編集",
     readersChange: "閲覧できる人も編集可",
+    inCalendar: "カレンダーに表示",
     pinned: "一番上に固定",
     isPinned: "固定中",
     pin: "固定",

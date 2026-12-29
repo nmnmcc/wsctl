@@ -5,7 +5,7 @@ import { addDays, addMonths, CalendarDate, dayOfMonth, daysUntil, isAfter, isBef
 import { atMinute, ClockTime, minuteOf } from "./ClockTime.ts";
 import { ScheduledTask } from "./DailySchedule.ts";
 import { DailySubject } from "./DailyWork.ts";
-import { CalendarEventId, DailyRunId, DomainId, NetworkIssueId, ServerId, TaxReturnId } from "./Ids.ts";
+import { CalendarEventId, DailyRunId, DomainId, NetworkIssueId, ServerId, StaffNoteId, TaxReturnId } from "./Ids.ts";
 import type { Permission } from "./Permission.ts";
 import { fitting } from "./Problem.ts";
 import { CustomerName, ServiceName } from "./Reference.ts";
@@ -195,6 +195,8 @@ export const CalendarEntry = Schema.TaggedUnion({
     ...time.fields,
     repeats: Schema.Boolean,
   },
+  /** A note that its author has put on some days. It takes the whole of them. */
+  Note: { id: StaffNoteId, title: Schema.String, ...time.fields },
   /** Planned work of which customers read. */
   Work: { id: NetworkIssueId, title: TranslatedLine, ...time.fields },
   /** Something that waits for the staff and has to be done on this day. */
@@ -221,9 +223,9 @@ export const CalendarEntry = Schema.TaggedUnion({
 export type CalendarEntry = typeof CalendarEntry.Type;
 
 /**
- * What the calendar shows, each by itself: events and planned work, to-dos and
- * deadlines, the daily work, and the services and domains that are renewed or
- * expire.
+ * What the calendar shows, each by itself: events, notes and planned work,
+ * to-dos and deadlines, the daily work, and the services and domains that are
+ * renewed or expire.
  */
 export const CalendarKind = Schema.Literals(["event", "due", "automatic", "renewal"]);
 export type CalendarKind = typeof CalendarKind.Type;

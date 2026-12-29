@@ -127,6 +127,7 @@ export const planning: StaffTexts["planning"] = {
     role: "角色",
     editors: "可改",
     readersChange: "可讀者可改",
+    inCalendar: "在行事曆中顯示",
     pinned: "置頂",
     isPinned: "已置頂",
     pin: "置頂",
