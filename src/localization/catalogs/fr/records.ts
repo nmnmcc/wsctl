@@ -395,6 +395,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       change: `Changement de formule du service ${service} sur son panneau`,
       password: `Changement du mot de passe du service ${service}`,
       login: `Connexion au panneau du service ${service}`,
+      changeUser: `Transfert du service ${service} à son nouvel utilisateur sur le panneau`,
       start: `Démarrage de la machine du service ${service}`,
       shutdown: `Arrêt de la machine du service ${service}`,
       reboot: `Redémarrage de la machine du service ${service}`,

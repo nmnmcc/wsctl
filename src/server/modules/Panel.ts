@@ -131,6 +131,11 @@ export interface Created {
   readonly username: string;
   /** The address that the account got for itself, as far as the panel tells it by then. */
   readonly ip?: string;
+  /**
+   * Whether the user whom it went to may have been there before, at a panel where a customer is one user. That one keeps
+   * the password that it has, which is that of the other services with it, and the one that came along is given to nobody.
+   */
+  readonly isUserKnown?: boolean;
   readonly data: Readonly<Record<string, string>>;
 }
 
@@ -330,6 +335,13 @@ export interface Panel {
   readonly terminate: (account: Account) => Effect.Effect<void, ModuleError>;
   /** Makes the limits of the account those of the product and the options. */
   readonly change: (account: Account) => Effect.Effect<void, ModuleError>;
+  /**
+   * Gives an account to the user of another customer, at a panel where a customer is one user. The owner that the account
+   * names is the new one, whose user is found or made as `create` does it, and what is kept of it still says where it is.
+   * Whoever had it before gets in no more, nor does anybody whom they had let in. One that is with that user already
+   * stays there. Without this, services of such a panel stay with their customers.
+   */
+  readonly handOver?: (account: Account) => Effect.Effect<Created, ModuleError>;
   /** Gives the account the password that it carries. */
   readonly setPassword?: (account: Account) => Effect.Effect<void, ModuleError>;
   /** Has the panel choose a new password, which it tells. */

@@ -98,6 +98,7 @@ export const services: CustomerTexts["services"] = {
     create: (product: string) => `${product} の設定`,
   },
   panel: {
+    awaited: "コントロールパネルはまだ利用できません",
     open: "コントロールパネル",
     title: "コントロールパネルの機能",
     shortcut: {

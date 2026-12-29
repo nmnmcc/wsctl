@@ -348,6 +348,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       change: `在控制面板變更服務 ${service} 的方案`,
       password: `變更服務 ${service} 的密碼`,
       login: `登入服務 ${service} 的控制面板`,
+      changeUser: `在控制面板中將服務 ${service} 轉移給新使用者`,
       start: `啟動服務 ${service} 的機器`,
       shutdown: `關閉服務 ${service} 的機器`,
       reboot: `重新啟動服務 ${service} 的機器`,

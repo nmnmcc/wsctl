@@ -328,6 +328,9 @@ wsctl uses `/api` at the address of the control panel, at port 443.
 - To suspend and to reactivate are those of the subscription; Enhance keeps no reason. To delete deletes the subscription
   with its websites and all their data.
 - A new password is that of the login, so it is the same for all services of the customer.
+- If a service [goes to another customer](#whose-user-it-is), the organisation of the new customer gets a subscription to the
+  same plan, the websites move into it with all that is in them, and the subscription that they came from is deleted once it
+  is empty.
 - Customers go from the page of their service to Enhance as the owner of their organisation, through a link that signs
   them in once.
 
@@ -461,7 +464,9 @@ those of the plan, if they are given.
 - The host name of a machine is the domain of its service, or else the username that wsctl chose. If the answer to the
   creation of a machine gets lost, wsctl takes the machine of the user with this host name. So give the machines of one
   customer different domains.
-- wsctl keeps the ID of each machine and of its user, and does nothing to a machine that has another user now.
+- wsctl keeps the ID of each machine and of its user, and does nothing to a machine that has another user now. So a
+  machine cannot [go to another customer](#whose-user-it-is): Virtualizor changes its user only together with settings
+  that it would reset to their defaults.
 - To suspend and to reactivate are those of Virtualizor, which stop a machine and keep its user from starting it.
 - To shut down asks the system of the machine to end. To reinstall installs the template anew, with the password of the
   service; what was on the disk is lost.
@@ -584,6 +589,9 @@ and the limits: memory, swap, disk, processor, block I/O weight, databases, addi
 - To suspend and to reactivate are those of Pterodactyl. To shut down sends the signal that stops a server gracefully,
   and to restart one that stops it and starts it again.
 - A new password is that of the user, so it is the same for all servers of the customer.
+- If a server [goes to another customer](#whose-user-it-is), it gets the user of that one, and whoever the old customer has
+  let in there is removed. That needs a key that opens the Client API; without one, a server with such guests stays with
+  its user until you have removed them in Pterodactyl.
 - What a server uses is its disk. Pterodactyl does not say for which time it counts traffic, so wsctl does not show it.
 
 When the product or an option changes, the limits change with it; the egg, the image, the startup command and the
@@ -813,8 +821,14 @@ whose user it takes for a new service:
 - Otherwise it is the user of another service that the customer has at this server, or a new one. If somebody has the
   address there already, the service waits in **Operations → Status → Health** and is tried again, until the
   customer has opened the link in the mail with which wsctl asked them to confirm the address.
-- A service there cannot be [given to another customer](billing.md#another-customer-takes-over), who would get into
-  everything that the old one has there. Sell the new customer a service of their own, and move the content at the panel.
+- A service there that [another customer takes over](billing.md#another-customer-takes-over) goes to the user of that one,
+  by the same rules, and the old customer keeps their user with all else that they have there. It takes a moment: until it
+  is done, nobody gets from wsctl into the panel or sees a password, and both sides read why on the page of the service. If the panel
+  does not answer, the service waits under **Operations → Status → Health** and is tried again.
+- The services of a customer at one server have one password, that of their user. Whoever gets a user for the first time finds a new
+  one on the page of the service. Whoever has one already keeps the password.
+- Virtualizor cannot give a machine to another user without changing it, so a machine there stays with its customer. Sell
+  the new customer one of their own, and move the content.
 - A service of an account whose address changes stays with the user that it has. Whoever shall not get in any more has to be
   removed there.
 

@@ -356,6 +356,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       change: `コントロールパネルでサービス ${service} のプランを変更`,
       password: `サービス ${service} のパスワードを変更`,
       login: `サービス ${service} のコントロールパネルにログイン`,
+      changeUser: `コントロールパネルでサービス ${service} を新しいユーザーに移管`,
       start: `サービス ${service} のマシンを起動`,
       shutdown: `サービス ${service} のマシンをシャットダウン`,
       reboot: `サービス ${service} のマシンを再起動`,

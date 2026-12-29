@@ -645,6 +645,7 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendOnDay: "再開日による停止の解除",
     alignStatus: "アカウントの状態の反映",
     rekey: "移管したサービスのパスワードの変更",
+    changeUser: "コントロールパネルでのサービスの新しいユーザーへの移管",
     links: "サービスのコントロールパネルへのリンク設定",
     paidUntil: "サービスの支払い済み期限のコントロールパネルへの通知",
     agreedMail: "同意後にサービスのメールを転送",

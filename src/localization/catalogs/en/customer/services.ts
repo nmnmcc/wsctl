@@ -113,6 +113,7 @@ export const services = {
     create: (product: string) => `Setup of ${product}`,
   },
   panel: {
+    awaited: "Access to the control panel is not ready yet",
     open: "Control panel",
     title: "In the control panel",
     shortcut: {

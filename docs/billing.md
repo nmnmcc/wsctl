@@ -2479,10 +2479,12 @@ that is paid for.
 - With **New password for the control panel**, whoever knew the old one gets in no more. Only panels that can change a
   password have it. The new customer sees the new one on the page of the service. A suspended service
   keeps the one it has until somebody changes it.
+- At Enhance and Pterodactyl, where [a customer is one user](integrations.md#whose-user-it-is), the service goes to the user of the
+  new customer. The old one gets in there no more, and needs no new password for what they keep.
 - With **Notify both customers by email**, both get [a mail](mail.md) that does not name the other one, and the new customer
   gets the invoice. A credit note for what was taken off an invoice is mailed in any case.
 - The registrar learns nothing. The holder of a domain stays the same until somebody changes it.
-- A service at [Enhance, Pterodactyl or Virtualizor](integrations.md#whose-user-it-is) cannot go to another customer.
+- A machine at [Virtualizor](integrations.md#whose-user-it-is) cannot go to another customer.
 
 ## Discounts
 

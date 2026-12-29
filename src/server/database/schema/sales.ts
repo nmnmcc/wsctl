@@ -571,6 +571,11 @@ export const services = snakeCase.table(
     setup: setup(),
     /** Whether its customer gets a mail once it is set up. */
     isWelcomed: boolean().notNull().default(true),
+    /**
+     * Whether its account is still with the user of the customer who had it before, at a panel where a customer is one user.
+     * Until it has gone over, nobody is signed in there for it.
+     */
+    awaitsUser: boolean().notNull().default(false),
     /** The package at its panel that staff chose in place of the usual one. */
     packageName: text(),
     /** The language of its account there, if staff chose another than that of the customer. */

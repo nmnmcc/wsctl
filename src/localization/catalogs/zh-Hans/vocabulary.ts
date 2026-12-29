@@ -639,6 +639,7 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendOnDay: "在设定的日期恢复服务",
     alignStatus: "同步账户状态",
     rekey: "为转移的服务更换密码",
+    changeUser: "在控制面板中将服务转移给新用户",
     links: "在服务的控制面板中设置链接",
     paidUntil: "将服务的付费截止日期告知控制面板",
     agreedMail: "同意后转发服务的邮件",

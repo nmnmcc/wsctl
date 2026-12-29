@@ -292,6 +292,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       change: `Changed the plan of service ${service} at its panel`,
       password: `Changed the password of service ${service}`,
       login: `Signed in to the panel of service ${service}`,
+      changeUser: `Moved service ${service} to its new user in the panel`,
       start: `Started the machine of service ${service}`,
       shutdown: `Shut down the machine of service ${service}`,
       reboot: `Restarted the machine of service ${service}`,

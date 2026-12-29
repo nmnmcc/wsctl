@@ -657,6 +657,7 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendOnDay: "Lift a suspension on the day set for it",
     alignStatus: "Match the status of an account",
     rekey: "Set a new password for a service that was moved",
+    changeUser: "Move a service to its new user in the panel",
     links: "Set the links in the panel of a service",
     paidUntil: "Tell the panel until when a service is paid",
     agreedMail: "Forward emails of a service to whoever has agreed",

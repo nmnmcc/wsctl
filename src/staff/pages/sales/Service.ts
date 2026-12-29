@@ -357,6 +357,7 @@ export const Service = Html.component({
                     place !== null &&
                       place.relocation !== null &&
                       RelocationNotice(h, { props: { id, relocation: place.relocation } }),
+                    service.awaitsUser && Notice(h, "info", own.awaitsUser),
                     failedSetup !== null && Notice(h, "bad", TroubleText(h, { texts, words }, failedSetup.trouble)),
                     WaitingChange(h, h.reads, service),
                     cancellation !== null &&

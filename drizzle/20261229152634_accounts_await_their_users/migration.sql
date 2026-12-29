@@ -1,0 +1,1 @@
+ALTER TABLE "services" ADD COLUMN "awaits_user" boolean DEFAULT false NOT NULL;

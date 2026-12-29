@@ -189,6 +189,7 @@ const states: Readonly<Record<ServiceAction, ReadonlyArray<ServiceStatus>>> = {
   change: LiveServiceStatus.literals,
   password: RunningServiceStatus.literals,
   login: RunningServiceStatus.literals,
+  changeUser: LiveServiceStatus.literals,
   start: RunningServiceStatus.literals,
   shutdown: RunningServiceStatus.literals,
   reboot: RunningServiceStatus.literals,
@@ -196,16 +197,23 @@ const states: Readonly<Record<ServiceAction, ReadonlyArray<ServiceStatus>>> = {
   reinstall: LiveServiceStatus.literals,
 };
 
+/** What nobody does as long as the user of the account is that of another customer. */
+const asUser: ReadonlyArray<ServiceAction> = ["login", "password"];
+
 /**
  * Whether an action makes sense for a service as it is now. While the account of one that has ended is kept, staff can
  * delete it or have the service go on.
  */
 export const isPossible = (
   action: ServiceAction,
-  { keptUntil, status }: Pick<Service, "keptUntil" | "status">,
-): boolean =>
-  Array.contains(states[action], status) ||
-  (Predicate.isNotNull(keptUntil) && (action === "terminate" || action === "unsuspend"));
+  { awaitsUser, keptUntil, status }: Pick<Service, "awaitsUser" | "keptUntil" | "status">,
+): boolean => {
+  if (action === "changeUser" ? !awaitsUser : awaitsUser && Array.contains(asUser, action)) return false;
+  return (
+    Array.contains(states[action], status) ||
+    (Predicate.isNotNull(keptUntil) && (action === "terminate" || action === "unsuspend" || action === "changeUser"))
+  );
+};
 
 const isOfState = Schema.is(ServiceAction.pick(["create", "suspend", "unsuspend", "terminate"]));
 const isMachineAction = Schema.is(MachineAction);
@@ -940,6 +948,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "keptUntil",
       "endsOn",
       "username",
+      "awaitsUser",
       "ip",
       "suspension",
       "resumesOn",

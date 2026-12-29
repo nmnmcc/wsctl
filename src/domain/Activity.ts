@@ -82,6 +82,7 @@ export const ServiceAction = Schema.Literals([
   "change",
   "password",
   "login",
+  "changeUser",
   ...MachineAction.literals,
 ]);
 export type ServiceAction = typeof ServiceAction.Type;
