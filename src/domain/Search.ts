@@ -2,9 +2,11 @@
 import { Array, Option, Schema, String, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
+import { Publication } from "./Content.ts";
 import { Cycle } from "./Cycle.ts";
 import { DisputeState } from "./Disputes.ts";
 import {
+  ArticleId,
   BillableId,
   ContactId,
   DisputeId,
@@ -25,6 +27,7 @@ import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.t
 import { TicketNumber } from "./Support.ts";
 import { HostName } from "./Text.ts";
 import { TicketStatus } from "./TicketStatus.ts";
+import { TranslatedLine } from "./Translated.ts";
 import { CustomerStatus, DomainStatus, QuoteStage, ServiceStatus } from "./Vocabulary.ts";
 
 /** A record that was found, with what one recognises it by. */
@@ -90,6 +93,8 @@ export const Hit = Schema.TaggedUnion({
   Card: { label: Schema.String, customer: CustomerName },
   /** Something at which wsctl has failed, by the code that somebody was told. */
   Mistake: MistakeEntry.fields,
+  /** An article of the help, by its title or what it says in any language. */
+  Article: { id: ArticleId, title: TranslatedLine, state: Publication, category: TranslatedLine },
 });
 export type Hit = typeof Hit.Type;
 export const HitKind = Schema.Literals(Struct.keys(Hit.cases));
@@ -112,6 +117,7 @@ export const needsOfHit: Readonly<Record<HitKind, Permission>> = {
   Dispute: "billing",
   Card: "billing",
   Mistake: "logs",
+  Article: "content",
 };
 
 /**
@@ -132,8 +138,11 @@ export const Search = Schema.Struct({
 });
 export type Search = typeof Search.Type;
 
-/** The kinds in the order of how well the best of each fits, and of each kind the best ones first. */
-export const Found = Schema.Array(Schema.Struct({ kind: HitKind, entries: Schema.Array(Hit), isLast: Schema.Boolean }));
+/**
+ * The kinds in the order of how well the best of each fits, and of each kind the best ones first, with how many there are.
+ * Beyond a thousand of a kind nobody counts.
+ */
+export const Found = Schema.Array(Schema.Struct({ kind: HitKind, entries: Schema.Array(Hit), count: Schema.Int }));
 export type Found = typeof Found.Type;
 
 /** An amount by how many decimals its currency has. */

@@ -557,6 +557,7 @@ export const nameOf = Effect.fnUntraced(function* (record: Hit) {
     Dispute: ({ reference }) => reference,
     Card: ({ label }) => label,
     Mistake: ({ trace }) => trace,
+    Article: ({ title }) => translate(title),
   });
 });
 

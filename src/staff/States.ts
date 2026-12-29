@@ -7,6 +7,7 @@ import { type Mood, Status } from "#components/Show";
 import { OrderBadge, QuoteBadge, ServiceBadge } from "#components/Status";
 import type { ViewLink } from "#components/Views";
 import type { Wording } from "#components/Words";
+import type { Publication } from "#domain/Content";
 import type { OrderState } from "#domain/Orders";
 import type { QuoteEntry } from "#domain/Quotes";
 import type { TranslationState } from "#domain/Translations";
@@ -105,3 +106,17 @@ export const isOver = ({ isExpired, stage }: Pick<QuoteEntry, "isExpired" | "sta
 /** The state of a quote for staff, who offer it again once it has expired. */
 export const QuoteState = <M>(h: Html.H<M>, { texts, words }: Reads, quote: Pick<QuoteEntry, "isExpired" | "stage">) =>
   isOver(quote) ? Status(h, "quiet", texts.billing.quotes.expired) : QuoteBadge(h, words, quote.stage);
+
+export const publicationStates = ({ catalog, content }: StaffTexts): Readonly<Record<Publication, string>> => ({
+  draft: content.announcements.draft,
+  planned: content.announcements.planned,
+  published: catalog.products.published,
+});
+
+const publicationMoods = { draft: "quiet", planned: "warn", published: "good" } as const satisfies Record<
+  Publication,
+  Mood
+>;
+
+export const Published = <M>(h: Html.H<M>, texts: StaffTexts, state: Publication) =>
+  Status(h, publicationMoods[state], publicationStates(texts)[state]);

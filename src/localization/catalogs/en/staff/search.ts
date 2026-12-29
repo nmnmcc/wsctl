@@ -12,6 +12,7 @@ export const search = {
   tooShort: "At least three letters",
   nothing: "No results",
   all: "Show all results",
+  allOf: (count: string) => `Show all ${count} results`,
   /** What one of a kind is called that has no page of its own. */
   nouns: { contact: "Contact", payment: "Payment", card: "Stored card", mistake: "Error of wsctl" },
   changed: "Last activity",
