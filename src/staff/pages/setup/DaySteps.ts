@@ -54,10 +54,11 @@ export const stepFields = (
   const valueOf = valueIn(words, texts, { currencies, departments: [] });
   const before = filled(published);
   return {
-    dayField: (day: Form.Cell<number, Values>, side: Side, label: string) =>
+    dayField: (day: Form.Cell<number, Values>, side: Side, label: string, refused?: string) =>
       h.div.class("cell-field").children(
         fields.integer(day, {
           label,
+          refused,
           unit: (side === "before" ? own.daysBefore : own.daysAfter)(count(day.value)),
         }),
       ),

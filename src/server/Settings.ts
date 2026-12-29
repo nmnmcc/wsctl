@@ -176,16 +176,11 @@ const placed = Effect.fnUntraced(function* ({
   };
 });
 
-/** Why some rules cannot hold together, by the one that people would change. */
-const unfitting = {
-  terminateAfter: "termination_before_suspension",
-  invoiceNumbers: "numbers_alike",
-  untaxedReason: "exemption_unexplained",
-} as const;
+/** Refuses rules that cannot hold together. */
 export const verified = (rules: Parameters<typeof misfits>[0]) =>
   Option.match(Array.head(misfits(rules)), {
     onNone: () => Effect.void,
-    onSome: ({ rule }) => refuse(unfitting[rule]),
+    onSome: ({ reason }) => refuse(reason),
   });
 
 /** The number of the version that holds. The first one is made with the installation. */
