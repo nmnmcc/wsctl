@@ -36,6 +36,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     AccountClosed: "アカウントの閉鎖",
     DataLoaded: "アカウントデータのダウンロード",
     DataRequested: "保存データについての請求の受付",
+    DataRequestWithdrawn: "保存データについての請求の取り下げ",
     DataTold: "保存データについての回答",
     ErasureDeclined: "データの消去の拒否",
     DataRequestPostponed: "保存データについての回答の延期",

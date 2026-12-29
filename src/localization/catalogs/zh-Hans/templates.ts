@@ -36,6 +36,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     AccountClosed: "账户已关闭",
     DataLoaded: "账户数据已下载",
     DataRequested: "已收到有关所存数据的请求",
+    DataRequestWithdrawn: "已撤回有关所存数据的请求",
     DataTold: "关于所存数据的答复",
     ErasureDeclined: "已拒绝清除数据",
     DataRequestPostponed: "有关所存数据的请求已延期",

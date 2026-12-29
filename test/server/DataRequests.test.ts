@@ -183,6 +183,9 @@ layer(World.layer, { buildPerTest: true })("A request about data", (test) => {
 
       yield* World.onAccount(id, DataRequests.withdraw(first));
       assert.strictEqual((yield* latestOf(id)).state, "withdrawn");
+      // Whoever does it in their place cannot keep it from them.
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("DataRequestWithdrawn"), 1);
       assert.deepStrictEqual(yield* queuedFor(admin), []);
       const withdraw = World.onAccount(id, DataRequests.withdraw(first));
       assert.strictEqual(yield* Desk.answerOf(withdraw), "data_request_over");

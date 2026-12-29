@@ -194,8 +194,9 @@ const close = Effect.fnUntraced(function* (id: DataRequestId, answer: DataAnswer
 
 /** Takes back what the customer has asked for, as long as nobody has answered. */
 export const withdraw = Effect.fn("DataRequests.withdraw")(function* (id: DataRequestId) {
-  const { kind } = yield* waiting(id);
+  const { customerId, kind } = yield* waiting(id);
   yield* close(id, { _tag: "Withdrawn" });
+  yield* mailCustomer(customerId, { _tag: "DataRequestWithdrawn", dataRequestId: id });
   return yield* auditAccount({ _tag: "DataRequestWithdrawn", kind });
 });
 

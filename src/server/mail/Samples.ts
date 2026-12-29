@@ -65,6 +65,7 @@ const particular = (
     PaymentFailed: { reason: vocabulary.failureCause.funds },
     CreditChanged: { reason: vocabulary.creditCause.goodwill },
     DataRequested: { event: vocabulary.dataRequestKind.erasure },
+    DataRequestWithdrawn: { event: vocabulary.dataRequestKind.erasure },
     DataTold: deleted,
     ErasureDeclined: { reason: vocabulary.erasureGround.contract },
     DataRequestPostponed: { event: vocabulary.dataRequestKind.access },

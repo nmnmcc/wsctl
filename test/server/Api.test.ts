@@ -372,7 +372,6 @@ describe("The contract", () => {
       "account.declineRequest",
       "account.endGrants",
       "ownership.withdraw",
-      "ownData.withdraw",
       "self.endOtherSessions",
       "self.endSession",
       // Whoever has lost the second step is let in by a browser where they cannot show it again either.

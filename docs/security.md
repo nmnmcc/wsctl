@@ -1158,7 +1158,8 @@ Which law applies to you, and what your privacy notice has to say, wsctl does no
 
 ### What customers can do themselves
 
-**Stored data** in the profile of an account is for its owner, and asks them who they are before it gives anything away:
+**Stored data** in the profile of an account is for its owner. It shows what they have asked for and what you answered, which
+they get by mail as well. Before it gives away the copy, and before it sends a request or takes one back, it asks them who they are:
 
 - **Copy of all data** is the same JSON file that staff can load, at once and without anybody of yours. It leaves out what
   staff noted for themselves: notes, to-dos, internal answers in tickets with their files, notes in projects with their
@@ -1175,8 +1176,8 @@ Which law applies to you, and what your privacy notice has to say, wsctl does no
 - **Request erasure** asks you to erase everything. Whoever closes their account can ask for it with the same form, as they cannot
   get in afterwards.
 
-Each request gets a mail that says by when it is answered, 28 days unless **Settings → Data retention** says otherwise. The
-GDPR gives you a month (article 12 (3)). Staff who may close accounts find it in the queue with that day, and under
+Each request gets a mail that says by when it is answered, 28 days unless **Settings → Data retention** says otherwise, and
+another one if it is taken back. The GDPR gives you a month (article 12 (3)). Staff who may close accounts find it in the queue with that day, and under
 **Customers → Data requests**. If it takes longer, **Postpone** gives it another day, up to three times as long as
 usual, and mails the reason to the customer.
 
