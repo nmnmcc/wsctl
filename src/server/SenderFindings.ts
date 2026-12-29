@@ -1,7 +1,9 @@
 /**
  * What a mail server has found out about the sender of a mail, as it notes it in `Authentication-Results` (RFC 8601).
  * The note repeats what the sender says of themselves as well, such as the address in the envelope. So only what stands
- * where the server names a method counts, and nothing in quotes, in brackets or behind another name.
+ * where the server names a method counts, and nothing in quotes, in brackets or behind another name. A server that does
+ * not escape what it repeats lets the sender end a comment or a quotation early, which nothing here can tell from its
+ * own words. But it says of DMARC once, so a note that names it twice has words of the sender in it.
  */
 import { Array, pipe, String } from "effect";
 
@@ -31,6 +33,8 @@ const read = (reading: Reading, sign: string): Reading => {
 const ownWords = (note: string): string =>
   Array.reduce(note, { text: "", depth: 0, isQuoted: false, isEscaped: false }, read).text;
 
+const namesDmarcTwice = (note: string) => pipe(note, String.split(/\bdmarc\s*(?:\/\s*\d+\s*)?=/u), Array.length) > 2;
+
 const failures = ["fail", "permerror", "policy", "softfail"];
 
 /** One of several signatures is enough. */
@@ -53,5 +57,5 @@ export const findingsIn = (note: string): Findings => {
   );
   const of = (name: keyof Findings) =>
     together(Array.flatMap(results, ({ method, result }) => (method === name ? [result] : [])));
-  return { spf: of("spf"), dkim: of("dkim"), dmarc: of("dmarc") };
+  return { spf: of("spf"), dkim: of("dkim"), dmarc: namesDmarcTwice(note) ? "none" : of("dmarc") };
 };
