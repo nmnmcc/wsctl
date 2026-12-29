@@ -91,8 +91,9 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The news",
       yield* asked(() => main.getByRole("button", { name: "Publish", exact: true }).click());
       yield* asked(() => main.getByText("Published", { exact: true }).first().waitFor());
 
-      for (const place of ["/", "/news", "/api/feeds/news?language=en"]) {
+      for (const place of ["/", "/news", "/api/feeds/news", "/api/feeds/news?language=en"]) {
         const answer = yield* asked(() => guest.request.get(at(place)));
+        assert.isTrue(answer.ok(), place);
         assert.notInclude(yield* asked(() => answer.text()), "Only for those who are here", place);
       }
       assert.deepStrictEqual(problems, []);
