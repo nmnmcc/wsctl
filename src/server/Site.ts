@@ -7,15 +7,18 @@ import { CustomerRoute, pageAt } from "#customer/routes";
 import type { Realm } from "#domain/Access";
 import { accountInAddress } from "#domain/api/Access";
 import { CustomerSide } from "#domain/api/CustomerSide";
+import type { Obstacle } from "#domain/Applications";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Event } from "#domain/Hooks";
 import type {
+  AdminId,
   AnnouncementId,
   ApiKeyId,
   CalendarEventId,
   CampaignId,
   ContactId,
   CustomerId,
+  DataRequestId,
   DomainId,
   DailyRunId,
   DisputeId,
@@ -195,6 +198,8 @@ export const quotePage = (id: QuoteId) => linkWithin(() => CustomerRoute.Quote.h
 
 /** What customers say about themselves. */
 export const filesPage = linkWithin(() => CustomerRoute.Files.href());
+/** What is kept about the customer, and what they have asked to be done with it. */
+export const dataPage = linkWithin(() => CustomerRoute.OwnData.href());
 export const creditPage = linkWithin(() => CustomerRoute.Credit.href());
 export const profilePage = linkWithin(() => CustomerRoute.Account.href());
 
@@ -283,6 +288,7 @@ export const staffTodoPage = (id: TodoId) => link(() => StaffRoute.Todo.href({ p
 export const staffProjectPage = (id: ProjectId) => link(() => StaffRoute.Project.href({ params: { id } }));
 export const staffCustomerPage = (id: CustomerId) => link(() => StaffRoute.Customer.href({ params: { id } }));
 export const staffFilesPage = (id: CustomerId) => link(() => StaffRoute.CustomerFiles.href({ params: { id } }));
+export const staffDataRequestPage = (id: DataRequestId) => link(() => StaffRoute.DataRequest.href({ params: { id } }));
 export const staffNotesPage = (id: CustomerId) => link(() => StaffRoute.CustomerNotes.href({ params: { id } }));
 export const staffFindingsPage = link(() => StaffRoute.DomainFindings.href());
 export const staffFailurePage = (id: FailureId) => link(() => StaffRoute.Failure.href({ params: { id } }));
@@ -295,7 +301,9 @@ export const staffReportPage = (name: ReportName, span: Span | null) =>
   link(() => StaffRoute.Report.href({ params: { name }, ...(span === null ? {} : { search: span }) }));
 export const staffExportPage = (id: ExportId) => link(() => StaffRoute.Export.href({ params: { id } }));
 export const staffServersPage = link(() => StaffRoute.Servers.href());
+export const staffStoresPage = link(() => StaffRoute.Files.href());
 export const staffBlocksPage = link(() => StaffRoute.Blocks.href());
+export const staffAdminPage = (id: AdminId) => link(() => StaffRoute.Admin.href({ params: { id } }));
 
 const tokenPages = {
   invite: "Invitation",
@@ -307,9 +315,14 @@ const tokenPages = {
 
 /** Where someone is asked whether a program may learn of them what it wants. */
 export const consentPage = (request: string) => link(() => CustomerRoute.Consent.href({ search: { request } }));
+/** Where they read why a program cannot have them signed in. */
+export const obstaclePage = (why: Obstacle) => link(() => CustomerRoute.ConsentStopped.href({ search: { why } }));
+/** Where they sign out because a program asks for it. */
+export const signOutPage = (request: string) => link(() => CustomerRoute.Parting.href({ search: { request } }));
 
 /** Where a service with which customers sign in sends them back to. */
-export const signInReturnPage = (slug: Slug) => link(() => CustomerRoute.SignInWith.href({ params: { slug } }));
+export const signInReturnPage = (realm: Realm, slug: Slug) =>
+  link(() => (realm === "staff" ? StaffRoute : CustomerRoute).SignInWith.href({ params: { slug } }));
 
 /** Where a link leads that lets a customer into an account, choose a password, or verify an address. */
 export const tokenPage = (purpose: keyof typeof tokenPages, token: Redacted.Redacted) =>

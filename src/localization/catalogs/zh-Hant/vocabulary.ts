@@ -12,6 +12,24 @@ export const vocabulary: Messages["vocabulary"] = {
     projects: "專案",
     mails: "郵件",
     activity: "活動日誌",
+    notes: "內部備註",
+  },
+  dataRequestKind: {
+    access: "查詢所存資料",
+    erasure: "清除全部資料",
+  },
+  dataRequestState: {
+    waiting: "待回覆",
+    planned: "已排定",
+    told: "已回覆",
+    declined: "已拒絕",
+    withdrawn: "已撤回",
+    erased: "已清除",
+  },
+  erasureGround: {
+    contract: "服務、網域或訂單仍然有效",
+    claims: "仍有未結清的帳單、提取或付款爭議",
+    law: "其他法律要求保留這些資料",
   },
   cycle: {
     free: "免費",
@@ -122,6 +140,8 @@ export const vocabulary: Messages["vocabulary"] = {
     openid: "身分",
     profile: "姓名和語言",
     email: "電子郵件地址及其確認狀態",
+    groups: "群組",
+    offline_access: "隨時存取",
   },
   captchaPlace: {
     checkout: "送出訂單",
@@ -258,6 +278,11 @@ export const vocabulary: Messages["vocabulary"] = {
     to_sign: "未簽署",
     signed: "已簽署",
   },
+  fileScan: {
+    Waiting: "等待病毒掃描",
+    Found: "已封鎖：惡意軟體",
+    TooLarge: "已封鎖：檔案過大，無法掃描病毒",
+  },
   newsChoice: { all: "全部", quarterly: "每季一封", none: "不接收" },
   failureCause: {
     funds: "餘額或額度不足",
@@ -315,6 +340,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Domain: "資訊不一致的網域",
     Dispute: "爭議",
     Payout: "待匯款的提取",
+    DataRequest: "有關所存資料的請求",
     Quote: "報價單的訊息",
     TaxReturn: "待辦稅務申報",
     Permission: "權限申請",

@@ -2,8 +2,8 @@
  * What staff do with a ticket besides answering it: who takes care of it, whom
  * it belongs to, what its messages say, and which tickets are one.
  */
-import { and, eq, exists, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
-import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Array, DateTime, Effect, Equal, Option, Order, pipe, Predicate, Schema, Struct } from "effect";
 
 import type { TicketChange } from "#domain/Activity";
@@ -564,26 +564,6 @@ const takeIn = Effect.fnUntraced(function* (ticket: Ticket, other: Ticket) {
     yield* writer.delete(objections).where(eq(objections.ticketId, other.id));
     yield* writer.delete(ticketFees).where(eq(ticketFees.ticketId, other.id));
   }
-  // Of what somebody has begun in both of them, the latest stays.
-  const later = alias(ticketDrafts, "later");
-  const both = [id, other.id];
-  yield* writer.delete(ticketDrafts).where(
-    and(
-      inArray(ticketDrafts.ticketId, both),
-      exists(
-        writer
-          .select()
-          .from(later)
-          .where(
-            and(
-              inArray(later.ticketId, both),
-              eq(later.adminId, ticketDrafts.adminId),
-              sql`(${later.changedAt}, ${later.ticketId}) > (${ticketDrafts.changedAt}, ${ticketDrafts.ticketId})`,
-            ),
-          ),
-      ),
-    ),
-  );
   yield* Effect.forEach(
     [
       emailLogs,

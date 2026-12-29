@@ -148,6 +148,8 @@ Tickets do not wait for the daily work. Once a minute wsctl follows your [rules 
 tickets](support.md#tickets-left-waiting), does what [was planned](support.md#planning-something), and
 [closes](support.md#silent-tickets) those in which nobody answers any more.
 
+It shows the files that wait for it to [the virus scanner](#a-virus-scanner).
+
 It also looks whether it is time to ask the servers what services use that are [paid for by
 that](integrations.md#what-services-use), which is every four hours, and publishes the [changes of
 products](billing.md#changes-of-a-product) whose time has come.
@@ -196,6 +198,7 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 - orders that somebody has to look at,
 - services whose order is accepted and that have to be set up by hand,
 - payouts to their bank account and cancellations that customers ask for, and disputes that the bank wants to have answered,
+- [requests of customers about their data](security.md#what-customers-can-do-themselves), for whoever may close accounts,
 - quotes about which a customer has written, as long as nobody has answered,
 - [tax returns](#tax-returns) of which a period is over and not filed yet, for whoever may see billing,
 - [permissions that a colleague asks for](security.md#asking-for-a-permission),
@@ -205,7 +208,7 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 What is due first comes first, and then what waits longest. What could not be set up is due since then, as a customer waits for
 it, and an order that is not paid on the day of its invoice. An entry comes by itself, and goes once the thing is done, so
 nobody has to put anything into the list. It leads to the page on which it is done. Above the list each kind has a view of its
-own with how many there are, and disputes, requests of colleagues, failed work and what registrars say have one only while there are some. The list
+own with how many there are, and disputes, requests about data and of colleagues, failed work and what registrars say have one only while there are some. The list
 renews itself while it is open, and the number beside **Workbench** is what waits for you. The numbers beside **Sales** and
 **Support** are the part of it that is done there.
 
@@ -271,8 +274,11 @@ same order as soon as the server is there again. **Unsent** in **Workbench → T
   does whatever else is refused. **Send anyway** sends it all the same.
 - What was tried once and could not be sent for 22 hours is not sent by itself any more, as the server knows a call again for a
   day. Look whether it is there already before you press **Send anyway**.
+- What you have begun to write in a ticket stays on this device in the same way, and becomes a [draft](support.md#drafts) as soon as
+  the server is there again.
 - What you have done is sent in your name only. If a colleague signs in with the same browser, they do not see it. If you sign
   out, it is deleted from the device, and wsctl asks you before.
+- A browser that must not keep anything for this site has no place for all this. What cannot be sent then stays in its form.
 
 ### What you are told
 
@@ -807,6 +813,52 @@ leaves alone. A bucket can only be removed when no file lies in it and no kind g
 
 With every kind in a bucket, processes on [several machines](#several-processes) need no directory that they share.
 
+### A virus scanner
+
+Customers and strangers send files that your staff open, and staff put up files that customers load. With
+[`WSCTL_SCANNER`](configuration.md#a-virus-scanner), a scanner of yours looks at each of them before anybody can have it:
+the files of tickets, projects, quotes and accounts, downloads, and what goes along with mails.
+
+| The scanner says | What happens                                                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Nothing is in it | Nobody notices more than a moment                                                                                                                                                    |
+| Malware is in it | The message arrives and the file is **Blocked**. Whoever may change the settings gets a mail with the names of the files and of what was found, which also stand in the activity log |
+| It is too large  | The file is **Blocked** too. Nobody gets a mail, as nothing was found                                                                                                                |
+| Nothing at all   | The file is there and waits. wsctl asks again every minute, and **Operations → Status → Health** says that the scanner does not answer                                               |
+
+Nobody can load a file that waits or is blocked, by the pages, by the API or with a mail: a mail goes out without it. A download is
+not in the help until it has passed. Logos, fonts, pictures for texts and pictures of staff are refused at once
+instead, so that no page ever lacks one.
+
+**Settings → File storage** says which scanner answers, and lists what nobody can have, with the ticket, the account or whatever else
+each file belongs to. **Check again** is for when the scanner has learnt something since or takes larger files, and **Release** for
+when it is mistaken. Both need the permission to change settings.
+
+Three things to know:
+
+- **ClamAV takes files of up to 100 MB** as it comes from its makers. For larger downloads, raise `StreamMaxLength`,
+  `MaxFileSize` and `MaxScanSize` in its `clamd.conf` together, and set `AlertExceedsMax yes`. Without that, it passes
+  what is beyond one of its limits as if it had looked.
+- What was stored before there was a scanner was not looked at, and is not looked at later.
+- A scanner knows what is known. It says nothing of a file with a password, unless it is set to do that.
+
+With [Docker](installation.md#with-docker) or on any other machine that has it, ClamAV can run in a container beside wsctl, in a network that
+nobody else gets to. It needs 4 GB of memory:
+
+```yaml
+services:
+  scanner:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    volumes:
+      - signatures:/var/lib/clamav
+volumes:
+  signatures:
+```
+
+Put this into `compose.override.yaml` beside `compose.yaml`, and `WSCTL_SCANNER=clamd://scanner:3310` into `.env`. It takes some minutes until it has loaded
+what it knows, and files wait for so long.
+
 ## Backups
 
 Three things belong together:
@@ -1113,7 +1165,9 @@ This removes two-step sign-in from the administrator with that address and print
 works for an hour. Other administrators can be [helped by a colleague](security.md#a-second-step-that-is-lost).
 
 If staff get in [only from certain networks](security.md#how-long-and-where), and none of them is left, `unlock` in place of
-`recover ada@example.com` lets them in from everywhere again.
+`recover ada@example.com` lets them in from everywhere again. It also lifts that they need [the service of your
+company](security.md#staff-with-the-account-of-your-company), for a day on which that does not answer and nobody gets in with an
+emergency account. Require it again when it is back.
 
 ## When something is wrong
 

@@ -7,7 +7,7 @@ import { Api } from "#domain/api/Api";
 import * as Access from "./Access.ts";
 import { AccountLive, OwnershipLive } from "./Account.ts";
 import { AffiliateLinksLive, AffiliateLive, StaffAffiliatesLive } from "./Affiliates.ts";
-import { ApplicationsLive, ConsentsLive } from "./Applications.ts";
+import { ApplicationsLive, ConsentsLive, PartingsLive } from "./Applications.ts";
 import { BackupsLive } from "./Backups.ts";
 import { BankLive } from "./Bank.ts";
 import { BillingLive, StaffBillingLive } from "./Billing.ts";
@@ -16,7 +16,7 @@ import { CatalogLive } from "./Catalog.ts";
 import { ComparisonLive } from "./Comparison.ts";
 import { ConnectionsLive } from "./Connections.ts";
 import { ContentLive, StaffContentLive } from "./Content.ts";
-import { CustomerDataLive } from "./CustomerData.ts";
+import { CustomerDataLive, DataRequestsLive, OwnDataLive } from "./CustomerData.ts";
 import { CustomerFilesLive, OwnFilesLive } from "./CustomerFiles.ts";
 import { CustomerNotesLive } from "./CustomerNotes.ts";
 import { CustomersLive } from "./Customers.ts";
@@ -28,7 +28,7 @@ import * as Files from "./Files.ts";
 import { ForwardConsentsLive } from "./ForwardConsents.ts";
 import { HoldingsLive } from "./Holdings.ts";
 import { HooksLive } from "./Hooks.ts";
-import { ElsewhereLive, IdentityProvidersLive, OwnIdentitiesLive } from "./Identities.ts";
+import { ElsewhereLive, IdentityProvidersLive } from "./Identities.ts";
 import { ImportsLive } from "./Imports.ts";
 import { LogsLive, OverviewLive } from "./Logs.ts";
 import { LookLive } from "./Looks.ts";
@@ -68,6 +68,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     ReportsLive,
     AccountLive,
     OwnershipLive,
+    OwnDataLive,
     SelfLive,
     InvitationsLive,
     StaffSelfLive,
@@ -126,6 +127,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     StatementsLive,
     StaffStatementsLive,
     CustomerDataLive,
+    DataRequestsLive,
     LookLive,
     StoresLive,
     BackupsLive,
@@ -136,9 +138,9 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     ProjectSetupLive,
     OwnProjectsLive,
     ElsewhereLive,
-    OwnIdentitiesLive,
     IdentityProvidersLive,
     ConsentsLive,
+    PartingsLive,
     ApplicationsLive,
     CustomerNotesLive,
     CustomerFilesLive,

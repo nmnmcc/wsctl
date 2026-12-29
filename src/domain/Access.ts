@@ -28,6 +28,8 @@ export const StaffSession = Schema.Struct({
   digestHour: DigestHour,
   /** Whether they have to set up a second step before anything else. */
   needsSecondStep: Schema.Boolean,
+  /** Whether they have to come from the service of the company before anything else, as the operator demands it. */
+  needsService: Schema.Boolean,
   signature: Schema.String,
   afterAnswer: AfterAnswer,
   queueLook: QueueLook,

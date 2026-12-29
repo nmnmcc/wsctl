@@ -47,6 +47,7 @@ import { show } from "./Pages.ts";
 import { needsOf, StaffRoute, usualOn } from "./routes.ts";
 import { FindEverything, SearchField } from "./Search.ts";
 import { SetupColumn } from "./SetupColumn.ts";
+import * as Sheets from "./Sheets.ts";
 import { caps, KeyList, leadingFor, withCommand } from "./Shortcuts.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
@@ -64,6 +65,8 @@ const Message = UiSchema.TaggedEnum({
   /** Keys were pressed that lead somewhere from the page that is open then. */
   Pressed: { tag: Schema.String },
   ChoseMode: { mode: Mode },
+  /** They are about to sign out, perhaps. What they have written is saved before. */
+  OpenedAccount: {},
   SignedOut: {},
   /** Nothing of theirs is left on this device. */
   Forgot: {},
@@ -98,6 +101,10 @@ const props = Schema.Struct({
   texts: catalog<StaffTexts>(),
 });
 
+/** Whether somebody is signed in and gets any further. Otherwise they see only the way in. */
+const isIn = <Session extends { readonly needsService: boolean }>(session: Session | null): session is Session =>
+  session !== null && !session.needsService;
+
 const Frame = Html.component({
   name: "Frame",
   props,
@@ -112,7 +119,7 @@ const Frame = Html.component({
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit, offline: Offline.Offline },
   queries: {
-    counts: { query: GetCounts, args: ({ props: { visit } }) => (visit.session === null ? undefined : {}) },
+    counts: { query: GetCounts, args: ({ props: { visit } }) => (isIn(visit.session) ? {} : undefined) },
     queue: {
       query: CountQueue,
       args: ({ reads: { visit } }) => (visit.sees("Queue") ? { query: { assignee: "mine" as const } } : undefined),
@@ -146,7 +153,13 @@ const Frame = Html.component({
       );
     },
     ChoseMode: ($, { mode }) => ({ ...$.model, mode }),
-    SignedOut: ($) => $.run(Offline.Forget.make().pipe(Command.map(() => Message.Forgot()))),
+    OpenedAccount: ($) => $.send(Sheets.Sheets, Sheets.Rested()),
+    SignedOut: ($) => {
+      const { session } = $.props.visit;
+      return session === null
+        ? $.model
+        : $.run(Offline.Forget.make({ owner: session.id }).pipe(Command.map(() => Message.Forgot())));
+    },
     Forgot: ($) => $.run(Leave.make({ to: StaffRoute.SignIn.href() }).pipe(Command.asNoop)),
     LookedNormally: ($) => $.run(AskAgain.make().pipe(Command.asNoop)),
     ChoseLanguage: ($, { language }) =>
@@ -187,7 +200,7 @@ const Frame = Html.component({
       .attrs({ id: "content", tabindex: "-1", [mark]: Navigation.isMaking(route) ? path : undefined });
     const waysOn = Navigation.waysOn(texts, words.messages, visit, route);
 
-    if (session === null) {
+    if (!isIn(session)) {
       return Telling(h, words, takingBack, () =>
         h.div.class("entrance").children(
           skip,
@@ -201,6 +214,7 @@ const Frame = Html.component({
               h.a.attr("href", site.sourceUrl).children(common.source),
             ),
           ),
+          session !== null && Confirm(h, { props: { realm: "staff" } }),
         ),
       );
     }
@@ -351,10 +365,10 @@ const Frame = Html.component({
                 })),
                 mode,
                 hasSignOut: true,
-                doubt: Offline.lostWith(texts, words, h.reads.offline.unsent.length),
+                doubt: Offline.lostWith(texts, words, h.reads.offline.unsent.length + h.reads.offline.drafts),
               },
               slots: {
-                first: null,
+                late: null,
                 more: MenuPart(
                   h,
                   null,
@@ -376,8 +390,7 @@ const Frame = Html.component({
                 ),
               },
               onEmit: {
-                // All that is in it is there from the beginning.
-                Opened: () => undefined,
+                Opened: () => Message.OpenedAccount(),
                 ChoseMode: ({ mode: chosen }) => Message.ChoseMode({ mode: chosen }),
                 SignedOut: () => Message.SignedOut(),
               },
@@ -463,17 +476,18 @@ const Provided = Component.provide(Frame, [
   },
   { provider: Texts, props: ({ texts }) => ({ texts }) },
   { provider: Visit, props: ({ visit }) => visit },
-  { provider: Offline.Offline, props: ({ visit }) => ({ owner: visit.session?.id ?? null }) },
+  { provider: Offline.Offline, props: ({ visit }) => ({ owner: isIn(visit.session) ? visit.session.id : null }) },
   Rights,
   Around,
   Side,
+  { provider: Sheets.Sheets, props: ({ visit }) => ({ owner: visit.session?.id ?? null }) },
   Answering.Answering,
   Address.layer,
   GetCounts.layer,
   CountQueue.layer,
   FindEverything.layer,
   LookNormally.layer,
-  Layer.merge(Answering.layer, Offline.layer).pipe(Layer.provideMerge(Undo.layer)),
+  Layer.mergeAll(Answering.layer, Sheets.layer, Offline.layer).pipe(Layer.provideMerge(Undo.layer)),
   Choose.layer,
   GoingOn.layer,
   stepping,
@@ -488,7 +502,7 @@ export const App = Html.component({
   queries: {
     surroundings: {
       query: GetSurroundings,
-      args: ({ props: { visit } }) => (visit.session === null ? undefined : {}),
+      args: ({ props: { visit } }) => (isIn(visit.session) ? {} : undefined),
     },
   },
 })

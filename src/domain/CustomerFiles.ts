@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { CalendarDate, Year } from "./CalendarDate.ts";
 import { CustomerFileId, ServiceId } from "./Ids.ts";
 import { ServiceName } from "./Reference.ts";
+import { Scan } from "./StoredFile.ts";
 import { Line, OptionalLine } from "./Text.ts";
 import { FileStanding } from "./Vocabulary.ts";
 
@@ -33,6 +34,7 @@ export const OwnFileView = Schema.Struct({
   title: Schema.String,
   name: Schema.String,
   size: Schema.Int,
+  scan: Scan,
   service: Schema.NullOr(ServiceName),
   standing: FileStanding,
   signBy: Schema.NullOr(CalendarDate),

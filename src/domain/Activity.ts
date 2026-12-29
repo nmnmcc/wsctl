@@ -9,6 +9,7 @@ import { CampaignStatus } from "./Campaigns.ts";
 import { DataPart } from "./CustomerData.ts";
 import { PostponableTask } from "./DailySchedule.ts";
 import { SomeTasks } from "./DailyWork.ts";
+import { DataRequestKind } from "./DataRequests.ts";
 import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
 import {
@@ -47,7 +48,7 @@ import { Device } from "./Sessions.ts";
 import { BackupTime } from "./SiteBackups.ts";
 import { Span } from "./Spans.ts";
 import { StatementRhythm } from "./Statements.ts";
-import { FileKind } from "./Stores.ts";
+import { FileKind } from "./StoredFile.ts";
 import { Term } from "./Terms.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import {
@@ -586,6 +587,12 @@ export const Activity = Schema.TaggedUnion({
   ClosureWithdrawn: {},
   /** The day on which the customer of an account that has closed is erased is another one, or there is none any more. */
   ErasurePlanned: { day: Schema.NullOr(CalendarDate) },
+  /** The customer wants to know what is kept about them, or to have it erased, and hears by a day what became of that. */
+  DataRequested: { kind: DataRequestKind, dueOn: CalendarDate },
+  DataRequestWithdrawn: { kind: DataRequestKind },
+  /** Staff have told it, or said why nothing is erased now. */
+  DataRequestAnswered: { kind: DataRequestKind, isGranted: Schema.Boolean },
+  DataRequestPostponed: { kind: DataRequestKind, until: CalendarDate },
   /** Everything that told of its customer is gone. What the books keep stays with the account, which nobody sees as a customer. */
   CustomerErased: {},
   /** Another account became part of this one, and is no more. Programs know it by its ID. */
@@ -736,6 +743,12 @@ export const Activity = Schema.TaggedUnion({
   /** A colleague whose departure was planned stays after all. */
   ColleagueStays: { name: Text },
   ColleagueReturned: { name: Text },
+  /** Somebody came from the service of the company for the first time, and got an account among the staff with it. */
+  ColleagueArrived: { service: Text, role: Text },
+  /** The service of the company said that an administrator has another role from now on. */
+  RoleGivenByService: { service: Text, role: Text },
+  /** A colleague gets in without the service of the company from now on, or not any more. */
+  EmergencyAccountSet: { name: Text, on: Schema.Boolean },
   /** An administrator asked for what their role does not let them do. */
   AccessRequested: { needs: Schema.Array(Need) },
   /** What a colleague asked for was declined. */
@@ -853,6 +866,10 @@ export const Activity = Schema.TaggedUnion({
   FileHomeChanged: { fileKind: FileKind, store: Schema.NullOr(Text) },
   /** Files that lay elsewhere were moved where their kind goes. */
   FilesMoved: { fileKind: FileKind, files: Schema.Int },
+  /** The scanner has found something in a file, and what, if it says so. Nobody can load it. */
+  FileHeld: { name: Schema.String, what: Schema.NullOr(Schema.String) },
+  /** Staff have let a file through that the scanner had kept from everyone. */
+  FileReleased: { name: Schema.String },
   /** Copies go somewhere else from then on, or nowhere, and stay there for so many days. */
   BackupsPlanned: { where: Schema.NullOr(Text), keepDays: Schema.Int },
   /** wsctl signs in to SFTP servers with a new key from then on. */

@@ -61,6 +61,7 @@ import * as SiteBackups from "./SiteBackups.ts";
 import * as SiteMail from "./SiteMail.ts";
 import * as Staff from "./Staff.ts";
 import * as StockWaits from "./StockWaits.ts";
+import * as Scans from "./stores/Scans.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as Support from "./Support.ts";
 import * as TaxIds from "./TaxIds.ts";
@@ -388,6 +389,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMoment(SiteBackups.run, "Nothing went on at the backups of services");
     yield* everyMoment(Relocations.run, "No service went on to another server");
     yield* everyMoment(StockWaits.run, "Nobody was told of what has arrived for them");
+    yield* everyMinute(Scans.run, "The files that wait for it were not shown to the scanner");
     yield* everyMinute(SavedViews.tell, "The saved views were not looked through");
     yield* everyMinute(Watching.run, "wsctl was not looked over");
     yield* everyMinute(Digests.order, "Nobody was told of what was gathered for them");

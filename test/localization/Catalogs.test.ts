@@ -7,6 +7,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import { CampaignStatus } from "#domain/Campaigns";
 import { CreditReason } from "#domain/Credit";
 import { PostponableTask } from "#domain/DailySchedule";
+import { DataRequestKind } from "#domain/DataRequests";
 import { DisputeState } from "#domain/Disputes";
 import { Rule } from "#domain/Errors";
 import { HoldKind } from "#domain/Hold";
@@ -16,7 +17,7 @@ import { Money } from "#domain/Money";
 import { PayoutSource } from "#domain/Payouts";
 import { DeliveryState } from "#domain/Peppol";
 import { StatementRhythm } from "#domain/Statements";
-import { FileKind } from "#domain/Stores";
+import { FileKind } from "#domain/StoredFile";
 import { Suspension } from "#domain/Suspension";
 import { Term } from "#domain/Terms";
 import { CountryCode, HostName } from "#domain/Text";
@@ -127,8 +128,9 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   invoice: ["INV-2041"],
   invoices: [["INV-2041", "INV-2042"]],
   keepDays: [14],
-  kind: [...CancelKind.literals, ...PayoutSource.literals, ...QueueKind.literals],
+  kind: [...CancelKind.literals, ...DataRequestKind.literals, ...PayoutSource.literals, ...QueueKind.literals],
   isAutomatic: [true, false],
+  isGranted: [true, false],
   isRight: [true, false],
   isSubmitted: [true, false],
   label: ["Visa 4242", null],
@@ -141,6 +143,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   madeAt: ["2026-03-01", "2026-03-31T16:00:00.000Z"],
   minutes: [1, 105],
   name: ["Example"],
+  what: [null, "Win.Example-1"],
   names: [["example.com", "backup"], 1, 75],
   needs: [["billing", "customers.change"]],
   network: ["203.0.113.0/24"],
@@ -173,6 +176,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   refund: ["re_5"],
   registrar: ["Namecheap"],
   removed: [[], [{ _tag: "CNAME", host: "www", ttl: 3600, target: "example.org" }]],
+  role: ["Support"],
   rule: ["Left alone"],
   rules: [1, 31],
   secret: ["API key"],

@@ -66,6 +66,8 @@ export const IdentityProviderId = id().pipe(Schema.brand("IdentityProviderId"));
 export type IdentityProviderId = typeof IdentityProviderId.Type;
 export const ApplicationId = id().pipe(Schema.brand("ApplicationId"));
 export type ApplicationId = typeof ApplicationId.Type;
+export const AuthorizationId = id().pipe(Schema.brand("AuthorizationId"));
+export type AuthorizationId = typeof AuthorizationId.Type;
 
 export const CancelRequestId = id().pipe(Schema.brand("CancelRequestId"));
 export type CancelRequestId = typeof CancelRequestId.Type;
@@ -272,6 +274,9 @@ export type MethodLinkId = typeof MethodLinkId.Type;
 export const PayMethodId = id().pipe(Schema.brand("PayMethodId"));
 export type PayMethodId = typeof PayMethodId.Type;
 
+export const DataRequestId = id().pipe(Schema.brand("DataRequestId"));
+export type DataRequestId = typeof DataRequestId.Type;
+
 export const PayoutId = id().pipe(Schema.brand("PayoutId"));
 export type PayoutId = typeof PayoutId.Type;
 
@@ -354,6 +359,10 @@ export type PasskeyId = typeof PasskeyId.Type;
 
 export const TicketId = id().pipe(Schema.brand("TicketId"));
 export type TicketId = typeof TicketId.Type;
+
+/** Whoever begins a draft makes it, so that it can be kept before anybody is asked. */
+export const DraftId = id().pipe(Schema.brand("DraftId"));
+export type DraftId = typeof DraftId.Type;
 
 export const TicketPlanId = id().pipe(Schema.brand("TicketPlanId"));
 export type TicketPlanId = typeof TicketPlanId.Type;

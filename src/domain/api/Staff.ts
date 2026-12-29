@@ -19,6 +19,7 @@ import {
   ApiKeyInput,
   ApiKeySecret,
   ApiKeyView,
+  EmergencyChoice,
   Invitations,
   Leaving,
   OwnProfile,
@@ -209,6 +210,13 @@ export class AdminsApi extends HttpApiGroup.make("admins")
       success: LetInVerdict,
       error,
     })
+      .annotate(NeedsOfStaff, "admins.change")
+      .middleware(Confirmed),
+    /**
+     * Says whether an administrator gets in without the service of the company while everybody else needs it. That takes a
+     * role with full access and two things to sign in with here.
+     */
+    HttpApiEndpoint.put("chooseEmergency", "/admins/:id/emergency", { params: admin, payload: EmergencyChoice, error })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
     /** Everywhere that an administrator is signed in, the place used last first. */

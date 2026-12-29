@@ -35,6 +35,12 @@ export const letters: LetterWords = {
     AccountOffered: "{{owner}} transfère le compte de {{customer}}",
     OfferDeclined: "{{invited}} ne reprend pas le compte de {{customer}}",
     AccountClosed: "Compte de {{customer}} fermé",
+    DataLoaded: "Données du compte de {{customer}} téléchargées",
+    DataRequested: "Demande reçue : {{event}}",
+    DataTold: "Informations sur vos données",
+    ErasureDeclined: "Données de {{customer}} non effacées",
+    DataRequestPostponed: "Réponse à votre demande au plus tard le {{dueOn}}",
+    ErasurePlanned: "Données de {{customer}} effacées le {{until}}",
     AccountCloses: "Compte de {{customer}} fermé à partir du {{day}}",
     AccountStays: "Compte de {{customer}} gardé ouvert",
     SignatureWanted: "À signer : {{file}}",
@@ -133,6 +139,7 @@ export const letters: LetterWords = {
     StaffWork: "Vous est confié : {{task}}{{#subject}}, {{subject}}{{/subject}}",
     StaffCancellation: `Demande de résiliation : ${service}`,
     StaffContractWithdrawn: "Rétractation : commande {{order}}",
+    StaffDataRequest: "{{customer}} : {{event}}, réponse avant le {{dueOn}}",
     StaffQuoteAnswered: "Devis {{quote}} : {{event}}",
     StaffQuoteMessage: "Devis {{quote}} : {{#event}}{{event}}{{/event}}{{^event}}message de {{customer}}{{/event}}",
     StaffProfileChanged: "{{customer}} : informations modifiées",
@@ -160,6 +167,8 @@ export const letters: LetterWords = {
     StaffCampaignHalted: "Campagne arrêtée : {{event}}",
     StaffServer: "{{event}}",
     StaffVisitorBlocked: "Trop de connexions échouées avec {{email}}",
+    StaffEmergencySignIn: "Compte de secours de {{actor}} utilisé",
+    StaffFilesHeld: "Logiciel malveillant trouvé dans des fichiers envoyés",
     StaffDomains: "Écarts avec les bureaux d’enregistrement",
     StaffKeyEnding: "La clé d’API « {{description}} » expire le {{until}}",
     StaffInvitation: "Invitation à rejoindre l’équipe de {{company}}",
@@ -183,6 +192,9 @@ export const letters: LetterWords = {
     account: "Compte",
     closesOn: "Fermeture le",
     erasedOn: "Données effacées le",
+    answeredBy: "Réponse au plus tard le",
+    notesUntil: "Notes internes disponibles jusqu’au",
+    request: "Demande",
     actor: "Par",
     amount: "Montant",
     answer: "Réponse",
@@ -304,6 +316,10 @@ export const letters: LetterWords = {
   },
   said: {
     account_made: "Un compte a été créé avec cette adresse.",
+    books_stay:
+      "Les factures et les paiements sont conservés aussi longtemps que la loi l’exige. Tout le reste est effacé, y compris vos demandes et vos fichiers.",
+    reviewed:
+      "Vous pouvez faire réexaminer cette décision par l’autorité de protection des données dont vous relevez, ou par un tribunal.",
     apart: "dans un e-mail à part, affiché une seule fois",
     ask_code:
       "Le code ne fonctionne que dans le navigateur où il a été demandé. Personne chez {{company}} ne le demande : ne le communiquez à personne.",
@@ -317,6 +333,10 @@ export const letters: LetterWords = {
     code_by_mail: "Le compte reste tel quel. Un code de connexion arrive par e-mail à cette adresse.",
     credit_back: "Le montant est de nouveau disponible sur le compte.",
     domain_ended: "Dès que le registre libère le domaine, tout le monde peut l’enregistrer.",
+    emergency:
+      "Tous les autres se connectent avec leur compte professionnel. Si personne de l’équipe n’en est à l’origine, bloquez le compte et changez ses moyens de connexion.",
+    files_held:
+      "Personne ne peut télécharger ces fichiers. Si l’analyse antivirus se trompe, vous pouvez les autoriser.",
     domain_expired:
       "Les sites et les adresses e-mail de ce domaine ne fonctionnent peut-être plus. Après le dernier jour de renouvellement, d’autres peuvent l’enregistrer.",
     draft_waits: "La réponse attend dans la demande sous forme de brouillon.",

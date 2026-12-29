@@ -47,14 +47,16 @@ const disputed = Effect.gen(function* () {
 });
 
 /**
- * A service to sign in with, which is off. Whoever adds one has it asked where it is, and no test asks a real one, so it
- * is written as wsctl would have written it.
+ * Services to sign in with, which are off, one for customers and one for staff. Whoever adds one has it asked where it is,
+ * and no test asks a real one, so they are written as wsctl would have written them.
  */
 const entrance = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`
-    INSERT INTO identity_providers (kind, name, slug, issuer, client_id, secret, enabled)
-    VALUES ('oidc', 'Aoi ID', 'aoi-id', 'https://id.aoi.example/', 'wsctl', '\\x00', false)`;
+    INSERT INTO identity_providers (kind, name, slug, issuer, client_id, secret, enabled, realm, claim)
+    VALUES
+      ('oidc', 'Aoi ID', 'aoi-id', 'https://id.aoi.example/', 'wsctl', '\\x00', false, 'customer', null),
+      ('oidc', 'Aoi staff', 'aoi-staff', 'https://staff.aoi.example/', 'wsctl', '\\x00', false, 'staff', 'groups')`;
 });
 
 /** Two cards that are kept for a customer, for the same reason. The provider is not there, so that neither is charged. */
@@ -192,6 +194,19 @@ const offered = Effect.fnUntraced(function* (gateway: string) {
     UPDATE settings SET value = jsonb_set(value, '{enabled}', 'true') WHERE key = ${`gateway:${gateway}`}`;
 });
 
+/**
+ * Has the staff need the service of their company, but for the first administrator, whose account is there for an
+ * emergency. Their passkey is written as wsctl would have written it, and nobody signs in with it.
+ */
+const demanded = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    INSERT INTO passkeys (admin_id, name, credential, public_key, algorithm, is_verified, is_kept, counter)
+    SELECT id, 'Key in the safe', '\\x01', '\\x02', -7, true, true, 0 FROM admins WHERE email = ${staffEmail}`;
+  yield* sql`UPDATE admins SET is_emergency = true WHERE email = ${staffEmail}`;
+  yield* sql`UPDATE identity_providers SET enabled = true, demanded = true WHERE slug = 'aoi-staff'`;
+});
+
 /** Has the last attempt to pay an invoice fail, as when a provider tells of that by itself. */
 const declined = Effect.fnUntraced(function* (invoice: string) {
   const sql = yield* SqlClient.SqlClient;
@@ -225,6 +240,8 @@ export class Installation extends Context.Service<
     readonly confirmationOf: (email: string) => Effect.Effect<string>;
     /** Offers a payment provider that is set up, without asking it. */
     readonly offer: (gateway: string) => Effect.Effect<void>;
+    /** Has the staff need the service of their company from now on. */
+    readonly demandService: Effect.Effect<void>;
     /** Declines the payment that somebody has begun for an invoice. */
     readonly decline: (invoice: string) => Effect.Effect<void>;
     /** Has the program run once more beside itself, at this port and for whoever comes to it by another address. */
@@ -330,6 +347,7 @@ export class Installation extends Context.Service<
         methodLinkTo,
         confirmationOf,
         decline,
+        demandService: Effect.orDie(within(name, demanded)),
         offer,
         serveAlso: serve,
       });

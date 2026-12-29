@@ -121,9 +121,9 @@ layer(World.layer, { buildPerTest: true })("Whoever signs up with the address of
         yield* outcome(inquiry(SecondSteps.proposePasskey(person))),
         yield* outcome(inquiry(SecondSteps.proposeTotp(person))),
         yield* outcome(operation(SecondSteps.enableTotp(person, { secret, code }))),
-        yield* outcome(Identities.setOutToConnect(id, Slug.make("example"))),
+        yield* outcome(Identities.setOutToConnect(person, Slug.make("example"), "/account/security")),
         // Whoever had nothing left to sign in with would look like somebody who has never come.
-        yield* outcome(operation(Identities.disconnect(id, Slug.make("example")))),
+        yield* outcome(operation(Identities.disconnect(person, Slug.make("example")))),
         yield* outcome(operation(Applications.allow("", id, yield* DateTime.now))),
         yield* outcome(operation(PhonePins.renew(id))),
         yield* outcome(own(Contacts.add(contact))),

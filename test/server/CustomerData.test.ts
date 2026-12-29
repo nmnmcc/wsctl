@@ -4,6 +4,7 @@ import { Array, DateTime, Effect, Record, Redacted, Schema, String } from "effec
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
+import { DataPart } from "#domain/CustomerData";
 import type { CustomerId } from "#domain/Ids";
 import * as CustomerData from "#server/CustomerData";
 import { Database, Writer } from "#server/database/Database";
@@ -22,10 +23,8 @@ const Written = Schema.Struct({
   ),
 });
 
-const fileOf = (id: CustomerId, parts?: ReadonlyArray<"billing" | "profile">) =>
-  Effect.map(operation(withAccount(id)(CustomerData.file({ parts: parts && Array.join(parts, ",") }))), ({ content }) =>
-    new TextDecoder().decode(content),
-  );
+const fileOf = (id: CustomerId, parts: ReadonlyArray<DataPart> = DataPart.literals) =>
+  Effect.map(operation(withAccount(id)(CustomerData.file(parts))), ({ content }) => new TextDecoder().decode(content));
 
 const invoiced = (id: CustomerId, amount: number) =>
   World.onAccount(
@@ -58,6 +57,7 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
         "projects",
         "mails",
         "activity",
+        "notes",
       ]);
       assert.deepStrictEqual(
         Array.map(all.parts["billing"]?.["invoices"] ?? [], (invoice) => invoice["id"]),

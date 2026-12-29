@@ -149,7 +149,7 @@ const services = {
 } as const;
 
 type Known = typeof users.$inferSelect & {
-  readonly passkeys: ReadonlyArray<{ readonly isVerified: boolean }>;
+  readonly passkeys: ReadonlyArray<{ readonly isAlone: boolean }>;
   readonly identities: ReadonlyArray<{ readonly provider: { readonly name: string } }>;
 };
 
@@ -165,7 +165,7 @@ const shown = ({ verifiedAt, ...user }: Known): UserEntry => ({
 const has: Readonly<Record<OwnWay, SQL>> = {
   password: isNotNull(users.passwordHash),
   // Of the others the device has not made sure who holds it, so that they are only good beside the password.
-  passkey: sql`exists (select from ${passkeys} where ${passkeys.userId} = ${users.id} and ${passkeys.isVerified})`,
+  passkey: sql`exists (select from ${passkeys} where ${passkeys.userId} = ${users.id} and ${passkeys.isAlone})`,
   service: sql`exists (select from ${identities} inner join ${identityProviders} on ${identityProviders.id} = ${identities.providerId}
     where ${identities.userId} = ${users.id} and ${identityProviders.enabled})`,
 };
@@ -237,7 +237,7 @@ export const list = Effect.fn("Users.list")(function* ({ before, ...selection }:
   const ids = Array.map(entries, Struct.get("id"));
   const found = yield* read.query.users.findMany({
     where: { id: { in: ids } },
-    with: { passkeys: { columns: { isVerified: true } }, identities: services },
+    with: { passkeys: { columns: { isAlone: true } }, identities: services },
     orderBy: { id: "desc" },
   });
   const places = Array.groupBy(yield* Sessions.placesOf(ids), Struct.get("userId"));
@@ -261,7 +261,7 @@ export const view = Effect.fn("Users.view")(function* (id: UserId) {
     read.query.users.findFirst({
       where: { id },
       with: {
-        passkeys: { columns: { id: true, name: true, createdAt: true, isVerified: true }, orderBy: { id: "asc" } },
+        passkeys: { columns: { id: true, name: true, createdAt: true, isAlone: true }, orderBy: { id: "asc" } },
         identities: services,
       },
     }),

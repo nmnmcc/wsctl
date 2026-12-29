@@ -109,6 +109,7 @@ test still arrives.
 | To staff: cancellation requested, To staff: account details changed      | A customer did that. Staff who do it themselves cause no mail                                                                                            |
 | To staff: withdrawal from contract                                       | A customer has withdrawn from a contract, or a colleague has recorded that                                                                               |
 | To staff: file from a customer                                           | A customer [has uploaded a file](support.md#files-of-an-account). Staff who do it for them cause no mail                                                 |
+| To staff: malware in uploaded files                                      | The [virus scanner](operating.md#a-virus-scanner) has found something in files that somebody has sent. Nobody can load them                              |
 | To staff: quote answered                                                 | The customer has accepted a quote or does not want it. Staff who note that themselves cause no mail                                                      |
 | To staff: message about a quote                                          | A customer has written about a quote, or wants to have it changed or offered again                                                                       |
 | To staff: to-do                                                          | A domain needs work by hand, as no registrar does it                                                                                                     |
@@ -130,6 +131,7 @@ test still arrives.
 | To staff: dispute decided                                                | A dispute is won or lost. The mail says what that means for the payment                                                                                  |
 | To staff: refund failed                                                  | A provider tells that a refund it took has failed, such as one to a closed account                                                                       |
 | To staff: e-invoice delivered or failed                                  | An e-invoice, credit note or debit note [went through Peppol](billing.md#delivery-through-peppol), or could not                                          |
+| To staff: emergency account used                                         | Somebody has signed in with an [emergency account](security.md#staff-with-the-account-of-your-company) while staff need the service of the company       |
 
 **Customers** get mails in their language. In **Contacts** they see in one table who gets what: the address of the account,
 its members and its contacts below each other, and invoices, services, domains, support, affiliate programme and general
@@ -151,7 +153,8 @@ is lost. What staff write to somebody by hand goes there in any case. Without th
 
 **Staff** choose in their profile what they get mails about: messages in tickets, new orders, cancellations and changed
 details of customers, failed tasks, servers that no longer answer, mails to customers that come back, work on domains that is left to them, a summary of the daily work, differences
-at registrars, and [too many failed sign-ins](security.md#block-list). Everybody reads
+at registrars, [too many failed sign-ins](security.md#block-list), and the use of an [emergency
+account](security.md#staff-with-the-account-of-your-company). Everybody reads
 them in their own language, and only hears of what their [role](first-steps.md#9-colleagues) lets them see. **Settings → Event
 notifications** shows [who gets which](notifications.md#who-is-told-of-what), beside what programs and chats are told.
 

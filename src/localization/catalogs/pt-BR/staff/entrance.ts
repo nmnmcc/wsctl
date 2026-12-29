@@ -25,4 +25,5 @@ export const entrance: StaffTexts["entrance"] = {
     withAuthenticator: "Senha e aplicativo autenticador",
     accept: "Aceitar",
   },
+  demanded: "É necessária a conta corporativa para continuar",
 };

@@ -198,7 +198,6 @@ const {
   departments,
   incomingMails,
   ticketAliases,
-  ticketDrafts,
   ticketLooks,
   ticketOpinions,
   ticketPlans,
@@ -1179,7 +1178,7 @@ export const summary = Effect.fn("Support.summary")(function* (sought: OwnTicket
 const ofReply = {
   admin: { columns: { name: true } },
   contact: { columns: { name: true, email: true } },
-  attachments: { columns: { id: true, name: true, size: true }, orderBy: { id: "asc" } },
+  attachments: { columns: { id: true, name: true, size: true, scan: true }, orderBy: { id: "asc" } },
 } as const;
 
 /** A ticket with its messages, with those that only staff see if they are asked for. */
@@ -1659,7 +1658,7 @@ export const openWork = Effect.fn("Support.openWork")(function* ({
 });
 
 /** One message of staff. */
-type Saying = Omit<StaffReplyInput, "note" | "seen"> & Pick<Words, "notation">;
+type Saying = Omit<StaffReplyInput, "note" | "seen" | "takesIn"> & Pick<Words, "notation">;
 
 /** A text without what nobody sees in it. */
 const plainly = (text: string) => String.trim(String.replaceAll(/\s+/gu, " ")(text));
@@ -1893,18 +1892,10 @@ const answered = Effect.fnUntraced(function* (
 /** Answers a ticket, or adds a note to it. */
 export const answer = Effect.fn("Support.answer")(function* (
   id: TicketId,
-  { seen, ...input }: StaffReplyInput,
+  { seen, ...input }: Omit<StaffReplyInput, "takesIn">,
   files: Files,
 ) {
-  const writer = yield* Writer;
-  return yield* asStaff(
-    id,
-    Effect.fnUntraced(function* (ticket, adminId) {
-      yield* answered(ticket, adminId, input, files);
-      yield* writer.delete(ticketDrafts).where(and(eq(ticketDrafts.ticketId, id), eq(ticketDrafts.adminId, adminId)));
-    }),
-    seen,
-  );
+  return yield* asStaff(id, (ticket, adminId) => Effect.asVoid(answered(ticket, adminId, input, files)), seen);
 });
 
 /**
@@ -1932,7 +1923,7 @@ export const answerAlike = Effect.fn("Support.answerAlike")(function* (
  */
 export const answerAsOrdered = Effect.fn("Support.answerAsOrdered")(function* (
   id: TicketId,
-  input: Omit<StaffReplyInput, "seen">,
+  input: Omit<StaffReplyInput, "seen" | "takesIn">,
   files: Files,
   orderedAt: DateTime.Utc,
 ) {

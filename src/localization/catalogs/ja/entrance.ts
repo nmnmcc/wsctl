@@ -32,6 +32,15 @@ export const entrance: Entrance = {
     authenticator: "認証アプリ",
     recoveryCode: "リカバリーコード",
   },
+  /** Signing in with an account at another service. */
+  elsewhere: {
+    working: "ログイン中…",
+    connect: (provider: string) => `${provider} と連携`,
+    account: "アカウント",
+    existing: "既存のアカウント",
+    show: (provider: string) => `${provider} で確認`,
+    confirmed: "本人確認が完了しました。このウィンドウは閉じてかまいません",
+  },
   recover: {
     title: "ログインの復旧",
     byDevice: "別の端末",
@@ -135,6 +144,7 @@ export const entrance: Entrance = {
     passkeys: {
       title: "パスキー",
       none: "パスキーなし",
+      untried: "パスワードなしでは未使用",
       add: "パスキーを追加",
       place: "保存先",
       places: { here: "この端末", elsewhere: "スマートフォンまたはタブレット", key: "セキュリティキー" },
@@ -156,6 +166,12 @@ export const entrance: Entrance = {
       print: "印刷",
       kept: "保存済み",
       done: "完了",
+    },
+    services: {
+      disconnect: "連携を解除",
+      question: (name: string) => `${name} との連携を解除`,
+      consequence: "このサービスではログインできなくなります",
+      connect: "連携する",
     },
     devices: {
       title: "端末",

@@ -25,6 +25,7 @@ import { Jobs } from "#server/Jobs";
 import * as Smtp from "#server/mail/Smtp";
 import * as Migrations from "#server/Migrations";
 import * as Modules from "#server/Modules";
+import * as Antivirus from "#server/modules/Antivirus";
 import * as Undici from "#server/modules/Undici";
 import { inquiry } from "#server/Operation";
 import * as Installed from "#server/plugins/Installed";
@@ -39,7 +40,7 @@ import { answer, format, json, table } from "./Answering.ts";
 import { codeOf, codes, Ended } from "./Ending.ts";
 
 /** Less than what works needs: whoever only looks makes no directory, and does no job. */
-const looking = Layer.mergeAll(Ground.layer, Jobs.layer, Site.layer, Storage.layer).pipe(
+const looking = Layer.mergeAll(Ground.layer, Jobs.layer, Site.layer, Storage.layer, Antivirus.layer).pipe(
   Layer.provideMerge(Layer.mergeAll(Smtp.layer, NodeDns.layer, Vault.layer, Queue.layer, Installed.layer)),
   Layer.provideMerge(Layer.merge(Undici.layer, Postgres.layer)),
   Layer.provideMerge(Layer.merge(Layer.provide(Reach.layer, NodeDns.layer), Postgres.layerClient)),

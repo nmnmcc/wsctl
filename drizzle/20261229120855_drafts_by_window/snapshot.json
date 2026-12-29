@@ -1,0 +1,156 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "52b1cb62-ef58-4061-ab96-7f590a1d513a",
+  "prevIds": [
+    "b27d8e29-35cc-41c1-b662-8e50071ee3f0",
+    "8d05cd6e-51ba-4829-acd6-8d98f1a5d184"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_drafts",
+        "id"
+      ],
+      "writes": [
+        "s|col|public.ticket_drafts.id",
+        "n|col|public.ticket_drafts.id",
+        "e|col|public.ticket_drafts.id"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_drafts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_drafts",
+        "number"
+      ],
+      "writes": [
+        "s|col|public.ticket_drafts.number",
+        "n|col|public.ticket_drafts.number",
+        "e|col|public.ticket_drafts.number"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_drafts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_drafts"
+      ],
+      "writes": [
+        "s|pk|public.ticket_drafts"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_drafts",
+        "n|sch|public",
+        "n|col|public.ticket_drafts.admin_id",
+        "n|col|public.ticket_drafts.id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.ticket_drafts.admin_id.ticket_id"
+      ],
+      "sqlHash": "9091a129ab4c17e2"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ticket_drafts",
+        "ticket_drafts_ticket_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ticket_drafts_ticket_id_index",
+        "n|idx|public.ticket_drafts_ticket_id_index",
+        "e|idx|public.ticket_drafts_ticket_id_index",
+        "n|rel|public.ticket_drafts_ticket_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_drafts",
+        "n|sch|public",
+        "n|col|public.ticket_drafts.ticket_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_drafts",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_drafts",
+        "name": "number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_drafts",
+        "name": "ticket_drafts_ticket_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "ticket_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"ticket_drafts\",\"ticket_drafts_pkey\"]",
+      "set": {
+        "columns": [
+          "admin_id",
+          "id"
+        ]
+      }
+    }
+  ]
+}

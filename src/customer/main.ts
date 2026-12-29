@@ -10,7 +10,8 @@ import { RegistrarClient } from "#components/RegistrarClient";
 import { readerOf, Rereading } from "#components/Rereading";
 import { SessionStanding } from "#components/SessionOver";
 import { SharedClient } from "#components/SharedClient";
-import { baseOf, container, embedded, http, logging, orStuck, storage, takeOver, unattended } from "#components/Start";
+import { baseOf, container, embedded, http, logging, orStuck, takeOver, unattended } from "#components/Start";
+import { storage } from "#components/Storage";
 import { CustomerVisit } from "#domain/Site";
 import { StaffRoute } from "#staff/routes";
 

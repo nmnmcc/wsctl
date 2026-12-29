@@ -2,13 +2,15 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import { Array, Effect, Schema, Struct } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
 import { Amount, Price } from "#domain/Amount";
 import { noAction } from "#domain/Automation";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { AdminId, CustomerId, TicketId } from "#domain/Ids";
+import { blankDraft } from "#domain/Drafts";
+import { type AdminId, type CustomerId, DraftId, type TicketId } from "#domain/Ids";
 import { block } from "#domain/Redaction";
 import type { TicketMerger, TicketNumber } from "#domain/Support";
 import { Email, Tag } from "#domain/Text";
@@ -80,6 +82,7 @@ const fill = Effect.fnUntraced(function* (
   name: string,
 ) {
   const client = yield* SqlClient.SqlClient;
+  const random = yield* SecureRandom.SecureRandom;
   const colleague = yield* addAdmin(name);
   yield* reply(id, ticket.number, `More of ${name}`);
   yield* answer(admin, ticket.id, { message: `An answer of ${name}` });
@@ -128,7 +131,10 @@ const fill = Effect.fnUntraced(function* (
     [admin, `Both begun in ${name}`],
     [colleague, `Begun in ${name}`],
   ] as const) {
-    yield* operation(Drafts.save(ticket.id, { message, internal: false, note: "" })).pipe(asAdmin(who));
+    const draftId = DraftId.make(yield* random.uuidV7());
+    yield* operation(Drafts.save(ticket.id, draftId, { ...blankDraft, message, number: 1, takesIn: [] })).pipe(
+      asAdmin(who),
+    );
     yield* TestClock.adjust("1 minute");
   }
   const staff: Projects.Member = { id: admin, permissions: ["all"] };

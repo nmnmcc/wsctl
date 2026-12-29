@@ -14,17 +14,20 @@ import {
   snakeCase,
   text,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
+import { Realm } from "#domain/Access";
 import { firstCustomerNumber } from "#domain/Accounts";
 import { Activity } from "#domain/Activity";
 import { Address, Whereabouts } from "#domain/Address";
 import * as Amount from "#domain/Amount";
-import { Scope } from "#domain/Applications";
+import { GroupTold, Scope } from "#domain/Applications";
 import { Closure } from "#domain/Closing";
 import { KeptRequest, PermissionGrant, Rights } from "#domain/ContactRights";
+import { DataAnswer, DataRequestKind } from "#domain/DataRequests";
 import { Receiving, receivesAsUsual } from "#domain/Electronic";
 import { NetworkNews, usualNews } from "#domain/Following";
 import type {
@@ -32,10 +35,12 @@ import type {
   AdminId,
   ApiKeyId,
   ApplicationId,
+  AuthorizationId,
   ContactId,
   CustomerGroupId,
   CustomerId,
   CustomerNoteId,
+  DataRequestId,
   EmailLogId,
   FormerPasswordId,
   ErrandId,
@@ -98,6 +103,7 @@ export const signInWay = pgEnum("sign_in_way", SignInWay.literals);
 export const tokenPurpose = pgEnum("token_purpose", TokenPurpose.literals);
 export const namedSet = pgEnum("named_set", NamedSet.literals);
 export const providerKind = pgEnum("provider_kind", ProviderKind.literals);
+export const realm = pgEnum("realm", Realm.literals);
 
 /** Someone who signs in to accounts: to their own, and to those whose owners let them in. */
 export const users = snakeCase.table(
@@ -297,6 +303,49 @@ export const customerNotes = snakeCase.table(
     editedAt: instant(),
   },
   (t) => [index().on(t.customerId, t.id), index().on(t.adminId)],
+);
+
+/**
+ * What customers want to have done with what is kept about them. It outlives the account without a word of its customer,
+ * as it shows that the operator has done what the law wants, and by when.
+ */
+export const dataRequests = snakeCase.table(
+  "data_requests",
+  {
+    id: id<DataRequestId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id),
+    kind: text({ enum: DataRequestKind.literals }).notNull(),
+    /** What the customer wrote with it. */
+    words: text().notNull(),
+    dueOn: day().notNull(),
+    /** Why it takes longer than usual, if staff have put it off. */
+    postponedFor: text(),
+    /** Nothing as long as it waits. That an erasure is planned or done is said by the account. */
+    answer: json(DataAnswer),
+    answeredAt: instant(),
+    /** Who answered it, if that was somebody of the staff who is still there. */
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.customerId),
+    // Nobody asks twice for what they wait for.
+    uniqueIndex("data_requests_waiting")
+      .on(t.customerId, t.kind)
+      .where(sql`${t.answer} is null`),
+    check("data_requests_answered", sql`(${t.answer} is null) = (${t.answeredAt} is null)`),
+    check(
+      "data_requests_answer",
+      sql`${t.answer} ->> '_tag' <> case ${t.kind} when 'access' then 'Declined' else 'Told' end`,
+    ),
+  ],
 );
 
 /**
@@ -577,7 +626,7 @@ export const payMethods = snakeCase.table(
   ],
 );
 
-/** A service with which customers can sign in. Its secret is sealed. */
+/** A service with which customers can sign in, or the staff. Its secret is sealed. */
 export const identityProviders = snakeCase.table(
   "identity_providers",
   {
@@ -590,10 +639,45 @@ export const identityProviders = snakeCase.table(
     secret: bytes().notNull(),
     enabled: boolean().notNull(),
     registers: boolean().notNull().default(true),
+    realm: realm().notNull(),
+    /** By which name it tells the groups of somebody, by which the staff have their roles. */
+    claim: text(),
+    /** Whether none of the staff gets any further without it. */
+    demanded: boolean().notNull().default(false),
   },
   (t) => [
     unique("identity_providers_slug_taken").on(t.slug),
-    check("identity_providers_issuer", sql`${t.kind} <> 'oidc' or ${t.issuer} is not null`),
+    unique("identity_providers_realm").on(t.id, t.realm),
+    check(
+      "identity_providers_issuer",
+      sql`${t.issuer} is not null or not (${t.kind} = 'oidc' or (${t.kind} = 'microsoft' and ${t.realm} = 'staff'))`,
+    ),
+    check(
+      "identity_providers_staff",
+      sql`case when ${t.realm} = 'staff' then ${t.claim} is not null and ${t.kind} <> 'github' else ${t.claim} is null and not ${t.demanded} end`,
+    ),
+  ],
+);
+
+/** Which role somebody of the staff has who is in a group there. The first one that fits counts. */
+export const identityProviderRules = snakeCase.table(
+  "identity_provider_rules",
+  {
+    providerId: uuid()
+      .$type<IdentityProviderId>()
+      .notNull()
+      .references(() => identityProviders.id, { onDelete: "cascade" }),
+    position: integer().notNull(),
+    group: text().notNull(),
+    roleId: uuid()
+      .$type<RoleId>()
+      .notNull()
+      .references(() => roles.id),
+  },
+  (t) => [
+    primaryKey({ columns: [t.providerId, t.position] }),
+    unique().on(t.providerId, t.group),
+    index().on(t.roleId),
   ],
 );
 
@@ -601,17 +685,20 @@ export const identityProviders = snakeCase.table(
 export const identities = snakeCase.table(
   "identities",
   {
-    providerId: uuid()
-      .$type<IdentityProviderId>()
-      .notNull()
-      .references(() => identityProviders.id, { onDelete: "cascade" }),
+    providerId: uuid().$type<IdentityProviderId>().notNull(),
     /** Who the account is there: the subject that never changes, at the issuer that gave it. */
     issuer: text().notNull(),
     subject: text().notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "cascade" }),
     userId: uuid()
       .$type<UserId>()
-      .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    /** On which side somebody signs in with it. That of the service is the same. */
+    realm: realm()
+      .notNull()
+      .generatedAlwaysAs(sql`case when admin_id is null then 'customer'::realm else 'staff'::realm end`),
     /** The address that the service knew of, so that they can tell which account it is. */
     email: text().$type<Email>(),
     createdAt: instant()
@@ -621,8 +708,14 @@ export const identities = snakeCase.table(
   },
   (t) => [
     primaryKey({ name: "identities_taken", columns: [t.providerId, t.issuer, t.subject] }),
-    unique("identities_one_each").on(t.providerId, t.userId),
+    foreignKey({
+      columns: [t.providerId, t.realm],
+      foreignColumns: [identityProviders.id, identityProviders.realm],
+    }).onDelete("cascade"),
+    unique("identities_one_each").on(t.providerId, t.adminId, t.userId).nullsNotDistinct(),
+    index().on(t.adminId),
     index().on(t.userId),
+    check("identities_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
   ],
 );
 
@@ -633,6 +726,12 @@ export const applications = snakeCase.table("applications", {
   address: text().notNull(),
   /** Where people may be sent back to it, letter by letter. */
   returnAddresses: json(Schema.Array(Schema.String)).notNull(),
+  /** Where they may go on, letter by letter, once it has had them sign out here. */
+  signOutAddresses: json(Schema.Array(Schema.String)).notNull(),
+  /** Whether it runs where nobody else reads a secret. If not, it has none. */
+  keepsSecret: boolean().notNull(),
+  /** The groups that it learns of. A product or a group that is gone has nobody in it. */
+  groups: json(Schema.Array(GroupTold)).notNull(),
   createdAt: instant()
     .notNull()
     .default(sql`now()`),
@@ -659,22 +758,17 @@ export const consents = snakeCase.table(
   (t) => [primaryKey({ columns: [t.applicationId, t.userId] }), index().on(t.userId)],
 );
 
-/** What is given to a program goes with the consent, when that is withdrawn. */
-const ofConsent = (name: string, t: { readonly applicationId: AnyPgColumn; readonly userId: AnyPgColumn }) =>
-  foreignKey({
-    name,
-    columns: [t.applicationId, t.userId],
-    foreignColumns: [consents.applicationId, consents.userId],
-  }).onDelete("cascade");
-
 /**
- * What a program changes once for tokens, shortly after someone was sent back
- * to it with it. It holds what the program asked for then.
+ * One time that someone was sent back to a program, with all that it has from
+ * that: the code, which it changes once for tokens, and what it renews these
+ * with. Whatever ends it ends all of that, such as a consent that is withdrawn.
  */
-export const authorizationCodes = snakeCase.table(
-  "authorization_codes",
+export const authorizations = snakeCase.table(
+  "authorizations",
   {
-    digest: bytes().primaryKey(),
+    id: id<AuthorizationId>(),
+    /** The digest of the code. */
+    code: bytes().notNull().unique(),
     applicationId: uuid().$type<ApplicationId>().notNull(),
     userId: uuid().$type<UserId>().notNull(),
     scopes: json(Schema.Array(Scope)).notNull(),
@@ -684,9 +778,23 @@ export const authorizationCodes = snakeCase.table(
     challenge: text(),
     /** When they last showed here who they are, which the program learns. */
     signedInAt: instant().notNull(),
+    /** When the program changed the code. Whoever shows it once more has it from somebody else. */
+    redeemedAt: instant(),
+    /** The digest of what the program renews its tokens with, which is another one each time. */
+    renewal: bytes(),
+    /** Until when the program can go on with it. */
     expiresAt: instant().notNull(),
   },
-  (t) => [ofConsent("authorization_codes_consent", t), index().on(t.expiresAt)],
+  (t) => [
+    foreignKey({
+      name: "authorizations_consent",
+      columns: [t.applicationId, t.userId],
+      foreignColumns: [consents.applicationId, consents.userId],
+    }).onDelete("cascade"),
+    index().on(t.applicationId, t.userId),
+    index().on(t.expiresAt),
+    check("authorizations_renewal", sql`${t.renewal} is null or ${t.redeemedAt} is not null`),
+  ],
 );
 
 /** With which a program asks who someone is, for a while. */
@@ -694,12 +802,13 @@ export const accessTokens = snakeCase.table(
   "access_tokens",
   {
     digest: bytes().primaryKey(),
-    applicationId: uuid().$type<ApplicationId>().notNull(),
-    userId: uuid().$type<UserId>().notNull(),
-    scopes: json(Schema.Array(Scope)).notNull(),
+    authorizationId: uuid()
+      .$type<AuthorizationId>()
+      .notNull()
+      .references(() => authorizations.id, { onDelete: "cascade" }),
     expiresAt: instant().notNull(),
   },
-  (t) => [ofConsent("access_tokens_consent", t), index().on(t.expiresAt)],
+  (t) => [index().on(t.authorizationId), index().on(t.expiresAt)],
 );
 
 /** A passkey of someone who signs in. Their device has the secret half of its keys. */
@@ -719,8 +828,14 @@ export const passkeys = snakeCase.table(
     publicKey: bytes().notNull(),
     /** The number of the algorithm in the registry of COSE. */
     algorithm: integer().$type<PasskeyAlgorithm>().notNull(),
-    /** Whether its device made sure who holds it when it was made. Only then it is enough alone. */
+    /** Whether its device made sure who holds it when it was made, or when they used it beside the password. */
     isVerified: boolean().notNull(),
+    /** Whether its device is known to keep it with the name of its owner, so that it comes up before they say who they are. */
+    isKept: boolean().notNull(),
+    /** Whether it counts as something that lets them in alone, so that they need nothing else. */
+    isAlone: boolean()
+      .notNull()
+      .generatedAlwaysAs(sql`is_verified and is_kept`),
     /** How often the device had signed when it was used last, or always zero. */
     counter: bigint({ mode: "number" }).notNull(),
     createdAt: instant()
@@ -857,6 +972,10 @@ export const sessions = snakeCase.table(
     fromId: uuid()
       .$type<SessionId>()
       .references((): AnyPgColumn => sessions.id, { onDelete: "cascade" }),
+    /** The service from which somebody came, if they did. An errand has that of the session in which it was begun. */
+    providerId: uuid()
+      .$type<IdentityProviderId>()
+      .references(() => identityProviders.id, { onDelete: "set null" }),
     ip: text().notNull(),
     device: jsonb().$type<Device>().notNull(),
     createdAt: instant().notNull(),
@@ -953,8 +1072,11 @@ export const signIns = snakeCase.table(
     email: text().$type<Email>(),
     /** What they want with the code. */
     purpose: codePurpose(),
-    /** What they have shown who are asked for the second step. */
+    /** What they have shown who are asked for the second step, and at which service if it was that. */
     shown: signInWay(),
+    providerId: uuid()
+      .$type<IdentityProviderId>()
+      .references(() => identityProviders.id, { onDelete: "cascade" }),
     /** By which ID they are known from then on who make an account, so that a device can make a passkey for them before. */
     newUserId: uuid().$type<UserId>(),
     /** Of the token and the code together. */
@@ -978,6 +1100,7 @@ export const signIns = snakeCase.table(
           and num_nonnulls(${t.newUserId}, ${t.purpose}, ${t.codeDigest}, ${t.triesLeft}, ${t.sentAt}) = 0 end`,
     ),
     check("sign_ins_shown", sql`(${t.stage}::text = 'second_step') = (${t.shown} is not null)`),
+    check("sign_ins_service", sql`(${t.shown}::text is not distinct from 'service') = (${t.providerId} is not null)`),
     check("sign_ins_tries", sql`${t.triesLeft} >= 0`),
   ],
 );

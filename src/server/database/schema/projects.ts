@@ -44,6 +44,7 @@ import {
   TaskInput,
   TaskListItem,
 } from "#domain/Projects";
+import { Scan } from "#domain/StoredFile";
 import { TranslatedNotes } from "#domain/Translated";
 import { type Hue, ProjectMeaning } from "#domain/Vocabulary";
 
@@ -53,7 +54,7 @@ import { products } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
 import { billables, invoices, services } from "./sales.ts";
 import { tickets } from "./support.ts";
-import { admins, storeOf } from "./system.ts";
+import { admins, isClosed, storeOf } from "./system.ts";
 
 /** Whether staff or the customer have made an entry of a project, and as whom for the customer, if it was a contact. */
 const fromCustomer = () => ({
@@ -302,11 +303,19 @@ export const projectFiles = snakeCase.table(
     /** A random name, by which its store knows it. */
     storedAs: text().notNull(),
     storeId: storeOf(),
+    /** What the scanner says of it. */
+    scan: json(Scan).notNull(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.projectId), index().on(t.messageId), unique().on(t.storedAs), index().on(t.storeId)],
+  (t) => [
+    index().on(t.projectId),
+    index().on(t.messageId),
+    unique().on(t.storedAs),
+    index().on(t.storeId),
+    index().on(t.storedAs).where(isClosed(t.scan)),
+  ],
 );
 
 /** The tickets that a project came from, or that are about it. */

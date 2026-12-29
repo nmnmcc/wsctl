@@ -1,5 +1,5 @@
 /** Files that customers can have. They stand in the sections of the help, and some are only for who has a product. */
-import { and, countDistinct, eq, exists, inArray, isNotNull, isNull, lt, or, type SQL, sql } from "drizzle-orm";
+import { and, countDistinct, eq, exists, inArray, isNotNull, isNull, lt, not, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Array, DateTime, Effect, Option, Predicate, Record, Struct } from "effect";
 
@@ -34,7 +34,7 @@ import { admitted, type Reader, reading, shownSections } from "./Readers.ts";
 import { permitted } from "./Staff.ts";
 import * as Stores from "./stores/Stores.ts";
 
-const { downloadProducts, downloads, formerFiles, services } = tables;
+const { downloadProducts, downloads, formerFiles, isClosed, services } = tables;
 
 /** The add-ons of a service, which are services of their own. */
 const addons = alias(services, "addons");
@@ -49,8 +49,8 @@ const log = Effect.fnUntraced(function* (
   yield* audit({ _tag: change, record: "download", name: translate(name) });
 });
 
-const fileOf = ({ name, size: bytes }: Pick<typeof downloads.$inferSelect, "name" | "size">) =>
-  Predicate.isNull(name) || Predicate.isNull(bytes) ? null : { name, size: bytes };
+const fileOf = ({ name, scan, size: bytes }: Pick<typeof downloads.$inferSelect, "name" | "scan" | "size">) =>
+  Predicate.isNull(name) || Predicate.isNull(bytes) || Predicate.isNull(scan) ? null : { name, size: bytes, scan };
 
 const withOwners = { products: { columns: { id: true } } } as const;
 
@@ -75,7 +75,7 @@ const recordOf = (
   services: access === "Owners" ? servicesOf(row.id) : null,
 });
 
-type Place = Pick<Row, "name" | "size" | "storedAs" | "storeId" | "url">;
+type Place = Pick<Row, "name" | "scan" | "size" | "storedAs" | "storeId" | "url">;
 
 /** What of a row comes from what staff enter. A file is found by its name or its address as well. */
 const rowOf = Effect.fnUntraced(function* (input: DownloadInput, { name, url }: Pick<Place, "name" | "url">) {
@@ -102,7 +102,7 @@ const placeOf = ({ url }: DownloadInput, file: StoredFile | undefined): Option.O
   file !== undefined
     ? Option.some({ ...file, url: null })
     : Predicate.isNotNull(url)
-      ? Option.some({ name: null, size: null, storedAs: null, storeId: null, url })
+      ? Option.some({ name: null, size: null, storedAs: null, storeId: null, scan: null, url })
       : Option.none();
 
 /** A file that has just arrived is there. What another server has is not known before wsctl has asked. */
@@ -135,14 +135,14 @@ export const edit = Effect.fn("Downloads.edit")(function* (id: DownloadId, input
   const before = yield* asked(
     first(
       writer
-        .select(Struct.pick(downloads, ["name", "size", "storedAs", "storeId", "url"]))
+        .select(Struct.pick(downloads, ["name", "scan", "size", "storedAs", "storeId", "url"]))
         .from(downloads)
         .where(eq(downloads.id, id))
         .for("update"),
     ),
   );
   const found = placeOf(input, file);
-  const { name, size: bytes, storedAs, storeId, url } = before;
+  const { name, scan, size: bytes, storedAs, storeId, url } = before;
   if (Option.isNone(found) && Predicate.isNull(storedAs)) return yield* refuse("download_empty");
   // An address that is as it was needs no new answer.
   const moved = Option.filter(found, (place) => Predicate.isNull(place.url) || place.url.href !== url?.href);
@@ -160,10 +160,11 @@ export const edit = Effect.fn("Downloads.edit")(function* (id: DownloadId, input
     Option.isSome(moved) &&
     Predicate.isNotNull(name) &&
     Predicate.isNotNull(bytes) &&
-    Predicate.isNotNull(storedAs)
+    Predicate.isNotNull(storedAs) &&
+    Predicate.isNotNull(scan)
   ) {
     const keptUntil = DateTime.add(now, { days: formerFor });
-    yield* writer.insert(formerFiles).values({ downloadId: id, name, size: bytes, storedAs, storeId, keptUntil });
+    yield* writer.insert(formerFiles).values({ downloadId: id, name, size: bytes, storedAs, storeId, scan, keptUntil });
   }
   yield* saveOwners(id, input.access);
   return yield* log("RecordSaved", input.title);
@@ -297,27 +298,30 @@ export const record = Effect.fn("Downloads.record")(function* (id: DownloadId) {
   );
   return {
     ...recordOf(found, yield* servicesOf([id])),
-    former: Array.map(former, Struct.pick(["id", "name", "size", "keptUntil"])),
+    former: Array.map(former, Struct.pick(["id", "name", "size", "scan", "keptUntil"])),
   } satisfies DownloadDetails;
 });
 
 /** A file that is here, or one that it took the place of, to be sent to staff. */
 export const sendingOwn = Effect.fn("Downloads.sendingOwn")(function* (id: DownloadId, former?: FormerFileId) {
   const { read } = yield* Database;
-  const stored = { name: true, size: true, storedAs: true, storeId: true } as const;
+  const stored = { name: true, size: true, storedAs: true, storeId: true, scan: true } as const;
   const {
     name,
     size: bytes,
     storedAs,
     storeId,
+    scan,
   } = yield* asked(
     former === undefined
       ? read.query.downloads.findFirst({ where: { id }, columns: stored })
       : read.query.formerFiles.findFirst({ where: { id: former, downloadId: id, ...(yield* still) }, columns: stored }),
   );
   // What is elsewhere is loaded from there.
-  if (Predicate.isNull(name) || Predicate.isNull(bytes) || Predicate.isNull(storedAs)) return yield* new NotFound();
-  return yield* sending({ name, size: bytes, storedAs, storeId });
+  if (Predicate.isNull(name) || Predicate.isNull(bytes) || Predicate.isNull(storedAs) || Predicate.isNull(scan)) {
+    return yield* new NotFound();
+  }
+  return yield* sending({ name, size: bytes, storedAs, storeId, scan });
 });
 
 /** Those of which it is time to look whether they can be downloaded. */
@@ -391,20 +395,36 @@ export const broken = Effect.gen(function* () {
     : yield* read.$count(downloads, isNotNull(downloads.problem));
 });
 
+/** That nobody can load a file is told to staff alone. To all others it is not there until they can. */
+const isOpen = or(isNull(downloads.scan), not(isClosed(downloads.scan)));
+
 /** Which files somebody can have, wherever they stand. */
 const isFor = Effect.fnUntraced(function* ({ customer }: Reader) {
   const owned = yield* ownersOf;
-  return or(
-    eq(downloads.access, "Everyone"),
-    Predicate.isNull(customer) ? undefined : eq(downloads.access, "Customers"),
-    customer?.seesServices === true
-      ? and(eq(downloads.access, "Owners"), owned(eq(services.customerId, customer.id)))
-      : undefined,
+  return and(
+    isOpen,
+    or(
+      eq(downloads.access, "Everyone"),
+      Predicate.isNull(customer) ? undefined : eq(downloads.access, "Customers"),
+      customer?.seesServices === true
+        ? and(eq(downloads.access, "Owners"), owned(eq(services.customerId, customer.id)))
+        : undefined,
+    ),
   );
 });
 
-type Shown = Pick<Row, "body" | "categoryId" | "id" | "name" | "position" | "size" | "title" | "updatedAt">;
-const shown = Struct.pick(downloads, ["id", "categoryId", "title", "body", "position", "name", "size", "updatedAt"]);
+const shown = Struct.pick(downloads, [
+  "id",
+  "categoryId",
+  "title",
+  "body",
+  "position",
+  "name",
+  "size",
+  "scan",
+  "updatedAt",
+]);
+type Shown = Pick<Row, keyof typeof shown>;
 
 const entryOf = (language: Reader["language"]) =>
   Effect.map(reading(language), (read) => (row: Shown): DownloadEntry => ({
@@ -471,6 +491,7 @@ export const ofService = Effect.fn("Downloads.ofService")(function* (id: Service
     .from(downloads)
     .where(
       and(
+        isOpen,
         eq(downloads.access, "Owners"),
         inArray(downloads.categoryId, sections),
         owned(and(eq(services.id, id), eq(services.customerId, customer.id))),
@@ -498,11 +519,14 @@ export const find = Effect.fn("Downloads.find")(function* (id: DownloadId, reade
     .from(downloads)
     .where(and(eq(downloads.id, id), yield* isFor(reader)));
   if (own === undefined) return yield* new NotFound();
-  const { name, size: bytes, storeId, storedAs, url } = found;
+  const { name, scan, size: bytes, storeId, storedAs, url } = found;
   return Predicate.isNotNull(url)
     ? ({ _tag: "Elsewhere", url } as const)
-    : Predicate.isNotNull(name) && Predicate.isNotNull(bytes) && Predicate.isNotNull(storedAs)
-      ? ({ _tag: "Here", file: yield* sending({ name, size: bytes, storedAs, storeId }) } as const)
+    : Predicate.isNotNull(name) &&
+        Predicate.isNotNull(bytes) &&
+        Predicate.isNotNull(storedAs) &&
+        Predicate.isNotNull(scan)
+      ? ({ _tag: "Here", file: yield* sending({ name, size: bytes, storedAs, storeId, scan }) } as const)
       : yield* Effect.die(`The download ${id} is nowhere`);
 });
 

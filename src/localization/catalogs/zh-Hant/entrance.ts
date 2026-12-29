@@ -32,6 +32,15 @@ export const entrance: Entrance = {
     authenticator: "驗證器",
     recoveryCode: "復原碼",
   },
+  /** Signing in with an account at another service. */
+  elsewhere: {
+    working: "正在登入…",
+    connect: (provider: string) => `連結 ${provider}`,
+    account: "帳戶",
+    existing: "既有帳戶",
+    show: (provider: string) => `透過 ${provider} 確認`,
+    confirmed: "身分已確認，可以關閉此視窗",
+  },
   recover: {
     title: "找回登入",
     byDevice: "其他裝置",
@@ -135,6 +144,7 @@ export const entrance: Entrance = {
     passkeys: {
       title: "通行金鑰",
       none: "尚無通行金鑰",
+      untried: "尚未用於免密碼登入",
       add: "新增通行金鑰",
       place: "位置",
       places: { here: "目前裝置", elsewhere: "手機或平板", key: "安全金鑰" },
@@ -156,6 +166,12 @@ export const entrance: Entrance = {
       print: "列印",
       kept: "已儲存",
       done: "完成",
+    },
+    services: {
+      disconnect: "解除連結",
+      question: (name: string) => `解除與 ${name} 的連結`,
+      consequence: "無法再使用此服務登入",
+      connect: "連結",
     },
     devices: {
       title: "裝置",

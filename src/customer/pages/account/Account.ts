@@ -255,6 +255,17 @@ export const Account = Html.component({
               }),
             },
             {
+              key: "data",
+              name: texts.titles.OwnData,
+              about: texts.account.data.about,
+              end: h.a
+                .attrs({
+                  href: CustomerRoute.OwnData.href(),
+                  "aria-label": words.messages.common.about(texts.account.data.show, texts.titles.OwnData),
+                })
+                .children(texts.account.data.show),
+            },
+            {
               key: "account",
               name: own.group,
               end: h.a

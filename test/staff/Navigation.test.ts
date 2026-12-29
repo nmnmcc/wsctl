@@ -6,7 +6,10 @@ import { texts } from "#localization/catalogs/en/staff/index";
 import * as Navigation from "#staff/Navigation";
 import { StaffRoute } from "#staff/routes";
 
-const sections = Navigation.sectionsFor({ permissions: ["all"], needsSecondStep: false }, { projects: true });
+const sections = Navigation.sectionsFor(
+  { permissions: ["all"], needsSecondStep: false, needsService: false },
+  { projects: true },
+);
 
 /** What stands above the title of a page: the names of the pages on the way to it. */
 const aboveAt = (address: string) =>

@@ -530,6 +530,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `定於 ${format.day(closesOn)} 關閉帳戶`
       : `定於 ${format.day(closesOn)} 關閉帳戶，${format.day(erasesOn)} 清除資料`,
   ClosureWithdrawn: () => "取消關閉帳戶的安排",
+  DataRequested: ({ dueOn, kind }) => `請求：${vocabulary.dataRequestKind[kind]}；回覆期限 ${format.day(dueOn)}`,
+  DataRequestWithdrawn: ({ kind }) => `撤回請求：${vocabulary.dataRequestKind[kind]}`,
+  DataRequestAnswered: ({ isGranted, kind }) =>
+    `${isGranted ? "回覆請求" : "拒絕請求"}：${vocabulary.dataRequestKind[kind]}`,
+  DataRequestPostponed: ({ kind, until }) => `請求延期至 ${format.day(until)}：${vocabulary.dataRequestKind[kind]}`,
   ErasurePlanned: ({ day }) => (day === null ? "取消清除客戶資料的日期" : `定於 ${format.day(day)} 清除客戶資料`),
   CustomerErased: () => "清除客戶資料；保留帳務紀錄",
   CustomersMerged: ({ from }) => `將帳戶 ${from} 合併到此帳戶`,
@@ -616,6 +621,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ColleagueLeaving: ({ at, name }) => `計畫於 ${format.instant(at)} 停用管理員 ${name}`,
   ColleagueStays: ({ name }) => `取消停用管理員 ${name} 的計畫`,
   ColleagueReturned: ({ name }) => `啟用管理員 ${name}`,
+  ColleagueArrived: ({ role, service }) => `首次透過 ${service} 登入，角色為 ${role}`,
+  RoleGivenByService: ({ role, service }) => `由 ${service} 指派角色 ${role}`,
+  EmergencyAccountSet: ({ name, on }) => (on ? `將管理員 ${name} 設為緊急帳戶` : `取消管理員 ${name} 的緊急帳戶`),
   AccessRequested: () => "申請更多權限",
   AccessDeclined: ({ name }) => `拒絕管理員 ${name} 的權限申請`,
   LookedAsRole: ({ name }) => `以角色 ${name} 檢視後台`,
@@ -719,6 +727,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FileHomeChanged: ({ fileKind, store }) =>
     `變更檔案的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本伺服器"}`,
   FilesMoved: ({ fileKind, files }) => `移動 ${format.number(files)} 個檔案：${vocabulary.fileKind[fileKind]}`,
+  FileHeld: ({ name, what }) => (what === null ? `病毒掃描封鎖檔案 ${name}` : `病毒掃描封鎖檔案 ${name}：${what}`),
+  FileReleased: ({ name }) => `放行被封鎖的檔案 ${name}`,
   BackupsPlanned: ({ keepDays, where }) =>
     where === null ? "關閉每日備份" : `每日備份保存到 ${where}，保留 ${format.number(keepDays)} 天`,
   BackupKeyMade: () => "建立備份伺服器的新金鑰",

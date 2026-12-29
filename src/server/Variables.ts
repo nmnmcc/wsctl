@@ -183,6 +183,20 @@ export const plugins = variable(
   (name) => Config.Array(PluginPlace, name).pipe(Config.withDefault([])),
 );
 
+/** How a scanner is spoken to: by the protocol of ClamAV, over a socket on the same machine or the network, or by ICAP. */
+const ScannerPlace = Schema.Trim.check(
+  Schema.isPattern(/^(?:\/.+|clamd:\/\/[^/?#@]+\/?|icap:\/\/[^/?#@]+\/[^\s?#]+)$/u, {
+    expected: "the whole path of the socket of ClamAV, or an address with clamd:// or icap://",
+  }),
+  Schema.makeFilter((place) => String.startsWith("/")(place) || URL.canParse(place)),
+);
+
+export const scanner = variable(
+  "WSCTL_SCANNER",
+  "the program that looks at files, such as /run/clamav/clamd.ctl, clamd://127.0.0.1:3310 or icap://127.0.0.1:1344/avscan",
+  (name) => Config.option(Config.schema(ScannerPlace, name)),
+);
+
 /** Where the scripts and styles come from while wsctl is developed. */
 export const viteUrl = variable("WSCTL_VITE_URL", "the address of Vite, such as http://localhost:5173", (name) =>
   Config.option(Config.URL(name)),
@@ -206,6 +220,7 @@ export const all: ReadonlyArray<Variable<unknown>> = [
   smtpPassword,
   mailFrom,
   reachableNetworks,
+  scanner,
   fonts,
   sourceUrl,
   plugins,

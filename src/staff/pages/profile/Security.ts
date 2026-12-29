@@ -6,6 +6,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { changing } from "#components/Everything";
+import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Beside, Head } from "#components/Record";
@@ -102,6 +103,24 @@ class ChooseNotice extends UiHttpApi.CommandService<ChooseNotice>()("staff/Choos
   endpoint: "chooseSignInNotice",
 }) {}
 
+class ListServices extends UiHttpApi.QueryService<ListServices>()("staff/ListOwnServices", {
+  ...queries,
+  group,
+  endpoint: "services",
+}) {}
+class ConnectService extends UiHttpApi.CommandService<ConnectService>()("staff/ConnectService", {
+  ...commands,
+  group,
+  endpoint: "connectService",
+  // The browser goes to the service.
+  invalidates: () => [],
+}) {}
+class DisconnectService extends UiHttpApi.CommandService<DisconnectService>()("staff/DisconnectService", {
+  ...commands,
+  group,
+  endpoint: "disconnectService",
+}) {}
+
 const Sheets = makeSheets({
   changePassword: ChangePassword,
   proposeTotp: ProposeTotp,
@@ -117,11 +136,18 @@ const Own = Entrance.make({
   endSession: EndSession,
   endOtherSessions: EndOtherSessions,
   chooseNotice: ChooseNotice,
+  connectService: ConnectService,
+  disconnectService: DisconnectService,
 });
 
-const Message = UiSchema.TaggedEnum({ Finished: {}, Opened: { part: SignInPart } });
+const Message = UiSchema.TaggedEnum({
+  Finished: {},
+  Opened: { part: SignInPart },
+  Away: { url: Schema.String },
+});
 
 const { Security: address } = Router.navigable(StaffRoute);
+const back = StaffRoute.Security.href();
 const hrefTo = (edit: SignInPart) => StaffRoute.Security.href({ search: { edit } });
 
 export const Security = Html.component({
@@ -134,6 +160,7 @@ export const Security = Html.component({
     signIn: { query: GetSignIn, args: () => ({}) },
     sessions: { query: ListOwnSessions, args: () => ({}) },
     log: { query: GetSignInLog, args: () => ({}) },
+    services: { query: ListServices, args: () => ({}) },
   },
 })
   .make({
@@ -141,15 +168,17 @@ export const Security = Html.component({
     update: {
       Finished: ($) => $.run(address.push().pipe(Command.asNoop)),
       Opened: ($, { part }) => $.run(address.push({ search: { edit: part } }).pipe(Command.asNoop)),
+      Away: ($, { url }) => $.run(Leave.make({ to: url }).pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const all = AsyncResult.all({ signIn: h.queries.signIn, sessions: h.queries.sessions, log: h.queries.log });
+      const { log: logged, services: connected, sessions: open, signIn: own } = h.queries;
+      const all = AsyncResult.all({ log: logged, services: connected, sessions: open, signIn: own });
       return Page(h, {
         props: { title: texts.titles.Security },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Loaded(h, words, all, ({ log, sessions, signIn }) =>
+            Loaded(h, words, all, ({ log, services, sessions, signIn }) =>
               h.div.class("stack stack-l").children(
                 Head(h, { title: page.title(h.h1), about: signIn.email }),
                 Entrance.Demand(
@@ -162,7 +191,7 @@ export const Security = Html.component({
                   props: {
                     signIn,
                     open: h.props.route.search.edit ?? null,
-                    back: StaffRoute.Security.href(),
+                    back,
                     device: hereAmong(sessions),
                     company: visit.site.companyName,
                   },
@@ -172,11 +201,15 @@ export const Security = Html.component({
                   h,
                   [Own.Notices(h, words, signIn), Entrance.SignInLog(h, words, log)],
                   Own.Passkeys(h, words, signIn, hrefTo("passkey")),
-                  Entrance.Ways(
-                    h,
-                    words,
-                    Own.ways(h, words, signIn, hrefTo, (part) => Message.Opened({ part })),
-                  ),
+                  Entrance.Ways(h, words, [
+                    ...Own.ways(h, words, signIn, hrefTo, (part) => Message.Opened({ part })),
+                    ...Own.services(
+                      h,
+                      words,
+                      { connected: services, offered: visit.services, onlyWay: signIn.onlyWay, next: back },
+                      (url) => Message.Away({ url }),
+                    ),
+                  ]),
                   Own.Devices(h, words, sessions),
                 ),
               ),
@@ -202,5 +235,8 @@ export const Security = Html.component({
       EndSession.layer,
       EndOtherSessions.layer,
       ChooseNotice.layer,
+      ListServices.layer,
+      ConnectService.layer,
+      DisconnectService.layer,
     ]),
   );

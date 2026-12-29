@@ -1,8 +1,11 @@
-import { Duration, Effect, Option, Redacted } from "effect";
+import { Effect, Option } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { CurrentUser, customerCookie, elsewhereCookie } from "#domain/api/Access";
+import type { Realm } from "#domain/Access";
+import { CurrentVisitor } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
+import { Unauthorized } from "#domain/Errors";
+import type { Person } from "#domain/Person";
 
 import * as Connections from "../Connections.ts";
 import * as FirstOrders from "../FirstOrders.ts";
@@ -11,48 +14,47 @@ import { inquiry, operation } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
 import * as SignInServices from "../SignInServices.ts";
 import { explained } from "./Elsewhere.ts";
-import { asStranger, enter, goOn, keepUnderWay, underWay } from "./Entrance.ts";
+import { asStranger, enter, goOn, keepUnderWay, sessionIn, underWay } from "./Entrance.ts";
+import { keep, note } from "./Notes.ts";
 import { told } from "./Orders.ts";
 
-/** The note that the browser has brought back, if any. */
-const note = Effect.map(HttpApiBuilder.securityDecode(elsewhereCookie), (token) => {
-  const text = Redacted.value(token);
-  return text === "" ? null : text;
+/** Who is signed in in the browser, as only they may connect an account there to themselves, or show there that it is them. */
+const signedIn = Effect.fnUntraced(function* (realm: Realm) {
+  const token = yield* sessionIn(realm);
+  const { ip } = yield* CurrentVisitor;
+  const person: Option.Option<Person> =
+    realm === "staff"
+      ? Option.map(yield* Sessions.staffOf(token, ip), ({ id }) => ({ _tag: "Admin", id }))
+      : Option.map(yield* Sessions.userOf(token), ({ id }) => ({ _tag: "User", id }));
+  return Option.getOrNull(Option.map(person, (known) => ({ person: known, token })));
 });
 
-/** Has the browser keep a note until it comes back, or forget it. Nobody else sends it along. */
-const keep = (text: string | null) =>
-  HttpApiBuilder.securitySetCookie(elsewhereCookie, text ?? "", {
-    path: "/",
-    sameSite: "strict",
-    maxAge: text === null ? 0 : Duration.minutes(15),
-  });
-
-/** Whoever is signed in already, as only they may connect an account there to themselves. */
-const signedIn = Effect.gen(function* () {
-  const token = yield* HttpApiBuilder.securityDecode(customerCookie);
-  const session = yield* Sessions.userOf(token);
-  return Option.getOrNull(Option.map(session, ({ id }) => id));
-});
+/** Has the browser keep the note for the way, and answers where that begins. */
+const away = <E, R>(departure: Effect.Effect<{ readonly note: string; readonly url: string }, E, R>) =>
+  Effect.flatMap(departure, ({ note: text, url }) => Effect.as(keep(text), { url }));
 
 export const ElsewhereLive = HttpApiBuilder.group(Api, "elsewhere", (handlers) =>
   handlers.handleAll({
-    setOut: ({ params, payload }) =>
-      Effect.flatMap(asStranger(Identities.setOut(params.slug, payload.next)), ({ note: text, url }) =>
-        Effect.as(keep(text), { url }),
-      ),
-    arrive: ({ params, payload }) =>
+    setOut: ({ params: { realm, slug }, payload }) => away(asStranger(Identities.setOut(realm, slug, payload.next))),
+    setOutToJoin: ({ params, payload }) => away(asStranger(Identities.setOutToJoin(params.slug, payload))),
+    setOutToConfirm: ({ params: { realm, slug } }) =>
       Effect.gen(function* () {
-        const userId = yield* signedIn;
+        const here = yield* signedIn(realm);
+        if (here === null) return yield* new Unauthorized();
+        return yield* away(asStranger(Identities.setOutToConfirm(here.person, slug)));
+      }),
+    arrive: ({ params: { realm, slug }, payload }) =>
+      Effect.gen(function* () {
+        const here = yield* signedIn(realm);
         const { answer, begun, passed, ...kept } = yield* asStranger(
-          Identities.arrive(yield* note, params.slug, payload, userId),
+          Identities.arrive(yield* note, realm, slug, payload, here),
         );
         yield* keep(kept.note);
-        if (passed !== null) yield* goOn("customer", passed);
+        if (passed !== null) yield* goOn(realm, passed);
         if (begun !== null) yield* keepUnderWay(begun);
         return answer;
       }),
-    newcomer: () => Effect.flatMap(note, (text) => inquiry(Identities.newcomer(text))),
+    newcomer: ({ params }) => Effect.flatMap(note, (text) => inquiry(Identities.newcomer(params.realm, text))),
     register: ({ payload }) =>
       Effect.gen(function* () {
         const { next, token } = yield* asStranger(Identities.register(yield* underWay, yield* note, payload));
@@ -70,33 +72,12 @@ export const ElsewhereLive = HttpApiBuilder.group(Api, "elsewhere", (handlers) =
   }),
 );
 
-export const OwnIdentitiesLive = HttpApiBuilder.group(Api, "identities", (handlers) =>
-  handlers.handleAll({
-    list: () => Effect.flatMap(CurrentUser, ({ session }) => inquiry(Identities.own(session.id))),
-    connect: ({ params }) =>
-      Effect.gen(function* () {
-        const { session } = yield* CurrentUser;
-        const { note: text, url } = yield* Identities.setOutToConnect(session.id, params.slug);
-        yield* keep(text);
-        return { url };
-      }),
-    join: () =>
-      Effect.gen(function* () {
-        const { session } = yield* CurrentUser;
-        const answer = yield* operation(Identities.join(session.id, yield* note));
-        yield* keep(null);
-        return answer;
-      }),
-    disconnect: ({ params }) =>
-      Effect.flatMap(CurrentUser, ({ session }) => operation(Identities.disconnect(session.id, params.slug))),
-  }),
-);
-
 export const IdentityProvidersLive = HttpApiBuilder.group(Api, "identityProviders", (handlers) =>
   handlers.handleAll({
     list: () => inquiry(Identities.providers),
     get: ({ params }) => inquiry(Connections.signIn(params.id)),
     people: ({ params, query }) => inquiry(SignInServices.people(params.id, query)),
+    colleagues: ({ params }) => inquiry(SignInServices.colleagues(params.id)),
     add: ({ payload }) => explained(Identities.addProvider(payload)),
     edit: ({ params, payload }) => explained(Identities.editProvider(params.id, payload)),
     offer: ({ params }) => operation(SignInServices.offer(params.id)),

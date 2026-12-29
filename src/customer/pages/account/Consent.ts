@@ -1,12 +1,12 @@
 /** Where someone allows another program of the operator to learn who they are, once, and goes back to it. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Failure } from "#components/Failure";
 import { Leave } from "#components/Leave";
-import { Loaded } from "#components/Loaded";
+import { isNowhere, Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Part } from "#components/Record";
 import { Facts } from "#components/Show";
@@ -20,6 +20,7 @@ import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Stopped } from "./ConsentStopped.ts";
 
 const group = "consents";
 
@@ -112,9 +113,12 @@ export const Consent = Html.component({
       });
       return Page(h, {
         props: { title: texts.titles.Consent },
-        view: (page) =>
-          h.section.class("stack").children(
-            Loaded(h, words, h.queries.question, ({ address, claims, isAllowed, isShown, name }) => {
+        view: (page) => {
+          if (isNowhere(h.queries.question)) {
+            return h.section.class("stack").children(page.title(h.h1), Stopped(h, texts, "expired"));
+          }
+          return h.section.class("stack").children(
+            Loaded(h, words, h.queries.question, ({ address, claims, isAllowed, isLasting, isShown, name }) => {
               // By a button, as any page elsewhere can lead here and have the application ask for it.
               if (!isShown) {
                 return h.div
@@ -136,7 +140,16 @@ export const Consent = Html.component({
                         [profile.name, claims.name ?? null],
                         [words.messages.common.language, claims.locale === undefined ? null : endonyms[claims.locale]],
                         [messages.entrance.signIn.email, claims.email ?? null],
+                        [
+                          messages.vocabulary.scope.groups,
+                          claims.groups === undefined
+                            ? null
+                            : Array.isReadonlyArrayNonEmpty(claims.groups)
+                              ? words.format.list(claims.groups)
+                              : own.noGroups,
+                        ],
                         [own.id, h.code(claims.sub)],
+                        [own.access, isLasting ? own.lasting(texts.titles.Security) : null],
                       ]),
                     ),
                     visit.person !== null &&
@@ -155,7 +168,8 @@ export const Consent = Html.component({
                     deny,
                   );
             }),
-          ),
+          );
+        },
       });
     },
   })

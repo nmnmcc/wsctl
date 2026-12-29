@@ -8,13 +8,20 @@ import * as Form from "#components/Form";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
-import { ApplicationInput, ApplicationSecret } from "#domain/Applications";
+import { AddedApplication, ApplicationInput } from "#domain/Applications";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ApplicationInputs, discoveryIn, type Values } from "./ApplicationParts.ts";
+import {
+  ApplicationInputs,
+  discoveryIn,
+  membersLayers,
+  membersOf,
+  membersQueries,
+  type Values,
+} from "./ApplicationParts.ts";
 import { FreshSecret } from "./SecretParts.ts";
 
 class AddApplication extends UiHttpApi.CommandService<AddApplication>()("staff/AddApplication", {
@@ -30,17 +37,25 @@ const AddForm = Form.make("AddForm", {
   isOnceOnly: true,
 });
 
-const blank: Values = { name: "", address: "", returnAddresses: [] };
+const blank: Values = {
+  name: "",
+  address: "",
+  returnAddresses: [],
+  signOutAddresses: [],
+  keepsSecret: true,
+  groups: [],
+};
 
-const Message = UiSchema.TaggedEnum({ Added: { made: ApplicationSecret } });
+const Message = UiSchema.TaggedEnum({ Added: { made: AddedApplication } });
 
 export const NewApplication = Html.component({
   name: "NewApplication",
   props: Schema.Struct({ route: StaffRoute.subset(["NewApplication"]) }),
   /** The secret keeps the whole model out of what the browser remembers. */
-  model: Schema.Struct({ made: Schema.NullOr(ApplicationSecret) }),
+  model: Schema.Struct({ made: Schema.NullOr(AddedApplication) }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
+  queries: membersQueries,
 })
   .make({
     init: () => ({ made: null }),
@@ -49,6 +64,8 @@ export const NewApplication = Html.component({
       const { texts, visit, words } = h.reads;
       const { connections, hooks, setup, titles } = texts;
       const own = setup.applications;
+      const { choices, groups, products } = h.queries;
+      const members = membersOf({ choices, groups, products });
       return Page(h, {
         props: { title: titles.NewApplication },
         view: (page) =>
@@ -58,7 +75,7 @@ export const NewApplication = Html.component({
               ? AddForm(h, {
                   props: { subject: null, initial: blank },
                   onEmit: { Sent: ({ result }) => Message.Added({ made: result }) },
-                  view: (form) => ApplicationInputs(h, words, texts, form, StaffRoute.NewConnection.href()),
+                  view: (form) => ApplicationInputs(h, words, texts, form, members, StaffRoute.NewConnection.href()),
                 })
               : h.div.class("card").children(
                   FreshSecret(h, texts, {
@@ -80,4 +97,4 @@ export const NewApplication = Html.component({
       });
     },
   })
-  .pipe(Component.provide(AddApplication.layer));
+  .pipe(Component.provide([AddApplication.layer, ...membersLayers]));

@@ -275,6 +275,25 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
     }),
   );
 
+  test.effect("counts as a way in only once it is known to be one, so that nobody is left without any", () =>
+    Effect.gen(function* () {
+      const person = yield* install;
+      // Whether this one comes up without a name, the browser says no more than whether the other does.
+      const plain = Device.make("plain", { keeps: false });
+      const silent = Device.make("silent", { keeps: null });
+      yield* adding(person, plain);
+      yield* adding(person, silent);
+      const dropped = operation(Credentials.removePassword(person, Redacted.make("")));
+      assert.strictEqual(yield* answer(dropped), "last_way_in");
+      const { passkeys: both } = yield* inquiry(SecondSteps.view(person));
+      assert.deepStrictEqual(Array.map(both, Struct.get("isAlone")), [false, false]);
+      // It came up, so that it does so again.
+      const request = yield* Entrance.requestPasskey("staff").pipe(fromHere);
+      assert.strictEqual(yield* answer(alone(silent.show(request), "staff")), "done");
+      assert.strictEqual(yield* answer(dropped), "done");
+    }),
+  );
+
   test.effect("does not do without the password for whoever has found a key and set the first PIN on it", () =>
     Effect.gen(function* () {
       const found = Effect.fnUntraced(function* (person: Person, realm: Realm, values: Partial<SignIn>) {

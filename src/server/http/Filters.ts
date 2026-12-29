@@ -75,6 +75,7 @@ const usual: Words = {
   "account.taxes.taxId": "The tax ID that the account would have, instead of its own.",
   "customers.file.owing": "Those who have something to pay, or only those who should have paid by now.",
   "consents.question.request": "What the address of the page has, to which the application has led.",
+  "partings.view.request": "What the address of the page has, to which the application has led.",
   "customerData.file.parts": "The parts that are wanted, with commas between them.",
   "domains.renewals.domains": "Only these domains, by their IDs.",
   "look.texts.area": "Only texts of this part of the pages for customers.",

@@ -10,7 +10,8 @@ import { RegistrarClient } from "#components/RegistrarClient";
 import { readerOf, Rereading } from "#components/Rereading";
 import { SessionStanding } from "#components/SessionOver";
 import { SharedClient } from "#components/SharedClient";
-import { baseOf, container, embedded, http, logging, orStuck, storage, takeOver, unattended } from "#components/Start";
+import { baseOf, container, embedded, http, logging, orStuck, takeOver, unattended } from "#components/Start";
+import { storage } from "#components/Storage";
 import { CustomerRoute } from "#customer/routes";
 import { StaffVisit } from "#domain/Site";
 
@@ -18,6 +19,7 @@ import { App } from "./App.ts";
 import { clients as sideClients, sendingKeys } from "./Client.ts";
 import { Connection } from "./Connection.ts";
 import { Outbox } from "./Outbox.ts";
+import { Pad } from "./Pad.ts";
 import { pages } from "./Pages.ts";
 import { StaffRoute } from "./routes.ts";
 import { load } from "./Texts.ts";
@@ -58,7 +60,7 @@ const page = Effect.gen(function* () {
       ),
     ),
   );
-  const clients = Outbox.layer.pipe(
+  const clients = Layer.merge(Outbox.layer, Pad.layer).pipe(
     Layer.provideMerge(
       Layer.mergeAll(sideClients, RegistrarClient.forStaff, SharedClient.layer).pipe(Layer.provide(attentive)),
     ),

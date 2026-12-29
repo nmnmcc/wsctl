@@ -2,6 +2,7 @@
 import { Array, Option, Schema, Struct } from "effect";
 import { Route } from "effect/ui";
 
+import { Obstacle } from "#domain/Applications";
 import { Years } from "#domain/Cart";
 import { AnnouncementFilter, FindingKind } from "#domain/Content";
 import { OwnCorrectionFilter } from "#domain/Corrections";
@@ -10,6 +11,7 @@ import { OwnCreditFilter } from "#domain/Credit";
 import { OwnFileFilter } from "#domain/CustomerFiles";
 import { Given } from "#domain/CustomFields";
 import { Cycle } from "#domain/Cycle";
+import { DataRequestKind } from "#domain/DataRequests";
 import { MemberDeeds } from "#domain/History";
 import {
   AnnouncementId,
@@ -193,8 +195,11 @@ export const CustomerRoute = Route.union({
       code: text,
       state: text,
       error: text,
-      /** Whether they become somebody new here instead of connecting it with who they are. */
-      do: Schema.optionalKey(Schema.Literal("register")),
+      /**
+       * Whether they become somebody new here instead of connecting it with who they are, or go there to show again that it
+       * is them.
+       */
+      do: Schema.optionalKey(Schema.Literals(["register", "confirm"])),
     },
   }),
   ChoosePassword: Route.make("/password/:token", { params: { token: LinkSecret } }),
@@ -228,9 +233,15 @@ export const CustomerRoute = Route.union({
   }),
   /** With `edit` there is in front of it how the account gets another owner, or is closed. */
   Account: Route.make("/account", { search: { edit: Schema.optionalKey(Schema.Literals(["owner", "closing"])) } }),
+  /** What is kept about the customer. With `ask` there is in front of it what they ask staff to do with that. */
+  OwnData: Route.make("/account/data", { search: { ask: Schema.optionalKey(DataRequestKind) } }),
   Security: Route.make("/account/security", { search: { edit: Schema.optionalKey(SecurityPart) } }),
   /** Where someone allows another program of the operator to learn who they are. */
   Consent: Route.make("/consent", { search: { request: Schema.String } }),
+  /** Where they read why that cannot be. */
+  ConsentStopped: Route.make("/consent/stopped", { search: { why: Obstacle } }),
+  /** Where somebody signs out because another program of the operator asks for it. */
+  Parting: Route.make("/sign-out", { search: { request: Schema.String } }),
   Members: Route.make("/account/members", {
     search: {
       do: Schema.optionalKey(Schema.Literal("invite")),
@@ -436,6 +447,8 @@ const open: ReadonlyArray<Name> = [
   "ChoosePassword",
   "ServicePassword",
   "ForwardConsent",
+  "ConsentStopped",
+  "Parting",
   "GuestPanel",
   "VerifyEmail",
   "Invitation",

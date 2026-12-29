@@ -36,8 +36,8 @@ const tick = (index: number) =>
     title: `Disk ${index}`,
   });
 
-/** How the server is: there, away, not to be heard, or there with answers that get lost on the way back. */
-type State = "away" | "mute" | "over" | "silent" | "there";
+/** How the server is: there, away, not to be heard, slow, or there with answers that get lost on the way back. */
+type State = "away" | "mute" | "over" | "silent" | "slow" | "there";
 
 /** A server that does once what comes with the same key, as wsctl does. */
 class Server extends Context.Service<
@@ -82,6 +82,7 @@ const http = Layer.effect(
         yield* Ref.update(asked, Array.append(key));
         if (now === "away") return yield* lost;
         if (now === "silent") return yield* Effect.never;
+        if (now === "slow") yield* Effect.sleep("1 second");
         if (now === "over")
           return HttpClientResponse.fromWeb(request, denial(401, { _tag: "Unauthorized", why: "unknown" }));
         const body = request.body._tag === "Uint8Array" ? new TextDecoder().decode(request.body.body) : "";
@@ -272,6 +273,20 @@ layer(browser, { buildPerTest: true })("What staff do", (test) => {
       yield* Ref.set(refuses, "Overtaken");
       assert.deepInclude(yield* Effect.flip(give(note("Overtaken"))), { _tag: "Refused", rule: "ticket_changed" });
       assert.deepStrictEqual(yield* waiting, []);
+    }).pipe(inWindow),
+  );
+
+  test.effect("stays with the reason if whoever did it had gone on from the page before it was refused", () =>
+    Effect.gen(function* () {
+      yield* open();
+      yield* isNow("slow");
+      const { refuses } = yield* Server;
+      yield* Ref.set(refuses, "Overtaken");
+      const giving = yield* Effect.forkChild(give(note("Overtaken")), { startImmediately: true });
+      yield* Fiber.interrupt(giving);
+      yield* TestClock.adjust("1 second");
+      const [stopped] = yield* waiting;
+      assert.deepNestedInclude(stopped, { "stop._tag": "Refused", "stop.failure.rule": "ticket_changed" });
     }).pipe(inWindow),
   );
 

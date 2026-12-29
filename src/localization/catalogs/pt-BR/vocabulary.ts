@@ -12,6 +12,24 @@ export const vocabulary: Messages["vocabulary"] = {
     projects: "Projetos",
     mails: "E-mails",
     activity: "Registro de atividades",
+    notes: "Notas internas",
+  },
+  dataRequestKind: {
+    access: "Informações sobre dados armazenados",
+    erasure: "Eliminação de todos os dados",
+  },
+  dataRequestState: {
+    waiting: "Em aberto",
+    planned: "Marcada",
+    told: "Respondida",
+    declined: "Recusada",
+    withdrawn: "Retirada",
+    erased: "Eliminados",
+  },
+  erasureGround: {
+    contract: "Ainda há serviços, domínios ou pedidos ativos",
+    claims: "Ainda há faturas, saques ou contestações em aberto",
+    law: "Outra lei exige que os dados sejam mantidos",
   },
   cycle: {
     free: "Grátis",
@@ -122,6 +140,8 @@ export const vocabulary: Messages["vocabulary"] = {
     openid: "Identidade",
     profile: "Nome e idioma",
     email: "E-mail e sua confirmação",
+    groups: "Grupos",
+    offline_access: "Acesso a qualquer momento",
   },
   captchaPlace: {
     checkout: "Pedido",
@@ -275,6 +295,11 @@ export const vocabulary: Messages["vocabulary"] = {
     to_sign: "A assinar",
     signed: "Assinado",
   },
+  fileScan: {
+    Waiting: "Verificação de vírus pendente",
+    Found: "Bloqueado: malware",
+    TooLarge: "Bloqueado: grande demais para a verificação de vírus",
+  },
   newsChoice: { all: "Todos", quarterly: "Um por trimestre", none: "Nenhum" },
   failureCause: {
     funds: "Saldo ou limite insuficiente",
@@ -332,6 +357,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Domain: "Domínio divergente",
     Dispute: "Contestação",
     Payout: "Saque a enviar",
+    DataRequest: "Solicitação sobre dados",
     Quote: "Mensagem sobre um orçamento",
     TaxReturn: "Declaração de impostos a entregar",
     Permission: "Pedido de permissões",

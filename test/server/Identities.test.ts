@@ -1,31 +1,14 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import {
-  Array,
-  Clock,
-  Context,
-  DateTime,
-  Duration,
-  Effect,
-  Layer,
-  Option,
-  Redacted,
-  Ref,
-  Schema,
-  String,
-  Struct,
-} from "effect";
+import { Array, Clock, DateTime, Duration, Effect, Option, Redacted, Ref, String, Struct } from "effect";
 import { Digest } from "effect/crypto";
 import { Base64Url } from "effect/encoding";
-import { Jwk, Jwt } from "effect/jose";
 import { TestClock } from "effect/testing";
 
-import { NotFound, Refused, TooMany } from "#domain/Errors";
-import type { ProviderInput, Return, ReturnAnswer } from "#domain/Identities";
-import type { ProductId, UserId } from "#domain/Ids";
+import type { Return } from "#domain/Identities";
+import type { ProductId } from "#domain/Ids";
 import { Email, Slug } from "#domain/Text";
-import type { ProviderKind, SignInChange } from "#domain/Vocabulary";
-import { Actor } from "#server/Actor";
+import type { SignInChange } from "#domain/Vocabulary";
 import * as Connections from "#server/Connections";
 import * as Credentials from "#server/Credentials";
 import { Database, Writer } from "#server/database/Database";
@@ -33,203 +16,52 @@ import { users } from "#server/database/schema/index";
 import * as Entrance from "#server/Entrance";
 import * as FirstOrders from "#server/FirstOrders";
 import * as Identities from "#server/Identities";
-import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, Office, operation } from "#server/Operation";
 import * as SecondSteps from "#server/SecondSteps";
-import { OpenId } from "#server/security/OpenId";
 import * as Totp from "#server/security/Totp";
 import * as Sessions from "#server/Sessions";
 import * as SignInServices from "#server/SignInServices";
 import { Tallies } from "#server/Tallies";
 
-import { type Received, simulate } from "../support/http.ts";
+import {
+  type Claims,
+  clientId,
+  configure,
+  endpoints,
+  fromHere,
+  issuer,
+  microsoft,
+  outcome,
+  plain,
+  posted,
+  refusal,
+  service,
+  slug,
+  toJson,
+  type Visitor,
+} from "../support/identities.ts";
 import { overtaken } from "../support/overtaken.ts";
 import * as World from "../support/world.ts";
 
-const issuer = "https://id.example.com";
-/** A service that would have wsctl ask for somebody without encryption. */
-const plain = "https://plain.example.com";
-/** Where Microsoft describes all of its directories at once. */
-const microsoft = "https://login.microsoftonline.com";
-/** Where the service has what others need of it. */
-const endpoints = {
-  authorization_endpoint: `${issuer}/authorize`,
-  token_endpoint: `${issuer}/token`,
-  jwks_uri: `${issuer}/keys`,
-};
-const slug = Slug.make("example");
-const clientId = "wsctl-client";
 const ada = Email.make("ada@example.com");
 const password = Redacted.make("correct horse battery");
-const here = "198.51.100.7";
-const fromHere = Effect.provideService(Actor, { _tag: "Guest", ip: here } as const);
 
-const Claims = Schema.Struct({
-  iss: Schema.String,
-  sub: Schema.String,
-  aud: Schema.Union([Schema.String, Schema.Array(Schema.String)]),
-  azp: Schema.optionalKey(Schema.String),
-  exp: Schema.Int,
-  iat: Schema.Int,
-  nonce: Schema.String,
-  name: Schema.String,
-  email: Schema.String,
-  email_verified: Schema.Boolean,
-  tid: Schema.optionalKey(Schema.String),
-});
-
-const toJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
-const json = (body: string) => ({ body, headers: { "content-type": "application/json" } });
+const arrive = (
+  { back, note, slug: at }: { readonly note: string | null; readonly back: Return; readonly slug: Slug },
+  signedIn: Identities.Here | null = null,
+) => Identities.arrive(note, "customer", at, back, signedIn).pipe(fromHere);
 
 /** What tells to which directory at Microsoft somebody belongs. */
 const from = (tid: string) => ({ iss: `${microsoft}/${tid}/v2.0`, tid });
 
-/** Somebody as the service knows them, and what it puts into their token besides. */
-interface Visitor {
-  readonly sub: string;
-  readonly name?: string;
-  readonly email?: string;
-  readonly isVerified?: boolean;
-  /** What a service that is not the right one, or not careful, would write. */
-  readonly forged?: Partial<typeof Claims.Type>;
-}
+/** For whoever connects their account there. */
+const connecting =
+  ({ person }: Identities.Here) =>
+  (at: Slug) =>
+    Identities.setOutToConnect(person, at, "/account/security");
 
-/** A service that speaks OpenID Connect, or the one of GitHub, played by a function. */
-const service = Effect.gen(function* () {
-  const pair = yield* Jwk.generateKeyPair({ algorithm: "ES256", kid: "now" });
-  const key = yield* Jwk.importPrivate(pair.privateKey, "ES256");
-  const stranger = yield* Effect.flatMap(Jwk.generateKeyPair({ algorithm: "ES256", kid: "now" }), ({ privateKey }) =>
-    Jwk.importPrivate(privateKey, "ES256"),
-  );
-  const discovery = yield* toJson({ issuer, ...endpoints });
-  const careless = yield* toJson({
-    issuer: plain,
-    authorization_endpoint: `${plain}/authorize`,
-    token_endpoint: `${plain}/token`,
-    jwks_uri: `${plain}/keys`,
-    userinfo_endpoint: String.replace("https:", "http:")(`${plain}/userinfo`),
-  });
-  const directories = yield* toJson({
-    issuer: `${microsoft}/{tenantid}/v2.0`,
-    authorization_endpoint: `${microsoft}/common/oauth2/v2.0/authorize`,
-    token_endpoint: `${issuer}/token`,
-    jwks_uri: `${issuer}/keys`,
-  });
-  const keys = yield* toJson({ keys: [pair.publicKey] });
-  const user = yield* toJson({ id: 583231, login: "octocat", name: null });
-  const emails = yield* toJson([
-    { email: "old@example.com", primary: false, verified: true },
-    { email: "octocat@example.com", primary: true, verified: true },
-  ]);
-  // The tokens for which each code is redeemed.
-  const issued = new Map<string, string>();
-  // What it says instead, as long as something is wrong with it.
-  const instead = new Map<string, { readonly status: number; readonly body: string }>();
-  const answer = ({ method, url, body }: Received) => {
-    const asked = `${method} ${url.origin}${url.pathname}`;
-    const trouble = instead.get(asked);
-    if (trouble !== undefined) return trouble;
-    const tokens = issued.get(new URLSearchParams(body).get("code") ?? "");
-    const isRedeemed = asked === `POST ${issuer}/token` || asked === "POST https://github.com/login/oauth/access_token";
-    return asked === `GET ${issuer}/.well-known/openid-configuration`
-      ? json(discovery)
-      : asked === `GET ${plain}/.well-known/openid-configuration`
-        ? json(careless)
-        : asked === `GET ${microsoft}/common/v2.0/.well-known/openid-configuration`
-          ? json(directories)
-          : asked === `GET ${issuer}/keys`
-            ? json(keys)
-            : isRedeemed
-              ? tokens === undefined
-                ? { ...json(`{"error":"invalid_grant"}`), status: 400 }
-                : json(tokens)
-              : asked === "GET https://api.github.com/user"
-                ? json(user)
-                : asked === "GET https://api.github.com/user/emails"
-                  ? json(emails)
-                  : { status: 404, body: "{}" };
-  };
-  const { http, received } = yield* simulate(answer);
-
-  /** Sets out to the service, signs in there and comes back with what it gave. */
-  const visit = Effect.fnUntraced(function* (
-    visitor: Visitor,
-    options: { readonly by?: UserId | undefined; readonly isForged?: boolean; readonly to?: Slug } = {},
-  ) {
-    const departed =
-      options.by === undefined
-        ? yield* Identities.setOut(options.to ?? slug, "/orders")
-        : yield* Identities.setOutToConnect(options.by, options.to ?? slug);
-    const parameters = new URL(departed.url).searchParams;
-    const at = Math.floor((yield* Clock.currentTimeMillis) / 1000);
-    const claims = {
-      iss: issuer,
-      sub: visitor.sub,
-      aud: clientId,
-      iat: at,
-      exp: at + 300,
-      nonce: parameters.get("nonce") ?? "",
-      name: visitor.name ?? "Ada Lovelace",
-      email: visitor.email ?? ada,
-      email_verified: visitor.isVerified ?? true,
-      ...visitor.forged,
-    };
-    const code = `code-${issued.size}`;
-    const token = yield* Jwt.sign(Claims, claims, options.isForged ? stranger : key);
-    issued.set(code, yield* toJson({ access_token: "access", token_type: "Bearer", id_token: Redacted.value(token) }));
-    const back = { code: Redacted.make(code), state: parameters.get("state") ?? "" };
-    return { note: departed.note, back, url: new URL(departed.url), parameters, slug: options.to ?? slug };
-  });
-
-  // The one of the world is kept for all who ask for it.
-  const services = yield* Layer.build(Layer.fresh(OpenId.layer).pipe(Layer.provide(http)));
-  const openId = Context.get(services, OpenId);
-  const asking = <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.provideService(effect, OpenId, openId);
-  return { asking, instead, received, visit };
-});
-
-/** The last request that was sent with a body. */
-const posted = (all: ReadonlyArray<Received>) =>
-  Option.getOrUndefined(Array.findLast(all, ({ method }) => method === "POST"));
-
-const configure = (kind: ProviderKind = "oidc", values: Partial<ProviderInput> = {}) =>
-  Effect.tap(
-    Identities.addProvider({
-      kind,
-      name: "Example",
-      slug,
-      issuer: kind === "oidc" ? new URL(issuer) : null,
-      clientId,
-      secret: Redacted.make("client secret"),
-      secretEndsOn: null,
-      registers: true,
-      ...values,
-    }),
-    (id) => operation(SignInServices.offer(id)),
-  );
-
-const arrive = (
-  { back, note, slug: at }: { readonly note: string | null; readonly back: Return; readonly slug: Slug },
-  signedIn: UserId | null = null,
-) => Identities.arrive(note, at, back, signedIn).pipe(fromHere);
-
-const why = (error: unknown): string =>
-  Schema.is(ModuleError)(error)
-    ? error.reason
-    : Schema.is(Refused)(error)
-      ? error.rule
-      : Schema.is(NotFound)(error)
-        ? "not_found"
-        : Schema.is(TooMany)(error)
-          ? "too_many"
-          : "failed";
-
-/** Why something was refused, or else what came of it. */
-const outcome = <A, E, R>(effect: Effect.Effect<{ readonly answer: ReturnAnswer } & A, E, R>) =>
-  Effect.match(effect, {
-    onFailure: (error): string => why(error),
-    onSuccess: ({ answer }): string => answer._tag,
-  });
+/** Connects what somebody came back with to them, who are signed in. */
+const joining = (somebody: Identities.Here, note: string | null) => refusal(operation(Identities.join(somebody, note)));
 
 /** What a browser has after somebody came back who is new, or was: the note, and whether the address is known to be theirs. */
 type Arrived = Effect.Success<ReturnType<typeof arrive>>;
@@ -261,12 +93,6 @@ const orderAs = (note: string | null, plan: ProductId, total: number) =>
     },
   }).pipe(fromHere);
 
-const refusal = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-  Effect.match(effect, {
-    onFailure: (error): string => why(error),
-    onSuccess: (): string => "done",
-  });
-
 const newcomer = {
   name: "Ada Lovelace",
   reading: "",
@@ -281,10 +107,14 @@ const newcomer = {
   currency: World.usd,
 } as const;
 
-const register = (email = ada) => Effect.map(World.signUp({ email, password }).pipe(fromHere), ({ person }) => person);
+const register = (email = ada) => World.signUp({ email, password }).pipe(fromHere);
 
 const userOf = (email: Email) =>
   Effect.flatMap(Database, ({ read }) => known(read.query.users.findFirst({ where: { email } })));
+
+/** The accounts there that somebody has connected. */
+const ownOf = (email: Email) =>
+  Effect.flatMap(userOf(email), ({ id }) => inquiry(Identities.own({ _tag: "User", id })));
 
 const offered = inquiry(Effect.flatMap(Office, ({ settings }) => Identities.offered(settings)));
 
@@ -321,7 +151,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         assert.isTrue(String.endsWith("/login/with/example")(form.get("redirect_uri") ?? ""));
         assert.isTrue(String.startsWith("Basic ")(redeemed.headers["authorization"] ?? ""));
 
-        const described = yield* inquiry(Identities.newcomer(unknown.note));
+        const described = yield* inquiry(Identities.newcomer("customer", unknown.note));
         const said = { provider: "Example", name: "Ada Lovelace", email: ada, registers: true, next: "/orders" };
         assert.deepStrictEqual(described, { slug, ...said });
         const made = yield* enroll(unknown);
@@ -334,7 +164,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const again = yield* arrive(yield* visit({ sub: "248289761001", email: "other@example.com" }));
         assert.deepStrictEqual(again.answer, { _tag: "Entered", next: "/orders" });
         assert.isNotNull(again.passed);
-        const [connected] = yield* inquiry(Identities.own((yield* userOf(ada)).id));
+        const [connected] = yield* ownOf(ada);
         World.isWith(connected, { slug, name: "Example", email: ada });
         assert.isNotNull(connected?.lastUsedAt);
       }).pipe(asking);
@@ -375,8 +205,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         assert.isUndefined(yield* Database.use(({ read }) => read.query.users.findFirst()));
 
         // Whoever has an account connects it, and signs in with the service from then on.
-        const person = yield* register();
-        yield* operation(Identities.join(person.id, unknown.note));
+        yield* operation(Identities.join(yield* register(), unknown.note));
         assert.strictEqual(yield* outcome(arrive(yield* visit({ sub: "248289761001" }))), "Entered");
       }).pipe(asking);
     }).pipe(Effect.scoped),
@@ -390,7 +219,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         yield* World.setRules({ registration: "closed" });
         assert.deepStrictEqual(yield* offered, [{ slug, name: "Example", registers: false }]);
         const { note } = yield* arrive(yield* visit({ sub: "248289761001" }));
-        World.isWith(yield* inquiry(Identities.newcomer(note)), { registers: false });
+        World.isWith(yield* inquiry(Identities.newcomer("customer", note)), { registers: false });
       }).pipe(asking);
     }).pipe(Effect.scoped),
   );
@@ -406,7 +235,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         assert.isUndefined(yield* Database.use(({ read }) => read.query.users.findFirst()));
         yield* enroll(unsure, yield* World.introduced(ada).pipe(fromHere));
         assert.isNotNull((yield* userOf(ada)).verifiedAt);
-        const [hers] = yield* inquiry(Identities.own((yield* userOf(ada)).id));
+        const [hers] = yield* ownOf(ada);
         World.isWith(hers, { slug, email: ada });
 
         // It need not be the one that they have there.
@@ -414,7 +243,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const other = yield* arrive(yield* visit({ sub: "2", email: "other@example.com" }));
         assert.isNotNull(other.begun);
         yield* enroll(other, yield* World.introduced(lena).pipe(fromHere));
-        const [another] = yield* inquiry(Identities.own((yield* userOf(lena)).id));
+        const [another] = yield* ownOf(lena);
         World.isWith(another, { slug, email: "other@example.com" });
       }).pipe(asking);
     }).pipe(Effect.scoped),
@@ -425,19 +254,19 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
       const { asking, visit } = yield* service;
       return yield* Effect.gen(function* () {
         yield* configure();
-        const person = yield* register();
+        const owner = yield* register();
         const taken = yield* arrive(yield* visit({ sub: "7" }));
         const unsure = yield* arrive(yield* visit({ sub: "8", email: "lena@example.com", isVerified: false }));
         assert.deepStrictEqual(taken.answer, unsure.answer);
         assert.isNull(taken.begun);
         assert.isNull(unsure.begun);
-        assert.isEmpty(yield* inquiry(Identities.own(person.id)));
+        assert.isEmpty(yield* ownOf(ada));
 
         // With the code that they get then they are in the account that they have, and can connect it.
         const token = yield* Entrance.requestAccountCode({ email: ada, language: "en" }).pipe(fromHere);
         const entered = yield* Entrance.enterCode(token, yield* World.lastCode).pipe(fromHere);
         assert.strictEqual(entered.answer._tag, "Entered");
-        assert.deepStrictEqual(yield* operation(Identities.join(person.id, taken.note)), { next: "/orders" });
+        assert.deepStrictEqual(yield* operation(Identities.join(owner, taken.note)), { next: "/orders" });
         assert.strictEqual(yield* outcome(arrive(yield* visit({ sub: "7" }))), "Entered");
         assert.deepStrictEqual(yield* told, ["identity_added"]);
       }).pipe(asking);
@@ -451,8 +280,6 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const id = yield* configure();
         const owner = yield* register();
         const lena = yield* register(Email.make("lena@example.com"));
-        const joining = (person: typeof owner, note: string | null) =>
-          refusal(operation(Identities.join(person.id, note)));
         const { note } = yield* arrive(yield* visit({ sub: "7" }));
         assert.strictEqual(yield* joining(owner, null), "sign_in_expired");
         assert.strictEqual(yield* joining(owner, "forged"), "sign_in_expired");
@@ -462,7 +289,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         // Nobody waits with it for whoever has the address, and only takes the account over once they have proven it.
         const grace = Email.make("grace@example.com");
         const stranger = yield* World.comeUnproven({ email: grace, password }).pipe(fromHere);
-        assert.strictEqual(yield* joining(stranger.person, note), "email_not_verified");
+        assert.strictEqual(yield* joining(stranger, note), "email_not_verified");
 
         assert.strictEqual(yield* joining(owner, note), "done");
         assert.strictEqual(yield* joining(lena, note), "identities_taken");
@@ -504,8 +331,9 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
       const { asking, visit } = yield* service;
       return yield* Effect.gen(function* () {
         yield* configure();
-        const person = yield* register();
-        const connected = yield* arrive(yield* visit({ sub: "7" }, { by: person.id }), person.id);
+        const hers = yield* register();
+        const { person } = hers;
+        const connected = yield* arrive(yield* visit({ sub: "7" }, { by: connecting(hers) }), hers);
         assert.deepStrictEqual(connected.answer, { _tag: "Entered", next: "/account/security" });
         assert.isNull(connected.passed);
 
@@ -531,20 +359,20 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
       const { asking, visit } = yield* service;
       return yield* Effect.gen(function* () {
         yield* configure();
-        const person = yield* register();
-        const declined = Effect.fnUntraced(function* (by?: UserId) {
-          const away = yield* visit({ sub: "1" }, { by });
+        const hers = yield* register();
+        const declined = Effect.fnUntraced(function* (by: Identities.Here | null) {
+          const away = yield* visit({ sub: "1" }, by === null ? {} : { by: connecting(by) });
           const back = { ...away, back: { ...away.back, code: null } };
           assert.strictEqual(yield* outcome(arrive({ ...back, note: null }, by)), "sign_in_expired");
           return yield* arrive(back, by);
         });
-        World.isWith(yield* declined(), {
+        World.isWith(yield* declined(null), {
           answer: { _tag: "Declined", next: "/login?next=%2Forders" },
           note: null,
           passed: null,
         });
-        World.isWith(yield* declined(person.id), { answer: { _tag: "Declined", next: "/account/security" } });
-        assert.isEmpty(yield* inquiry(Identities.own(person.id)));
+        World.isWith(yield* declined(hers), { answer: { _tag: "Declined", next: "/account/security" } });
+        assert.isEmpty(yield* ownOf(ada));
       }).pipe(asking);
     }).pipe(Effect.scoped),
   );
@@ -647,20 +475,23 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const owner = yield* register();
         const lena = yield* register(Email.make("lena@example.com"));
         // Somebody else who is signed in in that browser does not get it.
-        const away = yield* visit({ sub: "7" }, { by: owner.id });
-        assert.strictEqual(yield* outcome(arrive(away, lena.id)), "sign_in_expired");
+        const away = yield* visit({ sub: "7" }, { by: connecting(owner) });
+        assert.strictEqual(yield* outcome(arrive(away, lena)), "sign_in_expired");
         assert.strictEqual(yield* outcome(arrive(away, null)), "sign_in_expired");
-        assert.strictEqual(yield* outcome(arrive(yield* visit({ sub: "7" }, { by: owner.id }), owner.id)), "Entered");
-        const taken = yield* visit({ sub: "7" }, { by: lena.id });
-        assert.strictEqual(yield* outcome(arrive(taken, lena.id)), "identities_taken");
-        const second = yield* visit({ sub: "8" }, { by: owner.id });
-        assert.strictEqual(yield* outcome(arrive(second, owner.id)), "identities_one_each");
+        assert.strictEqual(
+          yield* outcome(arrive(yield* visit({ sub: "7" }, { by: connecting(owner) }), owner)),
+          "Entered",
+        );
+        const taken = yield* visit({ sub: "7" }, { by: connecting(lena) });
+        assert.strictEqual(yield* outcome(arrive(taken, lena)), "identities_taken");
+        const second = yield* visit({ sub: "8" }, { by: connecting(owner) });
+        assert.strictEqual(yield* outcome(arrive(second, owner)), "identities_one_each");
 
         // Somebody comes in with it at the same moment.
         const last = yield* visit({ sub: "7" });
-        const came = yield* overtaken(owner, Identities.disconnect(owner.id, slug), outcome(arrive(last)));
+        const came = yield* overtaken(owner.person, Identities.disconnect(owner.person, slug), outcome(arrive(last)));
         assert.strictEqual(came, "sign_in_expired");
-        assert.isEmpty(yield* inquiry(Identities.own(owner.id)));
+        assert.isEmpty(yield* ownOf(ada));
         assert.strictEqual(yield* outcome(arrive(yield* visit({ sub: "7" }))), "Unknown");
         assert.deepStrictEqual(yield* told, ["identity_added", "identity_removed"]);
       }).pipe(asking);
@@ -675,7 +506,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const away = yield* visit({ sub: "unused" });
         assert.strictEqual(`${away.url.origin}${away.url.pathname}`, "https://github.com/login/oauth/authorize");
         const { note } = yield* arrive(away);
-        assert.deepStrictEqual(yield* inquiry(Identities.newcomer(note)), {
+        assert.deepStrictEqual(yield* inquiry(Identities.newcomer("customer", note)), {
           slug,
           provider: "GitHub",
           name: "octocat",
@@ -712,9 +543,10 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
           clientId,
           registers: true,
           secretEndsOn: null,
+          staff: null,
         } as const;
         yield* Identities.editProvider(id, same);
-        assert.lengthOf(yield* inquiry(Identities.own(userId)), 1);
+        assert.lengthOf(yield* ownOf(ada), 1);
         // She wants no codes by mail, as she has her account there.
         yield* operation(Credentials.allowMailCodes(userId, false));
 
@@ -723,7 +555,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const token = yield* Entrance.requestAccountCode({ email: ada, language: "en" }).pipe(fromHere);
         const entered = yield* Entrance.enterCode(token, yield* World.lastCode).pipe(fromHere);
         assert.strictEqual(entered.answer._tag, "Entered");
-        assert.isEmpty(yield* inquiry(Identities.own(userId)));
+        assert.isEmpty(yield* ownOf(ada));
         World.isWith(yield* inquiry(Identities.providerOf(id)), { people: 0 });
       }).pipe(asking);
     }).pipe(Effect.scoped),
@@ -842,13 +674,14 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
           clientId,
           registers: true,
           secretEndsOn: null,
+          staff: null,
         } as const;
         const other = { ...edit, kind: "github", issuer: null } as const;
         assert.strictEqual(yield* refusal(Identities.editProvider(id, other)), "module_settings_incomplete");
         yield* operation(SignInServices.withdraw(id, { tells: false }));
         yield* Identities.editProvider(id, edit);
         assert.isEmpty(yield* offered);
-        assert.strictEqual(yield* refusal(Identities.setOut(slug, "/").pipe(fromHere)), "not_found");
+        assert.strictEqual(yield* refusal(Identities.setOut("customer", slug, "/").pipe(fromHere)), "not_found");
         yield* operation(Identities.removeProvider(id));
         assert.isEmpty(yield* inquiry(Identities.providers));
       }).pipe(asking);

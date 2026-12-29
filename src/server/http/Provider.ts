@@ -1,7 +1,8 @@
 /**
  * Where other programs of the operator speak OpenID Connect with wsctl: what they
- * learn of it from its address, where they send people, and where they change
- * codes for tokens and ask who someone is.
+ * learn of it from its address, where they send people, to sign in and to sign
+ * out, and where they change codes for tokens, renew and end these, and ask who
+ * someone is.
  */
 import { Effect, Layer, Option, Predicate, Record, Redacted, Result, String } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse, UrlParams } from "effect/http";
@@ -10,21 +11,31 @@ import { HttpApiBuilder } from "effect/http-api";
 import { customerCookie } from "#domain/api/Access";
 
 import * as Applications from "../Applications.ts";
-import { office } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
 import * as SigningKeys from "../SigningKeys.ts";
-import { wordingFor } from "../Wording.ts";
-import { readingOf } from "./Reader.ts";
 
 /** Nobody keeps what is told here, neither the program nor anyone in between. */
 const unkept = { "cache-control": "no-store", pragma: "no-cache" };
 
-const answer = (body: unknown, status = 200, headers: Readonly<Record<string, string>> = {}) =>
-  HttpServerResponse.jsonUnsafe(body, { status, headers: { ...unkept, ...headers } });
+/** For the script on the page of a program too, as nothing here depends on what the browser keeps of wsctl. */
+const forScripts = { "access-control-allow-origin": "*" };
 
-/** What anyone may read, also a script on the page of a program. */
-const open = (body: unknown) =>
-  HttpServerResponse.jsonUnsafe(body, { headers: { "access-control-allow-origin": "*" } });
+const answer = (body: unknown, status = 200, headers: Readonly<Record<string, string>> = {}) =>
+  HttpServerResponse.jsonUnsafe(body, { status, headers: { ...unkept, ...forScripts, ...headers } });
+
+/** What anyone may read. */
+const open = (body: unknown) => HttpServerResponse.jsonUnsafe(body, { headers: forScripts });
+
+/** What a browser asks before it lets a script send a token along. */
+const permitted = HttpServerResponse.empty({
+  status: 204,
+  headers: {
+    ...forScripts,
+    "access-control-allow-methods": "GET, POST",
+    "access-control-allow-headers": "authorization, content-type",
+    "access-control-max-age": "7200",
+  },
+});
 
 /** The fields of a form. One that is sent twice counts as not sent. */
 const formOf = (request: HttpServerRequest.HttpServerRequest) =>
@@ -33,41 +44,46 @@ const formOf = (request: HttpServerRequest.HttpServerRequest) =>
     (params) => Record.filter(UrlParams.toRecord(params), Predicate.isString),
   );
 
-const authorize = Effect.gen(function* () {
+/** What a program has its visitor send along, whichever way it has them come. */
+const sentAlong = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
-  const parameters =
-    request.method === "POST"
-      ? yield* formOf(request)
-      : Record.filter(yield* HttpServerRequest.ParsedSearchParams, Predicate.isString);
-  const session = yield* HttpApiBuilder.securityDecode(customerCookie);
-  const person = Option.getOrNull(yield* Sessions.userOf(session));
-  return yield* Applications.authorize(parameters, person, yield* Sessions.shownAt(session)).pipe(
-    Effect.map(({ url }) => HttpServerResponse.redirect(url, { status: 303, headers: unkept })),
-    // A page in plain text, as there is nowhere to send them.
-    Effect.catchTag("Refused", ({ rule }) =>
-      Effect.map(office, ({ settings }) => {
-        const reading = readingOf(request, settings, null);
-        return HttpServerResponse.text(wordingFor(reading, settings).messages.rule[rule], {
-          status: 400,
-          headers: { ...unkept, "content-language": reading.language },
-        });
-      }),
-    ),
-  );
+  return request.method === "POST"
+    ? yield* formOf(request)
+    : Record.filter(yield* HttpServerRequest.ParsedSearchParams, Predicate.isString);
 });
 
-const token = Effect.gen(function* () {
-  const request = yield* HttpServerRequest.HttpServerRequest;
-  const { authorization } = request.headers;
-  const outcome = yield* Applications.exchange(yield* formOf(request), authorization);
-  return Result.match(outcome, {
-    onSuccess: (body) => answer(body),
-    onFailure: (error) =>
-      error === "invalid_client"
-        ? answer({ error }, 401, authorization === undefined ? {} : { "www-authenticate": 'Basic realm="wsctl"' })
-        : answer({ error }, 400),
-  });
+const onward = (url: URL) => HttpServerResponse.redirect(url, { status: 303, headers: unkept });
+
+const authorize = Effect.gen(function* () {
+  const parameters = yield* sentAlong;
+  const session = yield* HttpApiBuilder.securityDecode(customerCookie);
+  const person = Option.getOrNull(yield* Sessions.userOf(session));
+  const { url } = yield* Applications.authorize(parameters, person, yield* Sessions.shownAt(session));
+  return onward(url);
 });
+
+/** Whoever is there is asked on the page, so nothing has to be known of them here. */
+const signOut = Effect.map(Effect.flatMap(sentAlong, Applications.partingFor), onward);
+
+/** What a program is told that has asked for something with a form, and has shown which one it is. */
+const told = <A, E, R>(
+  ask: (
+    fields: Readonly<Record<string, string>>,
+    authorization: string | undefined,
+  ) => Effect.Effect<Result.Result<A, Applications.TokenError>, E, R>,
+) =>
+  Effect.gen(function* () {
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const { authorization } = request.headers;
+    const outcome = yield* ask(yield* formOf(request), authorization);
+    return Result.match(outcome, {
+      onSuccess: (body) => answer(body),
+      onFailure: (error) =>
+        error === "invalid_client"
+          ? answer({ error }, 401, authorization === undefined ? {} : { "www-authenticate": 'Basic realm="wsctl"' })
+          : answer({ error }, 400),
+    });
+  });
 
 const userinfo = Effect.gen(function* () {
   const { headers } = yield* HttpServerRequest.HttpServerRequest;
@@ -78,7 +94,7 @@ const userinfo = Effect.gen(function* () {
       : Option.none();
   return Option.match(claims, {
     onNone: () => answer({ error: "invalid_token" }, 401, { "www-authenticate": 'Bearer error="invalid_token"' }),
-    onSome: (told) => answer(told),
+    onSome: (body) => answer(body),
   });
 });
 
@@ -89,7 +105,13 @@ export const layer = Layer.mergeAll(
   HttpRouter.add("GET", `/${paths.keys}`, Effect.map(SigningKeys.published, open)),
   HttpRouter.add("GET", `/${paths.authorize}`, authorize),
   HttpRouter.add("POST", `/${paths.authorize}`, authorize),
-  HttpRouter.add("POST", `/${paths.token}`, token),
+  HttpRouter.add("GET", `/${paths.signOut}`, signOut),
+  HttpRouter.add("POST", `/${paths.signOut}`, signOut),
+  HttpRouter.add("POST", `/${paths.token}`, told(Applications.exchange)),
+  HttpRouter.add("OPTIONS", `/${paths.token}`, permitted),
+  HttpRouter.add("POST", `/${paths.revoke}`, told(Applications.revoke)),
+  HttpRouter.add("OPTIONS", `/${paths.revoke}`, permitted),
   HttpRouter.add("GET", `/${paths.userinfo}`, userinfo),
   HttpRouter.add("POST", `/${paths.userinfo}`, userinfo),
+  HttpRouter.add("OPTIONS", `/${paths.userinfo}`, permitted),
 );

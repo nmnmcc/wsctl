@@ -13,7 +13,7 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { serviceChoice, serviceChoices } from "#components/ServiceChoices";
 import { Day, Recent } from "#components/Show";
-import { FileBadge } from "#components/Status";
+import { FileBadge, ScanBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { FileInput } from "#domain/CustomerFiles";
@@ -187,18 +187,20 @@ export const CustomerFiles = Html.component({
               columns: [
                 {
                   name: own.title,
-                  cell: ({ id, name, size, title }) =>
+                  cell: ({ id, name, scan, size, title }) =>
                     h.div(
-                      h.a
-                        .attrs({
-                          href: addressIn(
-                            visit.site,
-                            addresses.customerFiles.download({ params: { id: customer.id, fileId: id } }),
-                          ),
-                          rel: "external",
-                          download: "",
-                        })
-                        .children(title),
+                      scan._tag === "Passed"
+                        ? h.a
+                            .attrs({
+                              href: addressIn(
+                                visit.site,
+                                addresses.customerFiles.download({ params: { id: customer.id, fileId: id } }),
+                              ),
+                              rel: "external",
+                              download: "",
+                            })
+                            .children(title)
+                        : h.span(title),
                       h.div.class("faint small").children(`${name} · ${words.format.fileSize(size)}`),
                     ),
                 },
@@ -208,9 +210,9 @@ export const CustomerFiles = Html.component({
                 },
                 {
                   name: own.state,
-                  cell: ({ signBy, standing }) =>
+                  cell: ({ scan, signBy, standing }) =>
                     h.div(
-                      FileBadge(h, words, standing),
+                      scan._tag === "Passed" ? FileBadge(h, words, standing) : ScanBadge(h, words, scan._tag),
                       signBy !== null && h.div.class("faint small").children(Day(h, words, signBy)),
                     ),
                 },

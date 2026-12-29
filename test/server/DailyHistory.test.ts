@@ -162,7 +162,7 @@ layer(World.layer, { buildPerTest: true })("The history of the daily work", (tes
         World.onAccount(
           id,
           Support.open({ departmentId, subject, priority: "low", message: "Hello.", serviceId: null, answers: {} }, [
-            { name: "notes.txt", size: 7, storedAs: subject, storeId: null },
+            { name: "notes.txt", size: 7, storedAs: subject, storeId: null, scan: { _tag: "Passed" } },
           ]),
         );
       yield* open("Closed long ago");

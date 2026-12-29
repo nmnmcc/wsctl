@@ -98,7 +98,7 @@ export const OwnershipLive = HttpApiBuilder.group(Api, "ownership", (handlers) =
     offer: ({ payload }) => changeOwn(Handovers.offer(payload)),
     withdraw: () => changeOwn(Handovers.withdraw),
     closing: () => readOwn(Closing.view),
-    close: () => changeOwn(Closing.close),
+    close: ({ payload }) => changeOwn(Closing.close(payload)),
     chooseMails: ({ payload }) => changeOwn(Accounts.chooseMails(payload)),
     allowEntryLinks: ({ payload }) => changeOwn(EntryLinks.allow(payload.allowed)),
   }),

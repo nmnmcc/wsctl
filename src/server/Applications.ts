@@ -2,15 +2,17 @@
  * wsctl as a provider of OpenID Connect for other programs of the operator. A
  * program sends someone here, who allows it once to learn what it asks for and
  * is sent back with a code. The program changes the code for a token that says
- * who they are, signed with a key of wsctl, and for one with which it asks for
- * more. Of the secrets of programs, of codes and of tokens only digests are
- * kept. A code is good once, and only for the program that asked for it.
+ * who they are, signed with a key of wsctl, for one with which it asks for
+ * more, and, if they have allowed that, for one with which it gets new ones
+ * while they are away. Of the secrets of programs, of codes and of tokens only
+ * digests are kept. A code and what tokens are renewed with are good once, and
+ * only for the program that asked for them.
  */
-import { and, count, desc, eq, gt, gte, inArray, isNotNull, max, sql, sum } from "drizzle-orm";
+import { and, count, desc, eq, exists, gt, gte, inArray, isNotNull, max, type SQL, sql, sum } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Number, Option, Record, Redacted, Result, Schema, String } from "effect";
 import { Digest } from "effect/crypto";
 import { Base64, Base64Url } from "effect/encoding";
-import { Jwt } from "effect/jose";
+import { Jwks, Jwt } from "effect/jose";
 
 import type { UserSession } from "#domain/Access";
 import {
@@ -18,14 +20,16 @@ import {
   type ApplicationView,
   Claims,
   type ConsentView,
+  type Obstacle,
   Scope,
   type SignInEnd,
   SignInFailure,
   type SignInsThere,
+  type SignOutAsked,
 } from "#domain/Applications";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
-import { ApplicationId, type SecretId, type UserId } from "#domain/Ids";
+import { ApplicationId, AuthorizationId, type SecretId, UserId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import type { Replacement } from "#domain/Secrets";
@@ -35,18 +39,20 @@ import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import * as Logins from "./Logins.ts";
 import { Links } from "./modules/Links.ts";
-import { asked, audit, auditPerson, first, known, Office, operation } from "./Operation.ts";
+import { asked, audit, auditPerson, first, inquiry, known, Office, operation } from "./Operation.ts";
+import * as OwnAccounts from "./OwnAccounts.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import * as Secrets from "./Secrets.ts";
 import { isSame } from "./security/Sameness.ts";
 import * as Tokens from "./security/Tokens.ts";
-import { Vault } from "./security/Vault.ts";
+import { type Purpose, Vault } from "./security/Vault.ts";
 import * as SigningKeys from "./SigningKeys.ts";
-import { consentPage, Site } from "./Site.ts";
+import { consentPage, obstaclePage, signOutPage, Site } from "./Site.ts";
 import { self } from "./Staff.ts";
 import { Tallies } from "./Tallies.ts";
 
-const { accessTokens, applicationDays, applications, authorizationCodes, consents, users } = tables;
+const { accessTokens, applicationDays, applications, authorizations, consents, users } = tables;
+type Application = typeof applications.$inferSelect;
 
 /** A program changes a code at once. The standard allows ten minutes at most. */
 const lifeOfCode = Duration.minutes(2);
@@ -55,8 +61,12 @@ const lifeOfCode = Duration.minutes(2);
  * not notice while they are signed in.
  */
 const lifeOfToken = Duration.hours(1);
+/** A program that has not renewed its tokens for so long needs somebody to sign in there again. */
+const lifeOfRenewal = Duration.days(30);
 /** Long enough to sign in first, and to read what a program wants. */
 const lifeOfQuestion = Duration.minutes(30);
+/** For so long somebody can stay in a program and still sign out from there without a question. */
+const lifeOfHint = Duration.days(90);
 
 // Who wsctl is to programs, and where they find it.
 
@@ -69,6 +79,8 @@ export const paths = {
   authorize: "oauth/authorize",
   token: "oauth/token",
   userinfo: "oauth/userinfo",
+  revoke: "oauth/revoke",
+  signOut: "oauth/logout",
   keys: "oauth/keys",
 } as const;
 
@@ -76,19 +88,23 @@ const endpoint = (path: string) => Effect.map(Site, ({ url }) => new URL(path, u
 
 /** What a program learns of wsctl from its address alone. */
 export const discovery = Effect.gen(function* () {
+  const methods = ["client_secret_basic", "client_secret_post", "none"];
   return {
     issuer: yield* issuer,
     authorization_endpoint: yield* endpoint(paths.authorize),
     token_endpoint: yield* endpoint(paths.token),
     userinfo_endpoint: yield* endpoint(paths.userinfo),
+    revocation_endpoint: yield* endpoint(paths.revoke),
+    end_session_endpoint: yield* endpoint(paths.signOut),
     jwks_uri: yield* endpoint(paths.keys),
     scopes_supported: Scope.literals,
     response_types_supported: ["code"],
     response_modes_supported: ["query"],
-    grant_types_supported: ["authorization_code"],
+    grant_types_supported: ["authorization_code", "refresh_token"],
     subject_types_supported: ["public"],
     id_token_signing_alg_values_supported: [SigningKeys.algorithm],
-    token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
+    token_endpoint_auth_methods_supported: methods,
+    revocation_endpoint_auth_methods_supported: methods,
     code_challenge_methods_supported: ["S256"],
     prompt_values_supported: ["none", "login", "consent"],
     claims_supported: [
@@ -103,6 +119,7 @@ export const discovery = Effect.gen(function* () {
       "locale",
       "email",
       "email_verified",
+      "groups",
     ],
     authorization_response_iss_parameter_supported: true,
     request_parameter_supported: false,
@@ -209,18 +226,20 @@ const stored = (input: ApplicationInput) => ({ ...input, address: input.address.
 export const add = Effect.fn("Applications.add")(function* (input: ApplicationInput) {
   const writer = yield* Writer;
   yield* SigningKeys.prepare;
-  const { digest, token } = yield* Tokens.make;
   const { id } = yield* known(
     first(writer.insert(applications).values(stored(input)).returning({ id: applications.id })),
   );
-  yield* Secrets.keep({ applicationId: id }, digest);
   yield* audit({ _tag: "RecordSaved", record: "application", name: input.name });
+  if (!input.keepsSecret) return { clientId: id, secret: null };
+  const { digest, token } = yield* Tokens.make;
+  yield* Secrets.keep({ applicationId: id }, digest);
   return { clientId: id, secret: token };
 });
 
 export const edit = Effect.fn("Applications.edit")(function* (id: ApplicationId, input: ApplicationInput) {
   const writer = yield* Writer;
   yield* asked(first(writer.update(applications).set(stored(input)).where(eq(applications.id, id)).returning()));
+  if (!input.keepsSecret) yield* Secrets.endAll({ applicationId: id });
   yield* audit({ _tag: "RecordSaved", record: "application", name: input.name });
 });
 
@@ -230,12 +249,13 @@ const held = Effect.fnUntraced(function* (id: ApplicationId) {
   return yield* asked(first(writer.select().from(applications).where(eq(applications.id, id)).for("update")));
 });
 
-/** Gives a program a new secret. */
+/** Gives a program a new secret, unless it can keep none. */
 export const replaceSecret = Effect.fn("Applications.replaceSecret")(function* (
   id: ApplicationId,
   replacement: Replacement,
 ) {
-  const { name } = yield* held(id);
+  const { keepsSecret, name } = yield* held(id);
+  if (!keepsSecret) return yield* new NotFound();
   const { digest, token } = yield* Tokens.make;
   yield* Secrets.replace({ applicationId: id }, digest, replacement);
   yield* audit({ _tag: "ApplicationSecretRenewed", name });
@@ -262,7 +282,7 @@ export const remove = Effect.fn("Applications.remove")(function* (id: Applicatio
  */
 const Asked = Schema.Struct({
   client_id: Schema.String,
-  redirect_uri: Schema.String,
+  redirect_uri: Schema.optional(Schema.String),
   response_type: Schema.optional(Schema.String),
   scope: Schema.optional(Schema.String),
   state: Schema.optional(Schema.String),
@@ -292,8 +312,11 @@ const Pending = Schema.Struct({
 type Pending = typeof Pending.Type;
 const PendingJson = Schema.fromJsonString(Pending);
 
-/** Where a program goes on, or the page that asks someone first. */
-export type Authorization = { readonly _tag: "Back"; readonly url: URL } | { readonly _tag: "Ask"; readonly url: URL };
+/** Where a program goes on, the page that asks someone first, or the one that says why nobody gets any further. */
+export interface Authorization {
+  readonly _tag: "Back" | "Ask" | "Stopped";
+  readonly url: URL;
+}
 
 const wordsOf = (text: string | undefined) => Array.filter(String.split(" ")(text ?? ""), String.isNonEmpty);
 
@@ -303,17 +326,26 @@ const isProofLike = (text: string) => /^[\w.~-]{43,128}$/.test(text);
 /** Nothing that a program sends along may make the question too long for an address. */
 const isShort = (text: string | undefined) => text === undefined || text.length <= 1000;
 
-const backTo = (returnAddress: string, parameters: Readonly<Record<string, string | null>>) =>
-  Effect.map(issuer, (iss) => {
-    const url = new URL(returnAddress);
-    Array.forEach(Record.toEntries({ ...parameters, iss }), ([name, value]) => {
-      if (value !== null) url.searchParams.set(name, value);
-    });
-    return url;
+const leadingTo = (address: string, parameters: Readonly<Record<string, string | null>>) => {
+  const url = new URL(address);
+  Array.forEach(Record.toEntries(parameters), ([name, value]) => {
+    if (value !== null) url.searchParams.set(name, value);
   });
+  return url;
+};
+
+const backTo = (returnAddress: string, parameters: Readonly<Record<string, string | null>>) =>
+  Effect.map(issuer, (iss) => leadingTo(returnAddress, { ...parameters, iss }));
 
 const applicationOf = (id: ApplicationId) =>
   Database.use(({ read }) => read.query.applications.findFirst({ where: { id } }));
+
+/** The program that names itself. */
+const namedBy = (name: string | undefined) =>
+  Option.match(Schema.decodeUnknownOption(ApplicationId)(name), {
+    onNone: () => Effect.undefined,
+    onSome: applicationOf,
+  });
 
 const consentOf = (applicationId: ApplicationId, userId: UserId) =>
   Database.use(({ read }) => read.query.consents.findFirst({ where: { applicationId, userId } }));
@@ -352,8 +384,8 @@ const grant = Effect.fnUntraced(function* (pending: Pending, userId: UserId, sig
     .update(consents)
     .set({ lastUsedAt: now })
     .where(and(eq(consents.applicationId, applicationId), eq(consents.userId, userId)));
-  yield* writer.insert(authorizationCodes).values({
-    digest,
+  yield* writer.insert(authorizations).values({
+    code: digest,
     applicationId,
     userId,
     scopes,
@@ -366,6 +398,9 @@ const grant = Effect.fnUntraced(function* (pending: Pending, userId: UserId, sig
   return yield* backTo(returnAddress, { code: Redacted.value(token), state: pending.state });
 });
 
+/** Nobody gets any further, and reads why. */
+const stopped = (why: Obstacle) => Effect.map(obstaclePage(why), (url): Authorization => ({ _tag: "Stopped", url }));
+
 /**
  * Answers a program that sends someone here, who may have shown at some moment
  * who they are. Until it is sure which program it is and that the address to go
@@ -377,23 +412,23 @@ export const authorize = Effect.fn("Applications.authorize")(function* (
   shownAt: DateTime.Utc | null,
 ) {
   // A program that is not known gets nobody back.
-  const unknown = refuse("application_unknown");
   const asking = Option.getOrUndefined(Schema.decodeUnknownOption(Asked)(parameters));
-  if (asking === undefined) return yield* unknown;
-  const id = Option.getOrUndefined(Schema.decodeOption(ApplicationId)(asking.client_id));
-  const application = id === undefined ? undefined : yield* applicationOf(id);
-  if (application === undefined) return yield* unknown;
-  if (!Array.contains(application.returnAddresses, asking.redirect_uri)) {
+  const application = yield* namedBy(asking?.client_id);
+  if (application === undefined) return yield* stopped("application");
+  if (asking?.redirect_uri === undefined || !Array.contains(application.returnAddresses, asking.redirect_uri)) {
     yield* ended(application.id, "address");
-    return yield* unknown;
+    return yield* stopped("address");
   }
 
-  const back = (error: string) =>
-    Effect.map(backTo(asking.redirect_uri, { error, state: asking.state ?? null }), (url): Authorization => ({
-      _tag: "Back",
-      url,
-    }));
-  const wrong = (error: string) => Effect.andThen(ended(application.id, "request"), back(error));
+  const { redirect_uri: returnAddress } = asking;
+  /** What went wrong is told in the words of the standard, and more of it in English to whoever writes the program. */
+  const back = (error: string, error_description: string | null = null) =>
+    Effect.map(
+      backTo(returnAddress, { error, error_description, state: asking.state ?? null }),
+      (url): Authorization => ({ _tag: "Back", url }),
+    );
+  const wrong = (error: string, why: string | null = null) =>
+    Effect.andThen(ended(application.id, "request"), back(error, why));
   const scopes = Array.filter(Scope.literals, (scope) => Array.contains(wordsOf(asking.scope), scope));
   const prompts = wordsOf(asking.prompt);
   const isSilent = Array.contains(prompts, "none");
@@ -401,7 +436,10 @@ export const authorize = Effect.fn("Applications.authorize")(function* (
   if (asking.request !== undefined) return yield* wrong("request_not_supported");
   if (asking.request_uri !== undefined) return yield* wrong("request_uri_not_supported");
   if (asking.response_type !== "code") return yield* wrong("unsupported_response_type");
-  if (!Array.contains(scopes, "openid")) return yield* wrong("invalid_scope");
+  if (!Array.contains(scopes, "openid")) return yield* wrong("invalid_scope", "The scope openid is missing.");
+  if (!application.keepsSecret && challenge === null) {
+    return yield* wrong("invalid_request", "An application without a secret has to send a code_challenge with S256.");
+  }
   const isWellFormed =
     (challenge === null
       ? asking.code_challenge_method === undefined
@@ -417,7 +455,7 @@ export const authorize = Effect.fn("Applications.authorize")(function* (
     asking.max_age === undefined ? 0 : DateTime.subtract(now, { seconds: +asking.max_age }).epochMilliseconds;
   const pending: Pending = {
     applicationId: application.id,
-    returnAddress: asking.redirect_uri,
+    returnAddress,
     scopes,
     state: asking.state ?? null,
     nonce: asking.nonce ?? null,
@@ -436,37 +474,60 @@ export const authorize = Effect.fn("Applications.authorize")(function* (
   return isSilent ? yield* back("consent_required") : yield* seal(pending);
 });
 
-/**
- * The question that a browser has brought back, and the program that asked it, if wsctl sealed it, it is not over, and
- * the program still names the address to which it leads. Staff may have taken that away since it was sealed.
- */
-const opened = Effect.fnUntraced(function* (request: string) {
+/** What a browser has brought back, if wsctl sealed it for that and it is not over. */
+const unsealed = Effect.fnUntraced(function* <A extends { readonly until: number }>(
+  purpose: Extract<Purpose, "application" | "signOut">,
+  shape: Schema.Codec<A, string>,
+  request: string,
+) {
   const sealed = Result.getOrUndefined(Base64Url.decode(request));
-  const text = sealed === undefined ? Option.none() : yield* Vault.use((vault) => vault.tryOpen("application", sealed));
+  const text = sealed === undefined ? Option.none() : yield* Vault.use((vault) => vault.tryOpen(purpose, sealed));
   const now = yield* DateTime.now;
-  const pending = yield* Effect.mapError(
+  return yield* Effect.mapError(
     Effect.fromOption(
       Option.filter(
-        Option.flatMap(text, (plain) => Schema.decodeOption(PendingJson)(Redacted.value(plain))),
+        Option.flatMap(text, (plain) => Schema.decodeOption(shape)(Redacted.value(plain))),
         ({ until }) => until > now.epochMilliseconds,
       ),
     ),
     () => new NotFound(),
   );
+});
+
+/**
+ * The question that a browser has brought back, and the program that asked it, if that still names the address to which it
+ * leads. Staff may have taken that away since it was sealed.
+ */
+const opened = Effect.fnUntraced(function* (request: string) {
+  const pending = yield* unsealed("application", PendingJson, request);
   const application = yield* asked(applicationOf(pending.applicationId));
   return Array.contains(application.returnAddresses, pending.returnAddress)
     ? { pending, application }
     : yield* new NotFound();
 });
 
+/** The groups of a program in which somebody is. */
+const groupsOf = Effect.fnUntraced(function* ({ groups }: Application, userId: UserId) {
+  const { customerGroups, products } = yield* OwnAccounts.holdings(userId);
+  const isIn = (group: Application["groups"][number]) =>
+    Array.isReadonlyArrayNonEmpty(Array.intersection(group.products, products)) ||
+    Array.some(customerGroups, (id) => id !== null && Array.contains(group.customerGroups, id));
+  return Array.dedupe(Array.map(Array.filter(groups, isIn), ({ name }) => name));
+});
+
 /** What a program learns of someone, as far as they allowed it. They see the same before they do. */
-const claimsOf = (
+const claimsOf = Effect.fnUntraced(function* (
+  application: Application,
   user: Pick<typeof users.$inferSelect, "email" | "id" | "language" | "name" | "verifiedAt">,
   scopes: ReadonlyArray<Scope>,
-): Claims => ({
-  sub: user.id,
-  ...(Array.contains(scopes, "profile") ? { name: user.name, locale: user.language } : {}),
-  ...(Array.contains(scopes, "email") ? { email: user.email, email_verified: user.verifiedAt !== null } : {}),
+) {
+  const isFor = (scope: Scope) => Array.contains(scopes, scope);
+  return {
+    sub: user.id,
+    ...(isFor("profile") ? { name: user.name, locale: user.language } : {}),
+    ...(isFor("email") ? { email: user.email, email_verified: user.verifiedAt !== null } : {}),
+    ...(isFor("groups") ? { groups: yield* groupsOf(application, user.id) } : {}),
+  } satisfies Claims;
 });
 
 /** What someone is asked, whether they have allowed it already, and whether they have to sign in again for it. */
@@ -481,7 +542,8 @@ export const question = Effect.fn("Applications.question")(function* (
   return {
     name,
     address: new URL(address),
-    claims: claimsOf(user, pending.scopes),
+    claims: yield* claimsOf(application, user, pending.scopes),
+    isLasting: Array.contains(pending.scopes, "offline_access"),
     isAllowed: yield* isAllowed(pending, userId),
     isShown: isShownFor(pending, shownAt),
   } satisfies ConsentView;
@@ -536,34 +598,43 @@ const IdToken = Schema.Struct({
 });
 
 /** What the standard says to a program that asked wrongly. */
-export type TokenError = "invalid_request" | "invalid_client" | "invalid_grant" | "unsupported_grant_type";
+export type TokenError =
+  | "invalid_request"
+  | "invalid_client"
+  | "invalid_grant"
+  | "invalid_scope"
+  | "unsupported_grant_type";
 
 export const TokenAnswer = Schema.Struct({
   access_token: Schema.String,
   token_type: Schema.Literal("Bearer"),
   expires_in: Schema.Int,
   id_token: Schema.String,
+  /** With which the program gets new ones, once. */
+  refresh_token: Schema.optionalKey(Schema.String),
   scope: Schema.String,
 });
 
-/** What a program sends to change a code. */
-const Exchange = Schema.Struct({
+/** What a program sends to change a code or to renew its tokens, and to say that it needs one no more. */
+const Sent = Schema.Struct({
   grant_type: Schema.optional(Schema.String),
   code: Schema.optional(Schema.String),
   redirect_uri: Schema.optional(Schema.String),
   code_verifier: Schema.optional(Schema.String),
+  refresh_token: Schema.optional(Schema.String),
+  scope: Schema.optional(Schema.String),
+  token: Schema.optional(Schema.String),
   client_id: Schema.optional(Schema.String),
   client_secret: Schema.optional(Schema.String),
 });
+type Sent = typeof Sent.Type;
 
 const decoder = new TextDecoder();
 
-/** Who says that they are a program, and the secret that they show: in the header, or else in the form. */
-const credentialsOf = (form: typeof Exchange.Type, authorization: string | undefined) => {
+/** Who says that they are a program, and the secret that they show, if any: in the header, or else in the form. */
+const credentialsOf = (form: Sent, authorization: string | undefined) => {
   if (authorization === undefined) {
-    return form.client_id === undefined || form.client_secret === undefined
-      ? undefined
-      : { id: form.client_id, secret: form.client_secret };
+    return form.client_id === undefined ? undefined : { id: form.client_id, secret: form.client_secret ?? "" };
   }
   const [scheme, encoded = ""] = String.split(" ")(authorization);
   const text = Result.match(Base64.decode(encoded), {
@@ -577,11 +648,11 @@ const credentialsOf = (form: typeof Exchange.Type, authorization: string | undef
     : { id: String.slice(0, colon)(text), secret: String.slice(colon + 1)(text) };
 };
 
-/** The program that has shown one of its secrets, and which of them that was. */
+/** The program that has shown one of its secrets, and which of them that was, or one that has none to show. */
 const clientOf = Effect.fnUntraced(function* (credentials: { readonly id: string; readonly secret: string }) {
-  const id = Option.getOrUndefined(Schema.decodeOption(ApplicationId)(credentials.id));
-  const application = id === undefined ? undefined : yield* applicationOf(id);
+  const application = yield* namedBy(credentials.id);
   if (application === undefined) return undefined;
+  if (!application.keepsSecret && credentials.secret === "") return { application, secretId: null };
   const shown = yield* Tokens.digestOf(Redacted.make(credentials.secret));
   const secret = Option.getOrUndefined(
     Array.findFirst(yield* Secrets.keptFor({ applicationId: application.id }), ({ kept }) => isSame(shown, kept)),
@@ -591,7 +662,17 @@ const clientOf = Effect.fnUntraced(function* (credentials: { readonly id: string
   return undefined;
 });
 
-const fail = (error: TokenError) => Effect.succeed(Result.fail(error));
+/** What a program sends, and which one it is. */
+const sentBy = Effect.fnUntraced(function* (
+  fields: Readonly<Record<string, string>>,
+  authorization: string | undefined,
+) {
+  const form = Option.getOrUndefined(Schema.decodeOption(Sent)(fields));
+  const credentials = form === undefined ? undefined : credentialsOf(form, authorization);
+  if (form === undefined || credentials === undefined) return Result.fail<TokenError>("invalid_request");
+  const client = yield* clientOf(credentials);
+  return client === undefined ? Result.fail<TokenError>("invalid_client") : Result.succeed({ ...client, form });
+});
 
 /** Whether what the program shows now belongs to what it showed when it asked for the code. */
 const isProven = Effect.fnUntraced(function* (challenge: string | null, verifier: string | undefined) {
@@ -601,89 +682,276 @@ const isProven = Effect.fnUntraced(function* (challenge: string | null, verifier
   return isSame(Redacted.make(Base64Url.encode(hashed)), Redacted.make(challenge));
 });
 
-/** Changes a code for tokens. Whether the program got it wrong, or the code was used or is over, is not told apart. */
+type SignIn = typeof authorizations.$inferSelect;
+
+/** What a program renews its tokens with: which sign-in it is about, and what is good once. */
+const renewalOf = (token: string) => {
+  const [signIn, secret = ""] = String.split(".")(token);
+  return Option.map(Schema.decodeOption(AuthorizationId)(signIn), (id) => ({ id, secret: Redacted.make(secret) }));
+};
+
+/** What a program has of a sign-in, held so that whoever shows the same at the same moment comes after. */
+const holdSignIn = Effect.fnUntraced(function* ({ id }: Application, which: SQL) {
+  const writer = yield* Writer;
+  const isTheirs = and(eq(authorizations.applicationId, id), which);
+  return yield* first(writer.select().from(authorizations).where(isTheirs).for("update"));
+});
+
+/** Ends all that a program has from one sign-in. */
+const drop = ({ id }: Pick<SignIn, "id">) =>
+  Writer.use((writer) => writer.delete(authorizations).where(eq(authorizations.id, id)));
+
+/** Gives a program tokens, and what it renews them with if it may go on while nobody is there. */
+const issue = Effect.fnUntraced(function* (application: Application, signIn: SignIn, nonce: string | null) {
+  const writer = yield* Writer;
+  const now = yield* DateTime.now;
+  const { id, redeemedAt, scopes, signedInAt, userId } = signIn;
+  const user = yield* known(first(writer.select().from(users).where(eq(users.id, userId))));
+  const access = yield* Tokens.make;
+  const renewal = Array.contains(scopes, "offline_access") ? yield* Tokens.make : null;
+  yield* writer.insert(accessTokens).values({
+    digest: access.digest,
+    authorizationId: id,
+    expiresAt: DateTime.addDuration(now, lifeOfToken),
+  });
+  yield* writer
+    .update(authorizations)
+    .set({
+      redeemedAt: redeemedAt ?? now,
+      renewal: renewal?.digest ?? null,
+      expiresAt: DateTime.addDuration(now, renewal === null ? lifeOfToken : lifeOfRenewal),
+    })
+    .where(eq(authorizations.id, id));
+  const seconds = Math.floor(now.epochMilliseconds / 1000);
+  const idToken = yield* Effect.orDie(
+    Jwt.sign(
+      IdToken,
+      {
+        ...(yield* claimsOf(application, user, scopes)),
+        iss: yield* issuer,
+        aud: application.id,
+        iat: seconds,
+        exp: seconds + Duration.toSeconds(lifeOfToken),
+        auth_time: Math.floor(signedInAt.epochMilliseconds / 1000),
+        ...(nonce === null ? {} : { nonce }),
+      },
+      yield* SigningKeys.signing,
+    ),
+  );
+  return {
+    access_token: Redacted.value(access.token),
+    token_type: "Bearer" as const,
+    expires_in: Duration.toSeconds(lifeOfToken),
+    id_token: Redacted.value(idToken),
+    ...(renewal === null ? {} : { refresh_token: `${id}.${Redacted.value(renewal.token)}` }),
+    scope: Array.join(scopes, " "),
+  };
+});
+
+/** Why a program gets nothing: what it is told, and what is counted, unless it is nobody's mistake. */
+const refused = (end: SignInFailure | null, error: TokenError = "invalid_grant") => Result.fail({ end, error });
+
+/** Changes a code for tokens. */
+const redeem = Effect.fnUntraced(function* (application: Application, form: Sent, code: string) {
+  const digest = yield* Tokens.digestOf(Redacted.make(code));
+  const signIn = yield* holdSignIn(application, eq(authorizations.code, digest));
+  if (signIn === undefined) return refused("code");
+  const { challenge, expiresAt, nonce, redeemedAt, returnAddress } = signIn;
+  const isGood =
+    redeemedAt === null &&
+    DateTime.isGreaterThan(expiresAt, yield* DateTime.now) &&
+    returnAddress === form.redirect_uri &&
+    (application.keepsSecret || challenge !== null) &&
+    (yield* isProven(challenge, form.code_verifier));
+  if (isGood) return Result.succeed(yield* issue(application, signIn, nonce));
+  // Nobody gets anything with it any more, and whoever has got something with it loses that.
+  yield* drop(signIn);
+  return refused(redeemedAt === null ? "code" : "again");
+});
+
+/** Gives a program new tokens for what is good once. */
+const renew = Effect.fnUntraced(function* (application: Application, form: Sent, token: string) {
+  const shown = Option.getOrUndefined(renewalOf(token));
+  const signIn = shown === undefined ? undefined : yield* holdSignIn(application, eq(authorizations.id, shown.id));
+  // It was withdrawn, or is over. That is nobody's mistake.
+  if (shown === undefined || signIn === undefined || signIn.renewal === null) return refused(null);
+  if (DateTime.isLessThanOrEqualTo(signIn.expiresAt, yield* DateTime.now)) return refused(null);
+  if (!isSame(yield* Tokens.digestOf(shown.secret), signIn.renewal)) {
+    // The program has a newer one, or whoever has that is not the program.
+    yield* drop(signIn);
+    return refused("again");
+  }
+  const { settings } = yield* Office;
+  const login = yield* Logins.byPerson({ _tag: "User", id: signIn.userId });
+  // Whoever has to set up a second step by now does that first, as for signing in.
+  if (settings.customerSecondStep && !Logins.isTwoStep(login)) return refused(null);
+  // It may ask for less, but gets all the same what they have allowed. More needs their word.
+  const isWithin = Array.every(wordsOf(form.scope), (scope) => Array.some(signIn.scopes, (one) => one === scope));
+  if (!isWithin) return refused(null, "invalid_scope");
+  return Result.succeed(yield* issue(application, signIn, null));
+});
+
+/**
+ * Gives a program tokens for a code, or for what it renews them with. Whether it got that wrong, or it was used or is over,
+ * is not told apart. What is shown a second time ends all that the program has from that sign-in, as somebody else has it.
+ */
 export const exchange = Effect.fn("Applications.exchange")(function* (
   fields: Readonly<Record<string, string>>,
   authorization: string | undefined,
 ) {
-  const form = Option.getOrUndefined(Schema.decodeOption(Exchange)(fields));
-  const credentials = form === undefined ? undefined : credentialsOf(form, authorization);
-  if (form === undefined || credentials === undefined) return yield* fail("invalid_request");
-  const client = yield* clientOf(credentials);
-  if (client === undefined) return yield* fail("invalid_client");
-  const { application, secretId } = client;
-  if (form.grant_type !== "authorization_code") return yield* fail("unsupported_grant_type");
-  if (form.code === undefined || form.redirect_uri === undefined) return yield* fail("invalid_request");
-  const code = form.code;
-  const outcome = yield* operation(
+  const sent = yield* sentBy(fields, authorization);
+  if (Result.isFailure(sent)) return Result.fail(sent.failure);
+  const { application, form, secretId } = sent.success;
+  const { code, grant_type, refresh_token } = form;
+  const isRenewal = grant_type === "refresh_token";
+  if (!isRenewal && grant_type !== "authorization_code") return Result.fail<TokenError>("unsupported_grant_type");
+  const attempt = isRenewal
+    ? refresh_token === undefined
+      ? undefined
+      : renew(application, form, refresh_token)
+    : code === undefined || form.redirect_uri === undefined
+      ? undefined
+      : redeem(application, form, code);
+  if (attempt === undefined) return Result.fail<TokenError>("invalid_request");
+  const noted = secretId === null ? Effect.void : Secrets.used(secretId);
+  const outcome = yield* operation(Effect.andThen(noted, attempt));
+  // To renew something is no sign-in.
+  const end = Result.isFailure(outcome) ? outcome.failure.end : isRenewal ? null : "done";
+  if (end !== null) yield* ended(application.id, end);
+  return Result.mapError(outcome, ({ error }) => error);
+});
+
+/**
+ * Ends a token that a program needs no more, as when somebody signs out there: what it renews its tokens with takes all of
+ * that sign-in along. It is not told whether there was one, and nothing happens to those of other programs.
+ */
+export const revoke = Effect.fn("Applications.revoke")(function* (
+  fields: Readonly<Record<string, string>>,
+  authorization: string | undefined,
+) {
+  const sent = yield* sentBy(fields, authorization);
+  if (Result.isFailure(sent)) return Result.fail(sent.failure);
+  const { application, form, secretId } = sent.success;
+  const { token } = form;
+  if (token === undefined) return Result.fail<TokenError>("invalid_request");
+  yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
-      const now = yield* DateTime.now;
-      yield* Secrets.used(secretId);
-      const digest = yield* Tokens.digestOf(Redacted.make(code));
-      // Deleted on the first try, so that nobody else gets anything with it.
-      const used = yield* first(
-        writer
-          .delete(authorizationCodes)
-          .where(and(eq(authorizationCodes.digest, digest), eq(authorizationCodes.applicationId, application.id)))
-          .returning(),
-      );
-      const isGood =
-        used !== undefined &&
-        DateTime.isGreaterThan(used.expiresAt, now) &&
-        used.returnAddress === form.redirect_uri &&
-        (yield* isProven(used.challenge, form.code_verifier));
-      if (used === undefined || !isGood) return Result.fail<TokenError>("invalid_grant");
-      const user = yield* known(first(writer.select().from(users).where(eq(users.id, used.userId))));
-      const access = yield* Tokens.make;
-      yield* writer.insert(accessTokens).values({
-        digest: access.digest,
-        applicationId: application.id,
-        userId: user.id,
-        scopes: used.scopes,
-        expiresAt: DateTime.addDuration(now, lifeOfToken),
-      });
-      const seconds = Math.floor(now.epochMilliseconds / 1000);
-      const idToken = yield* Effect.orDie(
-        Jwt.sign(
-          IdToken,
-          {
-            ...claimsOf(user, used.scopes),
-            iss: yield* issuer,
-            aud: application.id,
-            iat: seconds,
-            exp: seconds + Duration.toSeconds(lifeOfToken),
-            auth_time: Math.floor(used.signedInAt.epochMilliseconds / 1000),
-            ...(used.nonce === null ? {} : { nonce: used.nonce }),
-          },
-          yield* SigningKeys.signing,
-        ),
-      );
-      return Result.succeed({
-        access_token: Redacted.value(access.token),
-        token_type: "Bearer" as const,
-        expires_in: Duration.toSeconds(lifeOfToken),
-        id_token: Redacted.value(idToken),
-        scope: Array.join(used.scopes, " "),
-      });
+      if (secretId !== null) yield* Secrets.used(secretId);
+      const isTheirs = eq(authorizations.applicationId, application.id);
+      const renewal = renewalOf(token);
+      if (Option.isSome(renewal)) {
+        yield* writer.delete(authorizations).where(and(eq(authorizations.id, renewal.value.id), isTheirs));
+        return;
+      }
+      const digest = yield* Tokens.digestOf(Redacted.make(token));
+      const its = and(eq(authorizations.id, accessTokens.authorizationId), isTheirs);
+      yield* writer
+        .delete(accessTokens)
+        .where(and(eq(accessTokens.digest, digest), exists(writer.select().from(authorizations).where(its))));
     }),
   );
-  yield* ended(application.id, Result.isSuccess(outcome) ? "done" : "code");
-  return outcome;
+  return Result.succeed({});
 });
 
 /** What a program learns with a token that has not run out. */
-export const userinfo = Effect.fn("Applications.userinfo")(function* (token: Redacted.Redacted) {
-  const { read } = yield* Database;
-  const digest = yield* Tokens.digestOf(token);
-  const found = yield* first(
-    read
-      .select({ scopes: accessTokens.scopes, user: users })
-      .from(accessTokens)
-      .innerJoin(users, eq(users.id, accessTokens.userId))
-      .where(and(eq(accessTokens.digest, digest), gt(accessTokens.expiresAt, yield* DateTime.now))),
+export const userinfo = Effect.fn("Applications.userinfo")((token: Redacted.Redacted) =>
+  inquiry(
+    Effect.gen(function* () {
+      const { read } = yield* Database;
+      const digest = yield* Tokens.digestOf(token);
+      const found = yield* first(
+        read
+          .select({ scopes: authorizations.scopes, user: users, application: applications })
+          .from(accessTokens)
+          .innerJoin(authorizations, eq(authorizations.id, accessTokens.authorizationId))
+          .innerJoin(applications, eq(applications.id, authorizations.applicationId))
+          .innerJoin(users, eq(users.id, authorizations.userId))
+          .where(and(eq(accessTokens.digest, digest), gt(accessTokens.expiresAt, yield* DateTime.now))),
+      );
+      return found === undefined
+        ? Option.none<Claims>()
+        : Option.some<Claims>(yield* claimsOf(found.application, found.user, found.scopes));
+    }),
+  ),
+);
+
+// Signing out here because a program asks for it.
+
+const AskedToSignOut = Schema.Struct({
+  client_id: Schema.optional(Schema.String),
+  id_token_hint: Schema.optional(Schema.String),
+  post_logout_redirect_uri: Schema.optional(Schema.String),
+  state: Schema.optional(Schema.String),
+});
+
+/** What a program wants, sealed on the way to the page that asks whoever is there. */
+const Parting = Schema.Struct({
+  applicationId: Schema.NullOr(ApplicationId),
+  /** Where they go on, if it is one of the addresses of the program for that. */
+  address: Schema.NullOr(Schema.String),
+  state: Schema.NullOr(Schema.String),
+  userId: Schema.NullOr(UserId),
+  until: Schema.Int,
+});
+const PartingJson = Schema.fromJsonString(Parting);
+
+/** Whether a program has registered an address for whoever has signed out. */
+const isWayOut = (application: Application | undefined, address: string) =>
+  application !== undefined && Array.contains(application.signOutAddresses, address);
+
+/** Whom wsctl has told a program about, and which one, by a token that it has signed itself. */
+const hinted = Effect.fnUntraced(function* (token: string) {
+  const { keys } = yield* SigningKeys.published;
+  return yield* Jwt.verifyWithKeySet(Schema.Struct({ sub: UserId, aud: ApplicationId }), token, {
+    algorithms: [SigningKeys.algorithm],
+    issuer: yield* issuer,
+    // Programs keep it for longer than it is good for signing in, and it only says whom they mean.
+    clockTolerance: lifeOfHint,
+  }).pipe(
+    Effect.provideServiceEffect(Jwks.Jwks, Jwks.makeLocal({ keys })),
+    Effect.map(({ claims }) => claims),
+    Effect.option,
   );
-  return Option.map(Option.fromUndefinedOr(found), ({ scopes, user }) => claimsOf(user, scopes));
+});
+
+/**
+ * Leads whom a program sends here to sign out to the page where they do that. A link alone signs nobody out, as anybody can
+ * make one, and nobody is sent on to an address that the program has not registered.
+ */
+export const partingFor = Effect.fn("Applications.partingFor")(function* (
+  parameters: Readonly<Record<string, string>>,
+) {
+  const asking = Option.getOrUndefined(Schema.decodeOption(AskedToSignOut)(parameters));
+  const token = asking?.id_token_hint;
+  const hint = token === undefined ? undefined : Option.getOrUndefined(yield* hinted(token));
+  const application = yield* namedBy(asking?.client_id ?? hint?.aud);
+  const address = asking?.post_logout_redirect_uri;
+  const until = DateTime.addDuration(yield* DateTime.now, lifeOfQuestion).epochMilliseconds;
+  const text = yield* Effect.orDie(
+    Schema.encodeEffect(PartingJson)({
+      applicationId: application?.id ?? null,
+      address: address !== undefined && isWayOut(application, address) ? address : null,
+      state: isShort(asking?.state) ? (asking?.state ?? null) : null,
+      // What it was told about somebody by another program says nothing here.
+      userId: hint !== undefined && hint.aud === application?.id ? hint.sub : null,
+      until,
+    }),
+  );
+  const sealed = yield* Vault.use((vault) => vault.seal("signOut", Redacted.make(text)));
+  return yield* signOutPage(Base64Url.encode(sealed));
+});
+
+/** Which program asks somebody to sign out, if it says that, whom it means, and where they go on. */
+export const parting = Effect.fn("Applications.parting")(function* (request: string) {
+  const { address, applicationId, state, userId } = yield* unsealed("signOut", PartingJson, request);
+  const application = applicationId === null ? undefined : yield* applicationOf(applicationId);
+  return {
+    application: application === undefined ? null : { name: application.name, address: new URL(application.address) },
+    // Staff may have taken it away meanwhile.
+    url: address !== null && isWayOut(application, address) ? leadingTo(address, { state }).href : null,
+    userId,
+  } satisfies SignOutAsked;
 });
 
 // What someone has allowed.

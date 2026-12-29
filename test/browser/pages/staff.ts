@@ -61,7 +61,12 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
   const strangers = yield* walk(
     yield* visitor(browser, { baseURL: url, locale: "en" }),
     StaffRoute,
-    [at("/admin/login"), at("/admin/password/token"), at("/admin/installation/token")],
+    [
+      at("/admin/login"),
+      at("/admin/login/with/aoi-staff?error=server_error"),
+      at("/admin/password/token"),
+      at("/admin/installation/token"),
+    ],
     isWanted,
   );
   const context = yield* visitor(browser, { baseURL: url, locale: "en" });

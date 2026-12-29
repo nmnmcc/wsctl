@@ -19,10 +19,6 @@ export const entrance = {
     companyName: "Company name",
   },
   elsewhere: {
-    working: "Signing in…",
-    connect: (provider: string) => `Connect ${provider}`,
-    account: "Account",
-    existing: "Existing account",
     new: "New account",
     email: "Account email address",
     proof: "Confirmation",
@@ -94,6 +90,12 @@ export const entrance = {
     decline: "Decline",
     agreed: "Agreed; emails are forwarded from now on",
     declined: "Declined; no emails are forwarded",
+  },
+  /** An application asks for somebody to sign out here. */
+  parting: {
+    asks: (name: string, host: string) => `Requested by ${name} (${host})`,
+    going: "Signing out…",
+    stay: "Stay signed in",
   },
   unsubscribe: {
     others: "Other emails",

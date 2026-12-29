@@ -330,6 +330,10 @@ export const settings: Messages["settings"] = {
     deleteTicketsAfter: { label: "Excluir chamados fechados após", help: "No mínimo 30 dias" },
     eraseAccountsAfter: { label: "Eliminar contas inativas e encerradas", help: "Faturas e pagamentos ficam" },
     eraseLoneUsers: { label: "Eliminar também as pessoas que não estão em outra conta" },
+    answerDataWithin: {
+      label: "Responder às solicitações sobre dados em até",
+      help: "Prazo para pedidos de eliminação ou de informações. Na UE: um mês",
+    },
     keepIncomingMails: { label: "Manter os e-mails recebidos por" },
     askForReleases: { label: "Consultar o GitHub sobre novas versões" },
     askForPlugins: { label: "Consultar o npm sobre novas versões dos plugins" },

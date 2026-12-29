@@ -1,22 +1,27 @@
 /**
- * Other programs of the operator, such as a forum or a status page, in which
- * people sign in with their sign-in here: wsctl is a provider of OpenID Connect
- * for them. Someone allows a program once to learn of them what it asks for.
+ * Other programs of the operator, such as a forum, a status page or an app for
+ * the phone, in which people sign in with their sign-in here: wsctl is a
+ * provider of OpenID Connect for them. Someone allows a program once to learn
+ * of them what it asks for.
  */
 import { Array, Schema, String } from "effect";
 
-import { ApplicationId, UserId } from "./Ids.ts";
+import { ApplicationId, CustomerGroupId, ProductId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { expects } from "./Problem.ts";
+import { expects, fitting } from "./Problem.ts";
 import { SecretView } from "./Secrets.ts";
 import { Email, Line, WebAddress } from "./Text.ts";
 
 const ownMachine = ["localhost", "127.0.0.1", "[::1]"];
 
+/** How an app has the phone or the computer open it: a scheme that begins with a domain of its maker, backwards. */
+const schemeOfApp = /^[a-z][\da-z+-]*(\.[\da-z+-]+)+:$/;
+
 /**
  * Where people are sent back to a program, with a code that signs them in
  * there. Nobody may read it on the way, unless it stays on the computer of the
  * browser, and nothing comes after a #, where a script of the page reads it.
+ * An app can also have an address of its own, such as `com.example.app:/back`.
  */
 export const ReturnAddress = Schema.String.check(
   Schema.isMaxLength(2000),
@@ -26,20 +31,58 @@ export const ReturnAddress = Schema.String.check(
       url !== null &&
       !String.includes("#")(text) &&
       url.username === "" &&
-      (url.protocol === "https:" || (url.protocol === "http:" && Array.contains(ownMachine, url.hostname)))
+      (url.protocol === "https:" ||
+        (url.protocol === "http:" && Array.contains(ownMachine, url.hostname)) ||
+        schemeOfApp.test(url.protocol))
     );
   }, expects("return_address")),
 );
 
-/** What a program may learn of someone: who they are, their name and language, and their address. */
-export const Scope = Schema.Literals(["openid", "profile", "email"]);
+/** What a program may have of someone. */
+export const Scope = Schema.Literals([
+  /** Who they are. */
+  "openid",
+  /** Their name and language. */
+  "profile",
+  "email",
+  /** In which of the groups they are that the operator has named for it. */
+  "groups",
+  /** To go on learning of them while they are not there. */
+  "offline_access",
+]);
 export type Scope = typeof Scope.Type;
+
+/** A group that a program learns of, by the name that it has there, and who is in it. */
+export const GroupTold = Schema.Struct({
+  name: Line,
+  /** Whoever has one of these products, and it is running. */
+  products: Schema.Array(ProductId).check(Schema.isMaxLength(200)),
+  /** Whoever belongs to an account in one of these groups. */
+  customerGroups: Schema.Array(CustomerGroupId).check(Schema.isMaxLength(200)),
+}).check(
+  fitting(
+    "products",
+    "some_member",
+    ({ customerGroups, products }) =>
+      Array.isReadonlyArrayNonEmpty(products) || Array.isReadonlyArrayNonEmpty(customerGroups),
+  ),
+);
+export type GroupTold = typeof GroupTold.Type;
 
 export const ApplicationInput = Schema.Struct({
   name: Line,
   /** Where people find the program. */
   address: WebAddress,
   returnAddresses: Schema.Array(ReturnAddress).check(Schema.isMinLength(1), Schema.isMaxLength(10)),
+  /** Where people may go on after the program has had them sign out here as well. */
+  signOutAddresses: Schema.Array(ReturnAddress).check(Schema.isMaxLength(10)),
+  /**
+   * Whether it runs where nobody else can read a secret, such as on a server. One that runs in a browser, on a phone or on
+   * a computer cannot keep any, and shows with PKCE that it is itself.
+   */
+  keepsSecret: Schema.Boolean,
+  /** The groups that it learns of if it asks for them. */
+  groups: Schema.Array(GroupTold).check(Schema.isMaxLength(50)),
 });
 export type ApplicationInput = typeof ApplicationInput.Type;
 
@@ -59,8 +102,10 @@ export const SignInFailure = Schema.Literals([
   /** It asked for something that wsctl does not know, or did not ask for who somebody is. */
   "request",
   "secret",
-  /** The code was over, used before, or shown with other details than it was asked for with. */
+  /** The code was over, or shown with other details than it was asked for with. */
   "code",
+  /** A code or a token was shown a second time, so that somebody else may have it. All of that sign-in has ended. */
+  "again",
 ]);
 export type SignInFailure = typeof SignInFailure.Type;
 
@@ -84,6 +129,13 @@ export type SignInsThere = typeof SignInsThere.Type;
 /** With what a program shows that it is itself. The secret is seen once. */
 export const ApplicationSecret = Schema.Struct({ clientId: ApplicationId, secret: Schema.Redacted(Schema.String) });
 export type ApplicationSecret = typeof ApplicationSecret.Type;
+
+/** The same for one that has just been set up, which has no secret if it could not keep any. */
+export const AddedApplication = Schema.Struct({
+  clientId: ApplicationId,
+  secret: Schema.NullOr(Schema.Redacted(Schema.String)),
+});
+export type AddedApplication = typeof AddedApplication.Type;
 
 /** A program that someone has allowed to know of them. */
 export const AllowedApplication = Schema.Struct({
@@ -110,6 +162,8 @@ export const Claims = Schema.Struct({
   email: Schema.optionalKey(Email),
   /** Whether they have shown that the address is theirs. */
   email_verified: Schema.optionalKey(Schema.Boolean),
+  /** Those of the groups of the application in which they are. */
+  groups: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 export type Claims = typeof Claims.Type;
 
@@ -118,12 +172,29 @@ export const ConsentView = Schema.Struct({
   name: Line,
   address: WebAddress,
   claims: Claims,
+  /** Whether it goes on learning of them while they are not there, until they withdraw it. */
+  isLasting: Schema.Boolean,
   /** Whether they have allowed all of it, so that nobody has to be asked. */
   isAllowed: Schema.Boolean,
   /** Whether they have shown who they are, and lately enough for the application. If not, they sign in again first. */
   isShown: Schema.Boolean,
 });
 export type ConsentView = typeof ConsentView.Type;
+
+/** What a program wants that has sent somebody here to sign out. */
+export const SignOutAsked = Schema.Struct({
+  /** Nothing if it does not say which one it is. */
+  application: Schema.NullOr(Schema.Struct({ name: Line, address: WebAddress })),
+  /** Where the browser goes on, if that is one of the addresses that the operator has registered for it. */
+  url: Schema.NullOr(Schema.String),
+  /** Whom the program knows to be signed in there, if it can show that. They need not be asked again. */
+  userId: Schema.NullOr(UserId),
+});
+export type SignOutAsked = typeof SignOutAsked.Type;
+
+/** Why somebody who comes from a program cannot go on: it is not set up here, or names an address that is not its own. */
+export const Obstacle = Schema.Literals(["application", "address"]);
+export type Obstacle = typeof Obstacle.Type;
 
 /** Where the browser goes on: back to the program. */
 export const Onward = Schema.Struct({ url: Schema.String });

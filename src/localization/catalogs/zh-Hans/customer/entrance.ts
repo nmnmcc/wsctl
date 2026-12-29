@@ -17,10 +17,6 @@ export const entrance: CustomerTexts["entrance"] = {
     companyName: "公司名称",
   },
   elsewhere: {
-    working: "正在登录…",
-    connect: (provider: string) => `关联 ${provider}`,
-    account: "账户",
-    existing: "已有账户",
     new: "新账户",
     email: "账户的电子邮箱",
     proof: "确认方式",
@@ -91,6 +87,11 @@ export const entrance: CustomerTexts["entrance"] = {
     decline: "拒绝",
     agreed: "已同意，此后邮件会转发到此",
     declined: "已拒绝，不转发任何邮件",
+  },
+  parting: {
+    asks: (name, host) => `由 ${name}（${host}）发起`,
+    going: "正在退出…",
+    stay: "保持登录",
   },
   unsubscribe: {
     others: "其他邮件",

@@ -1,5 +1,6 @@
-/** A service with which customers sign in: how that goes, what the service has to know of wsctl, and who depends on it. */
-import { Schema, Struct } from "effect";
+/** A service with which customers sign in, or the staff: how that goes, what the service has to know of wsctl, and who depends on it. */
+import { Array, Option, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -12,13 +13,14 @@ import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Figures, Head } from "#components/Record";
+import { Figures, Head, Part } from "#components/Record";
 import { Facts, Moment } from "#components/Show";
+import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { gathered } from "#domain/Completed";
-import { ProviderEdit, ProviderEnding, ProviderInput, type ProviderView } from "#domain/Identities";
-import { IdentityProviderId } from "#domain/Ids";
+import { ProviderEdit, ProviderEnding, ProviderInput, type ProviderView, realmOf } from "#domain/Identities";
+import { IdentityProviderId, type RoleId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -28,6 +30,8 @@ import { LastDays, LastTest, State } from "./ConnectionParts.ts";
 import { ConnectionTest } from "./ConnectionTest.ts";
 import { Credentials } from "./Credentials.ts";
 import { IdentityProviderInputs, type Values } from "./IdentityProviderForm.ts";
+import { ListRoles } from "./Parts.ts";
+import { SignInColleagues } from "./SignInColleagues.ts";
 import { SignInPeople } from "./SignInPeople.ts";
 
 const group = "identityProviders";
@@ -106,7 +110,11 @@ export const IdentityProvider = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { service: { query: GetProvider, args: ({ props: { route } }) => ({ params: route.params }) } },
+  queries: {
+    service: { query: GetProvider, args: ({ props: { route } }) => ({ params: route.params }) },
+    // Only those are asked for them who see the staff.
+    roles: { query: ListRoles, args: ({ reads: { visit } }) => (visit.may("admins") ? {} : undefined) },
+  },
 })
   .make({
     init: () => null,
@@ -123,14 +131,30 @@ export const IdentityProvider = Html.component({
       const here = StaffRoute.IdentityProvider.href({ params });
 
       return LoadedPage(h, words, h.queries.service, ({ alone, provider, secrets, standing, today }) => {
-        const { clientId, enabled, issuer, kind, name, people, registers, returnUrl } = provider;
+        const { clientId, enabled, issuer, kind, name, people, registers, returnUrl, staff } = provider;
+        const roles = Option.getOrNull(AsyncResult.value(h.queries.roles));
+        const isForStaff = staff !== null;
+        const seesPeople = !isForStaff && visit.may("customers");
+        // Whoever says how the staff get in can let in anybody.
+        const mayChange = !isForStaff || visit.may("admins.change");
+        const roleName = (roleId: RoleId) =>
+          Option.match(
+            Array.findFirst(roles ?? [], (role) => role.id === roleId),
+            { onNone: () => "–", onSome: (role) => role.name },
+          );
 
         const edit = () =>
           EditForm(h, {
             props: { subject: id, initial: filled(provider) },
             onEmit: { Sent: () => Message.Saved() },
             view: (form) =>
-              IdentityProviderInputs(h, words, texts, form, { back: here, isStored: true, site: visit.site }),
+              IdentityProviderInputs(h, words, texts, form, {
+                back: here,
+                isStored: true,
+                site: visit.site,
+                roles: visit.may("admins.change") ? roles : null,
+                own: visit.session === null ? [] : visit.session.permissions,
+              }),
           });
         const exchange = () =>
           SecretForm(h, {
@@ -155,10 +179,10 @@ export const IdentityProvider = Html.component({
                 Facts(h, [
                   [own.signsIn, format.number(people)],
                   // Who may see customers finds them below.
-                  [own.alone, alone > 0 && visit.may("customers") ? null : format.number(alone)],
+                  [without, alone > 0 && seesPeople ? null : format.number(alone)],
                 ]),
                 alone > 0 &&
-                  visit.may("customers") &&
+                  seesPeople &&
                   h.div.class("stack").children(
                     h.h3(own.alone),
                     SignInPeople(h, {
@@ -172,13 +196,15 @@ export const IdentityProvider = Html.component({
               );
             },
           });
+        /** What those have who have set up nothing else: a code from a mail, or no way in at all. */
+        const without = isForStaff ? own.onlyThis : own.alone;
         /** What is in front of the page, with what it is called. */
         const front = {
           edit: { title: name, form: edit },
           secret: { title: connections.replacing(own.secret), form: exchange },
           off: { title: own.turningOff(name), form: withdraw },
         } as const;
-        const shown = open === undefined || (open === "off" && !enabled) ? null : front[open];
+        const shown = open === undefined || !mayChange || (open === "off" && !enabled) ? null : front[open];
 
         return Page(h, {
           props: { title: name },
@@ -192,19 +218,22 @@ export const IdentityProvider = Html.component({
                   state: State(h, words, texts, standing),
                   ...(vocabulary.providerKind[kind] !== name && { about: vocabulary.providerKind[kind] }),
                   actions: [
-                    !enabled &&
+                    mayChange &&
+                      !enabled &&
                       OfferButton(h, { props: { subject: id, label: own.turnOn, success: own.on, look: "main" } }),
                     ConnectionTest(h, {
                       props: { connection: { _tag: "SignIn", id }, name, look: enabled ? "main" : "side" },
                     }),
-                    Opening(h, {
-                      key: "edit",
-                      props: {
-                        label: common.edit,
-                        href: StaffRoute.IdentityProvider.href({ params, search: { do: "edit" } }),
-                      },
-                    }),
-                    enabled &&
+                    mayChange &&
+                      Opening(h, {
+                        key: "edit",
+                        props: {
+                          label: common.edit,
+                          href: StaffRoute.IdentityProvider.href({ params, search: { do: "edit" } }),
+                        },
+                      }),
+                    mayChange &&
+                      enabled &&
                       Opening(h, {
                         key: "off",
                         props: {
@@ -212,20 +241,21 @@ export const IdentityProvider = Html.component({
                           href: StaffRoute.IdentityProvider.href({ params, search: { do: "off" } }),
                         },
                       }),
-                    Menu(h, {
-                      props: {
-                        subject: id,
-                        entries: [
-                          {
-                            name: "remove",
-                            label: common.remove,
-                            icon: "delete",
-                            isBad: true,
-                            doubt: { question: own.question(name), consequence: own.consequence },
-                          },
-                        ],
-                      },
-                    }),
+                    mayChange &&
+                      Menu(h, {
+                        props: {
+                          subject: id,
+                          entries: [
+                            {
+                              name: "remove",
+                              label: common.remove,
+                              icon: "delete",
+                              isBad: true,
+                              doubt: { question: own.question(name), consequence: own.consequence },
+                            },
+                          ],
+                        },
+                      }),
                   ],
                 }),
                 Figures(h, [
@@ -246,7 +276,10 @@ export const IdentityProvider = Html.component({
                       [own.returnUrl, Copyable(h, { key: "address", props: { text: returnUrl } })],
                       [own.clientId, Copyable(h, { key: "client", props: { text: clientId } })],
                       [own.issuer, issuer === null ? null : issuer.href],
+                      [own.who, own.realms[realmOf({ staff })]],
                       [own.registers, registers ? common.yes : common.no],
+                      [own.claim, staff?.claim],
+                      [own.demanded, staff === null ? null : staff.demanded ? common.yes : common.no],
                     ]),
                   ),
                 ),
@@ -255,7 +288,30 @@ export const IdentityProvider = Html.component({
                   labelOf: () => own.secret,
                   replacing: () => StaffRoute.IdentityProvider.href({ params, search: { do: "secret" } }),
                 }),
-                visit.may("customers") &&
+                staff !== null &&
+                  Array.isReadonlyArrayNonEmpty(staff.rules) &&
+                  Part(
+                    h,
+                    { title: own.rules },
+                    Table(h, words, {
+                      rows: staff.rules,
+                      key: ({ group: of }) => of,
+                      columns: [
+                        { name: own.group, cell: ({ group: of }) => of },
+                        {
+                          name: texts.setup.admins.role,
+                          cell: ({ roleId }) =>
+                            visit.sees("Role")
+                              ? h.a
+                                  .attr("href", StaffRoute.Role.href({ params: { id: roleId } }))
+                                  .children(roleName(roleId))
+                              : roleName(roleId),
+                        },
+                      ],
+                    }),
+                  ),
+                isForStaff && visit.may("admins") && SignInColleagues(h, { props: { id } }),
+                seesPeople &&
                   h.div.class("stack").children(
                     Views(h, own.people, [
                       {
@@ -289,5 +345,6 @@ export const IdentityProvider = Html.component({
       OfferProvider.layer,
       WithdrawProvider.layer,
       RemoveProvider.layer,
+      ListRoles.layer,
     ]),
   );

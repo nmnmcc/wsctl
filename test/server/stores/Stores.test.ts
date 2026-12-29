@@ -2,7 +2,8 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, HashMap, Option, Order, Redacted, Ref, Stream, String } from "effect";
 
 import type { StoreId } from "#domain/Ids";
-import type { FileKind, Homes, StoreInput } from "#domain/Stores";
+import type { FileKind } from "#domain/StoredFile";
+import type { Homes, StoreInput } from "#domain/Stores";
 import { Email } from "#domain/Text";
 import { withFiles } from "#server/Attachments";
 import { Database } from "#server/database/Database";

@@ -1,9 +1,9 @@
-import { Effect, Option, Redacted, Schema } from "effect";
-import { HttpApiClientError } from "effect/http-api";
 /**
  * Where another service sends back whoever signed in there. They go on if somebody has connected that account already.
  * Otherwise they connect it with the account that they have here, once they have shown that it is theirs, or make one.
  */
+import { Effect, Option, Redacted, Schema } from "effect";
+import { HttpApiClientError } from "effect/http-api";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -18,35 +18,27 @@ import { Leave, within } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { SharedClient } from "#components/SharedClient";
-import { Facts, Notice } from "#components/Show";
+import { Facts } from "#components/Show";
 import { failed, idle, Outcome, pending, Submission, Wrong } from "#components/Submission";
 import { Words } from "#components/Words";
 import type { BegunSignIn } from "#domain/Credentials";
-import { type Newcomer as Described, ReturnAnswer } from "#domain/Identities";
+import type { Newcomer as Described } from "#domain/Identities";
 import { Password } from "#domain/Password";
 import { Email } from "#domain/Text";
 import { GetBegun } from "#entrance/Begun";
+import { GetNewcomer, isUnderWay, Returned } from "#entrance/Elsewhere";
 import { isOther, Steps } from "#entrance/Steps";
 
 import { commands } from "../../Client.ts";
-import { GetNewcomer } from "../../Elsewhere.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Newcomer } from "./Newcomer.ts";
 
-class Arrive extends UiHttpApi.CommandService<Arrive>()("customer/Arrive", {
-  ...commands,
-  group: "elsewhere",
-  endpoint: "arrive",
-  // It leaves the page, or goes on to another part of it.
-  invalidates: () => [],
-}) {}
-
 class Join extends UiHttpApi.CommandService<Join>()("customer/Join", {
   ...commands,
-  group: "identities",
-  endpoint: "join",
+  group: "self",
+  endpoint: "joinService",
   // It leaves the page.
   invalidates: () => [],
 }) {}
@@ -85,7 +77,8 @@ const WhoseForm = Form.make("WhoseForm", {
 const { Checkout, SignIn, SignInWith: Self } = Router.navigable(CustomerRoute);
 
 const Message = UiSchema.TaggedEnum({
-  Answered: { answer: Schema.toType(ReturnAnswer) },
+  Asked: { next: Schema.String },
+  Unknown: { next: Schema.String, registers: Schema.Boolean },
   Picked: { whose: Schema.Literals(["existing", "new"]) },
   /** They have shown who they are here, whichever way. */
   Entered: {},
@@ -102,7 +95,7 @@ export const SignInWith = Html.component({
   model: Schema.Struct({
     /** Whether they have shown who they are here, which the page does not learn otherwise until it is loaded anew. */
     isKnown: Schema.Boolean,
-    /** How far it is with the code from the service, or with connecting. */
+    /** How far it is with connecting. */
     progress: Submission,
   }),
   message: Message,
@@ -111,53 +104,27 @@ export const SignInWith = Html.component({
     newcomer: {
       query: GetNewcomer,
       args: ({ props: { route } }) =>
-        route.search.code === undefined && route.search.error === undefined ? {} : undefined,
+        isUnderWay(route.search) ? undefined : { params: { realm: "customer" } as const },
     },
     begun: {
       query: GetBegun,
       args: ({ props: { route }, reads: { visit } }) =>
-        route.search.code === undefined && route.search.error === undefined && visit.person === null
-          ? { params: { realm: "customer" } as const }
-          : undefined,
+        !isUnderWay(route.search) && visit.person === null ? { params: { realm: "customer" } as const } : undefined,
     },
   },
 })
   .make({
-    init: ($) => {
-      const { params, search } = $.props.route;
-      const { code, error, state = "" } = search;
-      const start = { isKnown: false, progress: idle };
-      return code === undefined && error !== "access_denied"
-        ? start
-        : $.set({ ...start, progress: pending }).run(
-            Arrive.make({
-              params,
-              payload: { code: code === undefined ? null : Redacted.make(code), state },
-            }).pipe(
-              Command.match({
-                onSuccess: (answer) => Message.Answered({ answer }),
-                onFailure: (failure) => Message.Failed({ failure }),
-              }),
-            ),
-          );
-    },
+    init: () => ({ isKnown: false, progress: idle }),
     update: {
-      Answered: ($, { answer }) => {
-        const { params } = $.props.route;
-        return ReturnAnswer.match(answer, {
-          Entered: ({ next }) => $.run(leave(next)),
-          Declined: ({ next }) => $.run(leave(next)),
-          SecondStep: ({ next }) => $.run(SignIn.replace({ search: { next } }).pipe(Command.asNoop)),
-          // Who orders makes the account with the order, and finds the way back to this page there.
-          Unknown: ({ next, registers }) =>
-            $.set({ ...$.model, progress: idle }).run(
-              (next === CustomerRoute.Checkout.href() && registers
-                ? Checkout.replace({ search: { with: "elsewhere" } })
-                : Self.replace({ params })
-              ).pipe(Command.asNoop),
-            ),
-        });
-      },
+      Asked: ($, { next }) => $.run(SignIn.replace({ search: { next } }).pipe(Command.asNoop)),
+      // Who orders makes the account with the order, and finds the way back to this page there.
+      Unknown: ($, { next, registers }) =>
+        $.run(
+          (next === CustomerRoute.Checkout.href() && registers
+            ? Checkout.replace({ search: { with: "elsewhere" } })
+            : Self.replace({ params: $.props.route.params })
+          ).pipe(Command.asNoop),
+        ),
       Picked: ($, { whose }) => {
         const { params } = $.props.route;
         return $.run(Self.replace({ params, search: whose === "new" ? { do: "register" } : {} }).pipe(Command.asNoop));
@@ -177,8 +144,8 @@ export const SignInWith = Html.component({
     view: (h, { isKnown, progress }) => {
       const { texts, visit, words } = h.reads;
       const { common, entrance } = words.messages;
-      const { signIn } = entrance;
-      const { identities, profile } = texts.account;
+      const { elsewhere: there, security, signIn } = entrance;
+      const { profile } = texts.account;
       const own = texts.entrance.elsewhere;
       const { params, search } = h.props.route;
       const { begun, newcomer } = h.queries;
@@ -194,11 +161,11 @@ export const SignInWith = Html.component({
       /** For whoever is signed in, or is since a moment ago. */
       const connecting = () =>
         h.div.class("stack").children(
-          visit.person !== null && Facts(h, [[own.account, visit.person.email]]),
+          visit.person !== null && Facts(h, [[there.account, visit.person.email]]),
           Outcome(h, words, progress),
           h.div.class("finish").children(
             Button(h, {
-              label: identities.connect,
+              label: security.services.connect,
               look: "main",
               isBusy: progress._tag === "Pending",
               onPress: Message.Entered(),
@@ -236,7 +203,7 @@ export const SignInWith = Html.component({
                   { ...password, value: password.value },
                   { label: signIn.password, autocomplete: "current-password" },
                 ),
-              fields.finish(identities.connect, CustomerRoute.SignIn.href()),
+              fields.finish(security.services.connect, CustomerRoute.SignIn.href()),
             );
           },
         });
@@ -260,13 +227,13 @@ export const SignInWith = Html.component({
               !isFillingIn && told({ email, name }),
               registers &&
                 h.div.class("field").children(
-                  h.span.class("field-label").children(own.account),
+                  h.span.class("field-label").children(there.account),
                   Segments(h, {
-                    label: own.account,
+                    label: there.account,
                     name: "whose",
                     value: isNew ? "new" : "existing",
                     options: [
-                      { value: "existing", label: own.existing },
+                      { value: "existing", label: there.existing },
                       { value: "new", label: own.new },
                     ],
                     onPick: (whose) => Message.Picked({ whose }),
@@ -288,15 +255,23 @@ export const SignInWith = Html.component({
       };
 
       const body = () => {
-        if (progress._tag === "Pending" && !isKnown) return h.p.attr("role", "status").children(own.working);
-        if (search.code !== undefined || search.error !== undefined) {
-          return h.div.class("stack").children(
-            // What the service says went wrong stands in the address, where anybody can write anything.
-            progress._tag === "Failed"
-              ? Outcome(h, words, progress)
-              : Notice(h, "bad", words.messages.rule.elsewhere_failed),
-            again,
-          );
+        const { code, error, state } = search;
+        if (isUnderWay(search)) {
+          return Returned(h, {
+            props: {
+              realm: "customer",
+              slug: params.slug,
+              ...(code !== undefined && { code }),
+              ...(error !== undefined && { error }),
+              ...(state !== undefined && { state }),
+              again: CustomerRoute.SignIn.href(),
+            },
+            onEmit: {
+              Left: ({ to }) => Message.Left({ to }),
+              Asked: ({ next }) => Message.Asked({ next }),
+              Unknown: ({ next, registers }) => Message.Unknown({ next, registers }),
+            },
+          });
         }
         return Option.match(AsyncResult.error(newcomer), {
           // It took them too long, or they came here by hand.
@@ -314,11 +289,11 @@ export const SignInWith = Html.component({
         props: {
           title: Option.match(AsyncResult.value(newcomer), {
             onNone: () => texts.titles.SignInWith,
-            onSome: ({ provider }) => own.connect(provider),
+            onSome: ({ provider }) => there.connect(provider),
           }),
         },
         view: (page) => h.section.class("stack").children(page.title(h.h1), body()),
       });
     },
   })
-  .pipe(Component.provide([Arrive.layer, GetBegun.layer, GetNewcomer.layer, Join.layer, ShowWhose.layer]));
+  .pipe(Component.provide([GetBegun.layer, GetNewcomer.layer, Join.layer, ShowWhose.layer]));

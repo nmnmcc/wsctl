@@ -10,7 +10,7 @@ import { bundled } from "#server/plugins/Bundled";
 import { brought } from "#server/plugins/Loader";
 import * as Navigation from "#staff/Navigation";
 
-const all = { permissions: ["all"], needsSecondStep: false } as const;
+const all = { permissions: ["all"], needsSecondStep: false, needsService: false } as const;
 const everything = { projects: true };
 
 /** Where the menu leads, as the manual says it, such as "Operations → Servers", or "Operations → Records → Sent mails". */

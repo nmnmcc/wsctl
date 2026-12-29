@@ -10,14 +10,15 @@ import * as Mime from "effect/http/Mime";
 import { Refused } from "#domain/Errors";
 import { type FilePurpose, isAcceptedType, limitsOf } from "#domain/Files";
 import type { Settings } from "#domain/Settings";
-import type { FileKind } from "#domain/Stores";
+import type { FileKind } from "#domain/StoredFile";
 import { normalized } from "#domain/Unicode";
 
 import type * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import type { Enclosure } from "./mail/Enclosures.ts";
-import { office } from "./Operation.ts";
+import { office, operation } from "./Operation.ts";
 import { withoutTraces } from "./PictureData.ts";
+import * as Scans from "./stores/Scans.ts";
 import * as Stores from "./stores/Stores.ts";
 
 /** A file that someone sends. */
@@ -27,7 +28,10 @@ export interface Upload<E = never, R = never> {
 }
 
 /** A file that lies in a store, as the database refers to it. */
-export type StoredFile = Pick<typeof tables.attachments.$inferSelect, "name" | "size" | "storedAs" | "storeId">;
+export type StoredFile = Pick<
+  typeof tables.attachments.$inferSelect,
+  "name" | "scan" | "size" | "storedAs" | "storeId"
+>;
 
 const longestName = 200;
 
@@ -98,12 +102,19 @@ export const withFiles = Effect.fn("Attachments.withFiles")(function* <E, R, A, 
     );
     return Effect.map(
       Stores.write({ storedAs, storeId }, losesTraces[purpose] ? withoutTraces(limited) : limited),
-      (size): StoredFile => ({ name, size, storedAs, storeId }),
+      (size) => ({ name, size, storedAs, storeId }),
     );
-  });
+  }).pipe(
+    // All at once, so that nobody waits for one after the other.
+    Effect.flatMap(
+      Effect.forEach((file) => Effect.map(Scans.first(file), (scan): StoredFile => ({ ...file, scan })), {
+        concurrency: "unbounded",
+      }),
+    ),
+  );
   return yield* Effect.uninterruptibleMask((restore) =>
     restore(store).pipe(
-      Effect.flatMap(record),
+      Effect.flatMap((files) => Effect.tap(record(files), () => operation(Scans.tell(files)))),
       // What cannot be removed now is removed by the sweep.
       Effect.onError(() =>
         Effect.forEach(named, ({ storedAs }) => Effect.ignore(Stores.discard({ storedAs, storeId })), {
@@ -144,17 +155,22 @@ export const dispositionOf = (name: string): string =>
   );
 
 /** A file to be sent to someone who may have it. */
-export const sending = (file: StoredFile) =>
-  Effect.map(Stores.opened(file), (content) => ({
+export const sending = Effect.fnUntraced(function* (file: StoredFile) {
+  if (file.scan._tag !== "Passed") {
+    return yield* refuse(file.scan._tag === "Waiting" ? "file_waiting" : "file_held");
+  }
+  return {
     name: file.name,
     size: file.size,
     mediaType: mediaTypeOf(file.name),
     disposition: dispositionOf(file.name),
-    content,
-  }));
+    content: yield* Stores.opened(file),
+  };
+});
 
-/** A file that goes along with a mail. */
+/** A file that goes along with a mail, unless nobody can load it. */
 export const enclosed = Effect.fn("Attachments.enclosed")(function* (file: StoredFile) {
+  if (file.scan._tag !== "Passed") return Option.none();
   const parts = yield* Stream.runCollect(Stores.contentOf(file));
-  return { name: file.name, type: mediaTypeOf(file.name), content: Buffer.concat(parts) } satisfies Enclosure;
+  return Option.some<Enclosure>({ name: file.name, type: mediaTypeOf(file.name), content: Buffer.concat(parts) });
 });

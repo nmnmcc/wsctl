@@ -1022,11 +1022,13 @@ dialog::backdrop {
     background: var(--scrim);
   }
   &:popover-open {
+    display: grid;
     animation: from-below var(--slow) var(--pace);
   }
 }
 .menu-head {
   display: flex;
+  order: -2;
   align-items: center;
   justify-content: space-between;
   padding: 1rem 0.5rem 0.5rem 1rem;
@@ -1038,9 +1040,14 @@ dialog::backdrop {
 .menu-part {
   padding-block: 0.25rem;
 
-  :is(&, .menu-parts) + & {
+  & + & {
     border-block-start: 1px solid var(--line);
   }
+}
+/* What only comes once the menu is open stands where the menu grows, so that nothing moves away from under a pointer. */
+.menu-late {
+  order: -1;
+  border-block-end: 1px solid var(--line);
 }
 .menu-title {
   padding: 0.5rem 1rem 0.25rem;
@@ -1089,7 +1096,7 @@ dialog::backdrop {
   overflow-wrap: anywhere;
 }
 /* What is gone into has its name, and what it is or what waits there below. */
-.menu-parts .menu-text:has(> .field-hint) {
+.menu-late .menu-text:has(> .field-hint) {
   font: 700 var(--size-16) var(--face);
 }
 .menu-end {
@@ -1151,8 +1158,13 @@ dialog::backdrop {
         background: none;
       }
       &:popover-open {
+        display: block;
         animation: appear var(--usual) var(--pace);
       }
+    }
+    .menu-late {
+      order: 0;
+      border-block: 1px solid var(--line) 0;
     }
     .menu-choices {
       position-area: block-end span-inline-end;

@@ -2565,7 +2565,8 @@ never. Once the account has closed, **Erasure date** in the menu changes it.
 Owners close their account themselves in **Profile**, once nothing is left in it: no service or domain that runs, no order
 or invoice that waits, no credit, no payout on its way and no open dispute about a payment. Until then the page lists what
 is still there, with the day on which it ends if that is set, and leads to each. They confirm that it is them, and get a
-mail that it is closed. Nothing of theirs is cancelled for them by that, and only staff reopen the account.
+mail that it is closed. Nothing of theirs is cancelled for them by that, and only staff reopen the account. With the same
+form they can ask you to [erase](security.md#what-customers-can-do-themselves) what is stored about them.
 
 To forget a customer for good, [erase](security.md#erasing-a-customer) them once the account has closed.
 

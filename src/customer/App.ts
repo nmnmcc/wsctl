@@ -412,8 +412,8 @@ const Frame = Html.component({
                     hasSignOut: errand === null,
                   },
                   slots: {
-                    first: errand === null ? OwnAccounts(h, { props: { isShown: hasSeenAccounts } }) : null,
                     more: null,
+                    late: errand === null ? OwnAccounts(h, { props: { isShown: hasSeenAccounts } }) : null,
                   },
                   onEmit: {
                     Opened: () => Message.SawAccounts(),

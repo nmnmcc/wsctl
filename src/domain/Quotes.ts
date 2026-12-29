@@ -16,6 +16,7 @@ import * as Rate from "./Rate.ts";
 import { CustomerName, InvoiceMention, OrderName, ServiceName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
 import { SshKey } from "./SshKey.ts";
+import { Scan } from "./StoredFile.ts";
 import * as Tax from "./Tax.ts";
 import { Body, CurrencyCode, Email, HostName, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -249,7 +250,7 @@ export const QuoteChange = Schema.Struct({
 });
 export type QuoteChange = typeof QuoteChange.Type;
 
-export const QuoteFileView = Schema.Struct({ id: QuoteFileId, name: Schema.String, size: Schema.Int });
+export const QuoteFileView = Schema.Struct({ id: QuoteFileId, name: Schema.String, size: Schema.Int, scan: Scan });
 
 /** What one side has written to the other about a quote. */
 export const QuoteMessageView = Schema.Struct({

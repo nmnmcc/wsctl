@@ -3,14 +3,14 @@ import { Array, Schema, String } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import { Effects } from "#components/Effects";
+import * as Fields from "#components/Fields";
+import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { type Line, Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
-import { Finish } from "#components/Submission";
 import { type Wording, Words } from "#components/Words";
-import { type ClosingView, obstacleOf } from "#domain/Closing";
+import { type ClosingView, ClosingWish, obstacleOf } from "#domain/Closing";
 import { Email } from "#domain/Text";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
@@ -29,7 +29,11 @@ class CloseOwn extends UiHttpApi.CommandService<CloseOwn>()("customer/CloseOwn",
   endpoint: "close",
 }) {}
 
-const CloseButton = Action.make("CloseAccountButton", Schema.Null, { command: CloseOwn, args: () => ({}) });
+const CloseForm = Form.make("CloseAccountForm", {
+  input: ClosingWish,
+  command: CloseOwn,
+  args: (payload) => ({ payload }),
+});
 
 const Message = UiSchema.TaggedEnum({ Closed: {} });
 
@@ -129,15 +133,17 @@ export const CloseAccount = Html.component({
                 { icon: "mail", name: owner.mails, end: h.props.email },
               ]),
               h.p(own.reopening),
-              Finish(
-                h,
-                words,
-                CustomerRoute.Account.href(),
-                CloseButton(h, {
-                  props: { subject: null, label: own.title, look: "bad" },
-                  onEmit: { Done: () => Message.Closed() },
-                }),
-              ),
+              CloseForm(h, {
+                props: { subject: null, initial: { erases: false } },
+                onEmit: { Sent: () => Message.Closed() },
+                view: (form) => {
+                  const fields = Fields.of(h, words, form);
+                  return fields.form(
+                    fields.checkbox(fields.cell("erases"), { label: own.erases, hint: own.erasesHint }),
+                    fields.finish(own.title, CustomerRoute.Account.href(), "bad"),
+                  );
+                },
+              }),
             )
           : h.div
               .class("stack")

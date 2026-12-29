@@ -324,6 +324,10 @@ export const settings: Messages["settings"] = {
     deleteTicketsAfter: { label: "終了したお問い合わせを削除するまでの期間", help: "30 日以上" },
     eraseAccountsAfter: { label: "未利用のアカウントと閉鎖したアカウントの消去", help: "請求書と支払いは残ります" },
     eraseLoneUsers: { label: "ほかのアカウントのないユーザーも消去" },
+    answerDataWithin: {
+      label: "データについての請求への回答期限",
+      help: "消去や開示の請求に回答するまでの日数。EU では 1 か月以内",
+    },
     keepIncomingMails: { label: "受信メールの保存期間" },
     askForReleases: { label: "GitHub に新しいリリースを確認する" },
     askForPlugins: { label: "npm にプラグインの新しいバージョンを確認する" },

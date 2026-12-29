@@ -23,6 +23,7 @@ const shown = {
     title: true,
     name: true,
     size: true,
+    scan: true,
     standing: true,
     signBy: true,
     answersId: true,

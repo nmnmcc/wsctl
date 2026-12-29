@@ -6,7 +6,7 @@ import { AskedField } from "./CustomFields.ts";
 import { Format } from "./Electronic.ts";
 import { FileLimits } from "./Files.ts";
 import { FrameView } from "./Front.ts";
-import { OtherSignIn } from "./Identities.ts";
+import { OtherSignIn, StaffService } from "./Identities.ts";
 import { NetworkIssueId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Corners, Shown } from "./Look.ts";
@@ -178,7 +178,13 @@ const office = {
 export const officeRules = Struct.keys(office);
 
 /** Someone looks at a page for staff. */
-export const StaffVisit = Schema.Struct({ ...visit, ...office, session: Schema.NullOr(StaffSession) });
+export const StaffVisit = Schema.Struct({
+  ...visit,
+  ...office,
+  session: Schema.NullOr(StaffSession),
+  /** The services with which the staff sign in. */
+  services: Schema.Array(StaffService),
+});
 export type StaffVisit = typeof StaffVisit.Type;
 
 /** What staff can change while they look at a page that shows it: the installation, and what they may do themselves. */
