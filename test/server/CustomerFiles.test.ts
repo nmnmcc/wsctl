@@ -6,7 +6,7 @@ import type { FileInput, OwnFileInput } from "#domain/CustomerFiles";
 import type { CustomerFileId, CustomerId } from "#domain/Ids";
 import * as Attachments from "#server/Attachments";
 import * as CustomerFiles from "#server/CustomerFiles";
-import { inquiry, ofAccount } from "#server/Operation";
+import { inquiry, ofAccount, withAccount } from "#server/Operation";
 import * as Stores from "#server/stores/Stores";
 
 import { answerOf, telling, upload } from "../support/desk.ts";
@@ -21,13 +21,19 @@ const fileOf = (title: string, standing: FileInput["standing"], values: Partial<
 });
 
 const keep = (customerId: CustomerId, input: FileInput, files = [upload("contract.pdf", "signed")]) =>
-  Attachments.withFiles(files, (stored) => World.onAccount(customerId, CustomerFiles.add(input, stored)), "accounts");
+  Attachments.withFiles(
+    files,
+    (stored) => withAccount(customerId)(CustomerFiles.add(input, stored)),
+    "accounts",
+    "downloads",
+  );
 
 const send = (customerId: CustomerId, input: Partial<OwnFileInput> = {}, files = [upload("paper.pdf", "by hand")]) =>
   Attachments.withFiles(
     files,
-    (stored) => World.onAccount(customerId, CustomerFiles.send({ answersId: null, serviceId: null, ...input }, stored)),
+    (stored) => withAccount(customerId)(CustomerFiles.send({ answersId: null, serviceId: null, ...input }, stored)),
     "accounts",
+    "messages",
   );
 
 const asCustomer = <A, E, R>(customerId: CustomerId, effect: Effect.Effect<A, E, R>) =>

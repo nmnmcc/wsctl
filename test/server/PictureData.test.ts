@@ -1,6 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Option, Stream, String } from "effect";
 
+import type { FilePurpose } from "#domain/Files";
 import { PictureType } from "#domain/Pictures";
 import * as Attachments from "#server/Attachments";
 import { measuresOf, plain, withoutTraces } from "#server/PictureData";
@@ -264,9 +265,9 @@ layer(World.layer, { buildPerTest: true })("What pictures tell", (test) => {
     Effect.gen(function* () {
       const whole = photo(6);
       const content = Stream.map(Stream.fromIterable(whole), (byte) => bytes(byte));
-      const written = (kind: "attachments" | "downloads" | "portraits", name = "rack.jpg") =>
+      const written = (purpose: FilePurpose, name = "rack.jpg") =>
         Effect.gen(function* () {
-          const files = yield* Attachments.withFiles([{ name, content }], Effect.succeed, kind);
+          const files = yield* Attachments.withFiles([{ name, content }], Effect.succeed, "accounts", purpose);
           const read = yield* Effect.forEach(files, (file) => Stream.mkUint8Array(Stores.contentOf(file)));
           assert.deepStrictEqual(
             Array.map(files, ({ size }) => size),
@@ -274,10 +275,10 @@ layer(World.layer, { buildPerTest: true })("What pictures tell", (test) => {
           );
           return joined(read);
         });
-      assert.deepStrictEqual(yield* written("attachments"), plain["image/jpeg"](whole));
-      assert.deepStrictEqual(yield* written("portraits"), plain["image/jpeg"](whole));
+      assert.deepStrictEqual(yield* written("messages"), plain["image/jpeg"](whole));
+      assert.deepStrictEqual(yield* written("pictures"), plain["image/jpeg"](whole));
       // Whatever its name says, a picture is one.
-      assert.deepStrictEqual(yield* written("attachments", "rack.txt"), plain["image/jpeg"](whole));
+      assert.deepStrictEqual(yield* written("messages", "rack.txt"), plain["image/jpeg"](whole));
       assert.deepStrictEqual(yield* written("downloads"), whole);
     }),
   );

@@ -46,8 +46,8 @@ const add = (...input: Parameters<typeof describe>) => operation(Downloads.add(d
 const put = (input: DownloadInput, id?: DownloadId, text = "content") =>
   Attachments.withFiles(
     [upload("tool.zip", text)],
-    ([file]) =>
-      operation(id === undefined ? Downloads.add(input, file) : Effect.as(Downloads.edit(id, input, file), id)),
+    ([file]) => (id === undefined ? Downloads.add(input, file) : Effect.as(Downloads.edit(id, input, file), id)),
+    "downloads",
     "downloads",
   );
 
@@ -209,7 +209,7 @@ layer(World.layer, { buildPerTest: true })("Downloads", (test) => {
       const id = yield* put(describe(category, "Tool", { url: null }));
       yield* put(describe(category, "Tool", { url: null }), id);
       yield* asked(
-        Attachments.withFiles([upload("lost.zip")], () => operation(Effect.fail("nobody wants it")), "downloads"),
+        Attachments.withFiles([upload("lost.zip")], () => Effect.fail("nobody wants it"), "downloads", "downloads"),
       );
       const before = yield* stored;
       yield* World.setDay("2090-01-01");

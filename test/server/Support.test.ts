@@ -19,7 +19,7 @@ import { withFiles } from "#server/Attachments";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
-import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import { inquiry, known, ofAccount, operation, withAccount } from "#server/Operation";
 import { Vault } from "#server/security/Vault";
 import * as Support from "#server/Support";
 
@@ -184,8 +184,9 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const ticket = yield* open(id, yield* addDepartment("Desk"));
       const note = withFiles(
         [upload("log.txt")],
-        (files) => operation(Support.answer(ticket.id, { message: "A difficult one.", internal: true }, files)),
+        (files) => Support.answer(ticket.id, { message: "A difficult one.", internal: true }, files),
         "attachments",
+        "messages",
       ).pipe(asAdmin(admin));
       assert.deepStrictEqual(yield* telling(note), []);
       assert.strictEqual(yield* status(ticket.id), "open");
@@ -221,8 +222,9 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const desk = yield* addDepartment("Desk");
       const ticket = yield* withFiles(
         [upload("a.txt")],
-        (files) => World.onAccount(ada.id, Support.open({ ...question, departmentId: desk }, files)),
+        (files) => withAccount(ada.id)(Support.open({ ...question, departmentId: desk }, files)),
         "attachments",
+        "messages",
       );
       yield* answer(admin, ticket.id);
       const [first, second] = (yield* view(ada.id, ticket.number)).replies;
@@ -320,8 +322,9 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const admin = yield* addAdmin("Grace");
       const { id: ticket } = yield* withFiles(
         [upload("a.txt")],
-        (files) => World.onAccount(id, Support.open({ ...question, departmentId: desk }, files)),
+        (files) => withAccount(id)(Support.open({ ...question, departmentId: desk }, files)),
         "attachments",
+        "messages",
       );
       const forSales = yield* open(id, sales);
       const [first] = (yield* staffView(admin, ticket)).replies;

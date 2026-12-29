@@ -25,7 +25,7 @@ import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
 import * as Incoming from "#server/Incoming";
 import * as Mails from "#server/Mails";
-import { inquiry, known, operation } from "#server/Operation";
+import { inquiry, known, operation, withAccount } from "#server/Operation";
 import * as ReplyTimes from "#server/ReplyTimes";
 import * as Staff from "#server/Staff";
 import * as Support from "#server/Support";
@@ -320,8 +320,9 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       const { admin, desk, id } = yield* office;
       const ticket = yield* withFiles(
         [upload("key.txt", "secret")],
-        (files) => World.onAccount(id, Support.open({ ...question, departmentId: desk }, files)),
+        (files) => withAccount(id)(Support.open({ ...question, departmentId: desk }, files)),
         "attachments",
+        "messages",
       );
       const only = yield* addAdmin("Sales", [yield* addDepartment("Sales")]);
       const remove = operation(Filing.remove(ticket.id));

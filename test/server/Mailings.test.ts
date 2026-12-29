@@ -15,7 +15,7 @@ import * as CustomerFiles from "#server/CustomerFiles";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Mails from "#server/Mails";
-import { inquiry, known, operation } from "#server/Operation";
+import { inquiry, known, operation, withAccount } from "#server/Operation";
 import * as Projects from "#server/Projects";
 import * as Senders from "#server/Senders";
 import * as Templates from "#server/Templates";
@@ -30,11 +30,11 @@ const keep = (customerId: CustomerId, name: string) =>
   Attachments.withFiles(
     [upload(name, "signed")],
     (stored) =>
-      World.onAccount(
-        customerId,
+      withAccount(customerId)(
         CustomerFiles.add({ title: name, standing: "internal", signBy: null, serviceId: null }, stored),
       ),
     "accounts",
+    "downloads",
   );
 
 const about = (
@@ -126,7 +126,7 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
       const send = (mailing: Mailing, ...names: ReadonlyArray<string>) =>
         Attachments.withFiles(
           Array.map(names, (name) => upload(name, "plan")),
-          (files) => operation(Mails.send(mailing, files)),
+          (files) => Mails.send(mailing, files),
           "accounts",
           "messages",
         ).pipe(asAdmin(writer));

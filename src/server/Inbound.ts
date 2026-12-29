@@ -726,12 +726,11 @@ const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: bo
     return yield* withFiles(
       uploads,
       (files) =>
-        operation(
-          Effect.tap(file(arrival, letter, department, own, files), (verdict) =>
-            record({ ...arrival, leftOut }, verdict),
-          ),
+        Effect.tap(file(arrival, letter, department, own, files), (verdict) =>
+          record({ ...arrival, leftOut }, verdict),
         ),
       "attachments",
+      "messages",
     );
   });
   return yield* Effect.catchTag(filing, "Unfiled", (unfiled) => enter(arrival, unfiled, !isDoubtful(mail)));

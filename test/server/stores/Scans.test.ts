@@ -1,7 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { getTableColumns, getTableName, is } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
-import { Array, Effect, Record, Ref, Stream, String, Struct } from "effect";
+import { Array, Effect, Exit, Record, Ref, Stream, String, Struct } from "effect";
 
 import { usualDelivery } from "#domain/Templates";
 import { Email } from "#domain/Text";
@@ -12,10 +12,11 @@ import { Database } from "#server/database/Database";
 import * as schema from "#server/database/schema/index";
 import * as Downloads from "#server/Downloads";
 import * as Health from "#server/Health";
+import { Jobs } from "#server/Jobs";
 import * as Look from "#server/Look";
 import { unreachable } from "#server/modules/ModuleError";
 import { Scanner, type Scanning } from "#server/modules/Scanner";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, operation, withAccount } from "#server/Operation";
 import * as Pictures from "#server/Pictures";
 import * as Scans from "#server/stores/Scans";
 import * as Support from "#server/Support";
@@ -117,6 +118,20 @@ layer(World.layer, { buildPerTest: true })("What a scanner says of files", (test
     }),
   );
 
+  test.effect("has a file and its record, or neither if staff cannot be told of what was found in it", () =>
+    Effect.gen(function* () {
+      const { by } = yield* playing;
+      const jobs = yield* Jobs;
+      const broken = Jobs.of({
+        ...jobs,
+        mail: (recipient, message) =>
+          message._tag === "StaffFilesHeld" ? Effect.die("no room") : jobs.mail(recipient, message),
+      });
+      assert.isTrue(Exit.isFailure(yield* Effect.exit(by(ask("harmful")).pipe(Effect.provideService(Jobs, broken)))));
+      assert.lengthOf(yield* attached, (yield* stored).length);
+    }),
+  );
+
   test.effect("has files wait while the scanner is away, and looks at them once it is there", () =>
     Effect.gen(function* () {
       const { by, isAway } = yield* playing;
@@ -186,7 +201,7 @@ layer(World.layer, { buildPerTest: true })("What a scanner says of files", (test
     Effect.gen(function* () {
       const { by, isAway } = yield* playing;
       const picture = by(
-        withFiles([upload("a.png", "harmful")], (files) => operation(Effect.forEach(files, Pictures.add)), "pictures"),
+        withFiles([upload("a.png", "harmful")], (files) => Effect.forEach(files, Pictures.add), "pictures", "pictures"),
       );
       const refused = yield* Effect.flip(picture);
       assert.deepInclude(refused, { rule: "file_held", detail: "Win.Test.Harmful-1" });
@@ -208,7 +223,8 @@ layer(World.layer, { buildPerTest: true })("What a scanner says of files", (test
       const downloadId = yield* by(
         withFiles(
           [upload("tool.zip", "harmful")],
-          ([file]) => operation(Downloads.add({ ...download, access: { _tag: "Everyone" } }, file)),
+          ([file]) => Downloads.add({ ...download, access: { _tag: "Everyone" } }, file),
+          "downloads",
           "downloads",
         ),
       );
@@ -224,8 +240,9 @@ layer(World.layer, { buildPerTest: true })("What a scanner says of files", (test
       yield* by(
         withFiles(
           [upload("contract.pdf", "harmful")],
-          (files) => World.onAccount(customerId, CustomerFiles.add(contract, files)),
+          (files) => withAccount(customerId)(CustomerFiles.add(contract, files)),
           "accounts",
+          "downloads",
         ),
       );
       const [own] = yield* inquiry(CustomerFiles.list(customerId));
@@ -237,9 +254,9 @@ layer(World.layer, { buildPerTest: true })("What a scanner says of files", (test
       const kept = yield* by(
         withFiles(
           terms,
-          (files) =>
-            Effect.as(operation(Templates.deliver("InvoiceCreated", { ...usualDelivery, files: [] }, files)), files),
+          (files) => Effect.as(Templates.deliver("InvoiceCreated", { ...usualDelivery, files: [] }, files), files),
           "mails",
+          "messages",
         ),
       );
       const along = Array.getSomes(yield* Effect.forEach(kept, enclosed));
