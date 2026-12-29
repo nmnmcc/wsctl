@@ -10,8 +10,7 @@ import { address } from "./Whence.ts";
 
 export const mayPreview = Effect.gen(function* () {
   const token = yield* HttpApiBuilder.securityDecode(staffCookie);
-  return Option.exists(
-    yield* Sessions.staffOf(token, yield* address),
-    ({ needsSecondStep, permissions }) => !needsSecondStep && grants(permissions, "settings"),
+  return Option.exists(yield* Sessions.staffIn(token, yield* address), ({ permissions }) =>
+    grants(permissions, "settings"),
   );
 });
