@@ -21,6 +21,7 @@ import * as Comparison from "./Comparison.ts";
 import * as Compensations from "./Compensations.ts";
 import * as ContractWithdrawals from "./ContractWithdrawals.ts";
 import * as Credentials from "./Credentials.ts";
+import * as CreditRefunds from "./CreditRefunds.ts";
 import * as Daily from "./Daily.ts";
 import * as DailyHistory from "./DailyHistory.ts";
 import { Database } from "./database/Database.ts";
@@ -139,6 +140,7 @@ const perform = Job.match({
   HandOver: Departures.handOver,
   Compensate: Compensations.pay,
   Reimburse: ContractWithdrawals.reimburse,
+  RefundCredit: CreditRefunds.carryOut,
   RenewForOther: RenewalsForOthers.make,
   Push: Pushes.deliver,
   Daily: ({ runId }) =>
@@ -232,6 +234,7 @@ const subjectOf = Job.match({
   HandOver: nameOfColleague,
   Compensate: ({ issueId }) => inquiry(Compensations.nameOf(issueId)),
   Reimburse: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
+  RefundCredit: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   RenewForOther: RenewalsForOthers.nameOf,
   Push: (job) => inquiry(Pushes.nameOf(job)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),

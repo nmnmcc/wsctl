@@ -23,6 +23,7 @@ import { Tabs, titleOf } from "./Frame.ts";
 import { Metering } from "./Metering.ts";
 import { GetUsage } from "./Queries.ts";
 import { rightsOf } from "./Rights.ts";
+import { Space } from "./Space.ts";
 import { sizeOf } from "./Used.ts";
 
 class ReadUsage extends UiHttpApi.CommandService<ReadUsage>()("customer/ReadUsage", {
@@ -144,6 +145,7 @@ export const UsagePage = Html.component({
                   ),
               );
             }),
+            rights.space && Space(h, { props: { service, limit: last?.diskLimit ?? null } }),
             Metering(h, { props: { service, isLimiting } }),
           ),
       });

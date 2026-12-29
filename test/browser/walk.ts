@@ -331,6 +331,7 @@ export const affiliateOf = Effect.fn("affiliateOf")(function* (browser: Browser,
 });
 
 const Found = Schema.Struct({ entries: Schema.Array(Schema.Struct({ id: Schema.String })) });
+const Paid = Schema.Struct({ payments: Schema.Array(Schema.Struct({ id: Schema.String })) });
 
 /** Somebody who has just made an account and has nothing in it yet. Answers the address to sign in with. */
 export const newcomer = Effect.fnUntraced(function* (name: string) {
@@ -410,6 +411,19 @@ export const firstUnpaid = Effect.fnUntraced(function* (customer: BrowserContext
   const found = yield* asked(() => customer.request.get(at("/api/invoices?status=unpaid")));
   const { entries } = yield* Schema.decodeUnknownEffect(Found)(yield* asked(() => found.json()));
   return yield* Effect.fromOption(Array.head(entries));
+});
+
+/** The page of a payment, to which only something that is paid leads. */
+export const paymentOf = Effect.fn("paymentOf")(function* (customer: BrowserContext) {
+  const ask = (call: string) =>
+    Effect.flatMap(
+      asked(() => customer.request.get(at(call))),
+      (found) => asked(() => found.json()),
+    );
+  const { entries } = yield* Schema.decodeUnknownEffect(Found)(yield* ask("/api/invoices?status=paid"));
+  const { id } = yield* Effect.fromOption(Array.head(entries));
+  const { payments } = yield* Schema.decodeUnknownEffect(Paid)(yield* ask(`/api/invoices/${id}`));
+  return at(`/payments/${(yield* Effect.fromOption(Array.head(payments))).id}`);
 });
 
 /** The page that says where the money for an unpaid invoice goes. The form to pay leads there, and no link. */

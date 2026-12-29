@@ -3,7 +3,7 @@ import { Array, Equal, Order, Schema, Struct } from "effect";
 
 import { DomainAction } from "./Activity.ts";
 import { Price } from "./Amount.ts";
-import { CalendarDate, isBefore } from "./CalendarDate.ts";
+import { addDays, addYears, CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Nameservers, Years } from "./Cart.ts";
 import { Agreed } from "./Discount.ts";
 import { Reason } from "./Errors.ts";
@@ -150,6 +150,65 @@ export const NewDomain = Schema.Struct({
 );
 export type NewDomain = typeof NewDomain.Type;
 
+/**
+ * What the transfer of a domain waits for: checks by the registrar that gets it, the consent of whoever has it, or that its
+ * present registrar lets it go.
+ */
+export const TransferStep = Schema.Literals(["checks", "consent", "release"]);
+export type TransferStep = typeof TransferStep.Type;
+
+/** How far a transfer is, as the registrar tells that gets the domain. */
+export const TransferProgress = Schema.Struct({
+  step: TransferStep,
+  /** The day on which it came to that. Nothing if the registrar does not tell. */
+  since: Schema.NullOr(CalendarDate),
+});
+export type TransferProgress = typeof TransferProgress.Type;
+
+/** A transfer that has begun. */
+export const TransferCourse = Schema.Struct({
+  /** The registrar that has the domain, by the name that the registry has for it. Nothing if that does not tell. */
+  from: Schema.NullOr(Schema.String),
+  begunAt: Schema.DateTimeUtc,
+  progress: Schema.NullOr(TransferProgress),
+});
+export type TransferCourse = typeof TransferCourse.Type;
+
+/** What of a domain that is on its way can be chosen before it is here. */
+export const ArrivalWork = Schema.Literals(["nameservers", "contacts"]);
+export type ArrivalWork = typeof ArrivalWork.Type;
+export const isArrivalWork = Schema.is(ArrivalWork);
+
+/** What a domain that is on its way is to have once it is here, beside what is on record of it. */
+export const Arrival = Schema.Struct({
+  /** Which of these were changed since it was ordered. */
+  works: Schema.Array(ArrivalWork),
+  /** Whether it is locked against transfers then. Nothing leaves that to the registrar. */
+  isLocked: Schema.NullOr(Schema.Boolean),
+});
+export type Arrival = typeof Arrival.Type;
+export const asOrdered: Arrival = { works: [], isLocked: null };
+
+/** A registry has to give a domain away so many days after it was asked, unless the present registrar objects. */
+const daysToObject = 5;
+
+/**
+ * Whether the rules for generic domains hold for an extension, which are the same everywhere. The registries of countries,
+ * whose extensions have two letters, have their own. Which are those of countries among the others in their own letters, the
+ * name does not say.
+ */
+const isGeneric = (name: HostName): boolean => /\.(?!xn--)[^.]{3,}$/.test(name);
+
+/** The last day on which a domain comes, once only its present registrar can still object. */
+export const comesBy = (name: HostName, progress: TransferProgress | null): CalendarDate | null =>
+  progress?.step === "release" && progress.since !== null && isGeneric(name)
+    ? addDays(progress.since, daysToObject)
+    : null;
+
+/** The day on which a domain expires once it is here. A transfer adds a year to what was paid for before. */
+export const expiresThen = (name: HostName, expiresOn: CalendarDate | null): CalendarDate | null =>
+  expiresOn === null || !isGeneric(name) ? null : addYears(expiresOn, 1);
+
 /** What the registrar knows of a domain. A registration or transfer that came to nothing is `cancelled`. */
 export const Information = Schema.Struct({
   status: DomainStatus.pick([
@@ -166,6 +225,8 @@ export const Information = Schema.Struct({
   isLocked: Schema.NullOr(Schema.Boolean),
   /** Why it came to nothing, in the words of the registrar. */
   reason: Schema.optionalKey(Schema.String),
+  /** How far its transfer to here is, if it is on its way and the registrar tells that. */
+  progress: Schema.optionalKey(TransferProgress),
 });
 export type Information = typeof Information.Type;
 
@@ -248,6 +309,16 @@ export const PlannedTransfer = Schema.Struct({
 });
 export type PlannedTransfer = typeof PlannedTransfer.Type;
 
+/** A transfer that goes on, with the days that follow from it. */
+export const TransferUnderWay = Schema.Struct({
+  ...TransferCourse.fields,
+  /** The last day on which it comes, if nobody objects. Nothing as long as that is not known. */
+  comesBy: Schema.NullOr(CalendarDate),
+  /** The day on which it expires then. */
+  expiresThen: Schema.NullOr(CalendarDate),
+});
+export type TransferUnderWay = typeof TransferUnderWay.Type;
+
 /** What the present registrar of a domain gives, so that it can leave. It is also called auth code or EPP code. */
 export const TransferCode = Schema.Struct({ authCode: Schema.NullOr(Schema.Redacted(Line)) });
 
@@ -274,6 +345,10 @@ export const DomainView = Schema.Struct({
   actions: Schema.Array(DomainAction),
   /** Nothing once it is on its way or here, or if it is new. */
   transfer: Schema.NullOr(PlannedTransfer),
+  /** How it comes from its present registrar. Nothing if it is not on its way, or if that is all that is known. */
+  underWay: Schema.NullOr(TransferUnderWay),
+  /** Whether it will be locked against transfers once it has come from another registrar. Nothing if that is up to the new one. */
+  locksThen: Schema.NullOr(Schema.Boolean),
 });
 export type DomainView = typeof DomainView.Type;
 

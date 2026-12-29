@@ -4,7 +4,7 @@
  * before anything is brought back.
  */
 import { and, eq, isNotNull, lte } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, Order, Predicate, Result, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Option, Order, Predicate, Result, String, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -13,13 +13,16 @@ import type { ServiceId } from "#domain/Ids";
 import {
   type BackupStep,
   type BackupTime,
+  type BackupTurn,
   givesWay,
+  nextDay,
+  PackContent,
   type Restoration,
   type Restoring,
   type SiteBackup,
   type SiteBackups,
 } from "#domain/SiteBackups";
-import { isLiveService } from "#domain/Vocabulary";
+import { isLiveService, isRunningService } from "#domain/Vocabulary";
 
 import { Actor, system } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -28,8 +31,9 @@ import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Machines from "./Machines.ts";
 import { logged } from "./Modules.ts";
+import type { Archive } from "./modules/Panel.ts";
 import { auditAccount, first, inquiry, known, Office, onItsOwn, operation, withAccount } from "./Operation.ts";
-import { about, type Anew, type Errand, heldOf, mayDo, panelOf, running, type Subject } from "./Provisioning.ts";
+import { about, type Anew, atPanel, type Errand, heldOf, mayDo, panelOf, type Subject } from "./Provisioning.ts";
 import { requireAtRest } from "./RelocationRecords.ts";
 import * as Services from "./Services.ts";
 
@@ -37,13 +41,15 @@ type Run = typeof siteBackupRuns.$inferSelect;
 
 /** The backups of a running service at its panel, and how the log keeps what the panel is asked. */
 const backupsOf = Effect.fnUntraced(function* (subject: Subject, errand: Errand) {
-  const { module, panel, serverId, service } = yield* running(subject, errand);
+  const { module, panel, serverId, service } = yield* atPanel(subject, errand);
   if (panel.backups === undefined) return yield* refuse("module_unavailable");
   const held = heldOf(service);
   const concern = about(subject.customerId, subject.id, serverId);
   return {
     backups: panel.backups,
     held,
+    isRunning: isRunningService(service.status),
+    service,
     keeping: (action: string) => logged(module, action, held.username, concern),
   };
 });
@@ -59,10 +65,23 @@ const listed = Effect.fnUntraced(function* ({ backups, held, keeping }: Effect.S
   return { backups: Array.sort(all, latestFirst), most };
 });
 
-/** The backups of a service, and what was last ordered there. */
+/** The backups of a service, and what was last ordered there. While it is suspended, they can only be had as files. */
 export const view = Effect.fn("SiteBackups.view")(function* (subject: Subject) {
   const place = yield* backupsOf(subject, "look");
-  const { backups, most } = yield* listed(place);
+  const { schedule } = place.backups;
+  const [{ backups, most }, turns] = yield* Effect.all(
+    [
+      listed(place),
+      // Only some may know it, such as root of a server with cPanel. That is no reason to show nothing.
+      schedule === undefined
+        ? Effect.succeed([])
+        : schedule(place.held).pipe(
+            place.keeping("backupSchedule"),
+            Effect.orElseSucceed((): ReadonlyArray<BackupTurn> => []),
+          ),
+    ],
+    { concurrency: "unbounded" },
+  );
   const run = yield* inquiry(
     Database.use(({ read }) =>
       read.query.siteBackupRuns.findFirst({
@@ -71,14 +90,24 @@ export const view = Effect.fn("SiteBackups.view")(function* (subject: Subject) {
       }),
     ),
   );
-  const { always, make, passwords, snapshots } = place.backups;
-  const { settings } = yield* inquiry(Office);
+  const { download, make, pack, restoring, snapshots } = place.backups;
+  const { settings, today } = yield* inquiry(Office);
+  const last = Array.head(backups);
+  const isMadeToday = Option.exists(
+    last,
+    ({ madeAt }) => CalendarDate.ofInstant(DateTime.setZone(instantOf(madeAt), settings.timeZone)) >= today,
+  );
   return {
     backups,
     most,
-    makes: make !== undefined,
-    always,
-    passwords,
+    turns,
+    next: nextDay(turns, today, isMadeToday),
+    makes: make !== undefined && place.isRunning,
+    restores: restoring !== undefined && place.isRunning,
+    downloads: download !== undefined,
+    packs: pack === undefined ? [] : PackContent.literals,
+    always: restoring?.always ?? [],
+    passwords: restoring?.passwords ?? [],
     keptFor: snapshots === undefined ? null : settings.keepSnapshotsFor,
     run: run === undefined ? null : { ...run, reinstalls: run.reinstalls !== null },
   } satisfies SiteBackups;
@@ -141,6 +170,56 @@ export const make = Effect.fn("SiteBackups.make")(function* (subject: Subject) {
   return yield* begin(subject, { step: "making", restores: null, known: Array.map(backups, Struct.get("id")) });
 });
 
+/** Each is read from the disk of a server, or packed by it, and goes through wsctl. */
+const files: Limits.Limit = { limit: 10, window: "1 day" };
+
+/** Writes into the log that somebody has got all that is in a service, as far as it is in an archive. */
+const handOut = Effect.fnUntraced(function* (
+  { customerId }: Subject,
+  { held, service }: Effect.Success<ReturnType<typeof backupsOf>>,
+  { content, name }: Archive,
+) {
+  yield* operation(
+    withAccount(customerId)(
+      Effect.flatMap(Services.reference(service), (reference) =>
+        auditAccount({ _tag: "SiteBackupDownloaded", ...reference, file: name }),
+      ),
+    ),
+  );
+  // Names from outside never become paths.
+  return {
+    content,
+    name: String.replace(/[^\w.-]+/g, "-")(name) || `${held.username}.tar.gz`,
+    type: "application/gzip",
+  };
+});
+
+/** One of the backups of a service as a file. What the panel does not list for this very service is none of them. */
+export const download = Effect.fn("SiteBackups.download")(function* (subject: Subject, backup: string) {
+  const place = yield* backupsOf(subject, "look");
+  if (place.backups.download === undefined) return yield* refuse("module_unavailable");
+  const { backups } = yield* listed(place);
+  if (!Array.some(backups, ({ id }) => id === backup)) return yield* new NotFound();
+  yield* Limits.allow(["site backup file", subject.id], files);
+  return yield* handOut(
+    subject,
+    place,
+    yield* place.backups.download(place.held, backup).pipe(place.keeping("downloadBackup")),
+  );
+});
+
+/** What a service has now as a file, which its panel packs for that. */
+export const pack = Effect.fn("SiteBackups.pack")(function* (subject: Subject, content: PackContent) {
+  const place = yield* backupsOf(subject, "look");
+  if (place.backups.pack === undefined) return yield* refuse("module_unavailable");
+  yield* Limits.allow(["site backup file", subject.id], files);
+  return yield* handOut(
+    subject,
+    place,
+    yield* place.backups.pack(place.held, content).pipe(place.keeping("packBackup")),
+  );
+});
+
 /** So many snapshots of a machine are kept at most, as the operator pays for each. */
 const mostSnapshots = 3;
 
@@ -178,7 +257,9 @@ export const restore = Effect.fn("SiteBackups.restore")(function* (
   { parts, savesFirst }: Restoring,
 ) {
   const place = yield* backupsOf(subject, "change");
-  const { always, make: makes } = place.backups;
+  const { make: makes, restoring } = place.backups;
+  if (restoring === undefined) return yield* refuse("module_unavailable");
+  const { always } = restoring;
   const shelf = yield* listed(place);
   const { backups } = shelf;
   const {
@@ -241,10 +322,12 @@ const advance = Effect.fnUntraced(function* (
   }
   // Only what is made has nothing to bring back.
   if (restores === null) return { askedAt, step: "done" } satisfies Next;
+  const { restoring } = backups;
+  if (restoring === undefined) return yield* refuse("module_unavailable");
   if (askedAt === null) {
-    return yield* backups.restore(held, restores.id, restores.parts).pipe(keeping("restoreBackup"), Effect.as(asked));
+    return yield* restoring.restore(held, restores.id, restores.parts).pipe(keeping("restoreBackup"), Effect.as(asked));
   }
-  const outcome = yield* backups.restored(held, restores.id, askedAt).pipe(keeping("restoredBackup"));
+  const outcome = yield* restoring.restored(held, restores.id, askedAt).pipe(keeping("restoredBackup"));
   return outcome === "running" ? same : ({ askedAt, step: outcome } satisfies Next);
 });
 

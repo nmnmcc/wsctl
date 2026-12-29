@@ -9,6 +9,11 @@ import { denialText } from "#localization/Refusals";
 import { isOutdated } from "./Outdated.ts";
 import type { Wording } from "./Words.ts";
 
+/** What the form of a payment provider does not take, in its own words. It may have none. */
+export class FormRefused extends Schema.TaggedError<FormRefused, { readonly brand: unique symbol }>()("FormRefused", {
+  message: Schema.String,
+}) {}
+
 /** A problem says what it is by its status alone, which no reader insists on. So its name is written down with it. */
 const named = <const Tag extends string, T, E>(tag: Tag, problem: Schema.Codec<T, E>) =>
   Schema.TaggedStruct(tag, { problem }).pipe(
@@ -22,6 +27,7 @@ const named = <const Tag extends string, T, E>(tag: Tag, problem: Schema.Codec<T
   );
 
 export const Failure = Schema.Union([
+  FormRefused,
   ...Denial.members,
   named("BadRequestProblem", HttpApiError.BadRequestProblem),
   named("TooLarge", TooLarge),
@@ -51,6 +57,7 @@ export const explain = (failure: Failure, words: Wording): string => {
     WrongMediaType: () => texts.broken,
     InternalServerErrorProblem: ({ instance }) => (instance === undefined ? texts.broken : denial.broken(instance)),
     Unavailable: () => denial.unavailable,
+    FormRefused: ({ message }) => message || common.providerUnavailable,
     HttpApiClientError: ({ kind }) => (kind === "TransportError" ? texts.unreachable : (misunderstood ?? texts.broken)),
   });
 };

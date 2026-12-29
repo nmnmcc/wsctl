@@ -104,6 +104,12 @@ const listed = (username: string, values: Partial<Panel.Listed>): Panel.Listed =
 const backupsOf = ({ backups }: Panel.Panel) =>
   backups === undefined ? Effect.die("There are no backups.") : Effect.succeed(backups);
 
+/** How it brings back what is in them. */
+const restoringOf = (panel: Panel.Panel) =>
+  Effect.flatMap(backupsOf(panel), ({ restoring }) =>
+    restoring === undefined ? Effect.die("Nothing can be brought back.") : Effect.succeed(restoring),
+  );
+
 const archive = "joshop.2025-01-14_05-10-02.tar";
 
 /** One backup without mail, at a server whose clock shows the time of Berlin. */
@@ -119,6 +125,14 @@ const config = exit(0, '{\n    "config": {\n        "API": "yes",\n        "API_
 
 /** A package as HestiaCP lists it, under its name. */
 const packageIn = (name: string, values: string) => `"${name}": {${values}, "BACKUPS": "1"}`;
+
+/** A key as wsctl knows it from the list of HestiaCP. */
+const key = (id: string | null, name: string, fingerprint: string) => ({
+  id,
+  name,
+  addedAt: null,
+  said: { type: null, fingerprint },
+});
 
 layer(database())("HestiaCP", (it) => {
   it.effect("runs commands with an access key", () =>
@@ -363,6 +377,55 @@ layer(database())("HestiaCP", (it) => {
     }),
   );
 
+  it.effect("tells what takes the space of a user, and how much each database does", () =>
+    Effect.gen(function* () {
+      const { panel } = yield* open({
+        "v-list-user": users(
+          userIn("joshop", { U_DISK_WEB: "61", U_DISK_DB: "5", U_DISK_MAIL: "17", U_DISK_DIRS: "2" }),
+        ),
+        "v-list-databases": exit(0, '{"joshop_wp":{"DATABASE":"joshop_wp","TYPE":"mysql","U_DISK":"5"}}'),
+      });
+      assert.deepStrictEqual(yield* panel.space?.(account) ?? Effect.die("Nothing is told."), {
+        files: 63,
+        databases: 5,
+        mail: 17,
+        eachDatabase: [{ name: "joshop_wp", megabytes: 5 }],
+        folders: null,
+      });
+    }),
+  );
+
+  it.effect("keeps SSH keys, of which it takes away those that it can tell from the others", () =>
+    Effect.gen(function* () {
+      const keys = ["laptop\tSHA256:one", "office\tSHA256:two", "office\tSHA256:three", "no comment\tSHA256:four"];
+      const { commands, panel } = yield* open({
+        "v-list-user-ssh-key": exit(0, `${Array.join(keys, "\n")}\n`),
+        "v-add-user-ssh-key": done,
+        "v-delete-user-ssh-key": done,
+      });
+      const { keys: keeping } = panel;
+      assert(keeping !== undefined);
+      assert.deepStrictEqual(yield* keeping.all(account), [
+        key("laptop", "laptop", "SHA256:one"),
+        key(null, "office", "SHA256:two"),
+        key(null, "office", "SHA256:three"),
+        key(null, "", "SHA256:four"),
+      ]);
+      yield* keeping.add(account, { key: "ssh-ed25519 AAAA", name: "jo phone" });
+      yield* keeping.remove(account, "phone");
+      // It says so also if it has found none.
+      assert.strictEqual((yield* failureOf(keeping.remove(account, "laptop"))).reason, "Refused");
+      assert.deepStrictEqual(Array.take(yield* commands, 4), [
+        ["v-list-user-ssh-key", "joshop", "plain"],
+        ["v-add-user-ssh-key", "joshop", "ssh-ed25519 AAAA jo phone"],
+        ["v-delete-user-ssh-key", "joshop", "phone"],
+        ["v-list-user-ssh-key", "joshop", "plain"],
+      ]);
+      const none = yield* open({ "v-list-user-ssh-key": exit(0) });
+      assert.deepStrictEqual(yield* none.panel.keys?.all(account) ?? Effect.die("There are no keys."), []);
+    }),
+  );
+
   it.effect("lists its users with their first domain, and leaves out administrators", () =>
     Effect.gen(function* () {
       const domains: Readonly<Record<string, Reply>> = {
@@ -455,10 +518,11 @@ layer(database())("HestiaCP", (it) => {
         "v-schedule-user-restore": done,
       });
       const backups = yield* backupsOf(panel);
-      assert.deepStrictEqual(backups.passwords, ["mail"]);
+      const { passwords, restore } = yield* restoringOf(panel);
+      assert.deepStrictEqual(passwords, ["mail"]);
       yield* backups.make?.(account) ?? Effect.die("No backup can be made.");
-      yield* backups.restore(account, archive, ["files"]);
-      yield* backups.restore(account, archive, ["databases", "mail"]);
+      yield* restore(account, archive, ["files"]);
+      yield* restore(account, archive, ["databases", "mail"]);
       assert.deepStrictEqual(yield* commands, [
         ["v-schedule-user-backup", "joshop"],
         ["v-schedule-user-restore", "joshop", archive, "*", "no", "no", "no", "no", "*"],
@@ -477,7 +541,7 @@ layer(database())("HestiaCP", (it) => {
         Effect.gen(function* () {
           const entry = `{"DATE":"2025-01-15","TIME":"${time}","LEVEL":"${level}","CATEGORY":"Backup","MESSAGE":"${message}"}`;
           const { panel } = yield* open({ ...shelf, "v-list-user-log": exit(0, `{"1":${entry}}`) });
-          return yield* (yield* backupsOf(panel)).restored(account, archive, since);
+          return yield* (yield* restoringOf(panel)).restored(account, archive, since);
         });
       const brought = `Restored backup contents (Archive: ${archive}).`;
       assert.strictEqual(yield* outcome("13:04:00", "Info", brought), "done");

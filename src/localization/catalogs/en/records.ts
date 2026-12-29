@@ -265,6 +265,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteBackupFailed: ({ service }) => `Backup of service ${service} failed`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
     `Requested the restore of service ${service} from the backup of ${format.moment(madeAt)}`,
+  SshKeyAdded: ({ fingerprint, name, service }) => `Added SSH key ${name} (${fingerprint}) to service ${service}`,
+  SshKeyRemoved: ({ fingerprint, name, service }) => `Deleted SSH key ${name} (${fingerprint}) from service ${service}`,
+  SiteBackupDownloaded: ({ file, service }) => `Downloaded ${file} of service ${service}`,
   SiteRestored: ({ madeAt, service }) => `Restored service ${service} from the backup of ${format.moment(madeAt)}`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `Service ${service} was not restored from the backup of ${format.moment(madeAt)}`,
@@ -395,6 +398,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   PayoutRequested: ({ account, amount, kind }) =>
     `Requested a payout of ${format.money(amount)} to bank account ${account.ending} (${vocabulary.payoutSource[kind]})`,
   PayoutWithdrawn: ({ amount }) => `Withdrew the request for a payout of ${format.money(amount)}`,
+  CreditSentBack: ({ amount, invoice: number, note }) =>
+    `Requested a refund of ${format.money(amount)} from credit note ${note} for invoice ${number}`,
+  CreditNotSentBack: ({ amount, invoice: number, note }) =>
+    `Refund of ${format.money(amount)} from credit note ${note} for invoice ${number} rejected`,
   PayoutDeclined: ({ amount, reason }) => `Declined a payout of ${format.money(amount)}: ${reason}`,
   CommissionPaid: ({ amount }) => `Paid out ${format.money(amount)} of commission as credit`,
   CommissionApproved: ({ amount }) => `Approved ${format.money(amount)} of commission`,

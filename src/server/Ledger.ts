@@ -17,7 +17,7 @@ import { type CalendarDate, max } from "#domain/CalendarDate";
 import { restOf } from "#domain/Corrections";
 import type { CreditCause, CreditReason } from "#domain/Credit";
 import { Refused, type Rule } from "#domain/Errors";
-import type { CorrectionId, InvoiceId, TransactionId } from "#domain/Ids";
+import type { CorrectionId, CreditEntryId, InvoiceId, TransactionId } from "#domain/Ids";
 import { inDecimals, type Money } from "#domain/Money";
 import type { PaymentStarter } from "#domain/Payments";
 import * as Tax from "#domain/Tax";
@@ -207,20 +207,79 @@ export const grant = Effect.fn("Ledger.grant")(function* (
   reason: CreditReason,
   {
     cause = null,
+    correctionId = null,
     transactionId = null,
-  }: { readonly cause?: CreditCause | null; readonly transactionId?: TransactionId | null } = {},
+  }: {
+    readonly cause?: CreditCause | null;
+    /** The credit note whose credit it was, if it comes back to that. */
+    readonly correctionId?: CorrectionId | null;
+    readonly transactionId?: TransactionId | null;
+  } = {},
 ) {
   if (amount === 0) return;
   const writer = yield* Writer;
   const { customer } = yield* Account;
   yield* writer.insert(tables.creditEntries).values({
     customerId: customer.id,
+    correctionId,
     transactionId,
     adminId: yield* actingAdmin,
     amount,
     reason,
     cause,
   });
+});
+
+/**
+ * Takes credit that a note has given and that is to go back to a payment, so that nothing else is paid with it until the
+ * refund is booked. Answers with the entry that holds it.
+ */
+export const holdCredit = Effect.fn("Ledger.holdCredit")(function* (
+  { id: correctionId, number }: Pick<typeof tables.corrections.$inferSelect, "id" | "number">,
+  paymentId: TransactionId,
+  amount: Amount.Amount,
+) {
+  const writer = yield* Writer;
+  const { customer } = yield* Account;
+  const { id: entryId } = yield* known(
+    first(
+      writer
+        .insert(tables.creditEntries)
+        .values({
+          customerId: customer.id,
+          correctionId,
+          adminId: yield* actingAdmin,
+          amount: Amount.negate(amount),
+          reason: { _tag: "RefundTaken", refund: number },
+        })
+        .returning({ id: tables.creditEntries.id }),
+    ),
+  );
+  yield* writer.insert(tables.creditRefunds).values({ entryId, paymentId });
+  return entryId;
+});
+
+/** The entry that holds credit for a refund of so much of a payment, which an invoice gives. */
+const holdFor = (payment: Transaction, invoice: Invoice, amount: Amount.Amount) =>
+  Writer.use((writer) =>
+    writer.query.creditEntries.findFirst({
+      columns: { id: true, correctionId: true },
+      where: {
+        amount: Amount.negate(amount),
+        correction: { invoiceId: invoice.id },
+        refund: { paymentId: payment.id, outcome: { isNull: true } },
+      },
+      orderBy: { id: "asc" },
+    }),
+  );
+
+/** Has an invoice get the credit back that an entry holds, as the refund that is booked takes it from there. */
+const claim = Effect.fnUntraced(function* (entryId: CreditEntryId, invoice: Invoice) {
+  const writer = yield* Writer;
+  const { creditEntries, creditRefunds } = tables;
+  yield* writer.update(creditEntries).set({ invoiceId: invoice.id }).where(eq(creditEntries.id, entryId));
+  yield* writer.update(creditRefunds).set({ outcome: "booked" }).where(eq(creditRefunds.entryId, entryId));
+  return yield* again(invoice);
 });
 
 const pay = (invoice: Invoice, day: CalendarDate) =>
@@ -652,18 +711,21 @@ export const giveBack = Effect.fn("Ledger.giveBack")(function* (invoice: Invoice
  * with which this answers, and from an unpaid one without, as it is owed
  * again. If the invoice sold credit, that is taken from the customer. If the
  * customer has spent it and the money is gone, the difference is written off.
+ * Credit that was held for this very refund is all that it takes.
  */
 const takeFrom = Effect.fnUntraced(function* (
-  invoice: Invoice,
+  given: Invoice,
   payment: Transaction,
   refund: Transaction,
   amount: Amount.Amount,
   reason: string,
 ) {
+  const held = yield* holdFor(payment, given, amount);
+  const invoice = held === undefined ? given : yield* claim(held.id, given);
   const isPaid = invoice.status === "paid";
   const credit = yield* creditNow;
   const overpaid = Amount.max(Amount.zero, Amount.subtract(Amount.negate(invoice.credit), fundsOf(invoice)));
-  const returned = Amount.min(amount, Amount.min(overpaid, credit));
+  const returned = held === undefined ? Amount.min(amount, Amount.min(overpaid, credit)) : amount;
   const rest = Amount.min(Amount.subtract(amount, returned), invoice.payable);
   const correctionId = isPaid && rest > 0 ? yield* Corrections.creditAmount(invoice, rest, reason) : null;
   const corrected = yield* again(invoice);
@@ -671,7 +733,7 @@ const takeFrom = Effect.fnUntraced(function* (
   const short = Amount.subtract(Amount.max(isPaid ? priceOf(corrected) : Amount.zero, after), after);
   yield* writeOff(short, refund);
   yield* move(corrected, short, { _tag: "RefundTaken", refund: refund.reference });
-  yield* allocate(refund, corrected, Amount.negate(amount), correctionId);
+  yield* allocate(refund, corrected, Amount.negate(amount), correctionId ?? held?.correctionId ?? null);
   yield* auditAccount({
     _tag: "PaymentRefunded",
     ...reference(invoice),

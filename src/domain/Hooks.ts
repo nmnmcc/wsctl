@@ -162,6 +162,8 @@ export const needsOfEvent = {
   AffiliateResumed: "billing",
   PayoutRequested: "billing",
   PayoutWithdrawn: "billing",
+  CreditSentBack: "billing",
+  CreditNotSentBack: "billing",
   PayoutDeclined: "billing",
 
   ServiceActed: "services",
@@ -178,6 +180,9 @@ export const needsOfEvent = {
   SiteBackupOrdered: "services",
   SiteBackupFailed: "services",
   SiteRestoreOrdered: "services",
+  SshKeyAdded: "services",
+  SshKeyRemoved: "services",
+  SiteBackupDownloaded: "services",
   SiteRestored: "services",
   SiteRestoreFailed: "services",
   RelocationOrdered: "services",

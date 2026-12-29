@@ -921,21 +921,39 @@ const statementSheet = Effect.fn("Documents.statementSheet")(function* (filter: 
 export const statementPdf = (filter: SpanFilter) =>
   Effect.flatMap(statementSheet(filter), (sheet) => publish(null, sheet));
 
+/** Whose receipt it has to be, and for the part of which invoice it is, if not for all of the payment. */
+interface Received {
+  readonly customerId?: CustomerId;
+  readonly invoiceId?: InvoiceId | undefined;
+}
+
 /** What says that money has come from a customer, and what it was for. What went out, or never moved, has none. */
-const receiptSheet = Effect.fn("Documents.receiptSheet")(function* (id: TransactionId, customerId?: CustomerId) {
+const receiptSheet = Effect.fn("Documents.receiptSheet")(function* (
+  id: TransactionId,
+  { customerId, invoiceId }: Received,
+) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const { allocations, amount, credit, customer, gateway, method, paidOn, reference, refunds } = yield* asked(
+  const { allocations, credit, customer, gateway, method, paidOn, reference, refunds, ...payment } = yield* asked(
     read.query.transactions.findFirst({
       where: { id, customerId: given(customerId), amount: { gt: Amount.zero }, isStruck: false },
       with: {
         customer: { with: { money: { columns: { code: true, decimals: true } } } },
-        allocations: { with: { invoice: { columns: { number: true } } }, orderBy: { invoiceId: "asc" } },
+        allocations: {
+          where: { invoiceId: given(invoiceId) },
+          with: { invoice: { columns: { number: true } } },
+          orderBy: { invoiceId: "asc" },
+        },
         credit: { columns: { amount: true } },
-        refunds: { columns: { amount: true } },
+        refunds: {
+          columns: { amount: true },
+          with: { allocations: { where: { invoiceId: given(invoiceId) }, columns: { amount: true } } },
+        },
       },
     }),
   );
+  if (invoiceId !== undefined && Array.isReadonlyArrayEmpty(allocations)) return yield* new NotFound();
+  const amount = invoiceId === undefined ? payment.amount : Amount.sumAll(Array.map(allocations, Struct.get("amount")));
   const { language, money: currency } = customer;
   const buyer = Issuing.buyerOf(customer);
   const wording = wordingFor({ language, region: buyer.country, timeZone: null }, settings);
@@ -943,7 +961,12 @@ const receiptSheet = Effect.fn("Documents.receiptSheet")(function* (id: Transact
   const { document, vocabulary } = messages;
   const naming = { modules: yield* Modules.namedOpenly, translate: wording.translate };
   const money = (part: Amount.Amount) => format.money({ amount: part, currency });
-  const refunded = Amount.sumAll(Array.map(refunds, Struct.get("amount")));
+  const refunded = Amount.sumAll(
+    Array.map(
+      invoiceId === undefined ? refunds : Array.flatMap(refunds, Struct.get("allocations")),
+      Struct.get("amount"),
+    ),
+  );
   const rest = Amount.subtract(amount, Amount.sumAll(Array.map(allocations, Struct.get("amount"))));
   const isCredit = Array.isReadonlyArrayNonEmpty(credit);
   return {
@@ -994,8 +1017,8 @@ const receiptSheet = Effect.fn("Documents.receiptSheet")(function* (id: Transact
 }, atOnce);
 
 /** The document of a receipt. */
-export const receiptPdf = (id: TransactionId, customerId?: CustomerId) =>
-  Effect.flatMap(receiptSheet(id, customerId), (sheet) => publish(null, sheet));
+export const receiptPdf = (id: TransactionId, whose: Received = {}) =>
+  Effect.flatMap(receiptSheet(id, whose), (sheet) => publish(null, sheet));
 
 /** What was said in a ticket, in the language of whoever asked. Notes and what was held back stay with the staff. */
 export const ticketPdf = Effect.fn("Documents.ticketPdf")(function* (id: TicketId) {
@@ -1109,9 +1132,9 @@ export const ownCorrectionXml = (id: CorrectionId, syntax: Syntax) =>
 /** The document of a quote that the account has received. */
 export const ownQuotePdf = (id: QuoteId) => Effect.flatMap(Account, ({ customer }) => quotePdf(id, customer.id));
 
-/** The receipt for a payment of the account. */
-export const ownReceiptPdf = (id: TransactionId) =>
-  Effect.flatMap(Account, ({ customer }) => receiptPdf(id, customer.id));
+/** The receipt for a payment of the account, or for the part that one invoice got of it. */
+export const ownReceiptPdf = (id: TransactionId, invoiceId?: InvoiceId) =>
+  Effect.flatMap(Account, ({ customer }) => receiptPdf(id, { customerId: customer.id, invoiceId }));
 
 /** All invoices that somebody pays at once. */
 const ofPayable = Effect.fnUntraced(function* (id: PayableId) {

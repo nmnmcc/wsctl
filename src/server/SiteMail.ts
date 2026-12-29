@@ -28,13 +28,13 @@ import { requireProvenActor } from "./Logins.ts";
 import * as MailProfile from "./MailProfile.ts";
 import { logged } from "./Modules.ts";
 import { asked, auditAccount, inquiry, ofAccount, operation, withAccount } from "./Operation.ts";
-import { about, type Errand, heldOf, running, type Subject } from "./Provisioning.ts";
+import { about, atPanel, type Errand, heldOf, type Subject } from "./Provisioning.ts";
 import * as Reach from "./Reach.ts";
 import * as Services from "./Services.ts";
 
 /** The mail of a running service at its panel, and how the log keeps what the panel is asked. */
 const mailOf = Effect.fnUntraced(function* (subject: Subject, errand: Errand) {
-  const { module, panel, serverId, service } = yield* running(subject, errand);
+  const { module, panel, serverId, service } = yield* atPanel(subject, errand);
   const { domain } = service;
   if (panel.mail === undefined || Predicate.isNull(domain)) return yield* refuse("module_unavailable");
   const concern = about(subject.customerId, subject.id, serverId);

@@ -41,11 +41,17 @@ const User = Schema.Struct({
 
 const Megabytes = Schema.FiniteFromString;
 const Limit = Schema.Union([Schema.Literal("unlimited"), Megabytes]);
+/** A database in the list of a user. */
+const Kept = Schema.Struct({ U_DISK: Megabytes });
 
 /** A user, as HestiaCP shows one alone, with what it uses. */
 const Shown = Schema.Struct({
   ...User.fields,
   U_DISK: Megabytes,
+  U_DISK_WEB: Schema.optionalKey(Megabytes),
+  U_DISK_DB: Schema.optionalKey(Megabytes),
+  U_DISK_MAIL: Schema.optionalKey(Megabytes),
+  U_DISK_DIRS: Schema.optionalKey(Megabytes),
   DISK_QUOTA: Limit,
   U_BANDWIDTH: Megabytes,
   BANDWIDTH: Limit,
@@ -87,6 +93,9 @@ const kinds = {
 
 const partsIn = (backup: Backup) =>
   Array.filter(Struct.keys(kinds), (part) => Array.some(kinds[part], (kind) => backup[kind] !== ""));
+
+/** What `ssh-keygen` calls a key without a name. */
+const nameless = "no comment";
 
 /** What the queue has done for a user. */
 const Log = Schema.Record(
@@ -189,7 +198,16 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   const backups = (username: string) =>
     read(Schema.Record(Schema.String, Backup), "v-list-user-backups", username, "json");
 
-  return { backups, queue, read, run, send, user };
+  /** The name and the fingerprint of each key. The other forms of the list leave out keys whose names are the same. */
+  const keys = (username: string) =>
+    Effect.map(run("v-list-user-ssh-key", username, "plain"), (text) =>
+      Array.flatMap(String.split("\n")(text), (line) => {
+        const [name, fingerprint] = String.split("\t")(line);
+        return fingerprint === undefined ? [] : [{ name, fingerprint }];
+      }),
+    );
+
+  return { backups, keys, queue, read, run, send, user };
 };
 
 const accountsOf = Effect.fn("HestiaCP.accounts")(function* (http: Http.Http["Service"], server: Panel.Reached) {
@@ -249,7 +267,7 @@ export const hestiacp = Panel.make({
           })),
       ),
     open: (server, settings) => {
-      const { backups, queue, read, run, send, user } = connect(http, server);
+      const { backups, keys, queue, read, run, send, user } = connect(http, server);
       const packageOf = ({ options }: Panel.Account): string => options["package"] || settings.package;
       /** Whether a user is that of the service. One of the same name may be someone else's. */
       const isOf = ({ owner, username }: Panel.Account) =>
@@ -301,14 +319,52 @@ export const hestiacp = Panel.make({
             trafficMegabytes: U_BANDWIDTH,
             trafficLimit: limitOf(BANDWIDTH),
           })),
+        space: ({ username }) =>
+          Effect.map(
+            Effect.all([
+              user(username),
+              read(Schema.Record(Schema.String, Kept), "v-list-databases", username, "json"),
+            ]),
+            ([{ U_DISK_DB = 0, U_DISK_DIRS = 0, U_DISK_MAIL = 0, U_DISK_WEB = 0 }, databases]) => ({
+              files: U_DISK_WEB + U_DISK_DIRS,
+              databases: U_DISK_DB,
+              mail: U_DISK_MAIL,
+              eachDatabase: Array.map(Record.toEntries(databases), ([name, { U_DISK }]) => ({
+                name,
+                megabytes: U_DISK,
+              })),
+              folders: null,
+            }),
+          ),
         mail: mailOf(
           { read, run },
           Effect.provideService(Random.text(24, alphabet), SecureRandom.SecureRandom, random),
         ),
+        // Whoever has no shell gets to the files with a key all the same.
+        keys: {
+          all: Effect.fn("HestiaCP.keys")(function* ({ username }) {
+            const all = yield* keys(username);
+            return Array.map(all, ({ fingerprint, name }) => ({
+              // HestiaCP deletes all keys of a name, and none that has no name.
+              id: name === nameless || Array.countBy(all, (key) => key.name === name) > 1 ? null : name,
+              name: name === nameless ? "" : name,
+              addedAt: null,
+              said: { type: null, fingerprint },
+            }));
+          }),
+          add: ({ username }, { key, name }) => Effect.asVoid(run("v-add-user-ssh-key", username, `${key} ${name}`)),
+          remove: ({ username }, id) =>
+            run("v-delete-user-ssh-key", username, id).pipe(
+              Effect.andThen(keys(username)),
+              // It says that it is done also if it has found none.
+              Effect.flatMap((all) =>
+                Array.some(all, ({ name }) => name === id)
+                  ? Failure.refused("HestiaCP did not find the key in the file of the user.")
+                  : Effect.void,
+              ),
+            ),
+        },
         backups: {
-          always: [],
-          // Users and databases that are there keep theirs, and only the list of the mailboxes is replaced.
-          passwords: ["mail"],
           all: Effect.fn("HestiaCP.backups")(function* ({ username }) {
             const [held, { BACKUPS }, zone] = yield* Effect.all(
               [backups(username), user(username), run("v-get-sys-timezone")],
@@ -330,41 +386,46 @@ export const hestiacp = Panel.make({
             return { backups: all, most: limitOf(BACKUPS) };
           }),
           make: ({ username }) => queue("v-schedule-user-backup", username),
-          restore: ({ username }, id, parts) => {
-            const chosen: ReadonlyArray<string> = Array.flatMap(parts, (part) => [...kinds[part]]);
-            const all = (kind: keyof Backup) => (Array.contains(chosen, kind) ? "*" : "no");
-            // The records of its domains and its planned tasks stay as they are.
-            return queue(
-              "v-schedule-user-restore",
-              username,
-              id,
-              all("WEB"),
-              "no",
-              all("MAIL"),
-              all("DB"),
-              "no",
-              all("UDIR"),
-            );
+          restoring: {
+            always: [],
+            // Users and databases that are there keep theirs, and only the list of the mailboxes is replaced.
+            passwords: ["mail"],
+            restore: ({ username }, id, parts) => {
+              const chosen: ReadonlyArray<string> = Array.flatMap(parts, (part) => [...kinds[part]]);
+              const all = (kind: keyof Backup) => (Array.contains(chosen, kind) ? "*" : "no");
+              // The records of its domains and its planned tasks stay as they are.
+              return queue(
+                "v-schedule-user-restore",
+                username,
+                id,
+                all("WEB"),
+                "no",
+                all("MAIL"),
+                all("DB"),
+                "no",
+                all("UDIR"),
+              );
+            },
+            restored: Effect.fn("HestiaCP.restored")(function* ({ username }, id, since) {
+              const [log, zone] = yield* Effect.all(
+                [read(Log, "v-list-user-log", username, "json"), run("v-get-sys-timezone")],
+                { concurrency: "unbounded" },
+              );
+              const instant = instantIn(zone);
+              const from = DateTime.subtractDuration(since, behind);
+              const ending = Array.findFirst(
+                Record.values(log),
+                (entry) =>
+                  String.startsWith("Restored backup")(entry.MESSAGE) &&
+                  String.includes(`(Archive: ${id}`)(entry.MESSAGE) &&
+                  Option.exists(instant(entry), DateTime.isGreaterThanOrEqualTo(from)),
+              );
+              return Option.match(ending, {
+                onNone: () => "running",
+                onSome: ({ LEVEL }) => (LEVEL === "Error" ? "failed" : "done"),
+              });
+            }),
           },
-          restored: Effect.fn("HestiaCP.restored")(function* ({ username }, id, since) {
-            const [log, zone] = yield* Effect.all(
-              [read(Log, "v-list-user-log", username, "json"), run("v-get-sys-timezone")],
-              { concurrency: "unbounded" },
-            );
-            const instant = instantIn(zone);
-            const from = DateTime.subtractDuration(since, behind);
-            const ending = Array.findFirst(
-              Record.values(log),
-              (entry) =>
-                String.startsWith("Restored backup")(entry.MESSAGE) &&
-                String.includes(`(Archive: ${id}`)(entry.MESSAGE) &&
-                Option.exists(instant(entry), DateTime.isGreaterThanOrEqualTo(from)),
-            );
-            return Option.match(ending, {
-              onNone: () => "running",
-              onSome: ({ LEVEL }) => (LEVEL === "Error" ? "failed" : "done"),
-            });
-          }),
         },
       };
     },

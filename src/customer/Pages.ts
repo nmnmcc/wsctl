@@ -95,6 +95,9 @@ export const pages = {
   Correction: Component.lazy("Correction", () =>
     import("./pages/billing/Correction.ts").then((file) => file.Correction),
   ),
+  PaymentMade: Component.lazy("PaymentMade", () =>
+    import("./pages/billing/PaymentMade.ts").then((file) => file.PaymentMade),
+  ),
   BankTransfer: Component.lazy("BankTransfer", () =>
     import("./pages/billing/BankTransfer.ts").then((file) => file.BankTransfer),
   ),
@@ -226,6 +229,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute, session
     Invoice: (route) => pages.Invoice(h, of(route)),
     Corrections: (route) => pages.Corrections(h, of(route)),
     Correction: (route) => pages.Correction(h, of(route)),
+    PaymentMade: (route) => pages.PaymentMade(h, of(route)),
     JointPayment: (route) => pages.JointPayment(h, of(route)),
     BankTransfer: (route) => pages.BankTransfer(h, of(route)),
     SharedPayment: (route) => pages.SharedPayment(h, of(route)),

@@ -5,6 +5,8 @@ import { Array, BigDecimal, Effect, Function, Option, Predicate, Schema, String,
 import { DomainAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
 import {
+  comesBy,
+  expiresThen,
   type DomainEdit,
   type DomainFilter,
   type DomainView,
@@ -167,6 +169,10 @@ export const termsOf = ({ extension: tld }: Pick<Domain, "extension">) =>
 export const isTransferDue = ({ codeAskedAt, transferFailure }: Pick<Domain, "codeAskedAt" | "transferFailure">) =>
   Predicate.isNotNull(codeAskedAt) || Predicate.isNotNull(transferFailure);
 
+/** Whether a domain comes from another registrar and is not here yet. What it is to have once it is here can be said already. */
+export const isExpected = (domain: Pick<Domain, "kind" | "status">): boolean =>
+  isToCome(domain) || domain.status === "pending_transfer";
+
 /** Whether an action makes sense for a domain as it is now. */
 export const isInState = (
   action: DomainAction,
@@ -176,16 +182,17 @@ export const isInState = (
   const isLive = isLiveDomain(status);
   // In redemption the registry lets nobody change anything.
   const isOpen = isLive && status !== "redemption";
+  const isSet = isOpen || isExpected(domain);
   return {
     register: status === "pending" && kind === "register",
     transfer: isToCome(domain),
     renew: awaitsRenewal(domain),
     sync: isLive || status === "expired" || isComingDomain(status),
-    nameservers: isOpen,
-    lock: isOpen,
-    unlock: isOpen,
+    nameservers: isSet,
+    lock: isSet,
+    unlock: isSet,
     authCode: isOpen,
-    contacts: isOpen,
+    contacts: isSet,
     verification: isOpen,
     records: isOpen,
     forwards: isOpen,
@@ -653,6 +660,15 @@ const details = Effect.fnUntraced(function* (
           failure: domain.transferFailure,
         }
       : null,
+    underWay:
+      domain.status === "pending_transfer" && domain.course !== null
+        ? {
+            ...domain.course,
+            comesBy: comesBy(domain.name, domain.course.progress),
+            expiresThen: expiresThen(domain.name, domain.expiresOn),
+          }
+        : null,
+    locksThen: isExpected(domain) ? domain.arrival.isLocked : null,
   };
   return { own, domain, customer, first: money(domain.firstAmount) };
 });

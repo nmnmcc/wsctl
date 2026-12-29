@@ -316,7 +316,7 @@ layer(World.layer, { buildPerTest: true })("A contract from which a private cust
       assert.strictEqual(yield* World.creditOf(id), 500);
 
       // An operator who sends credit sends all of it.
-      yield* World.setRules({ creditToBank: true, withdrawals: [europe] });
+      yield* World.setRules({ creditPaidOut: true, withdrawals: [europe] });
       World.isWith(yield* own, { available: 500 });
     }),
   );

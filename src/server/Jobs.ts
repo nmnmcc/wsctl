@@ -13,6 +13,7 @@ import {
   type ActivityId,
   type AdminId,
   type ContractRefundId,
+  type CreditEntryId,
   type CustomerId,
   type DeliveryId,
   type HookDeliveryId,
@@ -71,6 +72,7 @@ const laneOf = Job.match({
   HandOver: (): Lane => "work",
   Compensate: (): Lane => "work",
   Reimburse: (): Lane => "work",
+  RefundCredit: (): Lane => "work",
   RenewForOther: (): Lane => "work",
   Push: (): Lane => "news",
   Daily: (): Lane => "upkeep",
@@ -406,6 +408,10 @@ export const handOn = (work: Omit<Extract<Job, { _tag: "HandOver" }>, "_tag">) =
 /** Pays back what a customer has paid who has withdrawn from a contract. */
 export const reimburse = (refundId: ContractRefundId, invoiceId: InvoiceId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Reimburse", refundId, invoiceId }, { id: `reimburse:${refundId}` }));
+
+/** Pays back credit that was held for that. */
+export const refundCredit = (entryId: CreditEntryId, invoiceId: InvoiceId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "RefundCredit", entryId, invoiceId }, { id: `refundCredit:${entryId}` }));
 
 /** Has parts of a product published that were to be so by now. */
 export const publishProduct = (due: Omit<Extract<Job, { _tag: "Publish" }>, "_tag">) =>
