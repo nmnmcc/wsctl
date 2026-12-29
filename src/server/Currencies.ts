@@ -9,9 +9,16 @@ import { Array, Effect, HashMap, Number, Option, Predicate, Result, Struct } fro
 import * as Amount from "#domain/Amount";
 import { Charge } from "#domain/Charge";
 import { type Cost, inCurrency } from "#domain/Costs";
-import { type CurrencyEdit, type CurrencyInput, type ExchangeView, mostRepriced } from "#domain/Currencies";
+import {
+  type CurrencyEdit,
+  type CurrencyInput,
+  type ExchangeView,
+  mostRepriced,
+  type PublishedRate,
+} from "#domain/Currencies";
 import { Refused } from "#domain/Errors";
 import { UnitPrice } from "#domain/Metering";
+import type { ModuleName } from "#domain/Modules";
 import { convert, type Quoted } from "#domain/Money";
 import { converting, inAnother, type OwnAmount, worth } from "#domain/OwnAmount";
 import { PaidCycle } from "#domain/Prices";
@@ -22,7 +29,7 @@ import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
-import { bank, ExchangeRates } from "./modules/ExchangeRates.ts";
+import { bank, ExchangeRates, joinedBy, type Quote, type RateSource } from "./modules/ExchangeRates.ts";
 import { asked, audit, first, inquiry, KeptSettings, known, Office, office, operation } from "./Operation.ts";
 import * as OwnAmounts from "./OwnAmounts.ts";
 import { everyCurrency, expectCurrency } from "./Places.ts";
@@ -261,24 +268,57 @@ const follow = Effect.fnUntraced(function* (from: Quoted, to: Quoted) {
 });
 
 /**
- * Asks the central bank which rates it has published last, and notes them beside the currencies. Nothing costs anything
- * else by that.
+ * What the sources have published last for the currencies on offer. One is asked after the other as long as a currency has no
+ * rate, first those that the operator has set up and then the central bank. If one does not answer, nothing is known, so
+ * that no currency gets the rate of another source for a day.
+ */
+const published = Effect.gen(function* () {
+  const { today } = yield* office;
+  const { own, sources, wanted } = yield* inquiry(
+    Effect.all({
+      own: standard,
+      sources: Modules.rateSources,
+      wanted: Effect.map(list, Array.map(Struct.get("code"))),
+    }),
+  );
+  const { latest } = yield* ExchangeRates;
+  const all: ReadonlyArray<{ readonly name: ModuleName | null } & Pick<RateSource, "latest">> = [
+    ...Array.map(sources, ({ name, source }) => ({ name, latest: source.latest })),
+    { name: null, latest },
+  ];
+  return yield* Effect.reduce(
+    all,
+    () => HashMap.empty<CurrencyCode, Quote<ModuleName | null>>(),
+    (found, { latest: asking, name }) =>
+      Array.every(wanted, (code) => HashMap.has(found, code))
+        ? Effect.succeed(found)
+        : asking.pipe(
+            Modules.logged(name ?? bank, "rates", today, Modules.nothing),
+            Effect.map((answer) => joinedBy(name, answer, own.code)(found)),
+          ),
+  );
+});
+
+/**
+ * Asks which rates were published last, and notes them beside the currencies. Nothing costs anything else by that.
  */
 export const lookUp = Effect.gen(function* () {
   if (Array.isReadonlyArrayEmpty(yield* inquiry(others))) return;
-  const { latest } = yield* ExchangeRates;
-  const { today } = yield* office;
-  const { day, rates } = yield* latest.pipe(Modules.logged(bank, "rates", today, Modules.nothing));
+  const rates = yield* published;
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
       yield* Effect.forEach(
         yield* writer.select({ code: currencies.code }).from(currencies).orderBy(currencies.code).for("update"),
         ({ code }) => {
-          const published = Option.getOrNull(HashMap.get(rates, code));
+          const { by, day, rate } = Option.getOrElse(HashMap.get(rates, code), () => ({
+            by: null,
+            day: null,
+            rate: null,
+          }));
           return writer
             .update(currencies)
-            .set({ published, publishedOn: Predicate.isNull(published) ? null : day })
+            .set({ published: rate, publishedOn: day, publishedBy: by })
             .where(eq(currencies.code, code));
         },
         { discard: true },
@@ -287,14 +327,14 @@ export const lookUp = Effect.gen(function* () {
   );
 }).pipe(Effect.withSpan("Currencies.lookUp"));
 
-/** What one unit of the default currency is worth in another by the bank. Nothing if it has no rate for one of them. */
-const byBank =
+/** What one unit of the default currency is worth in another by what was published. Nothing if one of them has no rate. */
+const asPublished =
   (own: Pick<Currency, "published">) =>
-  ({ published }: Pick<Currency, "published">): number | null =>
-    Predicate.isNull(own.published) || Predicate.isNull(published) ? null : published / own.published;
+  (other: Pick<Currency, "published">): number | null =>
+    Predicate.isNull(own.published) || Predicate.isNull(other.published) ? null : other.published / own.published;
 
 /**
- * Takes the rates that the central bank has published last for the currencies that have one; the others keep theirs.
+ * Takes the rates that were published last for the currencies that have one; the others keep theirs.
  * Prices that follow the rates are made anew, also if the rates are those of the last time, as they may have been changed
  * by hand since.
  */
@@ -305,7 +345,7 @@ export const takeRates = Effect.gen(function* () {
   const own = yield* known(Effect.succeed(Option.getOrUndefined(Array.findFirst(all, Struct.get("isDefault")))));
   const { publishedOn: day } = own;
   if (Predicate.isNull(day)) return yield* new Refused({ rule: "currency_not_published" });
-  const rateOf = byBank(own);
+  const rateOf = asPublished(own);
   const taken = Array.filterMap(all, (currency) => {
     const rate = rateOf(currency);
     return currency.isDefault || Predicate.isNull(rate) ? Result.failVoid : Result.succeed({ before: currency, rate });
@@ -324,6 +364,10 @@ export const takeRates = Effect.gen(function* () {
   }
   return undefined;
 }).pipe(Effect.withSpan("Currencies.takeRates"));
+
+/** A rate as it was published, if there is one. */
+const publishedAs = ({ by, day, rate }: { readonly [Key in keyof PublishedRate]: PublishedRate[Key] | null }) =>
+  Predicate.isNull(rate) || Predicate.isNull(day) ? null : { rate, day, by };
 
 /** The products whose shortest cycle would have another price by other rates of some currencies. */
 const repriced = Effect.fnUntraced(function* (own: Currency, next: ReadonlyArray<Currency>) {
@@ -361,14 +405,14 @@ const repriced = Effect.fnUntraced(function* (own: Currency, next: ReadonlyArray
   });
 });
 
-/** The currencies with the rates that the bank has for them, and what would cost something else by these. */
+/** The currencies with the rates that were published for them, and what would cost something else by these. */
 export const exchangeView = Effect.gen(function* () {
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const { customers } = tables;
   const all = yield* list;
   const own = yield* standard;
-  const rateOf = byBank(own);
+  const rateOf = asPublished(own);
   const paying = yield* read
     .select({ currency: customers.currency, count: count() })
     .from(customers)
@@ -379,19 +423,21 @@ export const exchangeView = Effect.gen(function* () {
   });
   const changing = settings.pricesFollowRates ? yield* repriced(own, next) : [];
   return {
-    currencies: Array.map(all, ({ code, decimals, isDefault, rate, ...currency }) => ({
-      code,
-      decimals,
-      isDefault,
-      rate,
-      customers: Option.match(
-        Array.findFirst(paying, (one) => one.currency === code),
-        { onNone: () => 0, onSome: Struct.get("count") },
-      ),
-      published: isDefault ? null : rateOf(currency),
-    })),
+    currencies: Array.map(
+      all,
+      ({ code, decimals, isDefault, publishedBy: by, publishedOn: day, rate, ...currency }) => ({
+        code,
+        decimals,
+        isDefault,
+        rate,
+        customers: Option.match(
+          Array.findFirst(paying, (one) => one.currency === code),
+          { onNone: () => 0, onSome: Struct.get("count") },
+        ),
+        published: isDefault ? null : publishedAs({ rate: rateOf(currency), day, by }),
+      }),
+    ),
     others: Array.difference(everyCurrency, Array.map(all, Struct.get("code"))),
-    publishedOn: own.publishedOn,
     prices: Array.take(changing, mostRepriced),
     repriced: changing.length,
   } satisfies ExchangeView;

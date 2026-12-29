@@ -106,6 +106,7 @@ export const services: CustomerTexts["services"] = {
     create: (product: string) => `Configuração de ${product}`,
   },
   panel: {
+    awaited: "O acesso ao painel de controle ainda não está pronto",
     open: "Painel de controle",
     title: "No painel de controle",
     shortcut: {

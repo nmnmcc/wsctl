@@ -290,7 +290,7 @@ export const settings: Messages["settings"] = {
     mailFooter: { label: "Texte en bas de chaque e-mail" },
     dailyHour: { label: "Heure des tâches quotidiennes" },
     taskLimits: { label: "Limite par exécution", help: "Au-delà, validation requise" },
-    ratesDaily: { label: "Reprendre chaque jour les taux de change de la Banque centrale européenne" },
+    ratesDaily: { label: "Mettre à jour les taux de change chaque jour" },
     pricesFollowRates: {
       label: "Faire suivre les taux de change aux prix",
       help: "Tous les prix en d’autres devises, d’après la devise par défaut ; ce qui est commandé garde son prix",

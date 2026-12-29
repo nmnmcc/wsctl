@@ -247,6 +247,7 @@ export const Product = Html.component({
                         : delivery.serverGroup
                       : null,
                   ],
+                  [texts.sales.domain.nameservers, format.list(product.nameservers)],
                   [
                     own.replacement,
                     Option.match(replacement, {

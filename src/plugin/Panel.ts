@@ -141,8 +141,9 @@ export const make = <
   /** Beginnings of names that the panel keeps to itself. */
   readonly reservedPrefixes?: ReadonlyArray<string>;
   /**
-   * Whether a customer is one user there, who gets into all that is theirs. Services of such a panel cannot be given to
-   * another customer, and a contact who gets to one website only is not signed in to it, nor chooses its password.
+   * Whether a customer is one user there, who gets into all that is theirs. Services of such a panel are given to
+   * another customer only with `handOver`, and a contact who gets to one website only is not signed in to it, nor chooses
+   * its password.
    * A driver that takes somebody again whom it knows, with `personFor`, is of such a panel.
    */
   readonly oneUser?: boolean;

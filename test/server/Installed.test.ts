@@ -84,6 +84,7 @@ layer(NodeServices.layer)("Plugins that are installed", (test) => {
         "src/texts.ts": "export const texts = Plugin.texts({",
         "src/tables.ts": 'Tables.schema("counter")',
         "src/crm.ts": "export const crm = Connector.make({",
+        "src/charges.ts": "export const charges = Report.make({",
         "test/index.test.ts": '("Counter", (it) => {',
       };
       yield* Effect.forEach(Record.toEntries(parts), ([file, words]) =>

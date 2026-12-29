@@ -5,9 +5,10 @@
  */
 import { Array, Option, Schema, String } from "effect";
 
-import { ReportName } from "./Reports.ts";
+import { PluginReportName, ReportName } from "./Reports.ts";
 
-export const Permission = Schema.Literals([
+/** Those that wsctl has by itself. */
+export const OwnPermission = Schema.Literals([
   /** Everything there is, now and in the future. */
   "all",
   "customers",
@@ -71,6 +72,9 @@ export const Permission = Schema.Literals([
   "admins.delete",
   "logs",
 ]);
+
+/** With one more for each report that a plugin brings. */
+export const Permission = Schema.Union([OwnPermission, Schema.TemplateLiteral(["reports.", PluginReportName])]);
 export type Permission = typeof Permission.Type;
 
 /** The parts of wsctl that permissions are about, in the order in which whoever grants them finds them. */
@@ -111,21 +115,21 @@ export const covers = (permissions: ReadonlyArray<Permission>, theirs: ReadonlyA
   Array.every(theirs, (each) => grants(permissions, each));
 
 /**
- * Those with which somebody looks and does no more. A name with a dot mostly goes further, so one that does not has to
+ * Whether somebody looks with it and does no more. A name with a dot mostly goes further, so one that does not has to
  * be named here. Until then nobody takes it for harmless.
  */
-export const looking: ReadonlyArray<Permission> = Array.filter(
-  Permission.literals,
-  (each) =>
-    each !== "all" &&
-    (!String.includes(".")(each) ||
-      String.startsWith("reports.")(each) ||
-      Array.contains(["billing.balances", "billing.disputes", "projects.all"], each)),
-);
+export const looks = (permission: Permission): boolean =>
+  permission !== "all" &&
+  (!String.includes(".")(permission) ||
+    String.startsWith("reports.")(permission) ||
+    Array.contains(["billing.balances", "billing.disputes", "projects.all"], permission));
 
 /** Whether someone with these permissions may look and do no more. */
-export const onlyLooks = (permissions: ReadonlyArray<Permission>): boolean =>
-  Array.every(permissions, (each) => Array.contains(looking, each));
+export const onlyLooks = (permissions: ReadonlyArray<Permission>): boolean => Array.every(permissions, looks);
+
+/** All that wsctl has by itself, in their order, and those of plugins that are among some. */
+const known = (...some: ReadonlyArray<ReadonlyArray<Permission>>): ReadonlyArray<Permission> =>
+  Array.dedupe([...OwnPermission.literals, ...Array.flatten(some)]);
 
 /**
  * The same with some more of them, and with what those include, or without some of them and what goes further. So nobody
@@ -136,7 +140,7 @@ export const turned = (
   some: ReadonlyArray<Permission>,
   isOn: boolean,
 ): ReadonlyArray<Permission> =>
-  Array.filter(Permission.literals, (each) =>
+  Array.filter(known(permissions, some), (each) =>
     isOn
       ? Array.contains(permissions, each) || includes(some, each)
       : Array.contains(permissions, each) && !Array.some(some, (one) => includes([each], one)),
@@ -146,7 +150,7 @@ export const turned = (
 export const common = (some: ReadonlyArray<Permission>, others: ReadonlyArray<Permission>): ReadonlyArray<Permission> =>
   Array.contains(some, "all")
     ? others
-    : Array.filter(Permission.literals, (each) => grants(some, each) && grants(others, each));
+    : Array.filter(known(some, others), (each) => grants(some, each) && grants(others, each));
 
 /**
  * What a call of the API needs that belongs to a part of wsctl. To look at

@@ -446,6 +446,7 @@ const arrive = Effect.fnUntraced(function* (service: Services.Service, run: Run,
   // The address of its own that it had stays with the old server.
   yield* Services.update(service.id, { serverId: toId, ip });
   if (Array.isReadonlyArrayNonEmpty(settings.panelLinks)) yield* provision(service.id, "links");
+  yield* provision(service.id, "paidUntil");
   if (service.domain !== null) yield* (yield* Jobs).offer({ _tag: "Look", names: [service.domain] });
   if (isMailed) yield* mailCustomer(service.customerId, { _tag: "ServiceMoved", serviceId: service.id });
 });

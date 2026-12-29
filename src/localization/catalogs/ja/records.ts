@@ -135,6 +135,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "ボット対策",
   application: "アプリケーション",
   accessPoint: "Peppol アクセスポイント",
+  rateSource: "為替レートの提供元",
   connector: "外部連携",
   authority: "税務当局",
   staffNote: "メモ",
@@ -355,6 +356,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       change: `コントロールパネルでサービス ${service} のプランを変更`,
       password: `サービス ${service} のパスワードを変更`,
       login: `サービス ${service} のコントロールパネルにログイン`,
+      changeUser: `コントロールパネルでサービス ${service} を新しいユーザーに移管`,
       start: `サービス ${service} のマシンを起動`,
       shutdown: `サービス ${service} のマシンをシャットダウン`,
       reboot: `サービス ${service} のマシンを再起動`,
@@ -704,8 +706,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   UnionRulesAdded: ({ rules }) => `EU 向けの税率ルールを ${format.number(rules)} 件追加`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>
     pricesFollowed
-      ? `欧州中央銀行の ${format.day(day)} の為替レートを取り込み、価格を調整`
-      : `欧州中央銀行の ${format.day(day)} の為替レートを取り込み`,
+      ? `${format.day(day)} に公表された為替レートを適用し、価格を調整`
+      : `${format.day(day)} に公表された為替レートを適用`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)} の税率を ${format.rate(before)} から ${format.rate(rate)} に変更`,
   JobFailed: ({ task, subject }) => `処理の失敗：${vocabulary.task[task]}${subject === "" ? "" : `（${subject}）`}`,

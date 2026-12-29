@@ -8,6 +8,7 @@ import * as Form from "#components/Form";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
 import * as Revealed from "#components/Revealed";
+import { Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
 import { minimumLength, NewPassword } from "#domain/Password";
@@ -83,6 +84,7 @@ export const Panel = Html.component({
               ],
             }),
             service.isWebsite && Tabs(h, words, texts, rights, service, "access"),
+            service.awaitsUser && Notice(h, "info", own.awaited),
             h.div.class("columns columns-l").children(
               Array.isReadonlyArrayNonEmpty(rights.shortcuts) &&
                 Entrances(h, { props: { entrance: { id }, shortcuts: rights.shortcuts } }),

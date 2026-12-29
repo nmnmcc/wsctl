@@ -10,14 +10,16 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { SpanViews } from "#components/SpanViews";
-import { Words } from "#components/Words";
+import { type Wording, Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
-import { type ColumnName, reports, totals } from "#domain/Reports";
 import { addressIn } from "#domain/Site";
 import { before, type Span, spanOf } from "#domain/Spans";
+import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { labelOf } from "#localization/Reports";
 
 import { Change } from "../../Change.ts";
 import { addresses, queries } from "../../Client.ts";
+import { describedIn } from "../../Reports.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -29,10 +31,11 @@ import {
   type Figure,
   isSaidBefore,
   isTelling,
+  type Look,
+  lookOf,
   monthFrom,
   picturesOf,
   type Row,
-  shapeOf,
   sumsOf,
 } from "./Figures.ts";
 import { GetReport, ReportPart } from "./ReportPart.ts";
@@ -47,12 +50,16 @@ class GetHeadlines extends UiHttpApi.QueryService<GetHeadlines>()("staff/GetHead
 
 /** The days that the page is about. A report about the present has none. */
 const daysOf = (
-  { params: { name }, search }: Extract<StaffRoute, { readonly _tag: "Report" }>,
+  { search }: Extract<StaffRoute, { readonly _tag: "Report" }>,
+  { span }: Look,
   today: CalendarDate,
-): Span | null => {
-  const { span } = reports[name];
-  return span === null ? null : spanOf(search, today, span);
-};
+): Span | null => (span === null ? null : spanOf(search, today, span));
+
+/** The report of the page. */
+const lookAt = (
+  { params: { name } }: Extract<StaffRoute, { readonly _tag: "Report" }>,
+  { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
+): Look => lookOf(name, describedIn(texts, words)(name));
 
 const Message = UiSchema.TaggedEnum({ Sent: {} });
 
@@ -73,9 +80,10 @@ export const Report = Html.component({
     /** The same about the time before, to compare its sums with. */
     earlier: {
       query: GetReport,
-      args: ({ props: { route }, reads: { words } }) => {
-        const span = daysOf(route, words.today);
-        return span !== null && Array.isReadonlyArrayNonEmpty(totals[route.params.name])
+      args: ({ props: { route }, reads }) => {
+        const look = lookAt(route, reads);
+        const span = daysOf(route, look, reads.words.today);
+        return span !== null && Array.isReadonlyArrayNonEmpty(look.totals)
           ? { params: route.params, query: before(span) }
           : undefined;
       },
@@ -87,9 +95,11 @@ export const Report = Html.component({
     /** The months around, if the page is about too few of them to draw. */
     course: {
       query: GetReport,
-      args: ({ props: { route }, reads: { words } }) => {
-        const span = daysOf(route, words.today);
-        const query = span === null ? undefined : courseOf(route.params.name, span, words.today);
+      args: ({ props: { route }, reads }) => {
+        const { today } = reads.words;
+        const look = lookAt(route, reads);
+        const span = daysOf(route, look, today);
+        const query = span === null ? undefined : courseOf(look, span, today);
         return query === undefined ? undefined : { params: route.params, query };
       },
     },
@@ -101,27 +111,27 @@ export const Report = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, today } = words;
-      const { report, reports: own } = texts;
+      const { reports: own } = texts;
       const { route } = h.props;
       const { params } = route;
       const { do: doing, ...search } = route.search;
       const { name } = params;
       const maySend = visit.may(needs);
       const isSending = maySend && doing === "send";
-      const { more = [] } = shapeOf(name);
-      const summed = totals[name];
-      const span = daysOf(route, today);
+      const look = lookAt(route, h.reads);
+      const { about, more, title, totals: summed } = look;
+      const span = daysOf(route, look, today);
       const written = writtenIn(h.reads);
 
       /** A part of the figures would make wrong sums, and a wrong picture. */
       const earlier = Option.filter(AsyncResult.value(h.queries.earlier), ({ isComplete }) => isComplete);
 
-      const change = (column: ColumnName, { currency, value }: Figure) =>
+      const change = (column: string, { currency, value }: Figure) =>
         Option.match(earlier, {
           onNone: () => null,
           onSome: ({ rows }) => {
             const was = Option.match(
-              Array.findFirst(sumsOf(name, rows, column), (sum) => sum.currency?.code === currency?.code),
+              Array.findFirst(sumsOf(look, rows, column), (sum) => sum.currency?.code === currency?.code),
               { onNone: () => 0, onSome: (sum) => sum.value },
             );
             return Change(h, words, texts, { now: value, before: was });
@@ -135,8 +145,8 @@ export const Report = Html.component({
               .key(column)
               .class("tile")
               .children(
-                h.span.class("faint").children(report.column[column]),
-                ...Array.map(sumsOf(name, rows, column), (sum) =>
+                h.span.class("faint").children(labelOf(look, column)),
+                ...Array.map(sumsOf(look, rows, column), (sum) =>
                   h.div
                     .key(sum.currency?.code ?? "")
                     .children(h.div.class("figure").children(written(asCell(sum))), change(column, sum)),
@@ -169,11 +179,11 @@ export const Report = Html.component({
         );
 
       const drawn = (rows: ReadonlyArray<Row>) => {
-        const pictures = Array.filter(picturesOf(name, rows), isTelling);
+        const pictures = Array.filter(picturesOf(look, rows), isTelling);
         if (pictures.length === 0) return null;
         return h.div.class(pictures.length > 1 ? "columns columns-l" : "stack").children(
           ...Array.map(pictures, (picture) =>
-            Drawing(h, h.reads, picture, {
+            Drawing(h, h.reads, look, picture, {
               hot: span?.until ?? today,
               leadsTo: (month) => StaffRoute.Report.href({ params, search: monthFrom(month, today) }),
             }).key(picture.currency?.code ?? ""),
@@ -181,16 +191,16 @@ export const Report = Html.component({
         );
       };
 
-      const isDrawnAround = span !== null && courseOf(name, span, today) !== undefined;
+      const isDrawnAround = span !== null && courseOf(look, span, today) !== undefined;
       const around = Option.filter(AsyncResult.value(h.queries.course), ({ isComplete }) => isComplete);
 
       return Page(h, {
-        props: { title: report.report[name].title },
+        props: { title },
         view: (page) =>
           h.section.class("stack stack-l").children(
             Head(h, {
               title: page.title(h.h1),
-              about: report.report[name].about,
+              about,
               actions: [
                 LinkButton(h, {
                   label: own.download,
@@ -213,7 +223,7 @@ export const Report = Html.component({
                     today,
                     from: search.from,
                     until: search.until,
-                    preset: reports[name].span ?? undefined,
+                    preset: look.span ?? undefined,
                   },
                 }),
               h.p
@@ -236,7 +246,7 @@ export const Report = Html.component({
                       onSome: (course) => drawn(course.rows),
                     })
                   : isComplete && drawn(rows),
-                !(isComplete && isSaidBefore(name, rows)) && ReportTable(h, h.reads, name, { isComplete, rows }),
+                !(isComplete && isSaidBefore(look, rows)) && ReportTable(h, h.reads, look, { isComplete, rows }),
               ),
             ),
             name === "taxes" &&

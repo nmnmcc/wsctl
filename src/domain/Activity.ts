@@ -83,6 +83,7 @@ export const ServiceAction = Schema.Literals([
   "change",
   "password",
   "login",
+  "changeUser",
   ...MachineAction.literals,
 ]);
 export type ServiceAction = typeof ServiceAction.Type;
@@ -118,6 +119,7 @@ export type DomainAction = typeof DomainAction.Type;
 /** What staff keep in lists and edit there. */
 export const RecordKind = Schema.Literals([
   "accessPoint",
+  "rateSource",
   "connector",
   "admin",
   "affiliate",

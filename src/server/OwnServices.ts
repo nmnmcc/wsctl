@@ -57,7 +57,14 @@ const find = Effect.fnUntraced(function* ({ before, ids, search, status }: Wante
       status: given(status),
       RAW: (service) => given(and(isReached(service), matching(search, searchable.service(service)))),
     },
-    columns: { ...Services.ofEntry.columns, customerId: true, productId: true, serverId: true, firstAmount: true },
+    columns: {
+      ...Services.ofEntry.columns,
+      customerId: true,
+      productId: true,
+      serverId: true,
+      awaitsUser: true,
+      firstAmount: true,
+    },
     with: {
       product: { columns: { ...ofProduct.columns, taxable: true, kind: true } },
       customer: ofPayer,

@@ -1,5 +1,5 @@
 /** What each role may do, side by side. A role has a page of its own, where that is changed. */
-import { Array, Option, pipe, Schema, String } from "effect";
+import { Array, Option, Schema, String } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -12,10 +12,10 @@ import { Page } from "#components/Page";
 import { PatchAddress } from "#components/Searching";
 import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
-import { grants, Permission, PermissionArea } from "#domain/Permission";
+import { grants, type Permission, PermissionArea } from "#domain/Permission";
 import type { RoleView } from "#domain/Staff";
 
-import { amountOf, type AreaRights, areasOf, heldOf, nameOf, steps } from "../../Permissions.ts";
+import { amountOf, type AreaRights, areasOf, grantable, heldOf, nameOf, steps } from "../../Permissions.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { ListRoles } from "./Parts.ts";
@@ -23,14 +23,12 @@ import { ListRoles } from "./Parts.ts";
 /** A row is about an area, or about one of the permissions that go beyond its steps. */
 type Row = { readonly rights: AreaRights; readonly single: Permission | null };
 
-const rows: ReadonlyArray<Row> = pipe(
-  areasOf(Array.filter(Permission.literals, (each) => each !== "all")),
-  Array.flatMap((rights): ReadonlyArray<Row> => [
+const rowsOf = (permissions: ReadonlyArray<Permission>): ReadonlyArray<Row> =>
+  Array.flatMap(areasOf(permissions), (rights): ReadonlyArray<Row> => [
     { rights, single: null },
     // Each report would have a row, and their number says enough.
     ...(rights.area === "reports" ? [] : Array.map(rights.single, (single) => ({ rights, single }))),
-  ]),
-);
+  ]);
 
 export const Roles = Html.component({
   name: "Roles",
@@ -51,10 +49,10 @@ export const Roles = Html.component({
       const { area, role: only, search = "" } = h.props.route.search;
       const { areas, off, on, verbs } = permissions;
 
-      const named = ({ rights, single }: Row) => (single === null ? areas[rights.area] : nameOf(texts, single));
+      const named = ({ rights, single }: Row) => (single === null ? areas[rights.area] : nameOf(texts, words, single));
       const sought = String.toLowerCase(String.trim(search));
       const shown = Array.filter(
-        rows,
+        rowsOf(grantable(words)),
         (row) =>
           (area === undefined || row.rights.area === area) &&
           (String.includes(sought)(String.toLowerCase(named(row))) ||

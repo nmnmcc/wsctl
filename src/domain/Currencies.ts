@@ -3,6 +3,7 @@ import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { ProductId } from "./Ids.ts";
+import { ModuleName } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
 import { PaidCycle } from "./Prices.ts";
 import { CurrencyCode } from "./Text.ts";
@@ -30,23 +31,31 @@ export type CurrencyView = typeof CurrencyView.Type;
 /** The most products of which it is told what they would cost by other rates. */
 export const mostRepriced = 20;
 
-/** What the currencies are worth, now and by the rates that the central bank has published last. */
+/** A rate as somebody has published it. */
+export const PublishedRate = Schema.Struct({
+  /** What one unit of the default currency is worth in the other. */
+  rate: Schema.Finite,
+  day: CalendarDate,
+  /** The source of a plugin that has published it. Null if it was the European Central Bank. */
+  by: Schema.NullOr(ModuleName),
+});
+export type PublishedRate = typeof PublishedRate.Type;
+
+/** What the currencies are worth, now and by the rates that were published last. */
 export const ExchangeView = Schema.Struct({
   currencies: Schema.Array(
     Schema.Struct({
       ...CurrencyView.fields,
       /** How many accounts pay in it. */
       customers: Schema.Int,
-      /** Its rate by the bank. Null for the default one, and where the bank has none or was not asked yet. */
-      published: Schema.NullOr(Schema.Finite),
+      /** The rate that was published for it last. Null for the default one, and where nobody has one or was asked yet. */
+      published: Schema.NullOr(PublishedRate),
     }),
   ),
   /** The codes of all others that there are, any of which can be added. */
   others: Schema.Array(CurrencyCode),
-  /** The day of the rates of the bank. */
-  publishedOn: Schema.NullOr(CalendarDate),
   /**
-   * Products that would cost something else by the rates of the bank, in the shortest cycle in which they are sold. There
+   * Products that would cost something else by the published rates, in the shortest cycle in which they are sold. There
    * are none unless prices follow the rates. Services that run keep what was agreed.
    */
   prices: Schema.Array(

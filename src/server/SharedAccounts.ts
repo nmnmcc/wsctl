@@ -28,6 +28,27 @@ export const hasOneUser = Effect.fn("SharedAccounts.hasOneUser")(function* ({
   return (yield* panelOf(product.module)).nature.oneUser;
 });
 
+/** The other services that a customer has with the same user at such a panel, whose password is that of each of them. */
+export const ofSameUser = Effect.fn("SharedAccounts.ofSameUser")(function* (
+  service: Pick<Service, "customerId" | "id" | "productId" | "serverId" | "username">,
+) {
+  const { customerId, id, serverId, username } = service;
+  if (Predicate.isNull(serverId) || !(yield* hasOneUser(service))) return [];
+  const { read } = yield* Database;
+  return yield* read.query.services.findMany({
+    columns: { id: true, password: true },
+    where: {
+      id: { ne: id },
+      customerId,
+      serverId,
+      username,
+      awaitsUser: false,
+      status: { in: [...LiveServiceStatus.literals] },
+    },
+    orderBy: { id: "desc" },
+  });
+});
+
 /**
  * All records of one server, as staff may have entered it twice. It counts by which name and at which port it is reached.
  * One without a port may be any at that name.

@@ -6,6 +6,7 @@ export const reports: StaffTexts["reports"] = {
     money: "財務",
     customers: "客戶與銷售",
     operations: "營運與支援",
+    plugins: "來自擴充功能",
   },
   find: "尋找報表",
   table: { name: "報表", value: "數值" },

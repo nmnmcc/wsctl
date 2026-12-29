@@ -302,6 +302,7 @@ export const sales: StaffTexts["sales"] = {
     stops: "Suspensão ou fim",
   },
   service: {
+    awaitsUser: "No painel, a conta ainda pertence ao usuário do cliente anterior",
     /** Its account goes to another server of its panel. */
     relocation: {
       link: "Trocar de servidor",

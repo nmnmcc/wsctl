@@ -127,7 +127,7 @@ layer(World.layer, { buildPerTest: true })("A renewal ahead of time", (test) => 
       const view = yield* inquiry(ofAccount(id)(Orders.view(order.id)));
       yield* Schema.decodeEffect(Schema.toType(OrderView), exact)(view);
       World.isWith(view, { status: "active", services: [], domains: [] });
-      assert.deepStrictEqual(yield* World.waiting, []);
+      assert.deepStrictEqual(yield* World.waiting, ["paidUntil"], "only its panel hears of the new day");
     }),
   );
 

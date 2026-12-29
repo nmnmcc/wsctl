@@ -64,6 +64,7 @@
     "@nmnmcc/wsctl-mollie": "workspace:*",
     "@nmnmcc/wsctl-namecheap": "workspace:*",
     "@nmnmcc/wsctl-namesilo": "workspace:*",
+    "@nmnmcc/wsctl-open-exchange-rates": "workspace:*",
     "@nmnmcc/wsctl-paypal": "workspace:*",
     "@nmnmcc/wsctl-plesk": "workspace:*",
     "@nmnmcc/wsctl-proxmox": "workspace:*",

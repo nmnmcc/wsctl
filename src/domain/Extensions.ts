@@ -3,7 +3,7 @@ import { Array, Number, Option, pipe, Record, Schema, SchemaTransformation, Stri
 import punycode from "punycode/punycode.js";
 
 import { Amount, Price, sum, times } from "./Amount.ts";
-import { Years } from "./Cart.ts";
+import { Nameservers, Years } from "./Cart.ts";
 import { CustomerGroupId, ExtensionCategoryId } from "./Ids.ts";
 import { RegistrarName } from "./Modules.ts";
 import { OwnAmount } from "./OwnAmount.ts";
@@ -216,6 +216,11 @@ export const ExtensionEdit = Schema.Struct({
   letters: Schema.NullOr(NameLetters),
   /** Where wsctl asks about names itself, instead of the RDAP server that IANA lists for the extension. */
   lookup: Schema.NullOr(Lookup),
+  /**
+   * The name servers that its domains get, unless they are ordered with others or have hosting here already. Without any, they are
+   * those of the settings.
+   */
+  nameservers: Nameservers,
   /** What a year costs the operator in the default currency, as long as no registrar says so. */
   cost: Schema.NullOr(OwnAmount),
   prices: Schema.Array(Schema.Struct({ ...payer, ...DomainPrices.fields })).check(
@@ -283,6 +288,7 @@ export const ExtensionsChange = Schema.Struct({
   authCodeRequired: Schema.optionalKey(Schema.Boolean),
   acceptanceRequired: Schema.optionalKey(Schema.Boolean),
   label: Schema.optionalKey(ExtensionEdit.fields.label),
+  nameservers: Schema.optionalKey(ExtensionEdit.fields.nameservers),
   /** The categories that they are in from then on, and no others. */
   categories: Schema.optionalKey(Categories),
   /** Offers them for up to so many years, at what `overYears` makes of the prices for one. */

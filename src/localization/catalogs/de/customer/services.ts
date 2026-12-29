@@ -104,6 +104,7 @@ export const services: CustomerTexts["services"] = {
     create: (product: string) => `Einrichtung von ${product}`,
   },
   panel: {
+    awaited: "Der Zugang zur Verwaltungsoberfläche ist noch nicht bereit",
     open: "Verwaltungsoberfläche",
     title: "In der Verwaltungsoberfläche",
     shortcut: {

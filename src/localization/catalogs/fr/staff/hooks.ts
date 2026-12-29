@@ -276,7 +276,7 @@ export const hooks: StaffTexts["hooks"] = {
     TotpDisabled: "Connexion en deux étapes désactivée",
     UnionRulesAdded: "Règles de taxation ajoutées pour l’Union européenne",
     TaxRateChanged: "Taux de taxe aligné sur le taux publié",
-    ExchangeRatesTaken: "Taux de change repris d’une banque centrale",
+    ExchangeRatesTaken: "Taux de change publiés appliqués",
     TodoAdded: "Tâche de l’équipe ajoutée",
     TodoEdited: "Tâche de l’équipe modifiée",
     TodoHanded: "Tâche de l’équipe confiée",
