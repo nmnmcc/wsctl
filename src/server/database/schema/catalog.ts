@@ -75,7 +75,7 @@ import {
 } from "#domain/Vocabulary";
 
 import type { KnownArea, KnownCountry } from "../../Places.ts";
-import { address, bytes, day, id, instant, json, ownAmount } from "../columns.ts";
+import { address, day, id, instant, json, ownAmount, sealed } from "../columns.ts";
 import { panels, registrars } from "./drivers.ts";
 import { admins, mailTemplates } from "./system.ts";
 
@@ -177,7 +177,7 @@ export const servers = snakeCase.table(
     fingerprint: text().$type<Fingerprint>(),
     /** Empty if the secret is a key that lets wsctl in by itself. Which panels have such keys their drivers say. */
     username: text().notNull(),
-    secret: bytes().notNull(),
+    secret: sealed("server").notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),
     maxAccounts: integer(),
     disabled: boolean().notNull().default(false),
@@ -510,7 +510,7 @@ export const productTrials = snakeCase.table(
     domain: text().$type<HostName>().notNull(),
     username: text().notNull(),
     /** Sealed, and forgotten together with the account. */
-    password: bytes(),
+    password: sealed("service"),
     moduleData: json(Schema.Record(Schema.String, Schema.String)).notNull().default({}),
     steps: json(Schema.Array(StepTaken)).notNull().default([]),
     startedAt: instant().notNull(),

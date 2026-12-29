@@ -127,7 +127,13 @@ export const MailSending = Html.component({
             h.div.class("row").children(
               way._tag !== "Nowhere" &&
                 TestButton(h, { props: { subject: null, label: own.test, success: own.tested } }),
+              way._tag !== "Nowhere" &&
+                Opening(h, {
+                  key: "domains",
+                  props: { label: texts.titles.MailDomains, href: StaffRoute.MailDomains.href() },
+                }),
               Opening(h, {
+                key: "accounts",
                 props:
                   way._tag === "Nowhere"
                     ? {

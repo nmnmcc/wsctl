@@ -69,11 +69,12 @@ import { audit, inquiry, Office, officeWording, operation } from "./Operation.ts
 import type { AccountModule, Module } from "./plugins/Module.ts";
 import { registrarOf, Registry } from "./plugins/Registry.ts";
 import { Reach } from "./security/Reach.ts";
+import type { Sealed } from "./security/Sealed.ts";
 import { Vault } from "./security/Vault.ts";
 
 const Stored = Schema.Struct({
   enabled: Schema.Boolean,
-  sealed: Schema.Uint8ArrayFromBase64,
+  sealed: Schema.Uint8ArrayFromBase64.pipe(Schema.brand("plugin")),
   /** Whose account it is at a payment provider, if that has said so. */
   merchant: Schema.optionalKey(Merchant),
 });
@@ -81,7 +82,7 @@ const Settings = Schema.fromJsonString(Schema.JsonObject);
 
 type Key = `${AccountKind}:${ModuleName}`;
 
-const settingsIn = Effect.fnUntraced(function* (sealed: Uint8Array) {
+const settingsIn = Effect.fnUntraced(function* (sealed: Sealed<"plugin">) {
   const text = yield* Vault.use((vault) => vault.open("plugin", sealed));
   return yield* Effect.orDie(Schema.decodeEffect(Settings)(Redacted.value(text)));
 });

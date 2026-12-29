@@ -119,8 +119,8 @@ layer(Post.layer, { buildPerTest: true })("The sending of mails", (test) => {
       const look = Effect.flatMap(Footing, (footing) =>
         Effect.provideService(inquiry(SenderProofs.of(Email.make("news@offers.example"))), Footing, {
           ...footing,
-          records: (domain, selectors) =>
-            Effect.as(Ref.update(asked, Array.append([domain, selectors] as const)), Option.some([spf])),
+          records: (domain, keys) =>
+            Effect.as(Ref.update(asked, Array.append([domain, keys] as const)), Option.some([spf])),
         }),
       );
       assert.deepStrictEqual(yield* look, [spf]);
@@ -128,7 +128,7 @@ layer(Post.layer, { buildPerTest: true })("The sending of mails", (test) => {
       yield* look;
       assert.deepStrictEqual(yield* Ref.get(asked), [
         ["offers.example", []],
-        ["offers.example", ["mail"]],
+        ["offers.example", ["mail._domainkey.offers.example"]],
       ]);
       // Nobody could tell.
       assert.isNull(yield* inquiry(SenderProofs.of(billing)));

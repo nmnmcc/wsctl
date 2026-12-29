@@ -750,6 +750,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `Tarefa “${todo}” excluída`,
   RecordSaved: ({ record, name }) => `Registro salvo: ${records[record]} “${name}”`,
   IssueTold: ({ name, status }) => `Incidente de rede “${name}”: ${vocabulary.issueStatus[status]}`,
+  VersionReleased: ({ name, number }) =>
+    number === null ? `Nova versão de “${name}”` : `Versão ${number} de “${name}” publicada`,
+  VersionWithdrawn: ({ name, number }) =>
+    number === null ? `Versão de “${name}” retirada` : `Versão ${number} de “${name}” retirada`,
+  VersionOffered: ({ name, number }) =>
+    number === null ? `Versão de “${name}” oferecida de novo` : `Versão ${number} de “${name}” oferecida de novo`,
   IssueCompensated: ({ customers, name, share }) =>
     `Crédito pelo incidente de rede “${name}”: ${format.rate(share)} do preço mensal, clientes: ${format.number(customers)}`,
   FollowingChanged: () => "Notificações sobre a rede alteradas",
@@ -844,6 +850,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Local dos arquivos alterado: ${vocabulary.fileKind[fileKind]} → ${store ?? "este servidor"}`,
   FilesMoved: ({ fileKind, files }) =>
     `${plural(format.count(files), { one: `${format.number(files)} arquivo movido`, many: `${format.number(files)} de arquivos movidos`, other: `${format.number(files)} arquivos movidos` })}: ${vocabulary.fileKind[fileKind]}`,
+  SecretsResealed: ({ secrets }) =>
+    `${plural(format.count(secrets), { one: `${format.number(secrets)} segredo guardado criptografado`, many: `${format.number(secrets)} de segredos guardados criptografados`, other: `${format.number(secrets)} segredos guardados criptografados` })} com a nova chave`,
   FileHeld: ({ name, what }) =>
     what === null
       ? `Arquivo ${name} bloqueado pela verificação de vírus`

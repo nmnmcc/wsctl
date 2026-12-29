@@ -24,7 +24,7 @@ import { asked, audit, operation } from "../Operation.ts";
 import * as Outages from "../Outages.ts";
 import * as Stores from "./Stores.ts";
 
-const { attachments, customerFiles, downloads, formerFiles, isClosed, mailTemplates, projectFiles } = tables;
+const { attachments, customerFiles, downloadVersions, isClosed, mailTemplates, projectFiles } = tables;
 const { quoteFiles, quoteMessages, sendingFiles, templateFiles, ticketReplies } = tables;
 
 /** Whose files can be closed. */
@@ -35,8 +35,7 @@ export const scanned = [
   quoteFiles,
   customerFiles,
   templateFiles,
-  downloads,
-  formerFiles,
+  downloadVersions,
 ] as const;
 type Scanned = (typeof scanned)[number];
 
@@ -195,14 +194,9 @@ export const closed = Effect.gen(function* () {
     .where(isClosed(templateFiles.scan))
     .limit(mostListed);
   const toDownload = yield* reading
-    .select({ ...Struct.pick(downloads, shown), id: downloads.id })
-    .from(downloads)
-    .where(isClosed(downloads.scan))
-    .limit(mostListed);
-  const former = yield* reading
-    .select({ ...Struct.pick(formerFiles, shown), id: formerFiles.downloadId })
-    .from(formerFiles)
-    .where(isClosed(formerFiles.scan))
+    .select({ ...Struct.pick(downloadVersions, shown), id: downloadVersions.downloadId })
+    .from(downloadVersions)
+    .where(isClosed(downloadVersions.scan))
     .limit(mostListed);
 
   // What stands elsewhere has no file here, and is not closed.
@@ -218,7 +212,7 @@ export const closed = Effect.gen(function* () {
       ...of(inQuotes, "attachments", (id) => ({ _tag: "Quote", id })),
       ...of(ofAccounts, "accounts", (id) => ({ _tag: "Customer", id })),
       ...of(ofTemplates, "mails", (template) => ({ _tag: "Template", ...template })),
-      ...of([...here, ...former], "downloads", (id) => ({ _tag: "Download", id })),
+      ...of(here, "downloads", (id) => ({ _tag: "Download", id })),
     ],
     mostListed,
   );

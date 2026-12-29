@@ -11,6 +11,7 @@ import { Language } from "./Language.ts";
 import { Related } from "./Matter.ts";
 import { ModuleName } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { Network } from "./Network.ts";
 import { PursuitStep } from "./Pursuit.ts";
 import * as Rate from "./Rate.ts";
 import { Span, type SpanName } from "./Spans.ts";
@@ -80,6 +81,7 @@ export const Cell = Schema.TaggedUnion({
   },
   Domain: { value: HostName },
   Country: { value: CountryCode },
+  Network: { value: Network },
   /** The name by which wsctl knows a panel, a registrar or a processor. */
   Module: { value: Schema.String },
   /** A module that takes payments, or something else that money came from. */
@@ -470,6 +472,33 @@ export const reports = {
     comment: "Text",
     answer: "Text",
   }),
+  /** How often somebody was turned away on each day: a sign-in failed, a block has held, or a form came without a solved puzzle. */
+  turned_away: about("this_month", {
+    day: "Day",
+    failedSignIns: "Count",
+    blocked: "Count",
+    unsolved: "Count",
+    attempts: "Count",
+  }),
+  /** The same by the country in which the network is registered from which they came. */
+  turned_away_countries: about("this_month", {
+    country: "Country",
+    networks: "Count",
+    failedSignIns: "Count",
+    blocked: "Count",
+    unsolved: "Count",
+    attempts: "Count",
+  }),
+  /** The same by network. Those of long ago are not known any more. */
+  turned_away_networks: about("this_month", {
+    network: "Network",
+    country: "Country",
+    lastOn: "Day",
+    failedSignIns: "Count",
+    blocked: "Count",
+    unsolved: "Count",
+    attempts: "Count",
+  }),
   /** Projects that were begun in the period, and how far they have come. */
   projects: about("this_month", {
     project: "Record",
@@ -566,6 +595,9 @@ export const totals: Readonly<Record<ReportName, ReadonlyArray<ColumnName>>> = {
   scores: ["opinions"],
   opinions: [],
   low_scores: [],
+  turned_away: ["failedSignIns", "blocked", "unsolved", "attempts"],
+  turned_away_countries: [],
+  turned_away_networks: [],
   projects: ["tasks", "tasksDone", "hours"],
   project_time: ["hours", "billedHours"],
   project_money: ["paid", "invoices"],
@@ -639,6 +671,7 @@ export const tallies = {
   scores: { by: "mean", of: "rating", each: "opinions" },
   opinions: { by: "rows" },
   low_scores: { by: "rows" },
+  turned_away: { by: "sum", of: ["failedSignIns", "blocked", "unsolved"] },
   daily: {
     by: "sum",
     of: ["newOrders", "acceptedOrders", "invoicesIssued", "invoicesPaid", "ticketsOpened", "ticketsAnswered"],

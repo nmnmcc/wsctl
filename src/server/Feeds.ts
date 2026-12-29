@@ -2,19 +2,30 @@
 import { Array, DateTime, Effect, pipe, Stream, String } from "effect";
 import { Xml } from "effect/encoding";
 
-import type { NetworkIssueId } from "#domain/Ids";
+import { ClockTime, momentAt } from "#domain/ClockTime";
+import type { DownloadId, NetworkIssueId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { beginningOf } from "#domain/Markdown";
 import type { Found } from "#domain/Translated";
 import { catalogs } from "#localization/Catalogs";
 
 import * as Announcements from "./Announcements.ts";
+import * as Downloads from "./Downloads.ts";
 import * as ICalendar from "./ICalendar.ts";
 import { drawn } from "./mail/Passage.ts";
 import * as Network from "./Network.ts";
 import { Office } from "./Operation.ts";
 import type { Reader } from "./Readers.ts";
-import { announcementPage, issuePage, networkFeed, networkPage, newsFeed, newsPage } from "./Site.ts";
+import {
+  announcementPage,
+  downloadFeed,
+  downloadPage,
+  issuePage,
+  networkFeed,
+  networkPage,
+  newsFeed,
+  newsPage,
+} from "./Site.ts";
 
 interface Entry {
   readonly id: string;
@@ -120,6 +131,38 @@ export const news = Effect.fn("Feeds.news")(function* (language: Language) {
           publishedAt,
           // What was written before its day is new on that day.
           updatedAt: DateTime.max(publishedAt, updatedAt),
+        };
+      }),
+    ),
+  });
+});
+
+/** When a day begins. */
+const beginning = ClockTime.make("00:00");
+
+/** The versions of a file that everyone can have. */
+export const versions = Effect.fn("Feeds.versions")(function* (id: DownloadId, language: Language) {
+  const reader = { language, customer: null };
+  const { settings } = yield* Office;
+  const { feed } = catalogs[language];
+  const { title } = yield* Downloads.view(id, reader);
+  const { entries } = yield* Downloads.versionsFor(id, reader);
+  const page = yield* downloadPage(id);
+  return yield* write({
+    title: feed.versions(title.text),
+    language,
+    page,
+    self: yield* downloadFeed(id, language),
+    entries: yield* Effect.forEach(entries, ({ id: version, notes, number, publishedOn }) =>
+      Effect.gen(function* () {
+        const publishedAt = DateTime.toUtc(momentAt(publishedOn, beginning, settings.timeZone));
+        return {
+          id: version,
+          title: number === null ? title : { ...title, text: feed.version(title.text, number) },
+          body: { ...notes, text: (yield* drawn(notes.text, { isOwn: true })).html },
+          page,
+          publishedAt,
+          updatedAt: publishedAt,
         };
       }),
     ),

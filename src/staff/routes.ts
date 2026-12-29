@@ -65,6 +65,7 @@ import {
   DisputeId,
   DomainId,
   DownloadId,
+  DownloadVersionId,
   EmailLogId,
   ExportId,
   ExtensionCategoryId,
@@ -231,7 +232,7 @@ export const AdminState = Schema.Literals(["active", "invited", "leaving", "shut
 export type AdminState = typeof AdminState.Type;
 
 /** What a list of mail templates can be narrowed down to. */
-export const TemplateStanding = Schema.Literals(["on", "off", "changed", "behind"]);
+export const TemplateStanding = Schema.Literals(["on", "off", "changed", "behind", "incomplete"]);
 export type TemplateStanding = typeof TemplateStanding.Type;
 
 /** What the page of a template shows: a language, and what stands in front of it or takes its place. */
@@ -824,9 +825,18 @@ export const StaffRoute = Route.union({
     params: { id: ArticleId },
     search: { language: Schema.optionalKey(Language) },
   }),
-  /** With the form for one of the files, or for a new one, in front of them. */
+  /** With the form for a new one in front of them. */
   Downloads: Route.make("/admin/downloads", {
-    search: { ...DownloadFilter.fields, edit: Schema.optionalKey(Schema.Union([Schema.Literal("new"), DownloadId])) },
+    search: { ...DownloadFilter.fields, edit: Schema.optionalKey(Schema.Literal("new")) },
+  }),
+  /** A file with its versions. In front of it there is the form for what is said of it, or for one of its versions or a new one. */
+  Download: Route.make("/admin/downloads/:id", {
+    params: { id: DownloadId },
+    search: {
+      before: Schema.optionalKey(DownloadVersionId),
+      edit: Schema.optionalKey(Schema.Literal("file")),
+      version: editing(DownloadVersionId),
+    },
   }),
   /** With the form for new pictures in front of them, or the one that gives a picture another name or another file. */
   Pictures: Route.make("/admin/pictures", {
@@ -1068,6 +1078,14 @@ export const StaffRoute = Route.union({
       only: Schema.optionalKey(Schema.Literals(["on", "behind"])),
       /** The one that the page tells more about. */
       open: Schema.optionalKey(ModuleName),
+    },
+  }),
+  MailDomains: Route.make("/admin/mail-domains", {
+    search: {
+      /** The domain from which a test mail is about to be sent. */
+      test: Schema.optionalKey(Schema.String),
+      /** Whether the headers of one are entered that somebody else has. */
+      do: Schema.optionalKey(Schema.Literal("headers")),
     },
   }),
   MailTemplates: Route.make("/admin/mail-templates", {
@@ -1407,6 +1425,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewArticle: "content.change",
   Article: "content",
   Downloads: "content",
+  Download: "content",
   Pictures: "content",
   NetworkIssues: "content",
   NewNetworkIssue: "content.change",
@@ -1462,6 +1481,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Application: "settings",
   Plugins: "settings",
 
+  MailDomains: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",
   Notifications: "settings",

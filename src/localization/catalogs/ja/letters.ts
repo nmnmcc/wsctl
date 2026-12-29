@@ -112,6 +112,7 @@ export const letters: LetterWords = {
     TicketOpinion: "お問い合わせ {{ticket}} の評価",
     MailRefused: "受け付けられなかったメール{{#subject}}：{{subject}}{{/subject}}",
     IssueTold: "{{status}}：{{subject}}",
+    VersionReleased: "新しいバージョン：{{file}}{{#version}} {{version}}{{/version}}",
     WorkAhead: "メンテナンスの予定：{{subject}}",
     IssueSummary: "総括：{{subject}}",
     StockWaitInvited: "{{product}} の入荷通知：メールアドレスの確認",
@@ -314,6 +315,7 @@ export const letters: LetterWords = {
     used: "使用量",
     username: "ユーザー名",
     validUntil: "有効期限",
+    version: "バージョン",
     work: "作業",
   },
   said: {

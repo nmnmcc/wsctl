@@ -147,6 +147,18 @@ export const report: Messages["report"] = {
       title: "Notas baixas",
       about: "Notas um ou dois, com a última resposta",
     },
+    turned_away: {
+      title: "Tentativas recusadas",
+      about: "Acessos com falha, bloqueios e formulários sem desafio resolvido, por dia",
+    },
+    turned_away_countries: {
+      title: "Tentativas recusadas por país",
+      about: "Pelo país em que a rede está registrada",
+    },
+    turned_away_networks: {
+      title: "Tentativas recusadas por rede",
+      about: "Redes com mais acessos com falha, bloqueios e formulários sem desafio resolvido",
+    },
     suspended: {
       title: "Serviços suspensos",
       about: "Serviços suspensos agora, com motivo, os mais antigos primeiro",
@@ -207,6 +219,13 @@ export const report: Messages["report"] = {
     opinions: "Opiniões",
     givenOn: "Data da opinião",
     comment: "Comentário",
+    failedSignIns: "Acessos com falha",
+    blocked: "Bloqueios",
+    unsolved: "Desafios não resolvidos",
+    attempts: "Tentativas",
+    networks: "Redes",
+    network: "Rede",
+    lastOn: "Última em",
     since: "Desde",
     answers: "Respostas",
     score: "Nota",

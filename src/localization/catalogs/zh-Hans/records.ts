@@ -653,6 +653,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `删除待办事项“${todo}”`,
   RecordSaved: ({ record, name }) => `保存${records[record]} ${name}`,
   IssueTold: ({ name, status }) => `网络事件“${name}”：${vocabulary.issueStatus[status]}`,
+  VersionReleased: ({ name, number }) => (number === null ? `“${name}”有新版本` : `“${name}”版本 ${number} 已发布`),
+  VersionWithdrawn: ({ name, number }) =>
+    number === null ? `“${name}”的一个版本已下架` : `“${name}”版本 ${number} 已下架`,
+  VersionOffered: ({ name, number }) =>
+    number === null ? `“${name}”的一个版本已重新上架` : `“${name}”版本 ${number} 已重新上架`,
   IssueCompensated: ({ customers, name, share }) =>
     `网络事件“${name}”的余额补偿：月费的 ${format.rate(share)}，客户 ${format.number(customers)} 位`,
   FollowingChanged: () => "更改网络通知设置",
@@ -725,6 +730,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FileHomeChanged: ({ fileKind, store }) =>
     `更改文件的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本服务器"}`,
   FilesMoved: ({ fileKind, files }) => `移动 ${format.number(files)} 个文件：${vocabulary.fileKind[fileKind]}`,
+  SecretsResealed: ({ secrets }) => `用新密钥重新加密 ${format.number(secrets)} 项已保存的机密`,
   FileHeld: ({ name, what }) => (what === null ? `病毒扫描拦截文件 ${name}` : `病毒扫描拦截文件 ${name}：${what}`),
   FileReleased: ({ name }) => `放行被拦截的文件 ${name}`,
   BackupsPlanned: ({ keepDays, where }) =>

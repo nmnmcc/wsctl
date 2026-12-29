@@ -132,15 +132,38 @@ page of the service. Others do not learn that it exists. Contacts need access to
 
 **Support → Files** lists them all, with a view for each kind of readers. For a file of certain products it says how many
 running services give it to their customers, to staff who may see services. wsctl counts how often each file was downloaded, once
-a day for each visitor. Choose the title of a file to change it.
+a day for each visitor. Choose the title of a file to see its versions and to change it.
 
 Files can have up to 100 MB, unless you change that under **Settings → Help, news and network**. The web server in front
-of wsctl must [let uploads of that size through](installation.md#put-a-web-server-in-front). To replace a file, choose
-another one. Its address stays the same. The old file is kept for 30 days, and staff can download it until then under
-**Versions**.
+of wsctl must [let uploads of that size through](installation.md#put-a-web-server-in-front).
 
-With the [daily work](operating.md#the-daily-work) wsctl looks whether each file can still be downloaded. It asks the servers of
-files that lie elsewhere for their state and does not load the file. The column **Link** has what it found: **OK**, the status with
+### Versions of a file
+
+**New version** on the page of a file adds one: a file or an address, a **number** such as `2.1` if you count them, the day on
+which it came out, and in Markdown **what's new**. The version with the last day is the one that everybody gets. The address of the
+file stays the same, so links in articles and mails lead to the newest one. An older version can be added later with its own day,
+and does not take that place.
+
+Earlier versions stay there for whoever needs them, on a page of their own that the help links to. With **Withdraw previous
+version** the new one takes the place of the latest instead, which is chosen already for files without numbers. **Withdraw** in the
+menu of a version does the same at any time, such as when it turns out to be broken: everybody has the one before it again at once.
+A withdrawn version is kept for 30 days. Staff can download it until then, and **Offer again** brings it back. A file of which
+all versions are withdrawn is not in the help.
+
+Those who have the file learn of a new version in two ways:
+
+- **By mail**, if the file is for customers with certain products and you choose **Email customers with these products**. Every
+  customer with a running service of them gets one [mail](mail.md#what-is-sent-and-to-whom) with the number and what is new, a few
+  minutes later. It waits until the [virus scanner](operating.md#a-virus-scanner) has let the file through and until customers can
+  see the file, and the list says how many got one. You can choose it later too, but a mail that has gone out does not go out again.
+- **By feed**, if everyone may have the file. Its page has the address of a feed in the Atom format with all versions.
+
+A program that builds your files can [publish them itself](api.md#calls).
+
+### Files that cannot be downloaded
+
+With the [daily work](operating.md#the-daily-work) wsctl looks whether each version that is offered can still be downloaded. It asks
+the servers of files that lie elsewhere for their state and does not load the file. The column **Link** has what it found: **OK**, the status with
 which the server refused, such as 404, **No response**, or **File missing** for one that should lie at your installation. The
 overview tells how many cannot be downloaded.
 

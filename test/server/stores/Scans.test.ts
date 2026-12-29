@@ -11,6 +11,7 @@ import * as CustomerFiles from "#server/CustomerFiles";
 import { Database } from "#server/database/Database";
 import * as schema from "#server/database/schema/index";
 import * as Downloads from "#server/Downloads";
+import * as DownloadVersions from "#server/DownloadVersions";
 import * as Health from "#server/Health";
 import * as Look from "#server/Look";
 import { unreachable } from "#server/modules/ModuleError";
@@ -204,20 +205,21 @@ layer(World.layer, { buildPerTest: true })("What a scanner says of files", (test
       const categoryId = yield* operation(
         Categories.add({ parentId: null, name: { en: "Files" }, readers: "everyone", position: 0 }),
       );
-      const download = { categoryId, title: { en: "Tool" }, body: {}, position: 0, url: null } as const;
+      const download = { categoryId, title: { en: "Tool" }, body: {}, position: 0 } as const;
+      const version = { ...World.version, url: null };
       const downloadId = yield* by(
         withFiles(
           [upload("tool.zip", "harmful")],
-          ([file]) => operation(Downloads.add({ ...download, access: { _tag: "Everyone" } }, file)),
+          ([file]) => operation(Downloads.add({ ...download, version, access: { _tag: "Everyone" } }, file)),
           "downloads",
         ),
       );
       const reader = { language: "en", customer: null } as const;
       assert.strictEqual(yield* answerOf(inquiry(Downloads.find(downloadId, reader))), "NotFound");
       assert.isEmpty(yield* inquiry(Downloads.listIn(reader, [categoryId])));
-      const { file } = yield* inquiry(Downloads.record(downloadId));
-      assert.deepStrictEqual(file?.scan, { _tag: "Found", what: "Win.Test.Harmful-1" });
-      assert.strictEqual(yield* answerOf(inquiry(Downloads.sendingOwn(downloadId))), "file_held");
+      const { latest } = yield* inquiry(Downloads.record(downloadId));
+      assert.deepStrictEqual(latest?.file?.scan, { _tag: "Found", what: "Win.Test.Harmful-1" });
+      assert.strictEqual(yield* answerOf(inquiry(DownloadVersions.sendingOwn(downloadId))), "file_held");
 
       const { id: customerId } = yield* World.addCustomer();
       const contract = { title: "Contract", standing: "shared", signBy: null, serviceId: null } as const;

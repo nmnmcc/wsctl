@@ -270,6 +270,7 @@ export const pages = {
   ),
   Article: Component.lazy("Article", () => import("./pages/content/Article.ts").then((file) => file.Article)),
   Downloads: Component.lazy("Downloads", () => import("./pages/content/Downloads.ts").then((file) => file.Downloads)),
+  Download: Component.lazy("Download", () => import("./pages/content/Download.ts").then((file) => file.Download)),
   Pictures: Component.lazy("Pictures", () => import("./pages/content/Pictures.ts").then((file) => file.Pictures)),
   NetworkIssues: Component.lazy("NetworkIssues", () =>
     import("./pages/content/NetworkIssues.ts").then((file) => file.NetworkIssues),
@@ -365,6 +366,9 @@ export const pages = {
   ),
   IdentityProvider: Component.lazy("IdentityProvider", () =>
     import("./pages/setup/IdentityProvider.ts").then((file) => file.IdentityProvider),
+  ),
+  MailDomains: Component.lazy("MailDomains", () =>
+    import("./pages/setup/MailDomains.ts").then((file) => file.MailDomains),
   ),
   MailTemplates: Component.lazy("MailTemplates", () =>
     import("./pages/setup/MailTemplates.ts").then((file) => file.MailTemplates),
@@ -562,6 +566,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewArticle: (route) => pages.NewArticle(h, of(route)),
     Article: (route) => pages.Article(h, of(route)),
     Downloads: (route) => pages.Downloads(h, of(route)),
+    Download: (route) => pages.Download(h, of(route)),
     Pictures: (route) => pages.Pictures(h, of(route)),
     NetworkIssues: (route) => pages.NetworkIssues(h, of(route)),
     NewNetworkIssue: (route) => pages.NewNetworkIssue(h, of(route)),
@@ -615,6 +620,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Application: (route) => pages.Application(h, of(route)),
     Plugins: (route) => pages.Plugins(h, of(route)),
 
+    MailDomains: (route) => pages.MailDomains(h, of(route)),
     MailTemplates: (route) => pages.MailTemplates(h, of(route)),
     MailTemplate: (route) => pages.MailTemplate(h, of(route)),
     Notifications: (route) => pages.Notifications(h, of(route)),

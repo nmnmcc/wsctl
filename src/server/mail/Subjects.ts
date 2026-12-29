@@ -2024,6 +2024,26 @@ const abouts = {
     Effect.map(aboutClosed(ticketId), ({ factsOf, ticket }) => ({ ticket, facts: (_, reader) => factsOf(reader) })),
   MailRefused: ({ reason, subject }) =>
     Effect.succeed({ facts: ({ messages }) => ({ subject, reason: messages.mail.refusal[reason] }) }),
+  VersionReleased: Effect.fnUntraced(function* ({ versionId: id }) {
+    const { read } = yield* Database;
+    const { download, notes, number, publishedOn } = yield* asked(
+      read.query.downloadVersions.findFirst({
+        where: { id, keptUntil: { isNull: true } },
+        with: { download: { columns: { id: true, title: true } } },
+      }),
+    );
+    const { href: link } = yield* Site.downloadPage(download.id);
+    const message = yield* drawnIn(notes);
+    return {
+      facts: ({ find, format, translate }) => ({
+        file: translate(download.title),
+        version: number ?? "",
+        day: format.day(publishedOn),
+        message: find(message)?.text ?? "",
+        link,
+      }),
+    };
+  }),
   IssueTold: Effect.fnUntraced(function* ({ updateId: id }) {
     const { read } = yield* Database;
     const { body, issue, status } = yield* asked(

@@ -17,7 +17,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { MailSettings } from "./MailSettings.ts";
-import { ArticleLink, Changed, FileLink, SectionPath, sizeOf } from "./Sections.ts";
+import { ArticleLink, Changed, FileLink, SectionPath, sizeOf, VersionLink } from "./Sections.ts";
 
 class ReadArticle extends UiHttpApi.QueryService<ReadArticle>()("customer/ReadArticle", {
   ...queries,
@@ -150,8 +150,10 @@ export const Article = Html.component({
                               h.li
                                 .key(file.id)
                                 .children(
-                                  h.div.class("lines-text").children(FileLink(h, h.reads, file)),
-                                  h.span.class("lines-end faint small").children(sizeOf(h.reads, file)),
+                                  h.div
+                                    .class("lines-text")
+                                    .children(FileLink(h, h.reads, file), VersionLink(h, h.reads, file)),
+                                  h.span.class("lines-end faint small").children(sizeOf(h.reads, file.latest)),
                                 ),
                             ),
                           ),

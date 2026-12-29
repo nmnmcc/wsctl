@@ -22,7 +22,15 @@ import { Texts } from "../../Texts.ts";
 import { Comparing, comparingLayers } from "./Comparing.ts";
 import { DeliveryPart } from "./Delivery.ts";
 import { DraftFields, draftLayers, LanguageTabs } from "./Drafts.ts";
-import { ChangeTemplates, ListVersions, SaveDraft, usageOf, Versions, writtenBy } from "./TemplateParts.ts";
+import {
+  ChangeTemplates,
+  LackingLanguages,
+  ListVersions,
+  SaveDraft,
+  usageOf,
+  Versions,
+  writtenBy,
+} from "./TemplateParts.ts";
 
 const group = "mailTemplates";
 
@@ -84,8 +92,20 @@ export const MailTemplate = Html.component({
       const at = (next: typeof search) => StaffRoute.MailTemplate.href({ params, search: { language, ...next } });
       const all = AsyncResult.all({ template: h.queries.template, versions: h.queries.versions });
       return LoadedPage(h, words, all, ({ template, versions }) => {
-        const { behind, buttons, delivery, disabled, drafts, files, kind, lately, message, originals, replaced } =
-          template;
+        const {
+          behind,
+          buttons,
+          delivery,
+          disabled,
+          drafts,
+          files,
+          kind,
+          lately,
+          message,
+          missing,
+          originals,
+          replaced,
+        } = template;
         const isReplaced = Array.contains(replaced, language);
         const compared = form === "compare";
         const former = Array.findFirst(versions, ({ id }) => id === wanted);
@@ -156,6 +176,7 @@ export const MailTemplate = Html.component({
                   ]
                 : [
                     Figures(h, usageOf(h, words, texts, lately, versions)),
+                    LackingLanguages(h, words, texts, missing),
                     LanguageTabs(
                       h,
                       words,

@@ -1,26 +1,30 @@
 /**
  * How often somebody was turned away by a block, how often people were asked to show that they are there, how it ended
  * that other programs sent them here to sign in, how other services did with which they sign in, and how often own
- * websites asked the store, and why codes of promotions did not count. Programs bring this about by the thousand, so it is counted here and written down together
+ * websites asked the store, why codes of promotions did not count, and from which networks somebody was turned away by
+ * whatever keeps programs out. Programs bring this about by the thousand, so it is counted here and written down together
  * every few seconds: being refused makes the database work for nobody.
  */
-import { inArray, lt, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import { Array, Context, Data, DateTime, Effect, Layer, MutableHashMap, Option, Schedule } from "effect";
+import { IpNetwork } from "effect/net";
 
 import type { SignInEnd } from "#domain/Applications";
-import { toldDays } from "#domain/Blocks";
-import { addDays, ofInstant } from "#domain/CalendarDate";
+import { type Defence, toldDays } from "#domain/Blocks";
+import { addDays, type CalendarDate, ofInstant } from "#domain/CalendarDate";
 import type { CaptchaPlace } from "#domain/Captcha";
 import type { ApplicationId, BlockId, IdentityProviderId, PromotionId } from "#domain/Ids";
+import { networkOfStranger } from "#domain/Network";
 import type { PromotionRefusal } from "#domain/Promotions";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { countryOf } from "./NetworkCountries.ts";
 import { office, onItsOwn } from "./Operation.ts";
 
 const { applicationDays, applications, blockDays, blocks, captchaDays, identityProviderDays, identityProviders } =
   tables;
-const { promotionRefusals, promotions, websiteDays } = tables;
+const { promotionRefusals, promotions, turnedAway, websiteDays } = tables;
 
 interface Hits {
   readonly hits: number;
@@ -44,6 +48,18 @@ interface Checks {
   readonly asked: number;
   readonly passed: number;
 }
+
+/** That something has turned away somebody from a network. Of whoever is one too many at once the network is not known. */
+class Turned extends Data.Class<{ readonly by: Defence; readonly network: string | null }> {}
+
+/** So many networks are told apart until all is written down, as a program can have any number of them. */
+const mostAtOnce = 1000;
+
+/** And so many on one day. Of all others there is only the country. */
+const mostOnDay = 5000;
+
+/** For so many days it is known which network it was. */
+const knownFor = 90;
 
 /** What a service was asked: whether it did its part, and what it said the last time that it did not. */
 interface Answers {
@@ -210,11 +226,64 @@ const writeRefusals = Effect.fnUntraced(function* (counted: ReadonlyArray<readon
     });
 });
 
+/** What was counted before and what comes to it are one number. */
+const more = {
+  target: [turnedAway.day, turnedAway.by, turnedAway.network, turnedAway.country],
+  set: { times: sql`${turnedAway.times} + excluded.times` },
+};
+
+const writeTurned = Effect.fnUntraced(function* (counted: ReadonlyArray<readonly [Turned, number]>) {
+  // Whoever was asked for a solved puzzle and then showed one was not turned away.
+  const some = Array.filter(counted, ([, times]) => times !== 0);
+  if (!Array.isReadonlyArrayNonEmpty(some)) return;
+  const writer = yield* Writer;
+  const { settings } = yield* office;
+  const day = ofInstant(DateTime.setZone(yield* DateTime.now, settings.timeZone));
+  yield* writer
+    .insert(turnedAway)
+    .select(
+      () => sql`
+    select ${day}::date, by, case when is_told then network end, case when not is_told then ${countryOf(sql`network`)} end, sum(times)
+    from (
+      select given.*, exists (
+        select from ${turnedAway} where ${turnedAway.day} = ${day} and ${turnedAway.network} = given.network
+      ) or row_number() over () + (
+        select count(distinct ${turnedAway.network}) from ${turnedAway} where ${turnedAway.day} = ${day}
+      ) <= ${mostOnDay} as is_told
+      from unnest(
+        ${sql.param(Array.map(some, ([{ by }]) => by))}::text[],
+        ${sql.param(Array.map(some, ([{ network }]) => network))}::cidr[],
+        ${sql.param(Array.map(some, ([, times]) => times))}::int[]
+      ) as given (by, network, times)
+    ) as given
+    group by 2, 3, 4`,
+    )
+    .onConflictDoUpdate(more);
+  // Where everybody has solved their puzzle in the end, there is nothing to tell of.
+  yield* writer.delete(turnedAway).where(and(eq(turnedAway.day, day), eq(turnedAway.times, 0)));
+});
+
+/** Of what was long ago it is enough to know from which countries it came. */
+const forgetNetworks = Effect.fnUntraced(function* (today: CalendarDate) {
+  const writer = yield* Writer;
+  const isOld = and(isNotNull(turnedAway.network), lt(turnedAway.day, addDays(today, 1 - knownFor)));
+  yield* writer
+    .insert(turnedAway)
+    .select(
+      () =>
+        sql`select day, by, null::cidr, ${countryOf(sql`network`)}, sum(times) from ${turnedAway} where ${isOld} group by 1, 2, 4`,
+    )
+    .onConflictDoUpdate(more);
+  yield* writer.delete(turnedAway).where(isOld);
+});
+
 /** Older days are not shown. */
 const forgetOld = Effect.gen(function* () {
   const writer = yield* Writer;
   const { settings } = yield* office;
-  const first = addDays(ofInstant(DateTime.setZone(yield* DateTime.now, settings.timeZone)), 1 - toldDays);
+  const today = ofInstant(DateTime.setZone(yield* DateTime.now, settings.timeZone));
+  const first = addDays(today, 1 - toldDays);
+  yield* forgetNetworks(today);
   yield* writer.delete(blockDays).where(lt(blockDays.day, first));
   yield* writer.delete(captchaDays).where(lt(captchaDays.day, first));
   yield* writer.delete(applicationDays).where(lt(applicationDays.day, first));
@@ -237,6 +306,8 @@ export class Tallies extends Context.Service<
     readonly ask: (website: string) => Effect.Effect<void>;
     /** Counts that the code of a promotion did not count. */
     readonly refuse: (promotionId: PromotionId, rule: PromotionRefusal) => Effect.Effect<void>;
+    /** Counts that something has turned away somebody from an address, or with a number below zero that it did not after all. */
+    readonly turnAway: (by: Defence, ip: string, times?: number) => Effect.Effect<void>;
     /** Writes down what was counted. */
     readonly write: Effect.Effect<void>;
   }
@@ -251,6 +322,7 @@ export class Tallies extends Context.Service<
       const answered = MutableHashMap.empty<IdentityProviderId, Answers>();
       const asking = MutableHashMap.empty<string, Hits>();
       const refused = MutableHashMap.empty<Refused, Hits>();
+      const turned = MutableHashMap.empty<Turned, number>();
 
       const write = Effect.gen(function* () {
         const hits = yield* taken(blocked);
@@ -259,7 +331,16 @@ export class Tallies extends Context.Service<
         const answers = yield* taken(answered);
         const askings = yield* taken(asking);
         const refusals = yield* taken(refused);
-        const all: ReadonlyArray<ReadonlyArray<unknown>> = [hits, checks, signIns, answers, askings, refusals];
+        const turnings = yield* taken(turned);
+        const all: ReadonlyArray<ReadonlyArray<unknown>> = [
+          hits,
+          checks,
+          signIns,
+          answers,
+          askings,
+          refusals,
+          turnings,
+        ];
         if (Array.every(all, Array.isReadonlyArrayEmpty)) return;
         const { transaction } = yield* Database;
         yield* transaction(
@@ -271,6 +352,7 @@ export class Tallies extends Context.Service<
               writeAnswers(answers),
               writeAskings(askings),
               writeRefusals(refusals),
+              writeTurned(turnings),
               forgetOld,
             ],
             {
@@ -299,6 +381,12 @@ export class Tallies extends Context.Service<
                 : { ...before, failed: before.failed + 1, failedAt: at, trouble },
             ),
           ),
+        turnAway: (by, ip, times = 1) => {
+          const network = Option.getOrNull(Option.map(networkOfStranger(ip), IpNetwork.format));
+          const told = new Turned({ by, network });
+          const isTold = MutableHashMap.size(turned) < mostAtOnce || MutableHashMap.has(turned, told);
+          return another(turned, isTold ? told : new Turned({ by, network: null }), 0, (before) => before + times);
+        },
         write,
       });
     }),

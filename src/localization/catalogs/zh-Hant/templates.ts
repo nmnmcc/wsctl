@@ -109,6 +109,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     TicketOpinion: "徵求對協助的評價",
     MailRefused: "未被接收的郵件",
     IssueTold: "網路事件的進展",
+    VersionReleased: "檔案的新版本",
     WorkAhead: "計畫維護預告",
     IssueSummary: "網路事件的總結",
     StockWaitInvited: "確認接收到貨通知的地址",

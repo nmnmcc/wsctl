@@ -140,6 +140,7 @@ type Plain = Extract<
   | "used"
   | "username"
   | "validUntil"
+  | "version"
 >;
 
 /** The values that are made of more than one fact. */
@@ -494,6 +495,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   TicketClosed: [rows("subject", maybe("opinion")), say("reopen"), link],
   TicketOpinion: [rows("subject"), link],
   MailRefused: [rows(maybe("subject"), "reason"), say("unread")],
+  VersionReleased: [rows(maybe("version"), "dated"), plain(given("message", "{{message}}")), link],
   IssueTold: [message, rows("status", maybe("expectedEnd")), link],
   WorkAhead: [rows("begin", maybe("expectedEnd")), message, link],
   IssueSummary: [message, link],

@@ -25,6 +25,7 @@ export const reports: StaffTexts["reports"] = {
     tickets: (count) => `${count.text} 张`,
     tags: (count) => `${count.text} 种`,
     answers: (count) => `${count.text} 条`,
+    attempts: (count) => `${count.text} 次`,
     opinions: (count) => `${count.text} 条`,
     origins: (count) => `${count.text} 种`,
     projects: (count) => `${count.text} 个`,

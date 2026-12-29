@@ -164,6 +164,18 @@ export const report: Messages["report"] = {
       title: "Schlechte Bewertungen",
       about: "Bewertungen von eins oder zwei, mit der letzten Antwort",
     },
+    turned_away: {
+      title: "Abgewiesene Versuche",
+      about: "Fehlgeschlagene Anmeldungen, Sperren und Formulare ohne gelöste Aufgabe nach Tag",
+    },
+    turned_away_countries: {
+      title: "Abgewiesene Versuche nach Land",
+      about: "Nach dem Land, in dem das Netz registriert ist",
+    },
+    turned_away_networks: {
+      title: "Abgewiesene Versuche nach Netz",
+      about: "Netze mit den meisten fehlgeschlagenen Anmeldungen, Sperren und Formularen ohne gelöste Aufgabe",
+    },
     suspended: {
       title: "Gesperrte Dienste",
       about: "Derzeit gesperrte Dienste mit Grund, längste Sperre zuerst",
@@ -224,6 +236,13 @@ export const report: Messages["report"] = {
     opinions: "Meinungen",
     givenOn: "Abgegeben am",
     comment: "Kommentar",
+    failedSignIns: "Fehlgeschlagene Anmeldungen",
+    blocked: "Gesperrt",
+    unsolved: "Ungelöste Aufgaben",
+    attempts: "Versuche",
+    networks: "Netze",
+    network: "Netz",
+    lastOn: "Zuletzt am",
     since: "Seit",
     answers: "Antworten",
     score: "Bewertung",

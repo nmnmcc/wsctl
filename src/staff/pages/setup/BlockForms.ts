@@ -184,7 +184,7 @@ export const BlockForms = Html.component({
                 props: {
                   subject: null,
                   initial: {
-                    subject: { _tag: "Network", at: "", areas: usual },
+                    subject: { _tag: "Network", at: search.address ?? "", areas: usual },
                     reason: "",
                     until: null,
                   },

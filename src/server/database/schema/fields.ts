@@ -19,7 +19,7 @@ import { type FieldKey, Shape } from "#domain/CustomFields";
 import type { CustomerId, DepartmentId, FieldId, ProductId, ServiceId, TicketId } from "#domain/Ids";
 import { TranslatedLine, TranslatedNotes } from "#domain/Translated";
 
-import { bytes, id, json } from "../columns.ts";
+import { id, json, sealed } from "../columns.ts";
 import { products } from "./catalog.ts";
 import { customers } from "./customers.ts";
 import { services } from "./sales.ts";
@@ -90,7 +90,7 @@ export const fieldValues = snakeCase.table(
       .references(() => tickets.id, { onDelete: "cascade" }),
     value: json(Schema.Union([Schema.String, Schema.Boolean])),
     /** A password, sealed. */
-    secret: bytes(),
+    secret: sealed("field"),
   },
   (t) => [
     foreignKey({ name: "field_values_field", columns: [t.fieldId, t.of], foreignColumns: [fields.id, fields.of] })

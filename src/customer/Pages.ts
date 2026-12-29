@@ -139,6 +139,7 @@ export const pages = {
   HelpCategory: Component.lazy("HelpCategory", () =>
     import("./pages/content/HelpCategory.ts").then((file) => file.HelpCategory),
   ),
+  Download: Component.lazy("Download", () => import("./pages/content/Download.ts").then((file) => file.Download)),
   Article: Component.lazy("Article", () => import("./pages/content/Article.ts").then((file) => file.Article)),
   News: Component.lazy("News", () => import("./pages/content/News.ts").then((file) => file.News)),
   Announcement: Component.lazy("Announcement", () =>
@@ -255,6 +256,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute, session
     Ticket: (route) => pages.Ticket(h, of(route)),
     Help: (route) => pages.Help(h, of(route)),
     HelpCategory: (route) => pages.HelpCategory(h, of(route)),
+    Download: (route) => pages.Download(h, of(route)),
     Article: (route) => pages.Article(h, of(route)),
     News: (route) => pages.News(h, of(route)),
     Announcement: (route) => pages.Announcement(h, of(route)),

@@ -13,10 +13,10 @@ import {
   Step,
   type StepState,
 } from "#domain/Health";
+import { failedProofs, missingProofs } from "#domain/MailDomains";
 import { grants } from "#domain/Permission";
 import { keyStateAt } from "#domain/Staff";
 import { ScannerState } from "#domain/Stores";
-import { mailDomainOf } from "#domain/Text";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as Backups from "./Backups.ts";
@@ -25,16 +25,17 @@ import * as DailyHistory from "./DailyHistory.ts";
 import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import * as Downloads from "./Downloads.ts";
+import * as DownloadVersions from "./DownloadVersions.ts";
 import { Footing } from "./Footing.ts";
 import * as Funds from "./Funds.ts";
 import { Jobs } from "./Jobs.ts";
 import { isTwoStep } from "./Logins.ts";
+import * as MailDomains from "./MailDomains.ts";
 import * as MailSending from "./MailSending.ts";
 import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
 import * as SealedSecrets from "./SealedSecrets.ts";
-import * as SenderProofs from "./SenderProofs.ts";
+import { Vault } from "./security/Vault.ts";
 import * as Scans from "./stores/Scans.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as Usage from "./Usage.ts";
@@ -111,33 +112,36 @@ const silentServers = Effect.gen(function* () {
   });
 });
 
-/** The mail server of the environment, if mails go there, and what the domains lack that mails come from. */
-const post = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const { mailServer, records } = yield* Footing;
-  const way = yield* MailSending.way;
-  const server = way._tag === "Server" ? yield* mailServer : null;
-  if (way._tag === "Nowhere") return { server, senders: [] };
-  const from = way._tag === "Server" ? way.from : way.address;
-  const templates = yield* read.query.mailTemplates.findMany({
-    where: { disabled: false },
-    columns: { delivery: true },
-  });
-  const own = Array.flatMap(templates, ({ delivery }) => Array.fromNullishOr(delivery.senderAddress));
-  const selectors = yield* SenderProofs.selectors;
-  const senders = yield* Effect.forEach(
-    Array.dedupe(Array.map([from, ...own], mailDomainOf)),
-    (domain) =>
-      Effect.map(
-        records(domain, selectors),
-        Option.map((found) => ({
-          domain,
-          lacks: Array.flatMap(found, ({ proof, text }) => (text === null ? [proof] : [])),
-        })),
-      ),
-    { concurrency: 5 },
-  );
-  return { server, senders: Array.getSomes(senders) };
+/** What the domains lack that mails come from, and how their last test mails did. Nothing where nobody knows anything. */
+const senders = Effect.gen(function* () {
+  const domains = yield* MailDomains.list;
+  const known = Array.filter(domains, ({ records }) => records !== null);
+  const tested = Array.filter(domains, ({ trial }) => trial !== null && trial.found !== null);
+  const awaited = Array.filter(domains, ({ trial }) => trial !== null && trial.isRead);
+  return {
+    SenderUnproven: Array.isReadonlyArrayEmpty(known)
+      ? null
+      : Array.flatMap(known, ({ domain, records }) => {
+          const lacks = missingProofs({ records });
+          return Array.isReadonlyArrayEmpty(lacks) ? [] : [{ _tag: "SenderUnproven" as const, domain, lacks }];
+        }),
+    SenderDoubted: Array.isReadonlyArrayEmpty(tested)
+      ? null
+      : Array.flatMap(tested, ({ domain, records, trial }) => {
+          // What is not in the DNS cannot hold, and is said already.
+          const failed = Array.difference(failedProofs({ trial }), missingProofs({ records }));
+          return Array.isReadonlyArrayNonEmpty(failed)
+            ? [{ _tag: "SenderDoubted" as const, domain, broken: failed }]
+            : [];
+        }),
+    TrialLost: Array.isReadonlyArrayEmpty(awaited)
+      ? null
+      : Array.flatMap(awaited, ({ domain, trial }) =>
+          trial?.state === "late"
+            ? [{ _tag: "TrialLost" as const, domain, ...Struct.pick(trial, ["recipient", "sentAt"]) }]
+            : [],
+        ),
+  };
 });
 
 /** Less of a disk than this should not be free, as a part of the whole. */
@@ -165,12 +169,13 @@ const heldBack = Effect.gen(function* () {
 const looked = Effect.gen(function* () {
   const { read } = yield* Database;
   const { _tag: way } = yield* MailSending.way;
+  const server = way === "Server" ? yield* (yield* Footing).mailServer : null;
   const { late } = yield* Jobs.use(({ backlog }) => backlog);
   const daily = yield* DailyHistory.state;
   const mails = yield* MailSending.failed;
   const returned = yield* MailSending.returned;
   const work = yield* read.$count(failures);
-  const broken = yield* Downloads.broken;
+  const broken = yield* DownloadVersions.broken;
   const unknown = yield* Usage.untold;
   const hooks = yield* read.query.hooks.findMany({
     where: { enabled: true, failingSince: { isNotNull: true } },
@@ -184,11 +189,16 @@ const looked = Effect.gen(function* () {
   const footing = yield* Footing;
   const disk = yield* footing.disk;
   const lead = Math.round(Math.abs(yield* footing.clockLead));
-  const { senders, server } = yield* post;
-  const secrets = yield* SealedSecrets.lost;
+  const { names } = yield* Vault;
+  const { lost, old } = yield* SealedSecrets.hanging;
   const funds = yield* Funds.short;
   const found: Looked = {
-    SecretsLost: Array.isReadonlyArrayNonEmpty(secrets) ? [{ _tag: "SecretsLost", secrets }] : [],
+    SecretsLost: Array.isReadonlyArrayNonEmpty(lost) ? [{ _tag: "SecretsLost", secrets: lost }] : [],
+    KeyReplaced: Array.isReadonlyArrayNonEmpty(old)
+      ? [{ _tag: "KeyReplaced", secrets: old }]
+      : names.length === 1
+        ? null
+        : [],
     BackupLate:
       backups === null
         ? null
@@ -217,12 +227,7 @@ const looked = Effect.gen(function* () {
           : [{ _tag: "MailServerClosed", address: server.address, detail: server.trouble }],
     MailsNotSent: mails > 0 ? [{ _tag: "MailsNotSent", mails }] : way === "Nowhere" ? null : [],
     MailsReturned: returned > 0 ? [{ _tag: "MailsReturned", mails: returned }] : null,
-    SenderUnproven: Array.isReadonlyArrayEmpty(senders)
-      ? null
-      : Array.map(
-          Array.filter(senders, ({ lacks }) => Array.isReadonlyArrayNonEmpty(lacks)),
-          (sender) => ({ _tag: "SenderUnproven", ...sender }),
-        ),
+    ...(yield* senders),
     WorkFailed: work > 0 ? [{ _tag: "WorkFailed", jobs: work }] : [],
     SystemSilent: Array.map(yield* silent, ({ calls, module }) => ({ _tag: "SystemSilent", module, calls })),
     UseUnknown: unknown === null ? null : unknown > 0 ? [{ _tag: "UseUnknown", services: unknown }] : [],

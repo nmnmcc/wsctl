@@ -8,10 +8,11 @@ import { partsOf } from "#domain/Placeholders";
 import { addressIn } from "#domain/Site";
 import type { ReadyFilter, ReadyTexts } from "#domain/Support";
 import { find as findText } from "#domain/Translated";
+import { folded } from "#domain/Unicode";
 
 import * as Content from "./Content.ts";
 import { Database } from "./database/Database.ts";
-import { folded, wordsOf } from "./database/Words.ts";
+import { wordsOf } from "./database/Words.ts";
 import { known, Office } from "./Operation.ts";
 import { Site } from "./Site.ts";
 import { cannedReplyList, colleague, sighted, speaking } from "./Support.ts";

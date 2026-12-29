@@ -79,6 +79,7 @@ interface Row {
   /** The languages in which the operator has written it. */
   readonly written: ReadonlyArray<Language>;
   readonly behind: ReadonlyArray<Language>;
+  readonly missing: ReadonlyArray<Language>;
   readonly products: OwnTemplateView["products"];
   readonly sent: number;
 }
@@ -88,6 +89,7 @@ const isStanding: Readonly<Record<TemplateStanding, (row: Row) => boolean>> = {
   off: ({ isOff }) => isOff,
   changed: ({ isOwn, written }) => !isOwn && Array.isReadonlyArrayNonEmpty(written),
   behind: ({ behind }) => Array.isReadonlyArrayNonEmpty(behind),
+  incomplete: ({ missing }) => Array.isReadonlyArrayNonEmpty(missing),
 };
 
 const isMessage = Schema.is(TemplateName);
@@ -131,7 +133,7 @@ export const MailTemplates = Html.component({
         Array.isReadonlyArrayEmpty(languages) ? "–" : format.list(Array.map(languages, (each) => endonyms[each]));
 
       const rowsOf = (templates: ReadonlyArray<TemplateEntry>, ownOnes: ReadonlyArray<OwnTemplateView>) => [
-        ...Array.map(templates, ({ behind, disabled, kind, lately, message, replaced }): Row => ({
+        ...Array.map(templates, ({ behind, disabled, kind, lately, message, missing, replaced }): Row => ({
           id: message,
           name: names.title[message],
           kind,
@@ -140,10 +142,11 @@ export const MailTemplates = Html.component({
           isOff: disabled,
           written: replaced,
           behind,
+          missing,
           products: [],
           sent: lately.sent,
         })),
-        ...Array.map(ownOnes, ({ drafts, id, lately, name, products, topic }): Row => ({
+        ...Array.map(ownOnes, ({ drafts, id, lately, missing, name, products, topic }): Row => ({
           id,
           name,
           kind: kinds[topic],
@@ -152,6 +155,7 @@ export const MailTemplates = Html.component({
           isOff: false,
           written: Struct.keys(drafts),
           behind: [],
+          missing,
           products,
           sent: lately.sent,
         })),
@@ -249,13 +253,14 @@ export const MailTemplates = Html.component({
                 },
                 {
                   name: view === "own" ? ownTemplates.languages : own.isOwn,
-                  cell: (within, { behind, written }) =>
-                    Array.isReadonlyArrayEmpty(behind)
-                      ? list(written)
-                      : within.div.children(
-                          list(written),
-                          within.div.class("small").children(Status(within, "warn", own.standing.behind)),
-                        ),
+                  cell: (within, { behind, missing, written }) =>
+                    within.div.children(
+                      list(written),
+                      Array.isReadonlyArrayNonEmpty(behind) &&
+                        within.div.class("small").children(Status(within, "warn", own.standing.behind)),
+                      Array.isReadonlyArrayNonEmpty(missing) &&
+                        within.div.class("small").children(Status(within, "warn", own.lacking(list(missing)))),
+                    ),
                 },
                 view === "own" && {
                   name: ownTemplates.use,

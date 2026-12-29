@@ -13,11 +13,17 @@ import { Actor, adminId } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { asked, first, Office } from "./Operation.ts";
+import type { Sealed } from "./security/Sealed.ts";
 
 const { admins, sharedSecrets } = tables;
 
 /** Whose secret it is. */
 export type Holder = { readonly applicationId: ApplicationId } | { readonly hookId: HookId };
+
+/** A secret as it is kept for its holder. */
+type Kept =
+  | { readonly applicationId: ApplicationId; readonly digest: Uint8Array }
+  | { readonly hookId: HookId; readonly sealed: Sealed<"hook"> };
 
 const isOf = (holder: Holder): SQL =>
   "hookId" in holder ? eq(sharedSecrets.hookId, holder.hookId) : eq(sharedSecrets.applicationId, holder.applicationId);
@@ -37,11 +43,18 @@ const working = Effect.fnUntraced(function* (holder: Holder) {
   );
 });
 
-/** What works now, as it is kept. */
-export const keptFor = (holder: Holder) =>
+/** The digests of what an application may show now. */
+export const digestsOf = (applicationId: ApplicationId) =>
   Effect.map(
-    working(holder),
-    Array.map(({ secret: { id, kept } }) => ({ id, kept })),
+    working({ applicationId }),
+    Array.flatMap(({ secret: { digest, id } }) => (digest === null ? [] : [{ id, digest }])),
+  );
+
+/** With what the events of a hook are signed now. */
+export const sealedOf = (hookId: HookId) =>
+  Effect.map(
+    working({ hookId }),
+    Array.flatMap(({ secret: { sealed } }) => (sealed === null ? [] : [sealed])),
   );
 
 export const list = (holder: Holder) =>
@@ -66,25 +79,21 @@ export const used = Effect.fn("Secrets.used")(function* (id: SecretId) {
 });
 
 /** Keeps the first secret of something new. */
-export const keep = Effect.fn("Secrets.keep")(function* (holder: Holder, kept: Uint8Array) {
+export const keep = Effect.fn("Secrets.keep")(function* (kept: Kept) {
   const writer = yield* Writer;
-  yield* writer.insert(sharedSecrets).values({ ...holder, kept, adminId: Option.getOrNull(adminId(yield* Actor)) });
+  yield* writer.insert(sharedSecrets).values({ ...kept, adminId: Option.getOrNull(adminId(yield* Actor)) });
 });
 
 /** Puts another secret into the place of the present one. Those before it end no later than that one now does. */
-export const replace = Effect.fn("Secrets.replace")(function* (
-  holder: Holder,
-  kept: Uint8Array,
-  { days }: Replacement,
-) {
+export const replace = Effect.fn("Secrets.replace")(function* (kept: Kept, { days }: Replacement) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   const until = DateTime.add(now, { days });
   yield* writer
     .update(sharedSecrets)
     .set({ endsAt: sql`least(${sharedSecrets.endsAt}, ${sql.param(until, sharedSecrets.endsAt)})` })
-    .where(isOf(holder));
-  yield* keep(holder, kept);
+    .where(isOf(kept));
+  yield* keep(kept);
 });
 
 /** Ends all of them, as the program has none any more. */

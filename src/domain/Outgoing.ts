@@ -9,6 +9,8 @@ export const releases = "https://api.github.com";
 export const plugins = "https://registry.npmjs.org";
 /** For the exchange rates of the day. */
 export const exchangeRates = "https://www.ecb.europa.eu";
+/** For the list by which the registries of the internet say to which country a network belongs. */
+export const registries = "https://ftp.ripe.net";
 /** For passwords that have leaked. */
 export const leakedPasswords = "https://api.pwnedpasswords.com";
 
@@ -26,5 +28,7 @@ export const OutgoingRequests = Schema.Struct({
   plugins: Schema.Struct({ names: Schema.Array(Schema.String), askedAt }),
   /** The day whose rates of the European Central Bank are there. */
   rates: Schema.Struct({ publishedOn: Schema.NullOr(CalendarDate) }),
+  /** The list of the registries that is there. */
+  countries: Schema.Struct({ askedAt }),
 });
 export type OutgoingRequests = typeof OutgoingRequests.Type;

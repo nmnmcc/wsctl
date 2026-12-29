@@ -21,6 +21,7 @@ export const rule: Messages["rule"] = {
   product_groups_slug_taken: "Page address already used by another product group",
   products_slug_taken: "Page address already used by another product",
   articles_slug_taken: "Page address already used by another help article",
+  download_versions_number_taken: "Version number already used for this file",
   products_feature: "Only an add-on without a panel can change its service",
   services_depth: "Add-on to another add-on not possible",
   services_account_taken: "Account on the server already used by another customer",
@@ -212,6 +213,7 @@ export const rule: Messages["rule"] = {
   domain_not_offered: "Domain not available for this period",
   domain_required: "Domain missing",
   download_empty: "File or address missing",
+  version_in_future: "Publication date later than today",
   file_missing: "File missing",
   file_not_stored: "File not stored; storage temporarily unavailable",
   file_waiting: "File not available yet; virus check pending",
@@ -419,6 +421,7 @@ export const rule: Messages["rule"] = {
   mail_without_reader:
     "Emails of this type turned off, not wanted by the recipient, or about something they are not allowed to see",
   mail_incomplete: "Email without a sender or text",
+  trial_unknown: "Not the last test email of a domain",
   termination_before_suspension: "Termination before the suspension",
   exemption_unexplained: "Reason for the exemption missing",
   server_full: "No server with room for this service",

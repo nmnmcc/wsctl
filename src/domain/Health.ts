@@ -7,19 +7,30 @@ import { LimitedTask } from "./DailyWork.ts";
 import { HookId, ServerId } from "./Ids.ts";
 import { SenderProof } from "./MailAccounts.ts";
 import { RegistrarName } from "./Modules.ts";
+import { Email } from "./Text.ts";
 import { ServerCheck } from "./Vocabulary.ts";
 
 /** What was sealed: accounts at other systems, passwords of services, what people sign in with, and all else. */
 export const SecretPlace = Schema.Literals(["connections", "services", "people", "others"]);
 export type SecretPlace = typeof SecretPlace.Type;
 
-const LostSecrets = Schema.Struct({ of: SecretPlace, count: Schema.Int });
-export type LostSecrets = typeof LostSecrets.Type;
+const SecretCount = Schema.Struct({ of: SecretPlace, count: Schema.Int });
+export type SecretCount = typeof SecretCount.Type;
+
+/** What `wsctl reseal` has sealed anew, what still hangs on an old key, and what no key opens any more. */
+export const Resealing = Schema.Struct({
+  sealed: Schema.Array(SecretCount),
+  old: Schema.Array(SecretCount),
+  lost: Schema.Array(SecretCount),
+});
+export type Resealing = typeof Resealing.Type;
 
 /** Something that the staff should look at. */
 export const Finding = Schema.TaggedUnion({
   /** What cannot be read any more, as the key that has sealed it is not in `WSCTL_SECRET_KEY`. */
-  SecretsLost: { secrets: Schema.NonEmptyArray(LostSecrets) },
+  SecretsLost: { secrets: Schema.NonEmptyArray(SecretCount) },
+  /** What an old key in `WSCTL_SECRET_KEY` has sealed, which has to stay there until the first one seals it anew. */
+  KeyReplaced: { secrets: Schema.NonEmptyArray(SecretCount) },
   /**
    * There is no backup of the last day, on which all invoices and customers hang. Either wsctl was to make one, or nobody
    * has said where they go.
@@ -54,6 +65,10 @@ export const Finding = Schema.TaggedUnion({
   MailsNotSent: { mails: Schema.Int },
   /** A domain that mails come from, and what other mail servers do not find there. */
   SenderUnproven: { domain: Schema.String, lacks: Schema.Array(SenderProof) },
+  /** A domain that mails come from, and what of its proofs did not hold when the last test mail arrived. */
+  SenderDoubted: { domain: Schema.String, broken: Schema.NonEmptyArray(SenderProof) },
+  /** A test mail to a mailbox that wsctl reads has not arrived there. */
+  TrialLost: { domain: Schema.String, recipient: Email, sentAt: Schema.DateTimeUtc },
   /** Mails of the last days that mail servers have given back. That there are none is not known, so it is never fine. */
   MailsReturned: { mails: Schema.Int },
   WorkFailed: { jobs: Schema.Int },

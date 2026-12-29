@@ -111,8 +111,9 @@ const closing =
   ({ areas, isAutomatic }: Stored): boolean =>
     !isAutomatic && areas !== null && Array.contains(areas, area);
 
-/** Counts that a block has turned somebody away. */
-export const turnAway = ({ id }: Pick<Stored, "id">) => Tallies.use(({ hit }) => hit(id));
+/** Counts that a block has turned away somebody from an address. */
+export const turnAway = ({ id }: Pick<Stored, "id">, ip: string) =>
+  Tallies.use(({ hit, turnAway: count }) => Effect.andThen(hit(id), count("block", ip)));
 
 /** The block because of which nothing at all is answered to a visitor, if there is one. */
 export const isKeptOut = Effect.fn("Blocks.isKeptOut")((ip: string) =>
@@ -124,7 +125,7 @@ export const admit = Effect.fn("Blocks.admit")(function* (area: Exclude<BlockedA
   const { ip } = columns(yield* Actor);
   const [block] = yield* against(ip, closing(area));
   if (block === undefined) return undefined;
-  yield* turnAway(block);
+  yield* turnAway(block, ip);
   return yield* refuse("network_blocked");
 });
 
@@ -143,14 +144,14 @@ const domainOf = (address: string): string => String.replace(/^.*@/u, "")(addres
 export const admitMail = Effect.fn("Blocks.admitMail")(function* (email: Email) {
   const block = Array.findFirst(yield* standing, ({ domain }) => domain !== null && isBelow(domainOf(email), domain));
   if (Option.isNone(block)) return undefined;
-  yield* turnAway(block.value);
+  yield* turnAway(block.value, columns(yield* Actor).ip);
   return yield* refuse("email_domain_refused");
 });
 
 /** Until when nobody signs in as staff with a password from where a visitor is, if that is so. */
 export const closedUntil = Effect.fn("Blocks.closedUntil")(function* (ip: string) {
   const found = yield* against(ip, Struct.get("isAutomatic"));
-  yield* Effect.forEach(found, turnAway, { discard: true });
+  yield* Effect.forEach(found, (block) => turnAway(block, ip), { discard: true });
   return pipe(
     Array.map(found, ({ until }) => until),
     Array.filter(Predicate.isNotNull),

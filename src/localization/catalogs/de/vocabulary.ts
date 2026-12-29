@@ -656,6 +656,8 @@ export const vocabulary: Messages["vocabulary"] = {
     compare: "Konten auf Servern abgeglichen",
     test: "Verbindungen getestet",
     check_files: "Dateien zum Herunterladen geprüft",
+    test_mails: "Absenderdomains getestet",
+    place_networks: "Länder der Netze geladen",
     announce_work: "Geplante Arbeiten angekündigt",
     follow_up: "Folgemails verschickt",
     affiliate_month: "Monatszahlen an Partner gesendet",

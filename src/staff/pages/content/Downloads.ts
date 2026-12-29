@@ -1,5 +1,5 @@
 /** The files that customers can have, for those who offer them, with whether they can be downloaded. */
-import { Array, Option, Schema, String, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -10,12 +10,11 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
-import { Breaking, Status, Recent } from "#components/Show";
-import { ScanBadge } from "#components/Status";
+import { Breaking, Day } from "#components/Show";
 import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { DownloadAccess, DownloadProblem, type DownloadRecord } from "#domain/Downloads";
+import type { VersionRecord } from "#domain/Downloads";
 
 import { queries } from "../../Client.ts";
 import { nothingIn } from "../../Nothing.ts";
@@ -25,6 +24,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListProducts } from "../catalog/Parts.ts";
 import { DownloadForms } from "./DownloadForms.ts";
+import { accessNamed, plainAddress, standingOf } from "./DownloadStanding.ts";
 import { choicesOf, ListCategories, ListDownloads, placesOf } from "./Sections.ts";
 
 class GetFigures extends UiHttpApi.QueryService<GetFigures>()("staff/GetDownloadFigures", {
@@ -33,8 +33,8 @@ class GetFigures extends UiHttpApi.QueryService<GetFigures>()("staff/GetDownload
   endpoint: "downloadFigures",
 }) {}
 
-/** An address as people read it, without what is the same for all. */
-const plain = ({ host, pathname }: URL): string => `${host}${String.replace(/\/$/u, "")(pathname)}`;
+/** What the latest version of a file is called where it is. */
+const calledAs = ({ file, url }: VersionRecord): string => file?.name ?? (url === null ? "" : plainAddress(url));
 
 export const Downloads = Html.component({
   name: "Downloads",
@@ -68,31 +68,6 @@ export const Downloads = Html.component({
         placesOf(words, Option.getOrElse(AsyncResult.value(h.queries.categories), Array.empty)),
       );
       const add = { label: own.add, href: at({ ...search, edit: "new" }) };
-
-      /** For whom a file is. Whoever may see the products learns which ones that takes. */
-      const accessOf = DownloadAccess.match({
-        Everyone: () => readers.everyone,
-        Customers: () => readers.customers,
-        Owners: ({ products: those }) => {
-          const names = Array.flatMap(products, ({ id, name }) => (Array.contains(those, id) ? [translate(name)] : []));
-          return Array.isReadonlyArrayNonEmpty(names) ? format.list(names) : own.owners;
-        },
-        Nobody: () => readers.nobody,
-      });
-      const stateOf = ({ checked, file }: DownloadRecord) => {
-        if (file !== null && file.scan._tag !== "Passed") return ScanBadge(h, words, file.scan._tag);
-        if (checked === null) return null;
-        if (checked.problem === null) return Status(h, "good", own.fine);
-        return Status(
-          h,
-          "bad",
-          DownloadProblem.match(checked.problem, {
-            Refused: ({ status }) => `${status}`,
-            Silent: () => own.silent,
-            Missing: () => own.missing,
-          }),
-        );
-      };
 
       return Page(h, {
         props: { title: texts.titles.Downloads },
@@ -155,13 +130,17 @@ export const Downloads = Html.component({
                   columns: [
                     {
                       name: own.file,
-                      cell: ({ file, id, title, url }) =>
+                      cell: ({ id, latest, title }) =>
                         h.div.children(
-                          h.a.attr("href", at({ ...search, edit: id })).children(translate(title)),
+                          h.a.attr("href", StaffRoute.Download.href({ params: { id } })).children(translate(title)),
                           h.div
                             .class("faint small")
-                            .children(Breaking(h, file?.name ?? (url === null ? "" : plain(url)))),
+                            .children(latest === null ? own.none : Breaking(h, calledAs(latest))),
                         ),
+                    },
+                    {
+                      name: own.version,
+                      cell: ({ latest }) => latest?.number,
                     },
                     {
                       name: articles.category,
@@ -175,7 +154,7 @@ export const Downloads = Html.component({
                       name: own.access,
                       cell: ({ access, services }) =>
                         h.div.children(
-                          accessOf(access),
+                          accessNamed(h.reads, products, access),
                           services !== null &&
                             h.div.class("faint small").children(own.services(format.count(services))),
                         ),
@@ -183,15 +162,24 @@ export const Downloads = Html.component({
                     {
                       name: pictures.size,
                       isNumber: true,
-                      cell: ({ file }) => file !== null && format.fileSize(file.size),
+                      cell: ({ latest }) =>
+                        latest !== null && latest.file !== null && format.fileSize(latest.file.size),
                     },
                     {
                       name: own.downloads,
                       isNumber: true,
                       cell: (download) => format.number(download.downloads),
                     },
-                    { name: articles.changed, cell: ({ updatedAt }) => Recent(h, words, updatedAt) },
-                    { name: own.link, isShort: true, isBeside: true, cell: stateOf },
+                    {
+                      name: own.publishedOn,
+                      cell: ({ latest }) => latest !== null && Day(h, words, latest.publishedOn),
+                    },
+                    {
+                      name: own.link,
+                      isShort: true,
+                      isBeside: true,
+                      cell: ({ latest }) => latest !== null && standingOf(h, words, texts, latest),
+                    },
                   ],
                 }),
                 Pager(h, before, downloads, (more) => at({ ...search, ...more })),

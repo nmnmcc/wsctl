@@ -40,9 +40,9 @@ import type {
   CustomerId,
   DepartmentId,
   DownloadId,
+  DownloadVersionId,
   DraftId,
   FieldId,
-  FormerFileId,
   InvoiceId,
   IssueUpdateId,
   NetworkIssueId,
@@ -92,7 +92,7 @@ import {
 } from "#domain/Vocabulary";
 import { RestDays, WorkWeek } from "#domain/WorkTime";
 
-import { address, bytes, day, id, instant, json } from "../columns.ts";
+import { address, bytes, day, id, instant, json, sealed } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { products, servers } from "./catalog.ts";
 import { contacts, customers, users } from "./customers.ts";
@@ -210,13 +210,13 @@ export const tickets = snakeCase.table(
     id: id<TicketId>(),
     /** The number people see. */
     number: text().$type<TicketNumber>().notNull(),
-    /** Lets a guest read the ticket, sealed for `ticket`, and reaches them by mail alone. Customers sign in instead. */
-    accessKey: bytes(),
+    /** Lets a guest read the ticket, and reaches them by mail alone. Customers sign in instead. */
+    accessKey: sealed("ticket"),
     /**
      * The key that the form gave whoever opened it without an account, sealed like the other. It proves no more than
      * that, as the address that they typed may be somebody else's: it ends once anything else becomes part of the ticket.
      */
-    openerKey: bytes(),
+    openerKey: sealed("ticket"),
     /** Until when it does. It ends only if whoever has the ticket has asked for a new one. */
     accessEndsAt: instant(),
     departmentId: uuid()
@@ -301,7 +301,7 @@ export const ticketAliases = snakeCase.table(
     id: uuid().$type<TicketId>().primaryKey(),
     number: text().$type<TicketNumber>().notNull(),
     /** Only of the guest who has the other ticket now. */
-    accessKey: bytes(),
+    accessKey: sealed("ticket"),
     ticketId: uuid()
       .$type<TicketId>()
       .notNull()
@@ -1049,7 +1049,7 @@ export const missedSearches = snakeCase.table(
   (t) => [primaryKey({ columns: [t.day, t.language, t.search] })],
 );
 
-/** Files for customers. Each is either in the directory of files or elsewhere. */
+/** Files for customers. What there is to load are their versions. */
 export const downloads = snakeCase.table(
   "downloads",
   {
@@ -1060,11 +1060,32 @@ export const downloads = snakeCase.table(
       .references(() => categories.id),
     title: json(TranslatedLine).notNull(),
     body: json(TranslatedNotes).notNull(),
-    /** The same as for an article. */
+    /** The same as for an article, with what the versions are called that are offered. */
     searchable: text().notNull(),
-    /** For `Owners` the two tables below say of what. */
+    /** For `Owners` the table below says of what. */
     access: text().$type<DownloadAccess["_tag"]>().notNull(),
     position: integer().notNull().default(0),
+    /** Of all versions, those included that are deleted by now. */
+    downloads: bigint({ mode: "number" }).notNull().default(0),
+  },
+  (t) => [
+    index().on(t.categoryId),
+    check("downloads_access", sql`${t.access} in ('Everyone', 'Customers', 'Owners', 'Nobody')`),
+  ],
+);
+
+/** The versions of a file, each of which is either in a store or elsewhere. The one that came out last is the latest. */
+export const downloadVersions = snakeCase.table(
+  "download_versions",
+  {
+    id: id<DownloadVersionId>(),
+    downloadId: uuid()
+      .$type<DownloadId>()
+      .notNull()
+      .references(() => downloads.id, { onDelete: "cascade" }),
+    number: text(),
+    publishedOn: day().notNull(),
+    notes: json(TranslatedNotes).notNull(),
     url: address(),
     name: text(),
     size: bigint({ mode: "number" }),
@@ -1076,20 +1097,28 @@ export const downloads = snakeCase.table(
     checkedAt: instant(),
     problem: json(DownloadProblem),
     downloads: bigint({ mode: "number" }).notNull().default(0),
-    updatedAt: instant()
-      .notNull()
-      .default(sql`now()`),
+    /** Whether customers get a mail about it, and how many got one once it has gone out. */
+    isAnnounced: boolean().notNull(),
+    mailed: integer(),
+    /** For so long one is kept that is not offered any more, as another may turn out not to be what it should be. */
+    keptUntil: instant(),
   },
   (t) => [
-    index().on(t.categoryId),
+    index().on(t.downloadId, t.publishedOn, t.id),
+    uniqueIndex("download_versions_number_taken")
+      .on(t.downloadId, t.number)
+      .where(sql`${t.keptUntil} is null`),
     unique().on(t.storedAs),
     index().on(t.storeId),
     index().on(t.storedAs).where(isClosed(t.scan)),
-    check("downloads_access", sql`${t.access} in ('Everyone', 'Customers', 'Owners', 'Nobody')`),
-    check("downloads_place", sql`num_nonnulls(${t.url}, ${t.storedAs}) = 1`),
-    check("downloads_file", sql`num_nonnulls(${t.name}, ${t.size}, ${t.storedAs}, ${t.scan}) in (0, 4)`),
-    check("downloads_store", sql`${t.storeId} is null or ${t.storedAs} is not null`),
-    check("downloads_problem", sql`${t.problem} is null or ${t.checkedAt} is not null`),
+    index("download_versions_to_tell")
+      .on(t.id)
+      .where(sql`${t.isAnnounced} and ${t.mailed} is null and ${t.keptUntil} is null`),
+    check("download_versions_place", sql`num_nonnulls(${t.url}, ${t.storedAs}) = 1`),
+    check("download_versions_file", sql`num_nonnulls(${t.name}, ${t.size}, ${t.storedAs}, ${t.scan}) in (0, 4)`),
+    check("download_versions_store", sql`${t.storeId} is null or ${t.storedAs} is not null`),
+    check("download_versions_problem", sql`${t.problem} is null or ${t.checkedAt} is not null`),
+    check("download_versions_mailed", sql`${t.mailed} is null or ${t.isAnnounced}`),
   ],
 );
 
@@ -1107,31 +1136,6 @@ export const downloadProducts = snakeCase.table(
       .references(() => products.id),
   },
   (t) => [primaryKey({ columns: [t.downloadId, t.productId] }), index().on(t.productId)],
-);
-
-/** Files that others took the place of. They are kept for some time, as the new one may not be what it should be. */
-export const formerFiles = snakeCase.table(
-  "former_files",
-  {
-    id: id<FormerFileId>(),
-    downloadId: uuid()
-      .$type<DownloadId>()
-      .notNull()
-      .references(() => downloads.id, { onDelete: "cascade" }),
-    name: text().notNull(),
-    size: bigint({ mode: "number" }).notNull(),
-    storedAs: text().notNull(),
-    storeId: storeOf(),
-    /** What the scanner says of it. */
-    scan: json(Scan).notNull(),
-    keptUntil: instant().notNull(),
-  },
-  (t) => [
-    index().on(t.downloadId),
-    unique().on(t.storedAs),
-    index().on(t.storeId),
-    index().on(t.storedAs).where(isClosed(t.scan)),
-  ],
 );
 
 /** Pictures that texts of the operator show. */
@@ -1313,8 +1317,8 @@ export const pushKeys = snakeCase.table(
     id: boolean().primaryKey().default(true),
     /** A point on the curve P-256. */
     publicKey: bytes().notNull(),
-    /** The private half, sealed for `push`. */
-    sealed: bytes().notNull(),
+    /** The private half. */
+    sealed: sealed("push").notNull(),
   },
   (t) => [check("push_keys_one", sql`${t.id}`)],
 );
@@ -1336,8 +1340,8 @@ export const pushBrowsers = snakeCase.table(
     /** Where the maker of the browser takes notices for it. */
     endpoint: text().notNull(),
     publicKey: bytes().notNull(),
-    /** What only the browser and wsctl know, sealed for `push`. */
-    secret: bytes().notNull(),
+    /** What only the browser and wsctl know. */
+    secret: sealed("push").notNull(),
     agreedAt: instant().notNull(),
   },
   (t) => [unique().on(t.customerId, t.endpoint), index().on(t.userId)],

@@ -103,8 +103,12 @@ layer(Layer.merge(TestDatabase.layer, NodeServices.layer))("The ground that wsct
       Effect.gen(function* () {
         const { records } = yield* footing({}, {});
         const keyOf = (...selectors: ReadonlyArray<string>) =>
-          Effect.map(records("example.com", selectors), (found) =>
-            Array.filter(Option.getOrElse(found, Array.empty), ({ proof }) => proof === "DKIM"),
+          Effect.map(
+            records(
+              "example.com",
+              Array.map(selectors, (selector) => `${selector}._domainkey.example.com`),
+            ),
+            (found) => Array.filter(Option.getOrElse(found, Array.empty), ({ proof }) => proof === "DKIM"),
           );
         assert.deepStrictEqual(yield* keyOf("selector1", "selector2"), [
           { proof: "DKIM", name: "selector2._domainkey.example.com", text: "v=DKIM1; k=rsa; p=MIGfMA0" },

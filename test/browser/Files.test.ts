@@ -81,13 +81,10 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The page o
     }),
   );
 
-  it.effect("has the files, and the one that was there before another came", () =>
+  it.effect("has the files, and the versions that each of them had", () =>
     Effect.gen(function* () {
       const { choose, inFront, looksRight, main, page, send } = yield* start;
       const row = main.getByRole("row").filter({ hasText: "Checklist of the test" });
-      const open = asked(() => row.getByRole("link", { name: "Checklist of the test" }).click()).pipe(
-        Effect.andThen(asked(() => inFront.getByRole("button", { name: "Save" }).waitFor())),
-      );
       yield* asked(() => page.goto(at("/admin/downloads"), { waitUntil: "networkidle" }));
       yield* asked(() => main.getByRole("link", { name: "Upload file" }).click());
       yield* choose(text("checklist.txt", "one"));
@@ -98,19 +95,33 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The page o
       yield* asked(() => row.getByText("checklist.txt").waitFor());
       yield* asked(() => row.getByText("OK").waitFor());
 
-      yield* open;
+      yield* asked(() => row.getByRole("link", { name: "Checklist of the test" }).click());
+      yield* asked(() => main.getByRole("link", { name: "New version" }).click());
       yield* choose(text("checklist-2.txt", "one and two"));
-      yield* send("Save");
-      yield* asked(() => row.getByText("checklist-2.txt").waitFor());
-      yield* open;
-      const former = inFront.getByRole("link", { name: "checklist.txt", exact: true });
-      yield* asked(() => former.scrollIntoViewIfNeeded());
+      yield* asked(() => inFront.getByRole("textbox", { name: "Version" }).fill("2.0"));
+      yield* asked(() => inFront.getByRole("checkbox", { name: "Withdraw previous version" }).uncheck());
       yield* looksRight;
-      const [download] = yield* asked(() => Promise.all([page.waitForEvent("download"), former.click()]));
+      yield* send("Save");
+      const second = main.getByRole("row").filter({ hasText: "checklist-2.txt" });
+      const first = main.getByRole("row").filter({ hasText: "checklist.txt" });
+      yield* asked(() => second.waitFor());
+      yield* looksRight;
+      const link = first.getByRole("link", { name: "checklist.txt", exact: true });
+      const [download] = yield* asked(() => Promise.all([page.waitForEvent("download"), link.click()]));
       assert.strictEqual(download.suggestedFilename(), "checklist.txt");
 
-      yield* asked(() => inFront.getByRole("button", { name: "Delete" }).click());
+      yield* asked(() => second.getByRole("button", { name: "More" }).click());
+      yield* asked(() => second.getByRole("button", { name: "Withdraw" }).click());
+      yield* asked(() => second.getByText("Withdrawn").waitFor());
+      yield* looksRight;
+      yield* asked(() => page.setViewportSize(narrow));
+      yield* looksRight;
+
+      const head = page.locator("main .head");
+      yield* asked(() => head.getByRole("button", { name: "More" }).click());
+      yield* asked(() => head.getByRole("button", { name: "Delete" }).click());
       yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click());
+      yield* asked(() => main.getByRole("link", { name: "Upload file" }).waitFor());
       yield* asked(() => row.waitFor({ state: "detached" }));
       yield* asked(() => page.setViewportSize(narrow));
       yield* looksRight;

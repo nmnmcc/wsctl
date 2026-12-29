@@ -28,6 +28,7 @@ export const reports = {
     tickets: (count: Count) => plural(count, { one: `${count.text} ticket`, other: `${count.text} tickets` }),
     tags: (count: Count) => plural(count, { one: `${count.text} tag`, other: `${count.text} tags` }),
     answers: (count: Count) => plural(count, { one: `${count.text} reply`, other: `${count.text} replies` }),
+    attempts: (count: Count) => plural(count, { one: `${count.text} attempt`, other: `${count.text} attempts` }),
     opinions: (count: Count) => plural(count, { one: `${count.text} rating`, other: `${count.text} ratings` }),
     origins: (count: Count) => plural(count, { one: `${count.text} origin`, other: `${count.text} origins` }),
     projects: (count: Count) => plural(count, { one: `${count.text} project`, other: `${count.text} projects` }),

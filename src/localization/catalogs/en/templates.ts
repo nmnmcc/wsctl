@@ -109,6 +109,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     TicketOpinion: "Request to rate the support",
     MailRefused: "Message not accepted",
     IssueTold: "Network issue updated",
+    VersionReleased: "New version of a file",
     WorkAhead: "Upcoming maintenance",
     IssueSummary: "Summary of a network issue",
     StockWaitInvited: "Address confirmation for the waiting list",

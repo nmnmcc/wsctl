@@ -4,10 +4,10 @@ import { Array, Effect, Exit, Redacted, Ref, Schema, String } from "effect";
 import { Mac } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 
-import { Destination, Event, type EventName, type HookInput, unconditional } from "#domain/Hooks";
+import { Destination, Event, type EventName, HookConditions, type HookInput, unconditional } from "#domain/Hooks";
 import type { HookId } from "#domain/Ids";
 import { OwnAmount } from "#domain/OwnAmount";
-import { CurrencyCode, Email } from "#domain/Text";
+import { CountryCode, CurrencyCode, Email, Line } from "#domain/Text";
 import * as Connections from "#server/Connections";
 import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
@@ -23,6 +23,7 @@ import * as TicketStatuses from "#server/TicketStatuses";
 import * as Upgrades from "#server/Upgrades";
 
 import * as Desk from "../support/desk.ts";
+import { addressIn } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
 const program = Destination.make({ _tag: "Program", url: "https://program.example/events" });
@@ -446,6 +447,87 @@ layer(World.layer, { buildPerTest: true })("The conditions of a hook", (test) =>
       yield* World.pay(next, "whole");
       yield* World.work;
       assert.lengthOf(yield* told, 1);
+    }),
+  );
+
+  test.effect("choose payments up to an amount, and between two of them", () =>
+    Effect.gen(function* () {
+      const between = { ...unconditional, atLeast: OwnAmount.make(300), atMost: OwnAmount.make(1000) };
+      yield* addHook({ events: ["PaymentReceived"], conditions: between });
+      const { invoice } = yield* billed();
+      yield* World.pay(invoice, "small", 200);
+      yield* World.pay(invoice, "rest", 1000);
+      const { invoice: next } = yield* billed();
+      yield* World.pay(next, "whole");
+      yield* World.work;
+      assert.lengthOf(yield* told, 1);
+      const isRight = Schema.is(HookConditions);
+      assert.isTrue(isRight({ ...between, atMost: between.atLeast }));
+      assert.isFalse(isRight({ ...between, atMost: OwnAmount.make(299) }));
+    }),
+  );
+
+  test.effect("choose tickets by words in their subject, and by nothing else that is written", () =>
+    Effect.gen(function* () {
+      const desk = yield* Desk.addDepartment("Desk");
+      yield* addHook({
+        events: ["TicketOpened", "AccountCreated"],
+        conditions: { ...unconditional, words: Array.map(["Kündigung", "refund domain"], (each) => Line.make(each)) },
+      });
+      const customer = yield* World.addCustomer();
+      const open = (subject: string) =>
+        World.onAccount(
+          customer.id,
+          Support.open(
+            {
+              departmentId: desk,
+              subject,
+              priority: "low",
+              message: "A refund, please.",
+              serviceId: null,
+              answers: {},
+            },
+            [],
+          ),
+        );
+      yield* Effect.forEach(["Meine KUNDIGUNG", "Domains: no Refund yet?", "Refund", "Hello"], open);
+      yield* operation(audit({ _tag: "AccountCreated" }));
+      yield* World.work;
+      assert.deepStrictEqual(
+        Array.map(yield* events, ({ activity, ticket }) => ticket?.subject ?? activity._tag),
+        ["Meine KUNDIGUNG", "Domains: no Refund yet?", "AccountCreated"],
+      );
+    }),
+  );
+
+  test.effect("choose customers by their country, and only for whoever may see customers", () =>
+    Effect.gen(function* () {
+      const root = yield* Desk.addAdmin("Root");
+      const german = { ...unconditional, countries: [CountryCode.make("DE")] };
+      const { id } = yield* addHook({ events: ["OrderPlaced"], conditions: german });
+      const plan = yield* World.addProduct({ prices: { monthly: 500 } });
+      yield* Effect.forEach([addressIn("FR"), null, addressIn("DE")], (address) =>
+        Effect.gen(function* () {
+          const { id: customerId } = yield* World.addCustomer("Ada", { address });
+          yield* World.order(customerId, { products: [World.cartProduct(plan)] });
+        }),
+      );
+      yield* World.work;
+      const [event, ...others] = yield* events;
+      assert.isEmpty(others);
+      assert.isDefined(event);
+      assert.isUndefined(event.customer?.contact, "it does not say so itself, unless it is asked to");
+      const clerk = yield* Desk.addClerk("Clerk", ["settings.change", "orders"]).pipe(Desk.asAdmin(root));
+      const asClerk = Desk.asAdmin(clerk);
+      const present = Effect.map(inquiry(Hooks.choices), ({ countries }) => countries);
+      assert.deepStrictEqual(yield* present.pipe(Desk.asAdmin(root)), ["DE", "FR"]);
+      assert.isEmpty(yield* present.pipe(asClerk));
+      const freeing = operation(Hooks.edit(id, input({ events: ["OrderPlaced"] }))).pipe(asClerk);
+      assert.strictEqual(yield* Desk.answerOf(freeing), "permission_not_yours");
+      yield* operation(Hooks.edit(id, input({ events: ["OrderPlaced"] })));
+      yield* operation(Hooks.edit(id, input({ events: ["OrderPlaced"] }))).pipe(asClerk);
+      const naming = operation(Hooks.edit(id, input({ events: ["OrderPlaced"], conditions: german }))).pipe(asClerk);
+      assert.strictEqual(yield* Desk.answerOf(naming), "permission_not_yours");
     }),
   );
 

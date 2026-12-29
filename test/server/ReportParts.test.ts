@@ -1,7 +1,7 @@
 /** Reports that belong to another one, those about what ends, and the one number that stands for each. */
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Record } from "effect";
+import { Array, Brand, DateTime, Effect, Record } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -17,6 +17,7 @@ import * as Modules from "#server/Modules";
 import { inquiry, Office, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
 import * as Reports from "#server/Reports";
+import type { Sealed } from "#server/security/Sealed";
 import * as Upgrades from "#server/Upgrades";
 import { wordingFor } from "#server/Wording";
 
@@ -265,7 +266,7 @@ layer(World.layer, { buildPerTest: true })("Reports about one matter", (test) =>
           Array.map(["2024-12", "2025-02", "2025-03"] as const, (expires, position) => ({
             customerId: bob,
             gateway: "stripe",
-            token: Uint8Array.of(position),
+            token: Brand.nominal<Sealed<"payment">>()(Uint8Array.of(position)),
             digest: Uint8Array.of(position),
             label: `Visa ${position}`,
             expires,

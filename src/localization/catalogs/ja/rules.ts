@@ -20,6 +20,7 @@ export const rule: Messages["rule"] = {
   product_groups_slug_taken: "ページアドレスは別の商品グループで使われています",
   products_slug_taken: "ページアドレスは別の商品で使われています",
   articles_slug_taken: "ページのアドレスはほかのヘルプ記事が使用しています",
+  download_versions_number_taken: "このバージョン番号は同じファイルですでに使用されています",
   products_feature: "サービスを変更できるのは、コントロールパネルのない追加オプションだけです",
   services_depth: "追加オプションに追加オプションは付けられません",
   services_account_taken: "サーバー上のアカウントは別の顧客のものです",
@@ -212,6 +213,7 @@ export const rule: Messages["rule"] = {
   domain_not_offered: "このドメインはこの年数では取り扱っていません",
   domain_required: "ドメインがありません",
   download_empty: "ファイルまたは URL がありません",
+  version_in_future: "公開日が今日より後の日付です",
   file_missing: "ファイルがありません",
   file_not_stored: "ファイルは保存されていません。保存先を一時的に利用できません",
   file_waiting: "ウイルス検査が終わるまで、このファイルは利用できません",
@@ -421,6 +423,7 @@ export const rule: Messages["rule"] = {
   mail_without_reader:
     "この種類のメールはオフになっているか、受信者が希望していないか、受信者に閲覧する権限がありません",
   mail_incomplete: "差出人または本文のないメールです",
+  trial_unknown: "ドメインの最新のテストメールではありません",
   termination_before_suspension: "削除が停止より前になっています",
   exemption_unexplained: "免税の理由が未入力です",
   server_full: "このサービスを収容できるサーバーがありません",

@@ -33,6 +33,7 @@ import * as Pricing from "./Pricing.ts";
 import * as Registration from "./Registration.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
+import type { Sealed } from "./security/Sealed.ts";
 import { Vault } from "./security/Vault.ts";
 import * as TimeToPay from "./TimeToPay.ts";
 import * as WithdrawalRights from "./WithdrawalRights.ts";
@@ -54,16 +55,16 @@ const HeldOrder = Schema.Struct({
 });
 export type HeldOrder = typeof HeldOrder.Type;
 
-const Sealed = Schema.fromJsonString(Schema.toCodecJson(HeldOrder));
+const Text = Schema.fromJsonString(Schema.toCodecJson(HeldOrder));
 
 export const seal = Effect.fnUntraced(function* (order: HeldOrder) {
-  const text = yield* Effect.orDie(Schema.encodeEffect(Sealed)(order));
+  const text = yield* Effect.orDie(Schema.encodeEffect(Text)(order));
   return yield* Vault.use((vault) => vault.seal("order", Redacted.make(text)));
 });
 
-export const open = Effect.fnUntraced(function* (sealed: Uint8Array) {
+export const open = Effect.fnUntraced(function* (sealed: Sealed<"order">) {
   const text = yield* Vault.use((vault) => vault.open("order", sealed));
-  return yield* Effect.orDie(Schema.decodeEffect(Sealed)(Redacted.value(text)));
+  return yield* Effect.orDie(Schema.decodeEffect(Text)(Redacted.value(text)));
 });
 
 /**

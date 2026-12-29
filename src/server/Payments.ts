@@ -101,6 +101,7 @@ import { verifyPlace } from "./Places.ts";
 import { Registry } from "./plugins/Registry.ts";
 import * as ReceiptAddresses from "./ReceiptAddresses.ts";
 import * as PaymentTokens from "./security/PaymentTokens.ts";
+import type { Sealed } from "./security/Sealed.ts";
 import { Vault } from "./security/Vault.ts";
 import {
   forwardPage,
@@ -2058,7 +2059,7 @@ export const forgetSome = Effect.fn("Payments.forgetSome")((ids: Array.NonEmptyR
 );
 
 /** Has a processor forget a payment method. One that was never set up has nothing to forget. */
-export const letGo = Effect.fn("Payments.letGo")(function* (gateway: GatewayName, token: Uint8Array) {
+export const letGo = Effect.fn("Payments.letGo")(function* (gateway: GatewayName, token: Sealed<"payment">) {
   const opened = yield* Modules.formerGateway(gateway);
   yield* opened.forget?.(yield* PaymentTokens.open(token)) ?? Effect.void;
 });

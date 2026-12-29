@@ -333,7 +333,7 @@ layer(World.layer, { buildPerTest: true })("The sections of the help", (test) =>
           body: {},
           access: { _tag: "Customers" },
           position: 0,
-          url: new URL("https://files.example.net/settings"),
+          version: World.version,
         }),
       );
       assert.deepStrictEqual(yield* names, [

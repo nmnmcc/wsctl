@@ -9,6 +9,7 @@ export const health: StaffTexts["health"] = {
     fine: "正常",
     check: {
       SecretsLost: "已保存机密的密钥",
+      KeyReplaced: "已保存机密的旧密钥",
       ServerSilent: "服务器",
       DailyWorkLate: "每日任务",
       JobsWaiting: "任务等待时间",
@@ -30,12 +31,15 @@ export const health: StaffTexts["health"] = {
       DiskFull: "磁盘空间",
       MailServerClosed: "邮件服务器连接",
       SenderUnproven: "SPF、DKIM 和 DMARC",
+      SenderDoubted: "测试邮件的结果",
+      TrialLost: "测试邮件的到达",
       FundsShort: "注册商处的余额",
       ProxyUnknown: "wsctl 前面的 Web 服务器",
       ClocksApart: "时钟",
       OneStepOnly: "完全访问权限的两步验证",
       TaskHeldBack: "每日任务的单次上限",
     },
+    KeyReplaced: (what: string) => `仍使用 WSCTL_SECRET_KEY 中的旧密钥加密：${what}。运行 wsctl reseal 可改用新密钥`,
     SecretsLost: {
       text: (what: string) => `WSCTL_SECRET_KEY 中缺少密钥，无法读取：${what}。需放回密钥或重新输入`,
       connections: (count: Count) => plural(count, { other: `${count.text} 个连接` }),
@@ -88,6 +92,9 @@ export const health: StaffTexts["health"] = {
     DiskFull: (free: string, size: string) => `wsctl 文件所在磁盘共 ${size}，仅剩 ${free}`,
     MailServerClosed: (server: string, detail: string) => `无法连接邮件服务器 ${server}（${detail}）`,
     SenderUnproven: (domain: string, records: string) => `${domain} 的 DNS 中没有 ${records} 记录`,
+    SenderDoubted: (domain: string, proofs: string) => `${domain} 的上一封测试邮件未通过 ${proofs}`,
+    TrialLost: (domain: string, recipient: string, sent: string) =>
+      `从 ${domain} 发往 ${recipient} 的测试邮件未进入收件箱（${sent}）`,
     FundsShort: (registrar: string) => `${registrar} 的余额不足以支付未来 30 天的续费`,
     ProxyUnknown: "WSCTL_TRUSTED_PROXIES 中缺少 wsctl 前面的 Web 服务器；所有访问显示为同一地址",
     ClocksApart: (seconds: Count) => plural(seconds, { other: `wsctl 与其数据库的时钟相差 ${seconds.text} 秒` }),

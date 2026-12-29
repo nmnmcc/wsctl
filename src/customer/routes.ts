@@ -22,6 +22,8 @@ import {
   CustomerFileId,
   CustomerId,
   DomainId,
+  DownloadId,
+  DownloadVersionId,
   EmailLogId,
   ErrandId,
   InvoiceId,
@@ -409,6 +411,11 @@ export const CustomerRoute = Route.union({
   }),
   Help: Route.make("/help", { search: { search: text, kind: Schema.optionalKey(FindingKind) } }),
   HelpCategory: Route.make("/help/categories/:id", { params: { id: CategoryId } }),
+  /** A file with its versions, the latest first. */
+  Download: Route.make("/help/files/:id", {
+    params: { id: DownloadId },
+    search: { before: Schema.optionalKey(DownloadVersionId) },
+  }),
   Article: Route.make("/help/:slug", { params: { slug: Slug } }),
   News: Route.make("/news", { search: AnnouncementFilter.fields }),
   Announcement: Route.make("/news/:id", { params: { id: AnnouncementId } }),
@@ -462,6 +469,7 @@ const open: ReadonlyArray<Name> = [
   "Ticket",
   "Help",
   "HelpCategory",
+  "Download",
   "Article",
   "News",
   "Announcement",

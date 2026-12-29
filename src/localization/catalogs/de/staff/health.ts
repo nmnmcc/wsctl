@@ -9,6 +9,7 @@ export const health: StaffTexts["health"] = {
     fine: "In Ordnung",
     check: {
       SecretsLost: "Schlüssel der hinterlegten Geheimnisse",
+      KeyReplaced: "Alter Schlüssel der hinterlegten Geheimnisse",
       ServerSilent: "Server",
       DailyWorkLate: "Tägliche Arbeiten",
       JobsWaiting: "Wartezeit der Aufgaben",
@@ -30,12 +31,16 @@ export const health: StaffTexts["health"] = {
       DiskFull: "Speicherplatz",
       MailServerClosed: "Zugang zum Mailserver",
       SenderUnproven: "SPF, DKIM und DMARC",
+      SenderDoubted: "Ergebnisse der Test-E-Mails",
+      TrialLost: "Eingang der Test-E-Mails",
       FundsShort: "Guthaben bei Registraren",
       ProxyUnknown: "Webserver vor wsctl",
       ClocksApart: "Uhren",
       OneStepOnly: "Anmeldung in zwei Schritten bei vollem Zugriff",
       TaskHeldBack: "Obergrenzen der täglichen Arbeiten",
     },
+    KeyReplaced: (what: string) =>
+      `Noch mit dem alten Schlüssel in WSCTL_SECRET_KEY verschlüsselt: ${what}. Mit wsctl reseal auf den neuen umstellen`,
     SecretsLost: {
       text: (what: string) =>
         `Nicht mehr lesbar, da der Schlüssel in WSCTL_SECRET_KEY fehlt: ${what}. Schlüssel wieder eintragen oder neu eingeben`,
@@ -123,6 +128,10 @@ export const health: StaffTexts["health"] = {
       `Nur ${free} von ${size} frei auf dem Datenträger mit den Dateien von wsctl`,
     MailServerClosed: (server: string, detail: string) => `Kein Zugang zum Mailserver ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `Kein Eintrag für ${records} im DNS von ${domain}`,
+    SenderDoubted: (domain: string, proofs: string) =>
+      `${proofs} bei der letzten Test-E-Mail von ${domain} nicht bestanden`,
+    TrialLost: (domain: string, recipient: string, sent: string) =>
+      `Test-E-Mail von ${domain} nicht im Posteingang von ${recipient}, gesendet: ${sent}`,
     FundsShort: (registrar: string) =>
       `Guthaben bei ${registrar} zu niedrig für die Verlängerungen der nächsten 30 Tage`,
     ProxyUnknown: "Webserver vor wsctl fehlt in WSCTL_TRUSTED_PROXIES; alle Besuche haben dieselbe Adresse",

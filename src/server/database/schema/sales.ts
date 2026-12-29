@@ -135,7 +135,7 @@ import {
 } from "#domain/Vocabulary";
 
 import type { Placed, PlacedRegistrant } from "../../Places.ts";
-import { bytes, day, id, instant, json, ownAmount } from "../columns.ts";
+import { bytes, day, id, instant, json, ownAmount, sealed } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups, cycle, metric, products, promotions, servers, setup, tlds } from "./catalog.ts";
 import { actorKind, contacts, customers, users } from "./customers.ts";
@@ -513,7 +513,7 @@ export const services = snakeCase.table(
     /** Whether that is an address below a name of the operator, as the database notes with it. Only one service has it. */
     isTemporaryDomain: boolean().notNull().default(false),
     username: text().notNull().default(""),
-    password: bytes(),
+    password: sealed("service"),
     /** The public key that gets into a machine since it was made. */
     sshKey: text().$type<SshKey>(),
     ip: text().notNull().default(""),
@@ -1049,7 +1049,7 @@ export const domains = snakeCase.table(
     gateway: text()
       .$type<GatewayName>()
       .references(() => gateways.name),
-    authCode: bytes(),
+    authCode: sealed("authCode"),
     /** When its customer was asked for that, as its transfer waits for nothing else since then. */
     codeAskedAt: instant(),
     /** How its transfer goes on, from its beginning until it is here. */
@@ -2193,7 +2193,7 @@ export const quoteOrders = snakeCase.table("quote_orders", {
     .primaryKey()
     .references(() => quotes.id, { onDelete: "cascade" }),
   /** The order with its prices. It is sealed, as passwords of servers and codes for transfers can be in it. */
-  held: bytes().notNull(),
+  held: sealed("order").notNull(),
   /** The domains that it registers, which somebody else can take until then. */
   registers: json(Schema.Array(HostName)).notNull(),
 });

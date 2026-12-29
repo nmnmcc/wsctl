@@ -16,10 +16,10 @@ import { Figures, Head, Part, PartLink } from "#components/Record";
 import { Breaking, Day, Facts, Moment, Recent, Said, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import type { MailConnection } from "#domain/Connections";
 import { MailAccountId } from "#domain/Ids";
 import { TimelineEntry } from "#domain/Logs";
-import { consentPath, recordFor, type SenderRecord, serversOf } from "#domain/MailAccounts";
+import { consentPath, serversOf } from "#domain/MailAccounts";
+import type { MailDomain } from "#domain/MailDomains";
 import { addressIn } from "#domain/Site";
 
 import { commands, queries } from "../../Client.ts";
@@ -44,6 +44,7 @@ import {
   serviceLabel,
   wantsConsent,
 } from "./MailAccountForm.ts";
+import { ProofTable } from "./MailDomainParts.ts";
 
 class GetMailAccount extends UiHttpApi.QueryService<GetMailAccount>()("staff/GetMailAccount", {
   ...queries,
@@ -85,9 +86,6 @@ const mailsShown = 10;
 const Message = UiSchema.TaggedEnum({ Asked: { url: Schema.URLFromString }, Saved: {} });
 
 const { MailAccount: address } = Router.navigable(StaffRoute);
-
-/** The key of DKIM of an account for which nobody knows its name in the DNS. */
-const unknownKey: SenderRecord = { proof: "DKIM", name: "", text: null };
 
 export const MailAccount = Html.component({
   name: "MailAccount",
@@ -218,39 +216,19 @@ export const MailAccount = Html.component({
           ),
         );
 
-      /** What the domain says of who may send for it, and what it could say where it says nothing. */
-      const records = ({ account, records: known }: MailConnection) =>
-        known !== null &&
+      /** What the domain says of who may send for it, and how its last test mail did. */
+      const records = (domain: MailDomain) =>
         Part(
           h,
-          { title: own.records },
-          Table(h, words, {
-            // Where nobody could look for the key of DKIM, that is said in its place.
-            rows: Array.some(known, ({ proof }) => proof === "DKIM") ? known : [...known, unknownKey],
-            key: ({ proof }) => proof,
-            empty: { add: null },
-            columns: [
-              { name: own.record, isShort: true, cell: ({ proof }) => proof },
-              { name: setup.name, cell: ({ name }) => (name === "" ? "–" : Breaking(h, name)) },
-              {
-                name: own.value,
-                cell: ({ proof, text }) => {
-                  const value = text ?? recordFor(proof, account);
-                  return value === null ? "–" : h.code(Copyable(h, { key: proof, props: { text: value } }));
-                },
-              },
-              {
-                name: setup.state,
-                isShort: true,
-                cell: ({ name, text }) =>
-                  name === ""
-                    ? Status(h, "quiet", own.noSelector)
-                    : text === null
-                      ? Status(h, "warn", own.missing)
-                      : Status(h, "good", own.found),
-              },
-            ],
-          }),
+          {
+            title: own.records,
+            more: PartLink(h, words, {
+              href: StaffRoute.MailDomains.href(),
+              label: texts.titles.MailDomains,
+              of: own.records,
+            }),
+          },
+          ProofTable(h, words, texts, domain),
         );
 
       return LoadedPage(h, words, h.queries.connection, (known) => {
@@ -408,7 +386,7 @@ export const MailAccount = Html.component({
                     name === "grant" ? null : StaffRoute.MailAccount.href({ params, search: { do: "secret" } }),
                 }),
                 reads && visit.sees("Log") && arrivals(),
-                records(known),
+                known.domain !== null && records(known.domain),
                 sends && visit.sees("Log") && undelivered(),
                 Front(h, {
                   props: { title: shown === null ? null : shown.title, name: "do" },

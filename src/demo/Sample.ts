@@ -26,7 +26,7 @@ import { CurrencyInput } from "#domain/Currencies";
 import { NoteInput } from "#domain/CustomerNotes";
 import { NewField } from "#domain/CustomFields";
 import { DispatchInput } from "#domain/Dispatches";
-import { DownloadInput, pathOf } from "#domain/Downloads";
+import { NewDownload, NewVersion, pathOf } from "#domain/Downloads";
 import { ExportInput } from "#domain/Exports";
 import { ExtensionCategoryInput, ExtensionInput, type NameLetters } from "#domain/Extensions";
 import { TicketBill } from "#domain/Fees";
@@ -1273,14 +1273,24 @@ const questions = Effect.fn("Sample.questions")(function* ({ staff: { fields } }
   });
 });
 
-/** The file to which the article about mail programs has a link. */
-const settingsSheet = new File(
-  [
-    "Username: your whole mail address\nIncoming: the server of your website, port 993, SSL/TLS\nOutgoing: the same server, port 465, SSL/TLS\n",
-  ],
-  "mail-settings.txt",
-  { type: "text/plain" },
-);
+/** The file to which the article about mail programs has a link, in its two versions. */
+const settingsSheet = (...further: ReadonlyArray<string>) =>
+  new File(
+    [
+      Array.join(
+        [
+          "Username: your whole mail address",
+          "Incoming: the server of your website, port 993, SSL/TLS",
+          "Outgoing: the same server, port 465, SSL/TLS",
+          ...further,
+          "",
+        ],
+        "\n",
+      ),
+    ],
+    "mail-settings.txt",
+    { type: "text/plain" },
+  );
 
 /** What the help says besides the articles that show more, with how often it was read. */
 const articles = [
@@ -1640,7 +1650,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
   });
   const sheet = yield* staffContent.addDownload({
     payload: yield* written(
-      DownloadInput,
+      NewDownload,
       {
         categoryId: programs,
         title: {
@@ -1663,9 +1673,32 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
         },
         access: { _tag: "Everyone" },
         position: 0,
+        version: { number: "1.0", publishedOn: "2025-09-30", notes: {}, isAnnounced: false, url: null },
+      },
+      [settingsSheet()],
+    ),
+  });
+  yield* staffContent.addDownloadVersion({
+    params: { id: sheet },
+    payload: yield* written(
+      NewVersion,
+      {
+        number: "1.1",
+        publishedOn: "2026-01-12",
+        notes: {
+          en: "Also says how to set up a phone.",
+          de: "Nennt auch die Einstellungen für ein Telefon.",
+          fr: "Indique aussi comment configurer un téléphone.",
+          "pt-BR": "Também mostra como configurar um telefone.",
+          ja: "スマートフォンの設定方法も記載しました。",
+          "zh-Hans": "新增手机的设置方法。",
+          "zh-Hant": "新增手機的設定方式。",
+        },
+        isAnnounced: false,
+        isReplacing: false,
         url: null,
       },
-      [settingsSheet],
+      [settingsSheet("On a phone: choose IMAP, and enter the same values")],
     ),
   });
   const address = addressIn({ url: baseUrl }, pathOf(sheet));
@@ -1713,7 +1746,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
     }),
   );
   yield* staffContent.addDownload({
-    payload: yield* written(DownloadInput, {
+    payload: yield* written(NewDownload, {
       categoryId: mail,
       title: {
         en: "A free mail program",
@@ -1727,7 +1760,13 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
       body: { en: "Thunderbird runs on Windows, macOS and Linux." },
       access: { _tag: "Everyone" },
       position: 0,
-      url: "https://www.thunderbird.net/",
+      version: {
+        number: null,
+        publishedOn: "2026-01-12",
+        notes: {},
+        isAnnounced: false,
+        url: "https://www.thunderbird.net/",
+      },
     }),
   });
   const workday = { from: ClockTime.make("09:00"), until: ClockTime.make("18:00") };

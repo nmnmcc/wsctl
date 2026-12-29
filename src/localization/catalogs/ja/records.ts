@@ -673,6 +673,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `タスク「${todo}」を削除`,
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,
   IssueTold: ({ name, status }) => `ネットワーク障害情報「${name}」：${vocabulary.issueStatus[status]}`,
+  VersionReleased: ({ name, number }) =>
+    number === null ? `「${name}」の新しいバージョンを公開` : `「${name}」のバージョン ${number} を公開`,
+  VersionWithdrawn: ({ name, number }) =>
+    number === null ? `「${name}」のバージョンの提供を終了` : `「${name}」のバージョン ${number} の提供を終了`,
+  VersionOffered: ({ name, number }) =>
+    number === null ? `「${name}」のバージョンの提供を再開` : `「${name}」のバージョン ${number} の提供を再開`,
   IssueCompensated: ({ customers, name, share }) =>
     `ネットワーク障害情報「${name}」の補償：月額料金の ${format.rate(share)}、顧客 ${format.number(customers)} 件`,
   FollowingChanged: () => "ネットワークの通知設定を変更",
@@ -749,6 +755,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FileHomeChanged: ({ fileKind, store }) =>
     `ファイルの保存先を変更：${vocabulary.fileKind[fileKind]} → ${store ?? "このサーバー"}`,
   FilesMoved: ({ fileKind, files }) => `${format.number(files)} 件のファイルを移動：${vocabulary.fileKind[fileKind]}`,
+  SecretsResealed: ({ secrets }) => `保存された秘密情報 ${format.number(secrets)} 件を新しい鍵で再暗号化`,
   FileHeld: ({ name, what }) =>
     what === null ? `ウイルス検査でファイル ${name} をブロック` : `ウイルス検査でファイル ${name} をブロック：${what}`,
   FileReleased: ({ name }) => `ブロックされたファイル ${name} を許可`,

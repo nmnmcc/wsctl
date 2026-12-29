@@ -752,6 +752,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `Aufgabe „${todo}“ gelöscht`,
   RecordSaved: ({ record, name }) => `${records[record]} „${name}“ gespeichert`,
   IssueTold: ({ name, status }) => `Netzwerkmeldung „${name}“: ${vocabulary.issueStatus[status]}`,
+  VersionReleased: ({ name, number }) =>
+    number === null ? `Neue Version von „${name}“` : `Version ${number} von „${name}“ veröffentlicht`,
+  VersionWithdrawn: ({ name, number }) =>
+    number === null ? `Version von „${name}“ zurückgezogen` : `Version ${number} von „${name}“ zurückgezogen`,
+  VersionOffered: ({ name, number }) =>
+    number === null ? `Version von „${name}“ wieder angeboten` : `Version ${number} von „${name}“ wieder angeboten`,
   IssueCompensated: ({ customers, name, share }) =>
     `Guthaben zur Netzwerkmeldung „${name}“: ${format.rate(share)} des Monatspreises, Konten: ${format.number(customers)}`,
   FollowingChanged: () => "Benachrichtigungen zum Netzwerk geändert",
@@ -846,6 +852,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Ablageort von Dateien geändert: ${vocabulary.fileKind[fileKind]} → ${store ?? "dieser Server"}`,
   FilesMoved: ({ fileKind, files }) =>
     `${plural(format.count(files), { one: `${format.number(files)} Datei`, other: `${format.number(files)} Dateien` })} verschoben: ${vocabulary.fileKind[fileKind]}`,
+  SecretsResealed: ({ secrets }) =>
+    `${plural(format.count(secrets), { one: `${format.number(secrets)} hinterlegtes Geheimnis`, other: `${format.number(secrets)} hinterlegte Geheimnisse` })} mit dem neuen Schlüssel verschlüsselt`,
   FileHeld: ({ name, what }) =>
     what === null
       ? `Datei ${name} durch die Virenprüfung gesperrt`

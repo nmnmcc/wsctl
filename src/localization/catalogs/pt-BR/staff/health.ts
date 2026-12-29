@@ -9,6 +9,7 @@ export const health: StaffTexts["health"] = {
     fine: "Em ordem",
     check: {
       SecretsLost: "Chave dos segredos guardados",
+      KeyReplaced: "Chave antiga dos segredos guardados",
       ServerSilent: "Servidores",
       DailyWorkLate: "Tarefas diárias",
       JobsWaiting: "Tempo de espera dos trabalhos",
@@ -30,12 +31,16 @@ export const health: StaffTexts["health"] = {
       DiskFull: "Espaço em disco",
       MailServerClosed: "Acesso ao servidor de e-mail",
       SenderUnproven: "SPF, DKIM e DMARC",
+      SenderDoubted: "Resultados dos e-mails de teste",
+      TrialLost: "Chegada dos e-mails de teste",
       FundsShort: "Saldo nos registradores",
       ProxyUnknown: "Servidor web à frente do wsctl",
       ClocksApart: "Relógios",
       OneStepOnly: "Acesso em duas etapas com acesso total",
       TaskHeldBack: "Limites das tarefas diárias",
     },
+    KeyReplaced: (what: string) =>
+      `Ainda criptografados com a chave antiga em WSCTL_SECRET_KEY: ${what}. Passar para a nova com wsctl reseal`,
     SecretsLost: {
       text: (what: string) =>
         `Ilegíveis, pois falta a chave em WSCTL_SECRET_KEY: ${what}. Recolocar a chave ou informá-los de novo`,
@@ -146,6 +151,9 @@ export const health: StaffTexts["health"] = {
     DiskFull: (free: string, size: string) => `Só ${free} livres de ${size} no disco com os arquivos do wsctl`,
     MailServerClosed: (server: string, detail: string) => `Sem acesso ao servidor de e-mail ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `Nenhum registro de ${records} no DNS de ${domain}`,
+    SenderDoubted: (domain: string, proofs: string) => `Falha de ${proofs} no último e-mail de teste de ${domain}`,
+    TrialLost: (domain: string, recipient: string, sent: string) =>
+      `E-mail de teste de ${domain} ausente da caixa de entrada de ${recipient}, enviado em ${sent}`,
     FundsShort: (registrar: string) => `Saldo em ${registrar} insuficiente para as renovações dos próximos 30 dias`,
     ProxyUnknown:
       "Servidor web à frente do wsctl ausente em WSCTL_TRUSTED_PROXIES; todas as visitas têm o mesmo endereço",

@@ -9,6 +9,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { foreign } from "#components/Prose";
 import { Head, Part } from "#components/Record";
+import { Day } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
@@ -29,6 +30,7 @@ import {
   SectionPath,
   sizeOf,
   Topics,
+  VersionLink,
 } from "./Sections.ts";
 
 class ReadSection extends UiHttpApi.QueryService<ReadSection>()("customer/ReadSection", {
@@ -120,6 +122,7 @@ export const HelpCategory = Html.component({
                             cell: (file) =>
                               h.div.children(
                                 FileLink(h, h.reads, file),
+                                VersionLink(h, h.reads, file),
                                 file.body.text !== "" &&
                                   h.p
                                     .class("written faint small")
@@ -127,8 +130,12 @@ export const HelpCategory = Html.component({
                                     .children(file.body.text),
                               ),
                           },
-                          { name: own.changed, isBeside: true, cell: ({ updatedAt }) => Changed(h, words, updatedAt) },
-                          { name: own.size, isNumber: true, cell: (file) => sizeOf(h.reads, file) },
+                          {
+                            name: own.changed,
+                            isBeside: true,
+                            cell: ({ latest }) => Day(h, words, latest.publishedOn),
+                          },
+                          { name: own.size, isNumber: true, cell: ({ latest }) => sizeOf(h.reads, latest) },
                         ],
                       }),
                     ),
