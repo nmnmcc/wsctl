@@ -28,6 +28,7 @@ export const planning: StaffTexts["planning"] = {
       close: "閉鎖",
       erase: "消去",
     },
+    briefly: (task, what) => `${task} ${what}`,
     subscription: "購読",
     address: "iCal アドレス",
     showAddress: "表示",

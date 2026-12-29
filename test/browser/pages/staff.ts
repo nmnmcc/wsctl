@@ -107,6 +107,7 @@ const own = [
   "CustomerContacts",
   "CustomerCredit",
   "CustomerFiles",
+  "CustomerHistory",
   "CustomerMail",
   "CustomerMails",
   "CustomerNotes",

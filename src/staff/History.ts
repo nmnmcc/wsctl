@@ -9,6 +9,7 @@ import { Part, PartLink } from "#components/Record";
 import { Status } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
 import { EventArea } from "#domain/Hooks";
+import { CustomerId } from "#domain/Ids";
 import type { TimelineEntry, TimelineFilter } from "#domain/Logs";
 import { mailStateOf } from "#domain/Mail";
 import { RecordId, RelatedKind } from "#domain/Matter";
@@ -22,7 +23,8 @@ import { StaffRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
 
-class GetHistory extends UiHttpApi.QueryService<GetHistory>()("staff/GetHistory", {
+/** What happened to a record, as far as whoever asks may see it. */
+export class GetHistory extends UiHttpApi.QueryService<GetHistory>()("staff/GetHistory", {
   ...queries,
   group: "overview",
   endpoint: "history",
@@ -37,13 +39,17 @@ interface Reads {
   readonly visit: Reader;
 }
 
-/** What the part is called, with the way to all of it for whoever may read the logs. */
-const headOf = <M>(h: Html.H<M>, { texts, visit, words }: Reads, search: TimelineFilter) => ({
+/** What the part is called, with the way to all of it for whoever may read it. */
+const headOf = <M>(
+  h: Html.H<M>,
+  { texts, visit, words }: Reads,
+  all: Pick<StaffRoute, "_tag"> & { readonly href: string },
+) => ({
   title: texts.logs.views.Activity,
   more:
-    visit.sees("Log") &&
+    visit.sees(all._tag) &&
     PartLink(h, words, {
-      href: StaffRoute.Log.href({ search }),
+      href: all.href,
       label: words.messages.common.all,
       of: texts.logs.views.Activity,
     }),
@@ -80,6 +86,17 @@ const Latest = <M>(h: Html.H<M>, reads: Reads, entries: ReadonlyArray<TimelineEn
     : h.p.class("faint").children(common.nothing);
 };
 
+const inLog = (search: TimelineFilter) => ({ _tag: "Log", href: StaffRoute.Log.href({ search }) }) as const;
+
+/** A customer has the whole history among their records. Of anything else it is in the logs. */
+const allOf = ({ id, kind }: { readonly id: RecordId; readonly kind: RelatedKind }) =>
+  kind === "Customer"
+    ? ({
+        _tag: "CustomerHistory",
+        href: StaffRoute.CustomerHistory.href({ params: { id: CustomerId.make(id) } }),
+      } as const)
+    : inLog({ about: id });
+
 export const History = Html.component({
   name: "History",
   props: Schema.Struct({ kind: RelatedKind, id: RecordId }),
@@ -96,7 +113,7 @@ export const History = Html.component({
     view: (h) =>
       Part(
         h,
-        headOf(h, h.reads, { about: h.props.id }),
+        headOf(h, h.reads, allOf(h.props)),
         Loaded(h, h.reads.words, h.queries.history, ({ entries }) => Latest(h, h.reads, entries)),
       ),
   })
@@ -122,7 +139,7 @@ export const RecordLog = Html.component({
     view: (h) =>
       Part(
         h,
-        headOf(h, h.reads, { about: h.props.id }),
+        headOf(h, h.reads, inLog({ about: h.props.id })),
         Loaded(h, h.reads.words, h.queries.entries, ({ entries }) => Latest(h, h.reads, entries)),
       ),
   })
@@ -148,7 +165,7 @@ export const AreaLog = Html.component({
     view: (h) =>
       Part(
         h,
-        headOf(h, h.reads, { kind: "Activity", area: h.props.area }),
+        headOf(h, h.reads, inLog({ kind: "Activity", area: h.props.area })),
         Loaded(h, h.reads.words, h.queries.entries, ({ entries }) => Latest(h, h.reads, entries)),
       ),
   })

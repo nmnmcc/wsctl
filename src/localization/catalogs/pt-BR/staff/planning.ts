@@ -30,6 +30,7 @@ export const planning: StaffTexts["planning"] = {
       close: "Encerrar",
       erase: "Eliminar",
     },
+    briefly: (task, what) => `${task} ${what}`,
     subscription: "Assinar",
     address: "Endereço iCal",
     showAddress: "Mostrar",

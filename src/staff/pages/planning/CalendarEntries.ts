@@ -110,7 +110,7 @@ const said = (
         vocabulary.scheduledTask[task],
         subject === null ? format.number(count) : subjectName(words, texts, subject),
       ),
-      brief: common.about(own.tasks[task], subject === null ? format.number(count) : briefly(words, texts, subject)),
+      brief: own.briefly(own.tasks[task], subject === null ? format.number(count) : briefly(words, texts, subject)),
       href:
         (subject === null ? null : objectPage(visit, subject)) ??
         (runId === null

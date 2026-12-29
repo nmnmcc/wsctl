@@ -16,7 +16,7 @@ export const planning = {
       tell_charge: "Announce",
       warn_card: "Card notice",
       forget_card: "Card",
-      remind: "Reminder",
+      remind: "Remind",
       late_fee: "Late fee",
       give_up: "Cancel",
       end: "End",
@@ -33,6 +33,8 @@ export const planning = {
       close: "Close",
       erase: "Erase",
     } satisfies Readonly<Record<ScheduledTask, string>>,
+    /** What is done, and with what: an invoice, a service, or how many. */
+    briefly: (task: string, what: string) => `${task} ${what}`,
     /** The address for other calendar programs. */
     subscription: "Subscribe",
     address: "iCal address",

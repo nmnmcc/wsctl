@@ -119,6 +119,7 @@ export const customers: StaffTexts["customers"] = {
     records: "Aufzeichnungen",
     profile: "Daten",
   },
+  signInsAndChanges: "Anmeldungen und Änderungen",
   notes: {
     add: "Notiz hinzufügen",
     added: "Notiz hinzugefügt",
