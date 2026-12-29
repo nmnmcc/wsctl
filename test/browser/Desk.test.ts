@@ -1,10 +1,11 @@
 /** What staff do with lists and records, all day long. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Order, Schedule, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Order, Schedule, Schema, String, Struct } from "effect";
 import type { BrowserContext, Locator, Page, Request } from "playwright-core";
 
 import { colleagueEmail, hanako, joao, lena, staffEmail } from "#demo/Sample";
 import * as CalendarDate from "#domain/CalendarDate";
+import { DraftInput } from "#domain/Drafts";
 import { Refused } from "#domain/Errors";
 import { CustomerId, DepartmentId } from "#domain/Ids";
 import { block } from "#domain/Redaction";
@@ -97,6 +98,19 @@ const isSending = (request: Request) => request.headers()["idempotency-key"] !==
 /** Whether a request puts something into the draft of the settings. */
 const isDrafting = (request: Request) =>
   request.method() === "PUT" && String.endsWith("/settings/draft")(request.url());
+
+const draftOf = Schema.decodeUnknownOption(Schema.fromJsonString(DraftInput));
+
+/** Does what puts a message into the field of a ticket, and waits until the server has it. The page saves it after a pause. */
+const writes = (page: Page, message: string, act: () => Promise<void>) =>
+  asked(() =>
+    Promise.all([
+      page.waitForResponse((answer) =>
+        Option.exists(draftOf(answer.request().postData()), (draft) => draft.message === message),
+      ),
+      act(),
+    ]),
+  );
 
 layer(services, {
   timeout: "2 minutes",
@@ -1035,9 +1049,10 @@ layer(services, {
       yield* asked(() => write.getByRole("textbox").first().fill("In a minute."));
       yield* asked(() => write.getByRole("button", { name: "Send", exact: true }).click());
       yield* asked(() => answered.waitFor());
-      yield* asked(() => page.locator(".toasts").getByRole("button", { name: "Undo" }).click());
+      yield* writes(page, "In a minute.", () => page.locator(".toasts").getByRole("button", { name: "Undo" }).click());
       yield* asked(() => answered.waitFor({ state: "detached" }));
-      yield* asked(() => write.getByRole("textbox").first().fill(""));
+      // Whoever opens the ticket next would find it otherwise.
+      yield* writes(page, "", () => write.getByRole("textbox").first().fill(""));
     }).pipe(Effect.scoped),
   );
 
