@@ -56,10 +56,34 @@ const disputed = (changes: Partial<Extract<Event, { _tag: "Disputed" }>> = {}) =
 const disputeOf = (customerId: CustomerId) =>
   Database.use(({ read }) => known(read.query.disputes.findFirst({ where: { customerId } })));
 
+const until = (day: string) => DateTime.makeUnsafe(`${day}T12:00:00Z`);
+
+/** The disputes in the order of the list. */
+const inTurn = Effect.map(inquiry(Disputes.list({})), ({ entries }) => Array.map(entries, Struct.get("reference")));
+
 const invoiceState = (id: InvoiceId) =>
   Effect.map(World.invoiceNow(id), ({ paid: got, status }) => ({ paid: got, status }));
 
 layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
+  test.effect("stand in the order in which staff have to answer, and those that are over at the end", () =>
+    Effect.gen(function* () {
+      const { invoiceId } = yield* paid;
+      const part = { amount: World.dollars(100), takesBack: false };
+      yield* World.tell(disputed({ ...part, reference: "over", state: "won", dueBy: null }));
+      yield* World.tell(disputed({ ...part, reference: "waits", state: "waits", dueBy: until("2025-01-10") }));
+      yield* World.tell(disputed({ ...part, reference: "later", dueBy: until("2025-02-20") }));
+      yield* World.tell(disputed({ ...part, reference: "open", dueBy: null }));
+      yield* World.tell(disputed({ ...part, reference: "soon", dueBy: until("2025-01-22") }));
+      assert.deepStrictEqual(yield* inTurn, ["soon", "later", "open", "waits", "over"]);
+      const { entries } = yield* inquiry(Disputes.list({ invoiceId, state: "won" }));
+      const found = Array.map(entries, ({ invoices, reference }) => [
+        reference,
+        ...Array.map(invoices, Struct.get("number")),
+      ]);
+      assert.deepStrictEqual(found, [["over", "INV-1"]]);
+    }),
+  );
+
   test.effect("are told of with the payment, its invoice, its order and its customer until they are over", () =>
     Effect.gen(function* () {
       const { customerId, invoiceId } = yield* paid;

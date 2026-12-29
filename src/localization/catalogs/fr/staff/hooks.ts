@@ -443,7 +443,7 @@ export const hooks: StaffTexts["hooks"] = {
     PhonePinMade: "Code pour le téléphone créé",
     PhonePinCompared: "Code pour le téléphone vérifié par l’équipe",
     PhoneCodeSent: "Code pour un appel envoyé par l’équipe",
-    PhoneCodeHeard: "Code pour un appel confirmé par l’équipe",
+    PhoneCodeCompared: "Code pour un appel vérifié par l’équipe",
     MailReturned: "E-mail retourné",
     VisitorBlocked: "Réseau bloqué après des échecs de connexion",
     ProductTried: "Mise en service d’un produit testée",

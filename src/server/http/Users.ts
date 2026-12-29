@@ -93,8 +93,7 @@ export const UsersLive = HttpApiBuilder.group(Api, "users", (handlers) =>
     edit: ({ params, payload }) => operation(Users.edit(params.id, payload)),
     remove: ({ params }) => operation(Users.remove(params.id)),
     sendReset: ({ params }) => operation(Effect.flatMap(Users.personOf(params.id), Credentials.sendReset)),
-    comparePhonePin: ({ params, payload }) =>
-      Effect.map(operation(PhonePins.compare(params.id, payload.pin)), (shown) => ({ shown })),
+    comparePhonePin: ({ params, payload }) => operation(PhonePins.compare(params.id, payload.pin)),
     sendPhoneCode: ({ params }) => operation(PhonePins.sendCode(params.id)),
     signInLog: ({ params }) => inquiry(Effect.flatMap(Users.personOf(params.id), SignInLog.recent)),
     sessions: ({ params }) =>

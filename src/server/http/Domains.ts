@@ -180,7 +180,7 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofDomains(query, session)), send)),
     findings: ({ query }) => inquiry(Findings.list(query)),
     whois: ({ params }) => Whois.record(params.name),
-    get: ({ params }) => inquiry(Domains.staffView(params.id)),
+    get: ({ params }) => inquiry(OwnDomains.staffView(params.id)),
     look: ({ params }) => inquiry(Hosted.staffOfDomain(params.id)),
     edit: ({ params, payload }) =>
       operation(

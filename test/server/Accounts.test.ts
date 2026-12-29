@@ -13,11 +13,12 @@ import type { Language } from "#domain/Language";
 import type { Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import type { AdminInput } from "#domain/Staff";
-import { CountryCode, Email } from "#domain/Text";
+import { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import { Actor, type ActorKind, inPerson } from "#server/Actor";
 import * as Blocks from "#server/Blocks";
 import * as Credentials from "#server/Credentials";
+import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Departures from "#server/Departures";
@@ -417,6 +418,22 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.strictEqual(yield* unpaid, 1700);
       yield* World.pay({ customerId: id, id: invoice.id }, "rest", 700);
       assert.strictEqual(yield* unpaid, 1000);
+    }),
+  );
+
+  test.effect("keep their currency once amounts are written down in it, and staff see that beforehand", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const isFinal = Effect.map(inquiry(ofAccount(id)(Accounts.staffView)), Struct.get("isCurrencyFinal"));
+      const euro = CurrencyCode.make("EUR");
+      const change = (currency: CurrencyCode) => World.onAccount(id, Accounts.edit({ currency }));
+      yield* operation(Currencies.add({ code: euro, decimals: 2, rate: 0.9 }));
+      assert.isFalse(yield* isFinal);
+      yield* change(euro);
+      yield* change(World.usd);
+      yield* World.order(id, { products: [World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 } }))] });
+      assert.isTrue(yield* isFinal);
+      assert.strictEqual(yield* answer(change(euro)), "customers_currency_final");
     }),
   );
 

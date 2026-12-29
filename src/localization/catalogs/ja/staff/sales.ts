@@ -671,6 +671,7 @@ export const sales: StaffTexts["sales"] = {
     unlocked: (name: string) => `${name} のロックを解除しました`,
     renewal: "ドメインの更新",
     autoRenew: "自動更新",
+    renewableUntil: "更新できる期限",
     isOn: "有効",
     isOff: "無効",
     turnOffConsequence: "未払いの更新の請求書は取り消され、ドメインは期間満了時に失効します",

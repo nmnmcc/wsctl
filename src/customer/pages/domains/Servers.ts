@@ -1,63 +1,26 @@
-/** The name servers of a domain, and whether others would answer the same as those that it has. */
-import { Array, Equal, Number, Option, Schema, SchemaGetter, String } from "effect";
+/** The name servers of a domain, as its customer chooses them. */
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { DownloadButton } from "#components/Button";
-import { Effects } from "#components/Effects";
-import * as Fields from "#components/Fields";
-import * as Form from "#components/Form";
+import { Delegating } from "#components/domain/Delegating";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
-import { Delegation } from "#domain/Domains";
-import { DomainId } from "#domain/Ids";
 import { OwnDomainView } from "#domain/OwnDomains";
 import { isLiveDomain } from "#domain/Vocabulary";
 
-import { addresses, commands } from "../../Client.ts";
+import { addresses } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { hrefOf, visit as going } from "./Address.ts";
-import { Comparison } from "./Comparison.ts";
 import { Tabs } from "./Frame.ts";
-import { GetDomainLook, GetInformation, GetRecords } from "./Queries.ts";
+import { GetDomainLook, GetInformation } from "./Queries.ts";
 import { rightsOf } from "./Rights.ts";
 
-class SetNameservers extends UiHttpApi.CommandService<SetNameservers>()("customer/SetNameservers", {
-  ...commands,
-  group: "domains",
-  endpoint: "setNameservers",
-}) {}
-
-/** Fields that nobody has filled in name no server. */
-const Filled = Schema.Array(Schema.String).pipe(
-  Schema.decodeTo(Delegation, {
-    decode: SchemaGetter.transform((names: ReadonlyArray<string>) => Array.filter(names, String.isNonEmpty)),
-    encode: SchemaGetter.passthrough(),
-  }),
-);
-const delegationOf = Schema.decodeUnknownOption(Filled);
-const ServersInput = Schema.Struct({
-  /** Nothing stands for those of the registrar. */
-  nameservers: Schema.NullOr(Filled),
-});
-type Entered = typeof ServersInput.Encoded;
-
-const ServersForm = Form.about("ServersForm", DomainId, {
-  input: ServersInput,
-  command: SetNameservers,
-  args: (payload, id) => ({ params: { id }, payload }),
-});
-
 const Message = UiSchema.TaggedEnum({ Saved: {} });
-
-/** Whose name servers they are. */
-type Provider = "host" | "other" | "registrar";
-
-/** There is always a field for one more, up to as many as a domain can have. */
-const fieldsFor = (names: ReadonlyArray<string>) => Number.clamp(names.length + 1, { minimum: 3, maximum: 13 });
 
 export const Servers = Html.component({
   name: "Servers",
@@ -77,11 +40,6 @@ export const Servers = Html.component({
       args: ({ props: { domain }, reads: { visit } }) =>
         visit.site.looksAtDomains ? { params: { id: domain.id } } : undefined,
     },
-    zone: {
-      query: GetRecords,
-      args: ({ props: { domain }, reads: { visit } }) =>
-        rightsOf(visit, domain).can("records") ? { params: { id: domain.id } } : undefined,
-    },
   },
 })
   .make({
@@ -94,12 +52,10 @@ export const Servers = Html.component({
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format } = words;
-      const { servers: own } = texts.domains;
+      const { servers: own } = words.messages.registry;
       const { domain } = h.props;
       const { hostNameservers, id, name, nameservers } = domain;
       const rights = rightsOf(visit, domain);
-      const host = format.host(name);
 
       const told = Option.map(AsyncResult.value(h.queries.information), (all) => all.nameservers);
       const seen = Option.map(AsyncResult.value(h.queries.look), (look) => look?.nameservers ?? []);
@@ -107,92 +63,13 @@ export const Servers = Html.component({
         Array.findFirst([...Option.toArray(told), nameservers, ...Option.toArray(seen)], Array.isReadonlyArrayNonEmpty),
         () => [],
       );
-      const written = Array.map(known, format.host);
-      const usual = Array.map(hostNameservers, format.host);
-      const initial: Entered = { nameservers: written };
-      const providerOf = ({ nameservers: names }: Entered): Provider =>
-        names === null
-          ? "registrar"
-          : Array.isReadonlyArrayNonEmpty(usual) && Equal.equals(Array.filter(names, String.isNonEmpty), usual)
-            ? "host"
-            : "other";
-
-      /** How many records at the registrar answer for the domain now, and would not at another provider. */
-      const served = Option.match(AsyncResult.value(h.queries.zone), {
-        onNone: () => 0,
-        onSome: ({ isServed, others, records }) => (isServed ? (records?.length ?? 0) + others.length : 0),
-      });
-
-      const form = ServersForm(h, {
-        props: { subject: id, initial, success: own.saved },
-        onEmit: { Sent: () => Message.Saved() },
-        view: (parts) => {
-          const fields = Fields.of(h, words, parts);
-          const cell = fields.cell("nameservers");
-          const names = cell.value ?? [];
-          const provider = providerOf(parts.whole.value);
-          const wanted = delegationOf(names);
-          return fields.beside(
-            h.div.class("form").children(
-              fields.radios(
-                {
-                  path: "provider",
-                  value: provider,
-                  set: (next: Provider) =>
-                    cell.set(next === "registrar" ? null : next === "host" ? usual : provider === "other" ? names : []),
-                },
-                {
-                  label: own.provider,
-                  options: [
-                    ...(Array.isReadonlyArrayNonEmpty(usual)
-                      ? [{ value: "host" as const, label: visit.site.companyName, about: format.list(usual) }]
-                      : []),
-                    ...(rights.can("records") ? [{ value: "registrar" as const, label: own.registrar }] : []),
-                    { value: "other" as const, label: own.other },
-                  ],
-                },
-              ),
-              provider === "other" &&
-                fields.composed(
-                  { path: cell.path, value: names, set: cell.set },
-                  { label: own.title },
-                  ...Array.makeBy(fieldsFor(names), (index) =>
-                    fields.text(
-                      {
-                        path: `nameservers.${index}`,
-                        value: names[index] ?? "",
-                        set: (next) =>
-                          cell.set(
-                            Array.makeBy(Math.max(names.length, index + 1), (at) =>
-                              at === index ? next : (names[at] ?? ""),
-                            ),
-                          ),
-                      },
-                      { label: own.nth(format.number(index + 1)), isDemanded: index < 2 },
-                    ),
-                  ),
-                ),
-              fields.finish(
-                words.messages.common.save,
-                isLiveDomain(domain.status) ? hrefOf(name, "dns") : hrefOf(name),
-              ),
-            ),
-            h.aside
-              .class("stack stack-l")
-              .children(
-                provider !== "registrar" &&
-                  served > 0 &&
-                  Effects(h, words, [{ icon: "close", name: own.recordsEnd, end: format.number(served) }]),
-                rights.can("records") &&
-                  Option.isSome(wanted) &&
-                  Comparison(h, { props: { id, nameservers: wanted.value } }),
-              ),
-          );
-        },
-      });
 
       return Page(h, {
-        props: { title: own.title, headTitle: words.messages.common.about(own.title, host), isPrivate: true },
+        props: {
+          title: own.title,
+          headTitle: words.messages.common.about(own.title, words.format.host(name)),
+          isPrivate: true,
+        },
         view: (page) =>
           h.article.class("stack stack-l").children(
             Head(h, {
@@ -200,15 +77,25 @@ export const Servers = Html.component({
               actions: [
                 rights.can("records") &&
                   DownloadButton(h, visit.site, {
-                    label: texts.domains.dns.export,
+                    label: words.messages.registry.zone.export,
                     path: addresses.domains.zoneFile({ params: { id } }),
                   }),
               ],
             }),
             Tabs(h, words, texts, rights, domain, "dns"),
-            form,
+            Delegating(h, {
+              props: {
+                id,
+                nameservers: known,
+                hostNameservers,
+                host: visit.site.companyName,
+                keepsRecords: rights.can("records"),
+                back: isLiveDomain(domain.status) ? hrefOf(name, "dns") : hrefOf(name),
+              },
+              onEmit: { Saved: () => Message.Saved() },
+            }),
           ),
       });
     },
   })
-  .pipe(Component.provide([GetInformation.layer, GetDomainLook.layer, GetRecords.layer, SetNameservers.layer]));
+  .pipe(Component.provide([GetInformation.layer, GetDomainLook.layer]));

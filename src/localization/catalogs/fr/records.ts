@@ -727,7 +727,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   LookedAsRole: ({ name }) => `Affichage de l’administration selon le rôle ${name}`,
   PhonePinCompared: ({ isRight }) => (isRight ? "Code téléphonique exact" : "Code téléphonique erroné"),
   PhoneCodeSent: () => "Envoi d’un code pour un appel",
-  PhoneCodeHeard: () => "Code pour un appel exact",
+  PhoneCodeCompared: ({ isRight }) => (isRight ? "Code pour un appel exact" : "Code pour un appel erroné"),
   EntryLinksAllowed: ({ on }) =>
     on ? "Autorisation des liens de connexion" : "Retrait de l’autorisation des liens de connexion",
   SignInServiceSwitched: ({ on, service }) =>

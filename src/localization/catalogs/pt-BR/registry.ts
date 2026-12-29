@@ -1,4 +1,7 @@
+import { type Count, pluralOf } from "../../Plural.ts";
 import type { RegistryWords } from "../en/registry.ts";
+
+const plural = pluralOf("pt-BR");
 
 export const registry: RegistryWords = {
   nameLanguage: "Idioma do nome",
@@ -22,6 +25,16 @@ export const registry: RegistryWords = {
     raj: "rajastani",
     sc: "sardo",
     syr: "siríaco",
+  },
+  /** What a domain goes through after its expiry, as long as it can be renewed. */
+  late: {
+    stage: "Fase",
+    stages: { grace: "Período de carência", redemption: "Período de resgate" },
+    stageEnds: { grace: "Fim do período de carência", redemption: "Fim do período de resgate" },
+    deletion: "Exclusão",
+    prices: "Preço por data",
+    renewal: "Renovação",
+    fee: "Taxa",
   },
   person: {
     givenName: "Nome",
@@ -66,6 +79,46 @@ export const registry: RegistryWords = {
     changing: "Troca de titular aguardando consentimento",
     resend: "Reenviar",
     sent: "E-mail enviado",
+  },
+  /** The records of a domain as a file that other name servers read. */
+  zone: {
+    import: "Importar",
+    importing: "Importar registros",
+    export: "Exportar",
+    file: "Arquivo de zona",
+    take: (n: Count) =>
+      plural(n, {
+        one: `Adicionar ${n.text} registro`,
+        many: `Adicionar ${n.text} registros`,
+        other: `Adicionar ${n.text} registros`,
+      }),
+    nothingRead: "Nenhum registro novo",
+    skipped: "Ignorados",
+    value: "Valor",
+  },
+  /** Those that a domain is led to, and whose they are. */
+  servers: {
+    title: "Servidores de nomes",
+    change: "Editar servidores de nomes",
+    provider: "Servidores de nomes de",
+    registrar: "Registrador",
+    other: "Outro provedor",
+    nth: (number) => `Servidor de nomes ${number}`,
+    recordsEnd: "Registros no registrador deixam de valer",
+    saved: "Servidores de nomes salvos; em vigor dentro de um dia",
+  },
+  /** What others would answer for the records of a domain. */
+  comparison: {
+    title: "Comparação dos registros",
+    check: "Verificar",
+    notYet: "Não verificado",
+    now: "Agora",
+    planned: "Novos servidores de nomes",
+    same: "Igual",
+    differs: "Diferente",
+    missing: "Ausente",
+    silent: "Sem resposta",
+    result: "Resultado",
   },
   ownServers: {
     missing: "Sem efeito: o domínio usa outros servidores de nomes",

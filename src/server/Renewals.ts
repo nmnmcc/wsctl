@@ -11,14 +11,13 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
 import * as Cycle from "#domain/Cycle";
 import { agree, type Agreed, charged, due, type Taxable } from "#domain/Discount";
-import type { Renewable, RenewableFilter } from "#domain/Domains";
+import type { LatePhase, Renewable, RenewableFilter } from "#domain/Domains";
 import { Refused } from "#domain/Errors";
 import { daysOf, type LateTerm, stageAfter, usualPeriods } from "#domain/Extensions";
 import { type BillableId, CustomerId, type DomainId, type ServiceId } from "#domain/Ids";
 import { type DueInvoicing, usualDays } from "#domain/Invoices";
 import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
-import type { LatePhase } from "#domain/OwnDomains";
 import { pageOf, size } from "#domain/Page";
 import * as Proration from "#domain/Proration";
 import type {

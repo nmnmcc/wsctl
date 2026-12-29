@@ -71,7 +71,7 @@ export const LeadHome = Html.component({
             },
           })
         : LinkButton(h, {
-            label: texts.domains.servers.change,
+            label: messages.registry.servers.change,
             href: CustomerRoute.DomainServers.href({ params: { name } }),
             look: "main",
           });

@@ -705,6 +705,7 @@ export const sales: StaffTexts["sales"] = {
     unlocked: (name: string) => `${name} desbloqueado`,
     renewal: "Renovação",
     autoRenew: "Renovação automática",
+    renewableUntil: "Renovável até",
     isOn: "Ativada",
     isOff: "Desativada",
     turnOffConsequence: "Faturas de renovação em aberto são retiradas; o domínio expira ao fim do período",

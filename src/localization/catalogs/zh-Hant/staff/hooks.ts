@@ -428,7 +428,7 @@ export const hooks: StaffTexts["hooks"] = {
     PhonePinMade: "已產生電話 PIN 碼",
     PhonePinCompared: "員工已核對電話 PIN 碼",
     PhoneCodeSent: "員工已寄出通話驗證碼",
-    PhoneCodeHeard: "員工已核實通話驗證碼",
+    PhoneCodeCompared: "員工已核對通話驗證碼",
     MailReturned: "郵件被退回",
     VisitorBlocked: "登入失敗後已封鎖網路",
     ProductTried: "已試開通產品",

@@ -27,11 +27,11 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { CollectForm } from "./CollectForm.ts";
 import { InvoiceFields } from "./InvoiceFields.ts";
-import { PaymentEffects, readPayment } from "./MoneyEffects.ts";
+import { CancelEffects, PaymentEffects, readPayment } from "./MoneyEffects.ts";
 import { MoneyFields, recording, usualWay } from "./MoneyFields.ts";
 import { RefundForm } from "./RefundForm.ts";
 import { Reminders } from "./Reminders.ts";
-import { TimeField } from "./TimeField.ts";
+import { TimeField, timeOptions } from "./TimeField.ts";
 
 class EditInvoice extends UiHttpApi.CommandService<EditInvoice>()("staff/EditInvoice", {
   ...commands,
@@ -138,9 +138,9 @@ export const InvoiceForms = Html.component({
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { messages, today } = words;
+      const { format, messages, today } = words;
       const { common } = messages;
-      const { billing } = texts;
+      const { billing, sales } = texts;
       const { invoice: own, refunding } = billing;
       const { invoice, open } = h.props;
       const { id } = invoice;
@@ -148,6 +148,10 @@ export const InvoiceForms = Html.component({
       const back = StaffRoute.Invoice.href({ params: { id } });
       const onEmit = { Sent: () => Message.Finished() };
       const coversTime = Array.some(invoice.lines, (line) => line.coversTime && line.standing === "billed");
+      const usualTime = coversTime ? "rebilled" : null;
+      // Whoever may not cancel orders is not asked about them.
+      const pending = visit.may("orders.change") ? Array.filter(invoice.orders, ({ isPending }) => isPending) : [];
+      const waiting = Array.isReadonlyArrayNonEmpty(pending) ? pending : null;
 
       const editing = () =>
         EditForm(h, {
@@ -253,17 +257,30 @@ export const InvoiceForms = Html.component({
 
       const cancelling = () =>
         CancelForm(h, {
-          props: { subject: id, initial: { time: coversTime ? "rebilled" : null, reason: "" } },
+          props: { subject: id, initial: { time: waiting !== null ? "dropped" : usualTime, reason: "" } },
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
+            const { time } = form.whole.value;
             return fields.form(
               h.p(own.cancelConsequence),
               // A draft or proforma needs no credit note.
               invoice.status === "unpaid" &&
                 !invoice.isProforma &&
                 fields.text(fields.cell("reason"), { label: own.cancelReason }),
-              coversTime && TimeField(fields, texts, fields.cell("time")),
+              waiting !== null
+                ? fields.radios(
+                    { ...fields.cell("time"), value: time ?? "rebilled" },
+                    {
+                      label: format.list(Array.map(waiting, ({ number }) => sales.order.title(number))),
+                      options: [
+                        { value: "dropped", label: sales.order.cancel },
+                        ...(coversTime ? timeOptions(texts) : [{ value: "rebilled" as const, label: own.keepOrder }]),
+                      ],
+                    },
+                  )
+                : coversTime && TimeField(fields, texts, fields.cell("time")),
+              CancelEffects(h, { props: { id, time } }),
               fields.finish(own.cancel, back),
             );
           },
@@ -313,12 +330,14 @@ export const InvoiceForms = Html.component({
           onEmit: { Sent: ({ refused }) => Message.Reminded({ refused }) },
         });
 
-      const payingBack = ({ dispute, gateway, id: payment, refundable }: StaffPaymentView) =>
+      const payingBack = ({ dispute, fee, gateway, id: payment, refundable }: StaffPaymentView) =>
         RefundForm(h, {
           props: {
             id: payment,
+            customerId: invoice.customer.id,
             gateway,
             refundable,
+            fee,
             currency,
             invoiceId: id,
             isPaid: invoice.status === "paid",

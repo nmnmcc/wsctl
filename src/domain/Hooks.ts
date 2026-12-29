@@ -368,7 +368,7 @@ export const needsOfEvent = {
   PhonePinMade: "logs",
   PhonePinCompared: "logs",
   PhoneCodeSent: "logs",
-  PhoneCodeHeard: "logs",
+  PhoneCodeCompared: "logs",
   VisitorBlocked: "logs",
   WorkAssigned: "logs",
   WorkScheduled: "logs",

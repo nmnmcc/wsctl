@@ -526,8 +526,16 @@ export const staffView = Effect.gen(function* () {
   });
   const late = Array.filter(unpaid, ({ dueOn }) => dueOn < today);
   const sumOf = (some: typeof unpaid) => accountMoney(Amount.sumAll(Array.map(some, balanceOf)));
+  const { isCurrencyFinal } = yield* known(
+    read.query.customers.findFirst({
+      where: { id: customer.id },
+      columns: { id: true },
+      extras: { isCurrencyFinal: ({ id }) => sql<boolean>`is_currency_final(${id})` },
+    }),
+  );
   return {
     ...shown,
+    isCurrencyFinal,
     postal: postalOf(customer.address),
     ...(may("billing")
       ? {

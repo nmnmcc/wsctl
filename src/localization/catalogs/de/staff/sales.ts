@@ -678,6 +678,7 @@ export const sales: StaffTexts["sales"] = {
     unlocked: (name: string) => `Transfersperre für ${name} ausgeschaltet`,
     renewal: "Verlängerung",
     autoRenew: "Automatische Verlängerung",
+    renewableUntil: "Verlängerbar bis",
     isOn: "Ein",
     isOff: "Aus",
     turnOffConsequence: "Offene Rechnungen für die Verlängerung entfallen; die Domain läuft zum Laufzeitende ab",

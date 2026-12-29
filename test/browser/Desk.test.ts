@@ -1823,7 +1823,24 @@ layer(services, {
       assert.strictEqual(yield* asked(() => sum.getByText("Domain missing").count()), 0);
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => sum.getByRole("button", { name: "Place order" }).click());
-      yield* asked(() => page.getByRole("heading", { level: 1, name: /^Order \d+$/u }).waitFor());
+      const order = page.getByRole("heading", { level: 1, name: /^Order \d+$/u });
+      yield* asked(() => order.waitFor());
+      const title = yield* asked(() => order.innerText());
+      const address = page.url();
+
+      // Nobody wants it after all, so that it goes with its invoice.
+      const inFront = page.locator("dialog[open]");
+      yield* asked(() => page.locator("main").getByRole("link", { name: /^INV-/u }).first().click());
+      yield* asked(() => page.locator("main .head").getByRole("button", { name: "More" }).click());
+      yield* asked(() => entryIn(page, "Cancel invoice").click());
+      assert.isTrue(yield* asked(() => inFront.getByRole("radio", { name: "Cancel order" }).isChecked()));
+      yield* asked(() => inFront.getByRole("listitem").filter({ hasText: title }).getByText("Cancelled").waitFor());
+      yield* looks(page, []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => inFront.getByRole("button", { name: "Cancel invoice" }).click());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* asked(() => page.goto(address, { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main .head .status").getByText("Cancelled", { exact: true }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -2562,6 +2579,17 @@ layer(services, {
       const office = yield* Office;
       const { url } = yield* Installation;
       const headers = { "sec-fetch-site": "same-origin" };
+      const page = yield* opened(office);
+      yield* asked(() => page.setViewportSize(wide));
+      const { id } = yield* firstOf(office, `customers?search=${lena}`);
+      const front = page.getByRole("dialog", { name: "Check caller" });
+      // A code from a mail is there for those who have no PIN, and nobody has one unless the operator wants that.
+      yield* asked(() => page.goto(at(`/admin/customers/${id}?form=call`), { waitUntil: "networkidle" }));
+      yield* asked(() => front.getByRole("button", { name: "Send code by email" }).click());
+      yield* asked(() => front.getByLabel("Code from the caller", { exact: true }).fill("000"));
+      yield* asked(() => front.getByRole("button", { name: "Compare" }).click());
+      yield* asked(() => front.getByRole("status").filter({ hasText: "Wrong code" }).waitFor());
+
       const allowed = { headers, data: { phonePin: true } };
       yield* asked(() => office.request.put(at("/api/staff/settings/safeguards"), allowed));
       const customer = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
@@ -2570,14 +2598,10 @@ layer(services, {
       const shown = yield* asked(() => customer.request.post(at("/api/self/phone-pin"), { headers }));
       const { pin } = yield* Schema.decodeUnknownEffect(HeardPin)(yield* asked(() => shown.json()));
 
-      const page = yield* opened(office);
       const problems = listenTo(page);
-      yield* asked(() => page.setViewportSize(wide));
-      const { id } = yield* firstOf(office, `customers?search=${lena}`);
       yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
       yield* asked(() => page.locator("main .head").getByRole("button").last().click());
       yield* asked(() => entryIn(page, "Check caller").click());
-      const front = page.getByRole("dialog", { name: "Check caller" });
       const heard = front.getByLabel("PIN or code from the caller");
       const compare = Effect.fnUntraced(function* (said: string, verdict: string) {
         yield* asked(() => heard.fill(said));

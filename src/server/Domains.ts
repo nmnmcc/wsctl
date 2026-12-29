@@ -680,7 +680,7 @@ export const view = Effect.fn("Domains.view")(function* (id: DomainId) {
   return (yield* details(id, forCustomers(settings), customer.id)).own;
 });
 
-/** A domain as staff see it. */
+/** A domain as staff see it, apart from what a renewal would cost after its expiry. */
 export const staffView = Effect.fn("Domains.staffView")(function* (id: DomainId) {
   const { own, domain, customer, first: begun } = yield* details(id, DomainAction.literals);
   return {
@@ -697,5 +697,5 @@ export const staffView = Effect.fn("Domains.staffView")(function* (id: DomainId)
           currency: domain.premium.renew.currency,
         },
     left: yield* DomainWork.leftOf(id),
-  } satisfies StaffDomainView;
+  } satisfies Omit<StaffDomainView, "late">;
 });

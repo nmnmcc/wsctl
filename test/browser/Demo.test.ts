@@ -374,7 +374,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => main.getByRole("link", { name: "Edit: Private name servers" }).click());
       yield* asked(() => main.getByRole("textbox", { name: "Name", exact: true }).fill("ns1"));
       yield* asked(() => main.getByRole("textbox", { name: /^IP address/u }).fill("203.0.113.53"));
-      yield* asked(() => main.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => main.getByRole("button", { name: "Add", exact: true }).click());
       yield* asked(() => main.getByRole("rowheader", { name: "ns1.toechter.de" }).waitFor());
 
       yield* asked(() => link("DNS").click());
@@ -397,6 +397,53 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => main.locator("label", { hasText: "schmidt-und-toechter.org" }).click());
       yield* asked(() => main.getByRole("button", { name: "Save" }).click());
       yield* asked(() => shop.getByText("Contacts saved").waitFor());
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("compares for staff what other name servers would answer, and reads a zone file for them", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Host;
+      const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
+      const problems = listenTo(page);
+      const office = page.frameLocator("iframe[title=Staff]");
+      const link = (name: string) => office.getByRole("link", { name, exact: true });
+      const main = office.locator("main");
+      const inFront = office.locator("dialog[open]");
+      const provider = (name: string) => main.getByRole("radio", { name });
+
+      yield* asked(() => page.goto(`${url}/`));
+      yield* asked(() => page.getByRole("button", { name: /^Staff/u }).click());
+      yield* asked(() =>
+        office
+          .getByRole("link", { name: /^Sales/u })
+          .first()
+          .click(),
+      );
+      yield* asked(() => link("Domains").click());
+      yield* asked(() => link("toechter.de").first().click());
+      yield* asked(() => link("Name servers").click());
+      yield* asked(() => main.locator("label", { hasText: "The registrar" }).click());
+      yield* asked(() => main.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => office.getByText("Name servers saved").waitFor());
+
+      // They are those of the registrar now, and are not taken for somebody else's.
+      yield* asked(() => link("Overview").click());
+      yield* asked(() => link("Name servers").click());
+      yield* asked(() => main.getByRole("radio", { name: "The registrar", checked: true }).waitFor());
+      assert.isFalse(yield* asked(() => provider("Another provider").isChecked()));
+      yield* asked(() => main.locator("label", { hasText: "Aoi Hosting" }).click());
+      yield* asked(() => main.getByText("Records at the registrar no longer used").waitFor());
+      yield* asked(() => main.getByRole("button", { name: "Check" }).click());
+      yield* asked(() => main.getByRole("row", { name: /^MX @/u }).getByText("Missing").waitFor());
+
+      yield* asked(() => link("DNS and email").click());
+      yield* asked(() => office.getByRole("alertdialog").getByRole("button", { name: "Discard" }).click());
+      yield* asked(() => main.getByRole("link", { name: "Import" }).click());
+      yield* asked(() => inFront.getByRole("textbox", { name: "Zone file" }).fill("api 600 IN A 203.0.113.12"));
+      yield* asked(() => inFront.getByRole("button", { name: "Add 1 record" }).click());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* asked(() => main.getByText("203.0.113.12").first().waitFor());
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
   );

@@ -703,7 +703,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   LookedAsRole: ({ name }) => `Administração vista como a função ${name}`,
   PhonePinCompared: ({ isRight }) => (isRight ? "PIN de telefone correto" : "PIN de telefone incorreto"),
   PhoneCodeSent: () => "Código para uma ligação enviado",
-  PhoneCodeHeard: () => "Código para uma ligação correto",
+  PhoneCodeCompared: ({ isRight }) =>
+    isRight ? "Código para uma ligação correto" : "Código para uma ligação incorreto",
   EntryLinksAllowed: ({ on }) => (on ? "Links de acesso permitidos" : "Links de acesso não mais permitidos"),
   SignInServiceSwitched: ({ on, service }) =>
     on ? `Acesso com ${service} oferecido` : `Acesso com ${service} encerrado`,

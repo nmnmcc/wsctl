@@ -116,7 +116,7 @@ export const KeptStatuses = <
                 Array.filter(statuses, (other) => other.id !== id),
                 (other) => ({ value: other.id, label: nameOf(words, other) }),
               ),
-              effects: uses,
+              effects: () => uses,
               back,
             }),
           ),

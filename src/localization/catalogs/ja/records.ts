@@ -631,7 +631,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   LookedAsRole: ({ name }) => `役割 ${name} として管理画面を表示`,
   PhonePinCompared: ({ isRight }) => (isRight ? "電話用 PIN が一致" : "電話用 PIN が不一致"),
   PhoneCodeSent: () => "お電話用のコードを送信",
-  PhoneCodeHeard: () => "お電話用のコードが一致",
+  PhoneCodeCompared: ({ isRight }) => (isRight ? "お電話用のコードが一致" : "お電話用のコードが不一致"),
   EntryLinksAllowed: ({ on }) => (on ? "ログインリンクを許可" : "ログインリンクの許可を取り消し"),
   SignInServiceSwitched: ({ on, service }) =>
     on ? `${service} でのログインを提供` : `${service} でのログインの提供を停止`,

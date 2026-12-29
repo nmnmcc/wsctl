@@ -6,12 +6,12 @@ import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
 import { keptFacts } from "#components/CustomFields";
+import { endsOf, LatePrices, phaseOf } from "#components/domain/Late";
 import { Lines } from "#components/Lines";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
 import { Day, Facts, Status } from "#components/Show";
 import { DomainBadge, InvoiceBadge } from "#components/Status";
-import { Table } from "#components/Table";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import { addYears, type CalendarDate, daysUntil } from "#domain/CalendarDate";
@@ -36,10 +36,6 @@ import { Tabs } from "./Frame.ts";
 import { Leads } from "./Leads.ts";
 import { partsOf, rightsOf } from "./Rights.ts";
 import { Settings } from "./Settings.ts";
-
-/** The stage after its expiry that it is in. */
-const phaseOf = ({ late, status }: OwnDomainView) =>
-  Option.getOrNull(Array.findFirst(late, ({ stage }) => stage === status));
 
 export const Summary = Html.component({
   name: "DomainSummary",
@@ -68,6 +64,7 @@ export const Summary = Html.component({
       const { format, messages, today } = words;
       const { overview: own } = texts.domains;
       const { invoice: billing } = texts.billing;
+      const { late: lateness } = messages.registry;
       const { domain } = h.props;
       const { expiresOn, id, late, name, order, outlook, planned, recurring, registeredOn, registrant, status, years } =
         domain;
@@ -164,8 +161,8 @@ export const Summary = Html.component({
             ])
           : Figures(h, [
               [own.expires, h.span.class("late").children(Day(h, words, expired))],
-              [own.stage, own.stages[phase.stage]],
-              [own.stageEnds[phase.stage], Day(h, words, phase.until)],
+              [lateness.stage, lateness.stages[phase.stage]],
+              [lateness.stageEnds[phase.stage], Day(h, words, phase.until)],
               [own.onceRenewed, Day(h, words, addYears(expired, years))],
               [
                 texts.renewals.automatic,
@@ -180,7 +177,6 @@ export const Summary = Html.component({
               [messages.common.payMethods.method, method],
             ]);
 
-      const last = Option.getOrNull(Array.last(late));
       const events: ReadonlyArray<Event> = [
         [own.registered, registeredOn],
         ...(isLive && phase === null && outlook !== null && outlook.isAutomatic
@@ -190,34 +186,10 @@ export const Summary = Html.component({
           billing.failed,
           day,
         ]),
-        ...(phase === null
-          ? []
-          : [
-              ...Array.map(late, ({ stage, until }): Event => [own.stageEnds[stage], until]),
-              [own.deletion, last === null ? null : last.until] satisfies Event,
-            ]),
+        ...(phase === null ? [] : endsOf(words, late)),
       ];
 
-      const prices =
-        phase !== null &&
-        Part(
-          h,
-          { title: own.latePrices },
-          Table(h, words, {
-            rows: late,
-            key: ({ stage }) => stage,
-            current: phase.stage,
-            empty: { add: null },
-            columns: [
-              { name: own.stage, cell: ({ stage }) => own.stages[stage] },
-              { name: messages.common.spans.from, cell: ({ from }) => format.day(from) },
-              { name: messages.common.spans.until, cell: ({ until }) => format.day(until) },
-              { name: texts.store.domain.renew, cell: ({ renewal }) => format.money(renewal), isNumber: true },
-              { name: own.fee, cell: ({ fee }) => format.money(fee), isNumber: true },
-              { name: texts.renewals.total, cell: ({ total }) => format.money(total), isNumber: true },
-            ],
-          }),
-        );
+      const prices = phase !== null && LatePrices(h, words, late, phase);
 
       const [latest] = failures;
       const payment =

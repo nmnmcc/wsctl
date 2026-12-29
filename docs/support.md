@@ -186,7 +186,7 @@ Whether the latest message stands at the top or at the bottom is a setting, for 
 Beside a ticket stands what you may see of its customer elsewhere: the services and domains, what is unpaid, the credit, how
 many other tickets are open, and the [notes that are kept in sight](#notes-about-a-customer). **Related** has what the ticket
 has led to: paid work that was proposed, billable items and projects, and the invoices that the customer says are wrong. Whoever
-may help customers with signing in can also compare the [phone PIN](security.md#on-the-phone) there.
+may help customers with signing in can also [check a caller](security.md#on-the-phone) there.
 
 An answer can go out together with a note to your colleagues, which the customer never sees. The API takes both in one call, as
 the `note` of `POST /api/staff/tickets/{id}/replies`.
@@ -199,7 +199,7 @@ message by email** is the address that it goes to.
 
 What somebody has said on the phone is a ticket too. Choose **Phone** as the **Source**: the message is a note then, nobody
 outside gets a mail, the ticket waits for your staff, and the customer hears of it once somebody answers. The **Contact** is who
-has called for the customer, and beside the form you compare their [phone PIN](security.md#on-the-phone). **Check caller**, in
+has called for the customer, and beside the form you [check who they are](security.md#on-the-phone). **Check caller**, in
 the menu of a customer, leads here as well.
 
 In the API staff can also say at once who gets copies, by which words the ticket is found again, and a note for their

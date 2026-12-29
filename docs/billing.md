@@ -1548,6 +1548,9 @@ long they usually are, and each extension can have other days:
 
 Without a fee for the redemption, a domain is lost here when its grace period is over, as you would pay for getting it back.
 
+While a domain is in one of them, its page says until when it can be renewed, and what that costs in each period with taxes. The
+customer and you see the same.
+
 When a period with a fee begins, wsctl takes the unpaid renewal off its invoice, and writes a new one for it with the
 fee. Where there is no invoice, because the domain does not renew automatically, the customer can still [renew
 it](#domains-paid-ahead). Nobody is charged automatically for a redemption: the customer pays that invoice, or loses the
@@ -1577,8 +1580,9 @@ together. A refund that you make at Stripe, PayPal, Mollie, Authorize.net or GoC
 for several invoices, it comes first from what none of them got, and then from the newest. If the customer has spent the
 credit meanwhile, the difference is noted as written off.
 
-Whether the customer gets a mail about it is yours to choose with **Notify the customer by email**, also if no invoice got the
-money.
+The form names what you can pay back at most, and before you press the button what comes of it: the credit note with its
+number, the fee that the payment provider keeps, and the credit as it is afterwards. If the refund is not possible, it says
+why. Whether the customer gets a mail about it is yours to choose, also if no invoice got the money.
 
 The payment then says how much of it went back, or that it was refunded as a whole.
 
@@ -1614,7 +1618,8 @@ paid for, the plan cannot be changed again. If you give the change away with a c
 ## Disputes and payments taken back
 
 A customer can dispute a payment at their bank or at PayPal. The payment providers tell wsctl, and **Billing → Disputes** lists each
-dispute with where it stands: **Response needed**, **Waiting** for the bank or the customer, **Won** or **Lost**. Staff who get
+dispute with where it stands: **Response needed**, **Waiting** for the bank or the customer, **Won** or **Lost**. What you
+have to answer first is at the top. Staff who get
 mails about **Disputed payments** hear of each new one.
 
 - A dispute at Stripe is answered on its page with **Respond**. wsctl fills in what the account says, such as the name,
@@ -1746,8 +1751,10 @@ and asks the provider for the refund. If the provider rejects it, the credit is 
 All of this is in the menu on the page of the invoice, under **Correct**.
 
 **Cancel invoice**, and a credit note over lines for a service or a domain, ask what becomes of the time that the lines
-were for: **Invoice again**, because otherwise nobody would ever pay for it, or **Free of charge**. What was paid
-towards a cancelled invoice becomes credit.
+were for: **Invoice again**, because otherwise nobody would ever pay for it, or **Free of charge**. If an order still
+waits for the invoice that you cancel, **Cancel order** is chosen at first: what was never set up goes with the invoice, and
+what runs already is invoiced again. That needs the right to change orders. What was paid towards a cancelled invoice
+becomes credit. Before you press the button, the form says what comes of it.
 
 If more than a line is wrong, such as the address or the tax, **Replace with corrected invoice** does it in one step.
 You change what has to be different, and wsctl issues a new invoice with the next number and the address and the taxes

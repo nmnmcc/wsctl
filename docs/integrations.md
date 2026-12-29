@@ -1019,9 +1019,11 @@ pages of their own beside it, as far as the registrar can do that. **Costs** has
 domain has besides its name.
 
 The page of a domain says which name servers it has: those that the registrar tells, or else those that were entered in
-wsctl, or else those that [the daily look](#where-domains-lead) found. **Edit name servers** opens the form with them,
-and **Use the standard ones** fills in those of the server where the domain has its hosting, or else the **Default name
-servers** of **Settings → Domains**.
+wsctl, or else those that [the daily look](#where-domains-lead) found. Whoever changes them, a customer or staff, chooses
+whose they are: yours, which are those of the server where the domain has its hosting, or else the **Default name servers** of
+**Settings → Domains**; those of the registrar, if it keeps records for the domain; or those of another provider, which are
+entered. If the registrar answers for the domain now, the form says how many records have no effect after that, and **Check**
+[compares them](#dns-records-and-email-forwarding).
 
 If a registrar knows another expiry date, state or other name servers than wsctl, because somebody renewed the domain
 elsewhere or moved it away, the record follows, with **Apply changes found at registrars**. Without it the differences wait
@@ -1118,18 +1120,21 @@ It keeps no copy: what somebody changes at the registrar itself is on the page t
 Staff change several records before anything goes to the registrar. A new, changed or deleted one says so in its row, with what it said
 before struck through, and **Undo** takes back that one alone. **Publish** then sends all of it at once, and only what is different: a
 record that somebody else has added meanwhile stays, and if one that was changed or deleted here is not there any more, nothing is
-changed. **Export** writes the records as a zone file.
+changed.
+
+Customers and staff can take the records elsewhere, or bring them from there:
+
+- **Export** writes a zone file, as most providers read it. Redirects and frames are only noted in it, as no other name server
+  knows them. **Import** reads such a file, shows what it would add, and lists what it skips: records that cannot stand beside
+  those that are there, and kinds that wsctl does not know. It deletes nothing.
+- Before a domain gets other name servers, **Check** asks these for each of its records and says which are missing there or
+  different. Only name servers on the internet are asked, and up to 20 times an hour for one domain.
 
 For customers, the page of the records has more:
 
 - **New** and **Edit** warn at once if a record cannot stand beside another: each is there once, and an alias (CNAME) alone at
   its name. A record that the website or the mail needs is changed or deleted only after a tick or a question that says what may stop.
 - **Versions** has every change. **Restore** brings back the records of that time.
-- **Export** writes a zone file, as most providers read it. Redirects and frames are only noted in it, as no other name server
-  knows them. **Import** reads such a file, shows what it would add, and lists what it skips: records that cannot stand beside
-  those that are there, and kinds that wsctl does not know. It deletes nothing.
-- Before a domain gets other name servers, **Check** asks these for each of its records and says which are missing there or
-  different. Only name servers on the internet are asked, and up to 20 times an hour for one domain.
 
 **Forwarding** has the redirects and the mail forwards together, and says of any address where it goes.
 

@@ -1,3 +1,7 @@
+import { type Count, pluralOf } from "../../Plural.ts";
+
+const plural = pluralOf("en");
+
 /** What customers and staff alike manage of a domain at its registrar. */
 export const registry = {
   /** In which language a name in other letters than a to z is. */
@@ -23,6 +27,16 @@ export const registry = {
     raj: "Rajasthani",
     sc: "Sardinian",
     syr: "Syriac",
+  },
+  /** What a domain goes through after its expiry, as long as it can be renewed. */
+  late: {
+    stage: "Stage",
+    stages: { grace: "Grace period", redemption: "Redemption" },
+    stageEnds: { grace: "Grace period ends", redemption: "Redemption ends" },
+    deletion: "Deletion",
+    prices: "Price by date",
+    renewal: "Renewal",
+    fee: "Fee",
   },
   /** What registries want to know of someone. */
   person: {
@@ -71,6 +85,41 @@ export const registry = {
     changing: "Change of registrant awaiting consent",
     resend: "Send again",
     sent: "Email sent",
+  },
+  /** The records of a domain as a file that other name servers read. */
+  zone: {
+    import: "Import",
+    importing: "Import records",
+    export: "Export",
+    file: "Zone file",
+    take: (n: Count) => plural(n, { one: `Add ${n.text} record`, other: `Add ${n.text} records` }),
+    nothingRead: "No new records",
+    skipped: "Skipped",
+    value: "Value",
+  },
+  /** Those that a domain is led to, and whose they are. */
+  servers: {
+    title: "Name servers",
+    change: "Edit name servers",
+    provider: "Name servers of",
+    registrar: "The registrar",
+    other: "Another provider",
+    nth: (number: string) => `Name server ${number}`,
+    recordsEnd: "Records at the registrar no longer used",
+    saved: "Name servers saved; in effect within a day",
+  },
+  /** What others would answer for the records of a domain. */
+  comparison: {
+    title: "Comparison of the records",
+    check: "Check",
+    notYet: "Not checked",
+    now: "Now",
+    planned: "New name servers",
+    same: "Same",
+    differs: "Different",
+    missing: "Missing",
+    silent: "No response",
+    result: "Result",
   },
   ownServers: {
     missing: "No effect: the domain uses other name servers",

@@ -7,6 +7,7 @@ import { addDays, addYears, CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Nameservers, Years } from "./Cart.ts";
 import { Agreed } from "./Discount.ts";
 import { Reason } from "./Errors.ts";
+import { LateStage } from "./Extensions.ts";
 import { DomainSight } from "./Hosted.ts";
 import { CustomerId, DomainFindingId, DomainId, DomainNoticeId, OrderId, ServiceId } from "./Ids.ts";
 import { HandWork } from "./Job.ts";
@@ -395,6 +396,20 @@ export const DomainNotice = Schema.Struct({
 });
 export type DomainNotice = typeof DomainNotice.Type;
 
+/** What a domain goes through after its expiry, as long as it can be renewed, with what that costs then, taxes included. */
+export const LatePhase = Schema.Struct({
+  stage: LateStage,
+  from: CalendarDate,
+  /** The last day of it. */
+  until: CalendarDate,
+  /** The usual price of a renewal with the extras of the domain. */
+  renewal: Money,
+  /** What is charged beside that because it is late. */
+  fee: Money,
+  total: Money,
+});
+export type LatePhase = typeof LatePhase.Type;
+
 /** A domain as staff see it. */
 export const StaffDomainView = Schema.Struct({
   ...DomainView.fields,
@@ -416,6 +431,8 @@ export const StaffDomainView = Schema.Struct({
   notices: Schema.Array(DomainNotice),
   /** What wsctl left to the staff to do by hand, if they have not recorded it as done yet. */
   left: Schema.NullOr(HandWork),
+  /** What comes after the day on which it expires, the first before the others, unless it is renewed. */
+  late: Schema.Array(LatePhase),
 });
 export type StaffDomainView = typeof StaffDomainView.Type;
 

@@ -615,7 +615,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   LookedAsRole: ({ name }) => `以角色 ${name}查看后台`,
   PhonePinCompared: ({ isRight }) => (isRight ? "电话 PIN 码正确" : "电话 PIN 码错误"),
   PhoneCodeSent: () => "已发送通话验证码",
-  PhoneCodeHeard: () => "通话验证码正确",
+  PhoneCodeCompared: ({ isRight }) => (isRight ? "通话验证码正确" : "通话验证码错误"),
   EntryLinksAllowed: ({ on }) => (on ? "允许登录链接" : "不再允许登录链接"),
   SignInServiceSwitched: ({ on, service }) => (on ? `启用 ${service} 登录` : `停用 ${service} 登录`),
   MailsSwitched: ({ on }) => (on ? "恢复邮件发送" : "停止邮件发送"),

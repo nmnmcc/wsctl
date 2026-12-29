@@ -706,7 +706,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   LookedAsRole: ({ name }) => `Verwaltung als Rolle ${name} angesehen`,
   PhonePinCompared: ({ isRight }) => (isRight ? "Telefon-PIN richtig" : "Telefon-PIN falsch"),
   PhoneCodeSent: () => "Code für ein Telefonat gesendet",
-  PhoneCodeHeard: () => "Code für ein Telefonat richtig",
+  PhoneCodeCompared: ({ isRight }) => (isRight ? "Code für ein Telefonat richtig" : "Code für ein Telefonat falsch"),
   EntryLinksAllowed: ({ on }) => (on ? "Anmeldelinks erlaubt" : "Anmeldelinks nicht mehr erlaubt"),
   SignInServiceSwitched: ({ on, service }) =>
     on ? `Anmeldung mit ${service} angeboten` : `Anmeldung mit ${service} nicht mehr angeboten`,

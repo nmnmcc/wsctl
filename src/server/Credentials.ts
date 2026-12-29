@@ -627,7 +627,7 @@ export const removeSecondSteps = Effect.fn("Credentials.removeSecondSteps")(func
   { pin, reason }: SecondStepsRemoval,
 ) {
   // That it was compared stays in the log, whether or not it is right. A code from a mail is not enough.
-  if (pin !== null && (yield* operation(PhonePins.compare(person.id, pin))) !== "pin") {
+  if (pin !== null && (yield* operation(PhonePins.compare(person.id, pin))).shown !== "pin") {
     return yield* refuse("phone_pin_wrong");
   }
   return yield* operation(

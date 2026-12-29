@@ -5,10 +5,12 @@ import { Array, Boolean, Effect, Predicate, Result, Struct } from "effect";
 import type { Consequence } from "#domain/Consequences";
 import { restOf } from "#domain/Corrections";
 import { Refused } from "#domain/Errors";
-import type { DomainExtraId, DomainId, OrderId, ServiceId } from "#domain/Ids";
+import type { DomainExtraId, DomainId, InvoiceId, OrderId, ServiceId } from "#domain/Ids";
+import type { Withdrawal as Cancellation } from "#domain/Invoices";
 import type { Refusal, WithdrawnStatus } from "#domain/Orders";
 import { isLiveService, isOpenService, type RefusalReason, type ServiceStatus } from "#domain/Vocabulary";
 
+import * as Billing from "./Billing.ts";
 import { foretold } from "./Consequences.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -22,12 +24,14 @@ import { mailCustomer, provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { accountWording, asked, auditAccount, inquiry, Office, operation } from "./Operation.ts";
 import { find, type Found, isUntouched, reference, withOwnerOf } from "./Orders.ts";
+import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
-import { ofCustomer } from "./Reference.ts";
+import { ofCustomer, ofOrder } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
 import * as Stock from "./Stock.ts";
 import * as TimeToPay from "./TimeToPay.ts";
+import * as Transactions from "./Transactions.ts";
 
 const isRunning = ({ status }: { readonly status: ServiceStatus }) => isLiveService(status);
 
@@ -245,6 +249,44 @@ export const foresee = Effect.fn("Withdrawals.foresee")(function* (ids: Readonly
       }));
     }),
   );
+});
+
+/** Cancels an invoice that is not paid, and the orders that wait for it if nobody wants them any more either. */
+export const cancelInvoice = Effect.fn("Withdrawals.cancelInvoice")(function* (
+  invoiceId: InvoiceId,
+  { reason, time }: Cancellation,
+) {
+  if (time !== "dropped") return yield* Billing.cancel(invoiceId, { reason, time });
+  yield* Billing.cancel(invoiceId, { reason, time: "rebilled" });
+  // What was never set up is not invoiced again, as it goes with its order.
+  const waiting = yield* Billing.waitingOrders(invoiceId);
+  return yield* Effect.forEach(waiting, ({ id }) => withdraw(id, { endsRunning: false }), { discard: true });
+});
+
+/** What it would bring with it to cancel an invoice. */
+export const foreseeCancelling = Effect.fn("Withdrawals.foreseeCancelling")(function* (
+  id: InvoiceId,
+  cancellation: Cancellation,
+) {
+  const { consequences, seen } = yield* Transactions.witnessed(
+    yield* Payables.ownerOf(id),
+    [id],
+    Effect.gen(function* () {
+      const { read } = yield* Database;
+      const waiting = yield* Billing.waitingOrders(id);
+      yield* cancelInvoice(id, cancellation);
+      return yield* read.query.orders.findMany({
+        ...ofOrder,
+        where: { id: { in: Array.map(waiting, Struct.get("id")) }, status: "cancelled" },
+        orderBy: { id: "asc" },
+      });
+    }),
+  );
+  return [
+    ...Array.map(seen, (order): Consequence => ({ _tag: "Order", order })),
+    // That nobody is charged for an invoice which is gone goes without saying.
+    ...Array.filter(consequences, ({ _tag }) => _tag !== "Uncharged"),
+  ];
 });
 
 /** The services that never ran and were withdrawn with their order. */

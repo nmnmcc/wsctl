@@ -665,6 +665,7 @@ export const sales: StaffTexts["sales"] = {
     unlocked: (name: string) => `${name} 已解除鎖定`,
     renewal: "續費",
     autoRenew: "自動續費",
+    renewableUntil: "可續費至",
     isOn: "已開啟",
     isOff: "已關閉",
     turnOffConsequence: "未付的續費帳單撤銷；網域到期後失效",

@@ -11,6 +11,13 @@ import { IgnoredMail, MailOutcome, Priority, RefusedMail } from "./Vocabulary.ts
 export const UnfiledMail = Schema.Literals([...IgnoredMail.literals, ...RefusedMail.literals]);
 export type UnfiledMail = typeof UnfiledMail.Type;
 
+/** What a mail server says of one proof of a sender. Nothing if it has not looked, or cannot say. */
+export const Finding = Schema.Literals(["pass", "fail", "none"]);
+export type Finding = typeof Finding.Type;
+
+export const Findings = Schema.Struct({ spf: Finding, dkim: Finding, dmarc: Finding });
+export type Findings = typeof Findings.Type;
+
 export const IncomingEntry = Schema.Struct({
   id: IncomingMailId,
   /** Is missing if the mail does not say who sent it. */
