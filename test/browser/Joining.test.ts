@@ -251,7 +251,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Whoever is
       yield* asked(() => page.goto(at(`/admin/password/${token}`), { waitUntil: "networkidle" }));
       yield* asked(() => page.locator("main [name=name]").fill("Karl Weber"));
       yield* asked(() => page.getByRole("radio", { name: "Passwort" }).check());
-      yield* asked(() => page.locator("main [name=password]").fill(password));
+      yield* asked(() => page.locator("main [type=password]").fill(password));
       yield* asked(() => page.getByRole("button", { name: "Annehmen" }).click());
       yield* asked(() => page.waitForURL(`${url}/admin`));
 

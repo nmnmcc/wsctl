@@ -147,6 +147,8 @@ export const entrance = {
     passkeys: {
       title: "Passkeys",
       none: "No passkeys",
+      /** It may let them in alone, or not. */
+      untried: "Not yet used without a password",
       add: "New passkey",
       place: "Location",
       places: { here: "This device", elsewhere: "Phone or tablet", key: "Security key" },

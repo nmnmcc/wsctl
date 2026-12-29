@@ -188,7 +188,11 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose, Connect, D
           empty: { text: passkeys.none, add: null },
           key: ({ id }) => id,
           columns: [
-            { name: nameOf, cell: ({ name }) => name },
+            {
+              name: nameOf,
+              cell: ({ isAlone, name }) =>
+                isAlone ? name : h.div(name, h.div.class("faint small").children(passkeys.untried)),
+            },
             { name: added, cell: ({ createdAt }) => Day(h, words, format.dayOf(createdAt)) },
             {
               name: lastUsed,

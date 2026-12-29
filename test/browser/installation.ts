@@ -201,8 +201,8 @@ const offered = Effect.fnUntraced(function* (gateway: string) {
 const demanded = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`
-    INSERT INTO passkeys (admin_id, name, credential, public_key, algorithm, is_verified, counter)
-    SELECT id, 'Key in the safe', '\\x01', '\\x02', -7, true, 0 FROM admins WHERE email = ${staffEmail}`;
+    INSERT INTO passkeys (admin_id, name, credential, public_key, algorithm, is_verified, is_kept, counter)
+    SELECT id, 'Key in the safe', '\\x01', '\\x02', -7, true, true, 0 FROM admins WHERE email = ${staffEmail}`;
   yield* sql`UPDATE admins SET is_emergency = true WHERE email = ${staffEmail}`;
   yield* sql`UPDATE identity_providers SET enabled = true, demanded = true WHERE slug = 'aoi-staff'`;
 });

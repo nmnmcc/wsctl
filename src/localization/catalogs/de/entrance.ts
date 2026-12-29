@@ -144,6 +144,7 @@ export const entrance: Entrance = {
     passkeys: {
       title: "Passkeys",
       none: "Keine Passkeys",
+      untried: "Noch nicht ohne Passwort verwendet",
       add: "Neuer Passkey",
       place: "Ort",
       places: { here: "Dieses Gerät", elsewhere: "Telefon oder Tablet", key: "Sicherheitsschlüssel" },

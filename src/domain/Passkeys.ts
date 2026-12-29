@@ -48,6 +48,8 @@ export const PasskeyOffer = Schema.Struct({
   }),
   /** Everyone may use the make that they like. */
   attestation: Schema.Literal("none"),
+  /** The browser is to say whether the device keeps the passkey, so that it comes up before anybody says who they are. */
+  extensions: Schema.Struct({ credProps: Schema.Literal(true) }),
 });
 export type PasskeyOffer = typeof PasskeyOffer.Type;
 
@@ -59,6 +61,13 @@ export const PasskeyCreated = Schema.Struct({
     authenticatorData: Bytes,
     publicKey: Bytes,
     publicKeyAlgorithm: PasskeyAlgorithm,
+  }),
+  clientExtensionResults: Schema.Struct({
+    /**
+     * Whether the device keeps it with the name of its owner. A key to plug in may only know it again once it is asked for
+     * it by name, so that nobody can begin with it. Not every browser says so.
+     */
+    credProps: Schema.optionalKey(Schema.Struct({ rk: Schema.optionalKey(Schema.Boolean) })),
   }),
 });
 export type PasskeyCreated = typeof PasskeyCreated.Type;
@@ -91,6 +100,8 @@ export type NewPasskey = typeof NewPasskey.Type;
 export const PasskeyView = Schema.Struct({
   id: PasskeyId,
   name: Schema.String,
+  /** Whether it is known to let them in without a password. If not, it is known once they have signed in so. */
+  isAlone: Schema.Boolean,
   createdAt: Schema.DateTimeUtc,
   lastUsedAt: Schema.NullOr(Schema.DateTimeUtc),
 });

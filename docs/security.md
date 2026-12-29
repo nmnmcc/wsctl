@@ -296,7 +296,9 @@ except for the passkey, which stands for both.
 
 **Sign-in and security** shows all of them, with when each was used last, and **switches off** what somebody does without: the
 password, the codes from mails, a service, a passkey. One of them always stays, and the last one that lets somebody in cannot
-be switched off. A passkey counts there once its device has made sure who holds it. With the password go all other devices that
+be switched off. A passkey counts there once its device has made sure who holds it, and once it is known to come up before
+anybody has said who they are. Some keys to plug in cannot do that. If the browser does not say which kind it is, wsctl knows it
+as soon as somebody has signed in with the passkey alone, and the list says **Not yet used without a password** until then. With the password go all other devices that
 are signed in, as somebody may have used it there. Whoever has switched off the codes chooses no new password by mail either. If
 somebody asks for one, the page looks the same as ever, and the mail says that there is none.
 

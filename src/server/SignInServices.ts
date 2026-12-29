@@ -34,7 +34,7 @@ const besides = (id: IdentityProviderId, realm: Realm) =>
           read
             .select({ id: passkeys.id })
             .from(passkeys)
-            .where(and(sql`${passkeys[whose]} = ${holder.id}`, passkeys.isVerified)),
+            .where(and(sql`${passkeys[whose]} = ${holder.id}`, passkeys.isAlone)),
         ),
       ),
       service: known(

@@ -1,0 +1,86 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1eac04a1-39d1-4a54-b100-d0374cc9948f",
+  "prevIds": [
+    "4e5a3868-376c-4132-ab05-314d4b3bdf22",
+    "5c44c000-54a7-45a1-aab5-15b1c34bd2e7",
+    "3d02a2c6-0a14-4ee6-871f-9c84baad56c2"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "passkeys",
+        "is_kept"
+      ],
+      "writes": [
+        "s|col|public.passkeys.is_kept",
+        "n|col|public.passkeys.is_kept",
+        "e|col|public.passkeys.is_kept"
+      ],
+      "reads": [
+        "n|tbl|public.passkeys",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "passkeys",
+        "is_alone"
+      ],
+      "writes": [
+        "s|col|public.passkeys.is_alone",
+        "n|col|public.passkeys.is_alone",
+        "e|col|public.passkeys.is_alone"
+      ],
+      "reads": [
+        "n|tbl|public.passkeys",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passkeys",
+        "name": "is_kept",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passkeys",
+        "name": "is_alone",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": {
+          "as": "is_verified and is_kept",
+          "type": "stored"
+        },
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

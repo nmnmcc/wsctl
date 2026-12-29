@@ -285,8 +285,10 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       assert.match(plain.out, /^Choose a new password within an hour: https:\/\/\S+\n$/);
       yield* meddle(
         env,
-        (sql) => sql`insert into passkeys (admin_id, credential, public_key, algorithm, name, is_verified, counter)
-          select id, '\\x01', '\\x02', -7, 'Laptop', true, 0 from admins returning name`,
+        (
+          sql,
+        ) => sql`insert into passkeys (admin_id, credential, public_key, algorithm, name, is_verified, is_kept, counter)
+          select id, '\\x01', '\\x02', -7, 'Laptop', true, true, 0 from admins returning name`,
       );
       const { code, out } = yield* run(["recover", administrator.email], env);
       assert.match(out, /\nTwo-step sign-in and all passkeys are removed\. Set them up again after that\.\n$/);
@@ -336,8 +338,8 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       yield* meddle(
         env,
         (sql) => sql`with emergency as (update admins set is_emergency = true returning id), key as (
-            insert into passkeys (admin_id, credential, public_key, algorithm, name, is_verified, counter)
-            select id, '\\x01', '\\x02', -7, 'Key in the safe', true, 0 from emergency)
+            insert into passkeys (admin_id, credential, public_key, algorithm, name, is_verified, is_kept, counter)
+            select id, '\\x01', '\\x02', -7, 'Key in the safe', true, true, 0 from emergency)
           insert into identity_providers
             (slug, name, kind, issuer, client_id, secret, realm, claim, enabled, demanded, registers)
           values ('company', 'Company', 'oidc', 'https://id.example.com', 'wsctl', '\\x01', 'staff', 'groups', true, true, false)

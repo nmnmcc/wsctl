@@ -144,6 +144,7 @@ export const entrance: Entrance = {
     passkeys: {
       title: "通行金鑰",
       none: "尚無通行金鑰",
+      untried: "尚未用於免密碼登入",
       add: "新增通行金鑰",
       place: "位置",
       places: { here: "目前裝置", elsewhere: "手機或平板", key: "安全金鑰" },

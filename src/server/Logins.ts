@@ -37,8 +37,8 @@ export interface Login {
   readonly passwordSince: DateTime.Utc | null;
   readonly totpSecret: Uint8Array | null;
   readonly totpSince: DateTime.Utc | null;
-  /** The names that their devices know their passkeys by, and whether each is enough alone. */
-  readonly passkeys: ReadonlyArray<{ readonly credential: Uint8Array; readonly isVerified: boolean }>;
+  /** The names that their devices know their passkeys by, and whether each is known to be enough alone. */
+  readonly passkeys: ReadonlyArray<{ readonly credential: Uint8Array; readonly isAlone: boolean }>;
   /** The accounts at other services with which they can sign in now, in the order in which they were connected. */
   readonly identities: ReadonlyArray<{ readonly provider: { readonly name: string; readonly slug: Slug } }>;
   /** Whether they want to get in with codes from a mail, which nobody of the staff does. */
@@ -71,7 +71,7 @@ export const secondStepsOf = ({ passkeys, totpSecret }: Parameters<typeof isTwoS
 const ownWays = ({ identities, passkeys, passwordHash }: Login): ReadonlyArray<SignInWay> => [
   ...(Predicate.isNull(passwordHash) ? [] : (["password"] as const)),
   ...Array.map(
-    Array.filter(passkeys, ({ isVerified }) => isVerified),
+    Array.filter(passkeys, ({ isAlone }) => isAlone),
     () => "passkey" as const,
   ),
   ...Array.map(identities, () => "service" as const),
@@ -82,8 +82,7 @@ const ownWays = ({ identities, passkeys, passwordHash }: Login): ReadonlyArray<S
  * something else.
  */
 export const isSafe = (login: Login): boolean =>
-  Array.some(login.passkeys, ({ isVerified }) => isVerified) ||
-  (Predicate.isNotNull(login.passwordHash) && isTwoStep(login));
+  Array.some(login.passkeys, ({ isAlone }) => isAlone) || (Predicate.isNotNull(login.passwordHash) && isTwoStep(login));
 
 /** Whether someone has set up nothing yet, so that they need a link that still works. */
 export const isInvited = (login: Login): boolean => Array.isReadonlyArrayEmpty(ownWays(login));
@@ -119,7 +118,7 @@ const columns = {
   knownSince: true,
 } as const;
 const means = {
-  passkeys: { columns: { credential: true, isVerified: true } },
+  passkeys: { columns: { credential: true, isAlone: true } },
   identities: {
     columns: {},
     where: { provider: { enabled: true } },

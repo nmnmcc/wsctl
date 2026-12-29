@@ -296,6 +296,7 @@ const offerTo = Effect.fnUntraced(function* (
     excludeCredentials: named(existing),
     authenticatorSelection: { residentKey: ability, userVerification: ability },
     attestation: "none",
+    extensions: { credProps: true },
   };
   return offer;
 });
@@ -335,7 +336,9 @@ const keepPasskey = Effect.fn("SecondSteps.keepPasskey")(function* (
   if (Option.isNone(made)) return yield* refuse("passkey_refused");
   const { challenge, counter, isVerified } = made.value;
   if (!(yield* isExpected(challenge, "add", person.id))) return yield* refuse("passkey_refused");
-  if (ability === "required" && !isVerified) return yield* refuse("passkey_alone");
+  // A browser that does not say it keeps to what it was asked for all the same.
+  const isKept = created.clientExtensionResults.credProps?.rk ?? ability === "required";
+  if (ability === "required" && !(isVerified && isKept)) return yield* refuse("passkey_alone");
   const writer = yield* Writer;
   const login = yield* Logins.holdProven(person);
   yield* burnChallenge(person, challenge);
@@ -343,7 +346,7 @@ const keepPasskey = Effect.fn("SecondSteps.keepPasskey")(function* (
   const { publicKey, publicKeyAlgorithm: algorithm } = response;
   yield* writer
     .insert(passkeys)
-    .values({ ...Logins.subjectOf(person), name, algorithm, credential, publicKey, isVerified, counter });
+    .values({ ...Logins.subjectOf(person), name, algorithm, credential, publicKey, isVerified, isKept, counter });
   yield* auditPerson(person, { _tag: "PasskeyAdded", name });
   return yield* firstCodes(login);
 });
@@ -368,15 +371,15 @@ export const addPasskey = Effect.fn("SecondSteps.addPasskey")((person: Person, p
 export const removePasskey = Effect.fn("SecondSteps.removePasskey")(function* (person: Person, id: PasskeyId) {
   const writer = yield* Writer;
   const login = yield* Logins.holdOwn(person);
-  const { isVerified, name } = yield* asked(
+  const { isAlone, name } = yield* asked(
     first(
       writer
         .delete(passkeys)
         .where(and(eq(passkeys.id, id), Logins.isOf(passkeys, person)))
-        .returning({ name: passkeys.name, isVerified: passkeys.isVerified }),
+        .returning({ name: passkeys.name, isAlone: passkeys.isAlone }),
     ),
   );
-  if (isVerified) yield* Logins.requireOther(login, "passkey");
+  if (isAlone) yield* Logins.requireOther(login, "passkey");
   yield* removed(person);
   yield* auditPerson(person, { _tag: "PasskeyRemoved", name });
   yield* tell(person, "passkey_removed");
@@ -426,7 +429,13 @@ const examined = Effect.fnUntraced(function* (proof: PasskeyProof, use: Use, sub
       writer
         .update(passkeys)
         // A key may have learned to ask who holds it only after it was added. On its own it does not come this far then.
-        .set({ counter, lastUsedAt, ...(isVerified ? { isVerified } : {}) })
+        .set({
+          counter,
+          lastUsedAt,
+          ...(isVerified && { isVerified }),
+          // Nobody had said whose it is, so the device did.
+          ...(use === "enter" && { isKept: true }),
+        })
         .where(and(eq(passkeys.id, id), eq(passkeys.counter, passkey.counter)))
         .returning({ id: passkeys.id })
     );
@@ -521,13 +530,13 @@ export const prove = Effect.fn("SecondSteps.prove")(function* (login: Logins.Log
 export const view = Effect.fn("SecondSteps.view")(function* (person: Person) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const { id, name, createdAt, lastUsedAt } = passkeys;
+  const { id, name, isAlone, createdAt, lastUsedAt } = passkeys;
   const { codesLeft } = yield* known(
     first(read.select({ codesLeft: count() }).from(recoveryCodes).where(Logins.isOf(recoveryCodes, person))),
   );
   return {
     passkeys: yield* read
-      .select({ id, name, createdAt, lastUsedAt })
+      .select({ id, name, isAlone, createdAt, lastUsedAt })
       .from(passkeys)
       .where(Logins.isOf(passkeys, person))
       .orderBy(passkeys.id),

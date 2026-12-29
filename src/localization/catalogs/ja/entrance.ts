@@ -144,6 +144,7 @@ export const entrance: Entrance = {
     passkeys: {
       title: "パスキー",
       none: "パスキーなし",
+      untried: "パスワードなしでは未使用",
       add: "パスキーを追加",
       place: "保存先",
       places: { here: "この端末", elsewhere: "スマートフォンまたはタブレット", key: "セキュリティキー" },

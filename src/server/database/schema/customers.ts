@@ -808,8 +808,14 @@ export const passkeys = snakeCase.table(
     publicKey: bytes().notNull(),
     /** The number of the algorithm in the registry of COSE. */
     algorithm: integer().$type<PasskeyAlgorithm>().notNull(),
-    /** Whether its device made sure who holds it when it was made. Only then it is enough alone. */
+    /** Whether its device made sure who holds it when it was made, or when they used it beside the password. */
     isVerified: boolean().notNull(),
+    /** Whether its device is known to keep it with the name of its owner, so that it comes up before they say who they are. */
+    isKept: boolean().notNull(),
+    /** Whether it counts as something that lets them in alone, so that they need nothing else. */
+    isAlone: boolean()
+      .notNull()
+      .generatedAlwaysAs(sql`is_verified and is_kept`),
     /** How often the device had signed when it was used last, or always zero. */
     counter: bigint({ mode: "number" }).notNull(),
     createdAt: instant()
