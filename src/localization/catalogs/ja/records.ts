@@ -226,6 +226,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `請求書 ${number} の決済サービスを指定：${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `請求書 ${number} を ${by} に差し替え`,
   InvoiceHeld: ({ invoice: number, hold }) => `請求書 ${number} を保留：${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `請求書 ${number} の決済を実行`,
+  SuspensionOrdered: ({ invoice: number }) => `請求書 ${number} のサービスを停止`,
   InvoiceReleased: ({ invoice: number }) => `請求書 ${number} の保留を解除`,
   InvoiceReopened: ({ invoice: number }) => `請求書 ${number} を未払いに戻す`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>

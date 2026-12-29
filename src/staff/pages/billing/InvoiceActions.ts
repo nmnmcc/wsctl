@@ -206,7 +206,7 @@ export const InvoiceActions = Html.component({
           label: own.gather,
           icon: "link",
           group: combine,
-          href: StaffRoute.GatherInvoices.href({ params: { id: customer.id }, search: { chosen: id } }),
+          href: StaffRoute.GatherInvoices.href({ params: { id: customer.id }, search: { chosen: [id] } }),
         },
         isDraft && lines.length > 1 && opening("split", own.split, "copy", combine),
         copying,

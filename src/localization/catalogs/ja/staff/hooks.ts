@@ -310,6 +310,8 @@ export const hooks: StaffTexts["hooks"] = {
     InvoiceResent: "請求書の再送信",
     InvoiceWayChosen: "請求書のお支払い方法の指定",
     InvoiceReplaced: "請求書の差し替え",
+    ChargeOrdered: "スタッフによる決済の実行",
+    SuspensionOrdered: "スタッフによるサービスの停止",
     InvoiceHeld: "請求書の保留",
     InvoiceReleased: "保留中の請求書の解除",
     InvoiceReopened: "請求書の再開",

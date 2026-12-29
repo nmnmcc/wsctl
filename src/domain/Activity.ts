@@ -247,6 +247,10 @@ export const Activity = Schema.TaggedUnion({
   InvoiceReplaced: { ...Invoice, by: Text },
   /** It is left alone for now. */
   InvoiceHeld: { ...Invoice, hold: HoldKind },
+  /** Staff did not wait for the day on which it is charged. What comes of that is told by itself. */
+  ChargeOrdered: Invoice,
+  /** Staff did not wait for the day on which the services that it is for are suspended. */
+  SuspensionOrdered: Invoice,
   InvoiceReleased: Invoice,
   /** It was paid, and something is to be paid again. */
   InvoiceReopened: Invoice,

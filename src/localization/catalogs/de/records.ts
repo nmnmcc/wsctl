@@ -233,6 +233,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Zahlungsanbieter der Rechnung ${number} gesetzt: ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Rechnung ${number} durch ${by} ersetzt`,
   InvoiceHeld: ({ invoice: number, hold }) => `Rechnung ${number} zurückgestellt: ${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `Einzug der Rechnung ${number} angestoßen`,
+  SuspensionOrdered: ({ invoice: number }) => `Dienste der Rechnung ${number} gesperrt`,
   InvoiceReleased: ({ invoice: number }) => `Zurückstellung der Rechnung ${number} aufgehoben`,
   InvoiceReopened: ({ invoice: number }) => `Rechnung ${number} wieder offen`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>

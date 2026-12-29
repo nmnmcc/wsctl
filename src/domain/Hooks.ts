@@ -94,6 +94,8 @@ export const needsOfEvent = {
   InvoiceWayChosen: "billing",
   InvoiceReplaced: "billing",
   InvoiceHeld: "billing",
+  ChargeOrdered: "billing",
+  SuspensionOrdered: "billing",
   InvoiceReleased: "billing",
   InvoiceReopened: "billing",
   CreditNoteIssued: "billing",

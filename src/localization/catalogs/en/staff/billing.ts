@@ -52,6 +52,14 @@ export const billing = {
     cancel: "Cancel invoices",
     mergeQuestion: (count: string) => `Merge ${count} invoices`,
     mergeWhich: "At least two invoices of one customer",
+    chargeConsequence: "Uses the saved payment method of each customer",
+    suspend: "Suspend services",
+    suspendQuestion: (n: Count) =>
+      plural(n, {
+        one: `Suspend the services of ${n.text} invoice`,
+        other: `Suspend the services of ${n.text} invoices`,
+      }),
+    suspendConsequence: "Customers are told by email",
   },
   invoice: {
     title: (number: string) => `Invoice ${number}`,

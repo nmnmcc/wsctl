@@ -29,7 +29,7 @@ import {
 import { HandAction, type ServiceAction } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import { waitsUntil } from "#domain/Hold";
-import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
+import type { CustomerId, InvoiceId, ServerId, ServiceId } from "#domain/Ids";
 import type { ConsoleAccess, ReverseName } from "#domain/Machines";
 import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
 import type { Filling, ServerAccess, ServerConnection, ServerTrial, ServerTrouble } from "#domain/Servers";
@@ -64,7 +64,7 @@ import * as Failures from "./Failures.ts";
 import * as HandWork from "./HandWork.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
-import { refuse } from "./Ledger.ts";
+import { invoiceOf, reference, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { isReached, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
@@ -767,6 +767,20 @@ export const suspend = (subject: Subject, suspension: Suspension, terms = usual)
         }),
     });
   });
+
+/** Has the services suspended that an invoice of the account is for and that are late, before that happens by itself. */
+export const suspendFor = Effect.fn("Provisioning.suspendFor")(function* (id: InvoiceId) {
+  const { read } = yield* Database;
+  const invoice = yield* invoiceOf(id);
+  const isBilled = { lines: { invoiceId: id } } as const;
+  const billed = yield* read.query.services.findMany({
+    where: { OR: [isBilled, { addons: { ...isBilled, product: { suspendsParent: true } } }] },
+  });
+  const late = yield* Effect.filter(billed, (service) => maySuspend(service, { _tag: "Overdue" }));
+  if (Array.isReadonlyArrayEmpty(late)) return yield* refuse("services_not_late");
+  yield* Effect.forEach(late, (service) => provision(service.id, "suspendOverdue"), { discard: true });
+  yield* auditAccount({ _tag: "SuspensionOrdered", ...reference(invoice) });
+});
 
 /**
  * Which suspensions are lifted: whatever it is for, or only one for a debt, for a limit, that staff wanted until a day,

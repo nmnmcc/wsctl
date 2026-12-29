@@ -1236,18 +1236,27 @@ and its file have the same step and day for each.
 
 Tick some invoices to do something to all of them. A bar at the lower edge has the likeliest as buttons, and the rest in its menu:
 
-| What                        | With which invoices     | What happens                                                         |
-| --------------------------- | ----------------------- | -------------------------------------------------------------------- |
-| **Send reminder**           | unpaid, with exceptions | As [below](#reminders-of-your-own)                                   |
-| **Send again**              | unpaid or paid          | Each customer gets the mail about the invoice, or the receipt, again |
-| **Extend due date**         | unpaid                  | All get the same later day                                           |
-| **Await payment**           | unpaid                  | All wait until the same day                                          |
-| **Hand over to collection** | unpaid and not on hold  | As [below](#debts-that-somebody-else-collects)                       |
-| **Cancel invoices**         | drafts or unpaid        | With one reason for all of them                                      |
-| **Merge invoices**          | unpaid, of one customer | As [with others](#copies-parts-and-one-for-several)                  |
-| **Open as PDF**             | all that have a number  | One file with all of them                                            |
+| What                                 | With which invoices        | What happens                                                             |
+| ------------------------------------ | -------------------------- | ------------------------------------------------------------------------ |
+| **Send reminder**                    | unpaid, with exceptions    | As [below](#reminders-of-your-own)                                       |
+| **Collect**                          | unpaid, with a method kept | Each is charged now, as on the day on which that happens by itself       |
+| **One payment for several invoices** | unpaid, of one customer    | Leads to the form that makes a [link](#when-somebody-else-pays) for them |
+| **Suspend services**                 | overdue, for a service     | Their late services are suspended now, and customers are told            |
+| **Send again**                       | unpaid or paid             | Each customer gets the mail about the invoice, or the receipt, again     |
+| **Extend due date**                  | unpaid                     | All get the same later day                                               |
+| **Await payment**                    | unpaid                     | All wait until the same day                                              |
+| **Hand over to collection**          | unpaid and not on hold     | As [below](#debts-that-somebody-else-collects)                           |
+| **Cancel invoices**                  | drafts or unpaid           | With one reason for all of them                                          |
+| **Merge invoices**                   | unpaid, of one customer    | As [with others](#copies-parts-and-one-for-several)                      |
+| **Open as PDF**                      | all that have a number     | One file with all of them                                                |
 
 An action is offered only if it fits all that you chose. What is refused stays ticked, with the reason. All others are done.
+
+**Collect** charges the payment method that each customer keeps for that, and after one that was declined the next one, if they
+want that. Whoever does not pay by themselves, or not so much, is not charged. What came of it is on the page of each invoice
+soon after. **Suspend services** does for the chosen invoices what [your rules](#a-renewal-from-invoice-to-suspension) would do
+later. It spares whoever they spare, such as customers whose money is on its way or who have named a day.
+
 **Send reminder** is on the page of an invoice as well, with the same form.
 
 ### One invoice at a glance

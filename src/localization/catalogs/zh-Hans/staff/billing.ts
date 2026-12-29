@@ -48,6 +48,10 @@ export const billing: StaffTexts["billing"] = {
     cancel: "取消账单",
     mergeQuestion: (count: string) => `合并 ${count} 张账单`,
     mergeWhich: "同一客户的至少两张账单",
+    chargeConsequence: "使用各客户保存的付款方式",
+    suspend: "暂停服务",
+    suspendQuestion: (n: Count) => `暂停 ${n.text} 张账单的服务`,
+    suspendConsequence: "客户会收到邮件通知",
   },
   invoice: {
     title: (number: string) => `账单 ${number}`,

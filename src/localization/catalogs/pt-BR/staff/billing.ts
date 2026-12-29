@@ -57,6 +57,15 @@ export const billing: StaffTexts["billing"] = {
     cancel: "Cancelar faturas",
     mergeQuestion: (count: string) => `Juntar ${count} faturas`,
     mergeWhich: "Pelo menos duas faturas do mesmo cliente",
+    chargeConsequence: "Com a forma de pagamento salva de cada cliente",
+    suspend: "Suspender serviços",
+    suspendQuestion: (n: Count) =>
+      plural(n, {
+        one: `Suspender os serviços de ${n.text} fatura`,
+        many: `Suspender os serviços de ${n.text} de faturas`,
+        other: `Suspender os serviços de ${n.text} faturas`,
+      }),
+    suspendConsequence: "Os clientes são avisados por e-mail",
   },
   invoice: {
     title: (number: string) => `Fatura ${number}`,

@@ -310,6 +310,8 @@ export const hooks: StaffTexts["hooks"] = {
     InvoiceResent: "账单已重新发送",
     InvoiceWayChosen: "已指定账单的付款方式",
     InvoiceReplaced: "账单已被替换",
+    ChargeOrdered: "员工发起扣款",
+    SuspensionOrdered: "员工发起暂停",
     InvoiceHeld: "账单已暂缓",
     InvoiceReleased: "已解除暂缓的账单",
     InvoiceReopened: "账单已重新开启",

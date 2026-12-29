@@ -48,6 +48,10 @@ export const billing: StaffTexts["billing"] = {
     cancel: "請求書を取り消す",
     mergeQuestion: (count: string) => `請求書 ${count} 通をまとめる`,
     mergeWhich: "同じ顧客の請求書 2 通以上",
+    chargeConsequence: "各顧客の登録済みの支払い方法で決済します",
+    suspend: "サービスを停止する",
+    suspendQuestion: (n: Count) => `請求書 ${n.text} 通のサービスを停止する`,
+    suspendConsequence: "顧客にメールで通知されます",
   },
   invoice: {
     title: (number: string) => `請求書 ${number}`,

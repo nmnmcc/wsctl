@@ -224,6 +224,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     gateway === "" ? `取消账单 ${number} 的支付平台` : `设置账单 ${number} 的支付平台：${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `用 ${by} 替换账单 ${number}`,
   InvoiceHeld: ({ invoice: number, hold }) => `搁置账单 ${number}：${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `发起账单 ${number} 的扣款`,
+  SuspensionOrdered: ({ invoice: number }) => `暂停账单 ${number} 的服务`,
   InvoiceReleased: ({ invoice: number }) => `解除搁置账单 ${number}`,
   InvoiceReopened: ({ invoice: number }) => `账单 ${number} 恢复为未付`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>

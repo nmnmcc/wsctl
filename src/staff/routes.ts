@@ -551,7 +551,8 @@ export const StaffRoute = Route.union({
   }),
   GatherInvoices: Route.make("/admin/customers/:id/joint-payments", {
     params: { id: CustomerId },
-    search: { chosen: Schema.optionalKey(InvoiceId) },
+    /** Without any, all of them are chosen at first. */
+    search: { chosen: Schema.optionalKey(Schema.Array(InvoiceId)) },
   }),
   Invoice: Route.make("/admin/invoices/:id", {
     params: { id: InvoiceId },

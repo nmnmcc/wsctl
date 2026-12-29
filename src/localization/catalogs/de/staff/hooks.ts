@@ -315,6 +315,8 @@ export const hooks: StaffTexts["hooks"] = {
     InvoiceResent: "Rechnung erneut gesendet",
     InvoiceWayChosen: "Zahlungsweg einer Rechnung festgelegt",
     InvoiceReplaced: "Rechnung durch eine andere ersetzt",
+    ChargeOrdered: "Einzug durch Mitarbeitende angestoßen",
+    SuspensionOrdered: "Sperrung durch Mitarbeitende angestoßen",
     InvoiceHeld: "Rechnung zurückgehalten",
     InvoiceReleased: "Zurückgehaltene Rechnung freigegeben",
     InvoiceReopened: "Rechnung wieder geöffnet",

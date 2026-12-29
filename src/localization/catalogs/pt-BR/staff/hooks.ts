@@ -326,6 +326,8 @@ export const hooks: StaffTexts["hooks"] = {
     InvoiceResent: "Fatura enviada de novo",
     InvoiceWayChosen: "Forma de pagamento de uma fatura escolhida",
     InvoiceReplaced: "Fatura substituída por outra",
+    ChargeOrdered: "Cobrança iniciada pela equipe",
+    SuspensionOrdered: "Suspensão iniciada pela equipe",
     InvoiceHeld: "Fatura retida",
     InvoiceReleased: "Fatura retida liberada",
     InvoiceReopened: "Fatura reaberta",

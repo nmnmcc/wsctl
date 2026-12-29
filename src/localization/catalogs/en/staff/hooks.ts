@@ -317,6 +317,8 @@ export const hooks = {
     InvoiceResent: "Invoice sent again",
     InvoiceWayChosen: "Payment method of an invoice selected",
     InvoiceReplaced: "Invoice replaced by another",
+    ChargeOrdered: "Charge started by staff",
+    SuspensionOrdered: "Suspension started by staff",
     InvoiceHeld: "Invoice put on hold",
     InvoiceReleased: "Invoice taken off hold",
     InvoiceReopened: "Invoice reopened",

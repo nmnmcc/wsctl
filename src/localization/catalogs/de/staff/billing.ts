@@ -50,6 +50,11 @@ export const billing: StaffTexts["billing"] = {
     cancel: "Rechnungen stornieren",
     mergeQuestion: (count: string) => `${count} Rechnungen zusammenfassen`,
     mergeWhich: "Mindestens zwei Rechnungen eines Kundenkontos",
+    chargeConsequence: "Über das hinterlegte Zahlungsmittel jedes Kundenkontos",
+    suspend: "Dienste sperren",
+    suspendQuestion: (n: Count) =>
+      plural(n, { one: `Dienste von ${n.text} Rechnung sperren`, other: `Dienste von ${n.text} Rechnungen sperren` }),
+    suspendConsequence: "Die Betroffenen erhalten eine E-Mail",
   },
   invoice: {
     title: (number: string) => `Rechnung ${number}`,

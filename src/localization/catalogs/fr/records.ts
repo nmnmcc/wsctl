@@ -235,6 +235,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Prestataire de paiement de la facture ${number} défini : ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Remplacement de la facture ${number} par ${by}`,
   InvoiceHeld: ({ invoice: number, hold }) => `Mise en attente de la facture ${number} : ${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `Prélèvement de la facture ${number} lancé`,
+  SuspensionOrdered: ({ invoice: number }) => `Suspension des services de la facture ${number} lancée`,
   InvoiceReleased: ({ invoice: number }) => `Fin de la mise en attente de la facture ${number}`,
   InvoiceReopened: ({ invoice: number }) => `Facture ${number} de nouveau à payer`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
