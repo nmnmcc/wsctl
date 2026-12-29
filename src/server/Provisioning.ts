@@ -90,6 +90,7 @@ import * as OwnNameservers from "./OwnNameservers.ts";
 import * as PanelChoices from "./PanelChoices.ts";
 import * as PanelLinks from "./PanelLinks.ts";
 import { hasAccount } from "./PanelPackages.ts";
+import * as PanelUsers from "./PanelUsers.ts";
 import * as PasswordLinks from "./PasswordLinks.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
 import * as Registry from "./plugins/Registry.ts";
@@ -224,14 +225,6 @@ export const accountOf = Effect.fnUntraced(function* (service: Services.Service,
   const vault = yield* Vault;
   const owner = yield* read.query.users.findFirst({ ...proof, where: { id: customer.ownerId } });
   const product = (yield* Services.productOf(service)) ?? null;
-  const others = Predicate.isNull(service.serverId)
-    ? []
-    : yield* read.query.services.findMany({
-        // What is still with the user of somebody else says nothing of the one of this customer.
-        where: { customerId: customer.id, serverId: service.serverId, id: { ne: service.id }, awaitsUser: false },
-        columns: { moduleData: true },
-        orderBy: { id: "desc" },
-      });
   return {
     ...heldOf(service),
     owner: {
@@ -248,7 +241,10 @@ export const accountOf = Effect.fnUntraced(function* (service: Services.Service,
       ...(yield* PanelChoices.options(service, product)),
       ...(yield* featuresOf(service, switched)),
     },
-    others: Array.map(others, Struct.get("moduleData")),
+    users: Predicate.isNull(service.serverId) ? [] : yield* PanelUsers.of(service.serverId, customer.id),
+    claim: Predicate.isNull(service.serverId)
+      ? () => Effect.succeed(true)
+      : yield* PanelUsers.claimFor(service.serverId, customer.id),
     fields: yield* CustomFields.secretsOf(service),
   } satisfies Panel.Account;
 });

@@ -1,6 +1,11 @@
 /** What is known of those who were turned away: how often, by what, from which networks, and of which country those are. */
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Only V8 can be told to let go of what nobody holds.
+import { setFlagsFromString } from "node:v8";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- What tells it so is only there for a program that asks.
+import { runInNewContext } from "node:vm";
+
 import { assert, layer } from "@effect/vitest";
-import { Array, Context, Effect, Layer, Option, Redacted, Schema, String } from "effect";
+import { Array, Context, Effect, Fiber, Layer, Number, Option, Redacted, Ref, Result, Schema, String } from "effect";
 import { Digest } from "effect/crypto";
 import { TestClock } from "effect/testing";
 
@@ -30,7 +35,7 @@ const guest = (ip: string) => ({ _tag: "Guest", ip }) as const;
 const write = Tallies.use((tallies) => tallies.write);
 
 /** A list as the registries publish it, with a few networks and one of nobody. */
-const listOf = (...entries: ReadonlyArray<string>) => {
+const listOf = (entries: ReadonlyArray<string>) => {
   const told = (family: string) => Array.countBy(entries, String.includes(`|${family}|`));
   return Array.join(
     [
@@ -68,6 +73,41 @@ const taking = (status: number, body: string) =>
     );
     return { outcome, asked: Array.map(yield* received, ({ url }) => url.href) };
   });
+
+/** How much the memory that is held grows at most while something is done, in bytes. What nobody holds is let go first. */
+const growthWhile = <A, E, R>(doing: Effect.Effect<A, E, R>) =>
+  Effect.gen(function* () {
+    setFlagsFromString("--expose-gc");
+    const now = Effect.sync(() => {
+      runInNewContext("gc()");
+      return process.memoryUsage().heapUsed;
+    });
+    const before = yield* now;
+    const most = yield* Ref.make(before);
+    const watcher = yield* Effect.forkChild(
+      Effect.forever(
+        Effect.andThen(
+          TestClock.withLive(Effect.sleep("40 millis")),
+          Effect.flatMap(now, (size) => Ref.update(most, Number.max(size))),
+        ),
+      ),
+    );
+    yield* doing;
+    yield* Fiber.interrupt(watcher);
+    return (yield* Ref.get(most)) - before;
+  });
+
+/** As many entries as the registries have, each as long as theirs, in the order of their addresses. */
+const asLongAsTheirs = listOf(
+  Array.flatMap(Array.range(0, 149_999), (index) => {
+    const country = index % 3 === 0 ? "DE" : "FR";
+    const [high, low] = [Math.floor(index / 256), index % 256];
+    return [
+      `ripencc|${country}|ipv4|${100 + Math.floor(high / 256)}.${high % 256}.${low}.0|256|20100712|assigned|${String.repeat(32)("a")}|e-stats`,
+      `ripencc|${country}|ipv6|2a00:${high.toString(16)}:${low.toString(16)}::|48|20100712|assigned|${String.repeat(32)("a")}|e-stats`,
+    ];
+  }),
+);
 
 /** The rows of a report, with what is in each cell. */
 const rowsOf = (name: ReportName, filter: SpanFilter = {}) =>
@@ -146,7 +186,7 @@ layer(World.layer, { buildPerTest: true })("Who was turned away", (test) => {
       yield* write;
       assert.isTrue(yield* inquiry(NetworkCountries.isDue));
 
-      const { asked, outcome } = yield* taking(200, listOf(...usual));
+      const { asked, outcome } = yield* taking(200, listOf(usual));
       assert.strictEqual(outcome._tag, "Success");
       assert.deepStrictEqual(asked, ["https://ftp.ripe.net/pub/stats/ripencc/nro-stats/latest/nro-delegated-stats"]);
       assert.deepStrictEqual(yield* networks, [
@@ -176,8 +216,8 @@ layer(World.layer, { buildPerTest: true })("Who was turned away", (test) => {
     Effect.gen(function* () {
       yield* times("2.0.1.9", 1);
       yield* write;
-      yield* taking(200, listOf(...usual));
-      const whole = listOf(...usual);
+      yield* taking(200, listOf(usual));
+      const whole = listOf(usual);
       for (const [status, body] of [
         [503, "Later"],
         [200, ""],
@@ -191,9 +231,46 @@ layer(World.layer, { buildPerTest: true })("Who was turned away", (test) => {
     }),
   );
 
+  test.effect("takes of an address that the list names twice what its first entry says", () =>
+    Effect.gen(function* () {
+      yield* times("2.0.2.9", 1);
+      yield* write;
+      const { outcome } = yield* taking(
+        200,
+        listOf([...usual, "ripencc|IT|ipv4|2.0.2.0|256|20100712|assigned|h|e-stats"]),
+      );
+      assert.strictEqual(outcome._tag, "Success");
+      assert.deepStrictEqual(yield* networks, [["2.0.2.0/24", "FR", 1]]);
+    }),
+  );
+
+  test.effect(
+    "is found in a list as long as that of the registries, which never takes more memory than a part of its length",
+    () =>
+      Effect.gen(function* () {
+        yield* times("100.0.3.9", 1);
+        yield* times("2a00:0:4::1", 2);
+        yield* write;
+        const growth = yield* growthWhile(
+          Effect.gen(function* () {
+            const { outcome } = yield* taking(200, asLongAsTheirs);
+            assert.deepStrictEqual(outcome, Result.succeed(300_000));
+          }),
+        );
+        assert.isBelow(growth, asLongAsTheirs.length / 4, `${asLongAsTheirs.length} bytes took ${growth} more`);
+        assert.deepStrictEqual(yield* networks, [
+          ["2a00:0:4::/48", "FR", 2],
+          ["100.0.3.0/24", "DE", 1],
+        ]);
+        const { read } = yield* Database;
+        assert.strictEqual(yield* read.$count(tables.networkCountries), 200_000, "neighbours in a country are one");
+      }),
+    60_000,
+  );
+
   test.effect("is known by its country alone after 90 days", () =>
     Effect.gen(function* () {
-      yield* taking(200, listOf(...usual));
+      yield* taking(200, listOf(usual));
       yield* times("2.0.0.1", 2);
       yield* times("2.0.1.1", 3);
       yield* write;
@@ -218,9 +295,20 @@ layer(World.layer, { buildPerTest: true })("Who was turned away", (test) => {
     }),
   );
 
+  test.effect("is known by its country alone after 90 days, also if nobody is turned away any more", () =>
+    Effect.gen(function* () {
+      yield* taking(200, listOf(usual));
+      yield* times("2.0.0.1", 2);
+      yield* write;
+      yield* TestClock.adjust("91 days");
+      yield* Tallies.use((tallies) => tallies.forget);
+      assert.deepStrictEqual(yield* networksIn({ from: World.begin }), [[null, "DE", 2]]);
+    }),
+  );
+
   test.effect("is not told apart by network if a program has very many of them", () =>
     Effect.gen(function* () {
-      yield* taking(200, listOf(...usual));
+      yield* taking(200, listOf(usual));
       const some = (from: number, to: number) =>
         Effect.forEach(Array.range(from, to), (index) => times(`2001:200:${index.toString(16)}::1`, 1), {
           discard: true,

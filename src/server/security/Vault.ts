@@ -61,7 +61,7 @@ export class Vault extends Context.Service<
       const given = yield* Variables.secretKeys.config;
       const some = yield* Effect.fromOption(Option.liftPredicate(given, Array.isReadonlyArrayNonEmpty));
       // A key is known by the beginning of its digest.
-      const keys = yield* Effect.forEach(some, (bytes) =>
+      const named = yield* Effect.forEach(some, (bytes) =>
         Effect.all({
           key: Aead.key(Aead.aes256Gcm, bytes),
           name: Effect.map(digest.digest(Digest.sha256, bytes), (hash) => hash.slice(0, nameLength)),
@@ -73,6 +73,8 @@ export class Vault extends Context.Service<
         }),
       );
 
+      // One that stands there twice is one key, and not an old one beside itself whose secrets would never all be sealed anew.
+      const keys = Array.dedupeWith(named, (one, other) => Hex.encode(one.name) === Hex.encode(other.name));
       const [current] = keys;
 
       const open = Effect.fn("Vault.open")(function* (purpose: Purpose, sealed: Uint8Array) {

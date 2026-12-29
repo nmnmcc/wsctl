@@ -6,7 +6,7 @@
  * every few seconds: being refused makes the database work for nobody.
  */
 import { and, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
-import { Array, Context, Data, DateTime, Effect, Layer, MutableHashMap, Option, Schedule } from "effect";
+import { Array, Context, Data, DateTime, Effect, Layer, MutableHashMap, Option, Ref, Schedule } from "effect";
 import { IpNetwork } from "effect/net";
 
 import type { SignInEnd } from "#domain/Applications";
@@ -277,11 +277,15 @@ const forgetNetworks = Effect.fnUntraced(function* (today: CalendarDate) {
   yield* writer.delete(turnedAway).where(isOld);
 });
 
-/** Older days are not shown. */
-const forgetOld = Effect.gen(function* () {
-  const writer = yield* Writer;
+/** The day at the place of the operator. */
+const dayNow = Effect.gen(function* () {
   const { settings } = yield* office;
-  const today = ofInstant(DateTime.setZone(yield* DateTime.now, settings.timeZone));
+  return ofInstant(DateTime.setZone(yield* DateTime.now, settings.timeZone));
+});
+
+/** Older days are not shown. */
+const forgetOld = Effect.fnUntraced(function* (today: CalendarDate) {
+  const writer = yield* Writer;
   const first = addDays(today, 1 - toldDays);
   yield* forgetNetworks(today);
   yield* writer.delete(blockDays).where(lt(blockDays.day, first));
@@ -310,6 +314,8 @@ export class Tallies extends Context.Service<
     readonly turnAway: (by: Defence, ip: string, times?: number) => Effect.Effect<void>;
     /** Writes down what was counted. */
     readonly write: Effect.Effect<void>;
+    /** Forgets what is old on a day on which nothing is counted, which whatever is written down does otherwise. */
+    readonly forget: Effect.Effect<void>;
   }
 >()("wsctl/server/Tallies") {
   static readonly layer = Layer.effect(
@@ -323,6 +329,8 @@ export class Tallies extends Context.Service<
       const asking = MutableHashMap.empty<string, Hits>();
       const refused = MutableHashMap.empty<Refused, Hits>();
       const turned = MutableHashMap.empty<Turned, number>();
+      /** The last day, as the world counts them, on which what is old was forgotten without anything being counted. */
+      const forgottenOn = yield* Ref.make("");
 
       const write = Effect.gen(function* () {
         const hits = yield* taken(blocked);
@@ -353,7 +361,7 @@ export class Tallies extends Context.Service<
               writeAskings(askings),
               writeRefusals(refusals),
               writeTurned(turnings),
-              forgetOld,
+              Effect.flatMap(dayNow, forgetOld),
             ],
             {
               discard: true,
@@ -365,6 +373,17 @@ export class Tallies extends Context.Service<
         Effect.provideContext(services),
       );
       yield* Effect.addFinalizer(() => write);
+
+      // The database is asked once a day, whether it answers or not: whatever is counted next forgets as well.
+      const forget = Effect.gen(function* () {
+        const day = DateTime.formatIsoDateUtc(yield* DateTime.now);
+        if ((yield* Ref.getAndSet(forgottenOn, day)) === day) return;
+        const { transaction } = yield* Database;
+        yield* transaction(Effect.flatMap(dayNow, forgetOld));
+      }).pipe(
+        (effect) => onItsOwn(effect, "What is old of those who were turned away was not forgotten"),
+        Effect.provideContext(services),
+      );
 
       return Tallies.of({
         hit: (id) => oneMore(blocked, id),
@@ -388,12 +407,15 @@ export class Tallies extends Context.Service<
           return another(turned, isTold ? told : new Turned({ by, network: null }), 0, (before) => before + times);
         },
         write,
+        forget,
       });
     }),
   );
 
   /** Writes down what was counted for as long as wsctl serves. */
   static readonly writing = Layer.effectDiscard(
-    this.use(({ write }) => write.pipe(Effect.repeat(Schedule.spaced("5 seconds")), Effect.forkScoped)),
+    this.use(({ forget, write }) =>
+      Effect.andThen(write, forget).pipe(Effect.repeat(Schedule.spaced("5 seconds")), Effect.forkScoped),
+    ),
   );
 }

@@ -796,12 +796,13 @@ const admits = <A>(allowed: ReadonlyArray<A>, actual: ReadonlyArray<A> | undefin
 
 const one = <A>(value: A | undefined) => (value === undefined ? undefined : [value]);
 
-/** Whether a text has every word of one of some entries. */
+/** Whether a text has every word of one of some entries. An entry of signs that are no word, such as an accent, is in no text. */
 const says = (entries: ReadonlyArray<string>, text: string): boolean => {
   const all = folded(text);
-  return Array.some(entries, (entry) =>
-    Array.every(String.split(/\s+/u)(folded(entry)), (word) => String.includes(word)(all)),
-  );
+  return Array.some(entries, (entry) => {
+    const words = Array.filter(String.split(/\s+/u)(folded(entry)), String.isNonEmpty);
+    return Array.isReadonlyArrayNonEmpty(words) && Array.every(words, (word) => String.includes(word)(all));
+  });
 };
 
 /**

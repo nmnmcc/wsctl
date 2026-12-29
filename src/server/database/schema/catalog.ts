@@ -117,8 +117,9 @@ export const currencies = snakeCase.table(
       .where(sql`${t.isDefault}`),
     check("currencies_code", sql`${t.code} ~ '^[A-Z]{3}$'`),
     check("currencies_decimals", sql`${t.decimals} between 0 and 4`),
-    check("currencies_rate", sql`${t.rate} > 0 and (${t.rate} = 1 or not ${t.isDefault})`),
-    check("currencies_published", sql`${t.published} > 0`),
+    // Neither is what PostgreSQL holds to be more than any number: no end, and what is no number.
+    check("currencies_rate", sql`${t.rate} > 0 and ${t.rate} < 'Infinity' and (${t.rate} = 1 or not ${t.isDefault})`),
+    check("currencies_published", sql`${t.published} > 0 and ${t.published} < 'Infinity'`),
     check("currencies_published_whole", sql`num_nulls(${t.published}, ${t.publishedOn}) in (0, 2)`),
     check("currencies_published_by", sql`${t.publishedBy} is null or ${t.published} is not null`),
   ],

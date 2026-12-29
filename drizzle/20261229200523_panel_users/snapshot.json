@@ -1,0 +1,241 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8c746f34-9d41-43a1-8a17-090991be44c7",
+  "prevIds": [
+    "d4336aed-f515-4dd9-8a62-ddd2e6570828",
+    "92bb0e5a-f1ac-4308-bdf2-419c4f419045"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "panel_users"
+      ],
+      "writes": [
+        "s|tbl|public.panel_users",
+        "n|tbl|public.panel_users",
+        "e|tbl|public.panel_users",
+        "n|rel|public.panel_users",
+        "n|type|public.panel_users",
+        "n|rel|public.panel_users_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "panel_users",
+        "panel_users_customer"
+      ],
+      "writes": [
+        "s|idx|public.panel_users_customer",
+        "n|idx|public.panel_users_customer",
+        "e|idx|public.panel_users_customer",
+        "n|rel|public.panel_users_customer"
+      ],
+      "reads": [
+        "n|tbl|public.panel_users",
+        "n|sch|public",
+        "n|col|public.panel_users.customer_id",
+        "n|col|public.panel_users.server_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "panel_users"
+      ],
+      "writes": [
+        "s|fk|public.panel_users.panel_users_server_id_servers_id_fkey",
+        "n|fk|public.panel_users.panel_users_server_id_servers_id_fkey",
+        "e|fk|public.panel_users.panel_users_server_id_servers_id_fkey",
+        "n|con|public.panel_users.panel_users_server_id_servers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.panel_users",
+        "n|sch|public",
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.panel_users.server_id",
+        "n|col|public.servers.id",
+        "e|uniqueness|public.servers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "panel_users"
+      ],
+      "writes": [
+        "s|fk|public.panel_users.panel_users_customer_id_customers_id_fkey",
+        "n|fk|public.panel_users.panel_users_customer_id_customers_id_fkey",
+        "e|fk|public.panel_users.panel_users_customer_id_customers_id_fkey",
+        "n|con|public.panel_users.panel_users_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.panel_users",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.panel_users.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "panel_users",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "panel_users",
+        "name": "server_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "panel_users",
+        "name": "user",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "panel_users",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "panel_users",
+        "name": "panel_users_customer",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "server_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "panel_users",
+        "name": "panel_users_server_id_servers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "server_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "servers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "panel_users",
+        "name": "panel_users_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "panel_users",
+        "name": "panel_users_pkey",
+        "columns": [
+          "server_id",
+          "user"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

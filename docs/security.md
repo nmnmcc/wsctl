@@ -184,7 +184,8 @@ order before. Without the confirmation
 - staff cannot make another account for this address, as it would belong to somebody whom nobody knows,
 - a [ticket by mail](mail.md#tickets-by-mail) from this address is that of a visitor, and does not show up in the account,
   and neither does what a visitor [has asked with it](support.md#who-sees-a-ticket),
-- a [panel](integrations.md#panels) that knows people by their address gives them no user that somebody has already,
+- a [panel](integrations.md#whose-user-it-is) where a customer is one user gives them none, neither one that somebody
+  has already nor a new one, so that their first service there waits for the confirmation,
 - the services that the address has at a server are not taken for theirs when you [compare](integrations.md#accounts-that-wsctl-did-not-make),
 - they set up nothing that would let anybody in later or have mails go elsewhere: no passkey and no authenticator, no other service
   and no application, no PIN for the phone, no contact and no other owner, and no other address for the account. They

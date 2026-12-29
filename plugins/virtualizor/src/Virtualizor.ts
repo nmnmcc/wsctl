@@ -251,12 +251,13 @@ const connect = (
 
   const usersOf = ({ owner }: Panel.Account) => ({
     named: userWith(owner.email),
-    known: (data: Panel.Account["data"]) => Effect.option(Effect.map(keptOf({ data }), ({ uid }) => uid)),
+    known: (uid: string) => Effect.succeed(Schema.decodeOption(Schema.NumberFromString.check(Schema.isInt()))(uid)),
+    name: (uid: number) => `${uid}`,
   });
 
   /** What an earlier attempt made for a service. */
   const earlier = Effect.fn("Virtualizor.earlier")(function* (account: Panel.Account) {
-    const { person } = yield* Panel.personAt(account, usersOf(account));
+    const person = yield* Panel.personAt(account, usersOf(account));
     if (Option.isNone(person)) return Option.none();
     const uid = person.value;
     return Option.map(yield* findMade(uid, hostNameOf(account)), (vpsid) => ({
