@@ -38,10 +38,13 @@ export const PasskeyOffer = Schema.Struct({
   pubKeyCredParams: Schema.mutable(Schema.Array(Schema.Struct({ type, alg: PasskeyAlgorithm }))),
   /** Those that someone has already, so that no device makes a second one. */
   excludeCredentials: Named,
-  /** Best is one that signs in alone, but a simple key is a good second step too. */
+  /**
+   * Whether the device has to know by itself whose passkey it is, and to make sure who holds it. Only one that does both
+   * signs in alone, so it is required of one that stands for a password. A simple key is a good second step too.
+   */
   authenticatorSelection: Schema.Struct({
-    residentKey: Schema.Literal("preferred"),
-    userVerification: Schema.Literal("preferred"),
+    residentKey: Schema.Literals(["preferred", "required"]),
+    userVerification: Schema.Literals(["preferred", "required"]),
   }),
   /** Everyone may use the make that they like. */
   attestation: Schema.Literal("none"),
