@@ -428,6 +428,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   PayoutRequested: ({ account, amount, kind }) =>
     `申請提取 ${format.money(amount)} 至銀行帳戶 ${account.ending}（${vocabulary.payoutSource[kind]}）`,
   PayoutWithdrawn: ({ amount }) => `撤回提取 ${format.money(amount)} 的申請`,
+  CreditSentBack: ({ amount, invoice: number, note }) =>
+    `申請退還帳單 ${number} 的貸項通知單 ${note} 的 ${format.money(amount)}`,
+  CreditNotSentBack: ({ amount, invoice: number, note }) =>
+    `帳單 ${number} 的貸項通知單 ${note} 的 ${format.money(amount)} 退款遭拒`,
   PayoutDeclined: ({ amount, reason }) => `拒絕提取 ${format.money(amount)}：${reason}`,
   CommissionPaid: ({ amount }) => `將佣金 ${format.money(amount)} 轉為餘額`,
   CommissionApproved: ({ amount }) => `核准佣金 ${format.money(amount)}`,

@@ -164,6 +164,8 @@ export const hooks: StaffTexts["hooks"] = {
     AffiliateResumed: "Affilié réactivé",
     PayoutRequested: "Versement sur un compte bancaire demandé",
     PayoutWithdrawn: "Demande de versement annulée",
+    CreditSentBack: "Remboursement de crédit demandé",
+    CreditNotSentBack: "Remboursement de crédit refusé",
     PayoutDeclined: "Demande de versement refusée",
     ServiceActed: "Service modifié sur son panneau",
     ForwardConsentAsked: "Accord demandé pour une redirection d’e-mails",

@@ -156,6 +156,8 @@ export const hooks = {
     AffiliateResumed: "Affiliate resumed",
     PayoutRequested: "Payout to a bank account requested",
     PayoutWithdrawn: "Requested payout withdrawn",
+    CreditSentBack: "Refund of credit requested",
+    CreditNotSentBack: "Refund of credit rejected",
     PayoutDeclined: "Requested payout declined",
     ServiceActed: "Service changed at its panel",
     ForwardConsentAsked: "Consent to forwarded emails requested",

@@ -319,6 +319,8 @@ export const rule: Messages["rule"] = {
   payout_to_bank_disabled: "銀行口座への出金は行っていません",
   payout_without_account: "銀行口座が指定されていません",
   payout_not_waiting: "この出金申請はすでに処理済みです",
+  credit_not_paid_out: "残高の出金は行っていません",
+  credit_not_there: "返金できる残高がありません",
   transfers_not_sepa: "SEPA は IBAN 口座間のユーロの振込にのみ使えます",
   note_not_yours: "メモの作成者だけに許可されています",
   permission_not_yours: "ご自身の役割にない権限です",

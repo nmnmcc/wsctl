@@ -28,7 +28,7 @@ import { Charge } from "#domain/Charge";
 import { Choices } from "#domain/Choice";
 import { WithdrawalRecord, WithdrawalRight } from "#domain/ContractWithdrawals";
 import { PremiumCosts } from "#domain/Costs";
-import { CreditCause, CreditReason } from "#domain/Credit";
+import { CreditCause, CreditReason, CreditRefundOutcome } from "#domain/Credit";
 import { Printed } from "#domain/CustomFields";
 import type { Agreed } from "#domain/Discount";
 import { DisputeCause, DisputeState, Evidence } from "#domain/Disputes";
@@ -2346,6 +2346,28 @@ export const payouts = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [index().on(t.affiliateId), check("payouts_amount", sql`${t.amount} > 0`)],
+);
+
+/**
+ * Credit that goes back to what an invoice was paid with, as its customer wants. A credit entry holds it from the
+ * moment on which they say so, and gets its invoice once the refund is booked. The payment provider is asked outside of
+ * the operation.
+ */
+export const creditRefunds = snakeCase.table(
+  "credit_refunds",
+  {
+    entryId: uuid()
+      .$type<CreditEntryId>()
+      .primaryKey()
+      .references(() => creditEntries.id, { onDelete: "cascade" }),
+    paymentId: uuid()
+      .$type<TransactionId>()
+      .notNull()
+      .references(() => transactions.id, { onDelete: "cascade" }),
+    /** What became of it. Nothing as long as the provider has not told. */
+    outcome: text({ enum: CreditRefundOutcome.literals }),
+  },
+  (t) => [index().on(t.paymentId)],
 );
 
 /**

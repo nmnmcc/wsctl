@@ -154,6 +154,8 @@ export const hooks: StaffTexts["hooks"] = {
     AffiliateResumed: "Partnerkonto fortgesetzt",
     PayoutRequested: "Auszahlung auf ein Bankkonto beantragt",
     PayoutWithdrawn: "Antrag auf Auszahlung zurückgezogen",
+    CreditSentBack: "Erstattung von Guthaben beantragt",
+    CreditNotSentBack: "Erstattung von Guthaben abgelehnt",
     PayoutDeclined: "Antrag auf Auszahlung abgelehnt",
     ServiceActed: "Dienst im Panel geändert",
     ForwardConsentAsked: "Zustimmung zu einer E-Mail-Weiterleitung erbeten",

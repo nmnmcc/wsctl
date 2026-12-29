@@ -149,6 +149,8 @@ export const hooks: StaffTexts["hooks"] = {
     AffiliateResumed: "推广伙伴已恢复",
     PayoutRequested: "已申请提取至银行账户",
     PayoutWithdrawn: "提取申请已撤回",
+    CreditSentBack: "已申请退还余额",
+    CreditNotSentBack: "退还余额被拒绝",
     PayoutDeclined: "提取申请已拒绝",
     ServiceActed: "服务在控制面板上已变更",
     ForwardConsentAsked: "已征求邮件转发的同意",

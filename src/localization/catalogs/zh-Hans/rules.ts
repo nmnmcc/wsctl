@@ -315,6 +315,8 @@ export const rule: Messages["rule"] = {
   payout_to_bank_disabled: "不支持提取至银行账户",
   payout_without_account: "缺少银行账户",
   payout_not_waiting: "提取申请已处理",
+  credit_not_paid_out: "不支持提取余额",
+  credit_not_there: "没有可退还的余额",
   transfers_not_sepa: "SEPA 仅限 IBAN 账户之间的欧元转账",
   note_not_yours: "仅限便笺作者",
   permission_not_yours: "自己的角色没有此权限",

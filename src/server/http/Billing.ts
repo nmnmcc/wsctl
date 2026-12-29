@@ -16,6 +16,7 @@ import * as Charging from "../Charging.ts";
 import * as Collections from "../Collections.ts";
 import * as CorrectionList from "../CorrectionList.ts";
 import * as CorrectionPreviews from "../CorrectionPreviews.ts";
+import * as CreditRefunds from "../CreditRefunds.ts";
 import * as Credits from "../Credits.ts";
 import { apart } from "../database/Changes.ts";
 import * as Debtors from "../Debtors.ts";
@@ -100,6 +101,7 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
     correctionsFile: ({ query }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(OwnCorrections.file(session, query)), send)),
     correction: ({ params }) => readOwn(OwnCorrections.view(params.id)),
+    refundCorrection: ({ params }) => changeOwn(CreditRefunds.order(params.id)),
     payment: ({ params }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(OwnPayments.view(session, params.id))),
     gatherInvoices: ({ payload }) => changeOwn(Payables.gatherOwn(payload)),

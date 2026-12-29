@@ -162,6 +162,8 @@ export const needsOfEvent = {
   AffiliateResumed: "billing",
   PayoutRequested: "billing",
   PayoutWithdrawn: "billing",
+  CreditSentBack: "billing",
+  CreditNotSentBack: "billing",
   PayoutDeclined: "billing",
 
   ServiceActed: "services",

@@ -111,7 +111,10 @@ export const settings: Messages["settings"] = {
       label: "Crédit réservé aux comptes avec une commande active",
       help: "Sans elle, aucun achat de crédit",
     },
-    creditToBank: { label: "Versement du crédit sur un compte bancaire" },
+    creditPaidOut: {
+      label: "Versement du crédit",
+      help: "Sur demande vers un compte bancaire ; depuis un avoir, aussi vers le moyen de paiement",
+    },
     groupLines: {
       label: "Regrouper les lignes identiques",
       help: "Les lignes identiques deviennent une seule avec une quantité",

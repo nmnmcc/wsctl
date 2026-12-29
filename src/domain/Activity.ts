@@ -451,6 +451,10 @@ export const Activity = Schema.TaggedUnion({
   /** The customer wants to have money on a bank account. */
   PayoutRequested: { kind: PayoutSource, amount: Money, account: AccountEnding },
   PayoutWithdrawn: { amount: Money },
+  /** The customer wants credit from a credit note back where the invoice was paid from. */
+  CreditSentBack: { ...Invoice, note: Text, amount: Money },
+  /** The payment provider refused that, and the credit is there again. */
+  CreditNotSentBack: { ...Invoice, note: Text, amount: Money },
   PayoutDeclined: { amount: Money, reason: Text },
 
   BillableAdded: Billable,

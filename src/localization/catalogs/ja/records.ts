@@ -440,6 +440,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   PayoutRequested: ({ account, amount, kind }) =>
     `銀行口座 ${account.ending} への ${format.money(amount)} の出金を申請（${vocabulary.payoutSource[kind]}）`,
   PayoutWithdrawn: ({ amount }) => `${format.money(amount)} の出金申請を取り下げ`,
+  CreditSentBack: ({ amount, invoice: number, note }) =>
+    `請求書 ${number} の返還請求書 ${note} の ${format.money(amount)} の返金を申請`,
+  CreditNotSentBack: ({ amount, invoice: number, note }) =>
+    `請求書 ${number} の返還請求書 ${note} の ${format.money(amount)} の返金が不成立`,
   PayoutDeclined: ({ amount, reason }) => `${format.money(amount)} の出金申請を却下：${reason}`,
   CommissionPaid: ({ amount }) => `報酬 ${format.money(amount)} を残高に振替`,
   CommissionApproved: ({ amount }) => `報酬 ${format.money(amount)} を承認`,

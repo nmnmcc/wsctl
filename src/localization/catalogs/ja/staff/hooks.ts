@@ -149,6 +149,8 @@ export const hooks: StaffTexts["hooks"] = {
     AffiliateResumed: "アフィリエイトの再開",
     PayoutRequested: "銀行口座への出金の申請",
     PayoutWithdrawn: "出金申請の取り下げ",
+    CreditSentBack: "残高の返金の申請",
+    CreditNotSentBack: "残高の返金の不成立",
     PayoutDeclined: "出金申請の却下",
     ServiceActed: "コントロールパネルでのサービスの操作",
     ForwardConsentAsked: "メール転送への同意の依頼",

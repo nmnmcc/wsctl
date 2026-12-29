@@ -129,6 +129,14 @@ export class BillingApi extends HttpApiGroup.make("billing")
       error,
     }),
     /**
+     * Has the credit that a credit note has given go back to what its invoice was paid with, as far as it is still there.
+     * It pays for nothing else from then on, and is there again if the payment provider refuses.
+     */
+    HttpApiEndpoint.post("refundCorrection", "/corrections/:id/refund", {
+      params: { id: CorrectionId },
+      error: limited,
+    }).annotate(NeedsOfCustomer, "billing"),
+    /**
      * A payment of the account, or money that went back: the invoices that got a part of it, what became credit, and until
      * when that lasts what it was for.
      */

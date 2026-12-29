@@ -461,7 +461,7 @@ export const Settings = Html.component({
                 entry: (step) => fields.amount(step, currency, { label: words.messages.document.amount }),
               }),
               fields.checkbox(cell("creditNeedsOrder"), said("creditNeedsOrder")),
-              fields.checkbox(cell("creditToBank"), said("creditToBank")),
+              fields.checkbox(cell("creditPaidOut"), said("creditPaidOut")),
             ),
           ],
           services: () => [

@@ -7,6 +7,7 @@ import {
   AdminId,
   ContactId,
   ContractRefundId,
+  CreditEntryId,
   CustomerId,
   DailyRunId,
   DeliveryId,
@@ -214,6 +215,8 @@ export const Job = Schema.TaggedUnion({
   Compensate: { issueId: NetworkIssueId, customerId: CustomerId },
   /** Pays a customer back who has withdrawn from a contract. */
   Reimburse: { refundId: ContractRefundId, invoiceId: InvoiceId },
+  /** Has credit go back to what an invoice was paid with, as its customer wants. */
+  RefundCredit: { entryId: CreditEntryId, invoiceId: InvoiceId },
   /** Renews a domain for whoever has it, as somebody else has paid an invoice for that. */
   RenewForOther: { renewalId: RenewalForOtherId, invoiceId: InvoiceId },
   /** Has a browser show what is new about the network. */
@@ -301,6 +304,7 @@ export const taskOf = Job.match({
   HandOver: (): Task => "handOver",
   Compensate: (): Task => "compensate",
   Reimburse: (): Task => "reimburse",
+  RefundCredit: (): Task => "reimburse",
   RenewForOther: (): Task => "renewForOther",
   Push: (): Task => "push",
   Daily: (): Task => "daily",
@@ -344,6 +348,7 @@ export const matterOf = Job.match({
   HandOver: () => null,
   Compensate: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   Reimburse: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
+  RefundCredit: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   // If it cannot be done, whoever has paid gets the money back.
   RenewForOther: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   Push: () => null,

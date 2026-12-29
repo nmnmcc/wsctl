@@ -491,6 +491,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   PayoutRequested: ({ account, amount, kind }) =>
     `Saque de ${format.money(amount)} para a conta bancária ${account.ending} solicitado (${vocabulary.payoutSource[kind]})`,
   PayoutWithdrawn: ({ amount }) => `Solicitação de saque de ${format.money(amount)} cancelada`,
+  CreditSentBack: ({ amount, invoice: number, note }) =>
+    `Reembolso de ${format.money(amount)} da nota de crédito ${note} da fatura ${number} solicitado`,
+  CreditNotSentBack: ({ amount, invoice: number, note }) =>
+    `Reembolso de ${format.money(amount)} da nota de crédito ${note} da fatura ${number} recusado`,
   PayoutDeclined: ({ amount, reason }) => `Saque de ${format.money(amount)} recusado: ${reason}`,
   CommissionPaid: ({ amount }) => `Comissão de ${format.money(amount)} paga como crédito`,
   CommissionApproved: ({ amount }) => `Comissão de ${format.money(amount)} aprovada`,

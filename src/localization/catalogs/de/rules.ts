@@ -318,6 +318,8 @@ export const rule: Messages["rule"] = {
   payout_to_bank_disabled: "Keine Auszahlung auf Bankkonten",
   payout_without_account: "Bankkonto fehlt",
   payout_not_waiting: "Auszahlung bereits bearbeitet",
+  credit_not_paid_out: "Keine Auszahlung von Guthaben",
+  credit_not_there: "Kein erstattbares Guthaben mehr",
   transfers_not_sepa: "SEPA nur für Euro von IBAN zu IBAN",
   note_not_yours: "Der Person vorbehalten, die die Notiz verfasst hat",
   permission_not_yours: "Recht in der eigenen Rolle nicht enthalten",

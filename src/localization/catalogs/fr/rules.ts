@@ -322,6 +322,8 @@ export const rule: Messages["rule"] = {
   payout_to_bank_disabled: "Pas de versement sur un compte bancaire",
   payout_without_account: "Compte bancaire manquant",
   payout_not_waiting: "Versement déjà traité",
+  credit_not_paid_out: "Pas de versement du crédit",
+  credit_not_there: "Il n’y a plus de crédit à rembourser",
   transfers_not_sepa: "SEPA réservé aux euros d’IBAN à IBAN",
   note_not_yours: "Réservé à la personne qui a écrit la note",
   permission_not_yours: "Droit absent de son propre rôle",

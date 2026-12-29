@@ -6,11 +6,12 @@ import { Array, Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
+import { NoteCreditChange } from "./Credit.ts";
 import { Format } from "./Electronic.ts";
 import { AdminId, CorrectionId, CustomerId, InvoiceId, InvoiceItemId, TransactionId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { Party } from "./Party.ts";
-import { PaymentView } from "./Payments.ts";
+import { PaidBy, PaymentView } from "./Payments.ts";
 import { expects } from "./Problem.ts";
 import { Rate } from "./Rate.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
@@ -158,6 +159,12 @@ export const OwnCorrectionView = Schema.Struct({
   buyer: Party,
   /** The format of its e-invoice, if there is one. */
   einvoice: Schema.NullOr(Format),
+  /** What became of the credit that it gave, the first change before the others. */
+  uses: Schema.Array(NoteCreditChange),
+  /** What of that can go back now to what the invoice was paid with. Nothing if that cannot be. */
+  back: Schema.NullOr(Schema.Struct({ amount: Money, ways: Schema.Array(PaidBy) })),
+  /** What is on its way there. */
+  underWay: Schema.NullOr(Money),
 });
 export type OwnCorrectionView = typeof OwnCorrectionView.Type;
 

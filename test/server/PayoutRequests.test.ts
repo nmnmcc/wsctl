@@ -55,7 +55,7 @@ const waits = Effect.fnUntraced(function* (id: CustomerId, source: PayoutSource,
 
 /** Somebody with credit where credit is sent to bank accounts. */
 const withCredit = Effect.fnUntraced(function* (credit: number) {
-  yield* World.setRules({ creditToBank: true });
+  yield* World.setRules({ creditPaidOut: true });
   const { id } = yield* World.addCustomer();
   yield* World.onAccount(id, Ledger.grant(Amount.Amount.make(credit), { _tag: "Adjusted", note: "" }));
   return id;

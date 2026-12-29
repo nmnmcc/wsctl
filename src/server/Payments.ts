@@ -17,6 +17,7 @@ import type { CalendarDate } from "#domain/CalendarDate";
 import { NotFound, Refused } from "#domain/Errors";
 import {
   type CorrectionId,
+  type CreditEntryId,
   CustomerId,
   type InvoiceId,
   type PayableId,
@@ -1354,12 +1355,22 @@ const providerNamed = Effect.gen(function* () {
   return (gateway: string): gateway is GatewayName => Schema.is(GatewayName)(gateway) && modules.has(gateway);
 });
 
-/** What of each payment an invoice still holds, the first one first. */
+/** What of each payment an invoice still holds, the first one first, without what is on its way back already. */
 const restsIn = Effect.fnUntraced(function* (invoice: Pick<Ledger.Invoice, "id">) {
   const { read } = yield* Database;
   const shares = yield* read.query.allocations.findMany({
     where: { invoiceId: invoice.id },
-    with: { transaction: { with: Ledger.withShares } },
+    with: {
+      transaction: {
+        with: {
+          ...Ledger.withShares,
+          awaited: {
+            where: { outcome: { isNull: true }, entry: { correction: { invoiceId: invoice.id } } },
+            with: { entry: { columns: { amount: true } } },
+          },
+        },
+      },
+    },
     orderBy: { transactionId: "asc" },
   });
   return pipe(
@@ -1368,12 +1379,13 @@ const restsIn = Effect.fnUntraced(function* (invoice: Pick<Ledger.Invoice, "id">
     Array.map((payment) => ({
       payment: payment.id,
       gateway: payment.gateway,
-      rest: Amount.sumAll(
-        Array.map(
+      rest: Amount.sumAll([
+        ...Array.map(
           Array.filter(Ledger.leftOf(payment).parts, ({ invoiceId }) => invoiceId === invoice.id),
           Struct.get("amount"),
         ),
-      ),
+        ...Array.map(payment.awaited, ({ entry }) => entry.amount),
+      ]),
     })),
   );
 });
@@ -1427,6 +1439,8 @@ const refundThroughGateway = Effect.fnUntraced(function* (
   id: TransactionId,
   amount: Amount.Amount,
   terms: Terms,
+  /** What of it the credit of the customer holds for this. */
+  held = Amount.zero,
 ) {
   const { left, money, payment } = yield* inquiry(
     ofAccount(customerId)(
@@ -1444,7 +1458,7 @@ const refundThroughGateway = Effect.fnUntraced(function* (
         const invoices = yield* read.query.invoices.findMany({ where: { id: { in: ids } } });
         const noted = Array.isReadonlyArrayEmpty(found.credit) ? Ledger.leftOf(found).rest : Amount.zero;
         // What nobody holds any more has become credit, which the customer may have spent.
-        const there = Amount.sumAll([noted, customer.credit, ...Array.map(invoices, Ledger.heldBy)]);
+        const there = Amount.sumAll([noted, held, customer.credit, ...Array.map(invoices, Ledger.heldBy)]);
         if (amount > there) return yield* Ledger.refuse("amount_exceeds_credit");
         // A payment that the processor took in another currency goes back in that one, in the same share.
         const taking = Ledger.takingOf(found, amount);
@@ -1516,6 +1530,29 @@ export const refund = Effect.fn("Payments.refund")(
   },
   (effect, id) => exclusively(`payment:${id}`)(effect),
 );
+
+/** Pays back credit that is held for that, in the way in which it came. What is over already is left alone. */
+export const refundHeld = Effect.fn("Payments.refundHeld")(function* (entryId: CreditEntryId) {
+  const find = inquiry(
+    Effect.gen(function* () {
+      const { read } = yield* Database;
+      return yield* asked(
+        read.query.creditRefunds.findFirst({
+          where: { entryId },
+          with: { entry: { with: { correction: { columns: { invoiceId: true, reason: true } } } } },
+        }),
+      );
+    }),
+  );
+  const { paymentId } = yield* find;
+  yield* Effect.gen(function* () {
+    const { entry, outcome } = yield* find;
+    const { correction, customerId } = entry;
+    if (outcome !== null || correction === null) return;
+    const amount = Amount.negate(entry.amount);
+    yield* refundThroughGateway(customerId, paymentId, amount, { notify: true, ...correction }, amount);
+  }).pipe(exclusively(`payment:${paymentId}`));
+});
 
 /** Takes money out of the books that never moved. The invoices that it paid are owed again. */
 export const strike = Effect.fn("Payments.strike")(
