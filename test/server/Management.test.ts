@@ -145,7 +145,7 @@ describe("Domains at their registrar", () => {
         yield* Management.setRecords(domain, { records }).pipe(asCustomer(domain));
         World.isWith(yield* World.knownAt(name), { records });
         const zone = yield* Management.records(domain).pipe(asCustomer(domain));
-        World.isWith(zone, { isServed: true, records, kinds: ["A", "AAAA", "CNAME", "MX", "TXT"] });
+        World.isWith(zone, { isServed: true, records, kinds: ["A", "AAAA", "CNAME", "MX", "TXT", "CAA"] });
 
         const forwards = [{ mailbox: "info", target: Email.make("ada@example.com") }];
         assert.strictEqual(yield* ruleOf(Management.setForwards(domain, { forwards })), "domain_extra_missing");

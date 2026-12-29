@@ -284,6 +284,12 @@ interface Kept {
   readonly record: Option.Option<Registrar.ZoneRecord>;
 }
 
+/** What a rule about certificates says, such as `0:issue:letsencrypt.org`. */
+const ruleIn = (value: string) => {
+  const [flag = "", rule = "", said = ""] = Array.drop(/^(\d+):(\w+):(.*)$/.exec(value) ?? [], 1);
+  return Registrar.certificateRule(flag, rule, said);
+};
+
 /** Hosts are listed with the domain, and added without it. */
 const keptOf =
   (domain: Domain.HostName) =>
@@ -301,6 +307,7 @@ const keptOf =
         target: value,
         text: value,
         priority: Number(distance),
+        ...ruleIn(value),
       }),
     };
   };
@@ -318,6 +325,9 @@ const valuesOf = (record: Registrar.ZoneRecord): Effect.Effect<Parameters, Failu
     TXT: ({ text }) => Effect.succeed({ rrvalue: text }),
     // Its documentation has no place for their priority.
     SRV: cannotTell,
+    CAA: ({ isCritical, rule, value }) =>
+      Effect.succeed({ rrvalue: `${Registrar.flagOf(isCritical)}:${rule}:${value}` }),
+    NS: cannotTell,
     Redirect: cannotTell,
     Frame: cannotTell,
   });
@@ -613,7 +623,7 @@ export const namesilo = Registrar.make({
     "prices",
     "balance",
   ],
-  recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT"],
+  recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT", "CAA"],
   fields: Registrar.Attributes.askedIn(attributes),
   open: (settings) =>
     Effect.map(Http.Http, (http) => {

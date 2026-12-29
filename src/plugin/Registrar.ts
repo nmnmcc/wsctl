@@ -29,7 +29,18 @@ export type { RecordedContacts, Registrant, Role } from "#domain/Registrant";
 export type { RegistryField, RegistryValues } from "#domain/RegistryFields";
 export { SigningKey } from "#domain/Signing";
 export { Extension, extensionOf, HostName, type NameLanguage } from "#domain/Text";
-export { Forward, type Forwarding, type Host, Ipv4, Ipv6, type RecordKind, type Zone, ZoneRecord } from "#domain/Zone";
+export {
+  certificateRule,
+  flagOf,
+  Forward,
+  type Forwarding,
+  type Host,
+  Ipv4,
+  Ipv6,
+  type RecordKind,
+  type Zone,
+  ZoneRecord,
+} from "#domain/Zone";
 export type {
   Asked,
   Availability,

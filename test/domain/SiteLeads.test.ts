@@ -24,6 +24,7 @@ const old = [
   record({ _tag: "A", host: "vpn", ttl: 3600, address: "203.0.113.2" }),
   record({ _tag: "TXT", host: "@", ttl: 3600, text: "owner=lena" }),
   record({ _tag: "MX", host: "@", ttl: 3600, priority: 10, target: "mx.elsewhere.example" }),
+  record({ _tag: "CAA", host: "@", ttl: 3600, rule: "issue", value: "ca.example", isCritical: false }),
 ];
 
 describe("A domain that leads on to a website", () => {
@@ -33,6 +34,7 @@ describe("A domain that leads on to a website", () => {
       "A vpn 203.0.113.2",
       "TXT @ owner=lena",
       "MX @ mx.elsewhere.example",
+      'CAA @ 0 issue "ca.example"',
       "URL @ https://shop.example/",
       "URL www https://shop.example/",
     ]);

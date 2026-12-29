@@ -404,9 +404,17 @@ const kinds: Readonly<Record<string, Registrar.RecordKind>> = {
   CNAME: "CNAME",
   MX: "MX",
   TXT: "TXT",
+  CAA: "CAA",
+  NS: "NS",
   URL: "Redirect",
   URL301: "Redirect",
   FRAME: "Frame",
+};
+
+/** What a rule about certificates says, such as `0 issue "letsencrypt.org"`. */
+const ruleIn = (address: string) => {
+  const [flag = "", rule = "", value = ""] = Array.drop(/^(\d+)\s+(\w+)\s+"?([^"]*)"?$/.exec(address) ?? [], 1);
+  return Registrar.certificateRule(flag, rule, value);
 };
 
 /** What wsctl makes of a record, if it knows its kind. */
@@ -421,6 +429,7 @@ const recordOf = ({ address, mxpref, name, ttl = "1800", type }: Row): Option.Op
     url: address,
     isPermanent: type === "URL301",
     priority: Number(mxpref),
+    ...ruleIn(address),
   });
 
 const rowOf = (record: Registrar.ZoneRecord): Effect.Effect<Row, Failure.ModuleError> => {
@@ -439,6 +448,8 @@ const rowOf = (record: Registrar.ZoneRecord): Effect.Effect<Row, Failure.ModuleE
     MX: ({ priority, target }) => row("MX", `${target}.`, { mxpref: globalThis.String(priority) }),
     TXT: ({ text }) => row("TXT", text),
     SRV: () => Failure.unsupported("Namecheap cannot be told of records of the kind SRV."),
+    CAA: ({ isCritical, rule, value }) => row("CAA", `${Registrar.flagOf(isCritical)} ${rule} "${value}"`),
+    NS: ({ target }) => row("NS", `${target}.`),
     Redirect: ({ isPermanent, url }) => row(isPermanent ? "URL301" : "URL", url.href),
     Frame: ({ url }) => row("FRAME", url.href),
   });
@@ -713,7 +724,7 @@ export const namecheap = Registrar.make({
     "premium",
     "idn",
   ],
-  recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT", "Redirect", "Frame"],
+  recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT", "CAA", "NS", "Redirect", "Frame"],
   fields: Registrar.Attributes.askedIn(attributes),
   open: (settings) =>
     Effect.map(Http.Http, (http) => {

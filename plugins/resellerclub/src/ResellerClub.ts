@@ -360,7 +360,7 @@ const inRoles = ({ admin, billing, registrant, tech }: Ids): Parameters => ({
 });
 
 /** What the DNS service calls the kinds of records in the names of its calls. */
-const kinds = { A: "ipv4", AAAA: "ipv6", CNAME: "cname", MX: "mx", TXT: "txt", SRV: "srv" } as const;
+const kinds = { A: "ipv4", AAAA: "ipv6", CNAME: "cname", MX: "mx", TXT: "txt", SRV: "srv", NS: "ns" } as const;
 
 /** A record in the parameters of the DNS service. */
 interface Entry {
@@ -384,6 +384,8 @@ const entryOf = (record: Registrar.ZoneRecord): Effect.Effect<Entry, Failure.Mod
     MX: ({ priority, target }) => entry(kinds.MX, target, { priority }),
     TXT: ({ text }) => entry(kinds.TXT, text),
     SRV: ({ port, priority, target, weight }) => entry(kinds.SRV, target, { priority }, { port, weight }),
+    CAA: cannotTell,
+    NS: ({ target }) => entry(kinds.NS, target),
     Redirect: cannotTell,
     Frame: cannotTell,
   });
@@ -919,7 +921,8 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
     );
     const found = yield* Effect.forEach(
       Struct.keys(kinds),
-      (kind) => Effect.map(rowsOf(name, kind), Array.map(knownOf(name, kind))),
+      (kind) =>
+        Effect.map(kind === "NS" ? Effect.succeed(authorities) : rowsOf(name, kind), Array.map(knownOf(name, kind))),
       { concurrency: "unbounded" },
     );
     const [known, odd] = Array.separate(Array.flatten(found));
@@ -992,7 +995,7 @@ export const resellerclub = Registrar.make({
     "suggestions",
     "idn",
   ],
-  recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT", "SRV"],
+  recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT", "SRV", "NS"],
   fields: Registrar.Attributes.askedIn({ ...ofContact, ...ofOrder }),
   open: (settings) =>
     Effect.map(Http.Http, (http) => {
@@ -1164,10 +1167,7 @@ export const resellerclub = Registrar.make({
             return {
               isServed: yield* account.isServed(name, nameserversOf(known), authorities),
               records: Array.map(present, Struct.get("record")),
-              others: [
-                ...Array.map(authorities, ({ host = "", value }) => `${hostIn(name, host)} NS ${value}`),
-                ...odd,
-              ],
+              others: odd,
             };
           }),
           set: Effect.fn("ResellerClub.records.set")(function* (name, records: ReadonlyArray<Registrar.ZoneRecord>) {

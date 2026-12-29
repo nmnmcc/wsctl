@@ -18,6 +18,9 @@ const kept = [
   record({ _tag: "TXT", host: "note", ttl: 3600, text: 'says "hello"; and a \\ too' }),
   record({ _tag: "TXT", host: "k1._domainkey", ttl: 3600, text: `v=DKIM1; p=${String.repeat(110)("MIIB")}` }),
   record({ _tag: "SRV", host: "_sip._tcp", ttl: 3600, target: "sip.example.net", priority: 1, weight: 2, port: 5060 }),
+  record({ _tag: "CAA", host: "@", ttl: 3600, rule: "issue", value: "ca.example; account=1", isCritical: true }),
+  record({ _tag: "CAA", host: "@", ttl: 3600, rule: "iodef", value: "mailto:ada@example.org", isCritical: false }),
+  record({ _tag: "NS", host: "lab", ttl: 3600, target: "ns.example.net" }),
 ];
 
 const reads = (text: string) => {
@@ -35,10 +38,10 @@ describe("A zone file", () => {
 
   it("only tells of what other name servers do not know, in lines of its own", () => {
     const blog = record({ _tag: "Redirect", host: "blog", ttl: 3600, url: "https://example.org/", isPermanent: true });
-    const text = ZoneFile.write(name, [blog], ['CAA @ 0 issue "ca.example"\n@ IN A 203.0.113.66']);
+    const text = ZoneFile.write(name, [blog], ["TLSA _443._tcp 3 1 1 ab\n@ IN A 203.0.113.66"]);
     assert.deepStrictEqual(ZoneFile.read(name, text), { records: [], skipped: [] });
     assert.include(text, "; blog -> https://example.org/");
-    assert.include(text, "; CAA @ 0 issue");
+    assert.include(text, "; TLSA _443._tcp 3 1 1 ab");
   });
 
   it("is read as name servers write it", () => {
@@ -55,6 +58,8 @@ $TTL 1h
 WWW 1d30m IN CNAME @
 mail     IN 600 A 203.0.113.8
 note     TXT "two " "parts"
+@        CAA 0 Issue ca.example
+lab      NS ns.lab
 $ORIGIN shop.example.com.
 @        A 203.0.113.9
 cart     A 203.0.113.9`;
@@ -65,6 +70,8 @@ cart     A 203.0.113.9`;
         "88200 CNAME www example.com",
         "600 A mail 203.0.113.8",
         "3600 TXT note two parts",
+        '3600 CAA @ 0 issue "ca.example"',
+        "3600 NS lab ns.lab.example.com",
         "3600 A shop 203.0.113.9",
         "3600 A cart.shop 203.0.113.9",
       ],
@@ -90,6 +97,7 @@ cart     A 203.0.113.9`;
       "other.example.net. A 203.0.113.7",
       "mail MX ten mail.example.net.",
       "@ CAA 0",
+      '@ CAA 1 issue "ca.example"',
       "<script>",
     ];
     assert.deepStrictEqual(reads(Array.join([...wrong, "@ A 203.0.113.7", "example.com. A 203.0.113.7"], "\n")), {

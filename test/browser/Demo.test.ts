@@ -348,6 +348,19 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* closed;
       yield* asked(() => row("host.example.org").waitFor());
 
+      // An authority issues nothing where it cannot read what stands there.
+      yield* asked(() => main.getByRole("link", { name: "New", exact: true }).click());
+      yield* asked(() => inFront.getByRole("combobox", { name: "Type" }).selectOption("CAA"));
+      yield* asked(() => called.fill("@"));
+      const authority = inFront.getByRole("textbox", { name: "Certificate authority" });
+      yield* asked(() => authority.fill("https://ca.example"));
+      yield* asked(() => inFront.getByRole("button", { name: "Add" }).click());
+      yield* asked(() => inFront.getByText("Format: letsencrypt.org, or ; for none").waitFor());
+      yield* asked(() => authority.fill("ca.example"));
+      yield* asked(() => inFront.getByRole("button", { name: "Add" }).click());
+      yield* closed;
+      yield* asked(() => row('0 issue "ca.example"').waitFor());
+
       // What the mail needs is not changed by mistake.
       yield* asked(() => main.getByRole("link", { name: /^Edit: MX/u }).click());
       yield* asked(() => inFront.getByRole("textbox", { name: "Mail server" }).fill("mail.example.net"));

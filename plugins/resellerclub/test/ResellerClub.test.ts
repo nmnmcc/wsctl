@@ -217,13 +217,14 @@ const kept = {
     weight: 1,
     port: 5060,
   },
+  ns: { _tag: "NS", host: "lab", ttl: 14_400, target: Registrar.HostName.make("ns.lab.example") },
 } satisfies Record<string, Registrar.ZoneRecord>;
 const recordDone = told({ status: "Success", msg: "Record added successfully" });
 const changing = {
   ...zone,
   ...Record.fromEntries(
     Array.flatMap(["add", "update", "delete"], (change) =>
-      Array.map(["ipv4", "ipv6", "cname", "mx", "txt", "srv"], (kind) => [
+      Array.map(["ipv4", "ipv6", "cname", "mx", "txt", "srv", "ns"], (kind) => [
         `dns/manage/${change}-${kind}-record`,
         recordDone,
       ]),
@@ -841,8 +842,8 @@ layer(database())("ResellerClub", (it) => {
       const { registrar } = yield* open(zone);
       assert.deepStrictEqual(yield* extra(registrar.records).get(name), {
         isServed: true,
-        records: [kept.a, kept.aaaa, kept.cname, kept.mx, kept.txt, kept.srv],
-        others: ["@ NS ns1.dns.example.", "@ NS ns2.dns.example", "lab NS ns.lab.example", "www A not an address"],
+        records: [kept.a, kept.aaaa, kept.cname, kept.mx, kept.txt, kept.srv, kept.ns],
+        others: ["www A not an address", "@ NS ns1.dns.example.", "@ NS ns2.dns.example"],
       });
       const elsewhere = yield* open({ ...zone, "domains/details-by-name": details() });
       assert.isFalse((yield* extra(elsewhere.registrar.records).get(name)).isServed);
@@ -884,7 +885,7 @@ layer(database())("ResellerClub", (it) => {
           return authorities();
         },
       });
-      assert.lengthOf((yield* extra(registrar.records).get(name)).records ?? [], 6);
+      assert.lengthOf((yield* extra(registrar.records).get(name)).records ?? [], 7);
       assert.deepStrictEqual(changesIn(yield* calls), [["dns/activate", { "order-id": "62000001" }]]);
     }),
   );
@@ -892,7 +893,7 @@ layer(database())("ResellerClub", (it) => {
   it.effect("changes only the records that differ, and deletes last", () =>
     Effect.gen(function* () {
       const same = yield* open(changing);
-      const all = [kept.a, kept.aaaa, kept.cname, kept.mx, kept.txt, kept.srv];
+      const all = [kept.a, kept.aaaa, kept.cname, kept.mx, kept.txt, kept.srv, kept.ns];
       yield* extra(same.registrar.records).set(name, all);
       assert.deepStrictEqual(changesIn(yield* same.calls), []);
 
@@ -904,6 +905,7 @@ layer(database())("ResellerClub", (it) => {
         { ...kept.mx, priority: 20 },
         kept.txt,
         { ...kept.srv, port: 5061 },
+        { ...kept.ns, target: Registrar.HostName.make("ns2.lab.example") },
       ]);
       const domain = { "domain-name": name };
       const service = { ...domain, host: "_sip._tcp.example.co.uk", value: "sip.example.net", weight: "1" };
@@ -932,8 +934,10 @@ layer(database())("ResellerClub", (it) => {
         // No time below two hours is possible.
         ["dns/manage/add-ipv4-record", { ...domain, host: "@", value: "192.0.2.2", ttl: "7200" }],
         ["dns/manage/add-srv-record", { ...service, port: "5061", ttl: "14400", priority: "5" }],
+        ["dns/manage/add-ns-record", { ...domain, host: "lab", value: "ns2.lab.example", ttl: "14400" }],
         ["dns/manage/delete-ipv4-record", { ...domain, host: "@", value: "192.0.2.1" }],
         ["dns/manage/delete-srv-record", { ...service, port: "5060" }],
+        ["dns/manage/delete-ns-record", { ...domain, host: "lab", value: "ns.lab.example" }],
       ]);
     }),
   );
@@ -951,6 +955,7 @@ layer(database())("ResellerClub", (it) => {
         kept.mx,
         kept.txt,
         kept.srv,
+        kept.ns,
       ]);
       assert.deepStrictEqual(
         Array.map(changesIn(yield* calls), ([command]) => command),

@@ -15,6 +15,11 @@ export class NameServers extends Context.Service<
     readonly among: (
       names: ReadonlyArray<HostName>,
     ) => Effect.Effect<Option.Option<Dns.Dns["Service"]>, never, Scope.Scope>;
+    /** The name servers to which these leave a name below their domain. Nothing if none of them answers. */
+    readonly delegatesOf: (
+      names: ReadonlyArray<HostName>,
+      host: string,
+    ) => Effect.Effect<Option.Option<ReadonlyArray<string>>>;
     /** The keys with which all of these that answer sign a domain at this moment. Nothing if none of them answers. */
     readonly keysOf: (
       names: ReadonlyArray<HostName>,
