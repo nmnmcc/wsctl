@@ -879,13 +879,13 @@ const keptNotice = 7;
 const keptAhead = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
-    const { settings, today } = yield* Office;
-    if (settings.keepEndedFor === null || settings.keepEndedFor <= keptNotice) return [];
+    const { today } = yield* Office;
     return yield* read.query.services.findMany({
       columns: { id: true, customerId: true, keptUntil: true },
       where: {
         keptUntil: { gt: today, lte: CalendarDate.addDays(today, keptNotice) },
-        RAW: ({ keptUntil, remindedOf }) => sql`${remindedOf} is distinct from ${keptUntil}`,
+        RAW: ({ keptUntil, remindedOf, terminatedOn }) =>
+          sql`${remindedOf} is distinct from ${keptUntil} and ${keptUntil} - ${terminatedOn} > ${keptNotice}`,
       },
     });
   }),

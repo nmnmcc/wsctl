@@ -2285,9 +2285,11 @@ the form says on which day [the data are deleted](#the-data-of-an-ended-website)
 Staff end one with **End service** in the menu of its page, whatever that setting says. They choose
 
 - **the day**: the last one that is paid for, today, or any other. If it is later than that, the service is invoiced until
-  then, and no longer. To end a service today, staff need the right to work at the panels too, as its data are deleted at
-  once.
+  then, and no longer. To end a service today, staff need the right to work at the panels too, as its data can be deleted
+  at once.
 - **the reason**, which only staff see, and what the customer reads about it.
+- **for how long the data stay**, if it is a website. It says at first what [your rules](#the-data-of-an-ended-website) say, and
+  0 days delete them with the end.
 - **what becomes of the time that is paid for after that day**, if there is any. With **Credit unused time**, a credit
   note gives it back by days, with its taxes, when the service ends. After a change to a cheaper plan it is what that time
   costs now, as [the change](#changing-a-plan) has settled the rest.
@@ -2309,7 +2311,8 @@ When the time comes, the account is deleted at the panel with everything in it.
 With **Keep the data of ended websites** in **Settings → Orders and services**, the account of a website is not deleted on
 that day, but stopped, and deleted so many days later. For the customer the service has ended: nothing is invoiced any more, and
 nobody gets into the panel or reads mail there. The forms, the mails and the page of the service name the day on which the data
-are deleted, and a mail reminds of it seven days before, if they are kept for longer than that.
+are deleted, and a mail reminds of it seven days before, if they are kept for longer than that. Staff who end a website can say
+another number of days for this one, also where the setting is off.
 
 - Until then staff can have the service go on, with **Resume** on its page. It is invoiced from the day until which it was paid, so
   [move that day](#changing-a-plan) first if the time in between is not to be paid. Add-ons that ended with it do not come back.

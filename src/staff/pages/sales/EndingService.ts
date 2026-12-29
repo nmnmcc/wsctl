@@ -112,7 +112,7 @@ const EndingEffects = Html.component({
             : {
                 icon: "delete",
                 name: used === null ? own.deletion : own.deletionOf(format.fileSize(used * 2 ** 20)),
-                end: format.day(addDays(ending.endsOn, service.keptFor ?? 0)),
+                end: format.day(addDays(ending.endsOn, ending.keptFor ?? 0)),
               },
         // An add-on does not outlive its service.
         ...pipe(
@@ -174,6 +174,8 @@ export const EndingService = Html.component({
       const next = own.ending;
       const { abilities, course, service } = h.props;
       const { cancellation, domain, id, registration } = service;
+      // One that has the account of another service leaves it to that, and what no panel has stays as it is.
+      const keepsData = service.keptFor !== null && service.panel !== null && service.sharedWith === null;
       // To end it at once is to have its panel delete it.
       const mayEndNow = visit.may("services.commands");
 
@@ -194,6 +196,7 @@ export const EndingService = Html.component({
           reason: "",
           isRefunded: true,
           isMailed: true,
+          ...(keepsData ? { keptFor: service.keptFor ?? 0 } : {}),
           ...known,
           stopDomain: false,
         };
@@ -205,6 +208,7 @@ export const EndingService = Html.component({
             const { path, set, value } = fields.cell("endsOn");
             const isListed = Array.some(days, (day) => day.value === value);
             const asked = Option.getOrNull(read(form.whole.value));
+            const kept = fields.cell("keptFor").value ?? 0;
             const isEarly = due !== null && isDay(value) && value < due.endsOn;
             return fields.form(
               fields.radios(
@@ -231,6 +235,11 @@ export const EndingService = Html.component({
                 options: Array.map(ChosenEndCause.literals, (each) => ({ value: each, label: endCause[each] })),
               }),
               fields.area(fields.cell("reason"), { label: own.suspension.reason }),
+              keepsData &&
+                fields.integer(
+                  { ...fields.cell("keptFor"), value: kept },
+                  { label: next.keeps, unit: texts.setup.settings.units.days(format.count(kept)) },
+                ),
               isEarly && fields.checkbox(fields.cell("isRefunded"), { label: next.refunds }),
               registration?.autoRenew === true &&
                 domain !== null &&

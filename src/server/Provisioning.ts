@@ -950,7 +950,8 @@ const keptUntil = Effect.fnUntraced(function* (service: Services.Service, why: E
   const { settings, today } = yield* Office;
   if (!keeps[why] || !isLiveService(service.status)) return null;
   const product = (yield* Services.productOf(service)) ?? null;
-  const day = deletionOn({ ...service, product }, today, settings.keepEndedFor);
+  const { keptFor = null } = (yield* Endings.openOf(service.id)) ?? {};
+  const day = deletionOn({ ...service, product }, today, keptFor ?? settings.keepEndedFor);
   return day > today ? day : null;
 });
 

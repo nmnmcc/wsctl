@@ -66,6 +66,11 @@ export const ServiceEnding = Schema.Struct({
   reason: Notes,
   /** Whether what is paid for the time after that day becomes credit then. */
   isRefunded: Schema.Boolean,
+  /**
+   * For how many days the files, databases and mailboxes of a website are kept after that. As the rules of the operator say
+   * if nobody does, and not at all for anything else.
+   */
+  keptFor: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 365 }))),
   /** Whether its domain shall not be renewed any more either. */
   stopDomain: Schema.Boolean,
   /** Whether the customer gets mails about the end. */
@@ -444,7 +449,7 @@ export const ServiceView = Schema.Struct({
   registeredOn: CalendarDate,
   /** The day from which on it is paid for in full. */
   completesOn: Schema.NullOr(CalendarDate),
-  /** For how many days what is in it is kept once it has ended. Nothing if that is deleted with it. */
+  /** For how many days what is in it is kept once it has ended. Nothing if it is no website, as only those are kept. */
   keptFor: Schema.NullOr(Schema.Int),
   /** The day on which that is deleted, of a service that has ended. Nothing if it is gone. */
   keptUntil: Schema.NullOr(CalendarDate),
@@ -677,7 +682,7 @@ export const StaffServiceView = Schema.Struct({
   /** On which day it ends, why, and what comes with that, if it was asked for. */
   cancellation: Schema.NullOr(
     Schema.Struct({
-      ...Struct.omit(ServiceEnding.fields, ["cause", "reason", "stopDomain"]),
+      ...Struct.omit(ServiceEnding.fields, ["cause", "keptFor", "reason", "stopDomain"]),
       cause: EndCause,
       reason: Schema.String,
     }),

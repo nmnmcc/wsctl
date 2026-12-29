@@ -980,6 +980,8 @@ export const cancelRequests = snakeCase.table(
     reason: text().notNull().default(""),
     /** Whether what is paid for longer becomes credit then. */
     isRefunded: boolean().notNull().default(false),
+    /** For how many days what is in it is kept after that. Nothing leaves that to the rules of the operator. */
+    keptFor: integer(),
     /** Whether the customer hears of the end. */
     isMailed: boolean().notNull().default(true),
     askedBy: actorKind().notNull(),

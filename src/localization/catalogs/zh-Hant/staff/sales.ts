@@ -446,6 +446,7 @@ export const sales: StaffTexts["sales"] = {
       day: "日期",
       cause: "原因",
       refunds: "未使用的時間退回餘額",
+      keeps: "保留資料",
       deletion: "刪除資料",
       deletionOf: (size: string) => `刪除資料，${size}`,
       remains: "無控制面板，資料保留在伺服器上",
