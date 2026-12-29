@@ -1,8 +1,10 @@
 /** Payments that customers dispute, what staff answer, and what a lost dispute takes back. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Deferred, Effect, Fiber, Redacted, Ref, String, Struct } from "effect";
+import { Array, DateTime, Deferred, Effect, Fiber, Redacted, Ref, Schema, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
+import { Answer, type DisputeSelection, missingIn } from "#domain/Disputes";
 import { type CustomerId, InvoiceId, TransactionId } from "#domain/Ids";
 import { catalogs } from "#localization/Catalogs";
 import { disputeReason } from "#localization/Disputed";
@@ -56,10 +58,15 @@ const disputed = (changes: Partial<Extract<Event, { _tag: "Disputed" }>> = {}) =
 const disputeOf = (customerId: CustomerId) =>
   Database.use(({ read }) => known(read.query.disputes.findFirst({ where: { customerId } })));
 
+const longAgo = CalendarDate.make("2000-01-01");
 const until = (day: string) => DateTime.makeUnsafe(`${day}T12:00:00Z`);
 
 /** The disputes in the order of the list. */
 const inTurn = Effect.map(inquiry(Disputes.list({})), ({ entries }) => Array.map(entries, Struct.get("reference")));
+
+/** The disputes that are meant, the latest first. */
+const sought = (selection: DisputeSelection) =>
+  Effect.map(inquiry(Disputes.newest(selection, 10)), Array.map(Struct.get("reference")));
 
 const invoiceState = (id: InvoiceId) =>
   Effect.map(World.invoiceNow(id), ({ paid: got, status }) => ({ paid: got, status }));
@@ -81,6 +88,18 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
         ...Array.map(invoices, Struct.get("number")),
       ]);
       assert.deepStrictEqual(found, [["over", "INV-1"]]);
+      assert.deepStrictEqual(yield* inquiry(Disputes.counts({ invoiceId })), {
+        all: 5,
+        answer: 3,
+        waits: 1,
+        won: 1,
+        lost: 0,
+      });
+      assert.deepStrictEqual(yield* sought({ search: "wait" }), ["waits"]);
+      assert.lengthOf(yield* sought({ search: "inv-1" }), 5);
+      assert.lengthOf(yield* sought({ search: "inv-1", cause: "duplicate" }), 0);
+      assert.lengthOf(yield* sought({ from: longAgo }), 5);
+      assert.lengthOf(yield* sought({ until: longAgo }), 0);
     }),
   );
 
@@ -102,9 +121,18 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
           order: (yield* inquiry(Orders.staffView(order.id))).payment?.dispute,
           customer: (yield* inquiry(ofAccount(customerId)(Accounts.staffView))).money?.disputes[0] ?? null,
           isListed: invoices.entries[0]?.isDisputed,
+          counted: (yield* inquiry(Transactions.counts({ customerId }))).disputed,
         };
       });
-      const nowhere = { invoice: null, payment: null, payments: null, order: null, customer: null, isListed: false };
+      const nowhere = {
+        invoice: null,
+        payment: null,
+        payments: null,
+        order: null,
+        customer: null,
+        isListed: false,
+        counted: 0,
+      };
       assert.deepStrictEqual(yield* told, nowhere);
 
       yield* World.tell(disputed());
@@ -117,6 +145,7 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
         order: open,
         customer: open,
         isListed: true,
+        counted: 1,
       });
 
       yield* World.tell(disputed({ state: "won", dueBy: null }));
@@ -266,11 +295,18 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
   test.effect("that are won too late to pay the invoice give the money as credit", () =>
     Effect.gen(function* () {
       const { customerId, invoiceId } = yield* paid;
-      yield* World.tell(disputed({ state: "lost" }));
+      yield* World.tell(disputed({ state: "lost", fee: World.dollars(150) }));
       yield* World.pay({ id: invoiceId, customerId }, "transfer");
       yield* World.tell(disputed({ state: "won" }));
       World.isWith(yield* World.invoiceNow(invoiceId), { status: "paid" });
       assert.strictEqual(yield* World.creditOf(customerId), 1000);
+      const { movements } = yield* inquiry(Disputes.view((yield* disputeOf(customerId)).id));
+      assert.deepStrictEqual(
+        Array.map(movements, ({ amount, fee, invoices, kind }) =>
+          Array.join([kind, `${amount}`, `${fee}`, ...Array.map(invoices, ({ number }) => `${number}`)], " "),
+        ),
+        ["payment 1000 0 INV-1", "strike -1000 150 INV-1", "payment 1000 0 INV-1", "restore 1000 0 INV-1"],
+      );
     }),
   );
 
@@ -363,7 +399,16 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
       yield* operation(Sessions.begin(owner, ["password"])).pipe(asThemselves(owner, "203.0.113.9"));
       yield* World.tell(disputed());
       const { id } = yield* disputeOf(customerId);
-      const { evidence, isAnsweredHere, link } = yield* inquiry(Disputes.view(id));
+      const { evidence: draft, isAnsweredHere, isDraft, link } = yield* inquiry(Disputes.view(id));
+      // What the records do not have is missing, and nothing goes to the bank without it.
+      assert.isTrue(isDraft);
+      assert.deepStrictEqual(missingIn(draft), ["cancellationPolicyDisclosure", "refundPolicyDisclosure"]);
+      const rules = { cancellationPolicyDisclosure: "At any time", refundPolicyDisclosure: "Within 14 days" };
+      const evidence = { ...draft, ...rules, uncategorizedText: "They wrote on 12 January" };
+      const isAnswer = Schema.is(Answer);
+      assert.isTrue(isAnswer({ evidence: draft, submit: false }));
+      assert.isFalse(isAnswer({ evidence: { ...evidence, refundPolicyDisclosure: " " }, submit: true }));
+      assert.isTrue(isAnswer({ evidence, submit: true }));
       assert.strictEqual(evidence.serviceDate, "15 Jan 2025");
       assert.match(evidence.accessActivityLog, /^\d{4}-\d{2}-\d{2}T[\d:.]+Z, 203\.0\.113\.9, .+\n$/);
       assert.isTrue(isAnsweredHere);
@@ -382,6 +427,15 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
       ]);
       World.isWith(yield* disputeOf(customerId), { evidence });
       assert.isNotNull((yield* disputeOf(customerId)).submittedAt);
+
+      // The rules are the same for whoever disputes next, and nothing else is taken over.
+      const { id: other } = yield* World.addCustomer();
+      const buying = OwnCredit.buy({ amount: Amount.Positive.make(1000) });
+      yield* World.tell({ ...payment(yield* World.onAccount(other, buying)), reference: "pi_2" });
+      yield* World.tell(disputed({ payment: "pi_2", reference: "du_2" }));
+      const next = yield* inquiry(Disputes.view((yield* disputeOf(other)).id));
+      assert.isTrue(next.isDraft);
+      World.isWith(next.evidence, { ...rules, uncategorizedText: "" });
     }),
   );
 

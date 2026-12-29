@@ -23,23 +23,20 @@ import * as World from "../support/world.ts";
 
 /** Sells a plan to a customer who has asked for it in a ticket. */
 const sell = (by: AdminId, id: CustomerId, productId: ProductId, ticketId: TicketId) =>
-  World.onAccount(
-    id,
-    Selling.sell({
-      cart: {
-        products: [{ ...World.cartProduct(productId), addons: [], fees: null }],
-        domains: [],
-        reduction: null,
-      },
-      registrant: null,
-      gateway: null,
-      notes: "",
-      isAccepted: false,
-      isConfirmed: false,
-      invoicing: "sent",
-      ticketId,
-    }),
-  ).pipe(asAdmin(by));
+  Selling.sell(id, {
+    cart: {
+      products: [{ ...World.cartProduct(productId), addons: [], fees: null }],
+      domains: [],
+      reduction: null,
+    },
+    registrant: null,
+    gateway: null,
+    notes: "",
+    isAccepted: false,
+    isConfirmed: false,
+    invoicing: { _tag: "Sent" },
+    ticketId,
+  }).pipe(asAdmin(by));
 
 const seen = (by: AdminId, id: OrderId) =>
   Effect.map(inquiry(Orders.staffView(id)).pipe(asAdmin(by)), Struct.get("ticket"));

@@ -21,6 +21,7 @@ import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
+import { Selection } from "../../Selection.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { BankMatching, SetAside, SettingAside, Targets } from "./BankMatching.ts";
@@ -136,6 +137,12 @@ export const BankEntries = Html.component({
               options: Array.map(accounts, ({ id, name }) => ({ value: id, label: name })),
             }),
         ),
+        Selection(h, {
+          props: {
+            customerId: filter.customerId,
+            whole: StaffRoute.BankEntries.href({ search: Struct.omit(filter, ["before", "customerId"]) }),
+          },
+        }),
         Loaded(h, words, h.queries.entries, (page) =>
           h.div.class("stack").children(
             Table(h, words, {

@@ -310,10 +310,12 @@ something new and above the list of orders, where you first choose the customer.
 - The discount can be a promotion code, or one for this order alone: a percentage, an amount or the setup fee, for the first
   payment only or for renewals as well. It is listed with the promotions afterwards, as used up.
 - The order is accepted at once, or waits like any other.
-- The customer gets the confirmation and the invoice by mail, or not.
+- A payment method that is kept for the customer can be charged at once, by whoever may change billing. If its bank declines
+  that, the order stands all the same, and its invoice is there to be paid.
+- Otherwise the customer gets the invoice by mail, or not, and so it is with the confirmation of the order.
 - With **No invoice** everything counts as paid until its first renewal, and is set up, registered or transferred at once.
 
-Beside the form you see what the order comes to by now, taxes included, and what is still missing, such as the domain of
+Above the form is what the customer has to pay already. Beside it you see what the order comes to by now, taxes included, and what is still missing, such as the domain of
 a product that needs one. Under **Renewals** is what the customer pays after that: how often, from which day on and how
 much. You read all of it in your language, and it says in which one the invoice is written. What the stock or the limit
 of a product forbids is refused for staff as well. For somebody who is no customer yet, add the customer first.
@@ -784,9 +786,11 @@ With **Send email to**, the customer gets one mail for all of it, which names th
 there is now, and has the documents of the invoices that are paid. Otherwise nobody is told, nor of an invoice that is
 paid with it.
 
-**Billing → Payments** has all of it. It can be narrowed down to a period, a payment method, and money that came in or
-went out, and searched for a reference, a customer or the number of an invoice. Below the list stands what all of it
-comes to, for each currency by itself: what was received, what was paid out, and the fees. **Export** makes a file for a
+**Billing → Payments** has all of it, with the invoices that got the money and what became credit. Its views are the money
+that came in, that went out, that became credit at least in part, and that is in a dispute that is not over. It can be
+narrowed down to a period, a payment method and a currency, searched for a reference, a customer or the number of an
+invoice, and [kept as a view](operating.md#saved-views). Below the list stands what all of it comes to, for each currency
+by itself: what was received, what was paid out, the fees, and what is left of that. **Export** makes a file for a
 spreadsheet of what the list has just then.
 
 The page of a payment says who started it: the customer, your staff, or wsctl with an automatic charge. **Settlement** is
@@ -1198,6 +1202,10 @@ All others wait under **Unmatched**:
 3. If there is too little, choose what becomes of the difference: **Waive** takes it back with a credit note, and **Leave unpaid**
    leaves the invoice open. What no invoice gets becomes credit of the customer.
 4. Look at the effects, such as a service that runs again, and choose **Match**. The customer gets the receipt as for any payment.
+
+So that nobody is reminded of what they have paid, unmatched money is on the page of an unpaid invoice and beside its customer
+under **Overdue** if it is probably from them: its payer was remembered for them, or else its text names one of their unpaid
+invoices, or it was paid in their name. The amount leads here, with their money on one side and their invoices on the other.
 
 A draft that gets some of the money is issued by that. With **Remember payer**, wsctl knows from then on that money from this
 account is from this customer, whatever the name of the account is. Several payments in one currency can be ticked at once.
@@ -1648,10 +1656,11 @@ paid for, the plan cannot be changed again. If you give the change away with a c
 
 A customer can dispute a payment at their bank or at PayPal. The payment providers tell wsctl, and **Billing → Disputes** lists each
 dispute with where it stands: **Response needed**, **Waiting** for the bank or the customer, **Won** or **Lost**. What you
-have to answer first is at the top. Staff who get
-mails about **Disputed payments** hear of each new one.
+have to answer first is at the top. The list can be narrowed down to a reason, a payment provider and the days on which
+the disputes were opened, searched for a reference, a customer or the number of an invoice, and
+[kept as a view](operating.md#saved-views). Staff who get mails about **Disputed payments** hear of each new one.
 
-- A dispute at Stripe is answered on its page with **Respond**. wsctl fills in what the account says, such as the name,
+- A dispute at Stripe is answered on its page. wsctl fills in what the account says, such as the name,
   the address and what the invoices were for, and staff add the rest: when the service was given, that it was used, and
   your terms for cancelling and refunds. **Save** keeps it at Stripe as a draft. With **Send to the bank** it goes to
   the bank, after which it can change no more. Files cannot be attached here; add them at Stripe if you need them.
@@ -1684,6 +1693,13 @@ The answer to a dispute begins with a draft from the records: what was sold, the
 customer, since when, and until when, they had what the invoices are for, and the latest hundred things that they did in their
 account, each with its time and the address that it came from. Orders, tickets and sign-ins are among them. Read it before you send it,
 as the bank shows it to the customer.
+
+What the records do not have is your rules for cancelling and for refunds. You write them the first time, and later drafts take
+them from the evidence that you sent last. The page says how much of what a bank asks for is there, and **Send to the bank** works
+only once nothing of it is missing, as evidence goes there once and cannot change after that. **Save** keeps a draft until then.
+
+Once a dispute is over, its page has what moved for it: the payment, what took it back, what the provider kept, and what the same
+invoices got since.
 
 Who sees disputes, who answers them and who gives them up are three permissions of their own: **See disputed payments**,
 **Answer disputes with evidence** and **Give up disputes**.

@@ -17,6 +17,7 @@ import type { AdminId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
+import type { OwnWay } from "#domain/Users";
 import type { SignInNotice, SignInWay } from "#domain/Vocabulary";
 
 import { Actor } from "./Actor.ts";
@@ -68,7 +69,13 @@ export const secondStepsOf = ({ passkeys, totpSecret }: Parameters<typeof isTwoS
 ];
 
 /** What someone has set up with which alone they get in, each as many times as they have it. */
-const ownWays = ({ identities, passkeys, passwordHash }: Login): ReadonlyArray<SignInWay> => [
+export const ownWays = ({
+  identities,
+  passkeys,
+  passwordHash,
+}: Pick<Login, "identities" | "passwordHash"> & {
+  readonly passkeys: ReadonlyArray<{ readonly isVerified: boolean }>;
+}): ReadonlyArray<OwnWay> => [
   ...(Predicate.isNull(passwordHash) ? [] : (["password"] as const)),
   ...Array.map(
     Array.filter(passkeys, ({ isVerified }) => isVerified),

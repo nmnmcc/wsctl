@@ -265,6 +265,7 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
         message: "Secret.",
         departmentId: null,
         answers: null,
+        findings: null,
         leftOut: [],
       };
       const replyId = (yield* known(Effect.succeed((yield* staffView(admin, ticketId)).replies[0]))).id;

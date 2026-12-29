@@ -14,6 +14,7 @@ import { BareCheck } from "./Control.ts";
 import { Fitting } from "./Fitting.ts";
 import { Icon } from "./Icon.ts";
 import { IsBeside, opening } from "./Panes.ts";
+import { PartLink } from "./Record.ts";
 import { PatchAddress, staying } from "./Searching.ts";
 import { Chosen, Chose } from "./Several.ts";
 import { Empty, Stated, type Way } from "./Show.ts";
@@ -70,6 +71,8 @@ export interface Group {
   readonly href: string;
   /** What there is to know of it. */
   readonly facts: ReadonlyArray<string>;
+  /** What there is elsewhere that belongs to it. */
+  readonly leads?: ReadonlyArray<{ readonly name: string; readonly value: string; readonly href: string }>;
   /** What the last column comes to in its rows, and in those that are not shown. */
   readonly sum: string;
 }
@@ -368,12 +371,16 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                 Message.Chose({ ids: isChecked ? Array.union(chosen, members) : Array.difference(chosen, members) }),
             }),
           ),
-        within.th
-          .attrs({ scope: "rowgroup", colspan: `${columns.length}` })
-          .children(
-            within.a.attr("href", own.href).children(own.name),
-            ...Array.map(own.facts, (fact) => within.span.key(fact).class("group-fact").children(fact)),
+        within.th.attrs({ scope: "rowgroup", colspan: `${columns.length}` }).children(
+          within.a.attr("href", own.href).children(own.name),
+          ...Array.map(own.facts, (fact) => within.span.key(fact).class("group-fact").children(fact)),
+          ...Array.map(own.leads ?? [], (lead) =>
+            within.span
+              .key(lead.name)
+              .class("group-fact")
+              .children(lead.name, " ", PartLink(within, words, { href: lead.href, label: lead.value, of: lead.name })),
           ),
+        ),
         within.td.class("number", "cell-beside").children(own.sum),
       );
   };

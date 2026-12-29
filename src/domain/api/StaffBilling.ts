@@ -40,7 +40,8 @@ import {
   StaffCreditEntryView,
 } from "../Credit.ts";
 import { Debtor, DebtorFilter, DebtorOrder, Reminder } from "../Debtors.ts";
-import { Answer, DisputeEntry, DisputeFilter, DisputeOrder, DisputeView } from "../Disputes.ts";
+import { Answer, DisputeCounts, DisputeCountsFilter, DisputeEntry, DisputeFilter, DisputeOrder } from "../Disputes.ts";
+import { DisputeView } from "../DisputeView.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { HoldInput } from "../Hold.ts";
 import {
@@ -93,6 +94,8 @@ import {
   TransactionCorrection,
   TransactionEdit,
   TransactionEntry,
+  TransactionCounts,
+  TransactionCountsFilter,
   TransactionFilter,
   TransactionSums,
   TransactionSumsFilter,
@@ -468,6 +471,12 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Page(TransactionEntry),
       error,
     }),
+    /** How many payments and refunds there are in each state. */
+    HttpApiEndpoint.get("transactionCounts", "/transaction-counts", {
+      query: TransactionCountsFilter,
+      success: TransactionCounts,
+      error,
+    }),
     /** All payments and refunds that match, for a spreadsheet, in the language of whoever asks. */
     HttpApiEndpoint.get("transactionFile", "/transaction-file", {
       query: TransactionSumsFilter,
@@ -553,6 +562,12 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     HttpApiEndpoint.get("disputes", "/disputes", {
       query: DisputeFilter,
       success: DisputeOrder.Part(DisputeEntry),
+      error,
+    }).annotate(NeedsOfStaff, "billing.disputes"),
+    /** How many disputes there are in each state. */
+    HttpApiEndpoint.get("disputeCounts", "/dispute-counts", {
+      query: DisputeCountsFilter,
+      success: DisputeCounts,
       error,
     }).annotate(NeedsOfStaff, "billing.disputes"),
     /** A dispute, with a first draft of its evidence until staff write their own. */

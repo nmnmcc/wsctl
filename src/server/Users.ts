@@ -3,19 +3,33 @@
  * accounts: each account has one of them as its owner, and those as contacts
  * who have followed an invitation.
  */
-import { and, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull, isNull, lt, not, type SQL, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Predicate, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { pageOf, size } from "#domain/Page";
-import type { UserEdit, UserEntry, UserFilter, UserProfile, UserView } from "#domain/Users";
+import {
+  type ListedUser,
+  namedAccounts,
+  type OwnWay,
+  refusedFor,
+  type UserCounts,
+  type UserCountsFilter,
+  type UserEdit,
+  type UserEntry,
+  type UserFilter,
+  type UserProfile,
+  type UserSelection,
+  type UserState,
+  type UserView,
+} from "#domain/Users";
 
 import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, containing } from "./database/Search.ts";
+import { joined, matching, within } from "./database/Search.ts";
 import * as Erasure from "./Erasure.ts";
 import { requireOffered } from "./Languages.ts";
 import * as Logins from "./Logins.ts";
@@ -24,7 +38,7 @@ import * as Payer from "./Payer.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignInLog from "./SignInLog.ts";
 
-const { contacts, customers, users } = tables;
+const { activities, contacts, customers, identities, identityProviders, passkeys, users } = tables;
 
 export type Values = Pick<
   typeof users.$inferInsert,
@@ -127,42 +141,128 @@ export const removeIdle = Effect.gen(function* () {
   yield* Erasure.forgetUsers(Array.map(idle, Struct.get("id")));
 }).pipe(Effect.withSpan("Users.removeIdle"));
 
-/** What tells whether someone shows more than the password. */
-const devices = { passkeys: { columns: { id: true } } } as const;
+/** The services with which somebody can sign in now. */
+const services = {
+  columns: { subject: true },
+  where: { provider: { enabled: true } },
+  with: { provider: { columns: { name: true }, optional: false } },
+} as const;
 
-const shown = ({
-  passkeys,
-  totpSecret,
-  verifiedAt,
-  ...user
-}: typeof users.$inferSelect & { readonly passkeys: ReadonlyArray<unknown> }): UserEntry => ({
+type Known = typeof users.$inferSelect & {
+  readonly passkeys: ReadonlyArray<{ readonly isVerified: boolean }>;
+  readonly identities: ReadonlyArray<{ readonly provider: { readonly name: string } }>;
+};
+
+const shown = ({ verifiedAt, ...user }: Known): UserEntry => ({
   ...Struct.pick(user, ["createdAt", "email", "id", "language", "lastLoginAt", "lastLoginIp", "name"]),
   isVerified: Predicate.isNotNull(verifiedAt),
-  isTwoStep: Logins.isTwoStep({ passkeys, totpSecret }),
+  isTwoStep: Logins.isTwoStep(user),
+  ways: Array.dedupe(Logins.ownWays(user)),
+  signInWith: Array.map(user.identities, ({ provider }) => provider.name),
+});
+
+/** With what somebody can sign in without a mail. */
+const has: Readonly<Record<OwnWay, SQL>> = {
+  password: isNotNull(users.passwordHash),
+  // Of the others the device has not made sure who holds it, so that they are only good beside the password.
+  passkey: sql`exists (select from ${passkeys} where ${passkeys.userId} = ${users.id} and ${passkeys.isVerified})`,
+  service: sql`exists (select from ${identities} inner join ${identityProviders} on ${identityProviders.id} = ${identities.providerId}
+    where ${identities.userId} = ${users.id} and ${identityProviders.enabled})`,
+};
+
+/** What staff look after with somebody. */
+const states = Effect.map(Office, ({ now, today }): Readonly<Record<UserState, SQL | undefined>> => ({
+  unverified: isNull(users.verifiedAt),
+  unattached: Sessions.isNowhere(today),
+  // The entries are compared with each other, as their clock is that of the database.
+  refused: sql`(select ${activities.activity} ->> '_tag' from ${activities}
+    where ${activities.userId} = ${users.id} and ${activities.activity} ->> '_tag' in ('SignedIn', 'SignInFailed')
+      and ${activities.createdAt} > ${sql.param(DateTime.subtract(now, { days: refusedFor }), activities.createdAt)}
+    order by ${activities.id} desc limit 1) = 'SignInFailed'`,
+}));
+
+/** The condition that a selection makes. */
+const meant = Effect.fnUntraced(function* ({ from, search, state, twoStep, until, way }: UserSelection) {
+  const { settings } = yield* Office;
+  const inState = yield* states;
+  return and(
+    search === undefined || search === "" ? undefined : matching(search, joined(users.name, users.email)),
+    way === undefined ? undefined : has[way],
+    from === undefined && until === undefined
+      ? undefined
+      : within(users.lastLoginAt, {
+          ...(from === undefined ? {} : { from }),
+          ...(until === undefined ? {} : { until }),
+          zone: DateTime.zoneToString(settings.timeZone),
+        }),
+    twoStep === undefined ? undefined : twoStep === "on" ? Sessions.isTwoStep.user : not(Sessions.isTwoStep.user),
+    state === undefined ? undefined : inState[state],
+  );
+});
+
+/** The newest that match, as many as are wanted. */
+export const newest = Effect.fn("Users.newest")(function* (selection: UserSelection, most: number, before?: UserId) {
+  const { read } = yield* Database;
+  return yield* read
+    .select(Struct.pick(users, ["id", "name"]))
+    .from(users)
+    .where(and(yield* meant(selection), before === undefined ? undefined : lt(users.id, before)))
+    .orderBy(desc(users.id))
+    .limit(most);
+});
+
+const those = (condition: SQL | undefined) => sql`count(*) filter (where ${condition})`.mapWith(Number);
+
+/** How many people match in each part of the list. */
+export const counts = Effect.fn("Users.counts")(function* (filter: UserCountsFilter) {
+  const { read } = yield* Database;
+  const inState = yield* states;
+  const [found] = yield* read
+    .select({
+      all: count(),
+      oneStep: those(not(Sessions.isTwoStep.user)),
+      unverified: those(inState.unverified),
+      unattached: those(inState.unattached),
+      refused: those(inState.refused),
+    })
+    .from(users)
+    .where(yield* meant(filter));
+  return found ?? ({ all: 0, oneStep: 0, unverified: 0, unattached: 0, refused: 0 } satisfies UserCounts);
 });
 
 /** The people that match, the newest first. */
-export const list = Effect.fn("Users.list")(function* ({ before, search = "" }: UserFilter) {
+export const list = Effect.fn("Users.list")(function* ({ before, ...selection }: UserFilter) {
   const { read } = yield* Database;
-  const like = { ilike: containing(search) };
+  const { entries, isLast } = pageOf(yield* newest(selection, size + 1, before));
+  const ids = Array.map(entries, Struct.get("id"));
   const found = yield* read.query.users.findMany({
-    where: { id: after(before), ...(search === "" ? {} : { OR: [{ name: like }, { email: like }] }) },
-    with: devices,
+    where: { id: { in: ids } },
+    with: { passkeys: { columns: { isVerified: true } }, identities: services },
     orderBy: { id: "desc" },
-    limit: size + 1,
   });
-  return pageOf(Array.map(found, shown));
+  const places = Array.groupBy(yield* Sessions.placesOf(ids), Struct.get("userId"));
+  return {
+    entries: Array.map(found, (user): ListedUser => {
+      const theirs = places[user.id] ?? [];
+      return {
+        ...shown(user),
+        accounts: Array.map(Array.take(theirs, namedAccounts), Struct.omit(["userId"])),
+        accountCount: theirs.length,
+      };
+    }),
+    isLast,
+  };
 });
 
 /** Someone, with the open accounts that they get into. */
 export const view = Effect.fn("Users.view")(function* (id: UserId) {
   const { read } = yield* Database;
-  const { identities, ...user } = yield* asked(
+  const user = yield* asked(
     read.query.users.findFirst({
       where: { id },
       with: {
-        passkeys: { columns: { id: true, name: true, createdAt: true }, orderBy: { id: "asc" } },
-        identities: { columns: {}, with: { provider: { columns: { name: true } } } },
+        passkeys: { columns: { id: true, name: true, createdAt: true, isVerified: true }, orderBy: { id: "asc" } },
+        identities: services,
       },
     }),
   );
@@ -174,7 +274,8 @@ export const view = Effect.fn("Users.view")(function* (id: UserId) {
   const lastEntered = yield* SignInLog.lastEntries(id);
   return {
     ...shown(user),
-    ...Struct.pick(user, ["passkeys", "passwordSince", "secondStepsEndAt", "totpSince"]),
+    ...Struct.pick(user, ["passwordSince", "secondStepsEndAt", "totpSince"]),
+    passkeys: Array.map(user.passkeys, Struct.pick(["createdAt", "id", "name"])),
     hasPhonePin: Predicate.isNotNull(user.phonePin),
     accounts: Array.map(accounts, (account) => ({
       ...account,
@@ -184,7 +285,6 @@ export const view = Effect.fn("Users.view")(function* (id: UserId) {
           null),
       lastEnteredAt: lastEntered(account.id),
     })),
-    signInWith: Array.map(identities, ({ provider }) => provider.name),
   } satisfies UserView;
 });
 

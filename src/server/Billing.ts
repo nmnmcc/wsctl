@@ -57,7 +57,6 @@ import { disputeAmong, ofCustomer, ofDispute, ofInvoice, ofOrder } from "./Refer
 import * as Services from "./Services.ts";
 import * as Several from "./Several.ts";
 import * as Taxes from "./Taxes.ts";
-import { movementFrom } from "./Transactions.ts";
 import { type Wording, wordingFor } from "./Wording.ts";
 
 /** Runs an effect on the locked account of the customer whose invoice it is. */
@@ -243,7 +242,7 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
       ...Struct.pick(correction, ["id", "kind", "number", "issuedOn", "reason", "total"]),
       einvoice: electronic?.format ?? null,
     })),
-    payments: Array.map(invoice.allocations, ({ amount, transaction }) => movementFrom(transaction, amount)),
+    payments: Array.map(invoice.allocations, ({ amount, transaction }) => Ledger.movementFrom(transaction, amount)),
     ways:
       invoice.status === "unpaid" && !isPaying(invoice.hold?._tag)
         ? yield* waysFor(invoice.customer, invoice.id, [invoice], entry.balance)
@@ -378,7 +377,7 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
       coversTime: coversTime(item),
     })),
     payments: Array.map(invoice.allocations, (allocation) => ({
-      ...movementFrom(allocation.transaction, allocation.amount),
+      ...Ledger.movementFrom(allocation.transaction, allocation.amount),
       ...Struct.pick(allocation.transaction, ["note", "isStruck", "fee"]),
       refundable: refundableOf(invoice, allocation),
       dispute: disputeAmong(allocation.transaction.disputes, invoice.customer.money),

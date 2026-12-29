@@ -2,8 +2,9 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "4251bcf0-6a5c-41c3-a71a-e3ddb2be5f75",
+  "id": "72dd6ed5-5b7e-4ca5-88a1-fbdae2a2e9bd",
   "prevIds": [
+    "39a0e86f-89b6-4bfc-9417-5c472e956230",
     "5c44c000-54a7-45a1-aab5-15b1c34bd2e7",
     "3d02a2c6-0a14-4ee6-871f-9c84baad56c2"
   ],
@@ -69,6 +70,24 @@
       "statementTarget": [
         "column",
         "public",
+        "customers",
+        "charge_day"
+      ],
+      "writes": [
+        "s|col|public.customers.charge_day",
+        "n|col|public.customers.charge_day",
+        "e|col|public.customers.charge_day"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
         "domains",
         "price_guaranteed_until"
       ],
@@ -79,6 +98,24 @@
       ],
       "reads": [
         "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "charge_on"
+      ],
+      "writes": [
+        "s|col|public.invoices.charge_on",
+        "n|col|public.invoices.charge_on",
+        "e|col|public.invoices.charge_on"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
         "n|sch|public"
       ]
     },
@@ -275,6 +312,25 @@
         "n|col|public.tickets.id",
         "e|uniqueness|public.tickets.id"
       ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "customers"
+      ],
+      "writes": [
+        "s|ck|public.customers.customers_charge_day",
+        "n|ck|public.customers.customers_charge_day",
+        "e|ck|public.customers.customers_charge_day",
+        "n|con|public.customers.customers_charge_day"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customers.charge_day"
+      ]
     }
   ],
   "deltas": [
@@ -309,8 +365,40 @@
       "op": "create",
       "row": {
         "schema": "public",
+        "table": "customers",
+        "name": "charge_day",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
         "table": "domains",
         "name": "price_guaranteed_until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "charge_on",
         "type": "date",
         "typeSchema": null,
         "notNull": false,
@@ -770,6 +858,16 @@
         ],
         "nameExplicit": false,
         "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "customers_charge_day",
+        "value": "\"charge_day\" between 1 and 31",
+        "entityType": "checks"
       }
     }
   ]

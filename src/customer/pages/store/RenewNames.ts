@@ -353,7 +353,7 @@ export const RenewNames = Html.component({
                 OrderPart(
                   h,
                   { title: own.invoice },
-                  h.div.class("order-fields").children(PurchaseOrder(words, fields, order)),
+                  h.div.class("halves").children(PurchaseOrder(words, fields, order)),
                 ),
                 WaysPart(h, words, fields, order, paidBy),
               ),

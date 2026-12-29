@@ -51,7 +51,7 @@ export const placedOrder = Effect.fn("placedOrder")(function* (
     notes: "",
     isAccepted: false,
     isConfirmed: false,
-    invoicing: "silent",
+    invoicing: { _tag: "Silent" },
   });
   const service = yield* firstOf(office, `services?search=${domain}`);
   const order = yield* firstOf(office, `orders?search=${domain}`);

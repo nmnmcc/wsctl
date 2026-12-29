@@ -87,13 +87,17 @@ const cyclesOf = (
   { format, messages: { common, vocabulary } }: Wording,
   { offers }: SellableProduct,
   hasOwnPrice: boolean,
-) =>
-  hasOwnPrice
-    ? Array.map(Recurring.literals, (value) => ({ value, label: vocabulary.cycle[value] }))
-    : Array.map(offers, ({ cycle: value, price }) => ({
-        value,
-        label: common.change.priced(vocabulary.cycle[value], format.money(price)),
-      }));
+) => {
+  const priceIn = Record.fromEntries(Array.map(offers, ({ cycle, price }) => [cycle, price]));
+  const named = (cycle: Cycle) =>
+    Option.match(Record.get(priceIn, cycle), {
+      onNone: () => vocabulary.cycle[cycle],
+      onSome: (price) => common.change.priced(vocabulary.cycle[cycle], format.money(price)),
+    });
+  return hasOwnPrice
+    ? Array.map(Recurring.literals, (value) => ({ value, label: named(value) }))
+    : Array.map(offers, ({ cycle: value }) => ({ value, label: named(value) }));
+};
 
 export const productName = ({ translate }: Wording, { sales }: StaffTexts, product: SellableProduct) => {
   const { group, isHidden, name } = product;

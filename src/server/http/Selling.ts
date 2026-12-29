@@ -14,7 +14,11 @@ export const SellingLive = HttpApiBuilder.group(Api, "selling", (handlers) =>
     assortment: ({ params }) => inquiry(ofAccount(params.id)(Selling.assortment)),
     choosable: ({ params, query }) => inquiry(ofAccount(params.id)(Selling.choosable(params.productId, query.cycle))),
     quoteOrder: ({ params, payload, query }) => inquiry(ofAccount(params.id)(Selling.quote(payload, query.language))),
-    placeOrder: ({ params, payload }) => operation(withAccount(params.id)(Selling.sell(payload))),
+    placeOrder: ({ params, payload }) =>
+      Effect.andThen(
+        payload.invoicing._tag === "Charged" ? permitted("billing.change") : Effect.void,
+        Selling.sell(params.id, payload),
+      ),
     enterService: ({ params, payload }) =>
       Effect.andThen(
         isRelinked({ serverId: null, username: "" }, payload) ? permitted("services.passwords") : Effect.void,

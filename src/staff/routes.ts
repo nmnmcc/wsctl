@@ -71,6 +71,7 @@ import {
   FollowUpId,
   HookDeliveryId,
   HookId,
+  IncomingMailId,
   IdentityProviderId,
   InvoiceId,
   MailAccountId,
@@ -365,7 +366,7 @@ export const StaffRoute = Route.union({
   }),
   CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
   /** The people who sign in, apart from the accounts that they get into. */
-  Users: Route.make("/admin/users", { search: UserFilter.fields }),
+  Users: Route.make("/admin/users", { search: { ...UserFilter.fields, saving } }),
   User: Route.make("/admin/users/:id", {
     params: { id: UserId },
     search: { form: Schema.optionalKey(Schema.Literal("steps")) },
@@ -571,7 +572,7 @@ export const StaffRoute = Route.union({
     },
   }),
   Corrections: Route.make("/admin/corrections", { search: { ...StaffCorrectionFilter.fields, saving } }),
-  Transactions: Route.make("/admin/transactions", { search: { ...TransactionFilter.fields, edit: asked } }),
+  Transactions: Route.make("/admin/transactions", { search: { ...TransactionFilter.fields, edit: asked, saving } }),
   BankEntries: Route.make("/admin/transactions/bank", {
     search: {
       ...BankEntryFilter.fields,
@@ -592,16 +593,13 @@ export const StaffRoute = Route.union({
     params: { id: TransactionId },
     search: { form: Schema.optionalKey(Schema.Literals(["edit", "refund"])) },
   }),
-  Disputes: Route.make("/admin/disputes", { search: DisputeFilter.fields }),
+  Disputes: Route.make("/admin/disputes", { search: { ...DisputeFilter.fields, saving } }),
   Credits: Route.make("/admin/balances", {
     /** `edit` asks whose credit is to be adjusted, and `changesBefore` is where the changes below the list go on. */
     search: { ...CreditHoldingFilter.fields, changesBefore: CreditMoveFilter.fields.before, edit: asked },
   }),
   Balances: Route.make("/admin/balances/providers"),
-  Dispute: Route.make("/admin/disputes/:id", {
-    params: { id: DisputeId },
-    search: { form: Schema.optionalKey(Schema.Literals(["answer"])) },
-  }),
+  Dispute: Route.make("/admin/disputes/:id", { params: { id: DisputeId } }),
   PayoutRequest: Route.make("/admin/payout-requests/:id", {
     params: { id: PayoutRequestId },
     search: { form: Schema.optionalKey(Schema.Literals(["pay", "decline"])) },
@@ -727,7 +725,10 @@ export const StaffRoute = Route.union({
       edit: Schema.optionalKey(Schema.String),
     },
   }),
-  MailFilters: Route.make("/admin/mail-filters", { search: { edit: Schema.optionalKey(New) } }),
+  MailFilters: Route.make("/admin/mail-filters", {
+    /** `before` is where the mails below the filters go on that they have kept out. */
+    search: { edit: Schema.optionalKey(New), before: Schema.optionalKey(IncomingMailId) },
+  }),
   /** All of them, those of one kind of owner, or those of the department that the address names. */
   CustomFields: Route.make("/admin/custom-fields", {
     search: {

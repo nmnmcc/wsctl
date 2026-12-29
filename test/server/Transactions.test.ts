@@ -120,7 +120,7 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
       const second = yield* receive(customerId, "T-2", 2750, [one, two]);
       assert.deepStrictEqual(yield* Effect.forEach(ids, statusOf), ["paid", "paid", "paid"]);
       assert.strictEqual(yield* World.creditOf(customerId), 250);
-      World.isWith(yield* viewOf(second), { credit: 250, refundable: 250, kind: "payment" });
+      World.isWith(yield* viewOf(second), { credited: World.dollars(250), refundable: 250, kind: "payment" });
       const own = yield* inquiry(ofAccount(customerId)(Billing.view(one)));
       assert.deepStrictEqual(
         Array.map(own.payments, ({ amount, reference }) => [reference, amount]),
@@ -241,14 +241,14 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
       const credited = yield* receive(customerId, "T-1", 1000, []);
       const noted = yield* receive(customerId, "T-2", 700, [], { asCredit: false });
       assert.strictEqual(yield* World.creditOf(customerId), 1000);
-      World.isWith(yield* viewOf(noted), { credit: 0, refundable: 700 });
+      World.isWith(yield* viewOf(noted), { credited: World.dollars(0), refundable: 700 });
 
       yield* refund(noted, 700);
       assert.strictEqual(yield* World.creditOf(customerId), 1000);
       yield* refund(credited, 400).pipe(asStaff);
       assert.strictEqual(yield* World.creditOf(customerId), 600);
       const { related, ...view } = yield* viewOf(credited);
-      World.isWith(view, { credit: 1000, refundable: 600 });
+      World.isWith(view, { credited: World.dollars(1000), refundable: 600 });
       assert.deepStrictEqual(
         Array.map(related, ({ amount, kind }) => [kind, amount]),
         [["refund", -400]],
@@ -276,7 +276,7 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
       const { id: customerId } = yield* World.addCustomer();
       const id = yield* receive(customerId, "T-1", 1000, []);
       const returned = Effect.gen(function* () {
-        const { entries } = yield* inquiry(Transactions.list({ customerId, direction: "in" }));
+        const { entries } = yield* inquiry(Transactions.list({ customerId, state: "in" }));
         const viewed = yield* viewOf(id);
         assert.deepStrictEqual(entries[0]?.returned, viewed.returned, "the list says the same");
         return viewed.returned.amount;
@@ -415,7 +415,7 @@ layer(World.layer, { buildPerTest: true })("A payment that was noted wrongly", (
       const next = yield* correct(id, input);
       assert.notStrictEqual(next, id);
       World.isWith(yield* viewOf(id), { isStruck: true, isCorrectable: false });
-      World.isWith(yield* viewOf(next), { reference: "T-1", credit: 0, isStruck: false });
+      World.isWith(yield* viewOf(next), { reference: "T-1", credited: World.dollars(0), isStruck: false });
       assert.deepStrictEqual(sharesOf(yield* viewOf(next)), [1200]);
       assert.strictEqual(yield* World.creditOf(customerId), 0);
       World.isWith(yield* World.invoiceNow(invoiceId), { status: "paid", paid: 1200 });
@@ -551,10 +551,10 @@ layer(World.layer, { buildPerTest: true })("A payment that was noted wrongly", (
       const id = yield* payOut(customerId, "O-1", 600);
       const values = { amount: Amount.Positive.make(200), reference: "O-1" };
       const next = yield* correct(id, values);
-      World.isWith(yield* viewOf(next), { kind: "payout", credit: -200 });
+      World.isWith(yield* viewOf(next), { kind: "payout", credited: World.dollars(-200) });
       assert.strictEqual(yield* World.creditOf(customerId), 800);
       const noted = yield* correct(next, { ...values, asCredit: false });
-      World.isWith(yield* viewOf(noted), { kind: "payout", credit: 0 });
+      World.isWith(yield* viewOf(noted), { kind: "payout", credited: World.dollars(0) });
       assert.strictEqual(yield* World.creditOf(customerId), 1000);
     }),
   );
@@ -606,7 +606,7 @@ layer(World.layer, { buildPerTest: true })("A payout", (test) => {
       assert.strictEqual(yield* answerOf(payOut(customerId, "O-1", 1001)), "customers_credit_covers");
       const id = yield* payOut(customerId, "O-1", 600);
       assert.strictEqual(yield* World.creditOf(customerId), 400);
-      World.isWith(yield* viewOf(id), { kind: "payout", credit: -600, refundable: 0 });
+      World.isWith(yield* viewOf(id), { kind: "payout", credited: World.dollars(-600), refundable: 0 });
       assert.strictEqual(yield* answerOf(refund(id, 100)), "transactions_refund_limit");
       yield* Payments.strike(id);
       assert.strictEqual(yield* World.creditOf(customerId), 1000);
@@ -710,11 +710,16 @@ layer(World.layer, { buildPerTest: true })("The list of money that moved", (test
         Effect.flatMap(Ledger.movementOf(yield* receive(ada.id, "Mistake", 700, [])), (wrong) => Ledger.strike(wrong)),
       ).pipe(asStaff);
 
+      const counts = { all: 6, in: 4, out: 2, credited: 3, disputed: 0 };
+      assert.deepStrictEqual(yield* inquiry(Transactions.counts({})), counts);
+
       const { number } = yield* World.invoiceNow(invoice);
       const filters: ReadonlyArray<readonly [TransactionFilter, ReadonlyArray<string>]> = [
         [{}, ["Mistake", "Mistake", "P-1", "back 200", "T-2", "T-1"]],
-        [{ direction: "in" }, ["Mistake", "Mistake", "T-2", "T-1"]],
-        [{ direction: "out" }, ["P-1", "back 200"]],
+        [{ state: "in" }, ["Mistake", "Mistake", "T-2", "T-1"]],
+        [{ state: "out" }, ["P-1", "back 200"]],
+        [{ state: "credited" }, ["Mistake", "T-2", "T-1"]],
+        [{ currency: CurrencyCode.make("JPY") }, ["T-2"]],
         [{ gateway: "Cash" }, ["T-2"]],
         [{ from: on("2025-01-11") }, ["Mistake", "Mistake", "P-1", "back 200", "T-1"]],
         [{ until: on("2025-01-14") }, ["T-2"]],
@@ -722,7 +727,7 @@ layer(World.layer, { buildPerTest: true })("The list of money that moved", (test
         [{ search: "ikeda" }, ["T-2"]],
         [{ search: number ?? "" }, ["back 200", "T-1"]],
         [{ search: "t-1" }, ["T-1"]],
-        [{ invoiceId: invoice, direction: "out" }, ["back 200"]],
+        [{ invoiceId: invoice, state: "out" }, ["back 200"]],
         [{ search: "nothing" }, []],
       ];
       for (const [filter, expected] of filters) {

@@ -19,7 +19,7 @@ import { contentsText } from "#localization/Contents";
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { wayText } from "./InvoiceState.ts";
+import { unmatchedOf, wayText } from "./InvoiceState.ts";
 import { InvoicesActions } from "./ManyInvoices.ts";
 
 class ListDebtors extends UiHttpApi.QueryService<ListDebtors>()("staff/ListDebtors", {
@@ -106,6 +106,15 @@ export const Debtors = Html.component({
                 name: debtor.customer.name,
                 href: StaffRoute.Invoices.href({ search: { customerId: debtor.customer.id, status: "overdue" } }),
                 facts: factsOf(words, texts, debtor),
+                ...(debtor.unmatched !== null && {
+                  leads: [
+                    {
+                      name: own.unmatched,
+                      value: format.money(debtor.unmatched),
+                      href: unmatchedOf(debtor.customer),
+                    },
+                  ],
+                }),
                 sum: format.money(debtor.owed),
               }),
               total: worth === null ? [] : [worth],

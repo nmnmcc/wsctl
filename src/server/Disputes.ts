@@ -6,21 +6,24 @@
  * it paid are owed again, and what they were for is due again. If it is won
  * after that, the payment is back.
  */
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Struct } from "effect";
 
-import type * as Amount from "#domain/Amount";
+import * as Amount from "#domain/Amount";
 import {
+  type DisputeCounts,
+  type DisputeCountsFilter,
   type DisputeEntry,
   type DisputeFilter,
   DisputeOrder,
   type DisputeOutcome,
+  type DisputeSelection,
   type DisputeState,
-  type DisputeView,
   type Evidence,
   type OpenDispute,
 } from "#domain/Disputes";
-import type { CustomerId, DisputeId } from "#domain/Ids";
+import type { DisputedMovement, DisputeView } from "#domain/DisputeView";
+import type { CustomerId, DisputeId, InvoiceId, TransactionId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { size } from "#domain/Page";
@@ -30,6 +33,7 @@ import { activityText } from "#localization/ActivityText";
 import { Database, Writer } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
+import { matching, searchable, within } from "./database/Search.ts";
 import { mailStaff } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
@@ -43,6 +47,7 @@ import {
   first,
   inquiry,
   known,
+  Office,
   officeWording,
   operation,
   withAccount,
@@ -66,7 +71,7 @@ const takeBack = Effect.fnUntraced(function* (dispute: Dispute, fee: Amount.Amou
   yield* writer.update(tables.disputes).set({ strikeId: struck.id }).where(eq(tables.disputes.id, dispute.id));
 });
 
-const withStrike = { strike: { columns: { isStruck: true } } } as const;
+const withStrike = { strike: { columns: { fee: true, isStruck: true } } } as const;
 
 /** What a dispute that is over means for its payment, which has nothing left once it is struck or paid back. */
 const outcomeOf = (state: DisputeState, payment: Parameters<typeof Ledger.leftOf>[0]): DisputeOutcome | null => {
@@ -174,11 +179,14 @@ export const record = Effect.fn("Disputes.record")(function* (
 interface Named extends Dispute {
   readonly customer: typeof CustomerName.Type & { readonly money: Money["currency"] };
   readonly payment: { readonly allocations: ReadonlyArray<{ readonly invoice: typeof InvoiceName.Type }> };
+  readonly strike: Pick<Ledger.Transaction, "fee" | "isStruck"> | null;
 }
 
-const entryOf = ({ customer: { money: currency, ...customer }, payment, ...dispute }: Named): DisputeEntry => ({
+const entryOf = ({ customer: { money: currency, ...customer }, payment, strike, ...dispute }: Named): DisputeEntry => ({
   ...Struct.pick(dispute, ["id", "gateway", "reference", "reason", "cause", "state", "dueBy", "createdAt"]),
   amount: { amount: dispute.amount, currency },
+  // What was put back into the books has its fee back too.
+  fee: strike === null || strike.isStruck ? null : { amount: strike.fee, currency },
   invoices: Array.map(payment.allocations, ({ invoice }) => Struct.pick(invoice, Struct.keys(InvoiceName.fields))),
   customer,
 });
@@ -189,31 +197,91 @@ const turnOf = ({ createdAt, dueBy, state }: typeof tables.disputes) => sql`case
   when ${state} = 'waits' then 3e11 - extract(epoch from ${createdAt})
   else 5e11 - extract(epoch from ${createdAt}) end`;
 
+/** The condition that a selection makes. */
+const meant = Effect.fnUntraced(function* (selection: DisputeSelection) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const { cause, customerId, from, gateway, invoiceId, search, state, until } = selection;
+  const { allocations, customers, disputes, invoices } = tables;
+  const { transactionId } = disputes;
+  return and(
+    customerId === undefined ? undefined : eq(disputes.customerId, customerId),
+    state === undefined ? undefined : eq(disputes.state, state),
+    cause === undefined ? undefined : eq(disputes.cause, cause),
+    gateway === undefined ? undefined : eq(disputes.gateway, gateway),
+    from === undefined && until === undefined
+      ? undefined
+      : within(disputes.createdAt, {
+          ...Struct.pick(selection, ["from", "until"]),
+          zone: DateTime.zoneToString(settings.timeZone),
+        }),
+    invoiceId === undefined
+      ? undefined
+      : inArray(
+          transactionId,
+          read.select({ id: allocations.transactionId }).from(allocations).where(eq(allocations.invoiceId, invoiceId)),
+        ),
+    search === undefined || search === ""
+      ? undefined
+      : or(
+          matching(search, searchable.dispute(disputes)),
+          inArray(
+            disputes.customerId,
+            read
+              .select({ id: customers.id })
+              .from(customers)
+              .where(matching(search, searchable.customer(customers))),
+          ),
+          inArray(
+            transactionId,
+            read
+              .select({ id: allocations.transactionId })
+              .from(allocations)
+              .innerJoin(invoices, eq(invoices.id, allocations.invoiceId))
+              .where(matching(search, searchable.invoice(invoices))),
+          ),
+        ),
+  );
+});
+
+/** The latest of them, as many as are wanted. */
+export const newest = Effect.fn("Disputes.newest")(function* (selection: DisputeSelection, most: number) {
+  const { read } = yield* Database;
+  const { disputes } = tables;
+  return yield* read
+    .select(Struct.pick(disputes, ["id", "reference"]))
+    .from(disputes)
+    .where(yield* meant(selection))
+    .orderBy(desc(disputes.id))
+    .limit(most);
+});
+
+/** How many there are in each state. */
+export const counts = Effect.fn("Disputes.counts")(function* (filter: DisputeCountsFilter) {
+  const { read } = yield* Database;
+  const { disputes } = tables;
+  const found = yield* read
+    .select({ state: disputes.state, number: count() })
+    .from(disputes)
+    .where(yield* meant(filter))
+    .groupBy(disputes.state);
+  const none: DisputeCounts = { all: 0, answer: 0, waits: 0, won: 0, lost: 0 };
+  return Array.reduce(found, none, (counted, { number, state }) => ({
+    ...counted,
+    all: counted.all + number,
+    [state]: number,
+  }));
+});
+
 export const list = Effect.fn("Disputes.list")(function* (filter: DisputeFilter) {
   const { read } = yield* Database;
-  const { customerId, invoiceId, state } = filter;
-  const { allocations, disputes } = tables;
+  const { disputes } = tables;
   const order = ordered(DisputeOrder, filter, disputes.id, { dueBy: turnOf(disputes) });
   const { entries, next } = order.partOf(
     yield* read
       .select({ id: disputes.id, place: order.place })
       .from(disputes)
-      .where(
-        and(
-          customerId === undefined ? undefined : eq(disputes.customerId, customerId),
-          state === undefined ? undefined : eq(disputes.state, state),
-          invoiceId === undefined
-            ? undefined
-            : inArray(
-                disputes.transactionId,
-                read
-                  .select({ id: allocations.transactionId })
-                  .from(allocations)
-                  .where(eq(allocations.invoiceId, invoiceId)),
-              ),
-          order.where,
-        ),
-      )
+      .where(and(yield* meant(filter), order.where))
       .orderBy(...order.orderBy)
       .limit(size + 1),
   );
@@ -222,6 +290,7 @@ export const list = Effect.fn("Disputes.list")(function* (filter: DisputeFilter)
     with: {
       customer: ofCustomer,
       payment: { with: { allocations: { with: { invoice: ofInvoice }, orderBy: { invoiceId: "asc" } } } },
+      ...withStrike,
     },
   });
   return {
@@ -317,6 +386,51 @@ const accessBy = Effect.fnUntraced(function* (customerId: CustomerId) {
   });
 });
 
+/** What the operator has told a bank of its rules the last time, as they are the same for every customer. */
+const rulesTold = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const last = yield* read.query.disputes.findFirst({
+    where: { submittedAt: { isNotNull: true } },
+    columns: { evidence: true },
+    orderBy: { submittedAt: "desc" },
+  });
+  return Struct.pick(last?.evidence ?? empty, ["cancellationPolicyDisclosure", "refundPolicyDisclosure"]);
+});
+
+/** The payment, what took it back or brought it again, and what its invoices got since. */
+const movementsOf = Effect.fnUntraced(function* (id: TransactionId, invoiceIds: ReadonlyArray<InvoiceId>) {
+  const { read } = yield* Database;
+  const found = yield* read.query.transactions.findMany({
+    where: {
+      OR: [
+        { id },
+        { refundOf: id },
+        { strikeOf: id },
+        { restoreOf: id },
+        { id: { gt: id }, allocations: { invoiceId: { in: [...invoiceIds] } } },
+      ],
+    },
+    with: { allocations: { with: { invoice: ofInvoice }, orderBy: { invoiceId: "asc" } } },
+    orderBy: { id: "asc" },
+  });
+  return Array.map(found, ({ allocations, ...transaction }) => {
+    const isOfIt = Array.contains(
+      [transaction.id, transaction.refundOf, transaction.strikeOf, transaction.restoreOf],
+      id,
+    );
+    const theirs = Array.filter(allocations, ({ invoiceId }) => isOfIt || Array.contains(invoiceIds, invoiceId));
+    return {
+      // Another payment may have been for more than these invoices.
+      ...Ledger.movementFrom(
+        transaction,
+        isOfIt ? transaction.amount : Amount.sumAll(Array.map(theirs, Struct.get("amount"))),
+      ),
+      fee: transaction.fee,
+      invoices: Array.map(theirs, ({ invoice }) => Struct.pick(invoice, Struct.keys(InvoiceName.fields))),
+    } satisfies DisputedMovement;
+  });
+});
+
 /** A dispute with a first draft of its evidence from the records of the account, until staff write their own. */
 export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
   const found = yield* find(id);
@@ -332,6 +446,7 @@ export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
   const opened = yield* Effect.option(Modules.formerGateway(found.gateway));
   const draft: Evidence = {
     ...empty,
+    ...(yield* rulesTold),
     productDescription: Array.join(Array.map(items, Struct.get("description")), "\n"),
     customerName: name,
     customerEmailAddress: email ?? "",
@@ -346,12 +461,17 @@ export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
   };
   return {
     ...entryOf(found),
-    payment: { ...Struct.pick(payment, ["id", "reference"]), amount: { amount: payment.amount, currency } },
+    payment: {
+      ...Struct.pick(payment, ["id", "reference", "method", "paidOn"]),
+      amount: { amount: payment.amount, currency },
+    },
     evidence: found.evidence ?? draft,
+    isDraft: found.evidence === null,
     submittedAt: found.submittedAt,
     isAnsweredHere: Option.exists(opened, (gateway) => gateway.answer !== undefined),
     link: Option.getOrNull(Option.flatMapNullishOr(opened, (gateway) => gateway.disputesPage?.href)),
     outcome: outcomeOf(found.state, payment),
+    movements: yield* movementsOf(payment.id, Array.map(invoices, Struct.get("id"))),
   } satisfies DisputeView;
 });
 

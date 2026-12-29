@@ -40,7 +40,7 @@ import {
 import { Language } from "./Language.ts";
 import { FilledPart } from "./Placeholders.ts";
 import { expects, fitting } from "./Problem.ts";
-import { InvoiceMention, InvoiceName, ServiceName } from "./Reference.ts";
+import { CustomerName, InvoiceMention, InvoiceName, ServiceName } from "./Reference.ts";
 import { Kept, ReplyTargets } from "./ReplyTimes.ts";
 import { Body, Email, Line, Notes, OptionalLine, Tag, Tags } from "./Text.ts";
 import { ListConditions } from "./TicketConditions.ts";
@@ -913,7 +913,12 @@ export type Admission = typeof Admission.Type;
 const asSender = Schema.is(Schema.Union([Email, Schema.String.check(Schema.isPattern(/^@[^\s@.]+(\.[^\s@.]+)+$/))]));
 
 /** Mails that nobody wants: those of an address or, if it begins with `@`, of everyone there, and those with some words. */
-export const MailFilterInput = Schema.Struct({ kind: MailFilterKind, value: Line }).check(
+export const MailFilterInput = Schema.Struct({
+  kind: MailFilterKind,
+  value: Line,
+  /** What comes from the address of a customer or of a contact is let in all the same. */
+  sparesCustomers: Schema.Boolean,
+}).check(
   fitting<{ readonly kind: MailFilterKind; readonly value: string }>(
     "value",
     "email",
@@ -922,8 +927,41 @@ export const MailFilterInput = Schema.Struct({ kind: MailFilterKind, value: Line
 );
 export type MailFilterInput = typeof MailFilterInput.Type;
 
-export const MailFilterView = Schema.Struct({ ...MailFilterInput.fields, id: MailFilterId });
+/** For how many days it is told what a filter keeps out, or would have kept out. */
+export const filteredDays = 30;
+
+export const MailFilterView = Schema.Struct({
+  ...MailFilterInput.fields,
+  id: MailFilterId,
+  /** Who has added it, as long as they are there. */
+  admin: Schema.NullOr(Schema.String),
+  /** When the latest mail came that it has kept out, as far as the log goes back. */
+  latestAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** How many it has kept out in the last 30 days. */
+  kept: Schema.Int,
+});
 export type MailFilterView = typeof MailFilterView.Type;
+
+/** A mail that a filter has kept out. */
+export const FilteredMail = Schema.Struct({
+  id: IncomingMailId,
+  subject: Schema.String,
+  sender: Schema.NullOr(Email),
+  /** The first account in which the address of the sender stands. */
+  customer: Schema.NullOr(CustomerName),
+  /** The address or the words for which it was kept out. */
+  filter: Schema.String,
+  createdAt: Schema.DateTimeUtc,
+});
+export type FilteredMail = typeof FilteredMail.Type;
+
+/** What a filter would have kept out in the last 30 days, had it been there. */
+export const FilterMatches = Schema.Struct({
+  count: Schema.Int,
+  /** Mails of one sender with the same subject are one, and only those are named of which there were most. */
+  mails: Schema.Array(Schema.Struct({ subject: Schema.String, sender: Email, count: Schema.Int })),
+});
+export type FilterMatches = typeof FilterMatches.Type;
 
 /** An answer that staff can insert, in the language of whoever asks. */
 export const CannedReplyInput = Schema.Struct({
