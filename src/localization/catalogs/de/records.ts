@@ -356,6 +356,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteBackupFailed: ({ service }) => `Sicherung von Dienst ${service} fehlgeschlagen`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
     `Wiederherstellung von Dienst ${service} aus der Sicherung vom ${format.moment(madeAt)} angefordert`,
+  SshKeyAdded: ({ fingerprint, name, service }) =>
+    `SSH-Schlüssel ${name} (${fingerprint}) zu Dienst ${service} hinzugefügt`,
+  SshKeyRemoved: ({ fingerprint, name, service }) =>
+    `SSH-Schlüssel ${name} (${fingerprint}) von Dienst ${service} gelöscht`,
+  SiteBackupDownloaded: ({ file, service }) => `${file} von Dienst ${service} heruntergeladen`,
   SiteRestored: ({ madeAt, service }) =>
     `Dienst ${service} aus der Sicherung vom ${format.moment(madeAt)} wiederhergestellt`,
   SiteRestoreFailed: ({ madeAt, service }) =>
@@ -494,6 +499,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   PayoutRequested: ({ account, amount, kind }) =>
     `Auszahlung von ${format.money(amount)} auf Bankkonto ${account.ending} beantragt (${vocabulary.payoutSource[kind]})`,
   PayoutWithdrawn: ({ amount }) => `Antrag auf Auszahlung von ${format.money(amount)} zurückgezogen`,
+  CreditSentBack: ({ amount, invoice: number, note }) =>
+    `Erstattung von ${format.money(amount)} aus Rechnungskorrektur ${note} zu Rechnung ${number} beantragt`,
+  CreditNotSentBack: ({ amount, invoice: number, note }) =>
+    `Erstattung von ${format.money(amount)} aus Rechnungskorrektur ${note} zu Rechnung ${number} abgelehnt`,
   PayoutDeclined: ({ amount, reason }) => `Auszahlung von ${format.money(amount)} abgelehnt: ${reason}`,
   CommissionPaid: ({ amount }) => `${format.money(amount)} Provision als Guthaben ausgezahlt`,
   CommissionApproved: ({ amount }) => `${format.money(amount)} Provision freigegeben`,

@@ -83,6 +83,11 @@ export const domains: CustomerTexts["domains"] = {
     begin: "開始轉入",
     failed: "轉入未完成",
     codeSaved: "轉移碼已儲存",
+    from: "原註冊商",
+    begun: "開始轉入",
+    comesBy: "最遲完成",
+    expiresThen: "新到期日",
+    steps: { checks: "檢查中", consent: "等待郵件確認", release: "等待放行" },
   },
   dns: {
     keptAt: (servers: string) => `紀錄由 ${servers} 管理`,

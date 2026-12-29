@@ -9,7 +9,7 @@ import type { FrameView } from "#domain/Front";
 import { PayMethodId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
 import { type FirstOrder, Placement } from "#domain/Orders";
-import { Keepable, type PayMethodView, type WayToPay } from "#domain/Payments";
+import { Keepable, type PayMethodView, ProviderFields, type WayToOrder, type WayToPay } from "#domain/Payments";
 import { Questions } from "#domain/Questions";
 import type { CartQuote } from "#domain/Store";
 import { OptionalCode } from "#domain/Text";
@@ -53,6 +53,8 @@ export const OrderWay = Schema.Struct({
   keeps: Keepable,
   /** How soon the money is there, if that is known. */
   about: Schema.Array(Schema.String),
+  /** The form of its provider that can stand beside the order. */
+  fields: Schema.NullOr(ProviderFields),
 });
 export type OrderWay = typeof OrderWay.Type;
 
@@ -63,6 +65,8 @@ export const Ordering = Schema.Struct({
   ...Struct.pick(Placement.fields, ["referrer", "registrant"]),
   total: Amount,
   ways: Schema.Array(OrderWay),
+  /** Whether it is what the basket holds, which is empty once that is ordered. */
+  isBasket: Schema.Boolean,
 });
 
 const aboutOf = (words: Wording, way: Option.Option<WayToPay>): ReadonlyArray<string> =>
@@ -72,7 +76,9 @@ const aboutOf = (words: Wording, way: Option.Option<WayToPay>): ReadonlyArray<st
 export const orderWays = (
   words: Wording,
   methods: ReadonlyArray<PayMethodView>,
-  ways: ReadonlyArray<WayToPay>,
+  ways: ReadonlyArray<WayToOrder>,
+  /** Whether whoever orders may pay for it as well. */
+  mayPay: boolean,
 ): ReadonlyArray<OrderWay> => [
   ...Array.map(
     Array.filter(methods, (method) => Array.some(ways, ({ gateway }) => gateway === method.gateway)),
@@ -82,6 +88,7 @@ export const orderWays = (
       gateway: method.gateway,
       payMethodId: method.id,
       keeps: "nothing" as const,
+      fields: null,
       about: aboutOf(
         words,
         Array.findFirst(ways, ({ gateway }) => gateway === method.gateway),
@@ -94,6 +101,7 @@ export const orderWays = (
     gateway: way.gateway,
     payMethodId: null,
     keeps: way.keeps,
+    fields: mayPay ? way.fields : null,
     about: aboutOf(words, Option.some(way)),
   })),
 ];

@@ -388,8 +388,8 @@ const usual = {
   /** The amounts that are proposed to customers who buy credit. */
   creditSteps: setting(Schema.Array(PositiveOwnAmount).check(Schema.isMaxLength(6), Schema.isUnique()), []),
   creditNeedsOrder: setting(Schema.Boolean, false),
-  /** Whether customers can have their credit sent to a bank account. */
-  creditToBank: setting(Schema.Boolean, false),
+  /** Whether customers can have their credit paid out: sent to a bank account, or back to what an invoice was paid with. */
+  creditPaidOut: setting(Schema.Boolean, false),
   groupLines: setting(Schema.Boolean, true),
   /** Whether customers can pay several invoices at once. Staff can always ask them to. */
   jointPayments: setting(Schema.Boolean, true),
@@ -795,7 +795,7 @@ export const sectionOf: Readonly<
   creditLimit: "invoices",
   creditSteps: "invoices",
   creditNeedsOrder: "invoices",
-  creditToBank: "invoices",
+  creditPaidOut: "invoices",
   groupLines: "invoices",
   jointPayments: "invoices",
   transferDays: "invoices",

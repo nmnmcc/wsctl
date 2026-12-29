@@ -709,22 +709,21 @@ textarea {
 .radio-boxes {
   display: grid;
   gap: 0.5rem;
-
-  & .check {
-    padding: 0.875rem 1rem;
-  }
-  & .check:has(> :checked) {
-    font-weight: 700;
-  }
-  & .check-text > .field-hint {
-    display: block;
-    font-weight: 400;
-  }
 }
 .radio-box {
   position: relative;
   background: var(--next);
 
+  & > .check {
+    padding: 0.875rem 1rem;
+  }
+  & > .check:has(> :checked) {
+    font-weight: 700;
+  }
+  & > .check > .check-text > .field-hint {
+    display: block;
+    font-weight: 400;
+  }
   &:has(> .check > :checked)::before {
     content: "";
     position: absolute;
@@ -734,12 +733,9 @@ textarea {
   }
 }
 .radio-needs {
+  --next: var(--surface);
   padding-block-end: 1rem;
   padding-inline: 3rem 1rem;
-
-  & .box {
-    background: var(--surface);
-  }
 }
 @media (width >= 37.5rem) {
   .radio-boxes-paired {

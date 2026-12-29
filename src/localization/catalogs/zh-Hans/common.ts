@@ -81,6 +81,7 @@ const shape: Readonly<Record<Shape, string>> = {
   some_recipient: "未选择收件人",
   some_report: "未选择报表或导出",
   some_text: "需要填写文字",
+  key_name: "仅限字母 A 至 Z、数字、空格和 . _ @ + -",
   ssh_key: "格式：ssh-ed25519 AAAA…，或 2048 位以上的 ssh-rsa",
   statement_columns: "需要日期列和金额列",
   terms_accepted: "未接受服务条款",

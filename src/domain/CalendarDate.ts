@@ -97,6 +97,7 @@ export const addMonths = (self: CalendarDate, months: number, anchor: number): C
 };
 
 /** The day of the week, from 0 for Sunday to 6 for Saturday. */
+export const dateOf = (self: CalendarDate): number => DateTime.getPartUtc(midnight(self), "day");
 export const weekday = (self: CalendarDate): number => DateTime.getPartUtc(midnight(self), "weekDay");
 
 /** The day with which the week of a day begins, where weeks begin with the day `first`, as `weekday` counts them. */

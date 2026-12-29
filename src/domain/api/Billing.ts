@@ -21,7 +21,16 @@ import {
   PurchasedCredit,
 } from "../Credit.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { CorrectionId, InvoiceId, JointPaymentId, OrderId, PayableId, PayMethodId, PayoutRequestId } from "../Ids.ts";
+import {
+  CorrectionId,
+  InvoiceId,
+  JointPaymentId,
+  OrderId,
+  PayableId,
+  PayMethodId,
+  PayoutRequestId,
+  TransactionId,
+} from "../Ids.ts";
 import {
   JointPaymentView,
   Owed,
@@ -34,6 +43,7 @@ import {
 } from "../Invoices.ts";
 import { GatewayName } from "../Modules.ts";
 import { Objection } from "../Objections.ts";
+import { OwnPaymentView } from "../OwnPayments.ts";
 import { Page } from "../Page.ts";
 import { PaymentLink, PaymentLinkInput } from "../PaymentLinks.ts";
 import {
@@ -118,6 +128,23 @@ export class BillingApi extends HttpApiGroup.make("billing")
       success: OwnCorrectionView,
       error,
     }),
+    /**
+     * Has the credit that a credit note has given go back to what its invoice was paid with, as far as it is still there.
+     * It pays for nothing else from then on, and is there again if the payment provider refuses.
+     */
+    HttpApiEndpoint.post("refundCorrection", "/corrections/:id/refund", {
+      params: { id: CorrectionId },
+      error: limited,
+    }).annotate(NeedsOfCustomer, "billing"),
+    /**
+     * A payment of the account, or money that went back: the invoices that got a part of it, what became credit, and until
+     * when that lasts what it was for.
+     */
+    HttpApiEndpoint.get("payment", "/payments/:id", {
+      params: { id: TransactionId },
+      success: OwnPaymentView,
+      error,
+    }),
     /** Has several unpaid invoices be paid at once. Answers with what is to be paid for them. */
     HttpApiEndpoint.post("gatherInvoices", "/joint-payments", {
       payload: InvoiceGathering,
@@ -141,6 +168,8 @@ export class BillingApi extends HttpApiGroup.make("billing")
         order: Schema.optionalKey(OrderId),
         /** Whether whoever pays has agreed that what they pay with is kept. Without that, nothing is. */
         keeps: Schema.optionalKey(Schema.Boolean),
+        /** Whether what they pay with stands in the `fields` of the way already, which finish the payment that this begins. */
+        inFields: Schema.optionalKey(Schema.Boolean),
       }),
       success: Checkout,
       error: limited,

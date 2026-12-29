@@ -16,7 +16,7 @@ import { Day, Empty } from "#components/Show";
 import { Words } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
 import { type OwnCorrectionEntry, OwnCorrectionKind } from "#domain/Corrections";
-import { CorrectionId } from "#domain/Ids";
+import { CorrectionId, TransactionId } from "#domain/Ids";
 import { correctionKindName, destinationName } from "#localization/Cells";
 
 import { addresses, queries } from "../../Client.ts";
@@ -38,8 +38,10 @@ class SumUpCorrections extends UiHttpApi.QueryService<SumUpCorrections>()("custo
 }) {}
 
 /** A note has a page, and money that went back without one has none. */
-const hrefOf = ({ id, kind }: OwnCorrectionEntry): string | null =>
-  kind === "refund" ? null : CustomerRoute.Correction.href({ params: { id: CorrectionId.make(id) } });
+const hrefOf = ({ id, kind }: OwnCorrectionEntry): string =>
+  kind === "refund"
+    ? CustomerRoute.PaymentMade.href({ params: { id: TransactionId.make(id) } })
+    : CustomerRoute.Correction.href({ params: { id: CorrectionId.make(id) } });
 
 export const Corrections = Html.component({
   name: "Corrections",

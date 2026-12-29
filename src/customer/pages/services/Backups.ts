@@ -5,20 +5,23 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { DownloadButton } from "#components/Button";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
 import { Day, Status } from "#components/Show";
+import { ServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words, type Wording } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
 import { ServiceId } from "#domain/Ids";
 import { OwnServiceView } from "#domain/Services";
+import { addressIn } from "#domain/Site";
 import type { SiteBackup, SiteBackupRun } from "#domain/SiteBackups";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
-import { commands } from "../../Client.ts";
+import { addresses, commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { hrefOf } from "./Address.ts";
@@ -82,9 +85,15 @@ export const Backups = Html.component({
       const making =
         found !== null &&
         found.makes &&
+        rights.edits &&
         MakeButton(h, {
           props: { subject: id, label: own.make, look: "main", isOff: isGoingOn, success: own.ordered },
         });
+      const file = (backup: string) => addresses.services.downloadBackup({ params: { id, backup } });
+      const often = Array.map(found?.turns ?? [], ({ _tag }) => own.turns[_tag]);
+      const kept = Array.flatMap(found?.turns ?? [], ({ _tag, kept: count }) =>
+        count === null ? [] : [own.keptOf(own.turns[_tag], format.number(count))],
+      );
       const opening =
         Array.contains(rights.shortcuts, "backups") &&
         OpenPanel(h, { props: { entrance: { id }, to: "backups", label: own.panel, look: "side" } });
@@ -95,31 +104,49 @@ export const Backups = Html.component({
           h.article.class("stack stack-l").children(
             Head(h, {
               title: page.title(h.h1),
-              state: run !== null && Standing(h, words, texts, run),
-              actions: [making, opening],
+              state: !rights.edits
+                ? ServiceBadge(h, words, service.status)
+                : run !== null && Standing(h, words, texts, run),
+              actions: [
+                making,
+                ...Array.map(found?.packs ?? [], (content) =>
+                  DownloadButton(h, visit.site, {
+                    label: own.packs[content],
+                    path: addresses.services.packBackup({ params: { id, content } }),
+                  }),
+                ),
+                opening,
+              ],
             }),
             service.isWebsite && Tabs(h, words, texts, rights, service, "backups"),
             found !== null &&
-              Array.isReadonlyArrayNonEmpty(found.backups) &&
+              (Array.isReadonlyArrayNonEmpty(found.backups) || Array.isReadonlyArrayNonEmpty(often)) &&
               Figures(h, [
+                [own.frequency, format.list(often)],
                 [own.last, madeAt(Array.head(found.backups))],
+                [own.next, rights.edits && found.next !== null ? Day(h, words, found.next) : null],
                 [own.earliest, madeAt(Array.last(found.backups))],
-                [own.kept, found.most === null ? null : format.number(found.most)],
+                [own.kept, found.most === null ? format.list(kept) : format.number(found.most)],
               ]),
             h.div.class("stack").children(
               AsyncResult.isFailure(h.queries.backups)
                 ? h.p.class("faint").children(own.unknown)
-                : Loaded(h, words, h.queries.backups, ({ backups, keptFor }) =>
+                : Loaded(h, words, h.queries.backups, ({ backups, downloads, keptFor, restores }) =>
                     Table(h, words, {
                       rows: backups,
                       key: (backup) => backup.id,
                       empty: { text: own.none, add: null },
                       columns: [
                         { name: own.madeAt, cell: (backup) => format.moment(backup.madeAt) },
-                        {
-                          name: own.contents,
-                          cell: (backup) => format.list(Array.map(backup.parts, (part) => own.part[part])),
-                        },
+                        ...(Array.some(backups, ({ parts: held }) => Array.isReadonlyArrayNonEmpty(held))
+                          ? [
+                              {
+                                name: own.contents,
+                                cell: (backup: SiteBackup) =>
+                                  format.list(Array.map(backup.parts, (part) => own.part[part])),
+                              },
+                            ]
+                          : []),
                         {
                           name: own.size,
                           isNumber: true,
@@ -134,24 +161,47 @@ export const Backups = Html.component({
                                   Day(h, words, addDays(Predicate.isString(from) ? from : format.dayOf(from), keptFor)),
                               },
                             ]),
-                        {
-                          name: null,
-                          cell: (backup) =>
-                            !isGoingOn &&
-                            h.a
-                              .attrs({
-                                href: hrefOf(service, "backups", { backup: backup.id }),
-                                "aria-label": messages.common.about(own.restore, format.moment(backup.madeAt)),
-                              })
-                              .children(own.restore),
-                        },
+                        ...(restores
+                          ? [
+                              {
+                                name: null,
+                                cell: (backup: SiteBackup) =>
+                                  !isGoingOn &&
+                                  h.a
+                                    .attrs({
+                                      href: hrefOf(service, "backups", { backup: backup.id }),
+                                      "aria-label": messages.common.about(own.restore, format.moment(backup.madeAt)),
+                                    })
+                                    .children(own.restore),
+                              },
+                            ]
+                          : []),
+                        ...(downloads
+                          ? [
+                              {
+                                name: null,
+                                cell: (backup: SiteBackup) =>
+                                  h.a
+                                    .attrs({
+                                      href: addressIn(visit.site, file(backup.id)),
+                                      rel: "external",
+                                      download: "",
+                                      "aria-label": messages.common.about(own.download, format.moment(backup.madeAt)),
+                                    })
+                                    .children(own.download),
+                              },
+                            ]
+                          : []),
                       ],
                     }),
                   ),
             ),
             Front(h, {
               props: {
-                title: isGoingOn || Option.isNone(restored) ? null : own.title(format.moment(restored.value.madeAt)),
+                title:
+                  isGoingOn || found?.restores !== true || Option.isNone(restored)
+                    ? null
+                    : own.title(format.moment(restored.value.madeAt)),
                 name: "backup",
               },
               slots: {

@@ -142,7 +142,8 @@ whoever orders them. At the others customers sign in with the password.
 The page of a machine tells its customer how to sign in to it, and at Proxmox VE and Hetzner Cloud also what it does
 [at the moment](#what-a-machine-does). Of the server on which machines run customers see nothing but its **Name for customers**.
 
-At cPanel & WHM, Enhance and HestiaCP customers [restore backups](#the-backups-of-a-website) themselves.
+At cPanel & WHM, Enhance and HestiaCP customers [restore backups](#the-backups-of-a-website) themselves, and at DirectAdmin
+and Enhance they download them.
 
 Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its accounts, and takes them
 [to another server](#another-server-for-a-service).
@@ -728,18 +729,26 @@ does not document what it tells of its redirects, and the other panels document 
 
 ### The backups of a website
 
-Customers go back to a backup themselves where a website runs on cPanel & WHM, Enhance or HestiaCP. The page **Backups**
-of a service lists those that the panel has, each with its time, what it holds, and its size, if the panel tells it. Whoever
+The page **Backups** of a service lists the backups that its panel has, each with its time, what it holds, and its size, if the
+panel tells it. Customers go back to one of them themselves where a website runs on cPanel & WHM, Enhance or HestiaCP. Whoever
 restores one ticks what comes back: the files, the databases or the mail. What has changed there since is lost, so a new
 backup is made first, unless they switch that off.
 
 wsctl keeps no backups. How often they are made and how long they are kept is set up in the panel.
 
-| Panel        | Has one made on demand | Comes back in any case | Passwords of that day come back                                             | Restores                                                     |
-| ------------ | ---------------------- | ---------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| cPanel & WHM | no                     | files and mail         | those of the account and the mailboxes always, those of databases with them | daily backups on the disk of the server, not those elsewhere |
-| Enhance      | yes                    | databases              | not known: the panel does not say so                                        | every backup of the website that came to its end             |
-| HestiaCP     | yes                    | –                      | those of the mailboxes, with the mail                                       | every backup of the user                                     |
+| Panel        | Has one made on demand | Comes back in any case | Passwords of that day come back                                             | Lists                                                        | Says how often                           | Hands out                                                 |
+| ------------ | ---------------------- | ---------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------- | --------------------------------------------------------- |
+| cPanel & WHM | no                     | files and mail         | those of the account and the mailboxes always, those of databases with them | daily backups on the disk of the server, not those elsewhere | yes, with how many of each kind it keeps | no                                                        |
+| DirectAdmin  | no                     | nothing can            | –                                                                           | those that the user has made there                           | no                                       | each of these                                             |
+| Enhance      | yes                    | –                      | not known: the panel does not say so                                        | every backup of the website that came to its end             | no                                       | the website with its databases, or its mail, as it is now |
+| HestiaCP     | yes                    | –                      | those of the mailboxes, with the mail                                       | every backup of the user                                     | only how many it keeps                   | no                                                        |
+
+**Download** gives a customer a backup as a file, where the panel hands it out. It goes through wsctl piece by piece, and
+nothing of it stays there. The log of the account says who has got which file, and ten files a day are the most for each
+service. Enhance tells also what the files, the databases and the mail of each backup take.
+
+While a website is suspended, its customer still sees its mailboxes and its backups, and can download what the panel hands
+out. Nothing can be changed or restored until the website runs again.
 
 If somebody else knew a password on the day of the backup, it lets them in again once that is restored. The page says which
 passwords these are before anything is restored. After a break-in, customers have to choose new ones when it has ended: for
@@ -752,10 +761,47 @@ the control panel on the page **Access** of the service, and for each mailbox on
 - Contacts need the permission **Services: control panel, passwords, mailboxes, backups**, as whoever restores the mail or the files of a
   website changes everything in it.
 - cPanel restores an account as a whole. The token has to be that of `root`: WHM lets
-  no reseller restore the backups of the server.
+  no reseller restore the backups of the server, nor see how often they are made.
 - HestiaCP leaves the DNS records and the cron jobs as they are. Its access key needs all permissions, or besides those that
   wsctl uses already `v-list-user-backups`, `v-schedule-user-backup`, `v-schedule-user-restore`, `v-list-user-log` and
   `v-get-sys-timezone`.
+
+### What takes the space of a website
+
+The page **Usage** of a website says what takes its space, as far as its panel tells. wsctl asks the panel when somebody looks,
+and keeps nothing of it. Contacts need the permission **Services: control panel, passwords, mailboxes, backups**.
+
+| Panel        | Files, databases and mail                                    | Each database | Folders                                                             |
+| ------------ | ------------------------------------------------------------ | ------------- | ------------------------------------------------------------------- |
+| cPanel & WHM | from cPanel 140 on, if the package has the disk usage viewer | yes           | those of `public_html`, from cPanel 140 on                          |
+| DirectAdmin  | yes                                                          | yes           | the first 40 of `public_html`, with their files and the last change |
+| Enhance      | only the databases                                           | yes           | no                                                                  |
+| HestiaCP     | yes                                                          | yes           | no                                                                  |
+| Plesk        | yes                                                          | no            | no                                                                  |
+| Virtualmin   | yes, where the server has quotas                             | yes           | no                                                                  |
+
+InterWorx does not document in which unit it counts, so there the page has only the space of the whole website.
+
+### The SSH keys of a website
+
+With DirectAdmin, Enhance and HestiaCP, the page **Access** of a website lists the public SSH keys that get into it beside its
+password: their names, their kinds and their fingerprints. Customers add keys of the kinds `ssh-ed25519` and `ssh-rsa`, those of
+RSA from 2048 bits, up to 20 a day for a website, and remove them. The panel keeps them, and wsctl asks it when somebody looks. The
+log of the account says who added or removed which key.
+
+- The name of a key has letters without accents, digits and `. _ @ + -`, as the panels write it into a file that OpenSSH reads.
+- Contacts need the permission **Services: control panel, passwords, mailboxes, backups**.
+- A key opens the website until somebody removes it, also when the password is changed. Whoever got in with a
+  [link](#somebody-else-in-the-control-panel) may have left one.
+
+| Panel       | What to know                                                                                                                                                                             |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DirectAdmin | The page has the keys only if the user has SSH. wsctl asks as the user of the account, which the login key has to allow                                                                  |
+| Enhance     | Only the keys that were added through Enhance are listed, and not those that somebody wrote into the file of the website                                                                 |
+| HestiaCP    | The user needs a shell for SSH, but gets in by SFTP without one. HestiaCP removes keys by their name: of two with the same name, or one without a name, wsctl leaves the removing to you |
+
+cPanel & WHM has keys as well, but documents only how to import private ones, so customers manage them in the panel. InterWorx, Plesk
+and Virtualmin document nothing of the kind.
 
 ### Whose user it is
 
@@ -865,7 +911,9 @@ website shows at the first of the addresses, and tells whether browsers trust it
 
 The page of a service and that of a domain show this to staff and to the customer. If the domain of a service leads
 astray, its customer reads there what the domain should have and what was found, and has it looked at again with
-**Check** after a change, without waiting for the next day. A domain whose website is not here only shows
+**Check** after a change, without waiting for the next day. If your registrar keeps the records of the domain and answers for it,
+**Restore records** has the domain and `www` lead to the server again, and leaves all other records alone. The last changes of the
+records are below, each with the way back. A domain whose website is not here only shows
 what was seen, as nothing is wrong with that. **Sales → Domains** says of every name to which server it leads and until when its
 certificate is valid. **Pointing elsewhere** there has those that lead to another server than that of their hosting service. A domain
 without a service of its own name is there only if it leads to none of your servers, as its website may be in another service.
@@ -949,6 +997,15 @@ what it is for, and changes need the [permission](security.md#people-and-account
 
 While a registration or a transfer is under way, there is one page, with what is done and what comes next. A [transfer code
 that is missing](billing.md#domains-from-other-providers) is entered there.
+
+Once a transfer has begun, the page names the registrar that still has the domain, as the registry told before, and the day
+on which it began. Namecheap and NameSilo also tell what it waits for: their own checks, the answer to a mail, or the release
+by the present registrar. For a generic extension such as `.com`, the page then names the last day on which the domain comes, as
+[ICANN's rules](https://www.icann.org/en/contracted-parties/accredited-registrars/resources/domain-name-transfers/policy) give a
+registrar five days to object, and the new expiry date, a year after the present one. Customers can already choose its name
+servers, its registrant and its transfer lock there, and wsctl tells your registrar once the domain is there. DNS records can
+only be entered then. A transfer that has begun is [stopped by staff](billing.md#domains-from-other-providers), where [the
+registrar can do that](#registrars). With the others it is a matter for their support.
 
 ### What registrars know
 
@@ -1156,13 +1213,13 @@ They are in **Settings → Payment providers**, and how customers see them is in
 methods](billing.md#how-customers-see-the-ways-to-pay). Switching one off ends new payments only. What was paid before
 still arrives, and can be paid back.
 
-| What it can do        | Stripe                                       | PayPal               | Mollie                                              | Authorize.net                                | GoCardless                                | Bank transfer    |
-| --------------------- | -------------------------------------------- | -------------------- | --------------------------------------------------- | -------------------------------------------- | ----------------------------------------- | ---------------- |
-| Pay an invoice        | in a form of Stripe, or on a page of it      | on a page of PayPal  | on a page of Mollie                                 | on a page of Authorize.net                   | by debit, after a mandate on a page of it | to your account  |
-| Keep a payment method | cards and bank accounts, also without paying | the PayPal account   | what the first payment leaves, cards without paying | cards and bank accounts, also without paying | the mandate, also without paying          | no               |
-| Pay back from wsctl   | yes                                          | yes                  | yes                                                 | cards                                        | yes, once you allow refunds there         | no, only note it |
-| Tell its balance      | yes                                          | if the app may       | no                                                  | no                                           | no                                        | no               |
-| Test environment      | keys of the test mode                        | **Test environment** | an API key of the test mode                         | **Test environment**                         | **Test environment**                      |                  |
+| What it can do        | Stripe                                                        | PayPal               | Mollie                                              | Authorize.net                                | GoCardless                                | Bank transfer    |
+| --------------------- | ------------------------------------------------------------- | -------------------- | --------------------------------------------------- | -------------------------------------------- | ----------------------------------------- | ---------------- |
+| Pay an invoice        | in a form of Stripe, also at the checkout, or on a page of it | on a page of PayPal  | on a page of Mollie                                 | on a page of Authorize.net                   | by debit, after a mandate on a page of it | to your account  |
+| Keep a payment method | cards and bank accounts, also without paying                  | the PayPal account   | what the first payment leaves, cards without paying | cards and bank accounts, also without paying | the mandate, also without paying          | no               |
+| Pay back from wsctl   | yes                                                           | yes                  | yes                                                 | cards                                        | yes, once you allow refunds there         | no, only note it |
+| Tell its balance      | yes                                                           | if the app may       | no                                                  | no                                           | no                                        | no               |
+| Test environment      | keys of the test mode                                         | **Test environment** | an API key of the test mode                         | **Test environment**                         | **Test environment**                      |                  |
 
 wsctl never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed
 notification, or because wsctl asked. What cannot be booked although the money has moved, for example because it is in
@@ -1208,8 +1265,10 @@ the staff get a mail. What was booked for the refund stays, and staff settle it.
 
 Customers can pay by whatever you have switched on in Stripe and Stripe offers for the amount and their country, not only by
 card. With a publishable key, they pay in a form of Stripe on the page of the invoice, and keep a card or bank account there
-as well. Without one, they go to a page of Stripe. Staff who add a payment method for a customer always go to a page of
-Stripe, since the pages for staff load nothing from other makers.
+as well. Whoever orders finds the same form at the checkout: Stripe looks at what they typed before anything is ordered, and
+takes the money as soon as the order is placed. If that does not work out, the order stands all the same and is paid on its
+page. Without a publishable key, they go to a page of Stripe. Staff who add a payment method for a customer always go to a
+page of Stripe, since the pages for staff load nothing from other makers.
 
 A kept payment method that wsctl or staff charge is charged as one whose holder is not there to confirm it (`off_session`).
 One that the customer pays an invoice with on its page is charged as theirs. If their bank wants them to confirm it, the
@@ -1220,6 +1279,9 @@ customers let in the addresses of Stripe for it only while a publishable key is 
 (Checkout) as well as its form (Elements) qualify for the shortest self-assessment of the card industry, SAQ A, in
 its [guide to PCI compliance](https://stripe.com/guides/pci-compliance). Which questionnaire you fill in is still yours
 and your bank's to decide.
+
+At the checkout, Stripe can be told only for all ways to pay at once that they are to be kept. As soon as somebody chooses to
+save theirs there, the form therefore offers only what can be charged again.
 
 The clock of your server has to be right: a notification that is more than five minutes old is turned away.
 

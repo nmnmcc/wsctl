@@ -328,6 +328,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteBackupFailed: ({ service }) => `サービス ${service} のバックアップに失敗`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
     `サービス ${service} を ${format.moment(madeAt)} のバックアップから復元するよう指示`,
+  SshKeyAdded: ({ fingerprint, name, service }) => `サービス ${service} に SSH 鍵 ${name}（${fingerprint}）を追加`,
+  SshKeyRemoved: ({ fingerprint, name, service }) => `サービス ${service} の SSH 鍵 ${name}（${fingerprint}）を削除`,
+  SiteBackupDownloaded: ({ file, service }) => `サービス ${service} の ${file} をダウンロード`,
   SiteRestored: ({ madeAt, service }) => `サービス ${service} を ${format.moment(madeAt)} のバックアップから復元`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `サービス ${service} の ${format.moment(madeAt)} のバックアップからの復元に失敗`,
@@ -441,6 +444,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   PayoutRequested: ({ account, amount, kind }) =>
     `銀行口座 ${account.ending} への ${format.money(amount)} の出金を申請（${vocabulary.payoutSource[kind]}）`,
   PayoutWithdrawn: ({ amount }) => `${format.money(amount)} の出金申請を取り下げ`,
+  CreditSentBack: ({ amount, invoice: number, note }) =>
+    `請求書 ${number} の返還請求書 ${note} の ${format.money(amount)} の返金を申請`,
+  CreditNotSentBack: ({ amount, invoice: number, note }) =>
+    `請求書 ${number} の返還請求書 ${note} の ${format.money(amount)} の返金が不成立`,
   PayoutDeclined: ({ amount, reason }) => `${format.money(amount)} の出金申請を却下：${reason}`,
   CommissionPaid: ({ amount }) => `報酬 ${format.money(amount)} を残高に振替`,
   CommissionApproved: ({ amount }) => `報酬 ${format.money(amount)} を承認`,

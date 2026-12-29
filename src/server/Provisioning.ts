@@ -10,6 +10,7 @@
 import { and, asc, count, eq, inArray } from "drizzle-orm";
 import {
   Array,
+  DateTime,
   Effect,
   Function,
   HashSet,
@@ -41,6 +42,7 @@ import {
   type SetupInput,
   type StaffSuspension,
 } from "#domain/Services";
+import { inOrder, type SpaceRead } from "#domain/Space";
 import { Suspension } from "#domain/Suspension";
 import type { HostName } from "#domain/Text";
 import {
@@ -831,6 +833,10 @@ export const live = placed(isLiveService);
 export const getsTo = (status: ServiceStatus) =>
   Effect.map(Actor, (actor) => (byStaff(actor) ? isLiveService : isRunningService)(status));
 
+/** A service with its panel, for what is kept for it there. While it is suspended that can be looked at, and not changed. */
+export const atPanel = (subject: Subject, errand: Errand) =>
+  errand === "look" ? live(subject, errand) : running(subject, errand);
+
 /** Why the account of a service is deleted. */
 type End = "asked" | "kept" | "onDay" | "overdue" | "requested" | "withParent" | "withdrawn";
 
@@ -1099,6 +1105,8 @@ const none: PanelAbilities = {
   backups: false,
   shortcuts: [],
   usage: false,
+  keys: false,
+  space: false,
   machine: false,
   naming: false,
   console: false,
@@ -1121,22 +1129,32 @@ export const password = Effect.fn("Provisioning.password")(function* (id: Servic
   return (yield* tellsPassword(service)) ? yield* Services.password(id) : yield* new NotFound();
 });
 
-/** What can be done with the panel of a service, by whoever asks. Of one that is suspended, staff see what its machine does. */
+/**
+ * What can be done with the panel of a service, by whoever asks. Of one that is suspended, what is kept there for it can be
+ * looked at, and staff see what its machine does. Of one that is not there, there is nothing.
+ */
 export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (service: Services.Service) {
-  if (!(yield* getsTo(service.status))) return none;
+  if (!isLiveService(service.status)) return none;
   return yield* panelOf(service).pipe(
     Effect.flatMap(({ place }) =>
       Effect.gen(function* () {
         if (place === undefined) return none;
         const { module, panel } = place;
-        const atMachine = {
+        const kept = {
+          backups: panel.backups !== undefined,
+          mail: panel.mail !== undefined && Predicate.isNotNull(service.domain),
+          space: panel.space !== undefined,
           usage: panel.usage !== undefined,
+        };
+        if (!(yield* getsTo(service.status))) return { ...none, ...kept };
+        const atMachine = {
           machine: panel.machine !== undefined,
           actions: yield* Effect.filter(Struct.keys(panel.act ?? {}), mayDo),
         };
-        if (!isRunningService(service.status)) return { ...none, ...atMachine };
+        if (!isRunningService(service.status)) return { ...none, ...kept, ...atMachine };
         const { nature } = yield* Registry.panelOf(module);
         return {
+          ...kept,
           ...atMachine,
           login: panel.login !== undefined,
           passes:
@@ -1145,10 +1163,9 @@ export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (serv
             Predicate.isNotNull(service.domain) &&
             // Whoever is let into the panel would get into the whole account by a link there.
             !(panel.links !== undefined && (yield* PanelLinks.letIn(service.customerId))),
-          mail: panel.mail !== undefined && Predicate.isNotNull(service.domain),
           redirects: panel.redirects !== undefined && Predicate.isNotNull(service.domain),
-          backups: panel.backups !== undefined,
           shortcuts: panel.login === undefined ? [] : nature.shortcuts,
+          keys: panel.keys !== undefined,
           naming: panel.nameAddress !== undefined,
           console: panel.console !== undefined,
           password: panel.newPassword !== undefined ? "panel" : panel.setPassword === undefined ? null : "reader",
@@ -1316,6 +1333,20 @@ export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject
   return yield* panel
     .usage(heldOf(service))
     .pipe(logged(module, "usage", service.username, about(subject.customerId, subject.id, serverId)));
+});
+
+/** So often a panel adds up what takes the space of a service, which is work for its server. */
+const sums: Limits.Limit = { limit: 30, window: "1 hour" };
+
+/** What takes the space of a service at this moment, for somebody who looks at it. */
+export const space = Effect.fn("Provisioning.space")(function* (subject: Subject) {
+  const { module, panel, serverId, service } = yield* atPanel(subject, "look");
+  if (panel.space === undefined) return yield* refuse("module_unavailable");
+  yield* Limits.allow(["space", subject.id], sums);
+  const told = yield* panel
+    .space(heldOf(service))
+    .pipe(logged(module, "space", service.username, about(subject.customerId, subject.id, serverId)));
+  return { readAt: yield* DateTime.now, ...inOrder(told) } satisfies SpaceRead;
 });
 
 /** A server with its driver. */

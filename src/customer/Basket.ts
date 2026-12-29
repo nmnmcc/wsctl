@@ -137,6 +137,21 @@ const Message = UiSchema.TaggedEnum({ Changed: { change: Change }, CameBack: {},
 
 const key = "wsctl-cart";
 
+/** What this window hears once what is kept has changed without a message. */
+const elsewhere = "wsctl-cart-changed";
+
+const keeper = Effect.map(KeyValueStore.KeyValueStore, (store) => KeyValueStore.toSchemaStore(store, Contents));
+
+/**
+ * Empties it where somebody leaves before the page that has ordered could say so. Nothing in it takes time, as a browser
+ * that goes to another site leaves none.
+ */
+export const emptied = Effect.map(keeper, (store) =>
+  store
+    .modify(key, (contents) => changed(contents, Change.Ordered(), []))
+    .pipe(Effect.andThen(Effect.sync(() => document.dispatchEvent(new CustomEvent(elsewhere)))), Effect.ignore),
+);
+
 /** Reads what the browser keeps, and changes it on the way. Another tab may have changed it since the last time. */
 export class Keep extends Command.Service<Keep>()("customer/Basket/Keep", {
   args: { change: Schema.NullOr(Change), known: Schema.toType(Contents) },
@@ -144,7 +159,7 @@ export class Keep extends Command.Service<Keep>()("customer/Basket/Keep", {
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const store = KeyValueStore.toSchemaStore(yield* KeyValueStore.KeyValueStore, Contents);
+      const store = yield* keeper;
       const { uuidV4 } = yield* SecureRandom.SecureRandom;
       return ({ change, known }) =>
         Effect.gen(function* () {
@@ -196,7 +211,10 @@ export const Basket = Component.define({
     CameBack: ($) => $.run(keeping(null, $.model.contents)),
     Read: (_, { contents }) => ({ contents, isRead: true }),
   },
-  subscriptions: () => [HtmlSubscription.onWindow("focus", () => Message.CameBack())],
+  subscriptions: () => [
+    HtmlSubscription.onWindow("focus", () => Message.CameBack()),
+    HtmlSubscription.onCustomEvent(elsewhere, () => Message.CameBack()),
+  ],
 });
 
 /** How the basket is kept. */

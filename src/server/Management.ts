@@ -6,7 +6,7 @@ import { Array, Effect, Equal, Match, Option, Predicate, Record, Schema, Struct 
 import { RateLimiter } from "effect/persistence";
 
 import type { Answers } from "#domain/CustomFields";
-import type { Delegation, DomainOutcome, DomainsChange } from "#domain/Domains";
+import { type Delegation, type DomainOutcome, type DomainsChange, isArrivalWork } from "#domain/Domains";
 import { reasonOf, Refused } from "#domain/Errors";
 import { isAmong, parting, type Passages } from "#domain/ForwardConsents";
 import {
@@ -49,10 +49,10 @@ import * as ForwardConsents from "./ForwardConsents.ts";
 import { refuse } from "./Ledger.ts";
 import { type ModuleError, refused } from "./modules/ModuleError.ts";
 import { NameServers } from "./modules/NameServers.ts";
-import { inPart, inquiry, ofAccount, Office, operation, withAccount } from "./Operation.ts";
+import { auditAccount, inPart, inquiry, ofAccount, Office, operation, withAccount } from "./Operation.ts";
 import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import { abilitiesOf } from "./plugins/Registry.ts";
-import { allow, byHand, consult, domainAt, offered, perform, type Subject } from "./Registrars.ts";
+import { allow, byHand, consult, domainAt, inState, offered, perform, type Subject } from "./Registrars.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import * as Signing from "./Signing.ts";
 
@@ -73,24 +73,54 @@ export const applyNameservers = (subject: Subject, nameservers: Delegation | nul
     record: ({ id }, servers) => Domains.update(id, { nameservers: servers }),
   });
 
+/** Keeps what a domain is to have that is still to come. Its registrar is told of it once it is there. */
+const prepare = (
+  { customerId, id }: Subject,
+  action: "contacts" | "lock" | "nameservers" | "unlock",
+  values: Parameters<typeof Domains.update>[1],
+) =>
+  operation(
+    withAccount(customerId)(
+      Effect.gen(function* () {
+        const domain = yield* Domains.domainFrom(id);
+        yield* inState(action)(domain);
+        const works = isArrivalWork(action) ? [action] : [];
+        const isLocked = action === "lock" || action === "unlock" ? action === "lock" : domain.arrival.isLocked;
+        yield* Domains.update(id, {
+          ...values,
+          arrival: { works: Array.union(domain.arrival.works, works), isLocked },
+        });
+        yield* auditAccount({ _tag: "DomainActed", ...Domains.reference(domain), action });
+      }),
+    ),
+  );
+
 export const setNameservers = Effect.fn("Management.setNameservers")(function* (
   subject: Subject,
   nameservers: Delegation | null,
 ) {
-  const { registrar } = yield* domainAt(subject);
-  yield* Predicate.isNull(registrar)
-    ? byHand(subject, "nameservers", ({ id }) => Domains.update(id, { nameservers: nameservers ?? [] }))
-    : applyNameservers(subject, nameservers);
+  const domain = yield* domainAt(subject);
+  yield* Domains.isExpected(domain)
+    ? prepare(subject, "nameservers", { nameservers: nameservers ?? [] })
+    : Predicate.isNull(domain.registrar)
+      ? byHand(subject, "nameservers", ({ id }) => Domains.update(id, { nameservers: nameservers ?? [] }))
+      : applyNameservers(subject, nameservers);
 });
 
 /** Locks a domain against transfers to other registrars, or unlocks it. */
-export const setLock = (subject: Subject, isLocked: boolean) =>
+export const applyLock = (subject: Subject, isLocked: boolean) =>
   perform(subject, {
     name: isLocked ? "lock" : "unlock",
     begin: ({ name }) => Effect.succeed(name),
     ask: (registrar, name) => registrar.setLock(name, isLocked),
     record: () => Effect.void,
   });
+
+export const setLock = Effect.fn("Management.setLock")(function* (subject: Subject, isLocked: boolean) {
+  yield* Domains.isExpected(yield* domainAt(subject))
+    ? prepare(subject, isLocked ? "lock" : "unlock", {})
+    : applyLock(subject, isLocked);
+});
 
 /** The code that lets a domain go to another registrar. Nothing if the registrar mails it to the registrant. */
 export const authCode = (subject: Subject) =>
@@ -112,11 +142,12 @@ const operator = Effect.gen(function* () {
 const written = Schema.encodeEffect(Registrant);
 const nobodyElse = { admin: null, tech: null, billing: null };
 
-/** The contacts of a domain as the registry has them. Without a registrar only its registrant is known. */
+/** The contacts of a domain as the registry has them. Without a registrar, or before it is there, only its registrant is known. */
 export const contacts = Effect.fn("Management.contacts")(function* (subject: Subject) {
-  const { registrant, registrar } = yield* domainAt(subject);
+  const domain = yield* domainAt(subject);
+  const { registrant, registrar } = domain;
   const { contact, hasOthers } = yield* inquiry(operator);
-  if (Predicate.isNull(registrar)) {
+  if (Predicate.isNull(registrar) || Domains.isExpected(domain)) {
     const recorded = yield* Effect.orDie(written(registrant));
     return { contacts: { registrant: recorded, ...nobodyElse }, hasOthers: false } satisfies DomainContacts;
   }
@@ -158,10 +189,12 @@ const placed = ({ admin, billing, registrant, tech }: ContactsInput) =>
 
 export const setContacts = Effect.fn("Management.setContacts")(function* (subject: Subject, input: ContactsInput) {
   const kept = yield* placed(input);
-  const { registrar } = yield* domainAt(subject);
-  yield* Predicate.isNull(registrar)
-    ? byHand(subject, "contacts", ({ id }) => Domains.update(id, { registrant: kept.registrant }))
-    : applyContacts(subject, kept);
+  const domain = yield* domainAt(subject);
+  yield* Domains.isExpected(domain)
+    ? prepare(subject, "contacts", { registrant: kept.registrant })
+    : Predicate.isNull(domain.registrar)
+      ? byHand(subject, "contacts", ({ id }) => Domains.update(id, { registrant: kept.registrant }))
+      : applyContacts(subject, kept);
 });
 
 /** Tells the registry of a domain what it asks, with the contacts that it has already. */
@@ -448,7 +481,10 @@ export const recall = <E, R>(
     begin: ({ name }) => Effect.succeed(name),
     ask: (registrar, name) => Effect.flatMap(offered(registrar.recall), (stop) => stop(name)),
     record: (domain) =>
-      Effect.andThen(Domains.update(domain.id, { status: "pending", transferFailure: reason }), tell(domain)),
+      Effect.andThen(
+        Domains.update(domain.id, { status: "pending", course: null, transferFailure: reason }),
+        tell(domain),
+      ),
   });
 
 /** Has the registry delete a domain before it expires. */

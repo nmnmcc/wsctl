@@ -126,7 +126,12 @@ const Details = Schema.Struct({ expires: Domain.CalendarDate, status: Schema.Str
 const Owned = Schema.Struct({ text: Domain.HostName, expires: Schema.optionalKey(Domain.CalendarDate) });
 const Pages = Schema.Struct({ total: Schema.optionalKey(Schema.FiniteFromString) });
 const Nameserver = Schema.Struct({ text: Domain.HostName, position: Schema.FiniteFromString });
-const TransferStatus = Schema.Struct({ status: Schema.String, message: Schema.optionalKey(Schema.String) });
+const TransferStatus = Schema.Struct({
+  status: Schema.String,
+  message: Schema.optionalKey(Schema.String),
+  /** When it came to that. */
+  date: Schema.optionalKey(Schema.String),
+});
 const Verifiable = Schema.Struct({ email_verification_required: Schema.String });
 const VerifiedAddress = Schema.Struct({ email_address: Schema.String, verified: Schema.String });
 const Added = Schema.Struct({ contact_id: Schema.String });
@@ -194,6 +199,11 @@ const ListedProfile = Schema.Struct({
 
 /** NameSilo has many words for how a transfer stands. These are in those for one that came to nothing. */
 const failed = /reject|fail|cancel|timed? out|elsewhere/i;
+/** These are in those for one that waits for its present registrar, and for the answer of whoever has the domain. */
+const released = /pending at registry/i;
+const answered = /administrative contact/i;
+const stepOf = (status: string): Domain.TransferStep =>
+  released.test(status) ? "release" : answered.test(status) ? "consent" : "checks";
 
 type Parameters = Readonly<Record<string, UrlParams.Coercible>>;
 
@@ -434,10 +444,17 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
   /** How the latest transfer to the account stands, unless it has brought the domain. */
   const transferOf = (domain: Domain.HostName) =>
     Effect.flatMap(run("checkTransferStatus", { domain }), only(TransferStatus)).pipe(
-      Effect.map(({ message = "", status }) =>
+      Effect.map(({ date = "", message = "", status }) =>
         /complete/i.test(status)
           ? Option.none()
-          : Option.some(failed.test(status) ? Registrar.didNotCome(message || status) : Registrar.onItsWay),
+          : Option.some(
+              failed.test(status)
+                ? Registrar.didNotCome(message || status)
+                : Registrar.waitingFor(
+                    stepOf(status),
+                    Option.getOrNull(Schema.decodeOption(Domain.CalendarDate)(String.slice(0, 10)(date))),
+                  ),
+            ),
       ),
     );
 

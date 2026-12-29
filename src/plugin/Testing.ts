@@ -217,6 +217,7 @@ export const complete = (gateway: Gateway): Required<Processor> => ({
   trial: missing(),
   merchant: missing(),
   checkout: missing,
+  fields: missing,
   notified: missing,
   returned: missing,
   charge: missing,

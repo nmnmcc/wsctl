@@ -447,7 +447,13 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
     later: laterOf(entries, buyer.taxes),
     year: yearOf(entries, cart, buyer, today),
     // What the credit pays needs no way to pay.
-    ways: credit > 0 && credit === totals.total ? [] : yield* Payments.seen(yield* Payments.forOrder(buyer, left)),
+    ways:
+      credit > 0 && credit === totals.total
+        ? []
+        : yield* Payments.seenAtOrder(
+            { ...buyer, language: buyer.wording.language, country: buyer.region },
+            { amount: left, currency },
+          ),
     withdrawal: WithdrawalRights.noticeOf(
       rule,
       yield* Orders.wantedIn({

@@ -270,7 +270,11 @@ describe("Domains at their registrar", () => {
         assert.include(actions, "recall");
         yield* Management.recall(domain, "Not wanted", unheard);
         assert.isTrue(yield* heard(`recall ${name}`));
-        World.isWith(yield* World.domainNow(domain.id), { status: "pending", transferFailure: "Not wanted" });
+        World.isWith(yield* World.domainNow(domain.id), {
+          status: "pending",
+          course: null,
+          transferFailure: "Not wanted",
+        });
         assert.strictEqual(yield* ruleOf(Management.recall(domain, "Again", unheard)), "domain_not_in_state");
 
         yield* World.onAccount(domain.customerId, DomainTransfers.begin(domain.id, Redacted.make("another")));
