@@ -229,7 +229,7 @@ server that lists them, and the domains of every registrar. Tick what belongs to
 its product with the cycle, the next due date and the price. What you leave empty follows from what is known: without a day,
 an account is due on the day in its cycle on which it was made, and a domain when it expires; without a price, both cost what
 the price list says. For whom a domain is registered comes from the registrar, or else from the address of the customer.
-**Add row** has a service of which no server tells.
+**Add row** has a service of which no server tells, with the domain that it is for, if there is one.
 
 Below the table you choose whether the panels set the packages of the products again, whether the customers get the mail with
 which a service begins, and whether everything that you did not tick is hidden, such as the account of your own website. What
