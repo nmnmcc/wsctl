@@ -4,7 +4,20 @@
  * addresses, which need not be where somebody is who comes from there.
  */
 import { eq, isNotNull, type SQL, sql, type SQLWrapper } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Number, Option, Result, Schema, Stream, String, Struct } from "effect";
+import {
+  Array,
+  ByteSize,
+  DateTime,
+  Duration,
+  Effect,
+  Number,
+  Option,
+  Result,
+  Schema,
+  Stream,
+  String,
+  Struct,
+} from "effect";
 import { HttpClientRequest } from "effect/http";
 import { NetAddress } from "effect/net";
 
@@ -13,7 +26,7 @@ import { CountryCode } from "#domain/Text";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { atMost, Http, opened } from "./modules/Http.ts";
+import { Http, limited, opened } from "./modules/Http.ts";
 import { unreachable } from "./modules/ModuleError.ts";
 import { Office, operation } from "./Operation.ts";
 
@@ -51,8 +64,8 @@ export const isDue = Effect.gen(function* () {
 
 const list = new URL("/pub/stats/ripencc/nro-stats/latest/nro-delegated-stats", Outgoing.registries);
 
-/** In bytes. The list has 57 MB, and one that is many times as long is not it. */
-const largest = 512 * 1024 * 1024;
+/** The list has 57 MB, and one that is many times as long is not it. */
+const largest = ByteSize.mebibytes(512);
 
 /**
  * Everything there has the form `registry|country|kind|start|size|date|state`. From what was given to nobody yet, nobody
@@ -95,8 +108,7 @@ export const take = Effect.gen(function* () {
   const answer = yield* opened(verifying, HttpClientRequest.get(list));
   if (Result.isFailure(answer))
     return yield* unreachable(`${list.host} answered with status ${answer.failure.status}.`);
-  const parts = yield* answer.success.pipe(
-    atMost(largest),
+  const parts = yield* limited(answer.success, largest).pipe(
     Stream.decodeText,
     Stream.splitLines,
     Stream.mapArray((lines) => [part(lines)]),
