@@ -74,19 +74,20 @@ export const CaptchaFigures = Schema.Struct({
 });
 export type CaptchaFigures = typeof CaptchaFigures.Type;
 
-/** What the browser has to solve. */
+/** What the browser has to solve. Its answer goes back together with the `challenge`, which is good once and for ten minutes. */
 export const Puzzle = Schema.TaggedUnion({
   /** A number that makes the digest of `challenge.number` begin with `bits` zero bits. */
   Work: { challenge: Schema.String, bits: Schema.Int },
-  Widget: { service: CaptchaService, siteKey: Schema.String },
+  /** The token that the widget of a service gives. */
+  Widget: { challenge: Schema.String, service: CaptchaService, siteKey: Schema.String },
 });
 export type Puzzle = typeof Puzzle.Type;
 
 /** The header in which a request carries what was solved. */
 export const proofHeader = "wsctl-captcha";
 
-/** What is sent for the puzzle of wsctl: the challenge, a dot, and the number. */
-export const workOf = (challenge: string, number: number): string => `${challenge}.${number}`;
+/** What is sent for a puzzle: its challenge, a dot, and the number or the token. */
+export const proofOf = (challenge: string, answer: number | string): string => `${challenge}.${answer}`;
 
 /** Whether a digest begins with at least that many zero bits. */
 export const isSolved = (digest: Uint8Array, bits: number): boolean => {
