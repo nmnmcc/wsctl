@@ -5,8 +5,8 @@ order: 7
 ---
 
 wsctl sends its mails through a [mail account](#mail-accounts) that you choose on the pages, or else through the mail
-server in `WSCTL_SMTP_HOST`. Where no mail server can be reached, [a service](#without-a-mail-server) takes them. Without any of these it writes them to the log and sends nothing. What was sent, and what was not
-and why, is in **Operations → Logs → Sent emails**. A mail that the server did not take is tried again for about three
+server in `WSCTL_SMTP_HOST`. Where no mail server can be reached, [a service](#without-a-mail-server) takes them. Without
+any of these it writes them to the log and sends nothing. What was sent, and what was not and why, is in **Operations → Logs → Sent emails**. A mail that the server did not take is tried again for about three
 hours, and then is in **Operations → Status → Health**.
 
 **Settings → Emails** begins with the way that they take: from which address and through which server, when the last one
@@ -626,8 +626,11 @@ wsctl hands over one mail for each reader. So who gets a copy of a mail sees onl
 kept by the service: wsctl does not hear of it, and [Mails that come back](#mails-that-come-back) stays empty. Postmark takes no
 more mails for an address from which one has come back, and says so in **Sent emails**.
 
-> **This was never tried with a real Postmark.** It is written from the public reference of its API. Send yourself a **test email** before
-> you rely on it.
+Postmark signs the mails with a key of its own. **Settings → Sender domains** says [whether they count as
+genuine](#whether-mails-count-as-genuine), once a test email from there has arrived.
+
+> **This was never tried with a real Postmark.** It is written from the public reference of its API. Send yourself a test email
+> before you rely on it.
 
 ## Tickets by mail
 
