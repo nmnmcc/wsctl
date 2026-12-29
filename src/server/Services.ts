@@ -60,6 +60,7 @@ import {
   officeWording,
   withAccount,
 } from "./Operation.ts";
+import * as OwnNameservers from "./OwnNameservers.ts";
 import * as PanelChoices from "./PanelChoices.ts";
 import { accountsAt } from "./PanelPackages.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
@@ -188,6 +189,7 @@ const states: Readonly<Record<ServiceAction, ReadonlyArray<ServiceStatus>>> = {
   change: LiveServiceStatus.literals,
   password: RunningServiceStatus.literals,
   login: RunningServiceStatus.literals,
+  changeUser: LiveServiceStatus.literals,
   start: RunningServiceStatus.literals,
   shutdown: RunningServiceStatus.literals,
   reboot: RunningServiceStatus.literals,
@@ -195,16 +197,23 @@ const states: Readonly<Record<ServiceAction, ReadonlyArray<ServiceStatus>>> = {
   reinstall: LiveServiceStatus.literals,
 };
 
+/** What nobody does as long as the user of the account is that of another customer. */
+const asUser: ReadonlyArray<ServiceAction> = ["login", "password"];
+
 /**
  * Whether an action makes sense for a service as it is now. While the account of one that has ended is kept, staff can
  * delete it or have the service go on.
  */
 export const isPossible = (
   action: ServiceAction,
-  { keptUntil, status }: Pick<Service, "keptUntil" | "status">,
-): boolean =>
-  Array.contains(states[action], status) ||
-  (Predicate.isNotNull(keptUntil) && (action === "terminate" || action === "unsuspend"));
+  { awaitsUser, keptUntil, status }: Pick<Service, "awaitsUser" | "keptUntil" | "status">,
+): boolean => {
+  if (action === "changeUser" ? !awaitsUser : awaitsUser && Array.contains(asUser, action)) return false;
+  return (
+    Array.contains(states[action], status) ||
+    (Predicate.isNotNull(keptUntil) && (action === "terminate" || action === "unsuspend" || action === "changeUser"))
+  );
+};
 
 const isOfState = Schema.is(ServiceAction.pick(["create", "suspend", "unsuspend", "terminate"]));
 const isMachineAction = Schema.is(MachineAction);
@@ -302,7 +311,10 @@ export const update = Effect.fnUntraced(function* (id: ServiceId, values: Values
   const pausedOn = next.billingPausedOn === null ? (before?.billingPausedOn ?? null) : null;
   const goesOn = values.status === undefined || isLiveService(values.status);
   if (before !== undefined && pausedOn !== null && goesOn) yield* resumeTime(before, pausedOn);
-  yield* writer.update(services).set(next).where(eq(services.id, id));
+  const { serverId, status } = yield* known(
+    first(writer.update(services).set(next).where(eq(services.id, id)).returning()),
+  );
+  if (values.nextDue !== undefined && serverId !== null && isLiveService(status)) yield* provision(id, "paidUntil");
   // A link shows the password that it was sent for, and no later one.
   if ("password" in values) yield* writer.delete(tables.passwordLinks).where(eq(tables.passwordLinks.serviceId, id));
   if (values.productId !== undefined) yield* CustomFields.moveTo(id, values.productId);
@@ -324,6 +336,10 @@ type Dates = Pick<Service, "completesOn" | "endsOn" | "nextDue">;
 /** Whether nothing more is to be paid for a service, which goes on running. */
 const isPaidInFull = ({ completesOn, nextDue }: Pick<Dates, "completesOn" | "nextDue">): boolean =>
   Predicate.isNotNull(completesOn) && Predicate.isNotNull(nextDue) && nextDue >= completesOn;
+
+/** Until when a service is paid for. Nothing if it is not paid for by the term, or if no term is left to pay for. */
+export const paidUntil = (service: Pick<Dates, "completesOn" | "nextDue">): CalendarDate.CalendarDate | null =>
+  isPaidInFull(service) ? null : service.nextDue;
 
 /** The state of a service that runs. */
 export const runningStatus = (service: Pick<Dates, "completesOn" | "nextDue">) =>
@@ -890,6 +906,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
             kind: true,
             module: true,
             moduleSettings: true,
+            nameservers: true,
             quantities: true,
             taxable: true,
           },
@@ -931,6 +948,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "keptUntil",
       "endsOn",
       "username",
+      "awaitsUser",
       "ip",
       "suspension",
       "resumesOn",
@@ -938,7 +956,13 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "choices",
     ]),
     // What it is called is for staff.
-    server: rest.server === null ? null : Struct.omit(rest.server, ["name"]),
+    server:
+      rest.server === null
+        ? null
+        : {
+            ...Struct.omit(rest.server, ["name"]),
+            nameservers: [...OwnNameservers.ofAccount(rest.product, rest.server)],
+          },
     sshKey: Predicate.isNull(rest.sshKey) ? null : yield* SshKeys.named(rest.sshKey),
     fields: yield* CustomFields.filledFields({ _tag: "Service", serviceId: id, productId: rest.productId }, "customer"),
     options: (yield* chosenAmong([rest.choices]))(rest.choices),

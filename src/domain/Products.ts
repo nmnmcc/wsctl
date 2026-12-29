@@ -3,6 +3,7 @@ import { Array, Predicate, Schema, String, Struct } from "effect";
 
 import { Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
+import { Nameservers } from "./Cart.ts";
 import { Recurring } from "./Cycle.ts";
 import { OptionGroupId, ProductGroupId, ProductId, ServerId, TemplateId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -115,6 +116,8 @@ const parts = {
    * to lead to the server. If it needs no domain, it is ordered with such an address only. A server never has one.
    */
   temporaryUnder: Schema.NullOr(HostName),
+  /** The name servers that a domain needs that leads to it. Without any, they are those of the server on which it is set up. */
+  nameservers: Nameservers,
   taxable: Schema.Boolean,
   /** For how long private customers can withdraw from a contract about it, where the operator grants them that at all. */
   withdrawable: Withdrawable,

@@ -27,6 +27,7 @@ import {
   ListConnections,
   ListConnectors,
   ListGateways,
+  ListRateSources,
   ListRegistrars,
 } from "./Parts.ts";
 
@@ -59,6 +60,7 @@ export const NewConnection = Html.component({
     registrar: { query: ListRegistrars, args: () => ({}) },
     accessPoint: { query: ListAccessPoints, args: () => ({}) },
     authority: { query: ListAuthorities, args: () => ({}) },
+    rateSource: { query: ListRateSources, args: () => ({}) },
     connector: { query: ListConnectors, args: () => ({}) },
   },
 })
@@ -70,7 +72,7 @@ export const NewConnection = Html.component({
       const { connections: own, hooks, setup, titles } = texts;
       const { format, messages, translate } = words;
       const { find, kind } = h.props.route.search;
-      const { accessPoint, authority, connections: all, connector, gateway, registrar } = h.queries;
+      const { accessPoint, authority, connections: all, connector, gateway, rateSource, registrar } = h.queries;
 
       const modules = (of: AccountKind, views: ReadonlyArray<ModuleView>): ReadonlyArray<Offer> =>
         Array.map(views, ({ fields, label, name, settings }) => ({
@@ -124,6 +126,7 @@ export const NewConnection = Html.component({
           },
           ...modules("accessPoint", views.accessPoint),
           ...modules("authority", views.authority),
+          ...modules("rateSource", views.rateSource),
           ...modules("connector", views.connector),
         ];
       };
@@ -148,7 +151,15 @@ export const NewConnection = Html.component({
               Loaded(
                 h,
                 words,
-                AsyncResult.all({ connections: all, gateway, registrar, accessPoint, authority, connector }),
+                AsyncResult.all({
+                  connections: all,
+                  gateway,
+                  registrar,
+                  accessPoint,
+                  authority,
+                  rateSource,
+                  connector,
+                }),
                 ({ connections, ...views }) => {
                   const shown = Array.filter(
                     offers(views, connections),
@@ -187,6 +198,7 @@ export const NewConnection = Html.component({
       ListRegistrars.layer,
       ListAccessPoints.layer,
       ListAuthorities.layer,
+      ListRateSources.layer,
       ListConnectors.layer,
     ]),
   );

@@ -276,6 +276,7 @@ export const sales: StaffTexts["sales"] = {
     stops: "停止日または終了日",
   },
   service: {
+    awaitsUser: "コントロールパネルでは、アカウントはまだ以前の顧客のユーザーに属しています",
     /** Its account goes to another server of its panel. */
     relocation: {
       link: "サーバーを変更する",

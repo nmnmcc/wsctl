@@ -1,0 +1,180 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b3f5394e-663e-4b26-b666-ecf1f5a22140",
+  "prevIds": [
+    "4dab1432-39b0-4853-ae5f-3ce0f101dfb5",
+    "52b1cb62-ef58-4061-ab96-7f590a1d513a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "currencies",
+        "published_by"
+      ],
+      "writes": [
+        "s|col|public.currencies.published_by",
+        "n|col|public.currencies.published_by",
+        "e|col|public.currencies.published_by"
+      ],
+      "reads": [
+        "n|tbl|public.currencies",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "nameservers"
+      ],
+      "writes": [
+        "s|col|public.products.nameservers",
+        "n|col|public.products.nameservers",
+        "e|col|public.products.nameservers"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tlds",
+        "nameservers"
+      ],
+      "writes": [
+        "s|col|public.tlds.nameservers",
+        "n|col|public.tlds.nameservers",
+        "e|col|public.tlds.nameservers"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "awaits_hosting"
+      ],
+      "writes": [
+        "s|col|public.domains.awaits_hosting",
+        "n|col|public.domains.awaits_hosting",
+        "e|col|public.domains.awaits_hosting"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "currencies"
+      ],
+      "writes": [
+        "s|ck|public.currencies.currencies_published_by",
+        "n|ck|public.currencies.currencies_published_by",
+        "e|ck|public.currencies.currencies_published_by",
+        "n|con|public.currencies.currencies_published_by"
+      ],
+      "reads": [
+        "n|tbl|public.currencies",
+        "n|sch|public",
+        "n|col|public.currencies.published_by",
+        "n|col|public.currencies.published"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "currencies",
+        "name": "published_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "nameservers",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tlds",
+        "name": "nameservers",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "awaits_hosting",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "currencies",
+        "name": "currencies_published_by",
+        "value": "\"published_by\" is null or \"published\" is not null",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

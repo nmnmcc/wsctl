@@ -4,7 +4,6 @@ import { Array, DateTime, Effect, Struct } from "effect";
 import type { StaffSession } from "#domain/Access";
 import { offeredFormats } from "#domain/Electronic";
 import { limitsOf } from "#domain/Files";
-import type { NamedModules } from "#domain/Modules";
 import { companyCountry, languagesOffered, type Settings } from "#domain/Settings";
 import { officeRules, type SiteView, type Surroundings } from "#domain/Site";
 
@@ -16,6 +15,7 @@ import { shown } from "./look/Address.ts";
 import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
+import * as PluginReports from "./PluginReports.ts";
 import { Site } from "./Site.ts";
 import * as SiteClosings from "./SiteClosings.ts";
 
@@ -27,8 +27,15 @@ const logoOf = ({ darkLogo, logo }: Settings, url: URL): SiteView["logo"] =>
         dark: darkLogo === null ? null : shown(url, darkLogo),
       };
 
-/** With the names of modules that whoever reads it may know. */
-export const siteView = (settings: Settings, modules: NamedModules, isClosed: boolean) =>
+/** What plugins bring that pages name, as far as whoever looks may know of it. */
+export type Named = Pick<SiteView, "modules" | "reports">;
+
+export const namedForCustomers = Effect.map(Modules.namedOpenly, (modules): Named => ({ modules, reports: [] }));
+
+export const namedForStaff = ({ permissions }: StaffSession) =>
+  Effect.all({ modules: Modules.named, reports: PluginReports.knownTo(permissions) });
+
+export const siteView = (settings: Settings, named: Named, isClosed: boolean) =>
   Effect.map(
     Effect.all([
       Currencies.list,
@@ -74,7 +81,7 @@ export const siteView = (settings: Settings, modules: NamedModules, isClosed: bo
       phonePin: settings.phonePin,
       signInWith,
       staffReset: settings.staffReset,
-      modules,
+      ...named,
       einvoices: { usual: settings.invoiceFormat, offered: offeredFormats(settings) },
     }),
   );
@@ -87,6 +94,6 @@ export const forStaff = (session: StaffSession) =>
     return {
       ...Struct.pick(settings, officeRules),
       session,
-      site: yield* siteView(settings, yield* Modules.named, closed !== null),
+      site: yield* siteView(settings, yield* namedForStaff(session), closed !== null),
     } satisfies typeof Surroundings.Type;
   });

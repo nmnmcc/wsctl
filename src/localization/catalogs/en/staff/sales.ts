@@ -288,6 +288,7 @@ export const sales = {
     stops: "Suspension or end",
   },
   service: {
+    awaitsUser: "In the panel, the account still belongs to the previous customer’s user",
     /** Its account goes to another server of its panel. */
     relocation: {
       link: "Change server",

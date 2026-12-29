@@ -25,6 +25,7 @@ import { type Concern, checkedPlan, logged, panelInUse } from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import type * as Panel from "./modules/Panel.ts";
 import { asked, audit, first, inquiry, known, Office, officeWording, operation } from "./Operation.ts";
+import * as OwnNameservers from "./OwnNameservers.ts";
 import * as Previews from "./Previews.ts";
 import * as ProductDrafts from "./ProductDrafts.ts";
 import * as Products from "./Products.ts";
@@ -235,22 +236,27 @@ const attempt = Effect.fnUntraced(function* (trial: Trial) {
     domain: trial.domain,
     server: server.hostname,
     ip,
-    nameservers: listed(server.nameservers, Array.join("\n")),
+    ofServer: server,
   });
 });
 
 /** Sends whoever tries a product what a customer would read of it once it is set up. A program reads no mails. */
 const welcome = Effect.fnUntraced(function* (
   { adminId, id, productId }: Trial,
-  account: Omit<Previews.TriedAccount, "product">,
+  {
+    ofServer,
+    ...account
+  }: Omit<Previews.TriedAccount, "nameservers" | "product"> & { readonly ofServer: OwnNameservers.Named },
 ) {
   if (adminId === null) return;
-  const { product, words } = yield* inquiry(
+  const { nameservers, product, words } = yield* inquiry(
     Effect.gen(function* () {
-      const { name, welcomeTemplateId } = yield* Products.view(productId);
+      const { welcomeTemplateId, ...said } = yield* Products.view(productId);
       const { parts } = yield* ProductDrafts.view(productId);
+      const { name, nameservers: own } = { ...said, ...parts };
       return {
-        product: parts.name ?? name,
+        product: name,
+        nameservers: listed(OwnNameservers.ofAccount({ nameservers: own }, ofServer), Array.join("\n")),
         words: yield* Previews.welcomeOf(
           parts.welcomeTemplateId === undefined ? welcomeTemplateId : parts.welcomeTemplateId,
         ),
@@ -258,7 +264,7 @@ const welcome = Effect.fnUntraced(function* (
     }),
   );
   if (words === null) return;
-  yield* taking(id, "mail", inquiry(Previews.sendWelcome(words, { ...account, product })));
+  yield* taking(id, "mail", inquiry(Previews.sendWelcome(words, { ...account, nameservers, product })));
 });
 
 const isMade = ({ steps }: Trial) => Array.some(steps, ({ step, trouble }) => step === "create" && trouble === null);

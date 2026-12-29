@@ -82,51 +82,73 @@ const converse = Effect.fnUntraced(function* (conversation: ReadonlyArray<Turn>,
 });
 
 /** A user as the documentation of 1.x shows one. */
-const user = (username = "exampleuser"): Schema.Json => ({
-  object: "user",
+const another = {
+  id: 9,
+  external_id: null,
+  uuid: "dac03ece-fd51-4e4b-bd4f-a79e3b2794f9",
+  username: "exampleuser",
+  email: "jo@example.org",
+  first_name: "Example",
+  last_name: "User",
+  language: "en",
+  root_admin: false,
+  "2fa": false,
+  created_at: "2020-10-29T01:25:12+00:00",
+  updated_at: "2020-10-29T01:25:12+00:00",
+};
+const user = (username = "exampleuser"): Schema.Json => ({ object: "user", attributes: { ...another, username } });
+
+const running = {
+  id: 5,
+  external_id: shop.id,
+  uuid: "1a7ce997-259b-452e-8b4e-cecc464142ca",
+  identifier: "1a7ce997",
+  name: "example.com",
+  description: "",
+  status: null,
+  suspended: false,
+  limits: { memory: 128, swap: 0, disk: 512, io: 500, cpu: 100, threads: null, oom_disabled: true },
+  feature_limits: { databases: 5, allocations: 0, backups: 1 },
+  user: 9,
+  node: 1,
+  allocation: 17,
+  egg: 1,
+  container: {
+    startup_command: "java -Xms128M -Xmx128M -jar server.jar",
+    image: "quay.io/pterodactyl/core:java",
+    installed: 1,
+    environment: { SERVER_JARFILE: "server.jar" },
+  },
+  updated_at: "2020-10-29T01:25:12+00:00",
+  created_at: "2020-10-29T01:25:12+00:00",
+};
+const machine = (suspended = false): Schema.Json => ({ object: "server", attributes: { ...running, suspended } });
+
+/** The server while it is that of a user, with whomever that one has let in. */
+const machineOf = (owner: number, guests: ReadonlyArray<number> = []): Schema.Json => ({
+  object: "server",
   attributes: {
-    id: 9,
-    external_id: null,
-    uuid: "dac03ece-fd51-4e4b-bd4f-a79e3b2794f9",
-    username,
-    email: "jo@example.org",
-    first_name: "Example",
-    last_name: "User",
-    language: "en",
-    root_admin: false,
-    "2fa": false,
-    created_at: "2020-10-29T01:25:12+00:00",
-    updated_at: "2020-10-29T01:25:12+00:00",
+    ...running,
+    name: "My server",
+    description: "For the guild",
+    user: owner,
+    relationships: {
+      subusers: {
+        object: "list",
+        data: Array.map(guests, (id) => ({
+          object: "server_subuser",
+          attributes: { id: id + 100, user_id: id, server_id: 5, permissions: ["control.console"] },
+        })),
+      },
+    },
   },
 });
 
-const machine = (suspended = false): Schema.Json => ({
-  object: "server",
-  attributes: {
-    id: 5,
-    external_id: shop.id,
-    uuid: "1a7ce997-259b-452e-8b4e-cecc464142ca",
-    identifier: "1a7ce997",
-    name: "example.com",
-    description: "",
-    status: null,
-    suspended,
-    limits: { memory: 128, swap: 0, disk: 512, io: 500, cpu: 100, threads: null, oom_disabled: true },
-    feature_limits: { databases: 5, allocations: 0, backups: 1 },
-    user: 9,
-    node: 1,
-    allocation: 17,
-    egg: 1,
-    container: {
-      startup_command: "java -Xms128M -Xmx128M -jar server.jar",
-      image: "quay.io/pterodactyl/core:java",
-      installed: 1,
-      environment: { SERVER_JARFILE: "server.jar" },
-    },
-    updated_at: "2020-10-29T01:25:12+00:00",
-    created_at: "2020-10-29T01:25:12+00:00",
-  },
-});
+/** What Pterodactyl is told of the server, as it empties what is left out. */
+const moved = { external_id: shop.id, name: "My server", user: 9, description: "For the guild" };
+
+const handOver = ({ handOver: give }: Panel.Panel) =>
+  give === undefined ? Effect.die("It gives nothing away.") : give({ ...account, data: { userId: "4" } });
 
 /** Pterodactyl answers with 204, which a simulated answer cannot give, as it always has a body. */
 const done: Reply = { data: null };
@@ -194,7 +216,11 @@ layer(database())("A server of Pterodactyl", (it) => {
   it.effect("is made for the user of its owner's e-mail address, with the ID of its service", () =>
     Effect.gen(function* () {
       const { assertHeard, panel } = yield* converse([gone, users(user()), creation({ status: 201, data: machine() })]);
-      assert.deepStrictEqual(yield* panel.create(account), { username: "exampleuser", data: { userId: "9" } });
+      assert.deepStrictEqual(yield* panel.create(account), {
+        username: "exampleuser",
+        data: { userId: "9" },
+        isUserKnown: true,
+      });
       yield* assertHeard;
     }),
   );
@@ -219,8 +245,9 @@ layer(database())("A server of Pterodactyl", (it) => {
         users(user("joshop")),
         creation({ status: 201, data: machine() }),
       ]);
-      assert.deepStrictEqual(yield* panel.create(account), { username: "joshop", data: { userId: "9" } });
-      assert.deepStrictEqual(yield* panel.create(account), { username: "joshop", data: { userId: "9" } });
+      const found = { username: "joshop", data: { userId: "9" } };
+      assert.deepStrictEqual(yield* panel.create(account), { ...found, isUserKnown: false });
+      assert.deepStrictEqual(yield* panel.create(account), { ...found, isUserKnown: true });
       yield* assertHeard;
     }),
   );
@@ -242,6 +269,7 @@ layer(database())("A server of Pterodactyl", (it) => {
         assert.deepStrictEqual(yield* panel.create(unproven(account, [{}, { userId: "8" }, { userId: "9" }])), {
           username: "joshop",
           data: { userId: "9" },
+          isUserKnown: true,
         });
         yield* assertHeard;
       }),
@@ -257,11 +285,19 @@ layer(database())("A server of Pterodactyl", (it) => {
         creation(errors(422, "The external id has already been taken.")),
         reading(),
       ]);
-      assert.deepStrictEqual(yield* panel.create(account), { username: "exampleuser", data: { userId: "9" } });
-      assert.deepStrictEqual(yield* panel.create(account), { username: "exampleuser", data: { userId: "9" } });
+      assert.deepStrictEqual(yield* panel.create(account), {
+        username: "exampleuser",
+        data: { userId: "9" },
+        isUserKnown: true,
+      });
+      assert.deepStrictEqual(yield* panel.create(account), {
+        username: "exampleuser",
+        data: { userId: "9" },
+        isUserKnown: true,
+      });
       yield* assertHeard;
       const left = yield* converse([reading(), gone]);
-      const own = Option.some({ username: "joshop", data: { userId: "9" } });
+      const own = Option.some({ username: "joshop", data: { userId: "9" }, isUserKnown: true });
       assert.deepStrictEqual(yield* left.panel.earlier(account), own);
       assert.deepStrictEqual(yield* left.panel.earlier(account), Option.none());
     }),
@@ -313,6 +349,67 @@ layer(database())("A server of Pterodactyl", (it) => {
       yield* panel.suspend(account, "overdue");
       yield* panel.unsuspend(account);
       yield* panel.unsuspend(account);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("goes to the user of another customer, without anybody whom the last one has let in", () =>
+    Effect.gen(function* () {
+      const guest = { ...another, id: 12, uuid: "7b9c2f0e-4a51-4d0c-9d5b-2f1e8a6c3b70" };
+      const { assertHeard, panel } = yield* converse([
+        reading(machineOf(4)),
+        users(user()),
+        turn("GET /api/application/servers/5?include=subusers", { data: machineOf(4, [12]) }),
+        turn("GET /api/application/users/12", { data: { object: "user", attributes: guest } }),
+        turn(`DELETE /api/client/servers/1a7ce997/users/${guest.uuid}`, done),
+        turn("PATCH /api/application/servers/5/details", { data: machineOf(9) }, moved),
+      ]);
+      const given = yield* handOver(panel);
+      assert.deepStrictEqual(given, { username: "exampleuser", data: { userId: "9" }, isUserKnown: true });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("goes to a user who is made for it, and stays with one who has it already", () =>
+    Effect.gen(function* () {
+      const newcomer = yield* converse([
+        reading(machineOf(4)),
+        users(),
+        turn(
+          "POST /api/application/users",
+          { status: 201, data: user() },
+          {
+            email: "jo@example.org",
+            username: account.username,
+            first_name: "Jo",
+            last_name: "Example",
+            password: "s3cret&=X0",
+          },
+        ),
+        turn("GET /api/application/servers/5?include=subusers", { data: machineOf(4, []) }),
+        turn("PATCH /api/application/servers/5/details", { data: machineOf(9) }, moved),
+      ]);
+      const made = yield* handOver(newcomer.panel);
+      assert.isFalse(made.isUserKnown);
+      yield* newcomer.assertHeard;
+
+      const again = yield* converse([reading(), users(user())]);
+      yield* handOver(again.panel);
+      yield* again.assertHeard;
+    }),
+  );
+
+  it.effect("changes nothing if the key cannot take off whom the last customer has let in", () =>
+    Effect.gen(function* () {
+      const { assertHeard, panel } = yield* converse([
+        reading(machineOf(4)),
+        users(user()),
+        turn("GET /api/application/servers/5?include=subusers", { data: machineOf(4, [12]) }),
+        turn("GET /api/application/users/12", { data: { object: "user", attributes: { ...another, id: 12 } } }),
+        turn(`DELETE /api/client/servers/1a7ce997/users/${another.uuid}`, errors(403, "This action is unauthorized.")),
+      ]);
+      const failure = yield* failureOf(handOver(panel));
+      assert.strictEqual(failure.detail, "This action is unauthorized.");
       yield* assertHeard;
     }),
   );

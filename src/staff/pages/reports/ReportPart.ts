@@ -7,14 +7,15 @@ import { Html } from "effect/ui/html";
 import { Loaded } from "#components/Loaded";
 import { Part, PartLink } from "#components/Record";
 import { Words } from "#components/Words";
-import { ReportName, reports } from "#domain/Reports";
+import { AnyReport, ReportName } from "#domain/Reports";
 import { Span } from "#domain/Spans";
 
 import { queries } from "../../Client.ts";
+import { describedIn } from "../../Reports.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { courseOf, monthFrom, picturesOf } from "./Figures.ts";
+import { courseOf, lookOf, monthFrom, picturesOf } from "./Figures.ts";
 import { Drawing, ReportTable } from "./ReportTable.ts";
 
 export class GetReport extends UiHttpApi.QueryService<GetReport>()("staff/GetReport", {
@@ -32,7 +33,7 @@ export const ReportPart = Html.component({
     name: ReportName,
     look: Schema.Literals(["picture", "table"]),
     /** The report of the page, to which a month that is drawn leads. */
-    of: ReportName,
+    of: AnyReport,
     /** The days that the page is about. A page about the present has none. */
     span: Schema.NullOr(Span),
   }),
@@ -42,13 +43,16 @@ export const ReportPart = Html.component({
   queries: {
     report: {
       query: GetReport,
-      args: ({ props: { look, name, span }, reads: { words } }) => ({
-        params: { name },
-        query:
-          span === null || reports[name].span === null
-            ? {}
-            : ((look === "picture" ? courseOf(name, span, words.today) : undefined) ?? span),
-      }),
+      args: ({ props: { look, name, span }, reads: { texts, words } }) => {
+        const report = lookOf(name, describedIn(texts, words)(name));
+        return {
+          params: { name },
+          query:
+            span === null || report.span === null
+              ? {}
+              : ((look === "picture" ? courseOf(report, span, words.today) : undefined) ?? span),
+        };
+      },
     },
   },
 })
@@ -57,14 +61,15 @@ export const ReportPart = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { report, reports: own } = texts;
+      const { reports: own } = texts;
       const { look, name, of, span } = h.props;
-      const search = span === null || reports[name].span === null ? {} : span;
+      const report = lookOf(name, describedIn(texts, words)(name));
+      const search = span === null || report.span === null ? {} : span;
       const { format, messages, today } = words;
       return Part(
         h,
         {
-          title: report.report[name].title,
+          title: report.title,
           more: Option.match(AsyncResult.value(h.queries.report), {
             onNone: () => null,
             onSome: ({ isComplete, rows }) =>
@@ -75,7 +80,7 @@ export const ReportPart = Html.component({
                   look === "table"
                     ? own.all(`${format.number(rows.length)}${isComplete ? "" : "+"}`)
                     : messages.common.all,
-                of: report.report[name].title,
+                of: report.title,
               }).class("small"),
           }),
         },
@@ -87,21 +92,21 @@ export const ReportPart = Html.component({
             onSome: (period) => h.p.class("faint").children(format.span(period)),
           }),
         Loaded(h, words, h.queries.report, ({ isComplete, rows }) => {
-          const pictures = look === "picture" && isComplete ? picturesOf(name, rows) : [];
+          const pictures = look === "picture" && isComplete ? picturesOf(report, rows) : [];
           if ((look === "picture" ? pictures : rows).length === 0) {
             return h.p.class("faint").children(own.empty);
           }
           return look === "picture"
             ? h.div.class("stack").children(
                 ...Array.map(pictures, (picture) =>
-                  Drawing(h, h.reads, picture, {
+                  Drawing(h, h.reads, report, picture, {
                     hot: span?.until ?? today,
                     leadsTo: (month) =>
                       StaffRoute.Report.href({ params: { name: of }, search: monthFrom(month, today) }),
                   }).key(picture.currency?.code ?? ""),
                 ),
               )
-            : ReportTable(h, h.reads, name, { isComplete: true, rows: Array.take(rows, mostShown) });
+            : ReportTable(h, h.reads, report, { isComplete: true, rows: Array.take(rows, mostShown) });
         }),
       );
     },

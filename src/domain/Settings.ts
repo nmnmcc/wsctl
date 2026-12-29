@@ -605,7 +605,7 @@ const usual = {
     Schema.Record(LimitedTask, Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10_000 })))),
     { give_up: null, suspend: null, terminate: null, withdraw: null, erase: null },
   ),
-  /** Whether the daily work takes the exchange rates that the European Central Bank publishes. */
+  /** Whether the daily work takes the exchange rates that are published. */
   ratesDaily: setting(Schema.Boolean, false),
   /** Whether prices in other currencies are made from those in the default one whenever rates are taken. */
   pricesFollowRates: setting(Schema.Boolean, false),

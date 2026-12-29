@@ -86,6 +86,18 @@ export interface PanelWords<Fields, Access extends Way> extends ModuleWords<Fiel
   };
 }
 
+/**
+ * The words of a report: its name, one line about it, and what its columns are
+ * called.
+ *
+ * @since 0.1.0
+ */
+export interface ReportWords<Columns> {
+  readonly label: string;
+  readonly about: string;
+  readonly columns: { readonly [Name in keyof Columns]: string };
+}
+
 /** The words of the modules of a kind that needs none of its own. */
 type UsualWords<Kinds> = {
   readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly settings: infer S extends Settings }
@@ -111,12 +123,18 @@ interface WordsOf<Kinds> {
   };
   readonly registrars: UsualWords<Kinds>;
   readonly accessPoints: UsualWords<Kinds>;
+  readonly rateSources: UsualWords<Kinds>;
   readonly connectors: UsualWords<Kinds>;
+  readonly reports: {
+    readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly columns: infer Columns }
+      ? ReportWords<Columns>
+      : never;
+  };
 }
 
 /**
  * The words that a plugin must have in English for what it brings: one line
- * about itself, and those of each module. Anything else that it
+ * about itself, and those of each module and each report. Anything else that it
  * says to people stands beside them.
  *
  * @since 0.1.0

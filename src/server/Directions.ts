@@ -13,17 +13,12 @@ import { Database } from "./database/Database.ts";
 import * as Hosted from "./Hosted.ts";
 import * as Limits from "./Limits.ts";
 import { asked, inquiry, Office } from "./Operation.ts";
+import * as OwnNameservers from "./OwnNameservers.ts";
 import * as PanelChoices from "./PanelChoices.ts";
-import * as Provisioning from "./Provisioning.ts";
+import * as Servers from "./Servers.ts";
 
 /** Each question asks the name servers of others. */
 const questions: Limits.Limit = { limit: 60, window: "1 minute" };
-
-/** What all of them say alike, as nobody knows yet which of them it will be. */
-const shared = <A>(all: ReadonlyArray<ReadonlyArray<A>>): ReadonlyArray<A> => {
-  const [one = [], ...others] = Array.dedupe(all);
-  return Array.isReadonlyArrayEmpty(others) ? one : [];
-};
 
 /** Nobody waits longer for name servers that do not answer. */
 const soon = <A, E, R>(found: Effect.Effect<Option.Option<A>, E, R>) =>
@@ -36,22 +31,15 @@ const targetsOf = Effect.fnUntraced(function* (id: ProductId) {
   const product = yield* asked(
     read.query.products.findFirst({
       where: { id, status: { in: [...SoldProductStatus.literals] } },
-      columns: { module: true, moduleSettings: true, serverGroup: true },
+      columns: { module: true, moduleSettings: true, nameservers: true, serverGroup: true },
     }),
   );
-  const servers = yield* Provisioning.serversFor(product);
-  const { nameservers } = settings;
+  const servers = yield* Servers.openFor(product);
   return {
-    NS: Array.isReadonlyArrayEmpty(servers)
-      ? nameservers
-      : shared(
-          Array.map(servers, (server) =>
-            Array.isReadonlyArrayEmpty(server.nameservers) ? nameservers : server.nameservers,
-          ),
-        ),
+    NS: OwnNameservers.ofNextAccount(product, servers, settings.nameservers),
     A: (yield* PanelChoices.hasOwnAddress(product))
       ? []
-      : shared(
+      : OwnNameservers.shared(
           Array.map(servers, ({ ip }) =>
             Result.match(NetAddress.ipv4FromString(ip), {
               onFailure: () => [],

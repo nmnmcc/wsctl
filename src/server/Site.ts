@@ -45,7 +45,7 @@ import type { Language } from "#domain/Language";
 import { consentPath } from "#domain/MailAccounts";
 import { type GatewayName, notificationsPath } from "#domain/Modules";
 import type { Side } from "#domain/Payments";
-import type { ReportName } from "#domain/Reports";
+import type { AnyReport } from "#domain/Reports";
 import type { ViewConditions } from "#domain/SavedViews";
 import { addressIn } from "#domain/Site";
 import type { Span } from "#domain/Spans";
@@ -297,7 +297,7 @@ export const staffTransactionPage = (id: TransactionId) => link(() => StaffRoute
 export const staffInvoicePage = (id: InvoiceId) => link(() => StaffRoute.Invoice.href({ params: { id } }));
 export const staffMailPage = (id: EmailLogId) => link(() => StaffRoute.LogEntry.href({ params: { id } }));
 export const staffCampaignPage = (id: CampaignId) => link(() => StaffRoute.Campaign.href({ params: { id } }));
-export const staffReportPage = (name: ReportName, span: Span | null) =>
+export const staffReportPage = (name: AnyReport, span: Span | null) =>
   link(() => StaffRoute.Report.href({ params: { name }, ...(span === null ? {} : { search: span }) }));
 export const staffExportPage = (id: ExportId) => link(() => StaffRoute.Export.href({ params: { id } }));
 export const staffServersPage = link(() => StaffRoute.Servers.href());

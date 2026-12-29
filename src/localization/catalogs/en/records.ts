@@ -294,6 +294,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       change: `Changed the plan of service ${service} at its panel`,
       password: `Changed the password of service ${service}`,
       login: `Signed in to the panel of service ${service}`,
+      changeUser: `Moved service ${service} to its new user in the panel`,
       start: `Started the machine of service ${service}`,
       shutdown: `Shut down the machine of service ${service}`,
       reboot: `Restarted the machine of service ${service}`,
@@ -680,8 +681,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Added ${plural(format.count(rules), { one: `${format.number(rules)} tax rule`, other: `${format.number(rules)} tax rules` })} for the European Union`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>
     pricesFollowed
-      ? `Applied the exchange rates of the European Central Bank of ${format.day(day)}; prices adjusted`
-      : `Applied the exchange rates of the European Central Bank of ${format.day(day)}`,
+      ? `Applied the published exchange rates of ${format.day(day)}; prices adjusted`
+      : `Applied the published exchange rates of ${format.day(day)}`,
   TaxRateChanged: ({ before, country, rate }) =>
     `Tax rate of ${format.country(country)} changed from ${format.rate(before)} to ${format.rate(rate)}`,
   JobFailed: ({ task, subject }) => `Failed job: ${vocabulary.task[task]}${subject === "" ? "" : ` (${subject})`}`,
@@ -805,6 +806,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "bot protection",
   application: "application",
   accessPoint: "Peppol access point",
+  rateSource: "source of exchange rates",
   connector: "connector",
   authority: "tax authority",
   staffNote: "note",

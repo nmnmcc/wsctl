@@ -14,6 +14,7 @@ export const connections: StaffTexts["connections"] = {
     signIn: "登录服务",
     accessPoint: "接入点",
     authority: "税务机关",
+    rateSource: "汇率",
     connector: "其他系统",
   },
   funds: {

@@ -18,14 +18,15 @@ import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { ExportContents, ExportFigure, ExportInput, ExportPreview, ExportView } from "../Exports.ts";
 import { BooksHandoverId, DispatchId, ExportId, TaxReturnId } from "../Ids.ts";
 import { Page } from "../Page.ts";
-import { Headline, ReportFigure, ReportName, ReportView } from "../Reports.ts";
+import { PluginReport } from "../PluginReports.ts";
+import { AnyReport, Headline, ReportFigure, ReportView } from "../Reports.ts";
 import { SpanFilter } from "../Spans.ts";
 import { TaxFilingInput, TaxReturnInput, TaxReturnList } from "../TaxReturns.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 /** Each report has a permission of its own. Without it the answer is `Forbidden`. */
 const error = [Refused, NotFound, Forbidden];
-const params = { name: ReportName };
+const params = { name: AnyReport };
 const anExport = { id: ExportId };
 const dispatch = { id: DispatchId };
 const month = { month: Month };
@@ -49,6 +50,15 @@ export class ReportsApi extends HttpApiGroup.make("reports")
      * about taxes or tickets, and about this year if it compares months.
      */
     HttpApiEndpoint.get("get", "/reports/:name", { params, query: SpanFilter, success: ReportView, error }),
+    /**
+     * The reports that plugins bring and the administrator may see, as long as their plugin is on: what each is called, the
+     * days that it is about, and its columns. Their names are of the plugin and the report, such as `our-bank:charges`, and
+     * go where those of the others go.
+     */
+    HttpApiEndpoint.get("fromPlugins", "/plugin-reports", { success: Schema.Array(PluginReport), error }).annotate(
+      NeedsOfStaff,
+      "any",
+    ),
     /** The few figures that say the most about a report, for the same days. Most reports have none but the sums of their columns. */
     HttpApiEndpoint.get("headlines", "/reports/:name/headlines", {
       params,

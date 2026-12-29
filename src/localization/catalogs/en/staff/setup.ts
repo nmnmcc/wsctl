@@ -8,7 +8,7 @@ import { titles } from "../customer/titles.ts";
 const plural = pluralOf("en");
 
 /** What a plugin can bring. */
-type Brought = ModuleKind | "listener";
+type Brought = ModuleKind | "listener" | "report";
 
 /** What ends when a plugin is switched off, by what it brings. */
 const ended: Record<Brought, string> = {
@@ -17,7 +17,9 @@ const ended: Record<Brought, string> = {
   panel: "No new servers for its panels; existing accounts continue",
   registrar: "No new domains and no renewals through it",
   accessPoint: "No more delivery of e-invoices",
+  rateSource: "No more exchange rates from it",
   connector: "No more messages to other systems",
+  report: "No more of its reports",
   listener: "No more reactions to events",
 };
 
@@ -788,6 +790,7 @@ export const setup = {
       registrar: "Use for domains",
       authority: "Use for VAT numbers",
       accessPoint: "Deliver e-invoices",
+      rateSource: "Use for exchange rates",
       connector: "Tell of events",
     },
     notifications: "Notifications",
@@ -827,12 +830,14 @@ export const setup = {
     standard: "Default",
     makeStandard: "Make default",
     question: (code: string) => `Make ${code} the default currency`,
-    lookUp: "Look up bank rates",
-    lookedUp: "Bank rates looked up",
-    take: "Apply bank rates",
-    taken: "Bank rates applied",
-    /** The rates of the central bank, by the day for which they were published. */
-    published: (day: string) => `Bank, ${day}`,
+    lookUp: "Look up published rates",
+    lookedUp: "Published rates looked up",
+    take: "Apply published rates",
+    taken: "Published rates applied",
+    published: "Published rate",
+    /** Who has published a rate, and for which day. */
+    publishedBy: (who: string, day: string) => `${who}, ${day}`,
+    bank: "European Central Bank",
     prices: "Product prices by bank rates",
     product: "Product",
     cycle: "Billing cycle",
@@ -1026,7 +1031,9 @@ export const setup = {
       panel: "Panel",
       registrar: "Registrar",
       accessPoint: "Access point",
+      rateSource: "Source of exchange rates",
       connector: "Connector",
+      report: "Reports",
       listener: "Reaction to events",
     },
     offQuestion: (name: string) => `Turn off ${name}`,

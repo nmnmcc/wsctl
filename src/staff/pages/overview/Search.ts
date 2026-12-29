@@ -11,10 +11,10 @@ import { Day } from "#components/Show";
 import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { isEnough, mostOfKind } from "#domain/Search";
+import { holderOf, isEnough, mostOfKind } from "#domain/Search";
 
 import { queries } from "../../Client.ts";
-import { amountOf, HitBadge, holderOf, kindNames, nounOfHit, shown } from "../../Hits.ts";
+import { amountOf, HitBadge, kindNames, nounOfHit, shown } from "../../Hits.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 

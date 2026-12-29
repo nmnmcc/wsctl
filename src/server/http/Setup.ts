@@ -110,6 +110,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
 
     authorities: () => inquiry(Modules.authorityList),
     accessPoints: () => inquiry(Modules.accessPointList),
+    rateSources: () => inquiry(Modules.rateSourceList),
     connectors: () => inquiry(Modules.connectorList),
 
     currencies: () => inquiry(Currencies.list),

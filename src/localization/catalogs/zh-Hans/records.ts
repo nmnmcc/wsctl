@@ -135,6 +135,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "防机器人保护",
   application: "应用",
   accessPoint: "Peppol 接入点",
+  rateSource: "汇率来源",
   connector: "连接器",
   authority: "税务机关",
   staffNote: "便笺",
@@ -348,6 +349,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       change: `在控制面板变更服务 ${service} 的套餐`,
       password: `修改服务 ${service} 的密码`,
       login: `登录服务 ${service} 的控制面板`,
+      changeUser: `在控制面板中将服务 ${service} 转移给新用户`,
       start: `启动服务 ${service} 的机器`,
       shutdown: `关闭服务 ${service} 的机器`,
       reboot: `重启服务 ${service} 的机器`,
@@ -685,9 +687,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ExtensionsChanged: ({ extensions }) => `批量修改 ${format.number(extensions)} 个域名后缀`,
   UnionRulesAdded: ({ rules }) => `为欧盟添加 ${format.number(rules)} 条税务规则`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>
-    pricesFollowed
-      ? `采用欧洲中央银行 ${format.day(day)} 的汇率；价格随之调整`
-      : `采用欧洲中央银行 ${format.day(day)} 的汇率`,
+    pricesFollowed ? `采用 ${format.day(day)} 公布的汇率；价格随之调整` : `采用 ${format.day(day)} 公布的汇率`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)} 的税率由 ${format.rate(before)} 变为 ${format.rate(rate)}`,
   JobFailed: ({ task, subject }) => `任务失败：${vocabulary.task[task]}${subject === "" ? "" : `（${subject}）`}`,

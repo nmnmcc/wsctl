@@ -284,7 +284,7 @@ export const settings: Messages["settings"] = {
     mailFooter: { label: "メールの末尾に入れる文" },
     dailyHour: { label: "日次処理の開始時刻" },
     taskLimits: { label: "1 回あたりの上限", help: "超えた場合は承認待ち" },
-    ratesDaily: { label: "欧州中央銀行の為替レートを毎日取り込む" },
+    ratesDaily: { label: "為替レートを毎日更新する" },
     pricesFollowRates: {
       label: "価格を為替レートに追従させる",
       help: "他通貨の価格を既定通貨から再計算。注文済みの価格は変わりません",

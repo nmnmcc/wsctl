@@ -141,6 +141,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "Bot-Schutz",
   application: "Anwendung",
   accessPoint: "Peppol-Zugangspunkt",
+  rateSource: "Quelle für Wechselkurse",
   connector: "Anbindung",
   authority: "Steuerbehörde",
   staffNote: "Notiz",
@@ -388,6 +389,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       change: `Tarif des Dienstes ${service} im Panel geändert`,
       password: `Passwort des Dienstes ${service} geändert`,
       login: `Im Panel des Dienstes ${service} angemeldet`,
+      changeUser: `Dienst ${service} im Panel dem neuen Benutzer übergeben`,
       start: `Maschine des Dienstes ${service} gestartet`,
       shutdown: `Maschine des Dienstes ${service} heruntergefahren`,
       reboot: `Maschine des Dienstes ${service} neu gestartet`,
@@ -793,8 +795,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `${plural(format.count(rules), { one: `${format.number(rules)} Steuerregel`, other: `${format.number(rules)} Steuerregeln` })} für die Europäische Union angelegt`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>
     pricesFollowed
-      ? `Wechselkurse der Europäischen Zentralbank vom ${format.day(day)} übernommen; Preise angepasst`
-      : `Wechselkurse der Europäischen Zentralbank vom ${format.day(day)} übernommen`,
+      ? `Veröffentlichte Wechselkurse vom ${format.day(day)} übernommen; Preise angepasst`
+      : `Veröffentlichte Wechselkurse vom ${format.day(day)} übernommen`,
   TaxRateChanged: ({ before, country, rate }) =>
     `Steuersatz für ${format.country(country)} von ${format.rate(before)} auf ${format.rate(rate)} geändert`,
   JobFailed: ({ task, subject }) =>

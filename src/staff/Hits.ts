@@ -7,7 +7,7 @@ import { CustomerBadge, DisputeBadge, DomainBadge, InvoiceBadge, ProjectBadge, T
 import type { Wording } from "#components/Words";
 import { codeOf } from "#domain/Logs";
 import { Related } from "#domain/Matter";
-import { Hit, type HitKind } from "#domain/Search";
+import { Hit, type HitKind, holderOf } from "#domain/Search";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { Recurring } from "./pages/sales/Recurring.ts";
@@ -185,26 +185,6 @@ export const relatedOf: (hit: Hit) => Related | null = Hit.match({
   Billable: ({ id }) => Related.cases.Billable.make({ id }),
   Dispute: () => null,
   Card: () => null,
-  Mistake: () => null,
-  Article: () => null,
-});
-
-/** Whose it is, if it belongs to anybody. A customer belongs to nobody. */
-export const holderOf: (hit: Hit) => string | null = Hit.match({
-  Customer: () => null,
-  Contact: ({ customer }) => customer.name,
-  Service: ({ customer }) => customer.name,
-  Domain: ({ customer }) => customer.name,
-  Invoice: ({ customer }) => customer.name,
-  Order: ({ customer }) => customer.name,
-  Quote: ({ recipient }) => recipient,
-  Ticket: ({ requester }) => requester,
-  Project: ({ customer }) => customer?.name ?? null,
-  Server: () => null,
-  Payment: ({ customer }) => customer.name,
-  Billable: ({ customer }) => customer.name,
-  Dispute: ({ customer }) => customer.name,
-  Card: ({ customer }) => customer.name,
   Mistake: () => null,
   Article: () => null,
 });

@@ -23,6 +23,14 @@ import { schemaOf } from "#domain/Plugins";
 export { Database, Writer } from "#server/database/Database";
 
 /**
+ * The tables of wsctl, for a report or whatever else reads them. Only wsctl
+ * writes them, as its operations keep the rules between them.
+ *
+ * @since 0.1.0
+ */
+export * as records from "#server/database/schema/index";
+
+/**
  * The accounts of customers, for the columns that refer to them. Rows that do
  * go when the account is erased, and move when it is joined with another.
  *

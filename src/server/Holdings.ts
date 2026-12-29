@@ -65,8 +65,8 @@ const leavingService = Effect.fnUntraced(function* (id: ServiceId) {
   if (!isLiveService(service.status)) return yield* refuse("service_not_active");
   const all = [service, ...(yield* Services.addonsOf(id))];
   // Whoever gets the user of a customer gets into all that this customer has there.
-  const shared = yield* Effect.forEach(all, hasOneUser);
-  if (Array.some(shared, (isShared) => isShared)) return yield* refuse("handover_one_user");
+  const bound = yield* Effect.forEach(all, Provisioning.staysWithUser);
+  if (Array.some(bound, (isBound) => isBound)) return yield* refuse("handover_one_user");
   const unpaid = yield* Effect.forEach(all, (one) =>
     Effect.map(Services.unpaidLines(one.id), (lines) => ({ one, lines })),
   );
@@ -102,6 +102,7 @@ const giveService = Effect.fnUntraced(function* (
   // Whom its customer has let into the panel is none of the next one's business.
   yield* writer.delete(passes).where(inArray(passes.serviceId, ids));
   yield* writer.update(services).set({ orderId: null, gateway: null }).where(own);
+  yield* Effect.forEach(unpaid, ({ one }) => Provisioning.leaveUser(one), { discard: true });
   // Its add-ons follow.
   yield* Services.update(id, { customerId: to });
   const reference = yield* Services.reference(service);
@@ -141,9 +142,14 @@ const giverOf = Effect.fnUntraced(function* ({ domains, services: chosen }: Pick
   return yield* new NotFound();
 });
 
-/** Whether the panel of a service can give it another password. */
-const hasPassword = (service: Services.Service) =>
-  Effect.map(Provisioning.abilitiesOf(service), ({ password }) => Predicate.isNotNull(password));
+/**
+ * Whether the panel of a service can give it another password. Where a customer is one user, that is the password of the
+ * user, who does not go along.
+ */
+const hasPassword = Effect.fnUntraced(function* (service: Services.Service) {
+  const { password } = yield* Provisioning.abilitiesOf(service);
+  return Predicate.isNotNull(password) && !(yield* hasOneUser(service));
+});
 
 /** The services that go to a customer, each with its add-ons. */
 const withAddons = Effect.fnUntraced(function* (ids: ReadonlyArray<ServiceId>) {

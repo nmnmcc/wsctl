@@ -479,7 +479,8 @@ layer(World.layer, { buildPerTest: true })("A payment that was noted wrongly", (
         const foreseen = yield* Transactions.foreseeCorrection(id, { ...asNoted, ...values }).pipe(asStaff);
         assert.sameMembers(Array.map(foreseen, Struct.get("_tag")), ["Settled", "Credit"]);
         yield* correct(id, values);
-        assert.deepStrictEqual(yield* Ref.get(waiting), []);
+        const left = Array.map(yield* Ref.get(waiting), ({ job }) => (job._tag === "Provision" ? job.work : job._tag));
+        assert.deepStrictEqual(left, ["paidUntil"], "its panel hears of a day, which is the one that it knows");
         assert.deepStrictEqual(yield* standing, before);
         return before;
       });

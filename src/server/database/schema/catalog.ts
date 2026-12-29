@@ -46,7 +46,7 @@ import type {
   TrialId,
 } from "#domain/Ids";
 import type { Quantity, Scheme, UnitPrice } from "#domain/Metering";
-import type { PanelName, RegistrarName } from "#domain/Modules";
+import type { ModuleName, PanelName, RegistrarName } from "#domain/Modules";
 import { type Measure, PackageLimits } from "#domain/Packages";
 import type { PaidCycle } from "#domain/Prices";
 import { Feature, type ProductPart } from "#domain/Products";
@@ -105,9 +105,11 @@ export const currencies = snakeCase.table(
     decimals: integer().notNull(),
     rate: doublePrecision().notNull().default(1),
     isDefault: boolean().notNull().default(false),
-    /** What one euro is worth in it, as the central bank has published it last, and on which day. */
+    /** What one and the same amount is in each currency, as it was published last, for which day, and by whom. */
     published: doublePrecision(),
     publishedOn: day(),
+    /** The source of a plugin. Without one it was the European Central Bank. */
+    publishedBy: text().$type<ModuleName>(),
   },
   (t) => [
     uniqueIndex("currencies_one_default")
@@ -118,6 +120,7 @@ export const currencies = snakeCase.table(
     check("currencies_rate", sql`${t.rate} > 0 and (${t.rate} = 1 or not ${t.isDefault})`),
     check("currencies_published", sql`${t.published} > 0`),
     check("currencies_published_whole", sql`num_nulls(${t.published}, ${t.publishedOn}) in (0, 2)`),
+    check("currencies_published_by", sql`${t.publishedBy} is null or ${t.published} is not null`),
   ],
 );
 
@@ -332,6 +335,8 @@ export const products = snakeCase.table(
     requireDomain: boolean().notNull().default(false),
     /** The name below which its customers can choose a temporary address. */
     temporaryUnder: text().$type<HostName>(),
+    /** Which name servers lead to it, if not those of its server. */
+    nameservers: json(Schema.Array(HostName)).notNull().default([]),
     /** How many are left; no limit if there is no number. */
     stock: integer(),
     /** The day on which there will be more of it, once it is sold out. */
@@ -751,6 +756,8 @@ export const tlds = snakeCase.table(
     letters: json(NameLetters),
     /** Where wsctl asks about names itself. Without it, IANA's list of RDAP servers says where. */
     lookup: json(Lookup),
+    /** Which name servers its domains get, if not those of the settings. */
+    nameservers: json(Schema.Array(HostName)).notNull().default([]),
     label: extensionLabel(),
     /** What a year costs the operator, as long as no registrar says so. */
     cost: ownAmount(),

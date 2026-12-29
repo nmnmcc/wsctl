@@ -296,4 +296,62 @@ layer(World.layer, { buildPerTest: true })("What pictures tell", (test) => {
       [],
     );
   });
+
+  test("a photo of an iPhone that is made to keep wsctl busy is read as fast as any other", () => {
+    const known = (id: number) => box("infe", bytes(2, 0, 0, 0), number(id, 2), number(0, 2), text("Exif\0"));
+    const lying = (info: ReadonlyArray<Uint8Array>, places: ReadonlyArray<Uint8Array>, megabytes: number) =>
+      joined([
+        box("ftyp", text("heic\0\0\0\0mif1heic")),
+        box("meta", number(0, 4), box("iinf", number(0, 4), number(info.length, 2), ...info), box("iloc", ...places)),
+        box("mdat", new Uint8Array(megabytes * 1024 * 1024)),
+      ]);
+    // Each part says that it lies in as many pieces as there can be, which take no room in the list.
+    const crowded = lying(
+      Array.makeBy(2000, (index) => known(1000 + index)),
+      [bytes(0, 0, 0, 0, 0, 0), number(20, 2), ...Array.makeBy(20, (id) => joined([number(id, 4), number(0xffff, 2)]))],
+      0,
+    );
+    // Each of many pieces is the whole file.
+    const everywhere = joined([number(0, 4), number(0xffff_ffff, 4)]);
+    const overlapping = lying(
+      [known(1)],
+      [
+        bytes(0, 0, 0, 0, 0x44, 0),
+        number(1, 2),
+        joined([number(1, 2), number(0, 2), number(40_000, 2)]),
+        ...Array.replicate(everywhere, 40_000),
+      ],
+      4,
+    );
+    const times = Array.map([crowded, overlapping], (file) => {
+      const before = performance.now();
+      const kept = Effect.runSync(Stream.mkUint8Array(withoutTraces(Stream.make(file))));
+      assert.strictEqual(kept.length, file.length);
+      return performance.now() - before;
+    });
+    assert.deepStrictEqual(
+      Array.filter(times, (time) => time > 1000),
+      [],
+    );
+  });
+
+  test.effect("a picture of any kind that breaks off is kept as far as it goes", () =>
+    Effect.gen(function* () {
+      const canvas = webpPart("VP8X", joined([bytes(0b0001_1100), new Uint8Array(9)]));
+      const moving = webp(canvas, webpPart("VP8 ", bytes(1, 2, 3)), webpPart("EXIF", text("52.5200 N")));
+      const still = joined([
+        beginning,
+        chunk("IHDR", number(1, 4)),
+        chunk("tEXt", text("52.5200 N")),
+        chunk("IEND", bytes()),
+      ]);
+      yield* Effect.forEach([moving, still], (whole) =>
+        Effect.forEach(Array.range(0, whole.length), (length) =>
+          Effect.map(plainer(whole.subarray(0, length)), (file) => {
+            assert.isFalse(holds(file, "52.5"));
+          }),
+        ),
+      );
+    }),
+  );
 });

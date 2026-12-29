@@ -14,6 +14,7 @@ export const connections = {
     signIn: "Sign-in services",
     accessPoint: "Access points",
     authority: "Tax authorities",
+    rateSource: "Exchange rates",
     connector: "Other systems",
   },
   /** What is left at a registrar, and what is to be paid from it soon. */

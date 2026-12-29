@@ -268,7 +268,7 @@ const connect = (
   /** The user of a customer, who is made with their first machine. */
   const userOf = (account: Panel.Account) => {
     const { owner, password } = account;
-    return Panel.personFor(account, {
+    const found = Panel.personFor(account, {
       ...usersOf(account),
       add: Effect.map(
         ask(
@@ -282,6 +282,8 @@ const connect = (
         ({ uid }) => uid,
       ),
     });
+    // The password of a service is that of its machine, whoever the user is.
+    return Effect.map(found, ({ person }) => person);
   };
 
   const isRunning = (vpsid: number) =>

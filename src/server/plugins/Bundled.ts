@@ -18,6 +18,7 @@ import interworxPlugin from "@nmnmcc/wsctl-interworx";
 import molliePlugin from "@nmnmcc/wsctl-mollie";
 import namecheapPlugin from "@nmnmcc/wsctl-namecheap";
 import namesiloPlugin from "@nmnmcc/wsctl-namesilo";
+import openExchangeRatesPlugin from "@nmnmcc/wsctl-open-exchange-rates";
 import paypalPlugin from "@nmnmcc/wsctl-paypal";
 import pleskPlugin from "@nmnmcc/wsctl-plesk";
 import proxmoxPlugin from "@nmnmcc/wsctl-proxmox";
@@ -49,6 +50,7 @@ const plugins = [
   ["@nmnmcc/wsctl-unionpay", unionpayPlugin],
   ["@nmnmcc/wsctl-vies", viesPlugin],
   ["@nmnmcc/wsctl-hmrc", hmrcPlugin],
+  ["@nmnmcc/wsctl-open-exchange-rates", openExchangeRatesPlugin],
   ["@nmnmcc/wsctl-cpanel", cpanelPlugin],
   ["@nmnmcc/wsctl-plesk", pleskPlugin],
   ["@nmnmcc/wsctl-directadmin", directadminPlugin],
