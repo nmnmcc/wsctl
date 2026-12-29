@@ -6,7 +6,7 @@
  * every few seconds: being refused makes the database work for nobody.
  */
 import { and, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
-import { Array, Context, Data, DateTime, Effect, Layer, MutableHashMap, Option, Schedule } from "effect";
+import { Array, Context, Data, DateTime, Effect, Layer, MutableHashMap, Option, Ref, Schedule } from "effect";
 import { IpNetwork } from "effect/net";
 
 import type { SignInEnd } from "#domain/Applications";
@@ -277,11 +277,15 @@ const forgetNetworks = Effect.fnUntraced(function* (today: CalendarDate) {
   yield* writer.delete(turnedAway).where(isOld);
 });
 
-/** Older days are not shown. */
-const forgetOld = Effect.gen(function* () {
-  const writer = yield* Writer;
+/** The day at the place of the operator. */
+const dayNow = Effect.gen(function* () {
   const { settings } = yield* office;
-  const today = ofInstant(DateTime.setZone(yield* DateTime.now, settings.timeZone));
+  return ofInstant(DateTime.setZone(yield* DateTime.now, settings.timeZone));
+});
+
+/** Older days are not shown. */
+const forgetOld = Effect.fnUntraced(function* (today: CalendarDate) {
+  const writer = yield* Writer;
   const first = addDays(today, 1 - toldDays);
   yield* forgetNetworks(today);
   yield* writer.delete(blockDays).where(lt(blockDays.day, first));
@@ -323,6 +327,8 @@ export class Tallies extends Context.Service<
       const asking = MutableHashMap.empty<string, Hits>();
       const refused = MutableHashMap.empty<Refused, Hits>();
       const turned = MutableHashMap.empty<Turned, number>();
+      /** The last day on which what is old was forgotten. */
+      const forgottenOn = yield* Ref.make<CalendarDate | null>(null);
 
       const write = Effect.gen(function* () {
         const hits = yield* taken(blocked);
@@ -341,7 +347,9 @@ export class Tallies extends Context.Service<
           refusals,
           turnings,
         ];
-        if (Array.every(all, Array.isReadonlyArrayEmpty)) return;
+        const today = yield* dayNow;
+        // What is old is forgotten on every day, also on one on which nothing is counted.
+        if (Array.every(all, Array.isReadonlyArrayEmpty) && (yield* Ref.get(forgottenOn)) === today) return;
         const { transaction } = yield* Database;
         yield* transaction(
           Effect.all(
@@ -353,13 +361,14 @@ export class Tallies extends Context.Service<
               writeAskings(askings),
               writeRefusals(refusals),
               writeTurned(turnings),
-              forgetOld,
+              forgetOld(today),
             ],
             {
               discard: true,
             },
           ),
         );
+        yield* Ref.set(forgottenOn, today);
       }).pipe(
         (effect) => onItsOwn(effect, "How often somebody was turned away was not written down"),
         Effect.provideContext(services),

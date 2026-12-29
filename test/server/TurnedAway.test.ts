@@ -295,6 +295,17 @@ layer(World.layer, { buildPerTest: true })("Who was turned away", (test) => {
     }),
   );
 
+  test.effect("is known by its country alone after 90 days, also if nobody is turned away any more", () =>
+    Effect.gen(function* () {
+      yield* taking(200, listOf(usual));
+      yield* times("2.0.0.1", 2);
+      yield* write;
+      yield* TestClock.adjust("91 days");
+      yield* write;
+      assert.deepStrictEqual(yield* networksIn({ from: World.begin }), [[null, "DE", 2]]);
+    }),
+  );
+
   test.effect("is not told apart by network if a program has very many of them", () =>
     Effect.gen(function* () {
       yield* taking(200, listOf(usual));
