@@ -32,7 +32,7 @@ import { CreditCause, CreditReason, CreditRefundOutcome } from "#domain/Credit";
 import { Printed } from "#domain/CustomFields";
 import type { Agreed } from "#domain/Discount";
 import { DisputeCause, DisputeState, Evidence } from "#domain/Disputes";
-import { DomainFacts } from "#domain/Domains";
+import { Arrival, asOrdered, DomainFacts, TransferCourse } from "#domain/Domains";
 import { Description } from "#domain/Electronic";
 import { Hold } from "#domain/Hold";
 import { Certificate, CertificateState, Leading } from "#domain/Hosted";
@@ -1034,6 +1034,10 @@ export const domains = snakeCase.table(
     authCode: bytes(),
     /** When its customer was asked for that, as its transfer waits for nothing else since then. */
     codeAskedAt: instant(),
+    /** How its transfer goes on, from its beginning until it is here. */
+    course: json(TransferCourse),
+    /** What is to be done once it has come from another registrar. */
+    arrival: json(Arrival).notNull().default(asOrdered),
     /** Why its transfer came to nothing, in the words of its registrar, until it begins anew. */
     transferFailure: text(),
     /** What the registrar asks if the registry wants more for this name than for others, as it was accepted. */

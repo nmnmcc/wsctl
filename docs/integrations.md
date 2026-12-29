@@ -861,7 +861,9 @@ website shows at the first of the addresses, and tells whether browsers trust it
 
 The page of a service and that of a domain show this to staff and to the customer. If the domain of a service leads
 astray, its customer reads there what the domain should have and what was found, and has it looked at again with
-**Check** after a change, without waiting for the next day. A domain whose website is not here only shows
+**Check** after a change, without waiting for the next day. If your registrar keeps the records of the domain and answers for it,
+**Restore records** has the domain and `www` lead to the server again, and leaves all other records alone. The last changes of the
+records are below, each with the way back. A domain whose website is not here only shows
 what was seen, as nothing is wrong with that. **Sales → Domains** says of every name to which server it leads and until when its
 certificate is valid. **Pointing elsewhere** there has those that lead to another server than that of their hosting service. A domain
 without a service of its own name is there only if it leads to none of your servers, as its website may be in another service.
@@ -944,6 +946,14 @@ what it is for, and changes need the [permission](security.md#people-and-account
 
 While a registration or a transfer is under way, there is one page, with what is done and what comes next. A [transfer code
 that is missing](billing.md#domains-from-other-providers) is entered there.
+
+Once a transfer has begun, the page names the registrar that still has the domain, as the registry told before, and the day
+on which it began. Namecheap and NameSilo also tell what it waits for: their own checks, the answer to a mail, or the release
+by the present registrar. For a generic extension such as `.com`, the page then names the last day on which the domain comes, as
+[ICANN's rules](https://www.icann.org/en/contracted-parties/accredited-registrars/resources/domain-name-transfers/policy) give a
+registrar five days to object, and the new expiry date, a year after the present one. Customers can already choose its name
+servers, its registrant and its transfer lock there, and wsctl tells your registrar once the domain is there. DNS records can
+only be entered then. wsctl cannot call back a transfer that has begun; that is a matter for the support of your registrar.
 
 ### What registrars know
 

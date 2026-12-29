@@ -101,6 +101,11 @@ export const domains: CustomerTexts["domains"] = {
     begin: "Iniciar transferência",
     failed: "A transferência falhou",
     codeSaved: "Código de transferência salvo",
+    from: "Registrador atual",
+    begun: "Transferência iniciada",
+    comesBy: "Conclusão até",
+    expiresThen: "Novo vencimento",
+    steps: { checks: "Em verificação", consent: "Aguardando confirmação por e-mail", release: "Aguardando liberação" },
   },
   dns: {
     keptAt: (servers: string) => `Registros mantidos em ${servers}`,

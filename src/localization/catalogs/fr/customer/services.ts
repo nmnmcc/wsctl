@@ -95,6 +95,7 @@ export const services: CustomerTexts["services"] = {
     address: "Adresse",
     same: "Conforme",
     differs: "Différent",
+    restore: "Restaurer les enregistrements",
     checkedAt: "Vérifié",
     wrong: "Différences",
   },

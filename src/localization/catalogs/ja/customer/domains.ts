@@ -89,6 +89,11 @@ export const domains: CustomerTexts["domains"] = {
     begin: "移管を開始",
     failed: "移管に失敗しました",
     codeSaved: "認証コードを保存しました",
+    from: "現在のレジストラ",
+    begun: "移管開始",
+    comesBy: "完了期限",
+    expiresThen: "移管後の有効期限",
+    steps: { checks: "確認中", consent: "メールでの承認待ち", release: "移管元の承認待ち" },
   },
   dns: {
     keptAt: (servers: string) => `レコードの管理先は ${servers}`,

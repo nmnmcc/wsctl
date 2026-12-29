@@ -1,5 +1,5 @@
 /** The first page about a service: how it stands, when what happens with it, what it is made of, and what it uses. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -39,6 +39,7 @@ import { AwaitedChange } from "./AwaitedChange.ts";
 import { Checks, checksOf } from "./Checks.ts";
 import { KeepButton, LookButton, ServiceMenu } from "./Deeds.ts";
 import { planOf, Tabs, titleOf } from "./Frame.ts";
+import { LeadHome, RecordChanges } from "./LeadHome.ts";
 import * as Machine from "./Machine.ts";
 import { OpenPanel } from "./OpenPanel.ts";
 import { Pieces } from "./Pieces.ts";
@@ -144,10 +145,8 @@ export const Summary = Html.component({
                   look: "main",
                 })
               : isAstray && registration !== null && may("domains.change")
-                ? LinkButton(h, {
-                    label: texts.domains.servers.change,
-                    href: CustomerRoute.DomainServers.href({ params: { name: registration.name } }),
-                    look: "main",
+                ? LeadHome(h, {
+                    props: { ...Struct.pick(registration, ["id", "name"]), address: addressOf(service) },
                   })
                 : rights.signsIn &&
                   OpenPanel(h, {
@@ -441,6 +440,10 @@ export const Summary = Html.component({
             figures,
             Timeline(h, words, isLive ? vocabulary.serviceStatus[status] : null, events),
             isAstray && look !== null && Checks(h, words, texts, service, look),
+            isAstray &&
+              registration !== null &&
+              may("domains.change") &&
+              RecordChanges(h, { props: { id: registration.id } }),
             isWebsite && Pieces(h, { props: { service } }),
             status === "suspended" &&
               Option.match(AsyncResult.value(h.queries.owed), {

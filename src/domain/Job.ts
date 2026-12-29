@@ -78,6 +78,7 @@ export const DomainJob = Schema.Literals([
   "sync",
   "nameservers",
   "contacts",
+  "lock",
   "idProtection",
   "forwards",
   "agreedForwards",

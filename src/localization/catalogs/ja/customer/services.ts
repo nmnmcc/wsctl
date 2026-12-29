@@ -88,6 +88,7 @@ export const services: CustomerTexts["services"] = {
     address: "アドレス",
     same: "一致",
     differs: "不一致",
+    restore: "レコードを復元",
     checkedAt: "確認日時",
     wrong: "不一致の数",
   },

@@ -88,6 +88,7 @@ export const services: CustomerTexts["services"] = {
     address: "地址",
     same: "一致",
     differs: "不一致",
+    restore: "恢复记录",
     checkedAt: "检查时间",
     wrong: "不一致",
   },

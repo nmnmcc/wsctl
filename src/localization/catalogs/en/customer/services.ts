@@ -102,6 +102,7 @@ export const services = {
     address: "Address",
     same: "Matches",
     differs: "Differs",
+    restore: "Restore records",
     checkedAt: "Checked",
     wrong: "Differences",
   },

@@ -14,6 +14,7 @@ import { Words } from "#components/Words";
 import { Delegation } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { OwnDomainView } from "#domain/OwnDomains";
+import { isLiveDomain } from "#domain/Vocabulary";
 
 import { addresses, commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -69,7 +70,7 @@ export const Servers = Html.component({
       query: GetInformation,
       // Where there is no registrar, nobody could tell.
       args: ({ props: { domain }, reads: { visit } }) =>
-        rightsOf(visit, domain).can("lock") ? { params: { id: domain.id } } : undefined,
+        rightsOf(visit, domain).can("lock") && isLiveDomain(domain.status) ? { params: { id: domain.id } } : undefined,
     },
     look: {
       query: GetDomainLook,
@@ -86,7 +87,10 @@ export const Servers = Html.component({
   .make({
     init: () => null,
     update: {
-      Saved: ($) => $.run(going($.props.domain.name, "dns").pipe(Command.asNoop)),
+      Saved: ($) => {
+        const { name, status } = $.props.domain;
+        return $.run((isLiveDomain(status) ? going(name, "dns") : going(name)).pipe(Command.asNoop));
+      },
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -168,7 +172,10 @@ export const Servers = Html.component({
                     ),
                   ),
                 ),
-              fields.finish(words.messages.common.save, hrefOf(name, "dns")),
+              fields.finish(
+                words.messages.common.save,
+                isLiveDomain(domain.status) ? hrefOf(name, "dns") : hrefOf(name),
+              ),
             ),
             h.aside
               .class("stack stack-l")

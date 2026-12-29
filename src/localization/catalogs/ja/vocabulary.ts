@@ -650,6 +650,7 @@ export const vocabulary: Messages["vocabulary"] = {
     sync: "ドメイン情報の照会",
     nameservers: "ドメインのネームサーバーの設定",
     contacts: "ドメインの連絡先の設定",
+    lock: "ドメインの移管ロックの設定",
     idProtection: "ドメインの登録者情報の非公開を設定",
     forwards: "ドメインのメール転送を終了",
     leads: "ドメインをサイトへ転送",

@@ -2,7 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, Schema } from "effect";
 
 import { ServiceId } from "#domain/Ids";
-import { passingOn, redirecting, SiteLead } from "#domain/SiteLeads";
+import { leadingHome, passingOn, redirecting, SiteLead } from "#domain/SiteLeads";
 import { namesAt } from "#domain/SiteMail";
 import { HostName } from "#domain/Text";
 import { changed, Forward, shortly, valueOf, ZoneRecord } from "#domain/Zone";
@@ -43,6 +43,25 @@ describe("A domain that leads on to a website", () => {
     assert.deepStrictEqual(redirecting(after, site, "permanent"), { removed: [], added: [] });
     const { added, removed } = redirecting(after, site, "temporary");
     assert.deepStrictEqual([added.length, removed.length], [2, 2]);
+  });
+
+  it("is led home to the server of its website, with www behind it, and keeps all else", () => {
+    const change = leadingHome(old, site, "192.0.2.10");
+    assert.deepStrictEqual(told(changed(old, change)), [
+      "A vpn 203.0.113.2",
+      "TXT @ owner=lena",
+      "MX @ mx.elsewhere.example",
+      "A @ 192.0.2.10",
+      "CNAME www shop.example",
+    ]);
+    const after = changed(old, change);
+    assert.deepStrictEqual(leadingHome(after, site, "192.0.2.10"), { added: [], removed: [] });
+    // An address of the other kind beside the right one leads some of the visitors elsewhere.
+    const half = [...after, record({ _tag: "AAAA", host: "@", ttl: 3600, address: "2001:db8::1" })];
+    assert.strictEqual(leadingHome(half, site, "192.0.2.10").removed.length, 2);
+    // Nobody gets a name that they did not have, and nothing is done without an address.
+    assert.deepStrictEqual(told(leadingHome([], site, "192.0.2.10").added), ["A @ 192.0.2.10"]);
+    assert.deepStrictEqual(leadingHome(old, site, ""), { added: [], removed: [] });
   });
 
   it("passes the mail to each name on to the same name, wherever that went before", () => {
