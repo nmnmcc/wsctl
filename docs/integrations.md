@@ -1022,8 +1022,7 @@ domain has besides its name.
 
 The page of a domain says which name servers it has: those that the registrar tells, or else those that were entered in
 wsctl, or else those that [the daily look](#where-domains-lead) found. Whoever changes them, a customer or staff, chooses
-whose they are: yours, which are those of the server where the domain has its hosting, or else the **Default name servers** of
-**Settings → Domains**; those of the registrar, if it keeps records for the domain; or those of another provider, which are
+whose they are: yours, which are those that [a new domain would get](billing.md#name-servers); those of the registrar, if it keeps records for the domain; or those of another provider, which are
 entered. If the registrar answers for the domain now, the form says how many records have no effect after that, and **Check**
 [compares them](#dns-records-and-email-forwarding).
 

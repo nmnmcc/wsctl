@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f3182649-aba4-4577-a4dd-001b7fe38277",
+  "prevIds": [
+    "4dab1432-39b0-4853-ae5f-3ce0f101dfb5"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "nameservers"
+      ],
+      "writes": [
+        "s|col|public.products.nameservers",
+        "n|col|public.products.nameservers",
+        "e|col|public.products.nameservers"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tlds",
+        "nameservers"
+      ],
+      "writes": [
+        "s|col|public.tlds.nameservers",
+        "n|col|public.tlds.nameservers",
+        "e|col|public.tlds.nameservers"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "awaits_hosting"
+      ],
+      "writes": [
+        "s|col|public.domains.awaits_hosting",
+        "n|col|public.domains.awaits_hosting",
+        "e|col|public.domains.awaits_hosting"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "nameservers",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tlds",
+        "name": "nameservers",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "awaits_hosting",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

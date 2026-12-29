@@ -60,6 +60,7 @@ import {
   officeWording,
   withAccount,
 } from "./Operation.ts";
+import * as OwnNameservers from "./OwnNameservers.ts";
 import * as PanelChoices from "./PanelChoices.ts";
 import { accountsAt } from "./PanelPackages.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
@@ -890,6 +891,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
             kind: true,
             module: true,
             moduleSettings: true,
+            nameservers: true,
             quantities: true,
             taxable: true,
           },
@@ -938,7 +940,13 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "choices",
     ]),
     // What it is called is for staff.
-    server: rest.server === null ? null : Struct.omit(rest.server, ["name"]),
+    server:
+      rest.server === null
+        ? null
+        : {
+            ...Struct.omit(rest.server, ["name"]),
+            nameservers: [...OwnNameservers.ofAccount(rest.product, rest.server)],
+          },
     sshKey: Predicate.isNull(rest.sshKey) ? null : yield* SshKeys.named(rest.sshKey),
     fields: yield* CustomFields.filledFields({ _tag: "Service", serviceId: id, productId: rest.productId }, "customer"),
     options: (yield* chosenAmong([rest.choices]))(rest.choices),

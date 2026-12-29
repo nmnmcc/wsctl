@@ -266,7 +266,7 @@ export const list = Effect.fn("ExtensionPrices.list")(function* ({ currency, yea
     return {
       extension: tld,
       registrar,
-      ...Struct.pick(subject, ["acceptanceRequired", "authCodeRequired", "isOnSale", "label"]),
+      ...Struct.pick(subject, ["acceptanceRequired", "authCodeRequired", "isOnSale", "label", "nameservers"]),
       isPriced: HashSet.has(priced, tld),
       categories: Array.map(categories, Struct.get("id")),
       prices,

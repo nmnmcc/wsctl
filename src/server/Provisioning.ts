@@ -86,6 +86,7 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
+import * as OwnNameservers from "./OwnNameservers.ts";
 import * as PanelChoices from "./PanelChoices.ts";
 import * as PanelLinks from "./PanelLinks.ts";
 import { hasAccount } from "./PanelPackages.ts";
@@ -438,25 +439,6 @@ interface Candidate {
   readonly accounts: number;
 }
 
-/** The servers of a panel that take new services, or those of one group. */
-const open = (module: PanelName, group: string) =>
-  and(
-    eq(tables.servers.module, module),
-    eq(tables.servers.disabled, false),
-    group === "" ? undefined : eq(tables.servers.groupName, group),
-  );
-
-/** The servers one of which gets the services of a product. A product that staff set up has none. */
-export const serversFor = Effect.fn("Provisioning.serversFor")(function* ({
-  module,
-  serverGroup,
-}: Pick<typeof tables.products.$inferSelect, "module" | "serverGroup">) {
-  if (Predicate.isNull(module)) return [];
-  const { read } = yield* Database;
-  const { ip, nameservers } = tables.servers;
-  return yield* read.select({ ip, nameservers }).from(tables.servers).where(open(module, serverGroup));
-});
-
 /** The preferred server if it has room, or else the one of the product's group that is next by the rule of the group. */
 export const nextServer = Effect.fn("Provisioning.nextServer")(function* (
   module: PanelName,
@@ -468,7 +450,7 @@ export const nextServer = Effect.fn("Provisioning.nextServer")(function* (
   const found = yield* read
     .select({ id: servers.id, name: servers.name, maxAccounts: servers.maxAccounts })
     .from(servers)
-    .where(open(module, group))
+    .where(Servers.isOpen(module, group))
     .orderBy(asc(servers.createdAt), asc(servers.id));
   const occupied = yield* read
     .select({ id: services.serverId, accounts: count() })
@@ -496,7 +478,12 @@ export const nextServer = Effect.fn("Provisioning.nextServer")(function* (
 const takeServer = Effect.fnUntraced(function* (module: PanelName, group: string, preferred: ServerId | null) {
   const writer = yield* Writer;
   const { serverGroups, servers } = tables;
-  yield* writer.select({ id: servers.id }).from(servers).where(open(module, group)).orderBy(servers.id).for("update");
+  yield* writer
+    .select({ id: servers.id })
+    .from(servers)
+    .where(Servers.isOpen(module, group))
+    .orderBy(servers.id)
+    .for("update");
   yield* writer
     .select({ name: serverGroups.name })
     .from(serverGroups)
@@ -555,6 +542,9 @@ const begins = Effect.fnUntraced(function* (
     ...(service.endsOn === null ? yield* Services.lasting(today, product?.termDays ?? null) : {}),
   });
   yield* Metering.fromZero(service.id);
+  if (Predicate.isNotNull(service.domain)) {
+    yield* OwnNameservers.follow({ customerId: service.customerId, name: service.domain });
+  }
   if (Array.isReadonlyArrayNonEmpty(settings.panelLinks)) yield* provision(service.id, "links");
   if (!isWelcomed) return;
   yield* mailCustomer(service.customerId, { _tag: "ServiceWelcome", serviceId: service.id });

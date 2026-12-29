@@ -198,7 +198,13 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
       mail("welcomeTemplateId", own.welcome),
       ...AccountInputs(h, words, texts, form, { panels, servers }),
       ...(delivery._tag === "Feature" ? feature(delivery) : []),
-      marks(["setup", "delivery", "welcomeTemplateId"]),
+      place !== null &&
+        fields.lines(fields.cell("nameservers"), {
+          label: texts.sales.domain.nameservers,
+          hint: own.nameserversHint,
+          rows: 2,
+        }),
+      marks(["setup", "delivery", "nameservers", "welcomeTemplateId"]),
     ),
     fields.group(
       "ending",

@@ -1190,6 +1190,7 @@ export const anExtension = (values: Partial<ExtensionEdit> = {}): ExtensionEdit 
   letters: null,
   longest: 63,
   lookup: null,
+  nameservers: [],
   prices: [],
   fees: [],
   ...values,

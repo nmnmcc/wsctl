@@ -99,6 +99,7 @@ const plan = (values: Partial<ProductInput> = {}) =>
       welcomeTemplateId: null,
       termDays: null,
       temporaryUnder: null,
+      nameservers: [],
       farewellTemplateId: null,
       upgrades: [],
       addons: [],

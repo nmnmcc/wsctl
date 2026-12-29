@@ -332,6 +332,8 @@ export const products = snakeCase.table(
     requireDomain: boolean().notNull().default(false),
     /** The name below which its customers can choose a temporary address. */
     temporaryUnder: text().$type<HostName>(),
+    /** Which name servers lead to it, if not those of its server. */
+    nameservers: json(Schema.Array(HostName)).notNull().default([]),
     /** How many are left; no limit if there is no number. */
     stock: integer(),
     /** The day on which there will be more of it, once it is sold out. */
@@ -748,6 +750,8 @@ export const tlds = snakeCase.table(
     letters: json(NameLetters),
     /** Where wsctl asks about names itself. Without it, IANA's list of RDAP servers says where. */
     lookup: json(Lookup),
+    /** Which name servers its domains get, if not those of the settings. */
+    nameservers: json(Schema.Array(HostName)).notNull().default([]),
     label: extensionLabel(),
     /** What a year costs the operator, as long as no registrar says so. */
     cost: ownAmount(),

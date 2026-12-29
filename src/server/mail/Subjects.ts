@@ -108,6 +108,7 @@ import * as Modules from "../Modules.ts";
 import { asked, Office, ofAccount } from "../Operation.ts";
 import * as OwnAffiliate from "../OwnAffiliate.ts";
 import * as OwnInvoices from "../OwnInvoices.ts";
+import * as OwnNameservers from "../OwnNameservers.ts";
 import { wayIn } from "../PanelChoices.ts";
 import * as Payables from "../Payables.ts";
 import * as Payments from "../Payments.ts";
@@ -675,15 +676,17 @@ const aboutEnding = Effect.fnUntraced(function* (id: CancelRequestId) {
   };
 });
 
-/** Everything with which someone gets to a service. */
 /** Where a service is, as programs and other providers have to be told. */
 const placeIn = (
-  service: { readonly ip: string },
+  service: {
+    readonly ip: string;
+    readonly product: Pick<typeof tables.products.$inferSelect, "nameservers"> | null;
+  },
   server: Pick<typeof tables.servers.$inferSelect, "hostname" | "ip" | "nameservers"> | null | undefined,
 ) => ({
   server: server?.hostname ?? "",
   ip: service.ip === "" ? (server?.ip ?? "") : service.ip,
-  nameservers: listed(server?.nameservers ?? [], Array.join("\n")),
+  nameservers: listed(OwnNameservers.ofAccount(service.product, server), Array.join("\n")),
 });
 
 /** When something is next to be paid for a service, and how much. */
@@ -698,6 +701,7 @@ const renewalOf = Effect.fnUntraced(function* (
   });
 });
 
+/** Everything with which someone gets to a service. */
 const aboutAccess = (...statuses: ReadonlyArray<ServiceStatus>) =>
   Effect.fnUntraced(function* (id: ServiceId) {
     const vault = yield* Vault;

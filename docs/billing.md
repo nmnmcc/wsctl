@@ -1382,6 +1382,26 @@ A **label** (popular, new, sale) draws attention to an extension in the store. *
 customers narrow the list down. You name them in every language in **Extension categories**, say which extensions are in each,
 and put them into the order in which the store shows them. An extension can be in several.
 
+### Name servers
+
+A new domain, or one that comes from another provider, gets the first of these that there are:
+
+1. those that the customer or you have entered in the order,
+2. those of the hosting that the customer has for this domain here: the **Name servers** of the product, on its page **Setup**, or else
+   those of the server on which it is,
+3. the **Name servers** of the extension, or of [several at once](#several-extensions-at-once),
+4. those of the hosting that is ordered with the domain and is still to be set up, if every server on which that can be has the
+   same,
+5. the **Default name servers** in **Settings → Domains**.
+
+Some registries register a domain only once its name servers answer for it. The name servers of its hosting do so as soon as that is
+set up, which may be later. Enter some for such an extension that answer for every domain. When a domain and its hosting come
+from one order, wsctl leads the domain to the name servers of the hosting once both are there, unless somebody has named others for it
+by then.
+
+The name servers of a product are also those of which its customers read on the page of the service and in the mail about it. Other
+name servers for an extension, a product or a server hold for what comes from then on: domains that are here stay where they lead.
+
 ### The search for a domain
 
 **Domains** in the store has the prices of all extensions: for a registration, a transfer and a renewal, and for the redemption,
@@ -1402,8 +1422,8 @@ file. An address can look up 20 lists in an hour, as each of them asks registrar
 ### Domains from other providers
 
 A domain can also stay where it is. Whoever configures a product with **Existing domain** reads which name servers and which
-address the domain has now, and which it needs for the product, each with a button that copies it. The name servers are those of
-the servers on which the product can be set up, or else those in **Settings → Domains**, and the address is that of the server.
+address the domain has now, and which it needs for the product, each with a button that copies it. The name servers are [those of
+the product](#name-servers), and the address is that of the server.
 Either is left out if it is known only once the product is set up: where the servers of the group differ in it, and for the
 address also where each account gets one of its own. A name below a domain, such as `shop.example.com`, needs only an address.
 From one IP address, 60 domains can be looked at in a minute.
@@ -1481,8 +1501,8 @@ registrar changes the cost.
 
 ### Several extensions at once
 
-Choose extensions in the list, and then **Edit**, to set the same for all of them: their registrar, categories and label,
-whether a transfer needs a code and a registration an accepted order, what [extras](#extras-of-domains) cost, and for how many
+Choose extensions in the list, and then **Edit**, to set the same for all of them: their registrar, categories, label and [name
+servers](#name-servers), whether a transfer needs a code and a registration an accepted order, what [extras](#extras-of-domains) cost, and for how many
 years they are offered. Below each of these stands what they have now, or **Several values**. Tick what you want to change.
 Whatever has no tick stays as it is at each of them.
 
