@@ -4,10 +4,11 @@ import type { Html } from "effect/ui/html";
 
 import { FilterChoice } from "#components/Filter";
 import { type Mood, Status } from "#components/Show";
-import { OrderBadge, ServiceBadge } from "#components/Status";
+import { OrderBadge, QuoteBadge, ServiceBadge } from "#components/Status";
 import type { ViewLink } from "#components/Views";
 import type { Wording } from "#components/Words";
 import type { OrderState } from "#domain/Orders";
+import type { QuoteEntry } from "#domain/Quotes";
 import type { TranslationState } from "#domain/Translations";
 import type { ServiceStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -96,3 +97,11 @@ export const stateViews = <State extends string>(
     };
   }),
 ];
+
+/** Whether a quote waits for its reader no longer, as its last day has passed. Of any other nobody cares about that day. */
+export const isOver = ({ isExpired, stage }: Pick<QuoteEntry, "isExpired" | "stage">): boolean =>
+  isExpired && stage === "delivered";
+
+/** The state of a quote for staff, who offer it again once it has expired. */
+export const QuoteState = <M>(h: Html.H<M>, { texts, words }: Reads, quote: Pick<QuoteEntry, "isExpired" | "stage">) =>
+  isOver(quote) ? Status(h, "quiet", texts.billing.quotes.expired) : QuoteBadge(h, words, quote.stage);

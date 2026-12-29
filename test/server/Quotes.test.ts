@@ -14,6 +14,7 @@ import * as tables from "#server/database/schema/index";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
 import * as Rewriting from "#server/Rewriting";
+import * as Search from "#server/Search";
 
 import * as Desk from "../support/desk.ts";
 import { wholeCountry } from "../support/places.ts";
@@ -187,6 +188,12 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       // It is still noon of 1 February in London, and 21:00 in Tokyo.
       yield* World.setDay("2025-02-01");
       World.isWith(yield* view(customerId, late), { isExpired: true });
+      const { entries } = yield* inquiry(Search.list({ q: "new shop", kind: "Quote" }));
+      const over = Array.map(entries, ({ hit }) => hit._tag === "Quote" && [hit.id, hit.isExpired]);
+      assert.sameDeepMembers(over, [
+        [last, false],
+        [late, true],
+      ]);
       yield* refusal(accept(customerId, late), "quote_expired");
       yield* refusal(operation(Quotes.send(late)), "quote_expired");
       yield* accept(customerId, last);

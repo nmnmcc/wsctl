@@ -17,7 +17,6 @@ import { QuoteMessages } from "#components/QuoteMessages";
 import { QuoteSteps } from "#components/QuoteSteps";
 import { Detail, Figures, Head, Part } from "#components/Record";
 import { Breaking, Day, Facts, Status } from "#components/Show";
-import { QuoteBadge } from "#components/Status";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import type { Amount } from "#domain/Amount";
@@ -46,6 +45,7 @@ import { CustomerLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.t
 import { NotesAbout } from "../../NotesAbout.ts";
 import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
+import { isOver, QuoteState } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
@@ -370,34 +370,21 @@ export const Quote = Html.component({
         });
 
       return LoadedPage(h, words, h.queries.quote, (quote) => {
-        const {
-          deposit,
-          id,
-          introduction,
-          isExpired,
-          notes,
-          openedAt,
-          openings,
-          recipient,
-          staffNotes,
-          stage,
-          subject,
-        } = quote;
+        const { deposit, id, introduction, notes, openedAt, openings, recipient, staffNotes, stage, subject } = quote;
         const prospect = recipient._tag === "Prospect" ? recipient.prospect : null;
         const isOpen = open !== undefined && stage !== "accepted";
         return Page(h, {
           props: { title: subject },
           view: (page) => {
-            const isOver = isExpired && stage === "delivered";
             /** What it is at this moment, unless its reader has answered or never got it. */
-            const now = isOver
+            const now = isOver(quote)
               ? billing.quotes.expired
               : stage === "delivered" || stage === "on_hold"
                 ? vocabulary.quoteStage[stage]
                 : null;
             const head = {
               title: page.title(h.h1),
-              state: isOver ? Status(h, "quiet", billing.quotes.expired) : QuoteBadge(h, words, stage),
+              state: QuoteState(h, h.reads, quote),
               actions: [actions(quote)],
             };
             const isEditing = isOpen && quote.order === null && open === "edit";
@@ -494,6 +481,7 @@ export const Quote = Html.component({
                             more: Opening(h, {
                               props: {
                                 label: common.edit,
+                                about: own.staffNotes,
                                 look: "text",
                                 href: StaffRoute.Quote.href({ params: { id }, search: { form: "note" } }),
                               },

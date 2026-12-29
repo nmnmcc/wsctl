@@ -419,8 +419,9 @@ export const StaffQuoteFilter = Schema.Struct({
   customerId: Schema.optionalKey(CustomerId),
   /** The administrator who has sent it. */
   senderId: Schema.optionalKey(AdminId),
-  /** The first and the last day on which it may end. */
+  /** The first day on which it may end. */
   endsFrom: Schema.optionalKey(CalendarDate),
+  /** The last day on which it may end. */
   endsUntil: Schema.optionalKey(CalendarDate),
 });
 export type StaffQuoteFilter = typeof StaffQuoteFilter.Type;

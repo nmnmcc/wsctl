@@ -3,15 +3,7 @@ import { Array, pipe, String } from "effect";
 import type { Html } from "effect/ui/html";
 
 import type { IconName } from "#components/Icon";
-import {
-  CustomerBadge,
-  DisputeBadge,
-  DomainBadge,
-  InvoiceBadge,
-  ProjectBadge,
-  QuoteBadge,
-  TicketBadge,
-} from "#components/Status";
+import { CustomerBadge, DisputeBadge, DomainBadge, InvoiceBadge, ProjectBadge, TicketBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
 import { codeOf } from "#domain/Logs";
 import { Related } from "#domain/Matter";
@@ -20,7 +12,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { Recurring } from "./pages/sales/Recurring.ts";
 import { StaffRoute } from "./routes.ts";
-import { SetupBadge, StateBadge } from "./States.ts";
+import { QuoteState, SetupBadge, StateBadge } from "./States.ts";
 
 /** The name of each kind is that of its page, if it has one. */
 export const kindNames = ({ logs, search, titles }: StaffTexts): Readonly<Record<HitKind, string>> => ({
@@ -261,7 +253,7 @@ export const HitBadge = <M>(h: Html.H<M>, { texts, words }: Reads, hit: Hit) =>
     Domain: ({ status }) => DomainBadge(h, words, status),
     Invoice: ({ invoice }) => InvoiceBadge(h, words, invoice),
     Order: ({ state }) => StateBadge(h, { texts, words }, state),
-    Quote: ({ stage }) => QuoteBadge(h, words, stage),
+    Quote: (quote) => QuoteState(h, { texts, words }, quote),
     Ticket: ({ status }) => TicketBadge(h, words, status),
     Project: ({ status }) => ProjectBadge(h, words, status),
     Server: () => null,

@@ -13,15 +13,14 @@ import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Day, Moment, Status } from "#components/Show";
-import { QuoteBadge } from "#components/Status";
+import { Day, Moment } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 
 import { addresses, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
-import { stateViews } from "../../States.ts";
+import { isOver, QuoteState, stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { QuoteRecipient } from "./QuoteRecipient.ts";
@@ -157,10 +156,7 @@ export const Quotes = Html.component({
                       },
                       {
                         name: sales.state,
-                        cell: (row, { isExpired, stage }) =>
-                          isExpired && stage === "delivered"
-                            ? Status(row, "quiet", own.expired)
-                            : QuoteBadge(row, words, stage),
+                        cell: (row, quote) => QuoteState(row, h.reads, quote),
                       },
                       {
                         name: billing.quote.opened,
@@ -174,10 +170,8 @@ export const Quotes = Html.component({
                       },
                       {
                         name: document.validUntil,
-                        cell: (row, { isExpired, stage, validUntil }) =>
-                          row.span
-                            .class(isExpired && stage === "delivered" && "late")
-                            .children(Day(row, words, validUntil)),
+                        cell: (row, quote) =>
+                          row.span.class(isOver(quote) && "late").children(Day(row, words, quote.validUntil)),
                       },
                       {
                         name: billing.quote.reminder,

@@ -57,6 +57,8 @@ export const Hit = Schema.TaggedUnion({
     number: Schema.String,
     subject: Schema.String,
     stage: QuoteStage,
+    /** Whether its last day has passed. */
+    isExpired: Schema.Boolean,
     /** Whom it is for, with an account or without. */
     recipient: Schema.String,
   },

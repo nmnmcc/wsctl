@@ -3088,6 +3088,8 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
       const { id } = yield* firstOf(office, `customers?search=${lena}`);
       yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main .head").getByRole("link", { name: "Write email" }).waitFor());
+      yield* asked(() => page.getByRole("link", { name: "New: Notes", exact: true }).waitFor());
       yield* asked(() => page.getByRole("link", { name: "Products", exact: true }).last().click());
       const rows = page.locator(".records tbody tr");
       yield* asked(() => rows.filter({ hasText: "Domain" }).first().waitFor());
@@ -3248,6 +3250,7 @@ layer(services, {
 
       yield* asked(() => page.goto(at("/admin/customers")));
       yield* asked(() => page.getByRole("link", { name: "Lena Schmidt" }).first().click());
+      yield* asked(() => page.locator("main .head").getByRole("button", { name: "More" }).click());
       yield* asked(() => page.getByRole("link", { name: "View as customer" }).click());
       yield* asked(() => front.getByRole("button", { name: "Open" }).click());
       yield* asked(() => page.waitForURL(`${url}/`));
