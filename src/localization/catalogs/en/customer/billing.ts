@@ -146,7 +146,6 @@ export const billing = {
     submit: (amount: string) => `Add ${amount}`,
     steps: "Suggested amounts",
     after: "New credit",
-    automatic: "Use credit for new invoices",
     turnedOn: "Credit pays new invoices",
     turnedOff: "Credit is only used when selected",
     bought: (year: string) => `Added in ${year}`,
@@ -166,14 +165,6 @@ export const billing = {
     chargedNow: "Charged right away",
     perInvoice: "Selected for each invoice",
     empty: "No payment methods",
-    settings: "Settings",
-    automatic: "Automatic charges",
-    notice: "Notice before a charge",
-    days: "days",
-    limit: "Limit per charge",
-    /** There is no notice, or no limit. */
-    none: "None",
-    next: "After a decline, charge the next one",
     charges: "Charges",
     noCharges: "No charges",
     /** What came of a charge. */

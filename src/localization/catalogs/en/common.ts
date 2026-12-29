@@ -262,6 +262,18 @@ export const common = {
     pending: "Waiting for the bank",
     failed: "Payment method not saved",
   },
+  /** How the invoices of an account are paid by themselves. */
+  charging: {
+    title: "Settings",
+    automatic: "Automatic charges",
+    notice: "Notice before a charge",
+    days: "days",
+    limit: "Limit per charge",
+    /** There is no notice, or no limit. */
+    none: "None",
+    next: "After a decline, charge the next one",
+    usesCredit: "Use credit for new invoices",
+  },
   /** What something costs from a day on. */
   priceFrom: (price: string, day: string) => `${price} from ${day}`,
   /** Which days something is about. */

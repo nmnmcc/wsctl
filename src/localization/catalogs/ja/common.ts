@@ -239,6 +239,16 @@ export const common: Common = {
     pending: "銀行の確認待ち",
     failed: "お支払い方法を保存できませんでした",
   },
+  charging: {
+    title: "設定",
+    automatic: "自動決済",
+    notice: "決済前のお知らせ",
+    days: "日前",
+    limit: "1 回の決済の上限",
+    none: "なし",
+    next: "決済できないときは次の方法を使用",
+    usesCredit: "新しい請求書に残高を使用",
+  },
   priceFrom: (price: string, day: string) => `${day} から ${price}`,
   /** Which days something is about. */
   spans: {

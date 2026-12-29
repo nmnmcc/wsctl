@@ -251,6 +251,16 @@ export const common: Common = {
     pending: "Aguardando o banco",
     failed: "Forma de pagamento não salva",
   },
+  charging: {
+    title: "Configurações",
+    automatic: "Cobrança automática",
+    notice: "Aviso antes de uma cobrança",
+    days: "dias",
+    limit: "Limite por cobrança",
+    none: "Nenhum",
+    next: "Depois de uma recusa, cobrar a próxima",
+    usesCredit: "Usar o crédito em novas faturas",
+  },
   priceFrom: (price: string, day: string) => `${price} a partir de ${day}`,
   /** Which days something is about. */
   spans: {

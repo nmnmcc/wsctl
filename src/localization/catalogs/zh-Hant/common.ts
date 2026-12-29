@@ -238,6 +238,16 @@ export const common: Common = {
     pending: "等待銀行確認",
     failed: "付款方式未儲存",
   },
+  charging: {
+    title: "設定",
+    automatic: "自動扣款",
+    notice: "扣款前通知",
+    days: "天",
+    limit: "單筆上限",
+    none: "無",
+    next: "扣款遭拒後改用下一種",
+    usesCredit: "自動抵扣新帳單",
+  },
   priceFrom: (price: string, day: string) => `${day} 起 ${price}`,
   /** Which days something is about. */
   spans: {

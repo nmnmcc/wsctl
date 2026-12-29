@@ -1029,7 +1029,8 @@ Customers decide on the same page how that goes for their account:
   that changes.
 - **After a decline, charge the next one**: without it, only the first one is charged.
 
-Below that are the coming charges, and every charge that was made or declined.
+Below that are the coming charges, and every charge that was made or declined. Staff read what a customer has chosen in **Payment
+methods** and in **Credit** on the page of the customer, such as when somebody asks why their credit was not used.
 
 Customers can move the next charge of an invoice to a later day, from the menu of its page. **Postponement of charges by customers** in **Settings → Invoices** says how many days after the one on which the invoice is due that can be, seven at
 first; if it is empty, customers cannot move any. They never get as far as a day on which a late fee is added, or something is
