@@ -1,0 +1,506 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "908a5ee4-390b-4d1a-b26a-d61955ca0f49",
+  "prevIds": [
+    "b27d8e29-35cc-41c1-b662-8e50071ee3f0",
+    "8d05cd6e-51ba-4829-acd6-8d98f1a5d184"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_merger_records"
+      ],
+      "writes": [
+        "s|tbl|public.ticket_merger_records",
+        "n|tbl|public.ticket_merger_records",
+        "e|tbl|public.ticket_merger_records",
+        "n|rel|public.ticket_merger_records",
+        "n|type|public.ticket_merger_records"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_mergers"
+      ],
+      "writes": [
+        "s|tbl|public.ticket_mergers",
+        "n|tbl|public.ticket_mergers",
+        "e|tbl|public.ticket_mergers",
+        "n|rel|public.ticket_mergers",
+        "n|type|public.ticket_mergers",
+        "n|rel|public.ticket_mergers_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ticket_merger_records",
+        "ticket_merger_records_merger_id_holder_index"
+      ],
+      "writes": [
+        "s|idx|public.ticket_merger_records_merger_id_holder_index",
+        "n|idx|public.ticket_merger_records_merger_id_holder_index",
+        "e|idx|public.ticket_merger_records_merger_id_holder_index",
+        "n|rel|public.ticket_merger_records_merger_id_holder_index"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_merger_records",
+        "n|sch|public",
+        "n|col|public.ticket_merger_records.merger_id",
+        "n|col|public.ticket_merger_records.holder"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ticket_mergers",
+        "ticket_mergers_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ticket_mergers_customer_id_index",
+        "n|idx|public.ticket_mergers_customer_id_index",
+        "e|idx|public.ticket_mergers_customer_id_index",
+        "n|rel|public.ticket_mergers_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_mergers",
+        "n|sch|public",
+        "n|col|public.ticket_mergers.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_merger_records"
+      ],
+      "writes": [
+        "s|fk|public.ticket_merger_records.ticket_merger_records_merger_id_ticket_mergers_id_fkey",
+        "n|fk|public.ticket_merger_records.ticket_merger_records_merger_id_ticket_mergers_id_fkey",
+        "e|fk|public.ticket_merger_records.ticket_merger_records_merger_id_ticket_mergers_id_fkey",
+        "n|con|public.ticket_merger_records.ticket_merger_records_merger_id_ticket_mergers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_merger_records",
+        "n|sch|public",
+        "n|tbl|public.ticket_mergers",
+        "n|sch|public",
+        "n|col|public.ticket_merger_records.merger_id",
+        "n|col|public.ticket_mergers.id",
+        "e|uniqueness|public.ticket_mergers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_mergers"
+      ],
+      "writes": [
+        "s|fk|public.ticket_mergers.ticket_mergers_id_ticket_aliases_id_fkey",
+        "n|fk|public.ticket_mergers.ticket_mergers_id_ticket_aliases_id_fkey",
+        "e|fk|public.ticket_mergers.ticket_mergers_id_ticket_aliases_id_fkey",
+        "n|con|public.ticket_mergers.ticket_mergers_id_ticket_aliases_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_mergers",
+        "n|sch|public",
+        "n|tbl|public.ticket_aliases",
+        "n|sch|public",
+        "n|col|public.ticket_mergers.id",
+        "n|col|public.ticket_aliases.id",
+        "e|uniqueness|public.ticket_aliases.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_mergers"
+      ],
+      "writes": [
+        "s|fk|public.ticket_mergers.ticket_mergers_customer_id_customers_id_fkey",
+        "n|fk|public.ticket_mergers.ticket_mergers_customer_id_customers_id_fkey",
+        "e|fk|public.ticket_mergers.ticket_mergers_customer_id_customers_id_fkey",
+        "n|con|public.ticket_mergers.ticket_mergers_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_mergers",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.ticket_mergers.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ticket_merger_records",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ticket_mergers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_merger_records",
+        "name": "merger_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_merger_records",
+        "name": "holder",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_merger_records",
+        "name": "key",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_merger_records",
+        "name": "is_own",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_merger_records",
+        "name": "was",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_merger_records",
+        "name": "became",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_mergers",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_mergers",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_mergers",
+        "name": "remaining_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_mergers",
+        "name": "former",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_mergers",
+        "name": "until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_mergers",
+        "name": "turn",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "always",
+          "name": "ticket_mergers_turn_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "9223372036854775807",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_merger_records",
+        "name": "ticket_merger_records_merger_id_holder_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "merger_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "holder",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_mergers",
+        "name": "ticket_mergers_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_merger_records",
+        "name": "ticket_merger_records_merger_id_ticket_mergers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "merger_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ticket_mergers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_mergers",
+        "name": "ticket_mergers_id_ticket_aliases_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ticket_aliases",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_mergers",
+        "name": "ticket_mergers_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_mergers",
+        "name": "ticket_mergers_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

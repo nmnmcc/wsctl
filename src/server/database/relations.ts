@@ -722,6 +722,10 @@ export const relations = defineRelations(schema, (r) => ({
   },
   ticketAliases: {
     ticket: r.one.tickets({ from: r.ticketAliases.ticketId, to: r.tickets.id, optional: false }),
+    merger: r.one.ticketMergers({ from: r.ticketAliases.id, to: r.ticketMergers.id }),
+  },
+  ticketMergers: {
+    alias: r.one.ticketAliases({ from: r.ticketMergers.id, to: r.ticketAliases.id, optional: false }),
   },
   ticketOpinions: {
     scores: r.many.ticketScores({ from: r.ticketOpinions.ticketId, to: r.ticketScores.ticketId }),

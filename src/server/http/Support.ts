@@ -117,6 +117,8 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
     showPassword: ({ params }) => operation(Support.showPassword(params.id, params.field)),
     remove: ({ params }) => operation(Filing.remove(params.id)),
     merge: ({ payload }) => operation(Filing.merge(payload)),
+    separate: ({ payload }) => Filing.separateSome(payload),
+
     editSome: ({ payload }) => Filing.editSome(payload),
     answerSome: ({ payload }) => Filing.answerSome(payload),
     handOverSome: ({ payload }) => Filing.handOverSome(payload),

@@ -94,6 +94,12 @@ export const support: StaffTexts["support"] = {
           many: `${tickets.text} de chamados encerrados`,
           other: `${tickets.text} chamados encerrados`,
         }),
+      merged: (tickets) =>
+        plural(tickets, {
+          one: `${tickets.text} chamado unido`,
+          many: `${tickets.text} de chamados unidos`,
+          other: `${tickets.text} chamados unidos`,
+        }),
       pinned: (tickets) =>
         plural(tickets, {
           one: `${tickets.text} chamado fixado`,
@@ -115,7 +121,7 @@ export const support: StaffTexts["support"] = {
     },
     /** Leads to those that an outage can be the reason for. */
     ofIssue: "Chamados sobre isto",
-    mergeHint: "O mais antigo permanece, com seu número",
+    mergeHint: (days) => `O mais antigo permanece, com seu número; isso pode ser desfeito por ${days}`,
     block: (senders) =>
       plural(senders, {
         one: `Bloquear ${senders.text} remetente`,
@@ -284,9 +290,18 @@ export const support: StaffTexts["support"] = {
     stays: "Manter",
     files: "Arquivos",
     after: "Depois de unir",
-    consequence: "Os dois números levam ao chamado mantido; só o solicitante dele o vê",
+    consequence: (days) =>
+      `Os dois números levam ao chamado mantido; só o solicitante dele o vê; isso pode ser desfeito por ${days}`,
     holds: (number, messages, files) =>
       `${number} · ${plural(messages, { one: `${messages.text} mensagem`, many: `${messages.text} de mensagens`, other: `${messages.text} mensagens` })}, ${plural(files, { one: `${files.text} arquivo`, many: `${files.text} de arquivos`, other: `${files.text} arquivos` })}`,
+    former: {
+      title: "Chamados unidos",
+      until: (number, day) => `${number} · pode ser separado até ${day}`,
+      separate: "Separar",
+      question: (number) => `Separar o chamado ${number}`,
+      consequence: "Ele recupera número, mensagens e status; o que foi escrito depois permanece aqui",
+      done: "Chamados separados",
+    },
   },
   fee: {
     title: "Trabalho pago",

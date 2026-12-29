@@ -344,6 +344,18 @@ export const TicketMerger = Schema.Struct({
 });
 export type TicketMerger = typeof TicketMerger.Type;
 
+/** For how many days a ticket that has become a part of another one can be made one of its own again. */
+export const separableFor = 30;
+
+/** A ticket that has become a part of another one. Its number leads there. */
+export const FormerTicket = Schema.Struct({
+  id: TicketId,
+  number: TicketNumber,
+  /** Until when it can be made a ticket of its own again, and what it was about, as long as that is possible. */
+  separable: Schema.NullOr(Schema.Struct({ subject: Schema.String, until: CalendarDate })),
+});
+export type FormerTicket = typeof FormerTicket.Type;
+
 export const SomeTickets = Schema.Struct({ tickets: some.check(Schema.isNonEmpty()) });
 export type SomeTickets = typeof SomeTickets.Type;
 
@@ -569,6 +581,9 @@ export const TicketStep = Schema.TaggedUnion({
   Assigned: { name: Schema.String },
   /** Other tickets have become a part of it. */
   Merged: { numbers: Schema.Array(Schema.String) },
+  /** It and another one, which had become one, are two again. */
+  Separated: { number: Schema.String },
+
   /** Some of its messages are a ticket of their own now. */
   Split: { number: Schema.String },
   Closed: {},
@@ -705,7 +720,9 @@ export const StaffTicketView = Schema.Struct({
   service: Schema.NullOr(ServiceName),
   /** The invoices that the customer says are wrong. */
   invoices: Schema.Array(InvoiceName),
-  formerNumbers: Schema.Array(TicketNumber),
+  /** The tickets that have become a part of it. */
+  former: Schema.Array(FormerTicket),
+
   replies: Schema.Array(StaffReplyView),
   /** Who gets a mail about everything that happens to it. */
   watchers: Schema.Array(Colleague),

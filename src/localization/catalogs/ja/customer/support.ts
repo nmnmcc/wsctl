@@ -76,6 +76,7 @@ export const support: CustomerTexts["support"] = {
       moved: (department) => `${department} に移動`,
       assigned: (name) => `${name} が担当`,
       merged: (numbers) => `${numbers} を統合`,
+      separated: (number) => `${number} から分離`,
       split: (number) => `メッセージを ${number} に分割`,
       closed: "終了",
       reopened: "再開",

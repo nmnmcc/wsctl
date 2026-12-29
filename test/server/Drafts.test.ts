@@ -82,7 +82,7 @@ layer(World.layer, { buildPerTest: true })("What staff write", (test) => {
     }),
   );
 
-  test.effect("moves along when tickets are merged", () =>
+  test.effect("moves along when tickets are merged, the latest one if somebody had begun in both", () =>
     Effect.gen(function* () {
       const { ada, bo, customerId, departmentId, ticket } = yield* asked;
       yield* TestClock.adjust("1 minute");
@@ -94,7 +94,7 @@ layer(World.layer, { buildPerTest: true })("What staff write", (test) => {
       const id = yield* operation(Filing.merge({ tickets: [ticket.id, other.id] })).pipe(Desk.asAdmin(ada));
       assert.strictEqual(id, ticket.id);
       assert.strictEqual((yield* draftsFor(ada, id)).own?.message, "Of the second");
-      assert.strictEqual((yield* draftsFor(bo, id)).own?.message, "Of the first");
+      assert.strictEqual((yield* draftsFor(bo, id)).own?.message, "Of the second");
     }),
   );
 

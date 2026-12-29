@@ -509,6 +509,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketFieldPasswordShown: ({ field, ticket }) => `お問い合わせ ${ticket} の「${field}」のパスワードを表示`,
   TicketDeleted: ({ ticket }) => `お問い合わせ ${ticket} を削除`,
   TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} をお問い合わせ ${ticket} に統合`,
+  TicketsSeparated: ({ ticket, other }) => `お問い合わせ ${ticket} を ${other} から分離`,
   TicketSplit: ({ ticket, into }) => `お問い合わせ ${ticket} のメッセージを新しいお問い合わせ ${into} に分割`,
   TicketRedacted: ({ ticket }) => `お問い合わせ ${ticket} の文字を黒塗り`,
   TicketMessageDeleted: ({ ticket }) => `お問い合わせ ${ticket} のメッセージを削除`,

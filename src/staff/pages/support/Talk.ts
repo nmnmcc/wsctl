@@ -54,6 +54,7 @@ import { Composer, Composition, spoken } from "./Composer.ts";
 import { Describing } from "./Describing.ts";
 import { type Choices, choices, choicesLayer, DueBy, isSeenBy, latestOf } from "./Desk.ts";
 import { EditTicket, Filing, filingOf } from "./Filing.ts";
+import { Formers } from "./Formers.ts";
 import { HandingOver } from "./HandingOver.ts";
 import { HeldMail } from "./HeldMail.ts";
 import { IssuesAt } from "./IssuesAt.ts";
@@ -439,7 +440,9 @@ export const Talk = Html.component({
         Related(h, { props: { ticketId: id, customerId, ...Struct.pick(ticket, ["fees", "invoices"]) } }),
         NotesAbout(h, { props: { about: { _tag: "Ticket", id } } }),
         !isClosed && opinion,
-        (Array.isReadonlyArrayNonEmpty(ticket.formerNumbers) ||
+        Array.some(ticket.former, ({ separable }) => separable !== null) &&
+          Formers(h, { props: { former: ticket.former } }),
+        (Array.isReadonlyArrayNonEmpty(ticket.former) ||
           Array.isReadonlyArrayNonEmpty(ticket.watchers) ||
           closer !== null) &&
           Part(
@@ -447,8 +450,8 @@ export const Talk = Html.component({
             { title: own.about },
             Facts(h, [
               [
-                common.conversation.formerNumbers(words.format.count(ticket.formerNumbers.length)),
-                words.format.list(ticket.formerNumbers),
+                common.conversation.formerNumbers(words.format.count(ticket.former.length)),
+                words.format.list(Array.map(ticket.former, ({ number }) => number)),
               ],
               [own.watchers, words.format.list(Array.map(ticket.watchers, ({ name }) => name))],
               [own.closer, closer],

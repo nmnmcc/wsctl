@@ -572,6 +572,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketFieldPasswordShown: ({ field, ticket }) => `Senha em “${field}” no chamado ${ticket} consultada`,
   TicketDeleted: ({ ticket }) => `Chamado ${ticket} excluído`,
   TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} unidos ao chamado ${ticket}`,
+  TicketsSeparated: ({ ticket, other }) => `Chamado ${ticket} separado de ${other}`,
   TicketSplit: ({ ticket, into }) => `Mensagens do chamado ${ticket} movidas para o novo chamado ${into}`,
   TicketRedacted: ({ ticket }) => `Texto do chamado ${ticket} tarjado`,
   TicketMessageDeleted: ({ ticket }) => `Mensagem do chamado ${ticket} excluída`,

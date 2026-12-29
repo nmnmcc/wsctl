@@ -12,7 +12,7 @@ import * as Several from "#components/Several";
 import { Words } from "#components/Words";
 import { TicketId } from "#domain/Ids";
 import { Refusals } from "#domain/Several";
-import { StaffTicketEntry, TicketsEdit, TicketsHandover } from "#domain/Support";
+import { separableFor, StaffTicketEntry, TicketsEdit, TicketsHandover } from "#domain/Support";
 import { TicketStatusId } from "#domain/TicketStatus";
 
 import { commands } from "../../Client.ts";
@@ -202,32 +202,45 @@ const Tagging = Html.component({
   .pipe(Component.provide(EditTickets.layer));
 
 /** What was done to several tickets with one press, or in a form. */
-export const TicketsDeed = Schema.Literals(["answered", "closed", "pinned", "unpinned", "changed"]);
+export const TicketsDeed = Schema.Literals(["answered", "closed", "merged", "pinned", "unpinned", "changed"]);
 const deedOf = (name: string): typeof TicketsDeed.Type =>
   name === "close"
     ? "closed"
     : name === "answer"
       ? "answered"
-      : name === "pin"
-        ? "pinned"
-        : name === "unpin"
-          ? "unpinned"
-          : "changed";
+      : name === "merge"
+        ? "merged"
+        : name === "pin"
+          ? "pinned"
+          : name === "unpin"
+            ? "unpinned"
+            : "changed";
 
-/** What the tickets were before it, by which it is taken back, those that were alike together. Nothing if it cannot be. */
-export const Former = Schema.NullOr(Schema.Array(TicketsEdit));
+/** What the tickets were before it, by which it is taken back. Nothing if it cannot be. */
+export const Former = Schema.NullOr(
+  Schema.Union([
+    /** Those that were alike together. */
+    Schema.TaggedStruct("Filed", { edits: Schema.Array(TicketsEdit) }),
+    /** Each was one of its own. */
+    Schema.TaggedStruct("Apart", { tickets: Schema.Array(TicketId) }),
+  ]),
+);
 const formerOf = (name: string, tickets: ReadonlyArray<StaffTicketEntry>): typeof Former.Type => {
   if (name === "pin" || name === "unpin") {
     // One that was pinned already stays so.
     const isNew = name === "unpin";
     const turned = Array.filter(tickets, ({ pinned }) => pinned === isNew);
-    return [{ pinned: isNew, tickets: Array.map(turned, Struct.get("id")) }];
+    return { _tag: "Filed", edits: [{ pinned: isNew, tickets: Array.map(turned, Struct.get("id")) }] };
   }
+  if (name === "merge") return { _tag: "Apart", tickets: Array.map(tickets, Struct.get("id")) };
   return name === "close" || name === "status"
-    ? Array.map(Record.values(Array.groupBy(tickets, ({ status }): string => status.id)), (alike) => ({
-        status: alike[0].status.id,
-        tickets: Array.map(alike, Struct.get("id")),
-      }))
+    ? {
+        _tag: "Filed",
+        edits: Array.map(Record.values(Array.groupBy(tickets, ({ status }): string => status.id)), (alike) => ({
+          status: alike[0].status.id,
+          tickets: Array.map(alike, Struct.get("id")),
+        })),
+      }
     : null;
 };
 
@@ -303,7 +316,7 @@ export const TicketsActions = Html.component({
                 name: "merge",
                 label: deeds.merge,
                 icon: "link",
-                doubt: { question: deedTitles.merge(count), consequence: mergeHint },
+                doubt: { question: deedTitles.merge(count), consequence: mergeHint(words.format.days(separableFor)) },
               },
               { name: "close", label: deeds.close, icon: "check" },
               mayRemove && { label: deeds.remove, icon: "delete", isBad: true, href: to("remove") },

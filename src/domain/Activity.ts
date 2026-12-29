@@ -503,6 +503,9 @@ export const Activity = Schema.TaggedUnion({
   TicketDeleted: Ticket,
   /** Other tickets became a part of this one. */
   TicketsMerged: { ...Ticket, merged: Schema.Array(Text) },
+  /** It and another one, which had become one, are two again. */
+  TicketsSeparated: { ...Ticket, other: Text },
+
   /** Some of its messages became a ticket of their own. */
   TicketSplit: { ...Ticket, into: Text },
   /** Words were blacked out in it. Which ones is not said. */

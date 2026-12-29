@@ -76,6 +76,7 @@ export const support: CustomerTexts["support"] = {
       moved: (department) => `Transferido para ${department}`,
       assigned: (name) => `Atribuído a ${name}`,
       merged: (numbers) => `Unido a ${numbers}`,
+      separated: (number) => `Separado de ${number}`,
       split: (number) => `Mensagens movidas para ${number}`,
       closed: "Fechado",
       reopened: "Reaberto",

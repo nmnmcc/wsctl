@@ -194,6 +194,15 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       NeedsOfStaff,
       "support.change",
     ),
+    /**
+     * Makes tickets that have become a part of another one tickets of their own again, by the IDs that they had. Each gets
+     * back its number and all that was in it, and what was written since stays in the other one. That is possible for 30
+     * days, and those that are none any more are left out.
+     */
+    HttpApiEndpoint.post("separate", "/ticket-separations", { payload: SomeTickets, error }).annotate(
+      NeedsOfStaff,
+      "support.change",
+    ),
     /** Changes some tickets in the same way. Those that are gone by now are left out. */
     HttpApiEndpoint.post("editSome", "/ticket-edits", { payload: TicketsEdit, error }).annotate(
       NeedsOfStaff,

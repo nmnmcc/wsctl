@@ -337,6 +337,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketJudged: "対応の評価",
     TicketDeleted: "お問い合わせの削除",
     TicketsMerged: "お問い合わせの統合",
+    TicketsSeparated: "お問い合わせの分離",
     TicketSplit: "お問い合わせの分割",
     TicketRedacted: "お問い合わせ内の文字の黒塗り",
     TicketMessageDeleted: "お問い合わせ内のメッセージの削除",

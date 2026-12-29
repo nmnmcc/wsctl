@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { Array, Effect, Redacted, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
+import { CalendarDate } from "#domain/CalendarDate";
 import type { ActivityId, AdminId, CustomerId, TicketId } from "#domain/Ids";
 import { RecordId } from "#domain/Matter";
 import { block } from "#domain/Redaction";
@@ -515,7 +516,13 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       const left = yield* staffView(admin, younger.id);
       World.isWith(left, {
         number: younger.number,
-        formerNumbers: [older.number],
+        former: [
+          {
+            id: older.id,
+            number: older.number,
+            separable: { subject: "No mail", until: CalendarDate.make("2025-02-14") },
+          },
+        ],
         createdAt,
       });
       assert.strictEqual((yield* staffView(admin, older.id)).id, younger.id);

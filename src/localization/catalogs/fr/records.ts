@@ -587,6 +587,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Consultation du mot de passe sous « ${field} » dans la demande ${ticket}`,
   TicketDeleted: ({ ticket }) => `Suppression de la demande ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `Fusion de ${format.list(merged)} avec la demande ${ticket}`,
+  TicketsSeparated: ({ ticket, other }) => `Séparation de la demande ${ticket} et de ${other}`,
   TicketSplit: ({ ticket, into }) => `Déplacement de messages de la demande ${ticket} vers la nouvelle demande ${into}`,
   TicketRedacted: ({ ticket }) => `Caviardage de texte dans la demande ${ticket}`,
   TicketMessageDeleted: ({ ticket }) => `Suppression d’un message de la demande ${ticket}`,

@@ -495,6 +495,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketFieldPasswordShown: ({ field, ticket }) => `查看工单 ${ticket} 的“${field}”中的密码`,
   TicketDeleted: ({ ticket }) => `删除工单 ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `将工单 ${format.list(merged)} 合并到工单 ${ticket}`,
+  TicketsSeparated: ({ ticket, other }) => `将工单 ${ticket} 与 ${other} 重新分开`,
   TicketSplit: ({ ticket, into }) => `将工单 ${ticket} 的部分消息拆分为新工单 ${into}`,
   TicketRedacted: ({ ticket }) => `抹去工单 ${ticket} 中的内容`,
   TicketMessageDeleted: ({ ticket }) => `删除工单 ${ticket} 中的一条消息`,

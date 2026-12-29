@@ -68,6 +68,11 @@ export const support: StaffTexts["support"] = {
         plural(tickets, { one: `${tickets.text} Anfrage beantwortet`, other: `${tickets.text} Anfragen beantwortet` }),
       closed: (tickets) =>
         plural(tickets, { one: `${tickets.text} Anfrage geschlossen`, other: `${tickets.text} Anfragen geschlossen` }),
+      merged: (tickets) =>
+        plural(tickets, {
+          one: `${tickets.text} Anfrage zusammengeführt`,
+          other: `${tickets.text} Anfragen zusammengeführt`,
+        }),
       pinned: (tickets) =>
         plural(tickets, { one: `${tickets.text} Anfrage angeheftet`, other: `${tickets.text} Anfragen angeheftet` }),
       unpinned: (tickets) =>
@@ -77,7 +82,7 @@ export const support: StaffTexts["support"] = {
     },
     /** Leads to those that an outage can be the reason for. */
     ofIssue: "Anfragen dazu",
-    mergeHint: "Die älteste bleibt, mit ihrer Nummer",
+    mergeHint: (days) => `Die älteste bleibt, mit ihrer Nummer; das lässt sich ${days} lang rückgängig machen`,
     block: (senders) => `${senders.text} Absender blockieren`,
     everyone: "Alle Anfragen",
     empty: "Keine Anfragen",
@@ -233,9 +238,19 @@ export const support: StaffTexts["support"] = {
     stays: "Behalten",
     files: "Dateien",
     after: "Nach dem Zusammenführen",
-    consequence: "Beide Nummern führen zur verbleibenden Anfrage; nur wer sie gestellt hat, sieht sie",
+    consequence: (days) =>
+      `Beide Nummern führen zur verbleibenden Anfrage; nur wer sie gestellt hat, sieht sie; das lässt sich ${days} lang rückgängig machen`,
     holds: (number, messages, files) =>
       `${number} · ${plural(messages, { one: `${messages.text} Nachricht`, other: `${messages.text} Nachrichten` })}, ${plural(files, { one: `${files.text} Datei`, other: `${files.text} Dateien` })}`,
+    former: {
+      title: "Zusammengeführte Anfragen",
+      until: (number, day) => `${number} · trennbar bis ${day}`,
+      separate: "Trennen",
+      question: (number) => `Anfrage ${number} trennen`,
+      consequence:
+        "Die Anfrage erhält ihre Nummer, ihre Nachrichten und ihren Status zurück; was seitdem geschrieben wurde, bleibt hier",
+      done: "Anfragen getrennt",
+    },
   },
   fee: {
     title: "Kostenpflichtige Arbeit",

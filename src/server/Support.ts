@@ -336,10 +336,14 @@ export const update = Effect.fnUntraced(function* (id: TicketId, values: Partial
   const ticket = yield* known(first(writer.update(tickets).set(values).where(eq(tickets.id, id)).returning()));
   if (values.priority !== undefined) yield* ReplyTimes.observe(id, yield* saidIn(id));
   const [settled] = yield* TicketStatuses.settle(eq(tickets.id, id));
-  if (settled === undefined) return;
-  const change = Predicate.isNull(settled.closedAt) ? "TicketReopened" : "TicketClosed";
-  yield* audit({ _tag: change, ...referenceOf(ticket) }, ticket.customerId);
+  if (settled !== undefined) yield* recordClosing(ticket, settled.closedAt);
 });
+
+/** Says in the log that a ticket is over, or is not any more. */
+export const recordClosing = (
+  ticket: Parameters<typeof referenceOf>[0] & Pick<Ticket, "customerId">,
+  closedAt: DateTime.Utc | null,
+) => audit({ _tag: closedAt === null ? "TicketReopened" : "TicketClosed", ...referenceOf(ticket) }, ticket.customerId);
 
 /** When the last of some messages was written, and since when whoever asked has waited. The newest one comes first. */
 export const waiting = (
@@ -1191,7 +1195,12 @@ const load = Effect.fnUntraced(function* (id: TicketId, side: "for staff" | "for
         opinion: { with: { scores: true } },
         customer: { columns: { id: true, name: true, email: true, ownerId: true } },
         contact: { columns: { id: true, name: true, email: true, userId: true } },
-        aliases: { columns: { id: true, number: true }, orderBy: { id: "asc" } },
+        aliases: {
+          columns: { id: true, number: true },
+          with: { merger: { columns: { former: true, until: true } } },
+          orderBy: { id: "asc" },
+        },
+
         watchers: { columns: { id: true, name: true }, orderBy: { name: "asc", id: "asc" } },
         service: ofService,
         invoices: { ...ofInvoice, orderBy: { id: "asc" } },
@@ -1206,8 +1215,6 @@ const load = Effect.fnUntraced(function* (id: TicketId, side: "for staff" | "for
 });
 type Loaded = Effect.Success<ReturnType<typeof load>>;
 type Reply = Loaded["replies"][number];
-
-const formerNumbers = ({ aliases }: Loaded) => Array.map(aliases, Struct.get("number"));
 
 const serviceIn = ({ service }: Pick<Loaded, "service">) => (Predicate.isNull(service) ? null : serviceName(service));
 
@@ -1413,7 +1420,11 @@ const stepsIn = (places: ReadonlyArray<{ readonly id: DepartmentId; readonly nam
   TicketsMerged: ({ merged }: { readonly merged: ReadonlyArray<string> }): ReadonlyArray<TicketStep> => [
     { _tag: "Merged", numbers: merged },
   ],
+  TicketsSeparated: ({ other }: { readonly other: string }): ReadonlyArray<TicketStep> => [
+    { _tag: "Separated", number: other },
+  ],
   TicketSplit: ({ into }: { readonly into: string }): ReadonlyArray<TicketStep> => [{ _tag: "Split", number: into }],
+
   TicketEdited: ({
     changes,
     departmentId,
@@ -1484,7 +1495,8 @@ export const view = Effect.fn("Support.view")(function* (number: TicketNumber) {
     service: serviceIn(ticket),
     guestEmail: ticket.guestEmail,
     invoices: Array.map(ticket.invoices, invoiceMention),
-    formerNumbers: formerNumbers(ticket),
+    formerNumbers: Array.map(ticket.aliases, Struct.get("number")),
+
     copies: Array.map(ticket.copies, ({ email, source }) =>
       Option.match(
         Array.findFirst(contacts, (contact) => contact.email === email),
@@ -2318,7 +2330,10 @@ export const staffView = Effect.fn("Support.staffView")(function* (name: TicketI
     copies: Array.map(ticket.copies, Struct.get("email")),
     opinion: Predicate.isNull(ticket.opinion) ? null : opinionIn(ticket),
     fees: yield* Fees.entries(id),
-    formerNumbers: formerNumbers(ticket),
+    former: Array.map(ticket.aliases, ({ merger, ...alias }) => ({
+      ...alias,
+      separable: merger === null ? null : { subject: merger.former.subject, until: merger.until },
+    })),
     language: ticket.language,
     replies: Array.map(replies, (message) => ({
       ...replyOf(ticket)(message),

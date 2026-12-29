@@ -344,6 +344,7 @@ export const hooks = {
     TicketJudged: "Help rated",
     TicketDeleted: "Ticket deleted",
     TicketsMerged: "Tickets merged",
+    TicketsSeparated: "Tickets separated",
     TicketSplit: "Ticket split",
     TicketRedacted: "Words in a ticket blacked out",
     TicketMessageDeleted: "Message in a ticket deleted",

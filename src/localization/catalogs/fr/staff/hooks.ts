@@ -352,6 +352,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketJudged: "Aide évaluée",
     TicketDeleted: "Demande supprimée",
     TicketsMerged: "Demandes fusionnées",
+    TicketsSeparated: "Demandes séparées",
     TicketSplit: "Demande scindée",
     TicketRedacted: "Texte d’une demande caviardé",
     TicketMessageDeleted: "Message d’une demande supprimé",

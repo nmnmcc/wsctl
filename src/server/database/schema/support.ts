@@ -8,6 +8,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgEnum,
   primaryKey,
   snakeCase,
@@ -304,6 +305,53 @@ export const ticketAliases = snakeCase.table(
     index().on(t.ticketId),
     index("ticket_aliases_searchable").using("gin", sql`${searchable.formerTicket(t)} gin_trgm_ops`),
   ],
+);
+
+/** What a ticket was that has become a part of another one, for as long as it can be made one of its own again. */
+export const ticketMergers = snakeCase.table(
+  "ticket_mergers",
+  {
+    /** The ID that the ticket had. */
+    id: uuid()
+      .$type<TicketId>()
+      .primaryKey()
+      .references(() => ticketAliases.id, { onDelete: "cascade" }),
+    /** Who asked there, if it was a customer. What is kept of it goes with them. */
+    customerId: uuid()
+      .$type<CustomerId>()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    /** The ticket that took it in, which may have become a part of a third one since. */
+    remainingId: uuid().$type<TicketId>().notNull(),
+    /** Its row, as the database writes it. */
+    former: json(Schema.Struct({ subject: Schema.String })).notNull(),
+    /** The last day on which that can be undone. */
+    until: day().notNull(),
+    /** Which of several mergers came first. */
+    turn: bigint({ mode: "number" }).generatedAlwaysAsIdentity().notNull(),
+  },
+  (t) => [index().on(t.customerId)],
+);
+
+/** What the merger of two tickets has changed in what belongs to either of them. */
+export const ticketMergerRecords = snakeCase.table(
+  "ticket_merger_records",
+  {
+    mergerId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => ticketMergers.id, { onDelete: "cascade" }),
+    /** The table that it is in. */
+    holder: text().notNull(),
+    /** What its primary key says, without the ticket. */
+    key: jsonb().notNull(),
+    /** Whether it belonged to the ticket that stayed. */
+    isOwn: boolean().notNull(),
+    /** What it said before, as far as that has changed. All of it, if it is not there any more. */
+    was: jsonb().notNull(),
+    /** What the same columns say since, if it is still there. */
+    became: jsonb(),
+  },
+  (t) => [index().on(t.mergerId, t.holder)],
 );
 
 /** What whoever asked says about the help that they got. */

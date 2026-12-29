@@ -353,6 +353,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketJudged: "Atendimento avaliado",
     TicketDeleted: "Chamado excluído",
     TicketsMerged: "Chamados mesclados",
+    TicketsSeparated: "Chamados separados",
     TicketSplit: "Chamado dividido",
     TicketRedacted: "Texto de um chamado tarjado",
     TicketMessageDeleted: "Mensagem de chamado excluída",

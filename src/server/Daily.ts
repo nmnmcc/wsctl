@@ -1336,6 +1336,7 @@ const outdated = Effect.gen(function* () {
     sessions,
     sharedSecrets,
     ticketDrafts,
+    ticketMergers,
     ticketVisits,
     passes,
     passwordLinks,
@@ -1380,6 +1381,8 @@ const outdated = Effect.gen(function* () {
     [premiumNames, lt(premiumNames.foundAt, Premiums.outdated(now))],
     [assignments, yield* Workbench.settled],
     [ticketVisits, lt(ticketVisits.seenAt, ago(1))],
+    [ticketMergers, lt(ticketMergers.until, today)],
+
     // The mail that has them may be sent once more for some days.
     [digestEntries, lt(digestEntries.toldAt, ago(7))],
     // Whoever opens a ticket again after so long fills its passwords in anew.

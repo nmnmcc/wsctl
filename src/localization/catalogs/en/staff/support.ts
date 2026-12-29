@@ -65,6 +65,8 @@ export const support = {
         plural(tickets, { one: `${tickets.text} ticket answered`, other: `${tickets.text} tickets answered` }),
       closed: (tickets: Count): string =>
         plural(tickets, { one: `${tickets.text} ticket closed`, other: `${tickets.text} tickets closed` }),
+      merged: (tickets: Count): string =>
+        plural(tickets, { one: `${tickets.text} ticket merged`, other: `${tickets.text} tickets merged` }),
       pinned: (tickets: Count): string =>
         plural(tickets, { one: `${tickets.text} ticket pinned`, other: `${tickets.text} tickets pinned` }),
       unpinned: (tickets: Count): string =>
@@ -74,7 +76,7 @@ export const support = {
     },
     /** Leads to those that an outage can be the reason for. */
     ofIssue: "Tickets about this",
-    mergeHint: "The oldest one stays, with its number",
+    mergeHint: (days: string): string => `The oldest one stays, with its number; this can be undone for ${days}`,
     block: (senders: Count): string =>
       plural(senders, { one: `Block ${senders.text} sender`, other: `Block ${senders.text} senders` }),
     everyone: "All tickets",
@@ -237,9 +239,19 @@ export const support = {
     stays: "Keep",
     files: "Files",
     after: "After merging",
-    consequence: "Both numbers lead to the remaining ticket; only its requester can see it",
+    consequence: (days: string): string =>
+      `Both numbers lead to the remaining ticket; only its requester can see it; this can be undone for ${days}`,
     holds: (number: string, messages: Count, files: Count): string =>
       `${number} · ${plural(messages, { one: `${messages.text} message`, other: `${messages.text} messages` })}, ${plural(files, { one: `${files.text} file`, other: `${files.text} files` })}`,
+    /** Tickets that have become a part of this one, and can be made tickets of their own again. */
+    former: {
+      title: "Merged tickets",
+      until: (number: string, day: string): string => `${number} · can be separated until ${day}`,
+      separate: "Separate",
+      question: (number: string): string => `Separate ticket ${number}`,
+      consequence: "It gets back its number, messages and status; what was written since stays here",
+      done: "Tickets separated",
+    },
   },
   /** Paid work that the customer of a ticket can accept. */
   fee: {

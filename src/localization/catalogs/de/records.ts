@@ -569,6 +569,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketFieldPasswordShown: ({ field, ticket }) => `Passwort unter „${field}“ in Anfrage ${ticket} angezeigt`,
   TicketDeleted: ({ ticket }) => `Anfrage ${ticket} gelöscht`,
   TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} mit Anfrage ${ticket} zusammengeführt`,
+  TicketsSeparated: ({ ticket, other }) => `Anfrage ${ticket} wieder von ${other} getrennt`,
   TicketSplit: ({ ticket, into }) => `Nachrichten aus Anfrage ${ticket} in die neue Anfrage ${into} verschoben`,
   TicketRedacted: ({ ticket }) => `Text in der Anfrage ${ticket} geschwärzt`,
   TicketMessageDeleted: ({ ticket }) => `Nachricht in Anfrage ${ticket} gelöscht`,

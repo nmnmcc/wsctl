@@ -363,41 +363,54 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("show what a ticket has led to, and make one of two of which they choose the one that stays", () =>
-    Effect.gen(function* () {
-      const page = yield* opened(yield* Office);
-      const problems = listenTo(page);
-      yield* asked(() => page.goto(at("/admin/tickets?search=Alte+Fassung&as=table"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.getByRole("link", { name: "Alte Fassung einer Seite" }).first().click());
-      const related = page
-        .locator("section", { has: page.getByRole("heading", { name: "Related", exact: true }) })
-        .last();
-      const front = page.locator("dialog[open]");
-      yield* asked(() => related.getByRole("button", { name: "Add", exact: true }).click());
-      yield* asked(() => entryIn(page, "New billable item").click());
-      yield* asked(() => front.getByRole("textbox", { name: "Description" }).fill("Copy of a page"));
-      yield* asked(() => front.getByRole("textbox", { name: "Unit price" }).fill("12"));
-      yield* asked(() => front.getByRole("textbox", { name: "Quantity" }).fill("2"));
-      // The customer would be asked first, and pays a tax on top.
-      yield* asked(() => front.getByText("Proposal of €28.56").waitFor());
-      yield* asked(() => front.locator("label", { hasText: "Bill after the customer has accepted" }).click());
-      assert.deepStrictEqual(yield* obstacles(page), []);
-      yield* asked(() => front.getByRole("button", { name: "Save" }).click());
-      yield* asked(() => related.getByRole("link", { name: "2 × Copy of a page" }).waitFor());
+  it.effect(
+    "show what a ticket has led to, make one of two of which they choose the one that stays, and separate them",
+    () =>
+      Effect.gen(function* () {
+        const page = yield* opened(yield* Office);
+        const problems = listenTo(page);
+        yield* asked(() => page.goto(at("/admin/tickets?search=Alte+Fassung&as=table"), { waitUntil: "networkidle" }));
+        yield* asked(() => page.getByRole("link", { name: "Alte Fassung einer Seite" }).first().click());
+        const related = page
+          .locator("section", { has: page.getByRole("heading", { name: "Related", exact: true }) })
+          .last();
+        const front = page.locator("dialog[open]");
+        yield* asked(() => related.getByRole("button", { name: "Add", exact: true }).click());
+        yield* asked(() => entryIn(page, "New billable item").click());
+        yield* asked(() => front.getByRole("textbox", { name: "Description" }).fill("Copy of a page"));
+        yield* asked(() => front.getByRole("textbox", { name: "Unit price" }).fill("12"));
+        yield* asked(() => front.getByRole("textbox", { name: "Quantity" }).fill("2"));
+        // The customer would be asked first, and pays a tax on top.
+        yield* asked(() => front.getByText("Proposal of €28.56").waitFor());
+        yield* asked(() => front.locator("label", { hasText: "Bill after the customer has accepted" }).click());
+        assert.deepStrictEqual(yield* obstacles(page), []);
+        yield* asked(() => front.getByRole("button", { name: "Save" }).click());
+        yield* asked(() => related.getByRole("link", { name: "2 × Copy of a page" }).waitFor());
 
-      yield* asked(() => page.locator("main .head").getByRole("button").last().click());
-      yield* asked(() => entryIn(page, "Merge tickets").click());
-      // What else the customer has open is offered before anybody types.
-      yield* asked(() => front.getByRole("combobox", { name: "Other ticket" }).press("ArrowDown"));
-      yield* asked(() => page.getByRole("option", { name: "Neue Startseite" }).click());
-      yield* asked(() => front.locator("label", { hasText: "Neue Startseite" }).last().click());
-      assert.deepStrictEqual(yield* obstacles(page), []);
-      yield* asked(() => front.getByRole("button", { name: "Merge" }).click());
-      yield* asked(() => page.getByRole("heading", { level: 1, name: "Neue Startseite" }).waitFor());
-      yield* asked(() => related.getByRole("link", { name: "2 × Copy of a page" }).waitFor());
-      yield* asked(() => page.getByText("Previous number", { exact: true }).waitFor());
-      assert.deepStrictEqual(problems, []);
-    }).pipe(Effect.scoped),
+        yield* asked(() => page.locator("main .head").getByRole("button").last().click());
+        yield* asked(() => entryIn(page, "Merge tickets").click());
+        // What else the customer has open is offered before anybody types.
+        yield* asked(() => front.getByRole("combobox", { name: "Other ticket" }).press("ArrowDown"));
+        yield* asked(() => page.getByRole("option", { name: "Neue Startseite" }).click());
+        yield* asked(() => front.locator("label", { hasText: "Neue Startseite" }).last().click());
+        assert.deepStrictEqual(yield* obstacles(page), []);
+        yield* asked(() => front.getByRole("button", { name: "Merge" }).click());
+        yield* asked(() => page.getByRole("heading", { level: 1, name: "Neue Startseite" }).waitFor());
+        yield* asked(() => related.getByRole("link", { name: "2 × Copy of a page" }).waitFor());
+        yield* asked(() => page.getByText("Previous number", { exact: true }).waitFor());
+        const merged = page
+          .locator("section", { has: page.getByRole("heading", { name: "Merged tickets", exact: true }) })
+          .last();
+        yield* looks(page, problems);
+        yield* asked(() => merged.getByText("Alte Fassung einer Seite").waitFor());
+        yield* asked(() => merged.getByRole("button", { name: "Separate" }).click());
+        yield* asked(() => front.getByRole("button", { name: "Separate" }).click());
+        yield* asked(() => merged.waitFor({ state: "detached" }));
+        yield* asked(() => page.goto(at("/admin/tickets?search=Alte+Fassung&as=table"), { waitUntil: "networkidle" }));
+        yield* asked(() => page.getByRole("link", { name: "Alte Fassung einer Seite" }).first().click());
+        yield* asked(() => related.getByRole("link", { name: "2 × Copy of a page" }).waitFor());
+        assert.deepStrictEqual(problems, []);
+      }).pipe(Effect.scoped),
   );
 
   it.effect("begin a project from a ticket with the tasks of a list, and bill its price once it is done", () =>

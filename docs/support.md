@@ -546,7 +546,13 @@ was. The number of the other one is not lost: links with it, and mails that answ
 the page shows it under **Previous numbers**. When you tick several tickets in the list and merge them, the oldest stays.
 
 If the two had different requesters, only the requester of the one that stays can see the ticket. The other one's messages have
-their address on them, and paid work that was proposed there is deleted.
+their address on them, and paid work that was proposed there is taken out of it.
+
+Tickets that were merged can be separated again for 30 days: with **Undo** right after you have merged some in the list, and
+later with **Separate** beside the messages, under **Merged tickets**. The other ticket gets back its number, its messages, its
+status and whoever asked there, with all that belonged to it, such as proposed work and drafts. What was written since stays in
+the ticket that was left, and can be moved with **Split ticket**. That one is as it was before too, except for what somebody has
+changed there since.
 
 **Split ticket**, in the menu at a message, is for a customer who asks about something else in the middle of it. You choose
 which other messages move along, and the new ticket gets its own number, subject, department and priority. It is up to you

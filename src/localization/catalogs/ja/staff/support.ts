@@ -51,13 +51,14 @@ export const support: StaffTexts["support"] = {
     filed: {
       answered: (tickets) => `${tickets.text} 件のお問い合わせに返信しました`,
       closed: (tickets) => `${tickets.text} 件のお問い合わせを終了しました`,
+      merged: (tickets) => `${tickets.text} 件のお問い合わせを統合しました`,
       pinned: (tickets) => `${tickets.text} 件のお問い合わせをピン留めしました`,
       unpinned: (tickets) => `${tickets.text} 件のお問い合わせのピン留めを解除しました`,
       changed: (tickets) => `${tickets.text} 件のお問い合わせを変更しました`,
     },
     /** Leads to those that an outage can be the reason for. */
     ofIssue: "関連するお問い合わせ",
-    mergeHint: "最も古いお問い合わせとその番号が残ります",
+    mergeHint: (days) => `最も古いお問い合わせとその番号が残ります。元に戻せる期間：${days}`,
     block: (senders) => `${senders.text} 件の差出人をブロック`,
     everyone: "すべてのお問い合わせ",
     empty: "お問い合わせなし",
@@ -205,8 +206,17 @@ export const support: StaffTexts["support"] = {
     stays: "残すほう",
     files: "ファイル",
     after: "統合後",
-    consequence: "どちらの番号も残したほうにつながり、その問い合わせ元だけが閲覧できます",
+    consequence: (days) =>
+      `どちらの番号も残したほうにつながり、その問い合わせ元だけが閲覧できます。元に戻せる期間：${days}`,
     holds: (number, messages, files) => `${number} · メッセージ ${messages.text} 件、ファイル ${files.text} 件`,
+    former: {
+      title: "統合されたお問い合わせ",
+      until: (number, day) => `${number} · ${day} まで分離できます`,
+      separate: "分離",
+      question: (number) => `お問い合わせ ${number} を分離`,
+      consequence: "番号、メッセージ、ステータスが元に戻ります。統合後に書かれたものはここに残ります",
+      done: "お問い合わせを分離しました",
+    },
   },
   fee: {
     title: "有償作業",

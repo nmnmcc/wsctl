@@ -193,7 +193,9 @@ export const Ticket = Html.component({
         Moved: ({ department }) => own.steps.moved(translate(department)),
         Assigned: ({ name }) => own.steps.assigned(name),
         Merged: ({ numbers }) => own.steps.merged(format.list(numbers)),
+        Separated: ({ number }) => own.steps.separated(number),
         Split: ({ number }) => own.steps.split(number),
+
         Closed: () => own.steps.closed,
         Reopened: () => own.steps.reopened,
       });

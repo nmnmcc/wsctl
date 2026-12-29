@@ -8,11 +8,11 @@ import type { Uses } from "#domain/Uses";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 
-const { hooks, savedViews, ticketPlans, ticketRules, tickets } = tables;
+const { hooks, savedViews, ticketMergerRecords, ticketMergers, ticketPlans, ticketRules, tickets } = tables;
 
-/** Whether a condition names `id`. IDs are the same nowhere else, whatever kind of record they are of. */
-const isNamed = (conditions: AnyPgColumn, id: string) =>
-  sql<boolean>`position(to_jsonb(${id}::text)::text in ${conditions}::text) > 0`;
+/** Whether some JSON names `id`. IDs are the same nowhere else, whatever kind of record they are of. */
+const isNamed = (json: AnyPgColumn, id: string) =>
+  sql<boolean>`position(to_jsonb(${id}::text)::text in ${json}::text) > 0`;
 
 /** What names `id`: tickets by the column `held`, rules and plans in what they do as well. */
 export const uses = Effect.fnUntraced(function* (
@@ -34,18 +34,28 @@ export const uses = Effect.fnUntraced(function* (
   } satisfies Uses;
 });
 
-/** Names `successor` wherever a condition names `id`. */
+/** Names `successor` wherever a condition names `id`, or a ticket did that is a part of another one for now. */
 export const replace = Effect.fnUntraced(function* (id: string, successor: string) {
   const writer = yield* Writer;
+  const renamed = (json: AnyPgColumn) =>
+    sql`replace(${json}::text, to_jsonb(${id}::text)::text, to_jsonb(${successor}::text)::text)::jsonb`;
   yield* Effect.forEach(
     [hooks, savedViews, ticketRules],
     (table) =>
       writer
         .update(table)
-        .set({
-          conditions: sql`replace(${table.conditions}::text, to_jsonb(${id}::text)::text, to_jsonb(${successor}::text)::text)::jsonb`,
-        })
+        .set({ conditions: renamed(table.conditions) })
         .where(isNamed(table.conditions, id)),
     { discard: true },
   );
+  const { former } = ticketMergers;
+  yield* writer
+    .update(ticketMergers)
+    .set({ former: renamed(former) })
+    .where(isNamed(former, id));
+  const { became, was } = ticketMergerRecords;
+  yield* writer
+    .update(ticketMergerRecords)
+    .set({ was: renamed(was), became: renamed(became) })
+    .where(or(isNamed(was, id), isNamed(became, id)));
 });
