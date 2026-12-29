@@ -148,7 +148,7 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
       yield* World.liveThrough("2025-02-16");
       const first = yield* lastNotice;
       assert.include(first.subject, ", 1 day overdue");
-      assert.include(first.text, "\nServices and domains: Plan 1 – example.com\nSuspension on: 19 Feb 2025\n");
+      assert.include(first.text, "\nConcerns: Plan 1 – example.com\nSuspension on: 19 Feb 2025\n");
       yield* World.liveThrough("2025-02-17");
       const second = yield* lastNotice;
       assert.include(second.subject, ", 2 days overdue");

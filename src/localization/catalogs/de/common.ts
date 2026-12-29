@@ -334,7 +334,7 @@ export const common: Common = {
     ofTicket: (number, count) => `Nachrichten der Anfrage ${number} (${count})`,
     stale: "Keine Verbindung, neue Nachrichten fehlen",
     edited: "Bearbeitet",
-    formerNumbers: "Frühere Nummern",
+    formerNumbers: (count) => plural(count, { one: "Frühere Nummer", other: "Frühere Nummern" }),
   },
   /** A project, as both sides see it. */
   project: {

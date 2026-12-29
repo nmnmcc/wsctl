@@ -445,7 +445,10 @@ export const Talk = Html.component({
             h,
             { title: own.about },
             Facts(h, [
-              [common.conversation.formerNumbers, words.format.list(ticket.formerNumbers)],
+              [
+                common.conversation.formerNumbers(words.format.count(ticket.formerNumbers.length)),
+                words.format.list(ticket.formerNumbers),
+              ],
               [own.watchers, words.format.list(Array.map(ticket.watchers, ({ name }) => name))],
               [own.closer, closer],
             ]),

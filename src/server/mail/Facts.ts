@@ -1,7 +1,7 @@
 /** What a mail says of what it is about: a fact for each variable of its template. */
 import { Array, Data, Predicate, Record, Redacted, String } from "effect";
 
-import type { Keyed, List, lists, Variable } from "#domain/Templates";
+import type { Countable, Keyed, List, lists, Variable } from "#domain/Templates";
 import type { Messages } from "#localization/Messages";
 
 import { Passage } from "./Passage.ts";
@@ -47,8 +47,14 @@ export const itemsOf = (
 /** Values that have names of their own. */
 export const valuesOf = (rows: ReadonlyArray<Row>, messages: Messages): Items => itemsAs("values", rows, messages);
 
+/** Things of a kind by their names, and how many they are, as a mail has another word before one than before several. */
+export class Listed extends Data.Class<{ readonly text: string; readonly count: number }> {}
+
+export const listed = <A>(things: ReadonlyArray<A>, said: (things: ReadonlyArray<A>) => string): Listed =>
+  new Listed({ text: said(things), count: things.length });
+
 /** What is said for a variable. The log does not repeat what is `Redacted`. */
-export type Fact = string | Redacted.Redacted<Items | string> | Passage | Items;
+export type Fact = string | Redacted.Redacted<Items | string> | Passage | Items | Listed;
 /** What is said for some variables, for lists what each of their entries says, and for custom fields what each says. */
 type Told<A> = Readonly<Record<string, A | ReadonlyArray<Readonly<Record<string, A>>> | Readonly<Record<string, A>>>>;
 export type Facts = Told<Fact>;
@@ -59,11 +65,13 @@ export type FactsFor<Name extends Variable> = {
     ? ReadonlyArray<{ readonly [Part in (typeof lists)[Each][number]]: Fact }>
     : Each extends Keyed
       ? Readonly<Record<string, Fact>>
-      : Fact;
+      : Each extends Countable
+        ? Listed
+        : Fact;
 };
 
 /** What its reader learns. */
-export const knownFrom = (fact: Fact): Items | Passage | string =>
+export const knownFrom = (fact: Fact): Items | Listed | Passage | string =>
   Redacted.isRedacted(fact) ? Redacted.value(fact) : fact;
 
 /** What the address of a page looks like. A copy of a mail has none where only its reader may go. */
@@ -82,7 +90,18 @@ export const isList = <A>(told: ReadonlyArray<A> | Readonly<Record<string, unkno
   Array.isArray(told);
 
 const isFact = (told: Facts[string]): told is Fact =>
-  Predicate.isString(told) || Redacted.isRedacted(told) || told instanceof Passage || told instanceof Items;
+  Predicate.isString(told) ||
+  Redacted.isRedacted(told) ||
+  told instanceof Passage ||
+  told instanceof Items ||
+  told instanceof Listed;
+
+/** The same facts, and those that can be several once more by how many they are. */
+export const numbered = (facts: Facts): Facts => {
+  const those = (isSo: (count: number) => boolean) =>
+    Record.filter(facts, (told): told is Listed => told instanceof Listed && isSo(told.count));
+  return { ...facts, one: those((count) => count === 1), several: those((count) => count > 1) };
+};
 
 /** Says each fact in another way. Its name says where it is, such as `invoices.0.link`. */
 export const each = <A>(facts: Facts, say: (fact: Fact, name: string) => A): Told<A> =>

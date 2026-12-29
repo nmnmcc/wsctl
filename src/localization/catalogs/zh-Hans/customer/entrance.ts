@@ -33,7 +33,7 @@ export const entrance: CustomerTexts["entrance"] = {
     change: "更换电子邮箱",
     old: "旧邮箱",
     next: "新邮箱",
-    account: "账户邮箱",
+    accounts: () => "账户邮箱",
     mail: "邮件",
     returnable: "撤回期限",
     replace: "更换",

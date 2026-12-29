@@ -758,7 +758,7 @@ export const event: Messages["event"] = {
   subject: "主旨",
   department: "部門",
   assignee: "負責人",
-  product: "產品",
+  products: () => "產品",
   domain: "網域",
   total: "總額",
   status: "狀態",

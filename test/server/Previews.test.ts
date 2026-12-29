@@ -77,6 +77,10 @@ layer(Post.layer, { buildPerTest: true })("Words of a mail that are tried", (tes
       assert.strictEqual(valueOf(all, "name"), "Ada");
       assert.strictEqual(valueOf(all, "fields.office"), "Room 12");
       assert.notStrictEqual(valueOf(all, "lines"), "");
+      assert.deepStrictEqual(
+        [valueOf(all, "one.invoice"), valueOf(all, "several.invoice")],
+        [valueOf(all, "invoice"), ""],
+      );
       const madeUp = yield* inquiry(Previews.known({ purpose: "InvoiceCreated", language: "de", specimen: null }));
       assert.notStrictEqual(valueOf(madeUp, "invoice"), number);
       assert.deepStrictEqual(

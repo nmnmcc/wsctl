@@ -497,7 +497,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.lengthOf(failed, 1);
       const { subject, text } = yield* Effect.orDie(Effect.fromNullishOr(failed[0]));
       assert.match(subject, /^INV-\d+, US\$10\.00, payment failed$/u);
-      assert.match(text, /\nServices and domains: Plan [^\n]*\n/u);
+      assert.match(text, /\nConcerns: Plan [^\n]*\n/u);
       assert.match(text, /\nPayment method: 4242\nTime: [^\n]+\nReason: Insufficient funds or no credit left\n/u);
       assert.include(text, "Suspension on: 19 Feb 2025");
       // What the bank says is for staff.

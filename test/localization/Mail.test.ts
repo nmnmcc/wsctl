@@ -4,7 +4,7 @@ import { Array, Effect, Record, Schema, String, Struct } from "effect";
 import { Language } from "#domain/Language";
 import { titled } from "#domain/MailText";
 import { ExpiryMessage, kinds, Purpose } from "#domain/Message";
-import { facts, keyed, lists, TemplateName, type Variable, variablesOf } from "#domain/Templates";
+import { countable, facts, keyed, lists, numbers, TemplateName, type Variable, variablesOf } from "#domain/Templates";
 import { catalogs } from "#localization/Catalogs";
 import { setup } from "#localization/catalogs/en/staff/setup";
 import { check, fill } from "#server/mail/Template";
@@ -21,6 +21,12 @@ const all = Array.flatMap(Language.literals, (language) =>
 
 /** Facts that can be found again in a text. */
 const marks = Record.map(setup.mails.short, (_, variable) => `<${variable}>`);
+
+/** The same where there is one of what can be several, or more. */
+const inNumber = (told: typeof marks, number: (typeof numbers)[number]) => ({
+  ...told,
+  [number]: Struct.pick(told, countable),
+});
 
 /** What a message knows that only words of the operator say. */
 const forOperators: Partial<Record<TemplateName, ReadonlyArray<Variable>>> = {
@@ -51,8 +57,8 @@ describe("The templates of mails", () => {
   );
 
   it("tell every fact in every language, unless it is only there for words of the operator", () => {
-    for (const { at, draft, name } of all) {
-      const text = fill(`${draft.subject}\n${draft.body}`, marks);
+    for (const [{ at, draft, name }, number] of Array.cartesian(all, numbers)) {
+      const text = fill(`${draft.subject}\n${draft.body}`, inNumber(marks, number));
       // A list says what a fact says as well, in the words of the operator, who also has custom fields.
       const said = Array.filter(
         facts[name],
@@ -98,7 +104,7 @@ describe("The templates of mails", () => {
       // From where somebody came is not known everywhere.
       const lacking = [...optional(name), "origin"];
       const left = Record.map(marks, (mark, variable) => (Array.contains(lacking, variable) ? "" : mark));
-      const text = fill(`${draft.subject}\n${draft.body}`, left);
+      const text = fill(`${draft.subject}\n${draft.body}`, inNumber(left, "several"));
       // A label without what it is for, or the traces of a sentence that was left out.
       assert.notMatch(text, /[:：]( *\n\s*(?![\s<])|\s*(<signature>|$))/, at);
       assert.notMatch(text, / {2}|\( *\)|（）| [.,;](\s|$)/, at);

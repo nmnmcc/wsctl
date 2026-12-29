@@ -20,6 +20,7 @@ import { moduleLogs, productTrials, services } from "./database/schema/index.ts"
 import { endTrial } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
+import { listed } from "./mail/Facts.ts";
 import { type Concern, checkedPlan, logged, panelInUse } from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import type * as Panel from "./modules/Panel.ts";
@@ -234,7 +235,7 @@ const attempt = Effect.fnUntraced(function* (trial: Trial) {
     domain: trial.domain,
     server: server.hostname,
     ip,
-    nameservers: Array.join(server.nameservers, "\n"),
+    nameservers: listed(server.nameservers, Array.join("\n")),
   });
 });
 

@@ -1,5 +1,5 @@
 /** What a mail says: a tab for each language, and within it the mail to write and beside it how it arrives. */
-import { Array, Option, Predicate, Schema, String, Struct } from "effect";
+import { Array, Option, Predicate, Record, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -15,7 +15,7 @@ import { Views } from "#components/Views";
 import { type Wording, Words } from "#components/Words";
 import { endonyms, Language } from "#domain/Language";
 import type { Draft } from "#domain/Message";
-import { Attempt, variablesOf } from "#domain/Templates";
+import { Attempt, numbers, variableIn, variablesOf } from "#domain/Templates";
 import type { InEach } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -162,11 +162,18 @@ export const blankDraft = { subject: "", body: "{{greeting}}\n\n\n\n{{signature}
 
 const read = Schema.decodeOption(Attempt);
 
-/** What a variable is called on the page. */
-const shortOf = (short: Readonly<Record<string, string>>, name: string): string => short[name] ?? name;
+/** What a variable is called on the page, with the number in which it is there if it is not in every one. */
+const shortOf = ({ inNumber, short }: StaffTexts["setup"]["mails"], name: string): string => {
+  const variable = variableIn(name);
+  const called = Option.getOrElse(Record.get<string, string>(short, variable), () => variable);
+  return Option.match(
+    Array.findFirst(numbers, (number) => name === `${number}.${variable}`),
+    { onNone: () => called, onSome: (number) => inNumber[number](called) },
+  );
+};
 
-/** Custom fields come below the rest. */
-const isCustom = ({ name }: Insertable): boolean => String.startsWith("fields.")(name);
+/** Custom fields come below the rest, and so does what is only there in a number. */
+const isBelow = ({ name }: Insertable): boolean => String.includes(".")(name);
 
 /** What the sheet of a record calls its parts. */
 const sheetLabels = [
@@ -294,13 +301,13 @@ export const DraftFields = <M, Whole extends object>(
       const attempt = read({ purpose, language, draft: draft.value, specimen });
       const told = Array.map(known, ({ label, name, value }) => ({
         name,
-        label: label === null ? shortOf(own.short, name) : words.translate(label),
+        label: label === null ? shortOf(own, name) : words.translate(label),
         value,
       }));
-      const custom = Array.filter(told, isCustom);
-      const usual = Array.filter(told, Predicate.not(isCustom));
+      const below = Array.filter(told, isBelow);
+      const usual = Array.filter(told, Predicate.not(isBelow));
       // Who may not change the mail inserts nothing. What only this mail says comes last, and is looked for first.
-      const insertable = fields.maySend ? Array.appendAll(Array.reverse(usual), custom) : [];
+      const insertable = fields.maySend ? Array.appendAll(Array.reverse(usual), below) : [];
       return h.div.class("beside mail-beside").children(
         h.div.class("stack").children(
           fields.drawn(draft, (within, tell, sayOf) => {

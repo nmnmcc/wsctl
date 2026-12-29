@@ -340,6 +340,19 @@ describe("Catalogs", () => {
     );
   });
 
+  it("have one word in front of a single thing and another in front of several", () => {
+    const { document, event, invoice } = catalogs.de;
+    const [one, three] = [
+      { value: 1, text: "1" },
+      { value: 3, text: "3" },
+    ];
+    assert.deepStrictEqual([document.invoices(one), document.invoices(three)], ["Rechnung", "Rechnungen"]);
+    assert.deepStrictEqual([event.products(one), event.products(three)], ["Produkt", "Produkte"]);
+    assert.strictEqual(document.files("a.pdf", one), "Anhang: a.pdf");
+    assert.strictEqual(invoice.payment("INV-1", "Aoi", one), "Rechnung INV-1 – Aoi");
+    assert.strictEqual(invoice.payment("INV-1, INV-2", "Aoi", three), "Rechnungen INV-1, INV-2 – Aoi");
+  });
+
   it("leave no refusal in English", () => {
     for (const language of Language.literals) {
       if (language === "en") continue;

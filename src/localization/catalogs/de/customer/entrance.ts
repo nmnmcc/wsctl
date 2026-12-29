@@ -1,4 +1,7 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { CustomerTexts } from "../../en/customer/index.ts";
+
+const plural = pluralOf("de");
 
 export const entrance: CustomerTexts["entrance"] = {
   register: {
@@ -33,7 +36,7 @@ export const entrance: CustomerTexts["entrance"] = {
     change: "E-Mail-Adresse ändern",
     old: "Alte Adresse",
     next: "Neue Adresse",
-    account: "Adresse des Kontos",
+    accounts: (count) => plural(count, { one: "Adresse des Kontos", other: "Adressen der Konten" }),
     mail: "E-Mail",
     returnable: "Rücknahme möglich bis",
     replace: "Ändern",

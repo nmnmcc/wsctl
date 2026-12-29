@@ -329,7 +329,7 @@ export const common: Common = {
     ofTicket: (number, count) => `工單 ${number} 的訊息（${count}）`,
     stale: "連線中斷，新訊息未顯示",
     edited: "已編輯",
-    formerNumbers: "原編號",
+    formerNumbers: () => "原編號",
   },
   /** A project, as both sides see it. */
   project: {
