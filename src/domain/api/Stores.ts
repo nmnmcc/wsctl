@@ -1,10 +1,13 @@
 /** Where files lie: buckets of object stores, and which kind of file goes where. */
+import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
 import { StoreId } from "../Ids.ts";
+import { RecordId } from "../Matter.ts";
+import { Page } from "../Page.ts";
 import { Scan, StoredAs } from "../StoredFile.ts";
-import { FilesView, Homes, StoreEdit, StoreInput } from "../Stores.ts";
+import { ClosedFile, FilesView, Homes, StoreEdit, StoreInput } from "../Stores.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -15,9 +18,15 @@ export class StoresApi extends HttpApiGroup.make("stores")
   .add(
     /**
      * The buckets, and for each kind of file where it goes and how many of its files lie elsewhere still. Besides, whether
-     * a scanner looks at files, and those that nobody can load because of it.
+     * a scanner looks at files.
      */
     HttpApiEndpoint.get("files", "/files", { success: FilesView, error }),
+    /** The files that nobody can load because of what the scanner says of them, and what each belongs to, the latest first. */
+    HttpApiEndpoint.get("closedFiles", "/files/closed", {
+      query: { before: Schema.optionalKey(RecordId) },
+      success: Page(ClosedFile),
+      error,
+    }),
     /**
      * Adds a place for files. A bucket is only saved once wsctl has written, read, listed and removed a file there.
      * Whoever says where files go gets all of them, so that needs a role that may do everything.

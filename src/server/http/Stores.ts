@@ -16,9 +16,10 @@ export const StoresLive = HttpApiBuilder.group(Api, "stores", (handlers) =>
         Effect.gen(function* () {
           // What the scanner says of itself is not in the database.
           yield* beyond;
-          return { ...(yield* Stores.view), scanner: yield* Scans.state, closed: yield* Scans.listed };
+          return { ...(yield* Stores.view), scanner: yield* Scans.state };
         }),
       ),
+    closedFiles: ({ query }) => inquiry(Scans.closed(query)),
     addStore: ({ payload }) => explained(Stores.add(payload)),
     editStore: ({ params, payload }) => explained(Stores.edit(params.id, payload)),
     removeStore: ({ params }) => operation(Stores.remove(params.id)),

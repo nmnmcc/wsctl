@@ -13,6 +13,7 @@ import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
 import { Figures, Head, Part } from "#components/Record";
 import { Breaking } from "#components/Show";
 import { ScanBadge } from "#components/Status";
@@ -20,8 +21,18 @@ import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { gathered } from "#domain/Completed";
 import { StoreId } from "#domain/Ids";
+import type { Page as PageOf } from "#domain/Page";
 import { StoredAs } from "#domain/StoredFile";
-import { FilePlace, type FilesView, Homes, ScannerState, StoreEdit, StoreInput, type StoreView } from "#domain/Stores";
+import {
+  type ClosedFile,
+  FilePlace,
+  type FilesView,
+  Homes,
+  ScannerState,
+  StoreEdit,
+  StoreInput,
+  type StoreView,
+} from "#domain/Stores";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
@@ -36,9 +47,16 @@ class GetFiles extends UiHttpApi.QueryService<GetFiles>()("staff/GetFiles", {
   endpoint: "files",
   // Files that move or wait for the scanner get fewer without anybody doing something here.
   refetchInterval: (result) =>
-    AsyncResult.isSuccess(result) &&
-    (Array.some(result.value.kinds, ({ elsewhere }) => elsewhere > 0) ||
-      Array.some(result.value.closed, ({ scan }) => scan._tag === "Waiting"))
+    AsyncResult.isSuccess(result) && Array.some(result.value.kinds, ({ elsewhere }) => elsewhere > 0)
+      ? "10 seconds"
+      : undefined,
+}) {}
+class ListClosedFiles extends UiHttpApi.QueryService<ListClosedFiles>()("staff/ListClosedFiles", {
+  ...queries,
+  group,
+  endpoint: "closedFiles",
+  refetchInterval: (result) =>
+    AsyncResult.isSuccess(result) && Array.some(result.value.entries, ({ scan }) => scan._tag === "Waiting")
       ? "10 seconds"
       : undefined,
 }) {}
@@ -183,7 +201,13 @@ export const Files = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts },
-  queries: { files: { query: GetFiles, args: () => ({}) } },
+  queries: {
+    files: { query: GetFiles, args: () => ({}) },
+    closed: {
+      query: ListClosedFiles,
+      args: ({ props: { route } }) => ({ query: Struct.pick(route.search, ["before"]) }),
+    },
+  },
 })
   .make({
     init: () => null,
@@ -194,6 +218,65 @@ export const Files = Html.component({
       const own = setup.files;
       const { format, messages } = words;
       const { save } = messages.common;
+      const { before } = h.props.route.search;
+
+      const isNoneClosed =
+        before === undefined &&
+        Option.exists(AsyncResult.value(h.queries.closed), ({ entries }) => Array.isReadonlyArrayEmpty(entries));
+      const blocked = (closed: PageOf<ClosedFile>) =>
+        Part(
+          h,
+          { title: own.closed },
+          Table(h, words, {
+            rows: closed.entries,
+            key: ({ storedAs }) => storedAs,
+            empty: { add: null },
+            columns: [
+              {
+                name: setup.name,
+                cell: ({ name, place }) => h.a.attr("href", whereIs(place)).children(Breaking(h, name)),
+              },
+              { name: own.kind, cell: ({ kind }) => messages.vocabulary.fileKind[kind] },
+              { name: own.size, isNumber: true, cell: ({ size }) => format.fileSize(size) },
+              {
+                name: setup.state,
+                cell: ({ scan }) =>
+                  h.div(
+                    scan._tag !== "Passed" && ScanBadge(h, words, scan._tag),
+                    scan._tag === "Found" && scan.what !== null && h.div.class("faint small").children(scan.what),
+                  ),
+              },
+              {
+                name: null,
+                cell: ({ name, scan, storedAs }) =>
+                  ClosedMenu(h, {
+                    key: storedAs,
+                    props: {
+                      subject: storedAs,
+                      about: name,
+                      entries: [
+                        // One that waits is looked at by itself.
+                        scan._tag !== "Waiting" && {
+                          name: "scan",
+                          label: own.scanAgain,
+                          icon: "renew",
+                          success: own.scanned,
+                        },
+                        {
+                          name: "release",
+                          label: own.release,
+                          icon: "check",
+                          isBad: true,
+                          doubt: { question: own.releaseQuestion(name), consequence: own.releaseConsequence },
+                        },
+                      ],
+                    },
+                  }),
+              },
+            ],
+          }),
+          Pager(h, before, closed, (more) => StaffRoute.Files.href({ search: more }), { name: "closed" }),
+        );
 
       return Page(h, {
         props: { title: titles.Files },
@@ -201,7 +284,7 @@ export const Files = Html.component({
           h.section.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.files, (files) => {
-              const { closed, kinds, scanner, stores } = files;
+              const { kinds, scanner, stores } = files;
               const moving = Array.filter(kinds, ({ elsewhere }) => elsewhere > 0);
               const sumOf = (what: "bytes" | "elsewhere" | "files") =>
                 Number.sumAll(Array.map(kinds, Struct.get(what)));
@@ -265,61 +348,7 @@ export const Files = Html.component({
                         MoveButton(h, { props: { subject: null, label: own.moveAgain, success: own.movingAgain } }),
                       ),
                     ),
-                closed.length > 0 &&
-                  Part(
-                    h,
-                    { title: own.closed },
-                    Table(h, words, {
-                      rows: closed,
-                      key: ({ storedAs }) => storedAs,
-                      empty: { add: null },
-                      columns: [
-                        {
-                          name: setup.name,
-                          cell: ({ name, place }) => h.a.attr("href", whereIs(place)).children(Breaking(h, name)),
-                        },
-                        { name: own.kind, cell: ({ kind }) => messages.vocabulary.fileKind[kind] },
-                        { name: own.size, isNumber: true, cell: ({ size }) => format.fileSize(size) },
-                        {
-                          name: setup.state,
-                          cell: ({ scan }) =>
-                            h.div(
-                              scan._tag !== "Passed" && ScanBadge(h, words, scan._tag),
-                              scan._tag === "Found" &&
-                                scan.what !== null &&
-                                h.div.class("faint small").children(scan.what),
-                            ),
-                        },
-                        {
-                          name: null,
-                          cell: ({ name, scan, storedAs }) =>
-                            ClosedMenu(h, {
-                              key: storedAs,
-                              props: {
-                                subject: storedAs,
-                                about: name,
-                                entries: [
-                                  // One that waits is looked at by itself.
-                                  scan._tag !== "Waiting" && {
-                                    name: "scan",
-                                    label: own.scanAgain,
-                                    icon: "renew",
-                                    success: own.scanned,
-                                  },
-                                  {
-                                    name: "release",
-                                    label: own.release,
-                                    icon: "check",
-                                    isBad: true,
-                                    doubt: { question: own.releaseQuestion(name), consequence: own.releaseConsequence },
-                                  },
-                                ],
-                              },
-                            }),
-                        },
-                      ],
-                    }),
-                  ),
+                !isNoneClosed && Loaded(h, words, h.queries.closed, blocked),
                 HomesForm(h, {
                   props: { subject: null, initial: homesOf(files), success: own.saved },
                   view: (form) => {
@@ -419,6 +448,7 @@ export const Files = Html.component({
   .pipe(
     Component.provide([
       GetFiles.layer,
+      ListClosedFiles.layer,
       AddStore.layer,
       EditStore.layer,
       RemoveStore.layer,

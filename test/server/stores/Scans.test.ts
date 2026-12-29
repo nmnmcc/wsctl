@@ -3,12 +3,15 @@ import { getTableColumns, getTableName, is } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import { Array, Effect, Exit, Record, Ref, Stream, String, Struct } from "effect";
 
+import type { Refused } from "#domain/Errors";
+import type { RecordId } from "#domain/Matter";
+import type { ClosedFile } from "#domain/Stores";
 import { usualDelivery } from "#domain/Templates";
 import { Email } from "#domain/Text";
 import { enclosed, sending, withFiles } from "#server/Attachments";
 import * as Categories from "#server/Categories";
 import * as CustomerFiles from "#server/CustomerFiles";
-import { Database } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import * as schema from "#server/database/schema/index";
 import * as Downloads from "#server/Downloads";
 import * as Health from "#server/Health";
@@ -67,6 +70,8 @@ const logged = Effect.map(
   Array.flatMap(({ activity }) => (activity._tag === "FileHeld" || activity._tag === "FileReleased" ? [activity] : [])),
 );
 
+const listed = (before?: RecordId) => inquiry(Scans.closed(before === undefined ? {} : { before }));
+
 const logo = (text: string) =>
   Look.take("logo", {
     name: "logo.svg",
@@ -88,10 +93,10 @@ layer(World.layer, { buildPerTest: true })("What a scanner says of files", (test
       const held = { name: "harmful.txt", what: "Win.Test.Harmful-1" };
       assert.deepStrictEqual(yield* logged, [{ _tag: "FileHeld", ...held }]);
 
-      const [closed, ...more] = yield* inquiry(Scans.listed);
+      const [closed, ...more] = (yield* listed()).entries;
       assert.isEmpty(more);
       assert.isDefined(closed);
-      assert.deepStrictEqual(Struct.omit(closed, ["storedAs"]), {
+      assert.deepStrictEqual(Struct.omit(closed, ["id", "storedAs"]), {
         name: held.name,
         size: "harmful".length,
         scan: { _tag: "Found", what: held.what },
@@ -111,7 +116,7 @@ layer(World.layer, { buildPerTest: true })("What a scanner says of files", (test
         { _tag: "FileHeld", ...held },
         { _tag: "FileReleased", name: held.name },
       ]);
-      assert.isEmpty(yield* inquiry(Scans.listed));
+      assert.isEmpty((yield* listed()).entries);
       // Nobody opens a file that is open, or one that is not there.
       assert.strictEqual(yield* answerOf(operation(Scans.release(closed.storedAs))), "NotFound");
       assert.strictEqual(yield* answerOf(by(Scans.again(closed.storedAs))), "NotFound");
@@ -129,6 +134,40 @@ layer(World.layer, { buildPerTest: true })("What a scanner says of files", (test
       });
       assert.isTrue(Exit.isFailure(yield* Effect.exit(by(ask("harmful")).pipe(Effect.provideService(Jobs, broken)))));
       assert.lengthOf(yield* attached, (yield* stored).length);
+    }),
+  );
+
+  test.effect("looks again at any file that is closed, however many there are, and lists all of them", () =>
+    Effect.gen(function* () {
+      const { by } = yield* playing;
+      yield* by(ask("harmful"));
+      const [file] = yield* attached;
+      assert.isDefined(file);
+      const others = Array.makeBy(120, (at) => ({
+        ...file,
+        name: `${at}.txt`,
+        storedAs: `${String.padStart(8, "0")(`${at}`)}-0000-4000-8000-000000000000`,
+      }));
+      yield* operation(
+        Effect.gen(function* () {
+          const writer = yield* Writer;
+          yield* writer.delete(schema.attachments);
+          yield* writer.insert(schema.attachments).values(Array.map([...others, file], Struct.omit(["id"])));
+        }),
+      );
+      assert.deepStrictEqual(yield* by(Scans.again(file.storedAs)), file.scan);
+      const from = (
+        before?: RecordId,
+      ): Effect.Effect<ReadonlyArray<ClosedFile>, Refused, Effect.Services<ReturnType<typeof listed>>> =>
+        Effect.gen(function* () {
+          const { entries, isLast } = yield* listed(before);
+          const last = entries.at(-1);
+          return isLast || last === undefined ? entries : [...entries, ...(yield* from(last.id))];
+        });
+      assert.deepStrictEqual(Array.map(yield* from(), Struct.get("name")), [
+        file.name,
+        ...Array.reverse(Array.map(others, Struct.get("name"))),
+      ]);
     }),
   );
 
@@ -186,14 +225,14 @@ layer(World.layer, { buildPerTest: true })("What a scanner says of files", (test
     Effect.gen(function* () {
       const { by, most } = yield* playing;
       yield* by(ask(String.repeat(10)("long")));
-      const [file] = yield* inquiry(Scans.listed);
+      const [file] = (yield* listed()).entries;
       assert.isDefined(file);
       assert.deepStrictEqual(file.scan, { _tag: "TooLarge" });
       // Nothing was found in it, so nobody is woken.
       assert.strictEqual(yield* told, 0);
       yield* Ref.set(most, 100);
       assert.deepStrictEqual(yield* by(Scans.again(file.storedAs)), { _tag: "Passed" });
-      assert.isEmpty(yield* inquiry(Scans.listed));
+      assert.isEmpty((yield* listed()).entries);
     }),
   );
 
@@ -262,7 +301,7 @@ layer(World.layer, { buildPerTest: true })("What a scanner says of files", (test
       const along = Array.getSomes(yield* Effect.forEach(kept, enclosed));
       assert.deepStrictEqual(Array.map(along, Struct.get("name")), ["prices.pdf"]);
 
-      const places = Array.map(yield* inquiry(Scans.listed), ({ place }) => place._tag);
+      const places = Array.map((yield* listed()).entries, ({ place }) => place._tag);
       assert.sameMembers(places, ["Download", "Customer", "Template"]);
     }),
   );
