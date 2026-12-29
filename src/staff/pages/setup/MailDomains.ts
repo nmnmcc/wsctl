@@ -140,6 +140,7 @@ export const MailDomains = Html.component({
                     more:
                       mayTest &&
                       Opening(h, {
+                        key: "test",
                         props: {
                           label: sending.test,
                           href: StaffRoute.MailDomains.href({ search: { test: one.domain } }),
