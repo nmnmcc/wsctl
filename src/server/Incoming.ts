@@ -1,5 +1,5 @@
 /** The log of the mails that came in, and what keeps those out that nobody wants. */
-import { and, eq, getTableColumns, gt, inArray, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, gt, inArray, lt, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, pipe, String, Struct } from "effect";
 
 import {
@@ -11,7 +11,7 @@ import {
   type TicketId,
   type TicketReplyId,
 } from "#domain/Ids";
-import type { IncomingEntry } from "#domain/Incoming";
+import type { Findings, IncomingEntry, Stranger } from "#domain/Incoming";
 import type { TimelineFilter } from "#domain/Logs";
 import type { LogFilter, RecordId } from "#domain/Matter";
 import { pageOf, size } from "#domain/Page";
@@ -40,6 +40,8 @@ export interface Arrival {
   readonly departmentId: DepartmentId | null;
   readonly subject: string;
   readonly message: string;
+  /** What the mail server of the operator has found out about the sender, if it notes anything. */
+  readonly findings: Findings | null;
   /** The mail of wsctl that it answers, if it answers one. */
   readonly answers: MailId | null;
   /** The names of the files that came with it and were not kept. */
@@ -202,7 +204,7 @@ export const view = Effect.fn("Incoming.view")(function* (id: RecordId) {
   const { answers, occasion, ...found } = yield* asked(
     read.query.incomingMails.findFirst({
       where: { id: IncomingMailId.make(id), RAW: (kept) => given(isTheirs(kept)) },
-      columns: { ...entry, answers: true, message: true, filter: true, leftOut: true, occasion: true },
+      columns: { ...entry, answers: true, findings: true, message: true, filter: true, leftOut: true, occasion: true },
       with: ofTicket,
     }),
   );
@@ -223,6 +225,34 @@ export const view = Effect.fn("Incoming.view")(function* (id: RecordId) {
       accounts: isUnread && found.sender !== null ? yield* accountsOf(found.sender) : [],
     },
   };
+});
+
+/** Whose mails wait in a ticket, and what is known of them. */
+export const strangers = Effect.fn("Incoming.strangers")(function* (ticketId: TicketId) {
+  const { read } = yield* Database;
+  const isTheirs = yield* Sight.ofArrivals;
+  const waiting = yield* read.query.incomingMails.findMany({
+    where: { ticketId, outcome: "held", RAW: (kept) => given(isTheirs(kept)) },
+    columns: { id: true, replyId: true, sender: true, findings: true },
+    orderBy: { id: "asc" },
+  });
+  return yield* Effect.forEach(
+    Array.flatMap(waiting, ({ replyId, sender, ...mail }) =>
+      replyId === null || sender === null ? [] : [{ ...mail, replyId, sender }],
+    ),
+    Effect.fnUntraced(function* ({ id, sender, ...mail }) {
+      return {
+        ...mail,
+        id,
+        sender,
+        earlier: yield* read.$count(
+          incomingMails,
+          and(eq(incomingMails.sender, sender), lt(incomingMails.id, id), isTheirs(incomingMails)),
+        ),
+        accounts: yield* accountsOf(sender),
+      } satisfies Stranger;
+    }),
+  );
 });
 
 /** A mail that nobody got to read, as it is taken up. Nobody else does so meanwhile. */

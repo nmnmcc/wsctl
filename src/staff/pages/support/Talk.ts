@@ -63,6 +63,7 @@ import { People } from "./People.ts";
 import { Planning, Plans } from "./Plans.ts";
 import { Redacting } from "./Redacting.ts";
 import { Related } from "./Related.ts";
+import { Strangers } from "./Strangers.ts";
 import { TicketCustomer } from "./TicketCustomer.ts";
 import { Filling, hasFields, TicketFields } from "./TicketFields.ts";
 import { TicketMenu } from "./TicketMenu.ts";
@@ -294,8 +295,7 @@ export const Talk = Html.component({
             reply.isUseful !== null && h.p.class("small").children(reply.isUseful ? own.useful : own.useless),
             reply.editedAt !== null &&
               h.p.class("faint small").children(common.conversation.edited, " ", Moment(h, words, reply.editedAt)),
-            reply.held &&
-              HeldMail(h, { key: reply.id, props: { mail: { id, reply: reply.id }, sender: reply.sender } }),
+            reply.held && HeldMail(h, { key: reply.id, props: { mail: { id, reply: reply.id } } }),
           );
 
       const change = (label: string, next: TicketEdit) =>
@@ -406,8 +406,11 @@ export const Talk = Html.component({
           ]),
           Unlinked(h, ticket.opinion.comment),
         );
+      const waiting = Array.countBy(ticket.replies, Struct.get("held"));
       const aside = [
         Online(h, { props: { ticketId: id, others: drafts.others } }),
+        waiting > 0 &&
+          Strangers(h, { props: { ticketId: id, customerId, participants: [asking.email, ...ticket.copies] } }),
         Loaded(h, words, offers, (offered) =>
           h.div.class("stack stack-l").children(
             Filing(h, {
@@ -555,6 +558,8 @@ export const Talk = Html.component({
         TicketMenu(h, { props: { ticket }, onEmit: { Removed: () => Message.Removed() } }),
       ] as const;
 
+      const held = waiting > 0 && Status(h, "warn", own.held.waiting(words.format.count(waiting)));
+
       /** All that there is to it. */
       const whole = <T extends View.Children<typeof Message.Type>[number]>(title: T) =>
         Detail(
@@ -565,6 +570,7 @@ export const Talk = Html.component({
               .class("row")
               .children(
                 TicketBadge(h, words, status),
+                held,
                 filing.priority === "high" && Status(h, "bad", tickets.urgency.high),
                 filing.pinned && Tag(h, null, tickets.pinned),
                 ...Array.map(answering.present, ({ id: colleague, name, writes }) =>
@@ -619,6 +625,7 @@ export const Talk = Html.component({
                     h.div.class("row").children(PartLink(h, words, { ...open, of: ticket.number }), ...deeds),
                   ),
                 title,
+                h.div.class("row").children(TicketBadge(h, words, status), held),
                 ticket.dueAt !== null &&
                   h.p
                     .class("row")

@@ -26,7 +26,7 @@ import type {
   TicketId,
   TicketReplyId,
 } from "#domain/Ids";
-import type { UnfiledMail } from "#domain/Incoming";
+import { Findings, type UnfiledMail } from "#domain/Incoming";
 import { MailService } from "#domain/MailAccounts";
 import type { Email } from "#domain/Text";
 import { MailFilterKind, MailOutcome } from "#domain/Vocabulary";
@@ -61,6 +61,8 @@ export const incomingMails = snakeCase.table(
     reason: text().$type<UnfiledMail>(),
     /** The address or the words for which it was not wanted. */
     filter: text(),
+    /** What the mail server of the operator has found out about the sender, if it notes anything. */
+    findings: json(Findings),
     /** The mail of wsctl that it answers, as far as its headers name one. */
     answers: uuid().$type<MailId>(),
     /** The names of the files that came with it and were not kept. */

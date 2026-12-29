@@ -198,10 +198,23 @@ export const support: StaffTexts["support"] = {
       dismiss: "Recusar",
       question: "Recusar e-mail",
       consequence: "Os arquivos são excluídos; o texto fica entre os e-mails recebidos",
+      waiting: (count) =>
+        plural(count, {
+          one: `${count.text} e-mail a aceitar`,
+          many: `${count.text} e-mails a aceitar`,
+          other: `${count.text} e-mails a aceitar`,
+        }),
+      sender: "Remetente",
+      findings: { pass: "Aprovado", fail: "Reprovado", none: "Não verificado" },
+      earlier: "E-mails anteriores",
+      participant: "Participante",
+      contact: "Contato do cliente",
+      original: "E-mail original",
     },
     whole: "E-mail completo",
     block: {
       label: "Bloquear remetente",
+      brief: "Bloquear",
       question: (sender) => `Bloquear ${sender}`,
       consequence: "Os e-mails deste endereço passam a ser ignorados",
       blocked: "Bloqueado",

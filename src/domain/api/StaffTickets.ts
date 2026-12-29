@@ -23,7 +23,7 @@ import {
   TicketReplyId,
   TicketRuleId,
 } from "../Ids.ts";
-import { TicketFromMail } from "../Incoming.ts";
+import { Stranger, TicketFromMail } from "../Incoming.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
 import { Facts } from "../Placeholders.ts";
@@ -343,6 +343,12 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     }).annotate(NeedsOfStaff, "support.change"),
     /** The words by which tickets can be found, the most frequent first. */
     HttpApiEndpoint.get("tags", "/ticket-tags", { success: Schema.Array(Tag), error }),
+    /** Whose mails are held in a ticket, and what is known of them, such as whether the mail server found them genuine. */
+    HttpApiEndpoint.get("strangers", "/tickets/:id/held-mails", {
+      params,
+      success: Schema.Array(Stranger),
+      error,
+    }),
     /** Takes a mail into the ticket that was held as its sender is not known there. */
     HttpApiEndpoint.post("admit", "/tickets/:id/held-mails/:reply", {
       params: held,

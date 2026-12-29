@@ -1,7 +1,7 @@
 /** The mails that people have sent to the departments, and what became of them. */
 import { Schema } from "effect";
 
-import { AdminId, CustomerId, DepartmentId, EmailLogId, IncomingMailId, TicketId } from "./Ids.ts";
+import { AdminId, CustomerId, DepartmentId, EmailLogId, IncomingMailId, TicketId, TicketReplyId } from "./Ids.ts";
 import { CustomerName } from "./Reference.ts";
 import { TicketNumber } from "./Support.ts";
 import { Email } from "./Text.ts";
@@ -11,12 +11,28 @@ import { IgnoredMail, MailOutcome, Priority, RefusedMail } from "./Vocabulary.ts
 export const UnfiledMail = Schema.Literals([...IgnoredMail.literals, ...RefusedMail.literals]);
 export type UnfiledMail = typeof UnfiledMail.Type;
 
-/** What a mail server says of one proof of a sender. Nothing if it has not looked, or cannot say. */
+/** What the mail server of the operator says of one proof of a sender: `none` if it did not look, or could not tell. */
 export const Finding = Schema.Literals(["pass", "fail", "none"]);
 export type Finding = typeof Finding.Type;
 
 export const Findings = Schema.Struct({ spf: Finding, dkim: Finding, dmarc: Finding });
 export type Findings = typeof Findings.Type;
+
+/** Someone whose mail waits in a ticket, and what is known of them, for whoever decides whether to let it in. */
+export const Stranger = Schema.Struct({
+  /** The mail in the log. */
+  id: IncomingMailId,
+  /** The message in the ticket. */
+  replyId: TicketReplyId,
+  sender: Email,
+  /** Is missing if the mail server notes nothing about senders. */
+  findings: Schema.NullOr(Findings),
+  /** How many mails the log has from the same address from before, as far as whoever asks may read them. */
+  earlier: Schema.Int,
+  /** The accounts in which the address stands. */
+  accounts: Schema.Array(CustomerName),
+});
+export type Stranger = typeof Stranger.Type;
 
 export const IncomingEntry = Schema.Struct({
   id: IncomingMailId,
@@ -38,6 +54,8 @@ export type IncomingEntry = typeof IncomingEntry.Type;
 
 export const IncomingView = Schema.Struct({
   ...IncomingEntry.fields,
+  /** What the mail server of the operator has found out about its sender, if it notes anything. */
+  findings: Schema.NullOr(Findings),
   /** Its whole text, with what is left out in a ticket. */
   message: Schema.String,
   /** The words or the address that were looked for, if they were in it. */

@@ -1,4 +1,4 @@
-/** What staff can do about a mail from someone who has no part in the ticket, and about its sender. */
+/** What staff can do about a mail from someone who has no part in the ticket. */
 import { Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -6,11 +6,9 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { TicketId, TicketReplyId } from "#domain/Ids";
 import { Admission } from "#domain/Support";
-import { Email } from "#domain/Text";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
-import { AddMailFilter } from "./Desk.ts";
 
 class Admit extends UiHttpApi.CommandService<Admit>()("staff/AdmitMail", {
   ...commands,
@@ -33,14 +31,9 @@ const DismissButton = Action.make("DismissButton", Held, {
   command: Dismiss,
   args: (params) => ({ params }),
 });
-const BlockButton = Action.make("BlockButton", Email, {
-  command: AddMailFilter,
-  args: (value) => ({ payload: { kind: "sender" as const, value } }),
-});
-
 export const HeldMail = Html.component({
   name: "HeldMail",
-  props: Schema.Struct({ mail: Held, sender: Schema.NullOr(Email) }),
+  props: Schema.Struct({ mail: Held }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { texts: Texts },
@@ -49,12 +42,12 @@ export const HeldMail = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { block, held } = h.reads.texts.support.ticket;
-      const { mail, sender } = h.props;
+      const { held } = h.reads.texts.support.ticket;
+      const { mail } = h.props;
       return h.div.class("row").children(
         AdmitButton(h, {
           key: "admit",
-          props: { subject: { mail, admission: { copies: false } }, label: held.admit },
+          props: { subject: { mail, admission: { copies: false } }, label: held.admit, look: "main" },
         }),
         AdmitButton(h, {
           key: "copies",
@@ -64,21 +57,10 @@ export const HeldMail = Html.component({
           props: {
             subject: mail,
             label: held.dismiss,
-            look: "text",
             doubt: { question: held.question, consequence: held.consequence },
           },
         }),
-        sender !== null &&
-          BlockButton(h, {
-            props: {
-              subject: sender,
-              label: block.label,
-              look: "text",
-              doubt: { question: block.question(sender), consequence: block.consequence },
-              success: block.blocked,
-            },
-          }),
       );
     },
   })
-  .pipe(Component.provide([Admit.layer, Dismiss.layer, AddMailFilter.layer]));
+  .pipe(Component.provide([Admit.layer, Dismiss.layer]));

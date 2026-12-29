@@ -140,6 +140,7 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
     arrive: ({ params }) => operation(Drafts.arrive(params.id)),
     leave: ({ params }) => operation(Drafts.leave(params.id)),
     present: () => inquiry(Drafts.present),
+    strangers: ({ params }) => inquiry(Incoming.strangers(params.id)),
     admit: ({ params, payload }) => operation(Support.admit(params.id, params.reply, payload)),
     dismissMail: ({ params }) => operation(Support.dismissMail(params.id, params.reply)),
     payer: ({ params }) => inquiry(TicketBills.payer(params.id)),

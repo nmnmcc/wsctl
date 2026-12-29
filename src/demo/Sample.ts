@@ -135,7 +135,15 @@ const lettersAbout = (ticket: TicketNumber): ReadonlyArray<string> =>
     ] as const,
     ([from, subject, text]) =>
       Array.join(
-        [`From: ${from}`, `To: ${helpAddress}`, `Subject: ${subject}`, "Content-Language: en", "", text],
+        [
+          "Authentication-Results: mail.example.com; spf=pass; dkim=pass; dmarc=pass",
+          `From: ${from}`,
+          `To: ${helpAddress}`,
+          `Subject: ${subject}`,
+          "Content-Language: en",
+          "",
+          text,
+        ],
         "\r\n",
       ),
   );

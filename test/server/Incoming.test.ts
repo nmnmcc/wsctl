@@ -316,6 +316,30 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
     }),
   );
 
+  test.effect("comes with what is known of its sender if it waits in a ticket", () =>
+    Effect.gen(function* () {
+      yield* addDepartment("Desk", { email: desk });
+      const admin = asAdmin(yield* addAdmin("Ada"));
+      const { id: customerId } = yield* World.addCustomer("Eve", { email: eve });
+      yield* send({ From: eve, Subject: "A question" });
+      const { id, Subject } = yield* asked;
+      yield* send({ From: eve, Subject, "Authentication-Results": "mx.host.example; spf=softfail; dkim=pass" });
+      const { replies } = yield* lastTicket;
+      const { id: reply } = yield* Effect.fromOption(Array.last(replies));
+      const [stranger, ...others] = yield* admin(inquiry(Incoming.strangers(id)));
+      assert.lengthOf(others, 0);
+      World.isWith(stranger, {
+        replyId: reply,
+        sender: eve,
+        findings: { spf: "fail", dkim: "pass", dmarc: "none" },
+        earlier: 1,
+        accounts: [{ id: customerId, name: "Eve" }],
+      });
+      yield* admin(operation(Support.admit(id, reply, { copies: false })));
+      assert.deepStrictEqual(yield* admin(inquiry(Incoming.strangers(id))), []);
+    }),
+  );
+
   test.effect("is not genuine because its sender says so where a mail server repeats their words", () =>
     Effect.gen(function* () {
       yield* addDepartment("Desk", { email: desk });

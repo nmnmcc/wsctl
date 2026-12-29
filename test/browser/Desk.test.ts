@@ -713,6 +713,27 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("read what is known of a stranger whose email waits in a ticket, and let it in", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/tickets?search=Umlaute&as=table"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Umlaute im Domainnamen" }).first().click());
+      const head = page.locator("main .head");
+      const waiting = page.locator("main article").filter({ hasText: "Und toechter.at bitte!" });
+      const sender = page.locator("aside section", { has: page.getByRole("heading", { name: "Sender" }) });
+      yield* asked(() => head.getByText("1 email to accept").waitFor());
+      yield* asked(() => sender.getByText("DMARC").waitFor());
+      assert.lengthOf(yield* asked(() => sender.getByText("Passed").all()), 3);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => waiting.getByRole("button", { name: "Accept", exact: true }).click());
+      yield* asked(() => sender.waitFor({ state: "detached" }));
+      yield* asked(() => head.getByText("1 email to accept").waitFor({ state: "detached" }));
+      yield* asked(() => waiting.waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("see at once that a ticket is closed, though what they have answered still waits to go out", () =>
     Effect.gen(function* () {
       const office = yield* Office;
