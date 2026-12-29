@@ -15,7 +15,7 @@ import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
 import * as Failures from "#server/Failures";
 import * as Logs from "#server/Logs";
-import { inquiry, operation, withAccount } from "#server/Operation";
+import { auditPerson, inquiry, operation, withAccount } from "#server/Operation";
 import * as Staff from "#server/Staff";
 import * as Todos from "#server/Todos";
 import * as Workbench from "#server/Workbench";
@@ -341,6 +341,8 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
       yield* operation(
         Todos.add({ title: "Tea", text: "", dueOn: null, assigneeId: null, about: null, steps: [] }),
       ).pipe(Desk.asAdmin(ada));
+      // That somebody was there is no work of theirs.
+      yield* operation(auditPerson({ _tag: "Admin", id: ada }, { _tag: "PersonConfirmed" })).pipe(Desk.asAdmin(ada));
       // The log is on the clock of the database.
       const createdAt = yield* DateTime.now;
       yield* operation(Writer.use((writer) => writer.update(tables.activities).set({ createdAt })));

@@ -11,10 +11,11 @@ import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { relatedIn } from "#domain/Matter";
 import { activityText } from "#localization/ActivityText";
 
 import { queries } from "../../Client.ts";
-import { CustomerLink } from "../../Links.ts";
+import { CustomerLink, pageOf } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -77,7 +78,16 @@ export const Done = Html.component({
                       cell: ({ createdAt }) =>
                         h.time.attr("datetime", DateTime.formatIso(createdAt)).children(words.format.time(createdAt)),
                     },
-                    { name: own.action, cell: ({ activity }) => activityText(words, activity) },
+                    {
+                      name: own.action,
+                      cell: ({ activity }) => {
+                        const text = activityText(words, activity);
+                        return Option.match(Array.head(Array.map(relatedIn(activity), pageOf)), {
+                          onNone: () => text,
+                          onSome: ({ href, tag }) => (visit.sees(tag) ? h.a.attr("href", href).children(text) : text),
+                        });
+                      },
+                    },
                     {
                       name: texts.titles.Customer,
                       cell: ({ customer }) => customer !== null && CustomerLink(h, words, visit, customer),
