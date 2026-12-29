@@ -658,6 +658,7 @@ export const vocabulary: Messages["vocabulary"] = {
     alignStatus: "Match the status of an account",
     rekey: "Set a new password for a service that was moved",
     links: "Set the links in the panel of a service",
+    paidUntil: "Tell the panel until when a service is paid",
     agreedMail: "Forward emails of a service to whoever has agreed",
     register: "Register a domain",
     transfer: "Transfer a domain",

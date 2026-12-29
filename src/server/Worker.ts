@@ -103,6 +103,7 @@ const onService = {
   alignStatus: Provisioning.alignStatus,
   rekey: (subject) => Provisioning.setPassword(subject, { password: null, isMailed: false }),
   links: Provisioning.links,
+  paidUntil: Provisioning.tellPaidUntil,
   agreedMail: SiteMail.passAgreed,
 } satisfies Record<ServiceJob, (subject: Provisioning.Subject) => unknown>;
 

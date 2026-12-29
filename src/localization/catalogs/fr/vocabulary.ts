@@ -662,6 +662,7 @@ export const vocabulary: Messages["vocabulary"] = {
     alignStatus: "Aligner l’état d’un compte",
     rekey: "Donner un nouveau mot de passe à un service transféré",
     links: "Placer les liens dans le panneau d’un service",
+    paidUntil: "Indiquer au panneau jusqu’à quand un service est payé",
     agreedMail: "Rediriger les e-mails d’un service après accord",
     register: "Enregistrer un domaine",
     transfer: "Transférer un domaine",

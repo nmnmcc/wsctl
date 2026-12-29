@@ -95,6 +95,7 @@ const places: Readonly<Record<Task, Place | null>> = {
   unsuspendOnDay: panel,
   rekey: panel,
   links: panel,
+  paidUntil: panel,
   agreedMail: panel,
   usage: panel,
   compare: panel,

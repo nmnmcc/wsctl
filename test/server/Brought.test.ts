@@ -17,7 +17,8 @@ import * as Setting from "#plugin/Setting";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Modules from "#server/Modules";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, known, operation } from "#server/Operation";
+import * as Payments from "#server/Payments";
 import * as Plugins from "#server/Plugins";
 import { bundled } from "#server/plugins/Bundled";
 import * as Enrolment from "#server/plugins/Enrolment";
@@ -81,6 +82,8 @@ const acme = (told: Ref.Ref<ReadonlyArray<string>>) => {
               terminate: ({ data }) => say(`terminate ${data["number"]}`),
               change: () => Effect.void,
               setPassword: () => Effect.void,
+              paidUntil: ({ data }, day) =>
+                say(`${data["number"]} is paid ${day === null ? "for good" : `until ${day}`}`),
               usage: () => Failure.unsupported("Nobody counts here."),
             }),
           }),
@@ -215,10 +218,40 @@ layer(installed, { buildPerTest: true })("A plugin", (test) => {
       const service = yield* hosted;
       assert.deepStrictEqual(service.moduleData, { number: "7" });
       yield* Provisioning.terminate(service, "asked");
-      assert.deepStrictEqual(yield* told, ["create example.com at basic", "terminate 7"]);
+      assert.deepStrictEqual(yield* told, ["create example.com at basic", "7 is paid until 2025-02-15", "terminate 7"]);
       const panels = yield* inquiry(Modules.panelList);
       const panel = Array.findFirst(panels, ({ name }) => name === "acme-panel");
       World.isWith(Option.getOrUndefined(panel), { plugin: "acme", options: ["plan"], lists: false, signsIn: false });
+    }),
+  );
+
+  test.effect("tells its panel until when an account is paid for, and when that is another day", () =>
+    Effect.gen(function* () {
+      const { customerId } = yield* hosted;
+      const { read } = yield* Database;
+      const news = Effect.gen(function* () {
+        yield* World.work;
+        return yield* Ref.getAndSet(yield* Told, []);
+      });
+      yield* news;
+      yield* World.liveThrough("2025-02-08");
+      assert.deepStrictEqual(yield* news, [], "nobody has paid yet");
+      const renewal = yield* known(read.query.invoices.findFirst({ where: { status: "unpaid" } }));
+      yield* World.pay(renewal, "renewal");
+      assert.deepStrictEqual(yield* news, ["7 is paid until 2025-03-15"]);
+      const payment = yield* known(read.query.transactions.findFirst({ where: { reference: "renewal" } }));
+      yield* Payments.strike(payment.id);
+      assert.deepStrictEqual(yield* news, ["7 is paid until 2025-02-15"]);
+
+      const forGood = yield* World.addProduct({
+        prices: { onetime: 1000 },
+        values: { payType: "onetime", module: "acme-panel", moduleSettings: { plan: "basic" } },
+      });
+      const { invoice } = yield* World.order(customerId, {
+        products: [{ ...World.cartProduct(forGood), cycle: "onetime" }],
+      });
+      yield* World.pay(invoice, "once");
+      assert.deepStrictEqual(yield* news, ["create example.com at basic", "7 is paid for good"]);
     }),
   );
 
@@ -250,7 +283,7 @@ layer(installed, { buildPerTest: true })("A plugin", (test) => {
       yield* Plugins.switchTo("acme", false);
       World.isWith(yield* Effect.flip(addServer), { rule: "module_unavailable" });
       yield* Provisioning.suspend(service, { _tag: "Staff", note: "" });
-      assert.deepStrictEqual(yield* told, ["create example.com at basic", "suspend 7"]);
+      assert.deepStrictEqual(yield* told, ["create example.com at basic", "7 is paid until 2025-02-15", "suspend 7"]);
     }),
   );
 });

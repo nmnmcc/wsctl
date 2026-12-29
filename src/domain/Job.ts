@@ -66,6 +66,7 @@ export const ServiceJob = Schema.Literals([
   "alignStatus",
   "rekey",
   "links",
+  "paidUntil",
   "agreedMail",
 ]);
 export type ServiceJob = typeof ServiceJob.Type;

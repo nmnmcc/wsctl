@@ -646,6 +646,7 @@ export const vocabulary: Messages["vocabulary"] = {
     alignStatus: "アカウントの状態の反映",
     rekey: "移管したサービスのパスワードの変更",
     links: "サービスのコントロールパネルへのリンク設定",
+    paidUntil: "サービスの支払い済み期限のコントロールパネルへの通知",
     agreedMail: "同意後にサービスのメールを転送",
     register: "ドメインの登録",
     transfer: "ドメインの移管",

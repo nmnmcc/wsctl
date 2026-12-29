@@ -546,6 +546,7 @@ const begins = Effect.fnUntraced(function* (
     yield* OwnNameservers.follow({ customerId: service.customerId, name: service.domain });
   }
   if (Array.isReadonlyArrayNonEmpty(settings.panelLinks)) yield* provision(service.id, "links");
+  yield* provision(service.id, "paidUntil");
   if (!isWelcomed) return;
   yield* mailCustomer(service.customerId, { _tag: "ServiceWelcome", serviceId: service.id });
   yield* PasswordLinks.sendFirst(service);
@@ -1075,6 +1076,17 @@ export const links = Effect.fn("Provisioning.links")(function* ({ customerId, id
     )
     .pipe(logged(place.module, "links", account.username, about(service.customerId, id, place.serverId)));
   yield* operation(PanelLinks.keep(id, made));
+});
+
+/** Tells a panel that wants to know it until when the account of a service is paid for. */
+export const tellPaidUntil = Effect.fn("Provisioning.tellPaidUntil")(function* ({ customerId, id }: Subject) {
+  const { account, place, service } = yield* inquiry(
+    ofAccount(customerId)(Effect.flatMap(Services.serviceOf(id), (found) => placeOf(found))),
+  );
+  if (place?.panel.paidUntil === undefined || !isLiveService(service.status)) return;
+  yield* place.panel
+    .paidUntil(account, Services.paidUntil(service))
+    .pipe(logged(place.module, "paid", account.username, about(service.customerId, id, place.serverId)));
 });
 
 /** What can be another one once a machine is made anew. */

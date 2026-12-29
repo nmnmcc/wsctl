@@ -303,7 +303,10 @@ export const update = Effect.fnUntraced(function* (id: ServiceId, values: Values
   const pausedOn = next.billingPausedOn === null ? (before?.billingPausedOn ?? null) : null;
   const goesOn = values.status === undefined || isLiveService(values.status);
   if (before !== undefined && pausedOn !== null && goesOn) yield* resumeTime(before, pausedOn);
-  yield* writer.update(services).set(next).where(eq(services.id, id));
+  const { serverId, status } = yield* known(
+    first(writer.update(services).set(next).where(eq(services.id, id)).returning()),
+  );
+  if (values.nextDue !== undefined && serverId !== null && isLiveService(status)) yield* provision(id, "paidUntil");
   // A link shows the password that it was sent for, and no later one.
   if ("password" in values) yield* writer.delete(tables.passwordLinks).where(eq(tables.passwordLinks.serviceId, id));
   if (values.productId !== undefined) yield* CustomFields.moveTo(id, values.productId);
@@ -325,6 +328,10 @@ type Dates = Pick<Service, "completesOn" | "endsOn" | "nextDue">;
 /** Whether nothing more is to be paid for a service, which goes on running. */
 const isPaidInFull = ({ completesOn, nextDue }: Pick<Dates, "completesOn" | "nextDue">): boolean =>
   Predicate.isNotNull(completesOn) && Predicate.isNotNull(nextDue) && nextDue >= completesOn;
+
+/** Until when a service is paid for. Nothing if it is not paid for by the term, or if no term is left to pay for. */
+export const paidUntil = (service: Pick<Dates, "completesOn" | "nextDue">): CalendarDate.CalendarDate | null =>
+  isPaidInFull(service) ? null : service.nextDue;
 
 /** The state of a service that runs. */
 export const runningStatus = (service: Pick<Dates, "completesOn" | "nextDue">) =>

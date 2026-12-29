@@ -5,6 +5,7 @@
  */
 import type { Array, DateTime, Effect, Option, Redacted, Schema, Stream } from "effect";
 
+import type { CalendarDate } from "#domain/CalendarDate";
 import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
@@ -364,6 +365,12 @@ export interface Panel {
   readonly login?: (account: Held, to: Shortcut | null) => Effect.Effect<URL, ModuleError>;
   /** What can be done to a machine, as the description of its panel says. */
   readonly act?: Readonly<Partial<Record<MachineAction, (account: Account) => Effect.Effect<void, ModuleError>>>>;
+  /**
+   * Hears until when the account is paid for: once it is made, with each payment for its next term, and when that is moved
+   * or taken back, so the day may be earlier than the last one. Nothing if it is not paid for by the term, or if no term
+   * is left to pay for. For a licence or whatever else the operator buys elsewhere for as long.
+   */
+  readonly paidUntil?: (account: Account, day: CalendarDate | null) => Effect.Effect<void, ModuleError>;
   /** Makes the links of wsctl in the account these, in this order. The links of others stay. */
   readonly links?: (account: Account, links: ReadonlyArray<Link>) => Effect.Effect<void, ModuleError>;
 }

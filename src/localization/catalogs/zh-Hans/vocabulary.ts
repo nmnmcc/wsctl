@@ -640,6 +640,7 @@ export const vocabulary: Messages["vocabulary"] = {
     alignStatus: "同步账户状态",
     rekey: "为转移的服务更换密码",
     links: "在服务的控制面板中设置链接",
+    paidUntil: "将服务的付费截止日期告知控制面板",
     agreedMail: "同意后转发服务的邮件",
     register: "注册域名",
     transfer: "转入域名",
