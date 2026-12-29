@@ -73,6 +73,7 @@ export const ServicePassword = Html.component({
                   props: {
                     id: h.props.route.params.token,
                     label: own.show,
+                    object: access.password,
                     look: "main",
                     hint: own.once(format.instant(until)),
                   },

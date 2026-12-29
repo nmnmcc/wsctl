@@ -221,7 +221,7 @@ export const BooksMonth = Html.component({
         const file = (label: string, name: string, href: string) =>
           LinkButton(h, { label, icon: "download", look: "text", href: addressIn(visit.site, href) })
             .attrs({ rel: "external", download: "" })
-            .attr("aria-description", name);
+            .attr("aria-label", words.messages.common.about(label, name));
         const nameOf = ({ handover, part }: File) =>
           handover !== null
             ? `${own.states.handed} · ${format.day(format.dayOf(handover.handedAt))}`

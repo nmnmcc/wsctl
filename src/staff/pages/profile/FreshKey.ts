@@ -78,14 +78,17 @@ export const FreshKey = Html.component({
         Part(
           h,
           { title: own.fresh, more: h.span.class("faint small").children(own.freshHint) },
-          h.p(h.code(Copyable(h, { key: "key", props: { text: key } }))),
+          h.p(h.code(Copyable(h, { key: "key", props: { text: key, about: own.fresh } }))),
         ),
         Part(
           h,
           { title: own.trial },
           h.p(
             h.code(
-              Copyable(h, { key: "call", props: { text: `curl --header "Authorization: Bearer ${key}" ${self}` } }),
+              Copyable(h, {
+                key: "call",
+                props: { text: `curl --header "Authorization: Bearer ${key}" ${self}`, about: own.trial },
+              }),
             ),
           ),
           Manuals(h, texts, visit.site),

@@ -77,7 +77,7 @@ export const ProductCommissions = Html.component({
                   hint: texts.billing.affiliate.editHint,
                 }),
               ),
-              fields.save("side"),
+              fields.save("side", undefined, texts.billing.affiliate.commission),
             );
           },
         }),

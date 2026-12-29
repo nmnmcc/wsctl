@@ -108,6 +108,7 @@ export const Panel = Html.component({
                     props: {
                       id,
                       label: own.newPassword,
+                      object: words.messages.common.about(texts.services.service.password, name),
                       doubt: { question: own.newPasswordQuestion(name), consequence: own.newPasswordConsequence },
                     },
                   }),

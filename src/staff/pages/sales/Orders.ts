@@ -12,7 +12,7 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
-import { beside, opening, Panes, standingOf, withStanding } from "#components/Panes";
+import { beside, calledIn, opening, Panes, standingOf, withStanding } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
@@ -403,6 +403,7 @@ export const Orders = Html.component({
               const idAt = (index: number) => Option.getOrNull(Option.map(Array.get(shown, index), Struct.get("id")));
               return Panes(h, {
                 open,
+                called: calledIn(shown, open, ({ number }) => own.order.title(number)),
                 isOffered: search.open === undefined,
                 back: { label: own.orders.back, href: StaffRoute.Orders.href({ search: list }) },
                 list: (isWide) =>

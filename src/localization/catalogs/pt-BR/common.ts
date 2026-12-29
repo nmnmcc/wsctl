@@ -153,6 +153,7 @@ export const common: Common = {
       other: `${days.text} dias em atraso`,
     }),
   about: (what, name) => `${what}: ${name}`,
+  opened: "Na tela",
   places: {
     name: "Ordem",
     up: (name: string) => `Mover ${name} para cima`,

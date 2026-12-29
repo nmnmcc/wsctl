@@ -180,6 +180,7 @@ export const TaxReturns = Html.component({
                 onSome: (one) =>
                   Panes(h, {
                     open: one.id,
+                    called: one.name,
                     isSlim: true,
                     isOffered: open === undefined,
                     back: { label: title, href: StaffRoute.TaxReturns.href() },

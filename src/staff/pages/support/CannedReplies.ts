@@ -324,6 +324,7 @@ export const CannedReplies = Html.component({
                   ? Empty(h, { text: Array.isReadonlyArrayEmpty(replies) ? texts.frame.none.replies : common.notFound })
                   : Panes(h, {
                       open: Option.getOrUndefined(Option.map(open, Struct.get("id"))),
+                      called: Option.getOrNull(Option.map(open, ({ name }) => name)),
                       isOffered: edit === undefined || edit === "new",
                       back: { label: texts.titles.CannedReplies, href: at({}) },
                       list: () =>

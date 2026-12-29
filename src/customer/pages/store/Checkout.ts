@@ -546,7 +546,13 @@ export const Checkout = Html.component({
                     h,
                     {
                       title: own.details,
-                      link: mayKnow ? { label: common.edit, onPress: Message.Edits() } : null,
+                      link: mayKnow
+                        ? {
+                            label: common.edit,
+                            heard: common.about(common.edit, own.details),
+                            onPress: Message.Edits(),
+                          }
+                        : null,
                     },
                     Facts(h, [
                       [common.account, reader.name],

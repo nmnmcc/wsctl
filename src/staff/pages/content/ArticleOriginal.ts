@@ -139,7 +139,7 @@ export const ArticleSettingsPart = <M>(
             ),
           ),
           searchFields(fields, texts.catalog, fields.cell("searchTexts")),
-          fields.save("side"),
+          fields.save("side", undefined, own.settings),
         );
       },
     }),

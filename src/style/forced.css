@@ -72,7 +72,32 @@
     color: Canvas;
   }
 
+  /* One that looks like a link has no room for an edge. */
+  .button-text {
+    border-color: Canvas;
+  }
+
+  /* What cannot be pressed now looks so. */
+  :is(.button, .icon-button)[aria-disabled] {
+    color: GrayText;
+    border-color: GrayText;
+  }
+
+  /* An entry has the shape that the calendar explains beside it, as neither its words nor its ground have the colour. */
+  .calendar-entry::before {
+    content: "";
+    display: inline-block;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    margin-inline-end: 0.25rem;
+    background: var(--hue);
+    forced-color-adjust: none;
+  }
+
   /* What has no ground of its own any more has an edge. */
+  .search-open {
+    border: 1px solid ButtonBorder;
+  }
   progress {
     border: 1px solid CanvasText;
   }

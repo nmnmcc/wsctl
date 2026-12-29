@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { Button } from "./Button.ts";
 import { Confirmer } from "./Confirming.ts";
+import { Words } from "./Words.ts";
 
 /** The address answers with a file to keep. A link says so to the browser, which then knows that the page stays. */
 class Keep extends Command.Service<Keep>()("Keep", { args: { href: Schema.String } }) {
@@ -33,23 +34,24 @@ export const Download = Html.component({
     href: Schema.String,
     /** Within a line of a list. */
     isPlain: Schema.optionalKey(Schema.Boolean),
-    /** Which one it is, where several stand together. */
-    description: Schema.optionalKey(Schema.String),
+    /** What is in it, where several stand together. It is only heard. */
+    object: Schema.optionalKey(Schema.String),
   }),
   model: Schema.Null,
   message: Message,
+  reads: { words: Words },
 })
   .make({
     init: () => null,
     update: { Pressed: ($) => $.run(Keep.make({ href: $.props.href }).pipe(Command.asNoop)) },
     view: (h) => {
-      const { description, isPlain = false, label } = h.props;
+      const { isPlain = false, label, object } = h.props;
       return Button(h, {
         label,
         icon: "download",
         look: isPlain ? "text" : "main",
         onPress: Message.Pressed(),
-      }).attr("aria-description", description);
+      }).attr("aria-label", object === undefined ? undefined : h.reads.words.messages.common.about(label, object));
     },
   })
   .pipe(Component.provide(Keep.layer));

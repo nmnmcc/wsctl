@@ -9,8 +9,9 @@ import { Heading } from "#components/Editing";
 import { Around } from "#components/Place";
 import { Rights } from "#components/Rights";
 import { Empty } from "#components/Show";
+import { Words } from "#components/Words";
 
-import { router } from "../support/reader.ts";
+import { reader, router } from "../support/reader.ts";
 
 const add = { label: "New label", href: "/labels/new" };
 
@@ -20,7 +21,7 @@ const EmptyPage = Component.provide(
     update: ($) => $.model,
     view: (h) => h.main(Heading(h, h.h1("Labels"), add), Empty(h, { text: "There is none.", add })),
   }),
-  [Rights, Around],
+  [{ provider: Words, props: () => reader }, Rights, Around],
 );
 
 layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })("A list without entries", (test) => {

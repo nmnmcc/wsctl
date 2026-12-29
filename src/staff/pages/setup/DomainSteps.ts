@@ -38,6 +38,8 @@ export const DomainSteps = (
   const notices = (side: keyof typeof sides): ReadonlyArray<DayStep> => {
     const { mail, rule } = sides[side];
     const all = cell(rule);
+    // Those of both sides stand in one list.
+    const first = side === "after" ? cell(sides.before.rule).value.length : 0;
     return Array.map(Form.entriesOf(all), (day, index) => {
       const { [index]: days = Number.POSITIVE_INFINITY } = known[rule];
       return {
@@ -48,7 +50,12 @@ export const DomainSteps = (
         place: side === "before" ? -(Number.isFinite(days) ? days : 0) : days,
         day: dayField(day, side, own.notice),
         before: null,
-        isOn: fields.changesBeside("delete", own.removeNotice, Form.removed(all, index)),
+        isOn: fields.changesBeside(
+          "delete",
+          own.removeNotice,
+          fields.numberOf(first + index),
+          Form.removed(all, index),
+        ),
       };
     });
   };

@@ -162,6 +162,7 @@ export const ExtensionCategories = Html.component({
                           props: {
                             subject: id,
                             label: common.remove,
+                            object: words.translate(name),
                             look: "text",
                             doubt: {
                               question: texts.catalog.question(words.translate(name)),

@@ -19,7 +19,7 @@ import { Log } from "#components/Log";
 import { Page } from "#components/Page";
 import { Around } from "#components/Place";
 import { Prose, Unlinked } from "#components/Prose";
-import { Beside, Detail, Figures, Part } from "#components/Record";
+import { Beside, Detail, Figures, Part, PartLink } from "#components/Record";
 import { Rights } from "#components/Rights";
 import { Breaking, Facts, Moment, Notice, Status, Tag } from "#components/Show";
 import { TicketBadge } from "#components/Status";
@@ -613,7 +613,7 @@ export const Talk = Html.component({
                   .class("row-apart")
                   .children(
                     h.span.class("faint small").children(ticket.number),
-                    h.div.class("row").children(h.a.attr("href", open.href).children(open.label), ...deeds),
+                    h.div.class("row").children(PartLink(h, words, { ...open, of: ticket.number }), ...deeds),
                   ),
                 title,
                 ticket.dueAt !== null &&

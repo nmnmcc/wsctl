@@ -1,5 +1,5 @@
 /** The way into the control panel of a service with one press: to its first page, or directly to a part of it. */
-import { Redacted, Schema } from "effect";
+import { Redacted, Schema, Struct } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -52,6 +52,8 @@ export const OpenPanel = Html.component({
     to,
     label: Schema.String,
     look: Look,
+    /** What it is about, where others on the page are called the same. */
+    object: Schema.optionalKey(Schema.String),
   }),
   model: Schema.Null,
   message: Opened,
@@ -60,11 +62,12 @@ export const OpenPanel = Html.component({
     init: () => null,
     update: { SignedIn: ($, { url }) => $.run(Leave.make({ to: url.href }).pipe(Command.asNoop)) },
     view: (h) => {
-      const { entrance, label, look, to: part } = h.props;
+      const { entrance, to: part } = h.props;
+      const shown = Struct.pick(h.props, ["label", "look", "object"]);
       const onEmit = { Done: ({ result }: { readonly result: URL }) => Opened.SignedIn({ url: result }) };
       return "id" in entrance
-        ? SignInButton(h, { props: { subject: { ...entrance, to: part }, label, look }, onEmit })
-        : GuestButton(h, { props: { subject: { ...entrance, to: part }, label, look }, onEmit });
+        ? SignInButton(h, { props: { subject: { ...entrance, to: part }, ...shown }, onEmit })
+        : GuestButton(h, { props: { subject: { ...entrance, to: part }, ...shown }, onEmit });
     },
   })
   .pipe(Component.provide([SignInToPanel.layer, SignInAsGuest.layer]));

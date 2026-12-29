@@ -150,7 +150,11 @@ export const OrderSum = <M>(
           ? Outcome(h, words, submission)
           : Option.getOrNull(Option.map(failure, (why) => Wrong(h, explain(why, words)))),
         h.div
-          .attrs({ "aria-live": "polite", "aria-busy": quoted?.waiting === true ? "true" : undefined })
+          .attrs({
+            "aria-live": "polite",
+            "aria-atomic": "true",
+            "aria-busy": quoted?.waiting === true ? "true" : undefined,
+          })
           .children(
             ...Array.map(totals, ({ label, value }) =>
               h.p.key(label).class("sum-total").children(h.span(label), h.strong.class("figure").children(value)),

@@ -73,6 +73,7 @@ export const TicketFields = Html.component({
               Opening(h, {
                 props: {
                   label: common.edit,
+                  about: own.details,
                   look: "text",
                   href: CustomerRoute.Ticket.href({ params: { number }, search: { ...search, edit: "fields" } }),
                 },

@@ -10,7 +10,7 @@ import { Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Figures, Head } from "#components/Record";
+import { Figures, Head, PartLink } from "#components/Record";
 import { Facts, Moment, Notice, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
@@ -189,14 +189,14 @@ export const Connection = Html.component({
 
       const calls = () =>
         h.section.class("stack").children(
-          h.div
-            .class("row-apart")
-            .children(
-              h.h2(own.calls),
-              h.a
-                .attr("href", StaffRoute.Log.href({ search: { kind: "Call", module: name } }))
-                .children(messages.common.all),
-            ),
+          h.div.class("row-apart").children(
+            h.h2(own.calls),
+            PartLink(h, words, {
+              href: StaffRoute.Log.href({ search: { kind: "Call", module: name } }),
+              label: messages.common.all,
+              of: own.calls,
+            }),
+          ),
           Loaded(h, words, h.queries.calls, ({ entries }) => {
             const last = Array.take(Array.filter(entries, TimelineEntry.guards.Call), callsShown);
             return Table(h, words, {

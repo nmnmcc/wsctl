@@ -159,6 +159,7 @@ export const Redacting = Html.component({
                         fields.changesBeside(
                           "close",
                           own.remove(number),
+                          null,
                           cell.set(Array.filter(chosen, (other) => other !== word)),
                         ),
                     },

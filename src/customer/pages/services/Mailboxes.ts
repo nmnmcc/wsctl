@@ -138,54 +138,51 @@ export const Mailboxes = Html.component({
                     : sizeOf(words, Math.max(space.limitMegabytes - space.usedMegabytes, 0)),
                 ],
               ]),
-            h.div
-              .class("stack")
-              .attr("aria-live", "polite")
-              .children(
-                AsyncResult.isFailure(h.queries.mail)
-                  ? h.p.class("faint").children(own.unknown)
-                  : Loaded(h, words, h.queries.mail, () =>
-                      h.div.class("stack").children(
-                        Views(h, own.kind, [shown(undefined), ...Array.map(kinds, shown)]),
-                        Table(h, words, {
-                          rows: listed,
-                          key: (row) => `${row.kind} ${row.named}`,
-                          empty: { text: own.none, add: null },
-                          columns: [
-                            { name: own.address, cell: (row) => Breaking(h, row.address) },
-                            { name: own.kind, cell: ({ kind }) => own.kinds[kind] },
-                            {
-                              name: own.target,
-                              cell: ({ forwarded }) => forwarded !== null && Targets(h, forwarded),
-                            },
-                            {
-                              name: common.payMethods.state,
-                              cell: ({ forwarded }) => forwarded !== null && States(h, words, forwarded),
-                            },
-                            {
-                              name: own.used,
-                              cell: ({ mailbox }) =>
-                                mailbox !== null &&
-                                h.div.children(
-                                  usedOf(words, texts, mailbox.usedMegabytes, mailbox.quotaMegabytes),
-                                  mailbox.suspended && h.div.children(Status(h, "warn", own.suspended)),
-                                ),
-                            },
-                            {
-                              name: null,
-                              cell: (row) =>
-                                h.a
-                                  .attrs({
-                                    href: hrefOf(service, "mail", { form: row.kind, address: row.named }),
-                                    "aria-label": common.about(common.edit, row.address),
-                                  })
-                                  .children(common.edit),
-                            },
-                          ],
-                        }),
-                      ),
+            h.div.class("stack").children(
+              AsyncResult.isFailure(h.queries.mail)
+                ? h.p.class("faint").children(own.unknown)
+                : Loaded(h, words, h.queries.mail, () =>
+                    h.div.class("stack").children(
+                      Views(h, own.kind, [shown(undefined), ...Array.map(kinds, shown)]),
+                      Table(h, words, {
+                        rows: listed,
+                        key: (row) => `${row.kind} ${row.named}`,
+                        empty: { text: own.none, add: null },
+                        columns: [
+                          { name: own.address, cell: (row) => Breaking(h, row.address) },
+                          { name: own.kind, cell: ({ kind }) => own.kinds[kind] },
+                          {
+                            name: own.target,
+                            cell: ({ forwarded }) => forwarded !== null && Targets(h, forwarded),
+                          },
+                          {
+                            name: common.payMethods.state,
+                            cell: ({ forwarded }) => forwarded !== null && States(h, words, forwarded),
+                          },
+                          {
+                            name: own.used,
+                            cell: ({ mailbox }) =>
+                              mailbox !== null &&
+                              h.div.children(
+                                usedOf(words, texts, mailbox.usedMegabytes, mailbox.quotaMegabytes),
+                                mailbox.suspended && h.div.children(Status(h, "warn", own.suspended)),
+                              ),
+                          },
+                          {
+                            name: null,
+                            cell: (row) =>
+                              h.a
+                                .attrs({
+                                  href: hrefOf(service, "mail", { form: row.kind, address: row.named }),
+                                  "aria-label": common.about(common.edit, row.address),
+                                })
+                                .children(common.edit),
+                          },
+                        ],
+                      }),
                     ),
-              ),
+                  ),
+            ),
             Beside(
               h,
               [

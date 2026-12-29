@@ -5,7 +5,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
-import { Part } from "#components/Record";
+import { Part, PartLink } from "#components/Record";
 import { Status as State } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -62,7 +62,7 @@ export const NetworkBrief = Html.component({
           h,
           {
             title: texts.titles.Status,
-            more: h.a.attr("href", CustomerRoute.Status.href()).children(news.all),
+            more: PartLink(h, words, { href: CustomerRoute.Status.href(), label: news.all, of: texts.titles.Status }),
           },
           Table(h, words, {
             rows: servers,

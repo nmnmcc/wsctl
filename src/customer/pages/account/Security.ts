@@ -326,7 +326,12 @@ export const Security = Html.component({
           h,
           { title: phonePin.title, more: isMade && renewal },
           h.p.class("small faint").children(phonePin.intro),
-          isMade ? PhonePin(h, { key: `${pins}`, props: { id: null, label: phonePin.show, look: "side" } }) : renewal,
+          isMade
+            ? PhonePin(h, {
+                key: `${pins}`,
+                props: { id: null, label: phonePin.show, object: phonePin.title, look: "side" },
+              })
+            : renewal,
         );
       };
 
@@ -400,7 +405,13 @@ export const Security = Html.component({
           }),
           change: DisconnectButton(h, {
             key: slug,
-            props: { ...props, label: identities.disconnect, look: "text", isOff: onlyWay === "service" },
+            props: {
+              ...props,
+              label: identities.disconnect,
+              look: "text",
+              object: name,
+              isOff: onlyWay === "service",
+            },
           }),
         };
       };

@@ -8,7 +8,7 @@ import { Columns } from "#components/Chart";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Detail, Figures, Part } from "#components/Record";
+import { Detail, Figures, Part, PartLink } from "#components/Record";
 import { Facts } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -295,9 +295,11 @@ export const Promotion = Html.component({
                   h,
                   {
                     title: titles.Orders,
-                    more: h.a
-                      .attr("href", StaffRoute.Orders.href({ search: { promotionId: id } }))
-                      .children(messages.common.all),
+                    more: PartLink(h, words, {
+                      href: StaffRoute.Orders.href({ search: { promotionId: id } }),
+                      label: messages.common.all,
+                      of: titles.Orders,
+                    }),
                   },
                   Loaded(h, words, orders, ({ entries }) =>
                     Table(h, words, {
