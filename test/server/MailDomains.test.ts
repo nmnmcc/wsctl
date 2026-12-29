@@ -12,6 +12,7 @@ import * as Health from "#server/Health";
 import * as Inbound from "#server/Inbound";
 import * as Incoming from "#server/Incoming";
 import type { Letter } from "#server/mail/Mailer";
+import { written } from "#server/mail/Mime";
 import * as MailAccounts from "#server/MailAccounts";
 import * as MailDomains from "#server/MailDomains";
 import * as MailSending from "#server/MailSending";
@@ -54,27 +55,24 @@ const mailbox = (address = desk) =>
 const signature = "v=1; a=rsa-sha256; c=relaxed/relaxed; d=Example.com; s=mail2026; h=from:to; b=ab12/+==";
 const good = "mx.host.example; dkim=pass header.d=example.com; spf=pass smtp.mailfrom=example.com; dmarc=pass";
 
-/** The headers of a letter once it has arrived. */
-const headersOf = (letter: Letter, notes: ReadonlyArray<string>, id = letter.id) =>
-  pipe(
-    [
-      ...Array.map(notes, (note) => `Authentication-Results: ${note}`),
-      `DKIM-Signature: ${signature}`,
-      `From: ${letter.from.address}`,
-      `To: ${letter.recipient}`,
-      `Subject: ${letter.subject}`,
-      `Message-ID: <${id}@example.com>`,
-      ...Array.map(letter.references, (reference) => `References: <${reference}@example.com>`),
-      "Auto-Submitted: auto-generated",
-    ],
-    Array.join("\r\n"),
+/** A letter as it has arrived: what the mailer wrote, below what the mail servers on the way have noted. */
+const arrivedAs = (letter: Letter, notes: ReadonlyArray<string>) =>
+  Effect.map(written(Email.make("billing@example.com"), letter), (mail) =>
+    pipe(
+      [
+        ...Array.map(notes, (note) => `Authentication-Results: ${note}`),
+        `DKIM-Signature: ${signature}`,
+        new TextDecoder().decode(mail),
+      ],
+      Array.join("\r\n"),
+    ),
   );
 
 /** Puts the last letter into the mailbox, with what the mail server has noted of it. */
 const deliver = (...notes: ReadonlyArray<string>) =>
   Effect.gen(function* () {
     const letter = yield* Effect.fromOption(Array.last(yield* Post.letters));
-    const bytes = encoder.encode(`${headersOf(letter, notes)}\r\n\r\n${letter.text}`);
+    const bytes = encoder.encode(yield* arrivedAs(letter, notes));
     yield* World.Outside.use((outside) =>
       Ref.update(outside.mailbox, (content) => ({ ...content, mails: [{ uid: content.mails.length + 1, bytes }] })),
     );
@@ -256,15 +254,18 @@ layer(Post.layer, { buildPerTest: true })("The domains from which mails come", (
 
       assert.strictEqual(yield* enter("Hello"), "trial_unknown");
       const other = "01944d5e-0000-7000-8000-000000000000";
-      assert.strictEqual(yield* enter(String.replaceAll(letter.id, other)(headersOf(letter, [good]))), "trial_unknown");
+      const mail = yield* arrivedAs(letter, [good]);
+      assert.strictEqual(yield* enter(String.replaceAll(letter.id, other)(mail)), "trial_unknown");
       // Some services give a mail another ID.
-      assert.strictEqual(yield* enter(headersOf(letter, [good], "0100018f-ses")), "done");
+      const renamed = String.replace(/^Message-ID: .*$/imu, "Message-ID: <0100018f-ses@example.com>")(mail);
+      assert.notStrictEqual(renamed, mail);
+      assert.strictEqual(yield* enter(renamed), "done");
       assert.strictEqual(yield* state, "arrived");
       World.isWith(yield* found, { SPF: true, DMARC: true });
 
       // An older one says nothing of how it is now.
       yield* MailDomains.test(domain, friend);
-      assert.strictEqual(yield* enter(headersOf(letter, [good])), "trial_unknown");
+      assert.strictEqual(yield* enter(mail), "trial_unknown");
     }),
   );
 
