@@ -67,6 +67,7 @@ export const billing: StaffTexts["billing"] = {
     time: "已出帳的時段",
     rebilled: "重新開帳單",
     waivedTime: "免費",
+    keepOrder: "保留訂單",
     cancelReason: "貸項通知單上的原因",
     defer: "延長付款期限",
     deferHint: "催款提醒按新期限重新開始",
@@ -183,6 +184,9 @@ export const billing: StaffTexts["billing"] = {
   refunding: {
     title: "退款",
     way: "退款至",
+    most: (amount) => `最多 ${amount}`,
+    pay: (amount) => `退款 ${amount}`,
+    feeKept: "手續費不退",
     gatewayHint: "付款平台立即退款；無法復原",
     externalHint: "僅作紀錄，不會轉帳",
     reason: "貸項通知單上的原因",

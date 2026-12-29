@@ -316,9 +316,29 @@ const refundableOf = (
         (left) => Amount.min(left, Amount.sum(Ledger.heldBy(invoice), customer.credit)),
       );
 
+/** The orders of an invoice of which something was never accepted or set up, and that nobody has withdrawn. */
+export const waitingOrders = Effect.fn("Billing.waitingOrders")(function* (invoiceId: InvoiceId) {
+  const { read } = yield* Database;
+  return yield* read.query.orders.findMany({
+    ...ofOrder,
+    where: {
+      invoiceId,
+      status: { in: ["pending", "active"] },
+      OR: [
+        { status: "pending" },
+        { services: { status: "pending" } },
+        // A domain that its registrar was told to get comes all the same.
+        { domains: { status: "pending", orderedFrom: { isNull: true } } },
+      ],
+    },
+    orderBy: { id: "asc" },
+  });
+});
+
 /** An invoice as staff see it. */
 export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId) {
   const invoice = yield* find(id);
+  const waiting = yield* waitingOrders(id);
   // Each line stands by itself, as it can be taken back by itself. The page has the custom fields below it.
   const told = itemized(
     { groupsLines: false },
@@ -331,7 +351,10 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
     language: invoice.language,
     hold: invoice.hold,
     gateway: invoice.gateway,
-    orders: invoice.orders,
+    orders: Array.map(invoice.orders, (order) => ({
+      ...order,
+      isPending: Array.some(waiting, ({ id: each }) => each === order.id),
+    })),
     objection: invoice.objection,
     lines: Array.zipWith(invoice.items, told, (item, { period, quantity, unitPrice, what }) => ({
       ...Struct.pick(item, [
@@ -440,7 +463,10 @@ const decided = (lines: ReadonlyArray<Invoices.Item>, fate: "waived" | "withdraw
   );
 
 /** Withdraws an invoice that is not paid. */
-export const cancel = Effect.fn("Billing.cancel")(function* (id: InvoiceId, { reason, time }: Withdrawal) {
+export const cancel = Effect.fn("Billing.cancel")(function* (
+  id: InvoiceId,
+  { reason, time }: Pick<Withdrawal, "reason"> & { readonly time: TimeLeft },
+) {
   const invoice = yield* Ledger.invoiceOf(id);
   const { messages } = yield* accountWording;
   const lines = Corrections.billedOf(invoice);

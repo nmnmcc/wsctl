@@ -5,6 +5,7 @@ import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { type OwnCreditPurchase, PurchasedCredit } from "#domain/Credit";
 import type { InvoiceId, PayableId } from "#domain/Ids";
+import type { Withdrawal } from "#domain/Invoices";
 import type { Email } from "#domain/Text";
 
 import * as Balances from "../Balances.ts";
@@ -43,7 +44,8 @@ import * as Several from "../Several.ts";
 import * as Simulation from "../Simulation.ts";
 import * as Transactions from "../Transactions.ts";
 import * as Ways from "../Ways.ts";
-import { admitted } from "./Access.ts";
+import * as Withdrawals from "../Withdrawals.ts";
+import { admitted, permitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { change, read } from "./Customers.ts";
 import { explained, summarized } from "./Elsewhere.ts";
@@ -64,6 +66,10 @@ const receiptOf = (id: PayableId, email: Email | undefined) =>
 
 const { payment } = PurchasedCredit.fields;
 const outcome = (isBooked: boolean) => ({ isBooked });
+
+/** Whoever may cancel invoices does not thereby get to cancel orders. */
+const mayCancel = ({ time }: Pick<Withdrawal, "time">) =>
+  permitted("billing.change", ...(time === "dropped" ? (["orders.change"] as const) : []));
 
 /** Pays for credit that was bought. The invoice is there already, so what goes wrong now is told and nothing is undone. */
 const paidFor = Effect.fnUntraced(
@@ -213,7 +219,12 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     invoiceDue: (request) => change(Renewals.invoiceDue(request.payload))(request),
     removeDraft: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.removeDraft(params.id))),
     cancelInvoice: ({ params, payload }) =>
-      operation(Billing.withOwnerOf(params.id)(Billing.cancel(params.id, payload))),
+      Effect.andThen(
+        mayCancel(payload),
+        operation(Billing.withOwnerOf(params.id)(Withdrawals.cancelInvoice(params.id, payload))),
+      ),
+    foreseeCancellation: ({ params, payload }) =>
+      Effect.andThen(mayCancel(payload), Withdrawals.foreseeCancelling(params.id, payload)),
     addCreditNote: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Billing.credit(params.id, payload))),
     addDebitNote: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Billing.debit(params.id, payload))),
@@ -237,7 +248,10 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     deferSeveral: ({ payload }) => Billing.onEach(payload.invoices, (id) => Invoices.defer(id, payload.due)),
     holdSeveral: ({ payload }) => Billing.onEach(payload.invoices, (id) => Holds.put(id, payload.hold)),
     cancelSeveral: ({ payload: { invoices, ...withdrawal } }) =>
-      Billing.onEach(invoices, (id) => Billing.cancel(id, withdrawal)),
+      Effect.andThen(
+        mayCancel(withdrawal),
+        Billing.onEach(invoices, (id) => Withdrawals.cancelInvoice(id, withdrawal)),
+      ),
     addPayment: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Transactions.pay(params.id, payload))),
     foreseePayment: ({ params, payload }) => Transactions.foreseePayment(params.id, payload),
@@ -255,6 +269,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     receiveMoney: (request) => change(Transactions.receive(request.payload))(request),
     payMoneyOut: (request) => change(Transactions.payOut(request.payload))(request),
     refund: ({ params, payload }) => explained(Payments.refund(params.id, payload)),
+    foreseeRefund: ({ params, payload }) => CorrectionPreviews.ofRefund(params.id, payload),
     strikePayment: ({ params }) => explained(Payments.strike(params.id)),
     disputes: ({ query }) => inquiry(Disputes.list(query)),
     dispute: ({ params }) => inquiry(Disputes.view(params.id)),

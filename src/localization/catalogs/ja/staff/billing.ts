@@ -67,6 +67,7 @@ export const billing: StaffTexts["billing"] = {
     time: "請求した期間",
     rebilled: "改めて請求する",
     waivedTime: "無償",
+    keepOrder: "注文を残す",
     cancelReason: "返還請求書に記載する理由",
     defer: "支払期限を延ばす",
     deferHint: "お知らせは新しい期限からやり直し",
@@ -185,6 +186,9 @@ export const billing: StaffTexts["billing"] = {
   refunding: {
     title: "返金",
     way: "返金先",
+    most: (amount) => `${amount} まで`,
+    pay: (amount) => `${amount} を返金する`,
+    feeKept: "決済手数料、返金なし",
     gatewayHint: "決済サービスが即時に返金し、元に戻せません",
     externalHint: "記録のみ、送金なし",
     reason: "返還請求書に記載する理由",

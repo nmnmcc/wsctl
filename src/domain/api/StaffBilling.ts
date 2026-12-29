@@ -41,7 +41,7 @@ import {
 } from "../Credit.ts";
 import { Debtor, DebtorFilter, DebtorOrder, Reminder } from "../Debtors.ts";
 import { Answer, DisputeEntry, DisputeFilter, DisputeView } from "../Disputes.ts";
-import { NotFound, Refused, TooMany } from "../Errors.ts";
+import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { HoldInput } from "../Hold.ts";
 import {
   ActivityId,
@@ -315,7 +315,17 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     HttpApiEndpoint.post("cancelInvoice", "/invoices/:id/cancellation", {
       params: invoice,
       payload: Withdrawal,
-      error,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /**
+     * Says what it would bring with it to cancel an invoice: which orders would go with it, and what would become credit.
+     * It changes nothing.
+     */
+    HttpApiEndpoint.post("foreseeCancellation", "/invoices/:id/cancellation/consequences", {
+      params: invoice,
+      payload: Withdrawal,
+      success: Consequences,
+      error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "billing.change"),
     /** Takes back chosen lines of an invoice that was issued, or parts of them. */
     HttpApiEndpoint.post("addCreditNote", "/invoices/:id/credit-notes", {
@@ -521,6 +531,16 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       params: { id: TransactionId },
       payload: Refund,
       success: RefundOutcome,
+      error,
+    }).annotate(NeedsOfStaff, "billing.refunds"),
+    /**
+     * Says what it would bring with it to pay something back: the credit note, what is owed again, and what becomes credit.
+     * It changes nothing, and no payment provider is asked.
+     */
+    HttpApiEndpoint.post("foreseeRefund", "/transactions/:id/refunds/consequences", {
+      params: { id: TransactionId },
+      payload: Refund,
+      success: Consequences,
       error,
     }).annotate(NeedsOfStaff, "billing.refunds"),
     /** Takes money out of the books that never moved. The invoices that it paid are owed again. */

@@ -69,6 +69,7 @@ export const billing: StaffTexts["billing"] = {
     time: "Berechneter Zeitraum",
     rebilled: "Erneut berechnen",
     waivedTime: "Kostenlos",
+    keepOrder: "Bestellung behalten",
     cancelReason: "Grund auf der Rechnungskorrektur",
     defer: "Zahlungsfrist verlängern",
     deferHint: "Erinnerungen beginnen ab dem neuen Tag von vorn",
@@ -195,6 +196,9 @@ export const billing: StaffTexts["billing"] = {
   refunding: {
     title: "Erstatten",
     way: "Erstatten an",
+    most: (amount) => `Höchstens ${amount}`,
+    pay: (amount) => `${amount} erstatten`,
+    feeKept: "Gebühr des Zahlungsanbieters, wird nicht erstattet",
     gatewayHint: "Der Zahlungsanbieter zahlt sofort zurück; nicht rückgängig zu machen",
     externalHint: "Nur vermerkt; es fließt kein Geld",
     reason: "Grund auf der Rechnungskorrektur",

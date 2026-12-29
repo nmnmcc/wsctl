@@ -80,6 +80,7 @@ export const billing: StaffTexts["billing"] = {
     time: "Période facturée",
     rebilled: "Facturer de nouveau",
     waivedTime: "Offrir",
+    keepOrder: "Conserver la commande",
     cancelReason: "Motif sur l’avoir",
     defer: "Reporter l’échéance",
     deferHint: "Les rappels repartent de la nouvelle échéance",
@@ -218,6 +219,9 @@ export const billing: StaffTexts["billing"] = {
   refunding: {
     title: "Rembourser",
     way: "Rembourser vers",
+    most: (amount) => `Au plus ${amount}`,
+    pay: (amount) => `Rembourser ${amount}`,
+    feeKept: "Frais du prestataire de paiement, non remboursés",
     gatewayHint: "Remboursement immédiat par le prestataire de paiement ; action définitive",
     externalHint: "Enregistré seulement ; aucun argent ne circule",
     reason: "Motif sur l’avoir",

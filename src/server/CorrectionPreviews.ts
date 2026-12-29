@@ -1,16 +1,21 @@
-/** Credit notes and debit notes before they are issued: what would be on them, and what would come of them. */
+/**
+ * Credit notes and debit notes before they are issued, also those for money that goes back: what would be on them, and
+ * what would come of them.
+ */
 import { Array, Effect } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { Consequence, type CorrectionPreview } from "#domain/Consequences";
 import { CorrectionInput } from "#domain/Corrections";
-import type { InvoiceId } from "#domain/Ids";
+import type { InvoiceId, TransactionId } from "#domain/Ids";
+import type { Refund } from "#domain/Payments";
 
 import * as Billing from "./Billing.ts";
 import * as Ledger from "./Ledger.ts";
 import { accountMoney } from "./Operation.ts";
 import * as OwnCorrections from "./OwnCorrections.ts";
 import * as Payables from "./Payables.ts";
+import * as Payments from "./Payments.ts";
 import * as Transactions from "./Transactions.ts";
 
 /** What is left to pay of an invoice, unless it was withdrawn or is not to be paid. */
@@ -55,4 +60,26 @@ export const of = Effect.fn("CorrectionPreviews.of")(function* (id: InvoiceId, i
         ? consequences
         : [settled, ...Array.filter(consequences, (each) => !Consequence.guards.Relief(each))],
   } satisfies CorrectionPreview;
+});
+
+/** What it would bring with it to pay something back. The payment provider is not asked for that. */
+export const ofRefund = Effect.fn("CorrectionPreviews.ofRefund")(function* (
+  id: TransactionId,
+  { way, ...refund }: Refund,
+) {
+  const { consequences, seen } = yield* Transactions.witnessed(
+    yield* Payments.ownerOf(id),
+    [],
+    Effect.gen(function* () {
+      const made = yield* Payments.bookBack(id, {
+        ...refund,
+        // The provider gives the refund a number only once there is one.
+        way: way._tag === "Gateway" ? { _tag: "External", reference: "–" } : way,
+      });
+      return yield* Effect.forEach(yield* Payments.called(made), ({ number, total }) =>
+        Effect.map(accountMoney(total), (sum): Consequence => ({ _tag: "CreditNote", number, of: sum })),
+      );
+    }),
+  );
+  return [...seen, ...consequences];
 });

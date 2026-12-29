@@ -1823,7 +1823,24 @@ layer(services, {
       assert.strictEqual(yield* asked(() => sum.getByText("Domain missing").count()), 0);
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => sum.getByRole("button", { name: "Place order" }).click());
-      yield* asked(() => page.getByRole("heading", { level: 1, name: /^Order \d+$/u }).waitFor());
+      const order = page.getByRole("heading", { level: 1, name: /^Order \d+$/u });
+      yield* asked(() => order.waitFor());
+      const title = yield* asked(() => order.innerText());
+      const address = page.url();
+
+      // Nobody wants it after all, so that it goes with its invoice.
+      const inFront = page.locator("dialog[open]");
+      yield* asked(() => page.locator("main").getByRole("link", { name: /^INV-/u }).first().click());
+      yield* asked(() => page.locator("main .head").getByRole("button", { name: "More" }).click());
+      yield* asked(() => entryIn(page, "Cancel invoice").click());
+      assert.isTrue(yield* asked(() => inFront.getByRole("radio", { name: "Cancel order" }).isChecked()));
+      yield* asked(() => inFront.getByRole("listitem").filter({ hasText: title }).getByText("Cancelled").waitFor());
+      yield* looks(page, []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => inFront.getByRole("button", { name: "Cancel invoice" }).click());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* asked(() => page.goto(address, { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main .head .status").getByText("Cancelled", { exact: true }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

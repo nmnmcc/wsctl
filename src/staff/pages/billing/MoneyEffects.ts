@@ -10,7 +10,9 @@ import { Words } from "#components/Words";
 import { Collection } from "#domain/Collecting";
 import { Consequence, type Consequences as Found } from "#domain/Consequences";
 import { InvoiceId, TransactionId } from "#domain/Ids";
-import { ReceivedPayment, TransactionCorrection } from "#domain/Payments";
+import { Withdrawal } from "#domain/Invoices";
+import { Money } from "#domain/Money";
+import { ReceivedPayment, Refund, TransactionCorrection } from "#domain/Payments";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
@@ -31,6 +33,18 @@ class ForeseeCorrection extends UiHttpApi.QueryService<ForeseeCorrection>()("sta
   ...queries,
   group: "staffBilling",
   endpoint: "foreseeCorrection",
+}) {}
+
+class ForeseeCancellation extends UiHttpApi.QueryService<ForeseeCancellation>()("staff/ForeseeCancellation", {
+  ...queries,
+  group: "staffBilling",
+  endpoint: "foreseeCancellation",
+}) {}
+
+class ForeseeRefund extends UiHttpApi.QueryService<ForeseeRefund>()("staff/ForeseeRefund", {
+  ...queries,
+  group: "staffBilling",
+  endpoint: "foreseeRefund",
 }) {}
 
 /** What is asked is the same whatever the note says, and the mail is told by the form, which knows to whom it goes. */
@@ -59,6 +73,7 @@ const read = <A, I>(schema: Schema.Codec<A, I>) => {
 export const readCollection = read(Collection);
 export const readPayment = read(ReceivedPayment);
 export const readCorrection = read(TransactionCorrection);
+export const readRefund = read(Refund);
 
 export const CollectionEffects = Html.component({
   name: "CollectionEffects",
@@ -81,6 +96,70 @@ export const CollectionEffects = Html.component({
     view: (h) => h.div.children(Consequences(h, h.reads.words, h.reads.texts, inOrder(h.queries.found))),
   })
   .pipe(Component.provide(ForeseeCollection.layer));
+
+/** What goes together with an invoice that is cancelled, and what becomes of the money that was paid for it. */
+export const CancelEffects = Html.component({
+  name: "CancelEffects",
+  props: Schema.Struct({ id: InvoiceId, time: Withdrawal.fields.time }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts },
+  queries: {
+    found: {
+      query: ForeseeCancellation,
+      args: ({ props: { id, time } }) => ({ params: { id }, payload: { time, reason: "" } }),
+    },
+  },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => h.div.children(Consequences(h, h.reads.words, h.reads.texts, h.queries.found)),
+  })
+  .pipe(Component.provide(ForeseeCancellation.layer));
+
+/** What comes of money that goes back, with what the provider keeps of the payment, and that nothing ends by it. */
+export const RefundEffects = Html.component({
+  name: "RefundEffects",
+  props: Schema.Struct({
+    id: TransactionId,
+    refund: Schema.NullOr(Refund),
+    /** Nothing if the provider got none, or is not the one who pays back. */
+    fee: Schema.NullOr(Money),
+    /** Whether it was paid for something that goes on. */
+    isPaid: Schema.Boolean,
+  }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts },
+  queries: {
+    found: {
+      query: ForeseeRefund,
+      args: ({ props: { id, refund } }) =>
+        refund === null ? undefined : { params: { id }, payload: { ...refund, reason: "", notify: false } },
+    },
+  },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, words } = h.reads;
+      const { fee, isPaid, refund } = h.props;
+      const { refunding } = texts.billing;
+      if (refund === null) return h.div;
+      return h.div.children(
+        Consequences(h, words, texts, inOrder(h.queries.found), [
+          ...(fee === null
+            ? []
+            : [{ icon: "payment", name: refunding.feeKept, end: words.format.money(fee) } as const]),
+          // Whoever wants to end what was paid for does that on its page.
+          ...(isPaid ? [{ icon: "server", name: texts.titles.Services, end: refunding.goingOn } as const] : []),
+        ]),
+      );
+    },
+  })
+  .pipe(Component.provide(ForeseeRefund.layer));
 
 export const PaymentEffects = Html.component({
   name: "PaymentEffects",

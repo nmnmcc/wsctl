@@ -76,6 +76,7 @@ export const billing: StaffTexts["billing"] = {
     time: "Período faturado",
     rebilled: "Faturar de novo",
     waivedTime: "De graça",
+    keepOrder: "Manter pedido",
     cancelReason: "Motivo na nota de crédito",
     defer: "Adiar vencimento",
     deferHint: "Os lembretes recomeçam a partir da nova data",
@@ -209,6 +210,9 @@ export const billing: StaffTexts["billing"] = {
   refunding: {
     title: "Reembolsar",
     way: "Reembolsar para",
+    most: (amount) => `No máximo ${amount}`,
+    pay: (amount) => `Reembolsar ${amount}`,
+    feeKept: "Taxa do provedor de pagamento, não reembolsada",
     gatewayHint: "O provedor de pagamento devolve na hora; não pode ser desfeito",
     externalHint: "Apenas registrado; nenhum dinheiro é movimentado",
     reason: "Motivo na nota de crédito",

@@ -4,7 +4,7 @@ import { Schema } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { OwnCorrectionView } from "./Corrections.ts";
 import { Money } from "./Money.ts";
-import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
+import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { Email } from "./Text.ts";
 
 export const Consequence = Schema.TaggedUnion({
@@ -41,6 +41,8 @@ export const Consequence = Schema.TaggedUnion({
   CreditNote: { number: Schema.String, of: Money },
   /** So many changes to invoices, for whoever may not see what customers owe: without numbers and sums. */
   Invoices: { count: Schema.Int },
+  /** An order is cancelled, with whatever of it is not set up. */
+  Order: { order: OrderName },
   /** Somebody becomes a customer. */
   Customer: { name: Schema.String, email: Email },
   /** A service is billed from a day on, first with so much. */
