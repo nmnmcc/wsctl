@@ -199,6 +199,12 @@ today, passage by passage. Tick what you want back and save. **Compare with defa
 that come with wsctl. When an update of wsctl brings other words for a text that you have changed, the list says **New
 default text**. Look at them there and take over what you like. **Keep custom text** says that you have seen them.
 
+If you change a text in one language only, those who read another one still get the text that comes with wsctl. The list and
+the page of the mail say for which languages that is so: of those that customers can
+[choose](languages.md), or for mails to staff of those that your administrators read. **Missing languages** in the list has
+all such mails. With a [template of your own](#custom-templates) they get the text in
+the default language.
+
 The mails of wsctl are records. The subject says what has happened, and stands above the mail as its title. Customers are
 greeted with their name, as it is usual in their language. Then come the values, each with its name, and at the end a button
 to the page where the reader goes on. A sentence is only there where a value is not enough, such as when the reader may have to

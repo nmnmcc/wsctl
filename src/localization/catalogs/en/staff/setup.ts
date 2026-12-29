@@ -1432,7 +1432,13 @@ export const setup = {
     expiry: (offset: string) => `Expiry ${offset}`,
     silent: (duration: string) => `No reply for ${duration}`,
     others: (name: string) => `Other emails: ${name}`,
-    standing: { on: "On", off: "Off", changed: "Custom text", behind: "New default text" },
+    standing: {
+      on: "On",
+      off: "Off",
+      changed: "Custom text",
+      behind: "New default text",
+      incomplete: "Missing languages",
+    },
     unplanned: "Not scheduled",
     dates: "Edit days",
     template: "Template",
@@ -1457,6 +1463,8 @@ export const setup = {
     differences: "Differences",
     taken: "Adopted",
     keep: "Keep custom text",
+    /** In which languages of its readers a mail has the words of wsctl, although it has others in the rest. */
+    lacking: (languages: string) => `No custom text: ${languages}`,
     behindNote: "The default text has changed since this text was last saved",
     resetConsequence: "The custom text is kept in the earlier versions",
   },

@@ -690,6 +690,11 @@ export const TemplateEntry = Schema.Struct({
   replaced: Schema.Array(Language),
   /** Those of them in which wsctl has other words by now than when the operator last looked at them. */
   behind: Schema.Array(Language),
+  /**
+   * The languages of its readers in which it still has the words of wsctl, although the operator has replaced them in
+   * another one. They are those that customers can choose, and for mails to staff those of the administrators.
+   */
+  missing: Schema.Array(Language),
   /** The message is not sent. */
   disabled: Schema.Boolean,
   lately: Lately,
@@ -786,6 +791,8 @@ export const OwnTemplateView = Schema.Struct({
   id: TemplateId,
   ...equipment,
   lately: Lately,
+  /** The languages that customers can choose and in which it says nothing. */
+  missing: Schema.Array(Language),
   /** The products whose customers it welcomes, or takes leave of. */
   products: Schema.Array(
     Schema.Struct({ id: ProductId, name: TranslatedLine, use: Schema.Literals(["welcome", "farewell"]) }),

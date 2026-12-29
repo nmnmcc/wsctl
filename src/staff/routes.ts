@@ -232,7 +232,7 @@ export const AdminState = Schema.Literals(["active", "invited", "leaving", "shut
 export type AdminState = typeof AdminState.Type;
 
 /** What a list of mail templates can be narrowed down to. */
-export const TemplateStanding = Schema.Literals(["on", "off", "changed", "behind"]);
+export const TemplateStanding = Schema.Literals(["on", "off", "changed", "behind", "incomplete"]);
 export type TemplateStanding = typeof TemplateStanding.Type;
 
 /** What the page of a template shows: a language, and what stands in front of it or takes its place. */
