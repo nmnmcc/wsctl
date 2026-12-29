@@ -12,6 +12,7 @@ import * as Connections from "#server/Connections";
 import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Filing from "#server/Filing";
 import * as Courier from "#server/hooks/Courier";
 import * as Hooks from "#server/hooks/Hooks";
 import * as Preview from "#server/hooks/Preview";
@@ -450,6 +451,18 @@ layer(World.layer, { buildPerTest: true })("The conditions of a hook", (test) =>
     }),
   );
 
+  test.effect("choose by the amount also where there is no invoice, such as that of a draft that is gone", () =>
+    Effect.gen(function* () {
+      const large = { ...unconditional, atLeast: OwnAmount.make(300) };
+      yield* addHook({ events: ["DraftDeleted", "AccountCreated"], conditions: large });
+      yield* operation(audit({ _tag: "DraftDeleted", total: World.dollars(200) }));
+      yield* operation(audit({ _tag: "DraftDeleted", total: World.dollars(300) }));
+      yield* operation(audit({ _tag: "AccountCreated" }));
+      yield* World.work;
+      assert.deepStrictEqual(yield* tags, ["DraftDeleted", "AccountCreated"]);
+    }),
+  );
+
   test.effect("choose payments up to an amount, and between two of them", () =>
     Effect.gen(function* () {
       const between = { ...unconditional, atLeast: OwnAmount.make(300), atMost: OwnAmount.make(1000) };
@@ -599,6 +612,46 @@ layer(World.layer, { buildPerTest: true })("The conditions of a hook", (test) =>
       const [event] = yield* events;
       World.isWith(event?.ticket, { subject: "Hello", priority: "high" });
       assert.isFalse(Array.some(yield* told, ({ body }) => String.includes("How much is it?")(body)));
+    }),
+  );
+
+  test.effect("judge a ticket that is deleted as it was until then", () =>
+    Effect.gen(function* () {
+      const sales = yield* Desk.addDepartment("Sales");
+      const help = yield* Desk.addDepartment("Help");
+      const admin = yield* Desk.addAdmin("Ada");
+      yield* addHook({ events: ["TicketDeleted"], conditions: { ...unconditional, departments: [sales] } });
+      const customer = yield* World.addCustomer();
+      for (const department of [help, sales]) {
+        const ticket = yield* Desk.open(customer.id, department);
+        yield* operation(Filing.remove(ticket.id)).pipe(Desk.asAdmin(admin));
+      }
+      yield* World.work;
+      const all = yield* events;
+      assert.deepStrictEqual(
+        Array.map(all, ({ link, ticket }) => ({ link, ...ticket?.department })),
+        // Its own page is gone.
+        [{ link: `https://my.example/admin/customers/${customer.id}`, id: sales, name: "Sales" }],
+      );
+    }),
+  );
+
+  test.effect("hold back what is about a record that is gone once everything is done", () =>
+    Effect.gen(function* () {
+      const sales = yield* Desk.addDepartment("Sales");
+      const customer = yield* World.addCustomer();
+      const ticket = yield* Desk.open(customer.id, sales);
+      yield* addHook({ events: ["TicketRedacted"], conditions: { ...unconditional, departments: [sales] } });
+      yield* addHook({ name: "Any", events: ["TicketRedacted"] });
+      yield* operation(
+        Effect.gen(function* () {
+          const writer = yield* Writer;
+          yield* audit({ _tag: "TicketRedacted", ticketId: ticket.id, ticket: "1" }, customer.id);
+          yield* writer.delete(tables.tickets);
+        }),
+      );
+      yield* World.work;
+      assert.deepStrictEqual(yield* tags, ["TicketRedacted"]);
     }),
   );
 });

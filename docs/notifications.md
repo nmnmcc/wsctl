@@ -72,7 +72,7 @@ and another one the management of large ones. They are in the currency of your c
 converted with the rates in **Settings → Currencies**.
 
 What counts is how things are when the operation is done. If a payment pays an invoice, the event about the payment already
-says that the invoice is paid.
+says that the invoice is paid. Only a ticket that is deleted is judged and told of as it was until then.
 
 ## Who may do this
 
