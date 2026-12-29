@@ -163,6 +163,9 @@ layer(Post.layer)("Letters", (test) => {
         "Issued on: 15 Jan 2025 · Account holder: Sam Taylor · IBAN: DE02 1203 0000 0000 2020 51 · BIC: BYLADEM1001",
       );
       assert.match((yield* seen("NewSignIn")).preview, /^Time: .* · IP address: \S+ · If that was not you, /);
+      const inJapanese = (yield* seen("Welcome", "ja")).preview;
+      assert.match(inJapanese, /。./u);
+      assert.notMatch(inJapanese, /。 /u);
       assert.strictEqual(
         (yield* written("Customer", "{{greeting}}", "", "we move.", "", "{{link}}")).preview,
         "We move.",

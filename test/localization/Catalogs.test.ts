@@ -297,6 +297,29 @@ const wordsIn = (language: Language) =>
     catalogs[language],
   );
 
+/** Names as people write them in Japan and China, one with a space of its own and one that ends with a sign. */
+const names = ["山田 太郎", "例え（東京）", "サーバー"];
+
+/** Stands for a text, for a number, and for something that is found by its key. */
+const standFor = (text: string) => ({ text, value: 2, toString: () => text });
+
+/** Everything that the texts of a catalog say when nothing but a name is told to them. */
+const saidOf = (name: string, texts: unknown): ReadonlyArray<string> => {
+  if (Predicate.isString(texts)) return [texts];
+  if (Predicate.isFunction(texts)) {
+    const told = Array.makeBy(Math.max(1, texts.length), () => standFor(name));
+    // Texts about records and with a format have a test of their own, as they want more than a name.
+    return Option.match(Option.liftThrowable((): unknown => Reflect.apply(texts, undefined, told))(), {
+      onNone: () => [],
+      onSome: (said) => saidOf(name, said),
+    });
+  }
+  return Predicate.isObject(texts) ? Array.flatMap(Record.values({ ...texts }), (one) => saidOf(name, one)) : [];
+};
+
+/** A letter or a sign of these languages. */
+const own = "[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}ー、。「」（）：]";
+
 /** How much room a name takes, in letters. One of East Asia is as wide as two others. */
 const widthOf = (name: string) => String.replaceAll(/[\u3000-\u9FFF]/gu, "  ")(name).length;
 
@@ -370,6 +393,44 @@ describe("Catalogs", () => {
       assert.deepStrictEqual(Array.flatten(tooLong), []);
     }),
   );
+
+  it.effect("put no space between a name and the words around it where nobody would write one", () =>
+    Effect.gen(function* () {
+      const apart = yield* Effect.forEach(["ja", "zh-Hans", "zh-Hant"] as const, (language) =>
+        Effect.gen(function* () {
+          const customer = yield* Effect.promise(CustomerTexts.load[language]);
+          const staff = yield* Effect.promise(StaffTexts.load[language]);
+          return Array.flatMap(names, (name) => {
+            const said = saidOf(name, { customer, staff, mails: catalogs[language] });
+            assert.isAbove(Array.filter(said, String.includes(name)).length, 800, language);
+            const at = RegExp.escape(name);
+            return Array.filter(said, (text) => new RegExp(`${own} ${at}|${at} ${own}`, "u").test(text));
+          });
+        }),
+      );
+      assert.deepStrictEqual(Array.dedupe(Array.flatten(apart)), []);
+      const { texts } = yield* Effect.promise(CustomerTexts.load["zh-Hans"]);
+      assert.strictEqual(texts.store.untaxed("消费税"), "另加消费税");
+      assert.strictEqual(texts.store.untaxed("20% VAT"), "另加 20% VAT");
+      assert.strictEqual(
+        texts.account.owner.offered("山田 太郎", "2026年12月29日"),
+        "等待山田 太郎接受，期限 2026年12月29日",
+      );
+    }),
+  );
+
+  it("put none there either in what the log and a statement tell", () => {
+    const said = Array.flatMap(["ja", "zh-Hans", "zh-Hant"] as const, (language) => {
+      const words = { ...wordsIn(language), naming: { modules: {}, translate: wordsIn(language).translate } };
+      const credit = catalogs[language].credit(words.format);
+      return [
+        activityText(words, { _tag: "PermissionsDeclined", name: "東京" }),
+        activityText(words, { _tag: "UnenteredHidden", names: ["東京"] }),
+        CreditReason.match({ _tag: "Downgraded", service: "東京" }, credit),
+      ];
+    });
+    for (const text of said) assert.notMatch(text, new RegExp(`${own} 東京|東京 ${own}`, "u"));
+  });
 
   it("tell every fact of an entry, and each kind of entry differently", () => {
     for (const language of Language.literals) {

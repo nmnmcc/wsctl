@@ -115,6 +115,7 @@ export const content: StaffTexts["content"] = {
     nameHint: "替代文字，既有內文中不變",
     format: "格式",
     use: "使用處",
+    usedIn: (where) => `使用處：${where}`,
     unused: "未使用",
     facts: (type, width, height, size) => `${type}，${width} × ${height}，${size}`,
     removeMany: (count) => plural(count, { other: `刪除 ${count.text} 張圖片` }),

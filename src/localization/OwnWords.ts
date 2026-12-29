@@ -8,6 +8,7 @@
  */
 import { Array, Option, Predicate, Record, String } from "effect";
 
+import { putTogether } from "#domain/Dense";
 import type { Language } from "#domain/Language";
 import type { WordsInUse } from "#domain/OwnWords";
 
@@ -67,9 +68,8 @@ const written = (told: unknown): string => (isCount(told) ? told.text : globalTh
 
 /** The text with what it is told in its places. Between the parts of the text stand the numbers of the places. */
 const filled = (text: string, told: ReadonlyArray<unknown>): string =>
-  Array.join(
+  putTogether(
     Array.map(String.split(place)(text), (part, index) => (index % 2 === 0 ? part : written(told[Number(part) - 1]))),
-    "",
   );
 
 /** One text as the operator says it, in those of its forms for which there is something. */

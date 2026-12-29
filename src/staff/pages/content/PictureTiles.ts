@@ -89,7 +89,7 @@ export const PictureTiles = Html.component({
               .class("faint small")
               .children(
                 isUsed
-                  ? [own.use, " ", format.list(Array.map(uses, ({ count, of }) => own.uses[of](format.count(count))))]
+                  ? own.usedIn(format.list(Array.map(uses, ({ count, of }) => own.uses[of](format.count(count)))))
                   : own.unused,
               ),
             h.div.class("row").children(
