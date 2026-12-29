@@ -1697,7 +1697,8 @@ A draft or a pro forma invoice can be edited. An invoice cannot, as your custome
 documents correct it, with numbers, a reason, lines, taxes and a PDF, and they are as final as the invoice itself:
 
 - A **credit note** takes back lines, or parts of their amounts. With an unpaid invoice, the customer owes less. With a paid
-  one, they get it as credit, from which you can pay it back.
+  one, they get it as credit, from which you can pay it back. Its PDF has a minus before all that it takes back. The e-invoice
+  has none, as the kind of document says that there.
 - A **debit note** adds lines. If the invoice was paid already, it is unpaid again for the difference, until the day that you
   choose. An unpaid invoice is due as a whole on that day then, and its reminders start again.
 
