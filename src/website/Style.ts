@@ -9,11 +9,10 @@ import { browsers } from "#style/Bundling";
 
 type Visitor = NonNullable<NonNullable<CSSOptions["lightningcss"]>["visitor"]>;
 
-/** The names of all classes in some pages. */
-export const classesOf = (pages: ReadonlyArray<string>): HashSet.HashSet<string> =>
+/** The names of all classes in a page. */
+export const classesOf = (html: string): HashSet.HashSet<string> =>
   pipe(
-    pages,
-    Array.flatMap((html) => Array.fromIterable(String.matchAll(/\sclass="([^"]*)"/g)(html))),
+    Array.fromIterable(String.matchAll(/\sclass="([^"]*)"/g)(html)),
     Array.flatMap(([, names = ""]) => String.split(" ")(names)),
     HashSet.fromIterable,
   );
