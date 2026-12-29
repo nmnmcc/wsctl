@@ -196,6 +196,8 @@ export const CustomerView = Schema.Struct({
   email: Email,
   id: CustomerId,
   number: CustomerNumber,
+  /** Whether amounts in the currency are written down already, so that it cannot be changed any more. */
+  isCurrencyFinal: Schema.Boolean,
   /** The lines of the address in the order of its country, as on a letter. */
   postal: Schema.Array(Schema.String),
   status: CustomerStatus,

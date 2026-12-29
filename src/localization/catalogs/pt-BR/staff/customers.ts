@@ -23,6 +23,7 @@ export const customers: StaffTexts["customers"] = {
     noConsents: "Nenhum",
     currency: "Moeda",
     currencyHint: "Fixa após o primeiro pedido ou fatura",
+    currencyLocked: "Bloqueada",
     group: "Grupo",
     entryLinks: "Links de acesso direto",
     gateway: "Forma de pagamento preferida",

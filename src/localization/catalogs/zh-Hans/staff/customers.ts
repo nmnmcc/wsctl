@@ -23,6 +23,7 @@ export const customers: StaffTexts["customers"] = {
     noConsents: "无",
     currency: "货币",
     currencyHint: "首个订单或账单之后固定",
+    currencyLocked: "已锁定",
     group: "客户组",
     entryLinks: "直接登录的链接",
     gateway: "首选付款方式",

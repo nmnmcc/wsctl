@@ -23,6 +23,7 @@ export const customers: StaffTexts["customers"] = {
     noConsents: "なし",
     currency: "通貨",
     currencyHint: "最初の注文または請求書以降は固定",
+    currencyLocked: "変更不可",
     group: "グループ",
     entryLinks: "自動ログインのリンク",
     gateway: "優先するお支払い方法",

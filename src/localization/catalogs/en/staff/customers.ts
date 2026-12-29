@@ -22,6 +22,7 @@ export const customers = {
     noConsents: "None",
     currency: "Currency",
     currencyHint: "Fixed after the first order or invoice",
+    currencyLocked: "Locked",
     group: "Group",
     entryLinks: "Sign-in links",
     gateway: "Preferred payment method",
