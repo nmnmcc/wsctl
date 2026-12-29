@@ -968,7 +968,7 @@ wsctl has no limit on how many pages somebody reads. If you need that, it is a t
 
 ### Who was turned away
 
-**Reports → Attempts turned away** counts for each day how often
+The report **Attempts turned away** in **Reports** counts for each day how often
 
 - a password, a code from a mail or a second step was wrong, or was not looked at because there had been [too many](#wrong-passwords),
 - a rule of the block list has held, or the pause after failed attempts to sign in as staff,
