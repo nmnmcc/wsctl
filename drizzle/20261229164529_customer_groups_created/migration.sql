@@ -1,0 +1,1 @@
+ALTER TABLE "customer_groups" ADD COLUMN "created_at" timestamptz DEFAULT now() NOT NULL;

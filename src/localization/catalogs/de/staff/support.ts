@@ -281,8 +281,8 @@ export const support: StaffTexts["support"] = {
     upTo: (amount) => `Bis zu ${amount}`,
   },
   split: {
-    replies: "Zu verschiebende Nachrichten",
     repliesHint: "Mindestens je eine zum Verschieben und zum Verbleiben, Notizen nicht gezählt",
+    after: "Nach dem Aufteilen",
     tells: "Anfragende Person per E-Mail benachrichtigen",
     make: "Aufteilen",
   },

@@ -107,8 +107,24 @@ layer(World.layer, { buildPerTest: true })("An answer", (test) => {
         ),
         1,
       );
+      const ahead = yield* inquiry(Filing.foreseeSplit(one.id, { replies: last, departmentId, priority: "high" })).pipe(
+        Desk.asAdmin(ada),
+      );
+      const written = (part: typeof ahead.left) => part.dueAt && DateTime.formatIso(part.dueAt);
+      assert.deepStrictEqual(
+        [written(ahead.left), written(ahead.made)],
+        ["2025-01-15T16:00:00.000Z", "2025-01-15T14:00:00.000Z"],
+      );
       const made = yield* operation(
-        Filing.split(one.id, { replies: last, subject: "Another thing", departmentId, priority: "high", tells: false }),
+        Filing.split(one.id, {
+          assigneeId: null,
+          serviceId: null,
+          replies: last,
+          subject: "Another thing",
+          departmentId,
+          priority: "high",
+          tells: false,
+        }),
       ).pipe(Desk.asAdmin(ada));
       assert.strictEqual(yield* dueFor(ada, one.id), "2025-01-15T16:00:00.000Z");
       assert.strictEqual(yield* dueFor(ada, made.id), "2025-01-15T14:00:00.000Z");

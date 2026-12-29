@@ -246,8 +246,8 @@ export const support: StaffTexts["support"] = {
     upTo: (amount) => `上限 ${amount}`,
   },
   split: {
-    replies: "移すメッセージ",
     repliesHint: "移すものと残すものを各 1 件以上（メモを除く）",
+    after: "分割後",
     tells: "問い合わせ元にメールで通知",
     make: "分割",
   },

@@ -388,7 +388,12 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId, mail: EmailLogId },
     search: resending,
   }),
-  CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
+  CustomerGroups: Route.make("/admin/customer-groups", { search: { form: Schema.optionalKey(Schema.Literal("new")) } }),
+  /** With the form that puts a customer into it in front, or without. */
+  CustomerGroup: Route.make("/admin/customer-groups/:id", {
+    params: { id: CustomerGroupId },
+    search: { form: Schema.optionalKey(Schema.Literal("join")) },
+  }),
   /** The people who sign in, apart from the accounts that they get into. */
   Users: Route.make("/admin/users", { search: { ...UserFilter.fields, saving } }),
   User: Route.make("/admin/users/:id", {
@@ -1327,6 +1332,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   CustomerMails: "customers",
   CustomerMail: "customers",
   CustomerGroups: "customers",
+  CustomerGroup: "customers",
   Users: "customers",
   User: "customers",
   Mailings: "customers",

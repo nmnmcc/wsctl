@@ -8,6 +8,7 @@ import { Brief } from "#components/Brief";
 import type { Failure } from "#components/Failure";
 import { Front } from "#components/Front";
 import { Arriving, Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Prose } from "#components/Prose";
 import { Beside, Figures, Part, PartLink } from "#components/Record";
 import { Breaking, Day, Recent } from "#components/Show";
@@ -18,7 +19,7 @@ import { Words } from "#components/Words";
 import { contactName } from "#domain/Accounts";
 import { setOf } from "#domain/ContactRights";
 import { termOf } from "#domain/CustomerProducts";
-import type { OrderState } from "#domain/Orders";
+import type { StaffOrderEntry } from "#domain/Orders";
 import { hasEnded } from "#domain/Payments";
 import type { Term } from "#domain/Reports";
 import { moduleName } from "#localization/Cells";
@@ -79,8 +80,12 @@ const openFirst = <A>(found: Listed<A>, isOpen: (entry: A) => boolean): Listed<A
     })),
   );
 
+type Order = Pick<StaffOrderEntry, "state">;
+
+/** Whether nobody has said yet if an order is accepted. */
+const isAwaiting = ({ state }: Order) => state === "pending";
 /** Whether an order waits for staff: to be accepted, or to be tried again. */
-const isForStaff = ({ state }: { readonly state: OrderState }) => state === "pending" || state === "failed";
+const isForStaff = (order: Order) => isAwaiting(order) || order.state === "failed";
 
 class GetMerger extends UiHttpApi.QueryService<GetMerger>()("staff/GetMerger", {
   ...queries,
@@ -239,7 +244,35 @@ export const Customer = Html.component({
               { name: sales.orders.contents, cell: ({ contents }) => contentsName(words, contents) },
               { name: sales.orderedOn, cell: ({ placedOn }) => Day(h, words, placedOn) },
               { name: sales.state, cell: ({ state }) => StateBadge(h, { texts, words }, state) },
-              { name: messages.document.total, isNumber: true, cell: ({ total }) => format.money(total) },
+              {
+                name: messages.document.total,
+                isNumber: true,
+                isBeside: true,
+                cell: ({ total }) => format.money(total),
+              },
+              ...(Array.some(rows, isAwaiting)
+                ? [
+                    {
+                      name: null,
+                      cell: (order: StaffOrderEntry) =>
+                        isAwaiting(order) &&
+                        h.div.class("row").children(
+                          ...Array.map(["accept", "refuse"] as const, (form) =>
+                            Opening(h, {
+                              key: form,
+                              props: {
+                                label: sales.orders.deeds[form],
+                                about: order.number,
+                                href: StaffRoute.Order.href({ params: { id: order.id }, search: { form } }),
+                                look: "text",
+                                needs: "orders.change",
+                              },
+                            }),
+                          ),
+                        ),
+                    },
+                  ]
+                : []),
             ],
           }),
       );
@@ -576,7 +609,7 @@ export const Customer = Html.component({
           [closure.erased, closing?.erasesOn ?? null],
         ]);
 
-      const figures = ({ closing, createdAt, gateway, group, money }: Found) => {
+      const figures = ({ closing, createdAt, gateway, group, groupId, money }: Found) => {
         const due = money && h.span.class(money.overdue.amount > 0 && "late").children(format.money(money.unpaid));
         const end = isClosed ? closing : null;
         const [regular] = Option.match(AsyncResult.value(h.queries.renewing), {
@@ -630,11 +663,9 @@ export const Customer = Html.component({
           ],
           [
             labels.group,
-            group === null
-              ? null
-              : visit.sees("CustomerGroups")
-                ? h.a.attr("href", StaffRoute.CustomerGroups.href()).children(group.name)
-                : group.name,
+            group !== null && groupId !== null && visit.sees("CustomerGroup")
+              ? h.a.attr("href", StaffRoute.CustomerGroup.href({ params: { id: groupId } })).children(group.name)
+              : (group?.name ?? null),
           ],
           [labels.since, Day(h, words, format.dayOf(createdAt))],
         ]);

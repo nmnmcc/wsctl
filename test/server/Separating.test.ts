@@ -299,6 +299,8 @@ layer(Post.layer, { buildPerTest: true })("Tickets that were merged", (test) => 
         yield* operation(Filing.removeReply(one.id, message)).pipe(asAdmin(admin));
       const split = yield* operation(
         Filing.split(one.id, {
+          assigneeId: null,
+          serviceId: null,
           replies: idsOf("Take this elsewhere"),
           departmentId: desk,
           subject: "Something else",

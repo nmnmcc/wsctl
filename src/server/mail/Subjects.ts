@@ -10,9 +10,10 @@ import * as Amount from "#domain/Amount";
 import { addDays, CalendarDate, daysUntil, startOfMonth } from "#domain/CalendarDate";
 import type { ServiceConditions } from "#domain/Conditions";
 import { refundDays } from "#domain/ContractWithdrawals";
+import { isRecurring } from "#domain/Cycle";
 import type { DailyCount } from "#domain/DailyWork";
 import { releasedFor } from "#domain/DataRequests";
-import type { Taxable } from "#domain/Discount";
+import type { Agreed, Taxable } from "#domain/Discount";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
 import type {
@@ -122,6 +123,7 @@ import * as Pricing from "../Pricing.ts";
 import { ofPurchase, purchaseOf } from "../Purchases.ts";
 import * as Quotes from "../Quotes.ts";
 import { itemName, itemTaxable, ofName, ofPayer, ofProduct, ofService, payerFrom } from "../Reference.ts";
+import * as Regrouping from "../Regrouping.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Services from "../Services.ts";
 import { otherHolder } from "../SharedAccounts.ts";
@@ -641,9 +643,19 @@ const saysTaxes = Effect.map(Office, ({ settings: { taxes, taxInclusive } }) => 
     (are: "in" | "out") =>
     ({ format, messages }: Wording, price: Money): string =>
       taxes ? messages.mail.taxes[are](format.money(price)) : format.money(price);
+  const whole = saidWith("in");
   return {
     /** What a customer pays in the end. */
-    whole: saidWith("in"),
+    whole,
+    /** A line about something that costs something else from some day on. */
+    repriced: (
+      wording: Wording,
+      description: string,
+      { cycle, next, now }: { readonly now: Money; readonly next: Money; readonly cycle: string | null },
+    ) => ({
+      description,
+      amount: wording.messages.mail.repriced({ now: wording.format.money(now), next: whole(wording, next), cycle }),
+    }),
     /** What is written as the operator writes prices, such as what has been used, and the limit that a customer sets for that. */
     written: saidWith(taxInclusive ? "in" : "out"),
   };
@@ -1775,16 +1787,10 @@ const abouts = {
     return {
       facts: (wording) => {
         const { format, messages } = wording;
-        const { invoice, mail, vocabulary } = messages;
+        const { invoice, vocabulary } = messages;
         const lines = Array.flatMap(items, ({ domain, months, next, now, service }) => {
-          const line = (description: string, what: Taxable, cycle: string | null) => ({
-            description,
-            amount: mail.repriced({
-              now: format.money(whole(now, what)),
-              next: says.whole(wording, whole(next, what)),
-              cycle,
-            }),
-          });
+          const line = (description: string, what: Taxable, cycle: string | null) =>
+            says.repriced(wording, description, { now: whole(now, what), next: whole(next, what), cycle });
           if (service !== null) {
             const description = namedFor(wording, wording.translate(itemName(service)), service);
             return [line(description, itemTaxable(service), vocabulary.cycle[service.cycle])];
@@ -1800,6 +1806,47 @@ const abouts = {
           reason: wording.translate(reason),
           link: href,
         };
+      },
+    };
+  }),
+  DiscountChanged: Effect.fnUntraced(function* ({ after, before, customerId }) {
+    const { settings } = yield* Office;
+    const { domains, services, ...customer } = yield* Regrouping.regularOf(customerId);
+    const taxation = yield* Taxes.now;
+    const [now, next] = [
+      payerFrom({ ...customer, group: { discount: before } }, taxation),
+      payerFrom({ ...customer, group: { discount: after } }, taxation),
+    ];
+    const says = yield* saysTaxes;
+    const { href } = yield* Site.servicesPage;
+    // What there was has ended meanwhile.
+    if (Array.isReadonlyArrayEmpty(services) && Array.isReadonlyArrayEmpty(domains)) return yield* new NotFound();
+    return {
+      facts: (wording) => {
+        const { format, messages } = wording;
+        const line = (description: string, amount: Agreed, what: Taxable, cycle: string | null) =>
+          says.repriced(wording, description, { now: now.whole(amount, what), next: next.whole(amount, what), cycle });
+        const lines = [
+          ...Array.map(
+            Array.filter(services, ({ cycle }) => isRecurring(cycle)),
+            (service) =>
+              line(
+                namedFor(wording, wording.translate(itemName(service)), service),
+                service.recurringAmount,
+                itemTaxable(service),
+                messages.vocabulary.cycle[service.cycle],
+              ),
+          ),
+          ...Array.map(domains, ({ name, recurringAmount, years }) =>
+            line(
+              messages.invoice.renewal(format.host(name), format.count(years)),
+              recurringAmount,
+              { taxable: settings.taxDomains },
+              null,
+            ),
+          ),
+        ];
+        return { items: itemsOf(lines, messages), lines, link: href };
       },
     };
   }),

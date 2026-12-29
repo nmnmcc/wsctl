@@ -77,6 +77,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     ServiceMoved: "Service sur un nouveau serveur",
     ServiceChanged: "Service modifié",
     PricesChanged: "Nouveaux prix",
+    DiscountChanged: "Nouvelle remise",
     UsageWarning: "Quantité incluse consommée",
     UsageLimitReached: "Limite de consommation atteinte",
     CancellationReceived: "Résiliation reçue",
