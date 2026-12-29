@@ -287,7 +287,7 @@ layer(World.layer, { buildPerTest: true })("Content", (test) => {
             body: {},
             position: 0,
             access,
-            url: new URL("https://example.com/file.zip"),
+            version: World.version,
           }),
         );
       const open = yield* file("Open", { _tag: "Everyone" });

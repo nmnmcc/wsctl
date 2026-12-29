@@ -117,6 +117,7 @@ const home: Readonly<Record<Tag, { readonly area: Area | null; readonly of: Tag 
   Ticket: { area: "support", of: "Tickets" },
   Help: { area: "support", of: "Help" },
   HelpCategory: { area: "support", of: "Help" },
+  Download: { area: "support", of: "Help" },
   Article: { area: "support", of: "Help" },
   News: { area: "support", of: "News" },
   Announcement: { area: "support", of: "News" },
@@ -322,6 +323,7 @@ export const above = (
 export const isPlaced = (route: CustomerRoute): boolean =>
   route._tag === "Article" ||
   route._tag === "HelpCategory" ||
+  route._tag === "Download" ||
   route._tag === "ServicePart" ||
   (route._tag === "Invoice" && route.search.view === "amounts");
 

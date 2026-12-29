@@ -80,7 +80,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
-import * as Downloads from "./Downloads.ts";
+import * as DownloadVersions from "./DownloadVersions.ts";
 import * as Erasure from "./Erasure.ts";
 import * as ExtensionPrices from "./ExtensionPrices.ts";
 import * as Failures from "./Failures.ts";
@@ -1324,8 +1324,8 @@ const outdated = Effect.gen(function* () {
     digestEntries,
     domainFindings: findings,
     domainOffers,
+    downloadVersions,
     fieldValues,
-    formerFiles,
     formerSettings,
     forwardConsents,
     keptCalls,
@@ -1371,7 +1371,7 @@ const outdated = Effect.gen(function* () {
     [formerSettings, lt(formerSettings.until, now)],
     [sharedSecrets, lt(sharedSecrets.endsAt, now)],
     // What nothing names any more is removed from its store afterwards.
-    [formerFiles, lt(formerFiles.keptUntil, now)],
+    [downloadVersions, lt(downloadVersions.keptUntil, now)],
     [postponements, lte(postponements.until, today)],
     [domainOffers, lt(domainOffers.until, today)],
     [methodLinks, lt(methodLinks.until, today)],
@@ -1445,7 +1445,7 @@ const backups = atOnce({
 
 const connectionTests = atOnce({ due: Effect.map(Connections.testable, onlyCounted), act: Connections.testAll });
 
-const fileChecks = atOnce({ due: Effect.map(Downloads.checkable, onlyCounted), act: Downloads.checkAll });
+const fileChecks = atOnce({ due: Effect.map(DownloadVersions.checkable, onlyCounted), act: DownloadVersions.checkAll });
 
 /** What each task does. They are done in the order of `DailyTask`. */
 const parts = {

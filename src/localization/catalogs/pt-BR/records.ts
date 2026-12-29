@@ -745,6 +745,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `Tarefa “${todo}” excluída`,
   RecordSaved: ({ record, name }) => `Registro salvo: ${records[record]} “${name}”`,
   IssueTold: ({ name, status }) => `Incidente de rede “${name}”: ${vocabulary.issueStatus[status]}`,
+  VersionReleased: ({ name, number }) =>
+    number === null ? `Nova versão de “${name}”` : `Versão ${number} de “${name}” publicada`,
+  VersionWithdrawn: ({ name, number }) =>
+    number === null ? `Versão de “${name}” retirada` : `Versão ${number} de “${name}” retirada`,
+  VersionOffered: ({ name, number }) =>
+    number === null ? `Versão de “${name}” oferecida de novo` : `Versão ${number} de “${name}” oferecida de novo`,
   IssueCompensated: ({ customers, name, share }) =>
     `Crédito pelo incidente de rede “${name}”: ${format.rate(share)} do preço mensal, clientes: ${format.number(customers)}`,
   FollowingChanged: () => "Notificações sobre a rede alteradas",

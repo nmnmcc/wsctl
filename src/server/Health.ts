@@ -25,7 +25,7 @@ import * as DailyHistory from "./DailyHistory.ts";
 import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import * as Downloads from "./Downloads.ts";
+import * as DownloadVersions from "./DownloadVersions.ts";
 import { Footing } from "./Footing.ts";
 import * as Funds from "./Funds.ts";
 import { Jobs } from "./Jobs.ts";
@@ -171,7 +171,7 @@ const looked = Effect.gen(function* () {
   const mails = yield* MailSending.failed;
   const returned = yield* MailSending.returned;
   const work = yield* read.$count(failures);
-  const broken = yield* Downloads.broken;
+  const broken = yield* DownloadVersions.broken;
   const unknown = yield* Usage.untold;
   const hooks = yield* read.query.hooks.findMany({
     where: { enabled: true, failingSince: { isNotNull: true } },

@@ -1339,6 +1339,7 @@ export const setup: StaffTexts["setup"] = {
       mailbox: "Postfach",
       username: "Benutzername",
       validUntil: "Gültig bis",
+      version: "Versionsnummer",
       view: "Ansicht",
       withdrawal: "Widerrufsrecht",
     },

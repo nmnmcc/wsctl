@@ -20,6 +20,7 @@ import type {
   CustomerId,
   DataRequestId,
   DomainId,
+  DownloadId,
   DailyRunId,
   DisputeId,
   EmailLogId,
@@ -237,6 +238,11 @@ export const pictureAddresses = Effect.map(
     (id: PictureId): string =>
       new URL(PictureRoute.Picture.href({ params: { id } }), url).href,
 );
+
+/** Where a file stands with its versions, and what tells of new ones. */
+export const downloadPage = (id: DownloadId) => link(() => CustomerRoute.Download.href({ params: { id } }));
+export const downloadFeed = (id: DownloadId, language: Language) =>
+  call(addresses.content.downloadFeed({ params: { id }, query: { language } }));
 
 /** The pages and the addresses of what feed readers get. */
 export const newsPage = link(() => CustomerRoute.News.href());

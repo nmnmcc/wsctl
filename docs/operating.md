@@ -815,8 +815,8 @@ the files of tickets, projects, quotes and accounts, downloads, and what goes al
 | It is too large  | The file is **Blocked** too. Nobody gets a mail, as nothing was found                                                                                                                |
 | Nothing at all   | The file is there and waits. wsctl asks again every minute, and **Operations → Status → Health** says that the scanner does not answer                                               |
 
-Nobody can load a file that waits or is blocked, by the pages, by the API or with a mail: a mail goes out without it. A download is
-not in the help until it has passed. Logos, fonts, pictures for texts and pictures of staff are refused at once
+Nobody can load a file that waits or is blocked, by the pages, by the API or with a mail: a mail goes out without it. A version of a
+download is not in the help until it has passed, and until then everybody has the one before it. Logos, fonts, pictures for texts and pictures of staff are refused at once
 instead, so that no page ever lacks one.
 
 **Settings → File storage** says which scanner answers, and lists what nobody can have, with the ticket, the account or whatever else

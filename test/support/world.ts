@@ -54,6 +54,7 @@ import { type FieldInput, FieldKey, type FieldOwner } from "#domain/CustomFields
 import type { Recurring } from "#domain/Cycle";
 import type { DailyEntryFilter } from "#domain/DailyWork";
 import { WantedDomain } from "#domain/DomainIdeas";
+import type { NewDownload } from "#domain/Downloads";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
 import type { Handover } from "#domain/Holdings";
 import {
@@ -1840,6 +1841,15 @@ export const sharing = (ids: ReadonlyArray<InvoiceId>): MoneyIn["invoices"] =>
 
 export const mailsOf = (tag: Message["_tag"]) =>
   Outside.use(({ mails }) => Effect.map(Ref.get(mails), (all) => Array.filter(all, ({ _tag }) => _tag === tag).length));
+
+/** What is said of a version of a file on another server, as staff would who say no more than they have to. */
+export const version = {
+  number: null,
+  publishedOn: CalendarDate.make("2025-01-15"),
+  notes: {},
+  isAnnounced: false,
+  url: new URL("https://files.example/tool.zip"),
+} as const satisfies NewDownload["version"];
 
 /** What the link of the last message says after the last slash. */
 export const lastLink = Effect.gen(function* () {

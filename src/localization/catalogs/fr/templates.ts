@@ -108,6 +108,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     TicketOpinion: "Demande d’avis sur l’aide reçue",
     MailRefused: "Message non accepté",
     IssueTold: "Nouvelle information sur un incident réseau",
+    VersionReleased: "Nouvelle version d’un fichier",
     WorkAhead: "Annonce de travaux planifiés",
     IssueSummary: "Bilan d’un incident réseau",
     StockWaitInvited: "Confirmation d’une adresse pour la liste d’attente",

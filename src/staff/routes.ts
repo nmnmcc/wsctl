@@ -65,6 +65,7 @@ import {
   DisputeId,
   DomainId,
   DownloadId,
+  DownloadVersionId,
   EmailLogId,
   ExportId,
   ExtensionCategoryId,
@@ -808,9 +809,18 @@ export const StaffRoute = Route.union({
     params: { id: ArticleId },
     search: { language: Schema.optionalKey(Language) },
   }),
-  /** With the form for one of the files, or for a new one, in front of them. */
+  /** With the form for a new one in front of them. */
   Downloads: Route.make("/admin/downloads", {
-    search: { ...DownloadFilter.fields, edit: Schema.optionalKey(Schema.Union([Schema.Literal("new"), DownloadId])) },
+    search: { ...DownloadFilter.fields, edit: Schema.optionalKey(Schema.Literal("new")) },
+  }),
+  /** A file with its versions. In front of it there is the form for what is said of it, or for one of its versions or a new one. */
+  Download: Route.make("/admin/downloads/:id", {
+    params: { id: DownloadId },
+    search: {
+      before: Schema.optionalKey(DownloadVersionId),
+      edit: Schema.optionalKey(Schema.Literal("file")),
+      version: editing(DownloadVersionId),
+    },
   }),
   /** With the form for new pictures in front of them, or the one that gives a picture another name or another file. */
   Pictures: Route.make("/admin/pictures", {
@@ -1389,6 +1399,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewArticle: "content.change",
   Article: "content",
   Downloads: "content",
+  Download: "content",
   Pictures: "content",
   NetworkIssues: "content",
   NewNetworkIssue: "content.change",

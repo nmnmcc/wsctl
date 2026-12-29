@@ -14,6 +14,7 @@ import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
 import {
   ArticleId,
+  DownloadId,
   BillableId,
   BooksHandoverId,
   CustomerId,
@@ -768,6 +769,11 @@ export const Activity = Schema.TaggedUnion({
     /** The ID of the record, by which its page finds the entry. Not every record has a page. */
     recordId: Schema.optionalKey(RecordId),
   },
+  /** A file that customers can have has got a version. */
+  VersionReleased: { downloadId: DownloadId, name: Text, number: Schema.NullOr(Text) },
+  /** Nobody but staff can have a version of a file any more, or everybody again for whom the file is. */
+  VersionWithdrawn: { downloadId: DownloadId, name: Text, number: Schema.NullOr(Text) },
+  VersionOffered: { downloadId: DownloadId, name: Text, number: Schema.NullOr(Text) },
   /** Staff have told how an outage or planned work goes on. */
   IssueTold: { issueId: NetworkIssueId, name: Text, status: IssueStatus },
   /** Credit for those whom an issue has hit, as a share of what their services cost in a month. */

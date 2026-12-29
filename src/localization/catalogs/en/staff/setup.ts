@@ -1399,6 +1399,7 @@ export const setup = {
       mailbox: "Mailbox",
       username: "Username",
       validUntil: "Valid until",
+      version: "Version number",
       view: "View",
       withdrawal: "Right of withdrawal",
     },

@@ -111,6 +111,7 @@ export const letters: LetterWords = {
     TicketOpinion: "工單 {{ticket}} 的評價",
     MailRefused: "郵件未被接收{{#subject}}：{{subject}}{{/subject}}",
     IssueTold: "{{status}}：{{subject}}",
+    VersionReleased: "新版本：{{file}}{{#version}} {{version}}{{/version}}",
     WorkAhead: "計畫維護：{{subject}}",
     IssueSummary: "事件總結：{{subject}}",
     StockWaitInvited: "{{product}} 的到貨通知：待確認的地址",
@@ -312,6 +313,7 @@ export const letters: LetterWords = {
     used: "已使用",
     username: "使用者名稱",
     validUntil: "有效期限至",
+    version: "版本",
     work: "工作內容",
   },
   said: {

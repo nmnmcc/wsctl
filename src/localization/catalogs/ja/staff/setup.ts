@@ -1315,6 +1315,7 @@ export const setup: StaffTexts["setup"] = {
       mailbox: "メールボックス",
       username: "ユーザー名",
       validUntil: "有効期日",
+      version: "バージョン番号",
       view: "ビュー",
       withdrawal: "撤回権",
     },

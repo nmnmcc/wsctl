@@ -1315,6 +1315,7 @@ export const setup: StaffTexts["setup"] = {
       mailbox: "郵件信箱",
       username: "使用者名稱",
       validUntil: "有效期至",
+      version: "版本號碼",
       view: "檢視",
       withdrawal: "撤回權",
     },

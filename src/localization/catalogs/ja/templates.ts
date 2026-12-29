@@ -108,6 +108,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     TicketOpinion: "対応についての評価のお願い",
     MailRefused: "受け付けられなかったメール",
     IssueTold: "ネットワーク障害情報の更新",
+    VersionReleased: "ファイルの新しいバージョン",
     WorkAhead: "メンテナンスの予告",
     IssueSummary: "ネットワーク障害の総括",
     StockWaitInvited: "入荷通知を受け取るアドレスの確認",

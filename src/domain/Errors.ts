@@ -33,6 +33,7 @@ export const StoredRule = Schema.Literals([
   "fields_on_invoice",
   "products_slug_taken",
   "articles_slug_taken",
+  "download_versions_number_taken",
   "products_in_stock",
   "product_upgrades_panel",
   "options_quantities",
@@ -199,6 +200,8 @@ export const ProgramRule = Schema.Literals([
   "notices_not_allowed",
   "domain_required",
   "download_empty",
+  /** A version of a file came out on a day that is to come. */
+  "version_in_future",
   "file_missing",
   "file_not_stored",
   "file_waiting",

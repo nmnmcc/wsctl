@@ -8,14 +8,16 @@ import {
   AnnouncementPage,
   AnnouncementView,
   ArticleView,
+  DownloadView,
   Findings,
   Section,
   SectionView,
   Wanted,
 } from "../Content.ts";
+import { VersionView } from "../Downloads.ts";
 import { NotFound, Refused, Unauthorized } from "../Errors.ts";
 import { StartView } from "../Front.ts";
-import { AnnouncementId, CategoryId, DownloadId, NetworkIssueId, PictureId } from "../Ids.ts";
+import { AnnouncementId, CategoryId, DownloadId, DownloadVersionId, NetworkIssueId, PictureId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { IssueNotice, NetworkIssuePage, NetworkIssueView, NetworkServer } from "../NetworkIssues.ts";
 import { Page } from "../Page.ts";
@@ -91,9 +93,31 @@ export class ContentApi extends HttpApiGroup.make("content")
       payload: Schema.Struct({ isUseful: Schema.Boolean }),
       error: guarded,
     }),
-    /** Answers with the file, or leads to where it is. */
+    /** A file with its latest version, and the categories around it. */
+    HttpApiEndpoint.get("downloadView", "/downloads/:id", {
+      params: { id: DownloadId },
+      query,
+      success: DownloadView,
+      error: guarded,
+    }),
+    /** The versions of a file, the latest first, with what is new in each. */
+    HttpApiEndpoint.get("downloadVersions", "/downloads/:id/versions", {
+      params: { id: DownloadId },
+      query: { ...query, before: Schema.optionalKey(DownloadVersionId) },
+      success: Page(VersionView),
+      error: guarded,
+    }),
+    /** The versions of a file that everyone can have for feed readers, as Atom, in the language of the operator if none is asked for. */
+    HttpApiEndpoint.get("downloadFeed", "/feeds/downloads/:id", {
+      params: { id: DownloadId },
+      query: asked,
+      success: Feed,
+      error: guarded,
+    }),
+    /** Answers with the file in its latest version, or in the one that `version` names, or leads to where it is. */
     HttpApiEndpoint.get("download", "/downloads/:id/file", {
       params: { id: DownloadId },
+      query: { version: Schema.optionalKey(DownloadVersionId) },
       success: Download,
       error: guarded,
     }),

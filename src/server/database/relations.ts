@@ -256,14 +256,14 @@ export const relations = defineRelations(schema, (r) => ({
     identities: r.many.identities(),
   },
   downloads: {
-    former: r.many.formerFiles(),
+    versions: r.many.downloadVersions(),
     products: r.many.products({
       from: r.downloads.id.through(r.downloadProducts.downloadId),
       to: r.products.id.through(r.downloadProducts.productId),
     }),
   },
-  formerFiles: {
-    download: r.one.downloads({ from: r.formerFiles.downloadId, to: r.downloads.id }),
+  downloadVersions: {
+    download: r.one.downloads({ from: r.downloadVersions.downloadId, to: r.downloads.id, optional: false }),
   },
   mailTemplates: {
     files: r.many.templateFiles(),

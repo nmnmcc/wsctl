@@ -74,6 +74,7 @@ export const titles: CustomerTexts["titles"] = {
   Ticket: "Anfrage",
   Help: "Hilfe",
   HelpCategory: "Hilfe",
+  Download: "Datei zum Herunterladen",
   Article: "Hilfeartikel",
   News: "Neuigkeiten",
   Announcement: "Neuigkeit",

@@ -108,6 +108,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     TicketOpinion: "征求对帮助的评价",
     MailRefused: "未被接收的邮件",
     IssueTold: "网络事件的进展",
+    VersionReleased: "文件的新版本",
     WorkAhead: "计划维护预告",
     IssueSummary: "网络事件的总结",
     StockWaitInvited: "确认接收到货通知的地址",

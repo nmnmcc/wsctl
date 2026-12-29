@@ -128,6 +128,7 @@ export const Variable = Schema.Literals([
   "mailbox",
   "username",
   "validUntil",
+  "version",
   "view",
   "withdrawal",
 ]);
@@ -362,6 +363,7 @@ const ofMessages = {
   TicketLink: ["ticket", "subject", "link", "validUntil"],
   TicketFee: ["ticket", "subject", "description", "total", "validUntil", "link"],
   MailRefused: ["subject", "reason"],
+  VersionReleased: ["file", "version", "day", "message", "link"],
   IssueTold: ["subject", "status", "message", "until", "link"],
   WorkAhead: ["subject", "message", "at", "until", "link"],
   IssueSummary: ["subject", "message", "link"],
@@ -562,6 +564,7 @@ const actions = {
   TicketOpinion: "rate",
   TicketLink: "see_ticket",
   TicketFee: "see_ticket",
+  VersionReleased: "see_download",
   IssueTold: "see_issue",
   WorkAhead: "see_issue",
   IssueSummary: "see_issue",

@@ -1,40 +1,39 @@
 /** Files that customers can have. They stand in the sections of the help, and some are only for who has a product. */
-import { and, countDistinct, eq, exists, inArray, isNotNull, isNull, lt, not, or, type SQL, sql } from "drizzle-orm";
+import { and, countDistinct, eq, exists, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, DateTime, Effect, Option, Predicate, Record, Struct } from "effect";
+import { Array, Effect, Option, Predicate, Record, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
+import type { DownloadView } from "#domain/Content";
 import {
   type DownloadAccess,
-  type DownloadDetails,
   type DownloadEntry,
   type DownloadFigures,
   type DownloadFilter,
   type DownloadInput,
-  type DownloadProblem,
   type DownloadRecord,
-  formerFor,
+  type NewDownload,
+  type VersionEntry,
+  type VersionView,
 } from "#domain/Downloads";
-import { NotFound } from "#domain/Errors";
-import type { CategoryId, DownloadId, FormerFileId, ServiceId } from "#domain/Ids";
+import type { CategoryId, DownloadId, DownloadVersionId, ServiceId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import type { Translated } from "#domain/Translated";
-import { type Readers, RunningServiceStatus } from "#domain/Vocabulary";
+import { OpenCustomerStatus, type Readers, RunningServiceStatus } from "#domain/Vocabulary";
 
-import { Actor, columns } from "./Actor.ts";
+import { Actor, columns, system } from "./Actor.ts";
 import { sending, type StoredFile } from "./Attachments.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { matching, searchableOf } from "./database/Words.ts";
-import { refuse } from "./Ledger.ts";
+import { matching } from "./database/Words.ts";
+import * as Versions from "./DownloadVersions.ts";
+import { mailCustomer } from "./Jobs.ts";
 import * as Limits from "./Limits.ts";
-import { Links } from "./modules/Links.ts";
-import { asked, audit, first, inquiry, known, Office, officeWording, operation } from "./Operation.ts";
-import { admitted, type Reader, reading, shownSections } from "./Readers.ts";
+import { asked, audit, first, inquiry, known, officeWording, operation } from "./Operation.ts";
+import { admitted, type Reader, reading, sections, shownSections } from "./Readers.ts";
 import { permitted } from "./Staff.ts";
-import * as Stores from "./stores/Stores.ts";
 
-const { downloadProducts, downloads, formerFiles, isClosed, services } = tables;
+const { customers, downloadProducts, downloads, downloadVersions: versions, services } = tables;
 
 /** The add-ons of a service, which are services of their own. */
 const addons = alias(services, "addons");
@@ -49,43 +48,39 @@ const log = Effect.fnUntraced(function* (
   yield* audit({ _tag: change, record: "download", name: translate(name) });
 });
 
-const fileOf = ({ name, scan, size: bytes }: Pick<typeof downloads.$inferSelect, "name" | "scan" | "size">) =>
-  Predicate.isNull(name) || Predicate.isNull(bytes) || Predicate.isNull(scan) ? null : { name, size: bytes, scan };
-
-const withOwners = { products: { columns: { id: true } } } as const;
+const isNow = { keptUntil: { isNull: true } } as const;
+/** What staff see of a file besides itself: for whom it is, and the latest of the versions that are offered. */
+const around = {
+  products: { columns: { id: true } },
+  versions: { where: isNow, orderBy: Versions.inOrder, limit: 1 },
+} as const;
 
 type Row = typeof downloads.$inferSelect;
 
 const recordOf = (
   {
     access,
-    checkedAt,
-    problem,
+    offered,
     products,
+    versions: [latest],
     ...row
-  }: Omit<Row, "searchable" | "storedAs"> & {
+  }: Omit<Row, "searchable"> & {
     readonly products: ReadonlyArray<Pick<typeof tables.products.$inferSelect, "id">>;
+    readonly versions: ReadonlyArray<typeof versions.$inferSelect>;
+    readonly offered: number;
   },
   servicesOf: (id: DownloadId) => number | null,
 ): DownloadRecord => ({
-  ...Struct.pick(row, ["id", "categoryId", "title", "body", "position", "url", "downloads", "updatedAt"]),
+  ...Struct.pick(row, ["id", "categoryId", "title", "body", "position", "downloads"]),
   access: access === "Owners" ? { _tag: access, products: Array.map(products, Struct.get("id")) } : { _tag: access },
-  file: fileOf(row),
-  checked: Predicate.isNull(checkedAt) ? null : { at: checkedAt, problem },
+  latest: latest === undefined ? null : Versions.recordOf(latest),
+  versions: offered,
   services: access === "Owners" ? servicesOf(row.id) : null,
 });
 
-type Place = Pick<Row, "name" | "scan" | "size" | "storedAs" | "storeId" | "url">;
-
-/** What of a row comes from what staff enter. A file is found by its name or its address as well. */
-const rowOf = Effect.fnUntraced(function* (input: DownloadInput, { name, url }: Pick<Place, "name" | "url">) {
-  const { now } = yield* Office;
-  return {
-    ...Struct.pick(input, ["categoryId", "title", "body", "position"]),
-    access: input.access._tag,
-    searchable: searchableOf({ ...input, tags: Array.fromNullishOr(name ?? url?.href) }),
-    updatedAt: now,
-  };
+const rowOf = (input: DownloadInput) => ({
+  ...Struct.pick(input, ["categoryId", "title", "body", "position"]),
+  access: input.access._tag,
 });
 
 const saveOwners = Effect.fnUntraced(function* (downloadId: DownloadId, access: DownloadAccess) {
@@ -97,77 +92,31 @@ const saveOwners = Effect.fnUntraced(function* (downloadId: DownloadId, access: 
   }
 });
 
-/** Where the file is after a change. Without a new one or an address it stays where it was, if it was here. */
-const placeOf = ({ url }: DownloadInput, file: StoredFile | undefined): Option.Option<Place> =>
-  file !== undefined
-    ? Option.some({ ...file, url: null })
-    : Predicate.isNotNull(url)
-      ? Option.some({ name: null, size: null, storedAs: null, storeId: null, scan: null, url })
-      : Option.none();
-
-/** A file that has just arrived is there. What another server has is not known before wsctl has asked. */
-const unchecked = Effect.map(Office, ({ now }) => ({ storedAs }: Place) => ({
-  checkedAt: Predicate.isNull(storedAs) ? null : now,
-  problem: null,
-}));
-
-export const add = Effect.fn("Downloads.add")(function* (input: DownloadInput, file?: StoredFile) {
+export const add = Effect.fn("Downloads.add")(function* ({ version, ...input }: NewDownload, file?: StoredFile) {
   const writer = yield* Writer;
-  const found = placeOf(input, file);
-  if (Option.isNone(found)) return yield* refuse("download_empty");
-  const place = found.value;
   const { id } = yield* known(
     first(
       writer
         .insert(downloads)
-        .values({ ...(yield* rowOf(input, place)), ...place, ...(yield* unchecked)(place) })
+        // The words by which it is found come with its version.
+        .values({ ...rowOf(input), searchable: "" })
         .returning({ id: downloads.id }),
     ),
   );
   yield* saveOwners(id, input.access);
+  yield* Versions.begin(id, version, file);
   yield* log("RecordSaved", input.title);
   return id;
 });
 
-export const edit = Effect.fn("Downloads.edit")(function* (id: DownloadId, input: DownloadInput, file?: StoredFile) {
+export const edit = Effect.fn("Downloads.edit")(function* (id: DownloadId, input: DownloadInput) {
   const writer = yield* Writer;
-  const { now } = yield* Office;
-  const before = yield* asked(
-    first(
-      writer
-        .select(Struct.pick(downloads, ["name", "scan", "size", "storedAs", "storeId", "url"]))
-        .from(downloads)
-        .where(eq(downloads.id, id))
-        .for("update"),
-    ),
+  yield* asked(
+    first(writer.update(downloads).set(rowOf(input)).where(eq(downloads.id, id)).returning({ id: downloads.id })),
   );
-  const found = placeOf(input, file);
-  const { name, scan, size: bytes, storedAs, storeId, url } = before;
-  if (Option.isNone(found) && Predicate.isNull(storedAs)) return yield* refuse("download_empty");
-  // An address that is as it was needs no new answer.
-  const moved = Option.filter(found, (place) => Predicate.isNull(place.url) || place.url.href !== url?.href);
-  yield* writer
-    .update(downloads)
-    .set({
-      ...(yield* rowOf(
-        input,
-        Option.getOrElse(found, () => before),
-      )),
-      ...(Option.isSome(moved) ? { ...moved.value, ...(yield* unchecked)(moved.value) } : {}),
-    })
-    .where(eq(downloads.id, id));
-  if (
-    Option.isSome(moved) &&
-    Predicate.isNotNull(name) &&
-    Predicate.isNotNull(bytes) &&
-    Predicate.isNotNull(storedAs) &&
-    Predicate.isNotNull(scan)
-  ) {
-    const keptUntil = DateTime.add(now, { days: formerFor });
-    yield* writer.insert(formerFiles).values({ downloadId: id, name, size: bytes, storedAs, storeId, scan, keptUntil });
-  }
+  yield* Versions.indexed(id, input);
   yield* saveOwners(id, input.access);
-  return yield* log("RecordSaved", input.title);
+  yield* log("RecordSaved", input.title);
 });
 
 export const remove = Effect.fn("Downloads.remove")(function* (id: DownloadId) {
@@ -238,6 +187,14 @@ const servicesOf = Effect.fnUntraced(function* (ids: ReadonlyArray<DownloadId>) 
     );
 });
 
+/** How many versions of a file are offered. */
+const offeredOf = Effect.map(
+  Database,
+  ({ read }) =>
+    ({ id }: Pick<typeof downloads, "id">) =>
+      read.$count(versions, and(eq(versions.downloadId, id), Versions.isOffered)),
+);
+
 /** The files for staff, the newest first. */
 export const records = Effect.fn("Downloads.records")(function* ({
   before,
@@ -247,16 +204,21 @@ export const records = Effect.fn("Downloads.records")(function* ({
   ...where
 }: DownloadFilter) {
   const { read } = yield* Database;
+  const isBroken = { versions: { ...isNow, problem: { isNotNull: true } } } as const;
   const found = yield* read.query.downloads.findMany({
     where: {
       ...where,
       ...(before === undefined ? {} : { id: { lt: before } }),
-      ...(place === undefined
-        ? {}
-        : { url: { here: { isNull: true as const }, elsewhere: { isNotNull: true as const } }[place] }),
-      ...(link === undefined
-        ? {}
-        : { checkedAt: { isNotNull: true }, problem: { [link === "fine" ? "isNull" : "isNotNull"]: true } }),
+      AND: [
+        place === undefined
+          ? {}
+          : { versions: { ...isNow, url: { [place === "here" ? "isNull" : "isNotNull"]: true } } },
+        link === undefined
+          ? {}
+          : link === "broken"
+            ? isBroken
+            : { versions: { ...isNow, checkedAt: { isNotNull: true } }, NOT: isBroken },
+      ],
       RAW: ({ searchable }: Pick<typeof downloads, "searchable">) =>
         Option.getOrElse(
           Option.map(matching(searchable, search), (match) => match.where),
@@ -265,7 +227,8 @@ export const records = Effect.fn("Downloads.records")(function* ({
     },
     orderBy: { id: "desc" },
     limit: size + 1,
-    with: withOwners,
+    with: around,
+    extras: { offered: yield* offeredOf },
   });
   const { entries, isLast } = pageOf(found);
   const many = yield* servicesOf(Array.map(entries, Struct.get("id")));
@@ -285,176 +248,102 @@ export const figures = Effect.gen(function* () {
   } satisfies DownloadFigures;
 }).pipe(Effect.withSpan("Downloads.figures"));
 
-/** Those that have had their time are deleted with the rest of what has no use any more. */
-const still = Effect.map(Office, ({ now }) => ({ keptUntil: { gt: now } }));
-
 export const record = Effect.fn("Downloads.record")(function* (id: DownloadId) {
   const { read } = yield* Database;
-  const { former, ...found } = yield* asked(
-    read.query.downloads.findFirst({
-      where: { id },
-      with: { ...withOwners, former: { where: yield* still, orderBy: { id: "desc" } } },
-    }),
+  const found = yield* asked(
+    read.query.downloads.findFirst({ where: { id }, with: around, extras: { offered: yield* offeredOf } }),
   );
-  return {
-    ...recordOf(found, yield* servicesOf([id])),
-    former: Array.map(former, Struct.pick(["id", "name", "size", "scan", "keptUntil"])),
-  } satisfies DownloadDetails;
+  return recordOf(found, yield* servicesOf([id]));
 });
-
-/** A file that is here, or one that it took the place of, to be sent to staff. */
-export const sendingOwn = Effect.fn("Downloads.sendingOwn")(function* (id: DownloadId, former?: FormerFileId) {
-  const { read } = yield* Database;
-  const stored = { name: true, size: true, storedAs: true, storeId: true, scan: true } as const;
-  const {
-    name,
-    size: bytes,
-    storedAs,
-    storeId,
-    scan,
-  } = yield* asked(
-    former === undefined
-      ? read.query.downloads.findFirst({ where: { id }, columns: stored })
-      : read.query.formerFiles.findFirst({ where: { id: former, downloadId: id, ...(yield* still) }, columns: stored }),
-  );
-  // What is elsewhere is loaded from there.
-  if (Predicate.isNull(name) || Predicate.isNull(bytes) || Predicate.isNull(storedAs) || Predicate.isNull(scan)) {
-    return yield* new NotFound();
-  }
-  return yield* sending({ name, size: bytes, storedAs, storeId, scan });
-});
-
-/** Those of which it is time to look whether they can be downloaded. */
-const due = Effect.map(Office, ({ now }) =>
-  or(isNull(downloads.checkedAt), lt(downloads.checkedAt, DateTime.subtract(now, { hours: 12 }))),
-);
-
-/** How many files `checkAll` would look at. */
-export const checkable = Effect.gen(function* () {
-  const { read } = yield* Database;
-  return yield* read.$count(downloads, yield* due);
-});
-
-/** Why a file cannot be downloaded, or nothing if it can. */
-const problemOf = Effect.fnUntraced(function* ({
-  storeId,
-  storedAs,
-  url,
-}: Pick<Place, "storedAs" | "storeId" | "url">) {
-  const silent: DownloadProblem = { _tag: "Silent" };
-  if (Predicate.isNotNull(url)) {
-    const { ask } = yield* Links;
-    return yield* Effect.match(ask(url), {
-      onFailure: () => silent,
-      onSuccess: (status): DownloadProblem | null => (status < 300 ? null : { _tag: "Refused", status }),
-    });
-  }
-  if (Predicate.isNull(storedAs)) return null;
-  return yield* Effect.match(Stores.check({ storeId, storedAs }), {
-    onFailure: ({ reason }): DownloadProblem => (reason === "Unreachable" ? silent : { _tag: "Missing" }),
-    onSuccess: () => null,
-  });
-});
-
-/** Looks whether each file can be downloaded, wherever it is, and answers at how many it has looked. */
-export const checkAll = Effect.gen(function* () {
-  const { transaction } = yield* Database;
-  const found = yield* inquiry(
-    Effect.gen(function* () {
-      const { read } = yield* Database;
-      return yield* read
-        .select(Struct.pick(downloads, ["id", "storedAs", "storeId", "url"]))
-        .from(downloads)
-        .where(yield* due);
-    }),
-  );
-  yield* Effect.forEach(
-    found,
-    ({ id, storedAs, storeId, url }) =>
-      Effect.gen(function* () {
-        const problem = yield* problemOf({ storedAs, storeId, url });
-        const checkedAt = yield* DateTime.now;
-        // Staff may have put it elsewhere in the meantime, of which nothing is known.
-        const isSame = and(
-          eq(downloads.id, id),
-          sql`${downloads.url} is not distinct from ${url?.href ?? null}`,
-          sql`${downloads.storedAs} is not distinct from ${storedAs}`,
-        );
-        yield* transaction(Writer.use((writer) => writer.update(downloads).set({ checkedAt, problem }).where(isSame)));
-      }),
-    { concurrency: 4, discard: true },
-  );
-  return found.length;
-}).pipe(Effect.withSpan("Downloads.checkAll"));
-
-/** How many files cannot be downloaded, or nothing if nobody has looked at any yet. */
-export const broken = Effect.gen(function* () {
-  const { read } = yield* Database;
-  return (yield* read.$count(downloads, isNotNull(downloads.checkedAt))) === 0
-    ? null
-    : yield* read.$count(downloads, isNotNull(downloads.problem));
-});
-
-/** That nobody can load a file is told to staff alone. To all others it is not there until they can. */
-const isOpen = or(isNull(downloads.scan), not(isClosed(downloads.scan)));
 
 /** Which files somebody can have, wherever they stand. */
 const isFor = Effect.fnUntraced(function* ({ customer }: Reader) {
   const owned = yield* ownersOf;
-  return and(
-    isOpen,
-    or(
-      eq(downloads.access, "Everyone"),
-      Predicate.isNull(customer) ? undefined : eq(downloads.access, "Customers"),
-      customer?.seesServices === true
-        ? and(eq(downloads.access, "Owners"), owned(eq(services.customerId, customer.id)))
-        : undefined,
-    ),
+  return or(
+    eq(downloads.access, "Everyone"),
+    Predicate.isNull(customer) ? undefined : eq(downloads.access, "Customers"),
+    customer?.seesServices === true
+      ? and(eq(downloads.access, "Owners"), owned(eq(services.customerId, customer.id)))
+      : undefined,
   );
 });
 
-const shown = Struct.pick(downloads, [
-  "id",
-  "categoryId",
-  "title",
-  "body",
-  "position",
-  "name",
-  "size",
-  "scan",
-  "updatedAt",
-]);
-type Shown = Pick<Row, keyof typeof shown>;
+/**
+ * What readers get of each file: the latest version that they can have. While a new one waits for the scanner, that is the
+ * one before it. A file without any is not there for them.
+ */
+const latestOf = Effect.map(Database, ({ read }) =>
+  read
+    .selectDistinctOn([versions.downloadId], {
+      downloadId: versions.downloadId,
+      versionId: versions.id,
+      ...Struct.pick(versions, ["number", "publishedOn", "name", "size", "scan"]),
+      many: sql<number>`(count(*) over (partition by ${versions.downloadId}))::int`.as("many"),
+    })
+    .from(versions)
+    .where(Versions.isThere)
+    .orderBy(versions.downloadId, ...Versions.latestFirst)
+    .as("latest"),
+);
+
+const versionOf = ({
+  versionId,
+  ...row
+}: Pick<typeof versions.$inferSelect, "name" | "number" | "publishedOn" | "scan" | "size"> & {
+  readonly versionId: DownloadVersionId;
+}): VersionEntry => ({
+  id: versionId,
+  ...Struct.pick(row, ["number", "publishedOn"]),
+  file: Versions.fileOf(row),
+});
+
+/** The files that readers can have as far as it depends on their versions, each with the latest of these. */
+const shown = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const latest = yield* latestOf;
+  return read
+    .select({
+      ...Struct.pick(downloads, ["id", "categoryId", "title", "body", "position"]),
+      latest: {
+        versionId: latest.versionId,
+        number: latest.number,
+        publishedOn: latest.publishedOn,
+        name: latest.name,
+        size: latest.size,
+        scan: latest.scan,
+      },
+      many: latest.many,
+    })
+    .from(downloads)
+    .innerJoin(latest, eq(latest.downloadId, downloads.id));
+});
+type Shown = Effect.Success<Effect.Success<typeof shown>>[number];
 
 const entryOf = (language: Reader["language"]) =>
   Effect.map(reading(language), (read) => (row: Shown): DownloadEntry => ({
-    ...Struct.pick(row, ["id", "updatedAt"]),
+    id: row.id,
     title: read(row.title),
     body: read(row.body),
-    file: fileOf(row),
+    latest: versionOf(row.latest),
+    versions: row.many,
   }));
 
 /** The files in some sections that a reader can have, with their places. */
-export const listIn = Effect.fn("Downloads.listIn")(function* (reader: Reader, sections: ReadonlyArray<CategoryId>) {
-  const { read } = yield* Database;
+export const listIn = Effect.fn("Downloads.listIn")(function* (reader: Reader, among: ReadonlyArray<CategoryId>) {
   const entry = yield* entryOf(reader.language);
-  const found = yield* read
-    .select(shown)
-    .from(downloads)
-    .where(and(inArray(downloads.categoryId, sections), yield* isFor(reader)));
+  const found = yield* (yield* shown).where(and(inArray(downloads.categoryId, among), yield* isFor(reader)));
   return Array.map(found, (row) => ({ ...Struct.pick(row, ["categoryId", "position"]), entry: entry(row) }));
 });
 
 const mostFound = 50;
 
+/** The sections that somebody sees. */
+const seenBy = (reader: Reader) => Effect.map(shownSections(reader), Array.map(Struct.get("id")));
+
 /** Some files, as far as a reader can have them wherever they stand. */
 export const some = Effect.fn("Downloads.some")(function* (reader: Reader, ids: ReadonlyArray<DownloadId>) {
-  const sections = Array.map(yield* shownSections(reader), Struct.get("id"));
-  const { read } = yield* Database;
-  const found = yield* read
-    .select(shown)
-    .from(downloads)
-    .where(and(inArray(downloads.id, ids), inArray(downloads.categoryId, sections), yield* isFor(reader)))
+  const found = yield* (yield* shown)
+    .where(and(inArray(downloads.id, ids), inArray(downloads.categoryId, yield* seenBy(reader)), yield* isFor(reader)))
     .orderBy(downloads.position, downloads.id);
   return Array.map(found, yield* entryOf(reader.language));
 });
@@ -463,16 +352,13 @@ export const some = Effect.fn("Downloads.some")(function* (reader: Reader, ids: 
 export const search = Effect.fn("Downloads.search")(function* (
   reader: Reader,
   wanted: string,
-  sections: ReadonlyArray<CategoryId>,
+  among: ReadonlyArray<CategoryId>,
 ) {
-  const { read } = yield* Database;
   const match = matching(downloads.searchable, wanted);
   if (Option.isNone(match)) return [];
   const { orderBy, where } = match.value;
-  const found = yield* read
-    .select(shown)
-    .from(downloads)
-    .where(and(inArray(downloads.categoryId, sections), yield* isFor(reader), where))
+  const found = yield* (yield* shown)
+    .where(and(inArray(downloads.categoryId, among), yield* isFor(reader), where))
     .orderBy(...orderBy, downloads.id)
     .limit(mostFound);
   const entry = yield* entryOf(reader.language);
@@ -481,19 +367,14 @@ export const search = Effect.fn("Downloads.search")(function* (
 
 /** The files that come with one service. Those that others can have as well stand in the help. */
 export const ofService = Effect.fn("Downloads.ofService")(function* (id: ServiceId, reader: Reader) {
-  const { read } = yield* Database;
   const owned = yield* ownersOf;
-  const sections = Array.map(yield* shownSections(reader), Struct.get("id"));
   const { customer } = reader;
   if (Predicate.isNull(customer)) return [];
-  const found = yield* read
-    .select(shown)
-    .from(downloads)
+  const found = yield* (yield* shown)
     .where(
       and(
-        isOpen,
         eq(downloads.access, "Owners"),
-        inArray(downloads.categoryId, sections),
+        inArray(downloads.categoryId, yield* seenBy(reader)),
         owned(and(eq(services.id, id), eq(services.customerId, customer.id))),
       ),
     )
@@ -509,37 +390,177 @@ export const readersOf: Readonly<Record<DownloadAccess["_tag"], Readers>> = {
   Nobody: "nobody",
 };
 
-/** Finds a file that a reader can have: where it is elsewhere, or what is here to be sent. */
-export const find = Effect.fn("Downloads.find")(function* (id: DownloadId, reader: Reader) {
+/** What a reader may see of a file, and the section in which it stands for them. */
+const allowed = Effect.fnUntraced(function* (id: DownloadId, reader: Reader) {
   const { read } = yield* Database;
-  const found = yield* asked(first(read.select().from(downloads).where(eq(downloads.id, id))));
-  yield* admitted({ categoryId: found.categoryId, readers: readersOf[found.access] }, reader);
-  const [own] = yield* read
-    .select({ id: downloads.id })
-    .from(downloads)
-    .where(and(eq(downloads.id, id), yield* isFor(reader)));
-  if (own === undefined) return yield* new NotFound();
-  const { name, scan, size: bytes, storeId, storedAs, url } = found;
+  const found = yield* asked(
+    read.query.downloads.findFirst({ where: { id }, columns: { access: true, categoryId: true } }),
+  );
+  const section = yield* admitted({ categoryId: found.categoryId, readers: readersOf[found.access] }, reader);
+  return { section, isPublic: found.access === "Everyone" && section.readers === "everyone" };
+});
+
+/** A file on its own page. */
+export const view = Effect.fn("Downloads.view")(function* (id: DownloadId, reader: Reader) {
+  const { isPublic, section } = yield* allowed(id, reader);
+  const found = yield* asked(first((yield* shown).where(and(eq(downloads.id, id), yield* isFor(reader)))));
+  const inLanguage = yield* reading(reader.language);
+  return {
+    ...(yield* entryOf(reader.language))(found),
+    path: Array.map(section.path, (category) => ({ id: category.id, name: inLanguage(category.name) })),
+    hasFeed: isPublic,
+  } satisfies DownloadView;
+});
+
+/** The versions of a file that a reader can have, the latest first, with what is new in each. */
+export const versionsFor = Effect.fn("Downloads.versionsFor")(function* (
+  id: DownloadId,
+  reader: Reader,
+  before?: DownloadVersionId,
+) {
+  const { read } = yield* Database;
+  yield* allowed(id, reader);
+  const inLanguage = yield* reading(reader.language);
+  const found = yield* read
+    .select({
+      versionId: versions.id,
+      ...Struct.pick(versions, ["number", "publishedOn", "notes", "name", "size", "scan"]),
+    })
+    .from(versions)
+    .innerJoin(downloads, eq(downloads.id, versions.downloadId))
+    .where(
+      and(
+        eq(downloads.id, id),
+        Versions.isThere,
+        yield* isFor(reader),
+        before === undefined ? undefined : Versions.isBehind(versions, before),
+      ),
+    )
+    .orderBy(...Versions.latestFirst)
+    .limit(size + 1);
+  return pageOf(
+    Array.map(found, ({ notes, ...row }): VersionView => ({ ...versionOf(row), notes: inLanguage(notes) })),
+  );
+});
+
+/** Finds what a reader gets of a file, the latest version or the one that they name: where it is elsewhere, or what is here. */
+export const find = Effect.fn("Downloads.find")(function* (
+  id: DownloadId,
+  reader: Reader,
+  version?: DownloadVersionId,
+) {
+  const { read } = yield* Database;
+  yield* allowed(id, reader);
+  const {
+    name,
+    scan,
+    size: bytes,
+    storeId,
+    storedAs,
+    url,
+    ...found
+  } = yield* asked(
+    first(
+      read
+        .select(Struct.pick(versions, ["id", "name", "scan", "size", "storeId", "storedAs", "url"]))
+        .from(versions)
+        .innerJoin(downloads, eq(downloads.id, versions.downloadId))
+        .where(
+          and(
+            eq(downloads.id, id),
+            Versions.isThere,
+            yield* isFor(reader),
+            version === undefined ? undefined : eq(versions.id, version),
+          ),
+        )
+        .orderBy(...Versions.latestFirst)
+        .limit(1),
+    ),
+  );
   return Predicate.isNotNull(url)
-    ? ({ _tag: "Elsewhere", url } as const)
+    ? ({ _tag: "Elsewhere", id: found.id, url } as const)
     : Predicate.isNotNull(name) &&
         Predicate.isNotNull(bytes) &&
         Predicate.isNotNull(storedAs) &&
         Predicate.isNotNull(scan)
-      ? ({ _tag: "Here", file: yield* sending({ name, size: bytes, storedAs, storeId, scan }) } as const)
-      : yield* Effect.die(`The download ${id} is nowhere`);
+      ? ({
+          _tag: "Here",
+          id: found.id,
+          file: yield* sending({ name, size: bytes, storedAs, storeId, scan }),
+        } as const)
+      : yield* Effect.die(`The version ${found.id} is nowhere`);
 });
 
-/** Counts that a file was downloaded. Somebody who does so several times a day counts once. */
-export const count = Effect.fn("Downloads.count")(function* (id: DownloadId) {
+/** Counts that a version was downloaded. Somebody who does so several times a day counts once. */
+export const count = Effect.fn("Downloads.count")(function* (id: DownloadId, version: DownloadVersionId) {
   const { ip } = columns(yield* Actor);
-  if (!(yield* Limits.isFirst(["download", id, Limits.visitorOf(ip)], "1 day"))) return;
+  if (!(yield* Limits.isFirst(["download", version, Limits.visitorOf(ip)], "1 day"))) return;
   yield* operation(
-    Writer.use((writer) =>
-      writer
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      yield* writer
         .update(downloads)
         .set({ downloads: sql`${downloads.downloads} + 1` })
-        .where(eq(downloads.id, id)),
-    ),
+        .where(eq(downloads.id, id));
+      yield* writer
+        .update(versions)
+        .set({ downloads: sql`${versions.downloads} + 1` })
+        .where(eq(versions.id, version));
+    }),
   );
 });
+
+/** The versions of which customers are to be told and can be: who has their products can load them by now. */
+const toTell = and(
+  eq(versions.isAnnounced, true),
+  isNull(versions.mailed),
+  Versions.isThere,
+  eq(downloads.access, "Owners"),
+);
+
+/** Tells the customers with the products of a file of a version, unless somebody did so or took it back meanwhile. */
+const tell = Effect.fnUntraced(function* (id: DownloadVersionId) {
+  const writer = yield* Writer;
+  const { read } = yield* Database;
+  const found = yield* first(
+    writer
+      .select(Struct.pick(downloads, ["id", "categoryId"]))
+      .from(versions)
+      .innerJoin(downloads, eq(downloads.id, versions.downloadId))
+      .where(and(eq(versions.id, id), toTell))
+      .for("update", { of: versions, skipLocked: true }),
+  );
+  if (found === undefined) return;
+  // As long as customers do not see the section, they would find nothing.
+  const isSeen = Array.some(
+    yield* sections,
+    (section) => section.id === found.categoryId && section.readers !== "nobody",
+  );
+  if (!isSeen) return;
+  const owned = yield* ownersOf;
+  const those = yield* read
+    .select({ id: customers.id })
+    .from(customers)
+    .innerJoin(downloads, eq(downloads.id, found.id))
+    .where(and(inArray(customers.status, OpenCustomerStatus.literals), owned(eq(services.customerId, customers.id))))
+    .orderBy(customers.id);
+  yield* Effect.forEach(those, (customer) => mailCustomer(customer.id, { _tag: "VersionReleased", versionId: id }), {
+    discard: true,
+  });
+  yield* writer.update(versions).set({ mailed: those.length }).where(eq(versions.id, id));
+});
+
+/** Tells customers of the versions of which staff want them to know, once they can have them. */
+export const announce = Effect.gen(function* () {
+  const found = yield* inquiry(
+    Database.use(({ read }) =>
+      read
+        .select({ id: versions.id })
+        .from(versions)
+        .innerJoin(downloads, eq(downloads.id, versions.downloadId))
+        .where(toTell)
+        .orderBy(versions.id),
+    ),
+  );
+  yield* Effect.forEach(found, ({ id }) => operation(tell(id)), { discard: true });
+}).pipe(Effect.provideService(Actor, system), Effect.withSpan("Downloads.announce"));

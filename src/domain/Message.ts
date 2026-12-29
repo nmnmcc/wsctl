@@ -29,6 +29,7 @@ import {
   DispatchId,
   DisputeId,
   DomainId,
+  DownloadVersionId,
   EmailLogId,
   FailureId,
   ForwardConsentId,
@@ -346,6 +347,8 @@ export const Message = Schema.TaggedUnion({
   TicketOpinion: { ticketId: TicketId },
   /** Nobody has got what someone wrote to a department. */
   MailRefused: { subject: Schema.String, reason: RefusedMail },
+  /** There is a new version of a file that belongs to a product of theirs. */
+  VersionReleased: { versionId: DownloadVersionId },
   /** What was told of an outage or of planned work. */
   IssueTold: { updateId: IssueUpdateId },
   /** Planned work begins in a few days. */
@@ -671,6 +674,7 @@ const mails = {
   TicketClosed: ["support", "support"],
   TicketOpinion: ["support", "support"],
   MailRefused: ["support", "support"],
+  VersionReleased: ["product", "content"],
   IssueTold: ["network", "content"],
   WorkAhead: ["network", "content"],
   IssueSummary: ["network", "content"],

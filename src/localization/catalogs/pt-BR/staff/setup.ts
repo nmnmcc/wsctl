@@ -1412,6 +1412,7 @@ export const setup: StaffTexts["setup"] = {
       mailbox: "Caixa de e-mail",
       username: "Nome de usuário",
       validUntil: "Válido até",
+      version: "Número da versão",
       view: "Visualização",
       withdrawal: "Direito de arrependimento",
     },

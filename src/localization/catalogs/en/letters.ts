@@ -111,6 +111,7 @@ export const letters: LetterWords = {
     TicketOpinion: "Rating of ticket {{ticket}}",
     MailRefused: "Message not accepted{{#subject}}: {{subject}}{{/subject}}",
     IssueTold: "{{status}}: {{subject}}",
+    VersionReleased: "New version: {{file}}{{#version}} {{version}}{{/version}}",
     WorkAhead: "Planned maintenance: {{subject}}",
     IssueSummary: "Report: {{subject}}",
     StockWaitInvited: "Waiting list for {{product}}: confirm your address",
@@ -312,6 +313,7 @@ export const letters: LetterWords = {
     used: "Used",
     username: "Username",
     validUntil: "Valid until",
+    version: "Version",
     work: "Work",
   },
   said: {

@@ -24,6 +24,7 @@ export const mail: Messages["mail"] = {
     see_account: "開啟帳戶",
     see_data: "查看您的資料",
     see_issue: "查看詳情",
+    see_download: "前往下載",
     see_blocks: "查看封鎖的網路",
     see_commissions: "查看佣金",
     see_customer: "開啟客戶",

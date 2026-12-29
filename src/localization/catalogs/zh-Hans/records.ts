@@ -648,6 +648,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `删除待办事项“${todo}”`,
   RecordSaved: ({ record, name }) => `保存${records[record]} ${name}`,
   IssueTold: ({ name, status }) => `网络事件“${name}”：${vocabulary.issueStatus[status]}`,
+  VersionReleased: ({ name, number }) => (number === null ? `“${name}”有新版本` : `“${name}”版本 ${number} 已发布`),
+  VersionWithdrawn: ({ name, number }) =>
+    number === null ? `“${name}”的一个版本已下架` : `“${name}”版本 ${number} 已下架`,
+  VersionOffered: ({ name, number }) =>
+    number === null ? `“${name}”的一个版本已重新上架` : `“${name}”版本 ${number} 已重新上架`,
   IssueCompensated: ({ customers, name, share }) =>
     `网络事件“${name}”的余额补偿：月费的 ${format.rate(share)}，客户 ${format.number(customers)} 位`,
   FollowingChanged: () => "更改网络通知设置",

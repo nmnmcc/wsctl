@@ -24,6 +24,7 @@ export const mail: Messages["mail"] = {
     see_account: "アカウントを開く",
     see_data: "データの設定を見る",
     see_issue: "詳細を見る",
+    see_download: "ダウンロードページを開く",
     see_blocks: "ブロックしたネットワークを表示",
     see_commissions: "報酬を表示",
     see_customer: "顧客を開く",

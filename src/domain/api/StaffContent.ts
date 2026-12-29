@@ -24,14 +24,23 @@ import {
   StaffArticleEntry,
   TicketByNumber,
 } from "../Content.ts";
-import { DownloadDetails, DownloadFigures, DownloadFilter, DownloadInput, DownloadRecord } from "../Downloads.ts";
+import {
+  DownloadFigures,
+  DownloadFilter,
+  DownloadInput,
+  DownloadRecord,
+  NewDownload,
+  NewVersion,
+  VersionInput,
+  VersionRecord,
+} from "../Downloads.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import {
   AnnouncementId,
   ArticleId,
   CategoryId,
   DownloadId,
-  FormerFileId,
+  DownloadVersionId,
   NetworkIssueId,
   PictureId,
   TicketId,
@@ -61,6 +70,7 @@ const category = { id: CategoryId };
 const article = { id: ArticleId };
 const articleText = { ...article, language: Language };
 const download = { id: DownloadId };
+const version = { ...download, version: DownloadVersionId };
 const picture = { id: PictureId };
 const networkIssue = { id: NetworkIssueId };
 
@@ -210,37 +220,70 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
     HttpApiEndpoint.get("downloads", "/downloads", { query: DownloadFilter, success: Page(DownloadRecord), error }),
     /** How many files for customers and visitors there are, and how many for whom. */
     HttpApiEndpoint.get("downloadFigures", "/download-figures", { success: DownloadFigures, error }),
-    /** Takes one file, unless `url` says where it is. */
+    /** Adds a file with its first version. Takes one file, unless `url` of the version says where it is. */
     HttpApiEndpoint.post("addDownload", "/downloads", {
-      payload: withFiles(DownloadInput),
+      payload: withFiles(NewDownload),
       success: DownloadId,
       error,
     })
       .annotate(NeedsOfStaff, "content.change")
       .annotate(FilesFor, "downloads")
       .middleware(UploadLimit),
-    /** A file for customers and visitors, who may have it, and the files that it has taken the place of. */
-    HttpApiEndpoint.get("download", "/downloads/:id", { params: download, success: DownloadDetails, error }),
-    /** The file itself, or with `former` one that it has taken the place of. One that is elsewhere is loaded from there. */
+    /** A file for customers and visitors, who may have it, and its latest version. */
+    HttpApiEndpoint.get("download", "/downloads/:id", { params: download, success: DownloadRecord, error }),
+    /** Changes what is said of a file, and who may have it. Its versions stay as they are. */
+    HttpApiEndpoint.put("editDownload", "/downloads/:id", {
+      params: download,
+      payload: DownloadInput,
+      error,
+    }).annotate(NeedsOfStaff, "content.change"),
+    /** The file itself in its latest version, or in the one that `version` names. One that is elsewhere is loaded from there. */
     HttpApiEndpoint.get("downloadFile", "/downloads/:id/file", {
       params: download,
-      query: { former: Schema.optionalKey(FormerFileId) },
+      query: { version: Schema.optionalKey(DownloadVersionId) },
       success: Download,
       error,
     }),
-    /**
-     * Changes a file for customers and visitors, and what is said of it. Without a file and an address it keeps the
-     * file that it has. One that another takes the place of is kept for 30 days.
-     */
-    HttpApiEndpoint.put("editDownload", "/downloads/:id", {
+    /** The versions of a file, the latest first, those included that were withdrawn within the last 30 days. */
+    HttpApiEndpoint.get("downloadVersions", "/downloads/:id/versions", {
       params: download,
-      payload: withFiles(DownloadInput),
+      query: { before: Schema.optionalKey(DownloadVersionId) },
+      success: Page(VersionRecord),
+      error,
+    }),
+    /**
+     * Adds a version to a file. Takes one file, unless `url` says where it is. The address of the file leads to it from
+     * then on, if it is the one that came out last.
+     */
+    HttpApiEndpoint.post("addDownloadVersion", "/downloads/:id/versions", {
+      params: download,
+      payload: withFiles(NewVersion),
+      success: DownloadVersionId,
       error,
     })
       .annotate(NeedsOfStaff, "content.change")
       .annotate(FilesFor, "downloads")
       .middleware(UploadLimit),
-    /** Deletes a file for customers and visitors. */
+    /** Changes what is said of a version. Another file is another version. */
+    HttpApiEndpoint.put("editDownloadVersion", "/downloads/:id/versions/:version", {
+      params: version,
+      payload: VersionInput,
+      error,
+    }).annotate(NeedsOfStaff, "content.change"),
+    /** Offers a version again that was withdrawn. */
+    HttpApiEndpoint.post("offerDownloadVersion", "/downloads/:id/versions/:version/publications", {
+      params: version,
+      error,
+    }).annotate(NeedsOfStaff, "content.change"),
+    /**
+     * Withdraws a version, so that customers and visitors have the one before it. It is deleted after 30 days, and can be
+     * offered again until then. Nobody sees a file of which all versions are withdrawn.
+     */
+    HttpApiEndpoint.delete("withdrawDownloadVersion", "/downloads/:id/versions/:version/publications", {
+      params: version,
+      error,
+    }).annotate(NeedsOfStaff, "content.change"),
+    /** Deletes a file for customers and visitors with all its versions. */
     HttpApiEndpoint.delete("removeDownload", "/downloads/:id", { params: download, error }).annotate(
       NeedsOfStaff,
       "content.delete",

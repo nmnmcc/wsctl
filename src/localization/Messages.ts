@@ -600,6 +600,9 @@ interface FeedWords {
   readonly due: (what: string, name: string) => string;
   /** An entry about the network, with how far it is. */
   readonly issue: (title: string, status: string) => string;
+  /** The versions of a file, and one of them with its number. */
+  readonly versions: (file: string) => string;
+  readonly version: (file: string, number: string) => string;
   /** What an outage is called that wsctl has found itself, until staff call it something else. */
   readonly outage: (parts: string) => string;
   /** When planned work begins. */

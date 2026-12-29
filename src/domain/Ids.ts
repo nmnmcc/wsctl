@@ -128,8 +128,8 @@ export type DomainExtraId = typeof DomainExtraId.Type;
 export const DownloadId = id().pipe(Schema.brand("DownloadId"));
 export type DownloadId = typeof DownloadId.Type;
 /** The ID of a file that another one took the place of. */
-export const FormerFileId = id().pipe(Schema.brand("FormerFileId"));
-export type FormerFileId = typeof FormerFileId.Type;
+export const DownloadVersionId = id().pipe(Schema.brand("DownloadVersionId"));
+export type DownloadVersionId = typeof DownloadVersionId.Type;
 
 export const EmailLogId = id().pipe(Schema.brand("EmailLogId"));
 export type EmailLogId = typeof EmailLogId.Type;
