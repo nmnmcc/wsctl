@@ -336,8 +336,8 @@ export const support: StaffTexts["support"] = {
     upTo: (amount) => `Até ${amount}`,
   },
   split: {
-    replies: "Mensagens a mover",
     repliesHint: "Pelo menos uma a mover e uma a manter, sem contar notas",
+    after: "Após a divisão",
     tells: "Avisar o solicitante por e-mail",
     make: "Dividir",
   },

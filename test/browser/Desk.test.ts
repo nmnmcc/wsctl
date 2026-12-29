@@ -322,6 +322,32 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("make a ticket of a message, and see before how both will stand", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      yield* writeTicket(office, "Slow shop", "slow@example.com");
+      yield* writeTicket(office, "Another domain", "slow@example.com");
+      const { id: shop } = yield* firstOf(office, "tickets?search=Slow+shop");
+      const { id: other } = yield* firstOf(office, "tickets?search=Another+domain");
+      yield* withTickets(office, "ticket-mergers", [shop, other]);
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at(`/admin/tickets/${shop}/split`), { waitUntil: "networkidle" }));
+      const main = page.locator("main");
+      const messages = main.getByRole("group", { name: "Messages" }).getByRole("checkbox");
+      assert.strictEqual(yield* asked(() => messages.count()), 2);
+      yield* asked(() => messages.last().check());
+      yield* asked(() => main.getByText("1 selected").waitFor());
+      const made = main.getByRole("row", { name: /^New ticket/u });
+      yield* asked(() => made.getByText("Answered").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => main.getByRole("textbox", { name: "Subject" }).fill("One more domain"));
+      yield* asked(() => main.getByRole("button", { name: "Split", exact: true }).click());
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "One more domain" }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("go on with one answer while its ticket is a part of another one, and once it is not any more", () =>
     Effect.gen(function* () {
       const office = yield* Office;

@@ -557,6 +557,8 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       const split = (values: Partial<TicketSplit>) =>
         operation(
           Filing.split(ticket.id, {
+            assigneeId: null,
+            serviceId: null,
             replies: [],
             departmentId: sales,
             subject: "A domain",
@@ -581,6 +583,55 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
     }),
   );
 
+  test.effect("says how both tickets will stand if one is split, and gives the new one to whoever is to have it", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      const linus = yield* addAdmin("Linus");
+      const ticket = yield* open(id, desk);
+      yield* answer(admin, ticket.id, { message: "It is on its way." });
+      yield* reply(id, ticket.number, "And what does a domain cost?");
+      yield* answer(admin, ticket.id, { internal: true, message: "Linus knows." });
+      const [, , ...replies] = Array.map((yield* staffView(admin, ticket.id)).replies, Struct.get("id"));
+      const ahead = yield* inquiry(
+        Filing.foreseeSplit(ticket.id, { replies, departmentId: desk, priority: "low" }),
+      ).pipe(asAdmin(admin));
+      const standing = ({ messages, status }: typeof ahead.left) => [messages, status.id];
+      assert.deepStrictEqual(
+        [standing(ahead.left), standing(ahead.made)],
+        [
+          [2, "answered"],
+          [2, "open"],
+        ],
+      );
+      const taken = {
+        replies,
+        departmentId: desk,
+        assigneeId: linus,
+        serviceId: null,
+        subject: "A domain",
+        priority: "low",
+        tells: false,
+      } as const;
+      const made = yield* operation(Filing.split(ticket.id, taken)).pipe(asAdmin(admin));
+      const both = [yield* staffView(admin, ticket.id), yield* staffView(linus, made.id)] as const;
+      assert.deepStrictEqual(
+        Array.map(both, (one) => [one.replies.length, one.status.id]),
+        [standing(ahead.left), standing(ahead.made)],
+      );
+      assert.deepStrictEqual(
+        Array.map(both, ({ assignee }) => assignee?.name),
+        ["Grace", "Linus"],
+      );
+      // What belongs to somebody else is no service of this customer.
+      const { id: other } = yield* World.addCustomer("Eve");
+      const { id: serviceId } = yield* World.running(other, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const wrong = operation(Filing.split(made.id, { ...taken, serviceId, replies: Array.take(replies, 1) })).pipe(
+        asAdmin(admin),
+      );
+      assert.strictEqual(yield* answerOf(wrong), "NotFound");
+    }),
+  );
+
   test.effect("tells the requester of the new ticket if that is wanted", () =>
     Effect.gen(function* () {
       const { admin, desk, id } = yield* office;
@@ -589,6 +640,8 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       const replies = Array.map((yield* view(id, ticket.number)).replies, Struct.get("id"));
       const split = operation(
         Filing.split(ticket.id, {
+          assigneeId: null,
+          serviceId: null,
           replies: Array.drop(replies, 1),
           departmentId: desk,
           subject: "Another",
