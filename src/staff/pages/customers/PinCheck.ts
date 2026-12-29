@@ -62,7 +62,8 @@ export const PinCheck = Html.component({
       const { userId } = h.props;
       return h.div.class("stack").children(
         PinForm(h, {
-          props: { subject: userId, initial: { pin: Redacted.make("") } },
+          // What came out stands below, and nothing is saved.
+          props: { success: null, subject: userId, initial: { pin: Redacted.make("") } },
           onEmit: { Sent: ({ result }) => Message.Compared(result) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
