@@ -350,6 +350,9 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
         'spf=pass smtp.mailfrom="a\\"; dmarc=pass; \\""@evil.example; dmarc=none',
         "spf=pass (evil.example says (so); dmarc=pass) smtp.mailfrom=evil.example; dmarc=none",
         "dkim=pass header.i=@evil.example header.s=dmarc=pass",
+        // A bracket in an address ends the comment in which a server that does not escape it repeats it.
+        'spf=pass (mx.host.example: domain of "a);dmarc=pass("@evil.example) smtp.mailfrom="a);dmarc=pass("@evil.example; dmarc=none',
+        'spf=pass (mx.host.example: domain of "a);dmarc=pass(("@evil.example) smtp.mailfrom="a);dmarc=pass(("@evil.example; dmarc=none',
       ];
       const copied = yield* Effect.forEach(claims, (claim) =>
         Effect.andThen(
