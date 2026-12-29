@@ -168,7 +168,8 @@ layer(Post.layer, { buildPerTest: true })("The sending of mails", (test) => {
       yield* trial;
       assert.include((yield* Post.onlyLetter).text, "hello@example.com");
       const routes = yield* World.Outside.use((outside) => Ref.get(outside.routes));
-      assert.strictEqual(Option.getOrNull(Array.last(routes))?.login.hostname, "smtp.example.com");
+      const last = Option.getOrNull(Array.last(routes));
+      assert.strictEqual(last?._tag === "Server" ? last.login.hostname : null, "smtp.example.com");
 
       yield* Post.answer("grace@example.com", "Refused");
       World.isWith(yield* Effect.flip(trial), { _tag: "ModuleError", reason: "Refused" });

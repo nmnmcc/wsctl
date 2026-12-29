@@ -430,7 +430,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.lengthOf(yield* Post.letters, 1);
       const routes = yield* World.Outside.use((outside) => Ref.get(outside.routes));
       assert.deepStrictEqual(
-        Array.map(routes, (route) => [route?.from, route?.login.hostname]),
+        Array.map(routes, (route) => [route?.from, route?._tag === "Server" ? route.login.hostname : null]),
         [["billing@example.com", "smtp.sendgrid.net"]],
       );
     }),

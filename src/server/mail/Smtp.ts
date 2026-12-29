@@ -1,15 +1,17 @@
-/** Hands mails to a mail server. */
-import { Array, Config, Context, Effect, Layer, Option, Schema, String } from "effect";
+/** Hands mails to a mail server, or to Microsoft Graph for an account there. */
+import { Config, Context, Effect, Layer, Option, Schema } from "effect";
 import { createTransport } from "nodemailer";
 import type * as SmtpTransport from "nodemailer/lib/smtp-transport";
 
 import { usualPorts } from "#domain/MailAccounts";
-import type { Email } from "#domain/Text";
 
+import { Http } from "../modules/Http.ts";
 import { ModuleError } from "../modules/ModuleError.ts";
 import * as Variables from "../Variables.ts";
+import * as Graph from "./Graph.ts";
 import { atServer, authOf, explainedBy, type Login, patience } from "./Login.ts";
-import { type Letter, Mailer, named, type Route } from "./Mailer.ts";
+import { type Letter, Mailer, named, type ServerRoute } from "./Mailer.ts";
+import { mailOf } from "./Mime.ts";
 
 const Failure = Schema.Struct({
   code: Schema.optional(Schema.String),
@@ -56,46 +58,11 @@ const transportOf = (login: Login) => {
   return createTransport(options);
 };
 
-const mailOf = (from: Email, letter: Letter) => {
-  const domain = String.replace(/^.*@/, "")(from);
-  const nameOf = (id: string) => `<${id}@${domain}>`;
-  return {
-    messageId: nameOf(letter.id),
-    ...Option.match(Array.head(letter.references), {
-      onNone: () => ({}),
-      onSome: (thread) => ({ inReplyTo: nameOf(thread), references: Array.map(letter.references, nameOf) }),
-    }),
-    from: { name: letter.from.name, address: letter.from.address ?? from },
-    to: { name: letter.to.name ?? "", address: letter.to.address },
-    cc: [...letter.copies],
-    envelope: { from, to: letter.recipient },
-    ...(letter.replyTo === null ? {} : { replyTo: letter.replyTo }),
-    subject: letter.subject,
-    text: letter.text,
-    html: letter.html,
-    attachments: Array.map(letter.enclosures, ({ name, type, content }) => ({
-      filename: name,
-      contentType: type,
-      content: Buffer.from(content),
-    })),
-    headers: {
-      "Auto-Submitted": "auto-generated",
-      "Content-Language": letter.language,
-      ...(letter.unsubscribe === null
-        ? {}
-        : {
-            "List-Unsubscribe": `<${letter.unsubscribe.href}>`,
-            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-          }),
-    },
-  };
-};
-
-const sendOn = ({ from, login }: Route, letter: Letter) =>
-  Effect.tryPromise({ try: () => transportOf(login).sendMail(mailOf(from, letter)), catch: explain(isFinal) }).pipe(
-    atServer(login),
-    Effect.asVoid,
-  );
+const sendOn = ({ from, login }: ServerRoute, letter: Letter) =>
+  Effect.tryPromise({
+    try: () => transportOf(login).sendMail({ ...mailOf(from, letter), envelope: { from, to: letter.recipient } }),
+    catch: explain(isFinal),
+  }).pipe(atServer(login), Effect.asVoid);
 
 /** Only says what it would send. Links and codes in letters let people in, so the log has them only with the details. */
 const toLog = ({ recipient, subject, text }: Letter) =>
@@ -113,6 +80,7 @@ export const routeOfEnvironment = Effect.gen(function* () {
     from: Variables.mailFrom.config,
   });
   return {
+    _tag: "Server",
     from,
     login: {
       hostname: host.value,
@@ -125,7 +93,7 @@ export const routeOfEnvironment = Effect.gen(function* () {
         })),
       ),
     },
-  } satisfies Route;
+  } satisfies ServerRoute;
 });
 
 /**
@@ -138,17 +106,23 @@ export const layer = Layer.effect(
   Mailer,
   Effect.gen(function* () {
     const usual = yield* routeOfEnvironment;
+    const http = yield* Http;
     return Mailer.of({
       usual: usual === null ? null : named(usual),
       send: Effect.fn("Mailer.send")((route, letter) => {
         const taken = route ?? usual;
-        return taken === null ? toLog(letter) : sendOn(taken, letter);
+        if (taken === null) return toLog(letter);
+        return taken._tag === "Graph"
+          ? Effect.provideService(Graph.send(taken, letter), Http, http)
+          : sendOn(taken, letter);
       }),
-      check: Effect.fn("Mailer.check")(({ login }) =>
-        Effect.tryPromise({
-          try: () => transportOf(login).verify(),
-          catch: explain(({ code }) => code === "EAUTH"),
-        }).pipe(atServer(login), Effect.asVoid),
+      check: Effect.fn("Mailer.check")((route) =>
+        route._tag === "Graph"
+          ? Effect.provideService(Graph.check(route), Http, http)
+          : Effect.tryPromise({
+              try: () => transportOf(route.login).verify(),
+              catch: explain(({ code }) => code === "EAUTH"),
+            }).pipe(atServer(route.login), Effect.asVoid),
       ),
     });
   }),

@@ -20,6 +20,7 @@ import {
   type MailServer,
   type MailService,
   type MailServiceName,
+  wantsConsent,
 } from "#domain/MailAccounts";
 import { addressIn, type SiteView } from "#domain/Site";
 import type { DepartmentView } from "#domain/Support";
@@ -77,6 +78,7 @@ const noServer: Server = { hostname: "", port: null, encryption: "implicit" };
 const blanks: { readonly [Name in MailServiceName]: Extract<Service, { readonly _tag: Name }> } = {
   Google: { _tag: "Google", clientId: "" },
   Microsoft: { _tag: "Microsoft", tenant: "", clientId: "" },
+  MicrosoftApp: { _tag: "MicrosoftApp", tenant: "", clientId: "" },
   Password: { _tag: "Password", ...noServers },
   Consent: { _tag: "Consent", ...noServers, authorizeUrl: "", tokenUrl: "", scope: "", clientId: "" },
   Mailgun: { _tag: "Mailgun", username: "", region: "us" },
@@ -112,8 +114,11 @@ const sending = (name: MailServiceName): Service => {
 };
 export const blankSender: Values = { ...blank, service: sending("Password"), sends: true };
 
-/** Whether somebody has to let wsctl in at the provider before the account does anything. */
-export const wantsConsent = (service: Service | MailService): boolean => "clientId" in service;
+/** What wsctl has to be allowed at Microsoft, as the permissions are called there. */
+const permissions: Partial<Readonly<Record<MailServiceName, string>>> = {
+  Microsoft: "IMAP.AccessAsUser.All, Mail.Send, offline_access",
+  MicrosoftApp: "IMAP.AccessAsApp, Mail.Send",
+};
 
 /** What a service is called. Names are the same in every language. */
 export const serviceLabel = ({ setup }: Pick<StaffTexts, "setup">, name: MailServiceName): string =>
@@ -121,6 +126,7 @@ export const serviceLabel = ({ setup }: Pick<StaffTexts, "setup">, name: MailSer
     Password: setup.mailAccounts.byPassword,
     Google: "Google",
     Microsoft: "Microsoft 365",
+    MicrosoftApp: setup.mailAccounts.byProgram,
     Consent: setup.mailAccounts.byConsent,
     Mailgun: "Mailgun",
     SendGrid: "SendGrid",
@@ -132,7 +138,7 @@ export const secretLabel = (
   { setup: { mailAccounts: own } }: Pick<StaffTexts, "setup">,
   service: Service | MailService,
 ): string =>
-  wantsConsent(service)
+  "clientId" in service
     ? own.clientSecret
     : service._tag === "SendGrid" || service._tag === "SparkPost"
       ? own.key
@@ -194,13 +200,16 @@ export const MailAccountInputs = <M>(
       ],
     });
 
+  const atMicrosoft = (known: Extract<Service, { readonly tenant: string }>) => [
+    fields.text(about(known, "tenant"), { label: own.tenant, hint: own.tenantHint }),
+    fields.text(about(known, "clientId"), { label: own.clientId }),
+  ];
+
   const asked = Match.valueTags(service, {
     Password: servers,
     Google: (known) => [fields.text(about(known, "clientId"), { label: own.clientId })],
-    Microsoft: (known) => [
-      fields.text(about(known, "tenant"), { label: own.tenant, hint: own.tenantHint }),
-      fields.text(about(known, "clientId"), { label: own.clientId }),
-    ],
+    Microsoft: atMicrosoft,
+    MicrosoftApp: atMicrosoft,
     Consent: (known) => [
       ...servers(known),
       fields.text(about(known, "authorizeUrl"), { label: own.authorizeUrl, type: "url" }),
@@ -213,7 +222,7 @@ export const MailAccountInputs = <M>(
     SparkPost: (known) => [region(known)],
   });
 
-  const hasConsent = wantsConsent(service);
+  const allowed = permissions[service._tag];
   const onlySends = service._tag === "SendGrid" || service._tag === "SparkPost" || service._tag === "Mailgun";
 
   const account = [
@@ -235,7 +244,14 @@ export const MailAccountInputs = <M>(
           options: Array.map(Struct.keys(blanks), (value) => ({ value, label: serviceLabel({ setup }, value) })),
         },
       ),
-    hasConsent && Facts(h, [[own.register, Copyable(h, { props: { text: addressIn(site, consentPath) } })]]),
+    "clientId" in service &&
+      Facts(h, [
+        [
+          own.register,
+          wantsConsent(service._tag) ? Copyable(h, { props: { text: addressIn(site, consentPath) } }) : null,
+        ],
+        [own.permissions, allowed ?? null],
+      ]),
     ...asked,
     fields.secret(fields.cell("secret"), {
       label: secretLabel({ setup }, service),

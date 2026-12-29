@@ -1,5 +1,5 @@
 /** Sends mails. */
-import { Context, type Effect } from "effect";
+import { Context, type Effect, type Redacted } from "effect";
 
 import type { Language } from "#domain/Language";
 import type { Rendition } from "#domain/Templates";
@@ -29,25 +29,36 @@ export interface Letter extends Rendition {
 }
 
 /** A mail server that takes letters from wsctl, and the address from which they come. */
-export interface Route {
+export interface ServerRoute {
+  readonly _tag: "Server";
   readonly login: Login;
   readonly from: Email;
 }
 
-/** A route as people know it: the mail server with its port, and the address from which letters come. */
+/** Microsoft Graph, where whoever the address belongs to has let wsctl in, or an administrator for them. */
+export interface GraphRoute {
+  readonly _tag: "Graph";
+  readonly token: Redacted.Redacted;
+  readonly letIn: "person" | "program";
+  readonly from: Email;
+}
+
+export type Route = GraphRoute | ServerRoute;
+
+/** A mail server as people know it, with its port, and the address from which letters come. */
 export interface Named {
   readonly address: string;
   readonly from: Email;
 }
 
-export const named = ({ from, login }: Route): Named => ({ address: addressOf(login), from });
+export const named = ({ from, login }: ServerRoute): Named => ({ address: addressOf(login), from });
 
 export class Mailer extends Context.Service<
   Mailer,
   {
     /** Sends a letter on a route, or on the one that the environment names. */
     readonly send: (route: Route | null, letter: Letter) => Effect.Effect<void, ModuleError>;
-    /** Finds out whether a mail server lets wsctl in. */
+    /** Finds out whether wsctl is let in there. */
     readonly check: (route: Route) => Effect.Effect<void, ModuleError>;
     /** What the environment names. Without it, letters leave only on the route of a mail account. */
     readonly usual: Named | null;

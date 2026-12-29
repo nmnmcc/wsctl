@@ -5,6 +5,9 @@ import { Socket } from "effect/socket";
 
 import { Mailer } from "#server/mail/Mailer";
 import * as Smtp from "#server/mail/Smtp";
+import type { Http } from "#server/modules/Http";
+
+import { simulate } from "./http.ts";
 
 /** What it says at the start, to each command, and in the end to a letter. */
 const usual = {
@@ -63,8 +66,14 @@ const serve = Effect.fnUntraced(function* (changes: Answers) {
   };
 });
 
+/** The web, where nobody is. */
+const nowhere = Effect.map(
+  simulate(() => ({ status: 503, body: "" })),
+  ({ http }) => http,
+);
+
 /** The mailer, and the letters that have arrived at the server to which it speaks. */
-export const start = Effect.fnUntraced(function* (changes: Answers = {}) {
+export const start = Effect.fnUntraced(function* (changes: Answers = {}, http?: Layer.Layer<Http>) {
   const server = yield* serve(changes);
   const env = {
     WSCTL_SMTP_HOST: "127.0.0.1",
@@ -73,6 +82,6 @@ export const start = Effect.fnUntraced(function* (changes: Answers = {}) {
     WSCTL_MAIL_FROM: "wsctl@example.com",
   };
   const config = ConfigProvider.layer(ConfigProvider.fromEnv({ env }));
-  const services = yield* Layer.build(Smtp.layer.pipe(Layer.provide(config)));
+  const services = yield* Layer.build(Smtp.layer.pipe(Layer.provide(Layer.merge(config, http ?? (yield* nowhere)))));
   return { ...server, mailer: yield* Effect.provideContext(Mailer, services) };
 });

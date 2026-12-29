@@ -9,13 +9,14 @@ import { Loaded } from "#components/Loaded";
 import { Status } from "#components/Show";
 import { Words } from "#components/Words";
 import { MailAccountId } from "#domain/Ids";
+import { wantsConsent } from "#domain/MailAccounts";
 import { GatewayName, type GatewayView } from "#domain/Modules";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { AccountForm } from "../setup/AccountForm.ts";
-import { AddForm, AddMailAccount, blankSender, MailAccountInputs, wantsConsent } from "../setup/MailAccountForm.ts";
+import { AddForm, AddMailAccount, blankSender, MailAccountInputs } from "../setup/MailAccountForm.ts";
 import { GetMailSending, MailSending } from "../setup/MailSending.ts";
 import { GetSettings, ListGateways } from "../setup/Parts.ts";
 import { filled, identityFields, SaveSettings, StepForm } from "../setup/SectionForm.ts";
@@ -91,7 +92,7 @@ export const MailStep = Html.component({
                 props: { subject: null, initial: blankSender },
                 onEmit: {
                   Sent: ({ result, values }) =>
-                    wantsConsent(values.service) ? Told.Waits({ id: result }) : Told.Did(),
+                    wantsConsent(values.service._tag) ? Told.Waits({ id: result }) : Told.Did(),
                 },
                 view: (form) =>
                   MailAccountInputs(h, words, texts, form, { departments: null, site: visit.site, back: back() }),
