@@ -11,6 +11,7 @@ import type { PayoutState } from "#domain/Payouts";
 import type { DeliveryState } from "#domain/Peppol";
 import type { ProjectStatus } from "#domain/Projects";
 import { type InvoiceName, isLate } from "#domain/Reference";
+import type { ClosedBy } from "#domain/StoredFile";
 import { type TicketTurn, turnOf } from "#domain/Support";
 import type { TicketStatus } from "#domain/TicketStatus";
 import type {
@@ -87,6 +88,9 @@ export const FileBadge = badge<FileStanding>((names) => names.fileStanding, {
   to_sign: "warn",
   signed: "good",
 });
+
+/** Nobody can load a file that has one of these. */
+export const ScanBadge = badge<ClosedBy>((names) => names.fileScan, { Waiting: "warn", Found: "bad", TooLarge: "bad" });
 
 export const PayoutBadge = badge<PayoutState>((names) => names.payoutState, {
   waiting: "warn",

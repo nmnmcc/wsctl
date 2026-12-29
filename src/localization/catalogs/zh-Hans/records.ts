@@ -720,6 +720,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FileHomeChanged: ({ fileKind, store }) =>
     `更改文件的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本服务器"}`,
   FilesMoved: ({ fileKind, files }) => `移动 ${format.number(files)} 个文件：${vocabulary.fileKind[fileKind]}`,
+  FileHeld: ({ name, what }) => (what === null ? `病毒扫描拦截文件 ${name}` : `病毒扫描拦截文件 ${name}：${what}`),
+  FileReleased: ({ name }) => `放行被拦截的文件 ${name}`,
   BackupsPlanned: ({ keepDays, where }) =>
     where === null ? "关闭每日备份" : `每日备份保存到 ${where}，保留 ${format.number(keepDays)} 天`,
   BackupKeyMade: () => "创建备份服务器的新密钥",

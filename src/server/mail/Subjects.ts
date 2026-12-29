@@ -2702,6 +2702,17 @@ const abouts = {
     const { href: link } = yield* Site.staffBlocksPage;
     return { facts: ({ format }) => ({ network, email, until: format.instantWithZone(until), link }) };
   }),
+  StaffFilesHeld: Effect.fnUntraced(function* ({ files }) {
+    const { href: link } = yield* Site.staffStoresPage;
+    const found = Array.dedupe(Array.flatMap(files, ({ what }) => (what === null ? [] : [what])));
+    return {
+      facts: ({ format }) => ({
+        file: format.list(Array.map(files, Struct.get("name"))),
+        reason: format.list(found),
+        link,
+      }),
+    };
+  }),
   StaffEmergencySignIn: Effect.fnUntraced(function* ({ adminId: id, at, device, ip }) {
     const { read } = yield* Database;
     const { name } = yield* asked(read.query.admins.findFirst({ where: { id }, columns: { name: true } }));

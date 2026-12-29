@@ -48,7 +48,7 @@ import { Device } from "./Sessions.ts";
 import { BackupTime } from "./SiteBackups.ts";
 import { Span } from "./Spans.ts";
 import { StatementRhythm } from "./Statements.ts";
-import { FileKind } from "./Stores.ts";
+import { FileKind } from "./StoredFile.ts";
 import { Term } from "./Terms.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import {
@@ -854,6 +854,10 @@ export const Activity = Schema.TaggedUnion({
   FileHomeChanged: { fileKind: FileKind, store: Schema.NullOr(Text) },
   /** Files that lay elsewhere were moved where their kind goes. */
   FilesMoved: { fileKind: FileKind, files: Schema.Int },
+  /** The scanner has found something in a file, and what, if it says so. Nobody can load it. */
+  FileHeld: { name: Schema.String, what: Schema.NullOr(Schema.String) },
+  /** Staff have let a file through that the scanner had kept from everyone. */
+  FileReleased: { name: Schema.String },
   /** Copies go somewhere else from then on, or nowhere, and stay there for so many days. */
   BackupsPlanned: { where: Schema.NullOr(Text), keepDays: Schema.Int },
   /** wsctl signs in to SFTP servers with a new key from then on. */

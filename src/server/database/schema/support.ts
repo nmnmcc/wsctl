@@ -64,6 +64,7 @@ import type { PictureType } from "#domain/Pictures";
 import type { Rate } from "#domain/Rate";
 import { noTargets, ReplyTargets } from "#domain/ReplyTimes";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
+import { Scan } from "#domain/StoredFile";
 import { CopyRecord, type Rating, StaffReplyInput, type TicketNumber } from "#domain/Support";
 import { type Email, type Slug, Tag, Tags } from "#domain/Text";
 import { TicketConditions } from "#domain/TicketConditions";
@@ -94,7 +95,7 @@ import { products, servers } from "./catalog.ts";
 import { contacts, customers, users } from "./customers.ts";
 import { priceChanges } from "./repricing.ts";
 import { billables, invoices, services } from "./sales.ts";
-import { admins, storeOf } from "./system.ts";
+import { admins, isClosed, storeOf } from "./system.ts";
 
 export const readers = pgEnum("readers", Readers.literals);
 export const issueKind = pgEnum("issue_kind", IssueKind.literals);
@@ -417,6 +418,8 @@ export const sendingFiles = snakeCase.table(
     size: bigint({ mode: "number" }).notNull(),
     storedAs: text().notNull(),
     storeId: storeOf(),
+    /** What the scanner says of it. */
+    scan: json(Scan).notNull(),
   },
   (t) => [
     foreignKey({
@@ -426,6 +429,7 @@ export const sendingFiles = snakeCase.table(
     index().on(t.ticketId, t.adminId),
     unique().on(t.storedAs),
     index().on(t.storeId),
+    index().on(t.storedAs).where(isClosed(t.scan)),
   ],
 );
 
@@ -507,11 +511,18 @@ export const attachments = snakeCase.table(
     /** A random name, by which its store knows it. */
     storedAs: text().notNull(),
     storeId: storeOf(),
+    /** What the scanner says of it. */
+    scan: json(Scan).notNull(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.replyId), unique().on(t.storedAs), index().on(t.storeId)],
+  (t) => [
+    index().on(t.replyId),
+    unique().on(t.storedAs),
+    index().on(t.storeId),
+    index().on(t.storedAs).where(isClosed(t.scan)),
+  ],
 );
 
 /** What a rule or a plan does with a ticket. Those who are gone cannot be given any, which the two see in their own ways. */
@@ -979,6 +990,8 @@ export const downloads = snakeCase.table(
     size: bigint({ mode: "number" }),
     storedAs: text(),
     storeId: storeOf(),
+    /** What the scanner says of it. */
+    scan: json(Scan),
     /** When wsctl last looked whether it can be downloaded, and why it could not. */
     checkedAt: instant(),
     problem: json(DownloadProblem),
@@ -991,9 +1004,10 @@ export const downloads = snakeCase.table(
     index().on(t.categoryId),
     unique().on(t.storedAs),
     index().on(t.storeId),
+    index().on(t.storedAs).where(isClosed(t.scan)),
     check("downloads_access", sql`${t.access} in ('Everyone', 'Customers', 'Owners', 'Nobody')`),
     check("downloads_place", sql`num_nonnulls(${t.url}, ${t.storedAs}) = 1`),
-    check("downloads_file", sql`num_nonnulls(${t.name}, ${t.size}, ${t.storedAs}) in (0, 3)`),
+    check("downloads_file", sql`num_nonnulls(${t.name}, ${t.size}, ${t.storedAs}, ${t.scan}) in (0, 4)`),
     check("downloads_store", sql`${t.storeId} is null or ${t.storedAs} is not null`),
     check("downloads_problem", sql`${t.problem} is null or ${t.checkedAt} is not null`),
   ],
@@ -1028,9 +1042,16 @@ export const formerFiles = snakeCase.table(
     size: bigint({ mode: "number" }).notNull(),
     storedAs: text().notNull(),
     storeId: storeOf(),
+    /** What the scanner says of it. */
+    scan: json(Scan).notNull(),
     keptUntil: instant().notNull(),
   },
-  (t) => [index().on(t.downloadId), unique().on(t.storedAs), index().on(t.storeId)],
+  (t) => [
+    index().on(t.downloadId),
+    unique().on(t.storedAs),
+    index().on(t.storeId),
+    index().on(t.storedAs).where(isClosed(t.scan)),
+  ],
 );
 
 /** Pictures that texts of the operator show. */

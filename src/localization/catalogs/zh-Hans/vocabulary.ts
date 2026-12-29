@@ -278,6 +278,11 @@ export const vocabulary: Messages["vocabulary"] = {
     to_sign: "未签署",
     signed: "已签署",
   },
+  fileScan: {
+    Waiting: "等待病毒扫描",
+    Found: "已拦截：恶意软件",
+    TooLarge: "已拦截：文件过大，无法扫描病毒",
+  },
   newsChoice: { all: "全部", quarterly: "每季度一封", none: "不接收" },
   failureCause: {
     funds: "余额或额度不足",

@@ -167,6 +167,7 @@ export const letters: LetterWords = {
     StaffServer: "{{event}}",
     StaffVisitorBlocked: "Too many failed sign-ins as {{email}}",
     StaffEmergencySignIn: "Emergency account of {{actor}} used",
+    StaffFilesHeld: "Malware found in uploaded files",
     StaffDomains: "Differences at registrars",
     StaffKeyEnding: "API key “{{description}}” expires on {{until}}",
     StaffInvitation: "Invitation to the staff of {{company}}",
@@ -332,6 +333,7 @@ export const letters: LetterWords = {
     domain_ended: "As soon as the registry releases the domain, anyone can register it.",
     emergency:
       "Everybody else signs in with their work account. If nobody from the team did this, lock the account and choose new sign-in details for it.",
+    files_held: "Nobody can download these files. If the virus check is mistaken, you can release them.",
     domain_expired:
       "Websites and email addresses under this domain may no longer work. After the last day for renewal, others can register it.",
     draft_waits: "The reply is kept in the ticket as a draft.",

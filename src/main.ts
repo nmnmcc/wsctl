@@ -48,6 +48,7 @@ import * as Installations from "#server/Installations";
 import * as Imap from "#server/mail/Imap";
 import * as Smtp from "#server/mail/Smtp";
 import * as Migrations from "#server/Migrations";
+import * as Antivirus from "#server/modules/Antivirus";
 import * as Drivers from "#server/modules/Drivers";
 import * as Internet from "#server/modules/Internet";
 import * as Undici from "#server/modules/Undici";
@@ -84,6 +85,7 @@ const core = Program.core.pipe(
       Leaks.layer,
       OpenId.layer,
       Storage.layer,
+      Antivirus.layer,
       Ssh.layer,
       Dumper.layer,
       Postgres.layer,

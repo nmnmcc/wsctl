@@ -722,6 +722,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FileHomeChanged: ({ fileKind, store }) =>
     `變更檔案的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本伺服器"}`,
   FilesMoved: ({ fileKind, files }) => `移動 ${format.number(files)} 個檔案：${vocabulary.fileKind[fileKind]}`,
+  FileHeld: ({ name, what }) => (what === null ? `病毒掃描封鎖檔案 ${name}` : `病毒掃描封鎖檔案 ${name}：${what}`),
+  FileReleased: ({ name }) => `放行被封鎖的檔案 ${name}`,
   BackupsPlanned: ({ keepDays, where }) =>
     where === null ? "關閉每日備份" : `每日備份保存到 ${where}，保留 ${format.number(keepDays)} 天`,
   BackupKeyMade: () => "建立備份伺服器的新金鑰",

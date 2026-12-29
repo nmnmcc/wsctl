@@ -3,7 +3,7 @@ import { Array, Effect, Option, Stream, String } from "effect";
 
 import { PictureType } from "#domain/Pictures";
 import * as Attachments from "#server/Attachments";
-import { measuresOf, plain } from "#server/PictureData";
+import { measuresOf, plain, withoutTraces } from "#server/PictureData";
 import { joined } from "#server/stores/Bytes";
 import * as Stores from "#server/stores/Stores";
 
@@ -80,6 +80,61 @@ const webp = (...parts: ReadonlyArray<Uint8Array>) => {
   const inside = joined(parts);
   return joined([text("RIFF"), little(inside.length + 4), text("WEBP"), inside]);
 };
+
+const box = (name: string, ...content: ReadonlyArray<Uint8Array>) => {
+  const inside = joined(content);
+  return joined([number(inside.length + 8, 4), text(name), inside]);
+};
+/** What says in an iPhone that there is nothing to say of a photo. */
+const silence = joined([number(0, 4), text("MM\0*"), number(8, 4)]);
+/**
+ * A photo of an iPhone: the picture, what the camera knows, and what somebody has written about it. The last lies in two
+ * pieces, or in a box beside the one that says where all of them are.
+ */
+const heic = (brand: string, picture: Uint8Array, known: Uint8Array, written: Uint8Array, isBeside = false) => {
+  const entry = (id: number, type: string, ...more: ReadonlyArray<Uint8Array>) =>
+    box("infe", bytes(2, 0, 0, 0), number(id, 2), number(0, 2), text(`${type}\0`), ...more);
+  const info = box(
+    "iinf",
+    number(0, 4),
+    number(3, 2),
+    entry(1, "hvc1"),
+    entry(2, "Exif"),
+    entry(3, "mime", text("application/rdf+xml\0")),
+  );
+  const half = Math.floor(written.length / 2);
+  const places = (from: number) => {
+    const place = (id: number, ways: number, ...pieces: ReadonlyArray<readonly [at: number, size: number]>) =>
+      joined([
+        number(id, 2),
+        number(ways, 2),
+        number(0, 2),
+        number(pieces.length, 2),
+        ...Array.map(pieces, ([at, size]) => joined([number(at, 4), number(size, 4)])),
+      ]);
+    const last = from + picture.length + known.length;
+    return box(
+      "iloc",
+      bytes(1, 0, 0, 0, 0x44, 0),
+      number(3, 2),
+      place(1, 0, [from, picture.length]),
+      place(2, 0, [from + picture.length, known.length]),
+      isBeside ? place(3, 1, [0, written.length]) : place(3, 0, [last, half], [last + half, written.length - half]),
+    );
+  };
+  const before = (from: number) =>
+    joined([
+      box("ftyp", text(`${brand}\0\0\0\0mif1${brand}`)),
+      box("meta", number(0, 4), info, places(from), ...(isBeside ? [box("idat", written)] : [])),
+    ]);
+  const content = joined([picture, known, ...(isBeside ? [] : [written])]);
+  // Its length does not depend on the numbers in it.
+  return joined([before(before(0).length + 8), box("mdat", content)]);
+};
+
+/** What is kept of a file that comes in two pieces. */
+const plainer = (file: Uint8Array) =>
+  Stream.mkUint8Array(withoutTraces(Stream.make(file.subarray(0, 5), file.subarray(5))));
 
 const sizes = (type: PictureType, whole: Uint8Array) => Option.getOrNull(measuresOf(type, whole));
 
@@ -163,6 +218,47 @@ layer(World.layer, { buildPerTest: true })("What pictures tell", (test) => {
       webp(canvas(0b0001_0000), image),
     );
   });
+
+  test.effect(
+    "a photo of an iPhone keeps its picture where it was, and says nothing of where and by whom it was taken",
+    () =>
+      Effect.gen(function* () {
+        const picture = text("the picture itself");
+        const known = joined([number(6, 4), text("Exif\0\0MM\0*"), number(8, 4), text("52.5200 N 13.4050 E")]);
+        const written = text("<x:xmpmeta>Ada Lovelace</x:xmpmeta>");
+        const nothing = joined([silence, new Uint8Array(known.length - silence.length)]);
+        const spaces = text(String.repeat(written.length)(" "));
+        yield* Effect.forEach(["heic", "mif1", "avif"], (brand) =>
+          Effect.forEach([false, true], (isBeside) =>
+            Effect.gen(function* () {
+              const once = yield* plainer(heic(brand, picture, known, written, isBeside));
+              assert.deepStrictEqual(once, heic(brand, picture, nothing, spaces, isBeside));
+              assert.deepStrictEqual(yield* plainer(once), once);
+            }),
+          ),
+        );
+        // A film has boxes too, and is left as it is.
+        const film = joined([box("ftyp", text("isom")), box("mdat", known)]);
+        assert.deepStrictEqual(yield* plainer(film), film);
+      }),
+  );
+
+  test.effect("a photo of an iPhone that breaks off, or that lies, is read as far as it goes", () =>
+    Effect.gen(function* () {
+      const whole = heic("heic", text("the picture"), exif(6), text("<x>52.5200 N</x>"));
+      yield* Effect.forEach(Array.range(0, whole.length), (length) =>
+        Effect.map(plainer(whole.subarray(0, length)), (file) => {
+          assert.strictEqual(file.length, length);
+        }),
+      );
+      // Every number in it is as large as can be, one after the other.
+      yield* Effect.forEach(Array.range(12, 200), (at) =>
+        Effect.map(plainer(joined([whole.subarray(0, at), bytes(0xff, 0xff), whole.subarray(at + 2)])), (file) => {
+          assert.strictEqual(file.length, whole.length);
+        }),
+      );
+    }),
+  );
 
   test.effect("what people send is written without it, however it arrives, and what staff put up stays as it is", () =>
     Effect.gen(function* () {

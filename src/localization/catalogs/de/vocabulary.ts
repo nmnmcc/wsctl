@@ -295,6 +295,11 @@ export const vocabulary: Messages["vocabulary"] = {
     to_sign: "Zu unterschreiben",
     signed: "Unterschrieben",
   },
+  fileScan: {
+    Waiting: "Virenprüfung steht aus",
+    Found: "Gesperrt: Schadsoftware",
+    TooLarge: "Gesperrt: zu groß für die Virenprüfung",
+  },
   newsChoice: { all: "Alle", quarterly: "Eine pro Quartal", none: "Keine" },
   failureCause: {
     funds: "Nicht genug Geld oder Kreditrahmen",

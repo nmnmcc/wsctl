@@ -473,6 +473,8 @@ export const hooks = {
     TextReworded: "Custom page text saved",
     FileHomeChanged: "Storage location of files changed",
     FilesMoved: "Files moved",
+    FileHeld: "File blocked by the virus check",
+    FileReleased: "Blocked file released",
     BackupsPlanned: "Backups set up",
     BackupKeyMade: "Key for backups created",
     BackupMade: "Backup created",

@@ -37,7 +37,7 @@ const draftIn = ({ internal = false, message, note = "" }: StaffReplyInput): Dra
 const take = Effect.fnUntraced(function* (which: Pick<Row, "adminId" | "ticketId">) {
   const writer = yield* Writer;
   const files = yield* writer
-    .select(Struct.pick(sendingFiles, ["name", "size", "storedAs", "storeId"]))
+    .select(Struct.pick(sendingFiles, ["name", "scan", "size", "storedAs", "storeId"]))
     .from(sendingFiles)
     .where(and(eq(sendingFiles.ticketId, which.ticketId), eq(sendingFiles.adminId, which.adminId)));
   const row = yield* first(writer.delete(ticketSendings).where(isOf(which)).returning());

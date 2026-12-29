@@ -742,6 +742,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FileHomeChanged: ({ fileKind, store }) =>
     `ファイルの保存先を変更：${vocabulary.fileKind[fileKind]} → ${store ?? "このサーバー"}`,
   FilesMoved: ({ fileKind, files }) => `${format.number(files)} 件のファイルを移動：${vocabulary.fileKind[fileKind]}`,
+  FileHeld: ({ name, what }) =>
+    what === null ? `ウイルス検査でファイル ${name} をブロック` : `ウイルス検査でファイル ${name} をブロック：${what}`,
+  FileReleased: ({ name }) => `ブロックされたファイル ${name} を許可`,
   BackupsPlanned: ({ keepDays, where }) =>
     where === null
       ? "毎日のバックアップを無効化"

@@ -3,15 +3,20 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
 import { StoreId } from "../Ids.ts";
+import { Scan, StoredAs } from "../StoredFile.ts";
 import { FilesView, Homes, StoreEdit, StoreInput } from "../Stores.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const store = { id: StoreId };
+const file = { storedAs: StoredAs };
 
 export class StoresApi extends HttpApiGroup.make("stores")
   .add(
-    /** The buckets, and for each kind of file where it goes and how many of its files lie elsewhere still. */
+    /**
+     * The buckets, and for each kind of file where it goes and how many of its files lie elsewhere still. Besides, whether
+     * a scanner looks at files, and those that nobody can load because of it.
+     */
     HttpApiEndpoint.get("files", "/files", { success: FilesView, error }),
     /**
      * Adds a place for files. A bucket is only saved once wsctl has written, read, listed and removed a file there.
@@ -35,6 +40,15 @@ export class StoresApi extends HttpApiGroup.make("stores")
       .middleware(Confirmed),
     /** Has files that lie elsewhere still moved again, as after a move that failed. */
     HttpApiEndpoint.post("moveFiles", "/files/moves", { error }).annotate(NeedsOfStaff, "settings.change"),
+    /** Has the scanner look once more at a file that nobody can load, and answers what it says of it now. */
+    HttpApiEndpoint.post("scanFile", "/files/:storedAs/scan", { params: file, success: Scan, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    /** Lets a file through, whatever the scanner says of it. Everyone who may have it can load it then. */
+    HttpApiEndpoint.post("releaseFile", "/files/:storedAs/release", { params: file, error })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
   )
   .annotate(AreaOfStaff, "settings")
   .middleware(StaffAccess)

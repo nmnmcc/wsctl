@@ -839,6 +839,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Ablageort von Dateien geändert: ${vocabulary.fileKind[fileKind]} → ${store ?? "dieser Server"}`,
   FilesMoved: ({ fileKind, files }) =>
     `${plural(format.count(files), { one: `${format.number(files)} Datei`, other: `${format.number(files)} Dateien` })} verschoben: ${vocabulary.fileKind[fileKind]}`,
+  FileHeld: ({ name, what }) =>
+    what === null
+      ? `Datei ${name} durch die Virenprüfung gesperrt`
+      : `Datei ${name} durch die Virenprüfung gesperrt: ${what}`,
+  FileReleased: ({ name }) => `Gesperrte Datei ${name} freigegeben`,
   BackupsPlanned: ({ keepDays, where }) =>
     where === null
       ? "Tägliche Sicherungen ausgeschaltet"

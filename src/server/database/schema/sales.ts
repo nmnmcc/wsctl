@@ -104,6 +104,7 @@ import { CustomItem } from "#domain/Services";
 import { type BackupStep, Restoration } from "#domain/SiteBackups";
 import { WebLead } from "#domain/SiteLeads";
 import { SshKey } from "#domain/SshKey";
+import { Scan } from "#domain/StoredFile";
 import { Suspension } from "#domain/Suspension";
 import {
   type CountryCode,
@@ -139,7 +140,7 @@ import { searchable } from "../Search.ts";
 import { currencies, customerGroups, cycle, metric, products, promotions, servers, setup, tlds } from "./catalog.ts";
 import { actorKind, contacts, customers, users } from "./customers.ts";
 import { gateways, registrars } from "./drivers.ts";
-import { admins, documentKind, storeOf } from "./system.ts";
+import { admins, documentKind, isClosed, storeOf } from "./system.ts";
 
 export const creditCause = pgEnum("credit_cause", CreditCause.literals);
 export const endCause = pgEnum("end_cause", EndCause.literals);
@@ -869,6 +870,8 @@ export const customerFiles = snakeCase.table(
     /** A random name, by which its store knows it. */
     storedAs: text().notNull(),
     storeId: storeOf(),
+    /** What the scanner says of it. */
+    scan: json(Scan).notNull(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -881,6 +884,7 @@ export const customerFiles = snakeCase.table(
     index().on(t.answersId),
     unique().on(t.storedAs),
     index().on(t.storeId),
+    index().on(t.storedAs).where(isClosed(t.scan)),
     check("customer_files_signature", sql`${t.signBy} is null or ${t.standing} = 'to_sign'`),
     check("customer_files_sender", sql`${t.isSent} or num_nonnulls(${t.contactId}, ${t.answersId}) = 0`),
   ],
@@ -2211,8 +2215,15 @@ export const quoteFiles = snakeCase.table(
     /** A random name, by which its store knows it. */
     storedAs: text().notNull(),
     storeId: storeOf(),
+    /** What the scanner says of it. */
+    scan: json(Scan).notNull(),
   },
-  (t) => [index().on(t.messageId), unique().on(t.storedAs), index().on(t.storeId)],
+  (t) => [
+    index().on(t.messageId),
+    unique().on(t.storedAs),
+    index().on(t.storeId),
+    index().on(t.storedAs).where(isClosed(t.scan)),
+  ],
 );
 
 /**

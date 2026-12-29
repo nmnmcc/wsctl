@@ -466,6 +466,8 @@ export const hooks: StaffTexts["hooks"] = {
     TextReworded: "自定义文字已保存",
     FileHomeChanged: "文件存放位置已更改",
     FilesMoved: "已移动文件",
+    FileHeld: "病毒扫描已拦截文件",
+    FileReleased: "已放行被拦截的文件",
     BackupsPlanned: "已设置备份",
     BackupKeyMade: "已生成备份密钥",
     BackupMade: "已完成备份",

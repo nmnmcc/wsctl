@@ -155,6 +155,8 @@ Not the same as cancelling: the law gives this right, and what was paid goes bac
 | import (records of another system)               | übernehmen                                    | reprendre                           | trazer                     | 引き継ぐ                    | 导入                      | 匯入                      |
 | import (as a whole)                              | Datenübernahme                                | reprise de données                  | importação                 | データの引き継ぎ            | 导入                      | 匯入                      |
 | earlier system                                   | früheres System                               | ancien système                      | sistema anterior           | 以前のシステム              | 原有系统                  | 原有系統                  |
+| virus scanner                                    | Virenscanner                                  | antivirus                           | antivírus                  | ウイルススキャナー          | 病毒扫描程序              | 病毒掃描程式              |
+| virus check                                      | Virenprüfung                                  | analyse antivirus                   | verificação de vírus       | ウイルス検査                | 病毒扫描                  | 病毒掃描                  |
 
 ## What happens to a service
 

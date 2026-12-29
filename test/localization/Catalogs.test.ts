@@ -17,7 +17,7 @@ import { Money } from "#domain/Money";
 import { PayoutSource } from "#domain/Payouts";
 import { DeliveryState } from "#domain/Peppol";
 import { StatementRhythm } from "#domain/Statements";
-import { FileKind } from "#domain/Stores";
+import { FileKind } from "#domain/StoredFile";
 import { Suspension } from "#domain/Suspension";
 import { Term } from "#domain/Terms";
 import { CountryCode, HostName } from "#domain/Text";
@@ -143,6 +143,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   madeAt: ["2026-03-01", "2026-03-31T16:00:00.000Z"],
   minutes: [1, 105],
   name: ["Example"],
+  what: [null, "Win.Example-1"],
   names: [["example.com", "backup"], 1, 75],
   needs: [["billing", "customers.change"]],
   network: ["203.0.113.0/24"],

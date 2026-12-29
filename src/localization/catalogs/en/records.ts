@@ -723,6 +723,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Changed the file storage: ${vocabulary.fileKind[fileKind]} → ${store ?? "this server"}`,
   FilesMoved: ({ fileKind, files }) =>
     `Moved ${plural(format.count(files), { one: `${format.number(files)} file`, other: `${format.number(files)} files` })}: ${vocabulary.fileKind[fileKind]}`,
+  FileHeld: ({ name, what }) =>
+    what === null ? `Virus check blocked the file ${name}` : `Virus check blocked the file ${name}: ${what}`,
+  FileReleased: ({ name }) => `Released the blocked file ${name}`,
   BackupsPlanned: ({ keepDays, where }) =>
     where === null
       ? "Turned off daily backups"

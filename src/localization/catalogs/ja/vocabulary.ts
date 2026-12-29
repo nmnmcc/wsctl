@@ -284,6 +284,11 @@ export const vocabulary: Messages["vocabulary"] = {
     to_sign: "未署名",
     signed: "署名済み",
   },
+  fileScan: {
+    Waiting: "ウイルス検査待ち",
+    Found: "ブロック済み：マルウェア",
+    TooLarge: "ブロック済み：ウイルス検査のサイズ上限を超過",
+  },
   newsChoice: { all: "すべて", quarterly: "四半期に 1 通", none: "受け取らない" },
   failureCause: {
     funds: "残高または利用可能額の不足",

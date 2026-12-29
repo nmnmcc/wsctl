@@ -1042,6 +1042,13 @@ that you open with [`WSCTL_REACHABLE_NETWORKS`](configuration.md#where-notificat
 have set up is reached wherever it is, but only by its panel and only during the calls about it. The address that a connection is made to is
 checked, whether it was written as a number, found for a name, or reached by a redirect.
 
+## What people send
+
+- **Files have limits.** Their size, their number and the types that you accept are in the settings, and hold on the server.
+- **Files are only ever saved**, never shown by a browser as a page, whatever they are called. Pictures alone are shown.
+- **A virus scanner can look at each of them** before anybody can load it. [Name one](operating.md#a-virus-scanner): wsctl has none
+  of its own.
+
 ## What the pages allow
 
 Pages are plain HTML from wsctl itself. The content security policy forbids scripts, styles, pictures, fonts and frames
@@ -1139,9 +1146,9 @@ If a customer asks for their data or for its deletion, you have to know this:
 - What somebody has [looked for in the help and not found](content.md#the-search) is kept for 30 days, without who it was. People
   type names and addresses there too, so only staff who may see the articles see it.
 
-- Photos tell more than they show: where they were taken, when, and with which device. JPEG, PNG and WebP lose that when they
-  are attached to a ticket, a project or a mail, or used in a text, and look as before to the last pixel. HEIC, the format of
-  many iPhones, is stored as it comes, and so is every file that staff put up for download or keep with an account.
+- Photos tell more than they show: where they were taken, when, and with which device. JPEG, PNG, WebP, AVIF and HEIC, the
+  format of many iPhones, lose that when they are attached to a ticket, a project or a mail, or used in a text, and look as
+  before to the last pixel. Videos are stored as they come, and so is every file that staff put up for download or keep with an account.
 
 Which law applies to you, and what your privacy notice has to say, wsctl does not know.
 

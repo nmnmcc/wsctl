@@ -40,6 +40,8 @@ export const Finding = Schema.TaggedUnion({
   JobsWaiting: { jobs: Schema.Int, since: Schema.DateTimeUtc },
   /** Nothing can be written where new files go: into a store, or onto the machine itself without one. */
   StorageClosed: { store: Schema.NullOr(Schema.String), detail: Schema.String },
+  /** The program that looks at files does not answer. Nobody can load what comes until it does. */
+  ScannerSilent: { detail: Schema.String },
   /** Variables of the environment that are called like those of wsctl, and that it does not know. One is misspelt, or of another version. */
   VariableUnknown: { names: Schema.NonEmptyArray(Schema.String) },
   /** Less than a tenth of the disk is free that has the directory of data. In bytes. */

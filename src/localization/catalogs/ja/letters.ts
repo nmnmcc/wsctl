@@ -168,6 +168,7 @@ export const letters: LetterWords = {
     StaffServer: "{{event}}",
     StaffVisitorBlocked: "{{email}} でのログイン失敗が続いています",
     StaffEmergencySignIn: "{{actor}} の緊急用アカウントでログインがありました",
+    StaffFilesHeld: "アップロードされたファイルからマルウェアが見つかりました",
     StaffDomains: "レジストラとの差異",
     StaffKeyEnding: "API キー「{{description}}」の有効期限：{{until}}",
     StaffInvitation: "{{company}} のスタッフへの招待",
@@ -332,6 +333,7 @@ export const letters: LetterWords = {
     domain_ended: "レジストリがドメインを開放すると、どなたでも登録できるようになります。",
     emergency:
       "ほかのスタッフは職場アカウントでログインしています。スタッフの誰にも心当たりがない場合は、このアカウントをログイン不可にし、ログイン方法を設定し直してください。",
+    files_held: "これらのファイルは誰もダウンロードできません。ウイルス検査の誤検出であれば、許可できます。",
     domain_expired:
       "このドメインのウェブサイトとメールアドレスは使えなくなっている可能性があります。更新可能な期限を過ぎると、第三者が登録できるようになります。",
     draft_waits: "回答は、お問い合わせに下書きとして残っています。",

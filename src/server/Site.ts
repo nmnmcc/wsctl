@@ -301,6 +301,7 @@ export const staffReportPage = (name: ReportName, span: Span | null) =>
   link(() => StaffRoute.Report.href({ params: { name }, ...(span === null ? {} : { search: span }) }));
 export const staffExportPage = (id: ExportId) => link(() => StaffRoute.Export.href({ params: { id } }));
 export const staffServersPage = link(() => StaffRoute.Servers.href());
+export const staffStoresPage = link(() => StaffRoute.Files.href());
 export const staffBlocksPage = link(() => StaffRoute.Blocks.href());
 export const staffAdminPage = (id: AdminId) => link(() => StaffRoute.Admin.href({ params: { id } }));
 

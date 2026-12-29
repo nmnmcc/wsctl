@@ -24,6 +24,7 @@ export const placeOf = Finding.match({
   TaskHeldBack: ({ task }) => ({ tag: "DailyTask" as const, href: StaffRoute.DailyTask.href({ params: { task } }) }),
   JobsWaiting: () => ({ tag: "Health" as const, href: StaffRoute.Health.href() }),
   StorageClosed: () => ({ tag: "Files" as const, href: StaffRoute.Files.href() }),
+  ScannerSilent: () => ({ tag: "Files" as const, href: StaffRoute.Files.href() }),
   VariableUnknown: () => null,
   DiskFull: () => ({ tag: "Files" as const, href: StaffRoute.Files.href() }),
   MailsOnlyLogged: () => ({ tag: "Log" as const, href: StaffRoute.Log.href({ search: { kind: "Mail" } }) }),

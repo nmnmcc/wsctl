@@ -50,7 +50,7 @@ import type { Device } from "#domain/Sessions";
 import type { Section } from "#domain/Settings";
 import type { RuleName } from "#domain/SettingsVersions";
 import type { Change } from "#domain/Statements";
-import type { FileKind } from "#domain/Stores";
+import type { ClosedBy, FileKind } from "#domain/StoredFile";
 import type { Rating, TicketTurn } from "#domain/Support";
 import type { Suspension } from "#domain/Suspension";
 import type { FootPage, MailAction, TemplateName } from "#domain/Templates";
@@ -439,6 +439,7 @@ export interface Vocabulary {
   readonly payoutState: Names<PayoutState>;
   readonly feeStanding: Names<FeeStanding>;
   readonly fileStanding: Names<FileStanding>;
+  readonly fileScan: Names<ClosedBy>;
   readonly newsChoice: Names<NewsChoice>;
   readonly disputeState: Names<DisputeState>;
   readonly disputeCause: Names<DisputeCause>;

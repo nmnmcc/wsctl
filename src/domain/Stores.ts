@@ -5,22 +5,12 @@
  */
 import { Schema } from "effect";
 
-import { StoreId } from "./Ids.ts";
+import { CustomerId, DownloadId, ProjectId, QuoteId, StoreId, TemplateId, TicketId } from "./Ids.ts";
 import { Secret } from "./Modules.ts";
 import { expects } from "./Problem.ts";
+import { FileKind, Scan, StoredAs } from "./StoredFile.ts";
+import { TemplateName } from "./Templates.ts";
 import { Line, OptionalLine, WebAddress } from "./Text.ts";
-
-/** What files are kept for. All files of a kind lie in one place, or are on their way there. */
-export const FileKind = Schema.Literals([
-  "attachments",
-  "mails",
-  "downloads",
-  "pictures",
-  "look",
-  "accounts",
-  "portraits",
-]);
-export type FileKind = typeof FileKind.Type;
 
 const BucketName = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]{2,254}$/u, expects("bucket")));
 
@@ -84,5 +74,50 @@ export const KindView = Schema.Struct({
 });
 export type KindView = typeof KindView.Type;
 
-export const FilesView = Schema.Struct({ stores: Schema.Array(StoreView), kinds: Schema.Array(KindView) });
+/** What a file belongs to, and with that where staff find it. */
+export const FilePlace = Schema.TaggedUnion({
+  Ticket: { id: TicketId },
+  Project: { id: ProjectId },
+  Quote: { id: QuoteId },
+  Customer: { id: CustomerId },
+  Download: { id: DownloadId },
+  Template: {
+    id: TemplateId,
+    /** The message of wsctl that it says, unless it is one of the operator's own. */
+    message: Schema.NullOr(TemplateName),
+  },
+});
+export type FilePlace = typeof FilePlace.Type;
+
+/** A file that nobody can load, and why. */
+export const ClosedFile = Schema.Struct({
+  storedAs: StoredAs,
+  name: Schema.String,
+  size: Schema.Int,
+  kind: FileKind,
+  scan: Scan,
+  place: FilePlace,
+});
+export type ClosedFile = typeof ClosedFile.Type;
+
+/** The program that looks at each file before it can be loaded, as `WSCTL_SCANNER` names it. */
+export const ScannerState = Schema.TaggedUnion({
+  /** None is named. */
+  None: {},
+  Answering: {
+    /** What it says of itself, such as its version. */
+    about: Schema.String,
+  },
+  /** Files wait until it answers. */
+  Silent: { detail: Schema.String },
+});
+export type ScannerState = typeof ScannerState.Type;
+
+export const FilesView = Schema.Struct({
+  stores: Schema.Array(StoreView),
+  kinds: Schema.Array(KindView),
+  scanner: ScannerState,
+  /** At most 100 of them. */
+  closed: Schema.Array(ClosedFile),
+});
 export type FilesView = typeof FilesView.Type;

@@ -27,9 +27,9 @@ import {
 
 import { Refused, type Rule } from "#domain/Errors";
 import type { StoreId } from "#domain/Ids";
+import { FileKind } from "#domain/StoredFile";
 import {
   type Bucket,
-  FileKind,
   type FilesView,
   type Homes,
   type StoreEdit,
@@ -315,7 +315,7 @@ export const view = Effect.gen(function* () {
         elsewhere: filesIn(Array.filter(ofKind, ({ storeId }) => storeId !== home)),
       };
     }),
-  } satisfies FilesView;
+  } satisfies Omit<FilesView, "closed" | "scanner">;
 }).pipe(Effect.withSpan("Stores.view"));
 
 /** Asks for a move of the files of a kind that do not lie in its home. One that is under way follows the home as it is. */

@@ -295,6 +295,11 @@ export const vocabulary: Messages["vocabulary"] = {
     to_sign: "A assinar",
     signed: "Assinado",
   },
+  fileScan: {
+    Waiting: "Verificação de vírus pendente",
+    Found: "Bloqueado: malware",
+    TooLarge: "Bloqueado: grande demais para a verificação de vírus",
+  },
   newsChoice: { all: "Todos", quarterly: "Um por trimestre", none: "Nenhum" },
   failureCause: {
     funds: "Saldo ou limite insuficiente",

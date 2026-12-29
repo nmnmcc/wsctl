@@ -300,6 +300,11 @@ export const vocabulary: Messages["vocabulary"] = {
     to_sign: "À signer",
     signed: "Signé",
   },
+  fileScan: {
+    Waiting: "Analyse antivirus en attente",
+    Found: "Bloqué : logiciel malveillant",
+    TooLarge: "Bloqué : trop volumineux pour l’analyse antivirus",
+  },
   newsChoice: { all: "Tous", quarterly: "Un par trimestre", none: "Aucun" },
   failureCause: {
     funds: "Solde ou plafond insuffisant",

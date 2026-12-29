@@ -1,0 +1,660 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bd14b0d4-b347-4de7-a8d3-49924bd7863f",
+  "prevIds": [
+    "e77da138-a883-4695-bcb9-e7a305e31fe7",
+    "39a0e86f-89b6-4bfc-9417-5c472e956230"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project_files",
+        "scan"
+      ],
+      "writes": [
+        "s|col|public.project_files.scan",
+        "n|col|public.project_files.scan",
+        "e|col|public.project_files.scan"
+      ],
+      "reads": [
+        "n|tbl|public.project_files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_files",
+        "scan"
+      ],
+      "writes": [
+        "s|col|public.customer_files.scan",
+        "n|col|public.customer_files.scan",
+        "e|col|public.customer_files.scan"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quote_files",
+        "scan"
+      ],
+      "writes": [
+        "s|col|public.quote_files.scan",
+        "n|col|public.quote_files.scan",
+        "e|col|public.quote_files.scan"
+      ],
+      "reads": [
+        "n|tbl|public.quote_files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "attachments",
+        "scan"
+      ],
+      "writes": [
+        "s|col|public.attachments.scan",
+        "n|col|public.attachments.scan",
+        "e|col|public.attachments.scan"
+      ],
+      "reads": [
+        "n|tbl|public.attachments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "downloads",
+        "scan"
+      ],
+      "writes": [
+        "s|col|public.downloads.scan",
+        "n|col|public.downloads.scan",
+        "e|col|public.downloads.scan"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "former_files",
+        "scan"
+      ],
+      "writes": [
+        "s|col|public.former_files.scan",
+        "n|col|public.former_files.scan",
+        "e|col|public.former_files.scan"
+      ],
+      "reads": [
+        "n|tbl|public.former_files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sending_files",
+        "scan"
+      ],
+      "writes": [
+        "s|col|public.sending_files.scan",
+        "n|col|public.sending_files.scan",
+        "e|col|public.sending_files.scan"
+      ],
+      "reads": [
+        "n|tbl|public.sending_files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "template_files",
+        "scan"
+      ],
+      "writes": [
+        "s|col|public.template_files.scan",
+        "n|col|public.template_files.scan",
+        "e|col|public.template_files.scan"
+      ],
+      "reads": [
+        "n|tbl|public.template_files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "project_files",
+        "project_files_stored_as_index"
+      ],
+      "writes": [
+        "s|idx|public.project_files_stored_as_index",
+        "n|idx|public.project_files_stored_as_index",
+        "e|idx|public.project_files_stored_as_index",
+        "n|rel|public.project_files_stored_as_index"
+      ],
+      "reads": [
+        "n|tbl|public.project_files",
+        "n|sch|public",
+        "n|col|public.project_files.stored_as"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "customer_files",
+        "customer_files_stored_as_index"
+      ],
+      "writes": [
+        "s|idx|public.customer_files_stored_as_index",
+        "n|idx|public.customer_files_stored_as_index",
+        "e|idx|public.customer_files_stored_as_index",
+        "n|rel|public.customer_files_stored_as_index"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public",
+        "n|col|public.customer_files.stored_as"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quote_files",
+        "quote_files_stored_as_index"
+      ],
+      "writes": [
+        "s|idx|public.quote_files_stored_as_index",
+        "n|idx|public.quote_files_stored_as_index",
+        "e|idx|public.quote_files_stored_as_index",
+        "n|rel|public.quote_files_stored_as_index"
+      ],
+      "reads": [
+        "n|tbl|public.quote_files",
+        "n|sch|public",
+        "n|col|public.quote_files.stored_as"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "attachments",
+        "attachments_stored_as_index"
+      ],
+      "writes": [
+        "s|idx|public.attachments_stored_as_index",
+        "n|idx|public.attachments_stored_as_index",
+        "e|idx|public.attachments_stored_as_index",
+        "n|rel|public.attachments_stored_as_index"
+      ],
+      "reads": [
+        "n|tbl|public.attachments",
+        "n|sch|public",
+        "n|col|public.attachments.stored_as"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "downloads",
+        "downloads_stored_as_index"
+      ],
+      "writes": [
+        "s|idx|public.downloads_stored_as_index",
+        "n|idx|public.downloads_stored_as_index",
+        "e|idx|public.downloads_stored_as_index",
+        "n|rel|public.downloads_stored_as_index"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public",
+        "n|col|public.downloads.stored_as"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "former_files",
+        "former_files_stored_as_index"
+      ],
+      "writes": [
+        "s|idx|public.former_files_stored_as_index",
+        "n|idx|public.former_files_stored_as_index",
+        "e|idx|public.former_files_stored_as_index",
+        "n|rel|public.former_files_stored_as_index"
+      ],
+      "reads": [
+        "n|tbl|public.former_files",
+        "n|sch|public",
+        "n|col|public.former_files.stored_as"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sending_files",
+        "sending_files_stored_as_index"
+      ],
+      "writes": [
+        "s|idx|public.sending_files_stored_as_index",
+        "n|idx|public.sending_files_stored_as_index",
+        "e|idx|public.sending_files_stored_as_index",
+        "n|rel|public.sending_files_stored_as_index"
+      ],
+      "reads": [
+        "n|tbl|public.sending_files",
+        "n|sch|public",
+        "n|col|public.sending_files.stored_as"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "template_files",
+        "template_files_stored_as_index"
+      ],
+      "writes": [
+        "s|idx|public.template_files_stored_as_index",
+        "n|idx|public.template_files_stored_as_index",
+        "e|idx|public.template_files_stored_as_index",
+        "n|rel|public.template_files_stored_as_index"
+      ],
+      "reads": [
+        "n|tbl|public.template_files",
+        "n|sch|public",
+        "n|col|public.template_files.stored_as"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "downloads"
+      ],
+      "writes": [
+        "s|ck|public.downloads.downloads_file"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public",
+        "n|col|public.downloads.name",
+        "n|col|public.downloads.size",
+        "n|col|public.downloads.stored_as",
+        "n|col|public.downloads.scan",
+        "e|col|public.downloads.name",
+        "e|col|public.downloads.size",
+        "e|col|public.downloads.stored_as"
+      ],
+      "sqlHash": "06672e46138054b2"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_files",
+        "name": "scan",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "scan",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_files",
+        "name": "scan",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attachments",
+        "name": "scan",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "downloads",
+        "name": "scan",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "former_files",
+        "name": "scan",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sending_files",
+        "name": "scan",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_files",
+        "name": "scan",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_files",
+        "name": "project_files_stored_as_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "stored_as",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"scan\" ->> '_tag' <> 'Passed'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_files_stored_as_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "stored_as",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"scan\" ->> '_tag' <> 'Passed'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_files",
+        "name": "quote_files_stored_as_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "stored_as",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"scan\" ->> '_tag' <> 'Passed'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "attachments",
+        "name": "attachments_stored_as_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "stored_as",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"scan\" ->> '_tag' <> 'Passed'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "downloads",
+        "name": "downloads_stored_as_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "stored_as",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"scan\" ->> '_tag' <> 'Passed'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "former_files",
+        "name": "former_files_stored_as_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "stored_as",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"scan\" ->> '_tag' <> 'Passed'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sending_files",
+        "name": "sending_files_stored_as_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "stored_as",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"scan\" ->> '_tag' <> 'Passed'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_files",
+        "name": "template_files_stored_as_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "stored_as",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"scan\" ->> '_tag' <> 'Passed'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"downloads\",\"downloads_file\"]",
+      "set": {
+        "value": "num_nonnulls(\"name\", \"size\", \"stored_as\", \"scan\") in (0, 4)"
+      }
+    }
+  ]
+}

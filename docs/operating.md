@@ -148,6 +148,8 @@ Tickets do not wait for the daily work. Once a minute wsctl follows your [rules 
 tickets](support.md#tickets-left-waiting), does what [was planned](support.md#planning-something), and
 [closes](support.md#silent-tickets) those in which nobody answers any more.
 
+It shows the files that wait for it to [the virus scanner](#a-virus-scanner).
+
 It also looks whether it is time to ask the servers what services use that are [paid for by
 that](integrations.md#what-services-use), which is every four hours, and publishes the [changes of
 products](billing.md#changes-of-a-product) whose time has come.
@@ -799,6 +801,52 @@ after a day, among the names that wsctl gives, which look like `0190a9b8-6c1e-7f
 leaves alone. A bucket can only be removed when no file lies in it and no kind goes into it.
 
 With every kind in a bucket, processes on [several machines](#several-processes) need no directory that they share.
+
+### A virus scanner
+
+Customers and strangers send files that your staff open, and staff put up files that customers load. With
+[`WSCTL_SCANNER`](configuration.md#a-virus-scanner), a scanner of yours looks at each of them before anybody can have it:
+the files of tickets, projects, quotes and accounts, downloads, and what goes along with mails.
+
+| The scanner says | What happens                                                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Nothing is in it | Nobody notices more than a moment                                                                                                                                                    |
+| Malware is in it | The message arrives and the file is **Blocked**. Whoever may change the settings gets a mail with the names of the files and of what was found, which also stand in the activity log |
+| It is too large  | The file is **Blocked** too. Nobody gets a mail, as nothing was found                                                                                                                |
+| Nothing at all   | The file is there and waits. wsctl asks again every minute, and **Operations → Status → Health** says that the scanner does not answer                                               |
+
+Nobody can load a file that waits or is blocked, by the pages, by the API or with a mail: a mail goes out without it. A download is
+not in the help until it has passed. Logos, fonts, pictures for texts and pictures of staff are refused at once
+instead, so that no page ever lacks one.
+
+**Settings → File storage** says which scanner answers, and lists what nobody can have, with the ticket, the account or whatever else
+each file belongs to. **Check again** is for when the scanner has learnt something since or takes larger files, and **Release** for
+when it is mistaken. Both need the permission to change settings.
+
+Three things to know:
+
+- **ClamAV takes files of up to 100 MB** as it comes from its makers. For larger downloads, raise `StreamMaxLength`,
+  `MaxFileSize` and `MaxScanSize` in its `clamd.conf` together, and set `AlertExceedsMax yes`. Without that, it passes
+  what is beyond one of its limits as if it had looked.
+- What was stored before there was a scanner was not looked at, and is not looked at later.
+- A scanner knows what is known. It says nothing of a file with a password, unless it is set to do that.
+
+With [Docker](installation.md#with-docker) or on any other machine that has it, ClamAV can run in a container beside wsctl, in a network that
+nobody else gets to. It needs 4 GB of memory:
+
+```yaml
+services:
+  scanner:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    volumes:
+      - signatures:/var/lib/clamav
+volumes:
+  signatures:
+```
+
+Put this into `compose.override.yaml` beside `compose.yaml`, and `WSCTL_SCANNER=clamd://scanner:3310` into `.env`. It takes some minutes until it has loaded
+what it knows, and files wait for so long.
 
 ## Backups
 
