@@ -81,6 +81,7 @@ import { invoiceMention, invoiceName, ofCustomer, ofOrder, ofService, serviceNam
 import * as Tokens from "./security/Tokens.ts";
 import * as Services from "./Services.ts";
 import * as Taxes from "./Taxes.ts";
+import { ofTerms } from "./Terms.ts";
 import * as TimeToPay from "./TimeToPay.ts";
 import * as Upgrades from "./Upgrades.ts";
 import { wordingFor } from "./Wording.ts";
@@ -771,7 +772,7 @@ const ofBuyer = {
     taxId: true,
     payerId: true,
     confirmedTaxId: true,
-    taxExempt: true,
+    ...ofTerms,
   },
 } as const;
 
@@ -987,7 +988,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
             taxId: true,
             payerId: true,
             confirmedTaxId: true,
-            taxExempt: true,
+            ...ofTerms,
             language: true,
             timeZone: true,
           },

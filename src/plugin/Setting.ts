@@ -78,6 +78,14 @@ export const Address = WebAddress.annotate({ ...shape, ...place });
 export const Secret = SecretLine.annotate(shape);
 
 /**
+ * A secret of one line that may be missing, such as one that wsctl gets from
+ * the system by itself.
+ *
+ * @since 0.1.0
+ */
+export const OptionalSecret = Schema.optionalKey(Secret);
+
+/**
  * A secret of several lines, such as a private key in PEM.
  *
  * @since 0.1.0

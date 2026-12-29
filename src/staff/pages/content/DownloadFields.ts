@@ -1,33 +1,40 @@
-/** What a file to download is made of, for a new one as well as for one that is there. */
-import { type Array, Option, Schema } from "effect";
+/** What a file to download and its versions are made of, for new ones as well as for those that are there. */
+import { Array, Option, Schema, SchemaIssue } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import * as Fields from "#components/Fields";
+import type * as Fields from "#components/Fields";
 import { Enclosures } from "#components/Files";
 import * as Form from "#components/Form";
-import { Breaking, Day } from "#components/Show";
-import { ScanBadge } from "#components/Status";
-import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { CategoryRecord } from "#domain/Content";
-import { DownloadAccess, type DownloadDetails, DownloadInput, type FormerFile, formerFor } from "#domain/Downloads";
-import { addressIn, type SiteView } from "#domain/Site";
+import { DownloadAccess, type DownloadInput, NewVersion, type VersionInput } from "#domain/Downloads";
+import type { FileLimits } from "#domain/Files";
+import type { PictureView } from "#domain/Pictures";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { addresses } from "../../Client.ts";
 import { ProductChecks, type Shelves } from "../catalog/Parts.ts";
+import { picturesIn } from "./PictureForm.ts";
 import { choicesOf, placesOf } from "./Sections.ts";
 
-export const Input = Schema.Struct({ download: DownloadInput, enclosures: Enclosures });
-export type Values = typeof Input.Encoded;
+const place = Schema.Struct({ url: NewVersion.fields.url, enclosures: Enclosures });
+
+/** One of the two parts is needed, and as long as there is neither, both are missing. */
+const needed = (...path: ReadonlyArray<string>) =>
+  Schema.makeFilter<typeof place.Type>(
+    ({ enclosures, url }) =>
+      url !== null ||
+      Array.isReadonlyArrayNonEmpty(enclosures.files) || { path, issue: new SchemaIssue.MissingKey(undefined) },
+  );
+
+/** Where a version is: a file that comes with the form, or an address. */
+export const Source = place.check(needed("enclosures", "files"), needed("url"));
+type Source = typeof Source.Encoded;
 type Access = typeof DownloadAccess.Encoded;
 
 interface Reads {
   readonly texts: StaffTexts;
   readonly words: Wording;
-  readonly visit: { readonly site: SiteView };
 }
 
 /** What can be in a package or not. Not everyone who writes the help may see the catalogue. */
@@ -44,93 +51,33 @@ export const goodsIn = <E>({ groups, products }: Found<E>): Goods =>
 /** For whom a file is at first, if others than before shall have it. */
 const blankAccess = (tag: Access["_tag"]): Access => (tag === "Owners" ? { _tag: tag, products: [] } : { _tag: tag });
 
-/** The file that is there and those that it has taken the place of, each to be looked at. */
-const Versions = <M>(
-  h: Html.H<M>,
-  { texts, visit, words }: Reads,
-  { file, former, id }: { readonly file: NonNullable<DownloadDetails["file"]> } & Omit<DownloadDetails, "file">,
-) => {
-  const { downloads: own, pictures } = texts.content;
-  const { format } = words;
-  const rows: Array.NonEmptyReadonlyArray<Pick<FormerFile, "name" | "scan" | "size"> & Partial<FormerFile>> = [
-    file,
-    ...former,
-  ];
-  return h.div.class("stack stack-s").children(
-    h.h3(own.versions),
-    Rows(h, words, {
-      rows,
-      key: ({ id: version }) => version ?? "",
-      columns: [
-        {
-          name: own.file,
-          cell: ({ id: version, name, scan }) =>
-            scan._tag === "Passed"
-              ? h.a
-                  .attrs({
-                    href: addressIn(
-                      visit.site,
-                      addresses.staffContent.downloadFile({
-                        params: { id },
-                        query: version === undefined ? {} : { former: version },
-                      }),
-                    ),
-                    rel: "external",
-                    download: "",
-                  })
-                  .children(Breaking(h, name))
-              : h.div.children(Breaking(h, name), ScanBadge(h, words, scan._tag)),
-        },
-        { name: pictures.size, isNumber: true, cell: ({ size }) => format.fileSize(size) },
-        {
-          name: own.keptUntil,
-          isNumber: true,
-          cell: ({ keptUntil }) => keptUntil !== undefined && Day(h, words, format.dayOf(keptUntil)),
-        },
-      ],
-    }),
-  );
-};
-
 const isSame = Schema.toEquivalence(Schema.toEncoded(DownloadAccess));
 
-// oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- The page sees through it what the buttons need.
-export const DownloadFields = <M, More extends View.Children<M> = []>(
+/** What a file is called, where it stands and who can have it. */
+export const downloadFields = <M, Whole extends object>(
   h: Html.H<M>,
-  reads: Reads,
-  form: Fields.Parts<Values>,
+  { texts, words }: Reads,
+  fields: Fields.Fields<M, Whole>,
+  download: Form.Cell<typeof DownloadInput.Encoded, Whole>,
   {
-    back,
     categories,
     goods,
     known,
   }: {
     readonly categories: ReadonlyArray<CategoryRecord>;
     readonly goods: Goods;
-    /** What is there already, unless the file is new. */
-    readonly known: DownloadDetails | null;
-    readonly back: string;
+    /** Who can have it now, and for how many services that is. */
+    readonly known: { readonly access: DownloadAccess; readonly services: number | null } | null;
   },
-  ...more: More
 ) => {
-  const { texts, words } = reads;
-  const fields = Fields.of(h, words, form);
   const { announcements, articles, categories: sections, downloads: own } = texts.content;
   const { format, messages } = words;
   const { readers } = messages.vocabulary;
-  const download = fields.cell("download");
   const access = Form.at(download, "access");
   const { value } = access;
-  const file = known?.file ?? null;
   // How many services that are is known of those who have it now, and not of others that are being chosen.
   const services = known !== null && isSame(known.access, value) ? known.services : null;
-
-  return fields.form(
-    fields.files(fields.cell("enclosures"), {
-      label: own.file,
-      hint: file === null ? undefined : own.replace(format.number(formerFor)),
-    }),
-    fields.optionalText(Form.at(download, "url"), { label: own.url, type: "url" }),
+  return [
     fields.translated(Form.at(download, "title"), { label: announcements.title }),
     fields.select(Form.at(download, "categoryId"), {
       label: articles.category,
@@ -161,7 +108,62 @@ export const DownloadFields = <M, More extends View.Children<M> = []>(
           ),
       }),
     fields.integer(Form.at(download, "position"), { label: sections.position }),
-    known !== null && file !== null && Versions(h, reads, { ...known, file }),
-    fields.finish(messages.common.save, back, undefined, ...more),
-  );
+  ] as const;
+};
+
+/** Where a version is. */
+export const sourceFields = <M, Whole extends object>(
+  { texts }: Pick<Reads, "texts">,
+  fields: Fields.Fields<M, Whole>,
+  source: Form.Cell<Source, Whole>,
+) => {
+  const { downloads: own } = texts.content;
+  return [
+    fields.files(Form.at(source, "enclosures"), { label: own.file }),
+    fields.optionalText(Form.at(source, "url"), { label: own.url, type: "url" }),
+  ] as const;
+};
+
+/** A version that nothing is said of yet, from today. */
+export const blankVersion = ({ today }: Wording): typeof VersionInput.Encoded => ({
+  number: null,
+  publishedOn: today,
+  notes: {},
+  isAnnounced: false,
+});
+
+export const noSource = (limits: FileLimits): Source => ({ url: null, enclosures: { files: [], limits } });
+
+/** What is said of a version. */
+export const versionFields = <M, Whole extends object>(
+  { texts, words }: Reads,
+  fields: Fields.Fields<M, Whole>,
+  version: Form.Cell<typeof VersionInput.Encoded, Whole>,
+  {
+    isTold,
+    pictures,
+    services,
+  }: {
+    readonly pictures: ReadonlyArray<PictureView>;
+    /** Whether there is somebody to be told of it, who has not been told yet. */
+    readonly isTold: boolean;
+    /** How many services have the file. */
+    readonly services: number | null;
+  },
+) => {
+  const { downloads: own } = texts.content;
+  return [
+    fields.optionalText(Form.at(version, "number"), { label: own.version }),
+    fields.day(Form.at(version, "publishedOn"), { label: own.publishedOn }),
+    fields.translated(Form.at(version, "notes"), {
+      label: own.notes,
+      rows: 5,
+      markdown: picturesIn(texts, words, pictures),
+    }),
+    isTold &&
+      fields.checkbox(Form.at(version, "isAnnounced"), {
+        label: own.announce,
+        ...(services === null ? {} : { hint: own.services(words.format.count(services)) }),
+      }),
+  ] as const;
 };

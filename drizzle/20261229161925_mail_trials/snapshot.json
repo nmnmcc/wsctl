@@ -1,0 +1,254 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f179a4a7-ae7c-4d37-b94f-1a2fb2602b7c",
+  "prevIds": [
+    "1c492ee0-29aa-4ce9-a3a5-50ea9357da4c",
+    "52b1cb62-ef58-4061-ab96-7f590a1d513a"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "mail_trials"
+      ],
+      "writes": [
+        "s|tbl|public.mail_trials",
+        "n|tbl|public.mail_trials",
+        "e|tbl|public.mail_trials",
+        "n|rel|public.mail_trials",
+        "n|type|public.mail_trials",
+        "n|rel|public.mail_trials_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mail_trials",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_trials",
+        "name": "domain",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_trials",
+        "name": "mail_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_trials",
+        "name": "recipient",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_trials",
+        "name": "is_read",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_trials",
+        "name": "sent_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_trials",
+        "name": "arrived_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_trials",
+        "name": "examination",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_trials",
+        "name": "mail_trials_pkey",
+        "columns": [
+          "domain"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_trials",
+        "name": "mail_trials_arrival",
+        "value": "(\"arrived_at\" is null) = (\"examination\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "costs",
+          "settlements",
+          "reprice",
+          "price_change",
+          "change_plan",
+          "merge",
+          "meter",
+          "invoice",
+          "lapse",
+          "charge",
+          "tell_charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "remind_quote",
+          "late_fee",
+          "give_up",
+          "remind_last_day",
+          "end",
+          "last_day",
+          "begin",
+          "remind_kept",
+          "delete_kept",
+          "resume",
+          "suspend",
+          "announce_deletion",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "free_names",
+          "rest",
+          "tax_ids",
+          "usage",
+          "compare",
+          "test",
+          "check_files",
+          "test_mails",
+          "announce_work",
+          "follow_up",
+          "affiliate_month",
+          "statement",
+          "figures",
+          "delete",
+          "close",
+          "erase",
+          "sweep",
+          "move",
+          "backup"
+        ]
+      }
+    }
+  ]
+}

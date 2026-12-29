@@ -10,6 +10,7 @@ export const Placeholder = Schema.Literals([
   "department",
   "product",
   "domain",
+  "invoice",
   "staff",
   "company",
 ]);
@@ -33,6 +34,8 @@ export const Facts = Schema.Struct({
   /** The service that the ticket is about, and its domain. */
   product: Schema.String,
   domain: Schema.String,
+  /** The number of the invoice that the ticket is about. */
+  invoice: Schema.String,
   /** Whoever answers. */
   staff: Schema.String,
   /** The operator. */
@@ -84,6 +87,7 @@ const factOf = (name: string, facts: Facts): Option.Option<string> =>
  *   department: "Support",
  *   product: "",
  *   domain: "",
+ *   invoice: "",
  *   staff: "Ada",
  *   company: "Aoi Hosting",
  *   fields: {},
@@ -139,6 +143,7 @@ export const partsOf = (text: string, facts: Facts): ReadonlyArray<FilledPart> =
  *   department: "Support",
  *   product: "",
  *   domain: "",
+ *   invoice: "",
  *   staff: "Ada",
  *   company: "Aoi *Hosting*",
  *   fields: { server_name: "web1", port: "" },

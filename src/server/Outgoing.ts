@@ -7,6 +7,7 @@ import type { OutgoingRequests } from "#domain/Outgoing";
 import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { takenAt } from "./NetworkCountries.ts";
 import { names, PluginReleases } from "./PluginReleases.ts";
 import { Releases } from "./Releases.ts";
 
@@ -33,5 +34,6 @@ export const view = Effect.gen(function* () {
     releases: { askedAt: yield* Releases.use(({ askedAt }) => askedAt) },
     plugins: { names: yield* names, askedAt: yield* PluginReleases.use(({ askedAt }) => askedAt) },
     rates: { publishedOn: published?.on ?? null },
+    countries: { askedAt: yield* takenAt },
   } satisfies OutgoingRequests;
 }).pipe(Effect.withSpan("Outgoing.view"));

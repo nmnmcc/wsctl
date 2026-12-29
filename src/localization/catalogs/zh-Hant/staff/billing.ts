@@ -108,7 +108,6 @@ export const billing: StaffTexts["billing"] = {
     creditHint: "已付金額轉為餘額",
     debit: "開立借項通知單",
     reason: "原因",
-    notify: "寄送給客戶",
     /** What a debit note does to the invoice that it adds to. */
     wholeDue: "整張帳單的截止日期",
     reminders: "付款提醒和逾期通知",
@@ -125,9 +124,9 @@ export const billing: StaffTexts["billing"] = {
     save: "儲存草稿",
   },
   merging: {
+    title: "合併帳單",
     hint: "由一張帳單取代，沿用最早的到期日和已付金額",
     submit: "合併",
-    tooFew: "未付帳單不足兩張",
   },
   collecting: {
     title: "收款",
@@ -135,10 +134,14 @@ export const billing: StaffTexts["billing"] = {
     send: "寄出連結",
   },
   gathering: {
-    announce: "將連結以郵件寄給客戶",
+    recipient: "收件人",
+    lasting: "有效期限",
+    until: (day: string) => `至 ${day}`,
     submit: "產生連結",
     link: "付款連結",
     none: "沒有未付帳單",
+    made: "連結已建立",
+    sentTo: (address: string) => `已寄送至 ${address}`,
   },
   ahead: {
     none: "沒有可提前出帳的項目",

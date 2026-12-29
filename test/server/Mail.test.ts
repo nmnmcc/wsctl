@@ -1058,6 +1058,28 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect("about the discount of a group say what each thing costs from the next invoice on, and what it did", () =>
+    Effect.gen(function* () {
+      const { id: groupId } = yield* World.addGroup("Resellers", { discount: Rate.Rate.make(20_000) });
+      const { id } = yield* World.addCustomer("Ada", { groupId });
+      const told = Post.deliver(toCustomer(id), {
+        _tag: "DiscountChanged",
+        customerId: id,
+        before: Rate.Rate.make(10_000),
+        after: Rate.Rate.make(20_000),
+      });
+      yield* Post.clear;
+      yield* told;
+      assert.isEmpty(yield* Post.letters, "there is nothing that costs something");
+      yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* Post.clear;
+      yield* told;
+      const { text } = yield* Post.onlyLetter;
+      assert.include(text, "Plan 1 – example.com: US$8.00 instead of US$9.00 (Monthly)");
+      assert.include(text, "from your next invoice");
+    }),
+  );
+
   test.effect("name one price for a thing, the one that is charged, and say that the taxes are in it", () =>
     Effect.gen(function* () {
       yield* World.setRules({ taxes: true, taxDomains: true });

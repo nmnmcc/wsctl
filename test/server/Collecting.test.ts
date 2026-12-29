@@ -142,7 +142,7 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
       });
       const before = yield* page(id);
       const today = { received: 0, unread: 0, sent: 0 };
-      World.isWith(before, { today, records: null, returned: 0 });
+      World.isWith(before, { today, domain: null, returned: 0 });
       assert.isNotNull(before.dueAt);
       assert.isNull((yield* page(other)).dueAt, "nobody reads it");
 

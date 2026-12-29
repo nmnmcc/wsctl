@@ -23,7 +23,7 @@ import { Comparing, comparingLayers } from "./Comparing.ts";
 import { DeliveryPart } from "./Delivery.ts";
 import { draftLayers } from "./Drafts.ts";
 import { TextFields } from "./OwnTemplateForm.ts";
-import { EditTemplate, ListVersions, usageOf, Versions, writtenBy } from "./TemplateParts.ts";
+import { EditTemplate, LackingLanguages, ListVersions, usageOf, Versions, writtenBy } from "./TemplateParts.ts";
 
 const group = "mailTemplates";
 
@@ -77,7 +77,7 @@ export const OwnTemplate = Html.component({
       const at = (next: typeof search) => StaffRoute.OwnTemplate.href({ params, search: { language, ...next } });
       const all = AsyncResult.all({ template: h.queries.template, versions: h.queries.versions });
       return LoadedPage(h, words, all, ({ template, versions }) => {
-        const { delivery, drafts, files, id, lately, name, products, topic } = template;
+        const { delivery, drafts, files, id, lately, missing, name, products, topic } = template;
         const former =
           open === "compare" ? Array.findFirst(versions, (version) => version.id === wanted) : Option.none();
         return Page(h, {
@@ -127,6 +127,7 @@ export const OwnTemplate = Html.component({
                 ],
                 onNone: () => [
                   Figures(h, usageOf(h, words, texts, lately, versions)),
+                  LackingLanguages(h, words, texts, missing),
                   EditForm(h, {
                     props: { subject: id, initial: { name, topic, drafts } },
                     view: (form) => {

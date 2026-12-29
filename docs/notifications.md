@@ -53,7 +53,12 @@ did not create. That a notification has not arrived is not among it, as that cou
 
 A condition holds back the events that it can apply to. If you choose the department Sales and the priority high, tickets of
 other departments stay away, and payments still come, as they have no department. The condition on groups holds back everything
-that belongs to no customer.
+that belongs to no customer, and so does the one on countries, which goes by the address of the customer. As it tells where
+customers are, it needs the permission to see them.
+
+**Words in the subject** are for tickets. One of the entries has to be there. Of an entry with several words, such as
+`refund domain`, each has to be there, in any order. Upper and lower case and accents make no difference, and parts of words
+count too: `invoice` also finds _Invoices_.
 
 A condition on products holds back the services that staff entered by hand without one. An add-on is a service of its own,
 with the service that it belongs to as `parentId`.
@@ -62,8 +67,9 @@ Customer groups, departments and products that a condition names cannot be delet
 that you remove is replaced by the one that you choose to take its place. Events about tickets have the status with its name
 and with what it means, also for statuses that you added.
 
-An amount is in the currency of your company. Amounts in other currencies are converted with the rates in **Settings →
-Currencies**.
+**Minimum amount** and **Maximum amount** include the amount itself, so one notification can tell the team of small payments
+and another one the management of large ones. They are in the currency of your company. Amounts in other currencies are
+converted with the rates in **Settings → Currencies**.
 
 What counts is how things are when the operation is done. If a payment pays an invoice, the event about the payment already
 says that the invoice is paid.

@@ -34,6 +34,7 @@ import { SecretView } from "./Secrets.ts";
 import { Code, CountryCode, Email, HostName, Line } from "./Text.ts";
 import { TicketStatus, TicketStatusId } from "./TicketStatus.ts";
 import { TranslatedLine } from "./Translated.ts";
+import { folded } from "./Unicode.ts";
 import {
   ActorKind,
   DomainStatus,
@@ -254,6 +255,7 @@ export const needsOfEvent = {
   TicketMailAdmitted: "support",
   TicketMailDismissed: "support",
   TicketRuled: "support",
+  TicketReplyDue: "support",
   TicketPlanned: "support",
   TicketPlanSettled: "support",
   TicketBilled: "support",
@@ -396,6 +398,9 @@ export const needsOfEvent = {
   ArticleWritten: "content",
   ArticlePublished: "content",
   TranslationRemoved: "content",
+  VersionReleased: "content",
+  VersionWithdrawn: "content",
+  VersionOffered: "content",
   IssueTold: "content",
   IssueCompensated: "billing",
   FollowingChanged: "customers",
@@ -463,6 +468,7 @@ export const needsOfEvent = {
   TextReworded: "settings",
   FileHomeChanged: "settings",
   FilesMoved: "settings",
+  SecretsResealed: "settings",
   FileHeld: "settings",
   FileReleased: "settings",
   BackupsPlanned: "settings",
@@ -571,15 +577,18 @@ export const isAmong = (activity: Activity, { events, records }: Doings): boolea
 
 /** What someone who handles a hook must be allowed to see. */
 export const needsOfHook = ({
+  conditions: { countries },
   events,
   withContact,
 }: {
+  readonly conditions: Pick<HookConditions, "countries">;
   readonly events: ReadonlyArray<EventName>;
   readonly withContact: boolean;
 }): ReadonlyArray<Permission> =>
   Array.dedupe([
     ...Array.map(events, (event): Permission => needsOfEvent[event]),
-    ...(withContact ? (["customers"] as const) : []),
+    // Whoever is told only of customers in one country knows where each of them is.
+    ...(withContact || Array.isReadonlyArrayNonEmpty(countries) ? (["customers"] as const) : []),
   ]);
 
 /** What a program is told of a customer. */
@@ -696,7 +705,14 @@ const some = <S extends Schema.Constraint>(one: S) => Schema.Array(one).check(Sc
 export const HookConditions = Schema.Struct({
   /** Only what concerns the customers of these groups. */
   groups: some(CustomerGroupId),
+  /** Only what concerns customers whose address is in one of these. To choose any, you need `customers`. */
+  countries: some(CountryCode),
   departments: some(DepartmentId),
+  /**
+   * What stands in the subject of the ticket. One of the entries has to be there, with each of its words, whatever its
+   * case and accents.
+   */
+  words: Schema.Array(Line).check(Schema.isMaxLength(50)),
   priorities: some(Priority),
   ticketStatuses: some(TicketStatusId),
   products: some(ProductId),
@@ -706,12 +722,21 @@ export const HookConditions = Schema.Struct({
   domainStatuses: some(DomainStatus),
   /** In the currency of the operator. Amounts in others are converted. */
   atLeast: Schema.NullOr(PositiveOwnAmount),
-});
+  atMost: Schema.NullOr(PositiveOwnAmount),
+}).check(
+  Schema.makeFilter(
+    ({ atLeast, atMost }) =>
+      atLeast === null || atMost === null || atLeast <= atMost || { path: ["atMost"], issue: "maximum_after_minimum" },
+    expects("maximum_after_minimum"),
+  ),
+);
 export type HookConditions = typeof HookConditions.Type;
 
 export const unconditional: HookConditions = {
   groups: [],
+  countries: [],
   departments: [],
+  words: [],
   priorities: [],
   ticketStatuses: [],
   products: [],
@@ -720,6 +745,7 @@ export const unconditional: HookConditions = {
   serviceStatuses: [],
   domainStatuses: [],
   atLeast: null,
+  atMost: null,
 };
 
 /** How often each event has happened within the last 30 days. One that is not named has not. */
@@ -729,6 +755,8 @@ export type EventCounts = typeof EventCounts.Type;
 /** What the conditions can name, and how often events happen. */
 export const HookChoices = Schema.Struct({
   groups: Schema.Array(Schema.Struct({ id: CustomerGroupId, name: Schema.String })),
+  /** Those in which there are customers, for whoever may see customers. Every other one can be named as well. */
+  countries: Schema.Array(CountryCode),
   departments: Schema.Array(Schema.Struct({ id: DepartmentId, name: TranslatedLine })),
   products: Schema.Array(ProductName),
   ticketStatuses: Schema.Array(TicketStatus),
@@ -768,13 +796,27 @@ const admits = <A>(allowed: ReadonlyArray<A>, actual: ReadonlyArray<A> | undefin
 
 const one = <A>(value: A | undefined) => (value === undefined ? undefined : [value]);
 
-/** Whether an event is one that a hook waits for. `worth` is its amount in the currency of the operator. */
+/** Whether a text has every word of one of some entries. An entry of signs that are no word, such as an accent, is in no text. */
+const says = (entries: ReadonlyArray<string>, text: string): boolean => {
+  const all = folded(text);
+  return Array.some(entries, (entry) => {
+    const words = Array.filter(String.split(/\s+/u)(folded(entry)), String.isNonEmpty);
+    return Array.isReadonlyArrayNonEmpty(words) && Array.every(words, (word) => String.includes(word)(all));
+  });
+};
+
+/**
+ * Whether an event is one that a hook waits for. `worth` is its amount in the currency of the operator, and the event has
+ * the contact data of its customer, whether the hook tells them or not.
+ */
 export const fits = (conditions: HookConditions, event: Event, worth: Amount | null): boolean => {
   const { customer, domain, invoice, order, service, ticket } = event;
   const products = service === undefined ? order?.products : Array.fromNullishOr(service.product);
   return (
     admits(conditions.groups, Array.fromNullishOr(customer?.group?.id)) &&
+    admits(conditions.countries, Array.fromNullishOr(customer?.contact?.country)) &&
     admits(conditions.departments, one(ticket?.department.id)) &&
+    (ticket === undefined || Array.isReadonlyArrayEmpty(conditions.words) || says(conditions.words, ticket.subject)) &&
     admits(conditions.priorities, one(ticket?.priority)) &&
     admits(conditions.ticketStatuses, one(ticket?.status)) &&
     admits(conditions.products, products && Array.map(products, Struct.get("id"))) &&
@@ -782,7 +824,8 @@ export const fits = (conditions: HookConditions, event: Event, worth: Amount | n
     admits(conditions.invoiceStatuses, one(invoice?.status)) &&
     admits(conditions.serviceStatuses, one(service?.status)) &&
     admits(conditions.domainStatuses, one(domain?.status)) &&
-    (conditions.atLeast === null || worth === null || Math.abs(worth) >= conditions.atLeast)
+    (conditions.atLeast === null || worth === null || Math.abs(worth) >= conditions.atLeast) &&
+    (conditions.atMost === null || worth === null || Math.abs(worth) <= conditions.atMost)
   );
 };
 

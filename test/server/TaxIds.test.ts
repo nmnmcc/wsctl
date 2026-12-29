@@ -8,7 +8,7 @@ import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { receivesAsUsual } from "#domain/Electronic";
 import type { CustomerId } from "#domain/Ids";
-import { CountryCode } from "#domain/Text";
+import { CountryCode, Email } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -248,6 +248,31 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
     Effect.gen(function* () {
       const asked = yield* Effect.forEach(["DE", "EL", "XI", "GB", "US"], Modules.authorityFor);
       assert.deepStrictEqual(asked, Array.map(["vies", "vies", "vies", "hmrc", null], Option.fromNullishOr));
+    }),
+  );
+
+  test.effect("tells staff whose it is before there is an account, which has the answer from the start", () =>
+    Effect.gen(function* () {
+      yield* shop;
+      yield* knows("ATU12345678");
+      assert.deepStrictEqual(yield* TaxIds.find("ATU 123 456 78"), {
+        number: "ATU12345678",
+        state: "confirmed",
+        name: "Ada Ltd",
+        address: { ...address, locality: "WIEN", lines: ["RING 1"] },
+      });
+      const email = Email.make("ada@example.com");
+      const id = yield* operation(Accounts.create({ ...World.newcomer, email, taxId: "ATU 123 456 78" }));
+      assert.strictEqual(yield* stateOf(id), "confirmed");
+      assert.deepStrictEqual(yield* TaxIds.find("ATU87654321"), {
+        number: "ATU87654321",
+        state: "unknown",
+        name: "",
+        address: null,
+      });
+      assert.isNull(yield* TaxIds.find("12/345/67890"));
+      yield* Modules.saveAuthority({ name: "vies", enabled: false, settings: {} });
+      assert.isNull(yield* TaxIds.find("ATU12345678"));
     }),
   );
 

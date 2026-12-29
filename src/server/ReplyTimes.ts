@@ -15,11 +15,13 @@ import {
   type ReminderReader,
   noTargets,
   type ReplyReminder,
+  type ReplyTargets,
   type ReplyTimesInput,
   type ReplyTimesView,
   type SupportHours,
   targetOf,
 } from "#domain/ReplyTimes";
+import type { Priority } from "#domain/Vocabulary";
 import { after, always, before } from "#domain/WorkTime";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -82,6 +84,24 @@ const waitsIn = (said: ReadonlyArray<Said>) => {
   );
 };
 
+type Wait = ReturnType<typeof waitsIn>[number];
+type KnownWait = typeof ticketWaits.$inferSelect;
+
+/** Whether it is settled already until when somebody is to be answered. */
+const isSettled = (former: Pick<KnownWait, "isFirst" | "priority">, { isFirst }: Wait, priority: Priority) =>
+  former.isFirst === isFirst && (!isFirst || former.priority === priority);
+
+/** Until when somebody is to be answered who begins to wait, if that is said for a department at all. */
+const dueAfter = (
+  usual: Effect.Success<typeof rules>,
+  targets: ReplyTargets,
+  priority: Priority,
+  { begunAt, isFirst }: Wait,
+) => {
+  const minutes = targetOf(targets, usual.targets, { isFirst, priority });
+  return minutes === null ? null : Option.getOrNull(after(usual, begunAt, Duration.minutes(minutes)));
+};
+
 const isIn = (ticketId: TicketId) =>
   sql`${ticketWaits.replyId} in (select ${ticketReplies.id} from ${ticketReplies} where ${eq(ticketReplies.ticketId, ticketId)})`;
 
@@ -107,24 +127,19 @@ export const observe = Effect.fn("ReplyTimes.observe")(function* (ticketId: Tick
   const former = yield* writer.select().from(ticketWaits).where(isIn(ticketId));
   yield* Effect.forEach(
     waits,
-    Effect.fnUntraced(function* ({ answeredAt, begunAt, isFirst, replyId }) {
+    Effect.fnUntraced(function* (wait) {
+      const { answeredAt, isFirst, replyId } = wait;
       const own = eq(ticketWaits.replyId, replyId);
-      const wait = Option.getOrUndefined(Array.findFirst(former, (each) => each.replyId === replyId));
-      const isSettled = wait !== undefined && wait.isFirst === isFirst && (!isFirst || wait.priority === priority);
-      if (answeredAt !== null || isSettled) {
+      const kept = Array.findFirst(former, (each) => each.replyId === replyId);
+      if (answeredAt !== null || Option.exists(kept, (each) => isSettled(each, wait, priority))) {
         // Whoever was answered before anybody counted is not counted.
-        if (wait !== undefined && !Equal.equals(wait.answeredAt, answeredAt)) {
+        if (Option.exists(kept, (each) => !Equal.equals(each.answeredAt, answeredAt))) {
           yield* writer.update(ticketWaits).set({ answeredAt }).where(own);
         }
         return;
       }
-      const minutes = targetOf(department.targets, usual.targets, { isFirst, priority });
-      const values = {
-        isFirst,
-        priority,
-        answeredAt,
-        dueAt: minutes === null ? null : Option.getOrNull(after(usual, begunAt, Duration.minutes(minutes))),
-      };
+      const dueAt = dueAfter(usual, department.targets, priority, wait);
+      const values = { isFirst, priority, answeredAt, dueAt };
       yield* writer.delete(ticketReminders).where(eq(ticketReminders.replyId, replyId));
       yield* writer
         .insert(ticketWaits)
@@ -133,6 +148,23 @@ export const observe = Effect.fn("ReplyTimes.observe")(function* (ticketId: Tick
     }),
     { discard: true },
   );
+});
+
+/** Until when an answer would be due if this was all that is said in a ticket. */
+export const foresee = Effect.fn("ReplyTimes.foresee")(function* (
+  said: ReadonlyArray<Said>,
+  { departmentId, priority }: { readonly departmentId: DepartmentId; readonly priority: Priority },
+) {
+  const { read } = yield* Database;
+  const { targets } = yield* asked(
+    read.query.departments.findFirst({ where: { id: departmentId }, columns: { targets: true } }),
+  );
+  const last = Array.last(waitsIn(said));
+  if (Option.isNone(last) || last.value.answeredAt !== null) return null;
+  const wait = last.value;
+  const former = yield* read.query.ticketWaits.findFirst({ where: { replyId: wait.replyId } });
+  if (former !== undefined && isSettled(former, wait, priority)) return former.dueAt;
+  return dueAfter(yield* rules, targets, priority, wait);
 });
 
 /** Until when a ticket is to be answered, if it waits for staff and an answer is due at all. */

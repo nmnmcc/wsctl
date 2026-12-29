@@ -124,7 +124,6 @@ export const billing: StaffTexts["billing"] = {
     creditHint: "O que já foi pago vira crédito",
     debit: "Emitir nota de débito",
     reason: "Motivo",
-    notify: "Enviar ao cliente",
     /** What a debit note does to the invoice that it adds to. */
     wholeDue: "Prazo de toda a fatura",
     reminders: "Lembretes e avisos de atraso",
@@ -141,9 +140,9 @@ export const billing: StaffTexts["billing"] = {
     save: "Salvar rascunho",
   },
   merging: {
+    title: "Juntar faturas",
     hint: "Uma fatura as substitui, com o primeiro vencimento e o que já foi pago",
     submit: "Juntar",
-    tooFew: "Menos de duas faturas em aberto",
   },
   collecting: {
     title: "Receber",
@@ -151,10 +150,14 @@ export const billing: StaffTexts["billing"] = {
     send: "Enviar link",
   },
   gathering: {
-    announce: "Enviar o link ao cliente por e-mail",
+    recipient: "Destinatário",
+    lasting: "Validade",
+    until: (day: string) => `Até ${day}`,
     submit: "Criar link",
     link: "Link de pagamento",
     none: "Nenhuma fatura em aberto",
+    made: "Link criado",
+    sentTo: (address: string) => `Enviado a ${address}`,
   },
   ahead: {
     none: "Nada a faturar com antecedência",

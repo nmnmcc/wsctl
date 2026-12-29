@@ -128,6 +128,7 @@ export const Variable = Schema.Literals([
   "mailbox",
   "username",
   "validUntil",
+  "version",
   "view",
   "withdrawal",
 ]);
@@ -332,6 +333,7 @@ const ofMessages = {
   ServiceMoved: ["product", "domain", "server", "ip", "nameservers", "link"],
   ServiceChanged: ["product", "domain", "price", "cycle", "link"],
   PricesChanged: ["day", "items", "lines", "reason", "link"],
+  DiscountChanged: ["items", "lines", "link"],
   UsageWarning: ["product", "domain", "metric", "share", "used", "included", "link"],
   UsageLimitReached: ["product", "domain", "amount", "limit", "link"],
   CancellationReceived: ["product", "domain", "endsOn", "until", "link"],
@@ -363,6 +365,7 @@ const ofMessages = {
   TicketLink: ["ticket", "subject", "link", "validUntil"],
   TicketFee: ["ticket", "subject", "description", "total", "validUntil", "link"],
   MailRefused: ["subject", "reason"],
+  VersionReleased: ["file", "version", "day", "message", "link"],
   IssueTold: ["subject", "status", "message", "until", "link"],
   WorkAhead: ["subject", "message", "at", "until", "link"],
   IssueSummary: ["subject", "message", "link"],
@@ -544,6 +547,7 @@ const actions = {
   ServiceDeletedSoon: "see_service",
   HoldingsTaken: "see_services",
   PricesChanged: "see_services",
+  DiscountChanged: "see_services",
   UsageWarning: "see_service",
   UsageLimitReached: "see_service",
   CancellationReceived: "see_service",
@@ -564,6 +568,7 @@ const actions = {
   TicketOpinion: "rate",
   TicketLink: "see_ticket",
   TicketFee: "see_ticket",
+  VersionReleased: "see_download",
   IssueTold: "see_issue",
   WorkAhead: "see_issue",
   IssueSummary: "see_issue",
@@ -689,6 +694,11 @@ export const TemplateEntry = Schema.Struct({
   replaced: Schema.Array(Language),
   /** Those of them in which wsctl has other words by now than when the operator last looked at them. */
   behind: Schema.Array(Language),
+  /**
+   * The languages of its readers in which it still has the words of wsctl, although the operator has replaced them in
+   * another one. They are those that customers can choose, and for mails to staff those of the administrators.
+   */
+  missing: Schema.Array(Language),
   /** The message is not sent. */
   disabled: Schema.Boolean,
   lately: Lately,
@@ -785,6 +795,8 @@ export const OwnTemplateView = Schema.Struct({
   id: TemplateId,
   ...equipment,
   lately: Lately,
+  /** The languages that customers can choose and in which it says nothing. */
+  missing: Schema.Array(Language),
   /** The products whose customers it welcomes, or takes leave of. */
   products: Schema.Array(
     Schema.Struct({ id: ProductId, name: TranslatedLine, use: Schema.Literals(["welcome", "farewell"]) }),

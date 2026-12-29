@@ -91,7 +91,12 @@ export const Charging = Schema.Struct({
 });
 export type Charging = typeof Charging.Type;
 
-export const OwnCharging = Schema.Struct({ ...Charging.fields, currency: Currency });
+export const OwnCharging = Schema.Struct({
+  ...Charging.fields,
+  currency: Currency,
+  /** Whether everything is paid by hand, as agreed for the customers of a group. Then only `usesCredit` has an effect. */
+  isByHand: Schema.Boolean,
+});
 export type OwnCharging = typeof OwnCharging.Type;
 
 /** Why a payment did not go through, as far as whoever pays can do something about it and their bank tells it. */
@@ -384,13 +389,6 @@ export const InvoiceGathering = Schema.Struct({
   invoices: Schema.Array(InvoiceId).check(Schema.isMinLength(1), Schema.isMaxLength(mostGathered), Schema.isUnique()),
 });
 export type InvoiceGathering = typeof InvoiceGathering.Type;
-
-export const StaffInvoiceGathering = Schema.Struct({
-  ...InvoiceGathering.fields,
-  /** Whether the customer gets a mail with the address of the page where they pay. */
-  announce: Schema.Boolean,
-});
-export type StaffInvoiceGathering = typeof StaffInvoiceGathering.Type;
 
 /** What a movement of money is, by what it names and where the money went. */
 export const kindOf = ({

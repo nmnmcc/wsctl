@@ -45,7 +45,7 @@ import * as SecondSteps from "./SecondSteps.ts";
 import * as Secrets from "./Secrets.ts";
 import { isSame } from "./security/Sameness.ts";
 import * as Tokens from "./security/Tokens.ts";
-import { type Purpose, Vault } from "./security/Vault.ts";
+import { Vault } from "./security/Vault.ts";
 import * as SigningKeys from "./SigningKeys.ts";
 import { consentPage, obstaclePage, signOutPage, Site } from "./Site.ts";
 import { self } from "./Staff.ts";
@@ -232,7 +232,7 @@ export const add = Effect.fn("Applications.add")(function* (input: ApplicationIn
   yield* audit({ _tag: "RecordSaved", record: "application", name: input.name });
   if (!input.keepsSecret) return { clientId: id, secret: null };
   const { digest, token } = yield* Tokens.make;
-  yield* Secrets.keep({ applicationId: id }, digest);
+  yield* Secrets.keep({ applicationId: id, digest });
   return { clientId: id, secret: token };
 });
 
@@ -257,7 +257,7 @@ export const replaceSecret = Effect.fn("Applications.replaceSecret")(function* (
   const { keepsSecret, name } = yield* held(id);
   if (!keepsSecret) return yield* new NotFound();
   const { digest, token } = yield* Tokens.make;
-  yield* Secrets.replace({ applicationId: id }, digest, replacement);
+  yield* Secrets.replace({ applicationId: id, digest }, replacement);
   yield* audit({ _tag: "ApplicationSecretRenewed", name });
   return { clientId: id, secret: token };
 });
@@ -476,7 +476,7 @@ export const authorize = Effect.fn("Applications.authorize")(function* (
 
 /** What a browser has brought back, if wsctl sealed it for that and it is not over. */
 const unsealed = Effect.fnUntraced(function* <A extends { readonly until: number }>(
-  purpose: Extract<Purpose, "application" | "signOut">,
+  purpose: "application" | "signOut",
   shape: Schema.Codec<A, string>,
   request: string,
 ) {
@@ -655,7 +655,7 @@ const clientOf = Effect.fnUntraced(function* (credentials: { readonly id: string
   if (!application.keepsSecret && credentials.secret === "") return { application, secretId: null };
   const shown = yield* Tokens.digestOf(Redacted.make(credentials.secret));
   const secret = Option.getOrUndefined(
-    Array.findFirst(yield* Secrets.keptFor({ applicationId: application.id }), ({ kept }) => isSame(shown, kept)),
+    Array.findFirst(yield* Secrets.digestsOf(application.id), ({ digest }) => isSame(shown, digest)),
   );
   if (secret !== undefined) return { application, secretId: secret.id };
   yield* ended(application.id, "secret");

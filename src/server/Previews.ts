@@ -30,7 +30,7 @@ import { usualPages } from "./mail/Foot.ts";
 import { compose } from "./mail/Letter.ts";
 import * as Samples from "./mail/Samples.ts";
 import { check, inUse } from "./mail/Template.ts";
-import { sendTrial, whoAsks } from "./mail/Trial.ts";
+import { addressed, sendTrial, whoAsks } from "./mail/Trial.ts";
 import { outgoing } from "./MailAccounts.ts";
 import { asked, first, Office } from "./Operation.ts";
 import * as Postman from "./Postman.ts";
@@ -164,7 +164,7 @@ export const sample = Effect.fn("Previews.sample")(function* (purpose: TemplateN
 export const sendTest = Effect.fn("Previews.sendTest")(function* (words: Attempt) {
   const admin = yield* whoAsks;
   const { rendition } = yield* written(words, admin);
-  yield* sendTrial(yield* outgoing, admin, words.language, rendition);
+  yield* sendTrial(yield* outgoing, { to: addressed(admin), language: words.language, rendition });
 });
 
 /** An account that was made for nobody, as a mail tells of it. */
@@ -214,7 +214,7 @@ export const sendWelcome = Effect.fn("Previews.sendWelcome")(function* (
     renewsOn: "",
     price: "",
   });
-  yield* sendTrial(yield* outgoing, admin, language, rendition);
+  yield* sendTrial(yield* outgoing, { to: addressed(admin), language, rendition });
 });
 
 const entriesOf: Readonly<Record<string, ReadonlyArray<Variable>>> = lists;

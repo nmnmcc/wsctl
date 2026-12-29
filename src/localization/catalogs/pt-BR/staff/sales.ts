@@ -480,6 +480,7 @@ export const sales: StaffTexts["sales"] = {
       day: "Dia",
       cause: "Motivo",
       refunds: "Tempo não usado de volta como crédito",
+      keeps: "Manter os dados",
       deletion: "Dados excluídos",
       deletionOf: (size: string) => `Dados excluídos, ${size}`,
       remains: "Sem painel, dados permanecem no servidor",

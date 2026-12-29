@@ -24,6 +24,7 @@ import {
 } from "#domain/Pursuit";
 import type { Settings } from "#domain/Settings";
 import type { Planned } from "#domain/Simulation";
+import { holds } from "#domain/Terms";
 import { isLiveDomain, isLiveService, isRunningService } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
@@ -60,7 +61,7 @@ const ofDebtor = {
   },
   extras: { isUnreached: ({ id }: Pick<typeof tables.customers, "id">) => isUnreached(id) },
   with: {
-    group: { columns: { overdueExempt: true } },
+    group: { columns: { chargeExempt: true, lateFeeExempt: true, noticeExempt: true, overdueExempt: true } },
     payMethods: { ...Payments.inTurn, columns: { id: true, gateway: true, label: true, expires: true } },
   },
 } as const;
@@ -132,8 +133,7 @@ export const lateServices = ({ dueOn, items }: Pick<Pursued, "dueOn" | "items">)
   });
 
 /** Whether nothing of a customer is ever suspended because it is not paid. */
-const isExempt = ({ customer: { group, overdueExempt } }: Pick<Pursued, "customer">) =>
-  overdueExempt || group?.overdueExempt === true;
+const isExempt = ({ customer }: Pick<Pursued, "customer">) => holds("overdueExempt", customer, customer.group);
 
 /** The same as long as they have not got what was written to them. */
 const isSpared = ({ customer }: Pick<Pursued, "customer">) => customer.isUnreached || isExempt({ customer });
@@ -286,11 +286,17 @@ const nextOf = (invoice: Found, isCharged: boolean, { settings, today }: Office[
           ...at("charge", isCharged && owed ? [following(chargeDays(invoice, settings), invoice.chargesTried)] : []),
           ...at(
             "late_fee",
-            settings.lateFee !== null && owed && !invoice.lateFeeAdded && !customer.lateFeeExempt
+            settings.lateFee !== null &&
+              owed &&
+              !invoice.lateFeeAdded &&
+              !holds("lateFeeExempt", customer, customer.group)
               ? [movedBy(invoice.postponements, "late_fee")(lateBy(dueOn, settings.lateFee.after))]
               : [],
           ),
-          ...at(isLate ? "notice" : "reminder", isLate && customer.noticeExempt ? [] : [notice]),
+          ...at(
+            isLate ? "notice" : "reminder",
+            isLate && holds("noticeExempt", customer, customer.group) ? [] : [notice],
+          ),
         ]),
     ...at("deletion_notice", Array.map(ends, Struct.get("announcedOn"))),
     ...Array.flatMap(items, ({ domain }): ReadonlyArray<Pursuit> =>
@@ -371,10 +377,13 @@ export const plan = (
                 ? Array.map(chargeDays(invoice, settings), (day) => CalendarDate.max(day, issuedOn))
                 : [],
             ),
-            ...planned("notice", customer.noticeExempt ? [] : Array.filter(notices, (day) => day > dueOn)),
+            ...planned(
+              "notice",
+              holds("noticeExempt", customer, customer.group) ? [] : Array.filter(notices, (day) => day > dueOn),
+            ),
             ...pursued(
               "late_fee",
-              settings.lateFee !== null && owed && !customer.lateFeeExempt
+              settings.lateFee !== null && owed && !holds("lateFeeExempt", customer, customer.group)
                 ? [movedBy(invoice.postponements, "late_fee")(lateBy(dueOn, settings.lateFee.after))]
                 : [],
             ),
@@ -411,13 +420,16 @@ const methodFor = (
 const methodOf = (invoice: Found, inUse: ReadonlyArray<Ways.WayInUse>, today: CalendarDate.CalendarDate) =>
   methodFor({ ...invoice, amount: Ledger.balanceOf(invoice) }, inUse, today);
 
+/** Whether so much is charged by itself, as far as it was agreed with the customer. */
+const isTaken = (customer: Pursued["customer"], amount: Amount.Amount) =>
+  Payments.isCharged({ ...customer, chargeExempt: holds("chargeExempt", customer, customer.group) }, amount);
+
 /** Whether an invoice is charged by itself. */
 export const isCharged = (
   invoice: Found,
   inUse: ReadonlyArray<Ways.WayInUse>,
   today: CalendarDate.CalendarDate,
-): boolean =>
-  Payments.isCharged(invoice.customer, Ledger.balanceOf(invoice)) && methodOf(invoice, inUse, today) !== undefined;
+): boolean => isTaken(invoice.customer, Ledger.balanceOf(invoice)) && methodOf(invoice, inUse, today) !== undefined;
 
 /** How an unpaid invoice is to be paid, and what comes next if it is not. */
 export interface Ahead {
@@ -486,7 +498,10 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
     customer,
     issuedOn: each.invoicedOn,
     dueOn: each.day,
-    chargeOn: chargedFirst({ dueOn: each.day, issuedOn: each.invoicedOn }, settings, whose),
+    chargeOn: chargedFirst({ dueOn: each.day, issuedOn: each.invoicedOn }, settings, {
+      ...whose,
+      chargeExempt: holds("chargeExempt", customer, customer.group),
+    }),
     items: [
       {
         kind: "service",
@@ -511,7 +526,7 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
   // How much an invoice that is not issued yet comes to is not known.
   const owed = Option.match(unpaid, { onNone: () => Amount.zero, onSome: Ledger.balanceOf });
   const method = methodFor({ customer, gateway, amount: owed }, inUse, today);
-  const isAutomatic = method !== undefined && Payments.isCharged(customer, owed);
+  const isAutomatic = method !== undefined && isTaken(customer, owed);
   const unpaidFrom = Array.flatMap(invoices, ({ items }) =>
     Array.flatMap(items, ({ kind, periodStart, serviceId }) =>
       kind === "service" && serviceId === id && periodStart !== null ? [periodStart] : [],

@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "99aeea45-e15e-4234-89e9-eb3ecdc47a06",
+  "prevIds": [
+    "8de795bd-62dd-4a3c-9606-611158e0310d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cancel_requests",
+        "kept_for"
+      ],
+      "writes": [
+        "s|col|public.cancel_requests.kept_for",
+        "n|col|public.cancel_requests.kept_for",
+        "e|col|public.cancel_requests.kept_for"
+      ],
+      "reads": [
+        "n|tbl|public.cancel_requests",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cancel_requests",
+        "name": "kept_for",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

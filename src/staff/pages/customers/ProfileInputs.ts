@@ -1,4 +1,5 @@
 /** The fields for what is written down about a customer, part by part, whether the account is new or changes. */
+import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { WhereFields } from "#components/Address";
@@ -7,10 +8,11 @@ import * as Form from "#components/Form";
 import { dialled } from "#components/Phone";
 import { currencies, languages, newsChoices, ReadingField, ZoneField } from "#components/Profile";
 import { Settled } from "#components/Settled";
-import { type CustomerView, NewCustomer } from "#domain/Accounts";
+import { type GroupView, NewCustomer } from "#domain/Accounts";
 import { reachable } from "#domain/Phone";
 import { withQuestions } from "#domain/Questions";
 import type { Reading, SiteView } from "#domain/Site";
+import type { TaxIdState } from "#domain/TaxId";
 import { taxIdField } from "#localization/TaxId";
 
 import type { Reads as Shared } from "./Frame.ts";
@@ -29,16 +31,15 @@ type Part<Whole, Name extends keyof typeof StaffProfile.Encoded> = Form.Cell<
 >;
 
 /** What the customer is called, and where they are called. The address says from where a number is dialled. */
-export const ContactInputs = <M, Whole extends object>(
-  h: Html.H<M>,
-  { texts, words }: Reads,
+export const contactFields = <M, Whole extends object>(
+  { texts, words }: Shared,
   fields: Fields.Fields<M, Whole>,
   part: Part<Whole, "address" | "company" | "name" | "phone" | "reading">,
   /** How the name is read, as far as that is known. */
   said?: string,
 ) => {
   const own = texts.customers.fields;
-  return h.div.class("stack").children(
+  return [
     fields.text(Form.at(part, "name"), { label: own.name }),
     ReadingField(
       fields,
@@ -52,7 +53,7 @@ export const ContactInputs = <M, Whole extends object>(
       label: own.phone,
       ...dialled(words, part.value.phone, part.value.address),
     }),
-  );
+  ] as const;
 };
 
 export const AddressInputs = <M, Whole extends object>(
@@ -66,30 +67,31 @@ export const AddressInputs = <M, Whole extends object>(
     label: texts.customers.fields.hasAddress,
   });
 
-export const BillingInputs = <M, Whole extends object>(
+export const billingFields = <M, Whole extends object>(
   h: Html.H<M>,
   { texts, visit, words }: Reads,
   fields: Fields.Fields<M, Whole>,
   part: Part<Whole, "currency" | "taxId">,
   {
     country,
-    known,
+    isCurrencyFinal,
+    state,
   }: {
     /** Where the customer is, which decides what the tax number is called. */
     readonly country: string | undefined;
-    /** What is settled about an account that is there already. */
-    readonly known?: Pick<typeof CustomerView.Type, "isCurrencyFinal" | "taxId" | "taxIdState">;
+    /** What an authority has said of the number that stands in the field. */
+    readonly state: TaxIdState | null;
+    /** Whether something is written in the currency already, so that it stays. */
+    readonly isCurrencyFinal: boolean;
   },
 ) => {
   const { fields: own, taxIds } = texts.customers;
-  // What an authority has said holds for the number that is kept, and for no other that somebody enters.
-  const state = known !== undefined && part.value.taxId === known.taxId ? known.taxIdState : null;
-  return h.div.class("stack").children(
+  return [
     fields.text(Form.at(part, "taxId"), {
       ...taxIdField(country, { label: own.taxId, hint: own.taxIdHint }),
       ...(state === null ? {} : { unit: taxIds.state[state] }),
     }),
-    known?.isCurrencyFinal === true
+    isCurrencyFinal
       ? Settled(h, words, {
           name: "currency",
           label: own.currency,
@@ -101,18 +103,29 @@ export const BillingInputs = <M, Whole extends object>(
           hint: own.currencyHint,
           options: currencies(words, visit.site.currencies),
         }),
-  );
+  ] as const;
 };
 
+export const GroupField = <M, Whole extends object>(
+  fields: Fields.Fields<M, Whole>,
+  { texts }: Pick<Shared, "texts">,
+  cell: Form.Cell<string | null, Whole>,
+  groups: ReadonlyArray<Pick<GroupView, "id" | "name">>,
+) =>
+  fields.optionalSelect(cell, {
+    label: texts.customers.fields.group,
+    options: Array.map(groups, ({ id, name }) => ({ value: id, label: name })),
+  });
+
 /** How the customer is written to. */
-export const CommunicationInputs = <M, Whole extends object>(
+export const communicationFields = <M, Whole extends object>(
   h: Html.H<M>,
   { texts, words }: Reads,
   fields: Fields.Fields<M, Whole>,
   part: Part<Whole, "language" | "marketing" | "timeZone">,
 ) => {
   const own = texts.customers.fields;
-  return h.div.class("stack").children(
+  return [
     fields.select(Form.at(part, "language"), {
       label: own.language,
       hint: own.languageHint,
@@ -124,5 +137,5 @@ export const CommunicationInputs = <M, Whole extends object>(
       hint: own.marketingHint,
       options: newsChoices(words),
     }),
-  );
+  ] as const;
 };

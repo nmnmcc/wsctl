@@ -5,7 +5,7 @@ import { Array, Effect, Option, Redacted, Schema } from "effect";
 
 import { pterodactyl } from "../src/Pterodactyl.ts";
 
-const { account: shop, addressTaken, givePassword, play, server: other, unproven } = Panels;
+const { account: shop, addressUnproven, givePassword, play, server: other, unproven } = Panels;
 
 const server: Panel.Server = {
   ...other,
@@ -258,15 +258,13 @@ layer(database())("A server of Pterodactyl", (it) => {
       Effect.gen(function* () {
         const { assertHeard, panel } = yield* converse([
           gone,
-          users(user("admin")),
           gone,
-          users(user("admin")),
           turn("GET /api/application/users/8", errors(404, "The requested resource could not be found on the server.")),
           turn("GET /api/application/users/9", { data: user("joshop") }),
           creation({ status: 201, data: machine() }),
         ]);
-        assert.deepStrictEqual(yield* failureOf(panel.create(unproven(account))), addressTaken);
-        assert.deepStrictEqual(yield* panel.create(unproven(account, [{}, { userId: "8" }, { userId: "9" }])), {
+        assert.deepStrictEqual(yield* failureOf(panel.create(unproven(account))), addressUnproven);
+        assert.deepStrictEqual(yield* panel.create(unproven(account, ["8", "9"])), {
           username: "joshop",
           data: { userId: "9" },
           isUserKnown: true,
@@ -363,6 +361,10 @@ layer(database())("A server of Pterodactyl", (it) => {
         turn("GET /api/application/users/12", { data: { object: "user", attributes: guest } }),
         turn(`DELETE /api/client/servers/1a7ce997/users/${guest.uuid}`, done),
         turn("PATCH /api/application/servers/5/details", { data: machineOf(9) }, moved),
+        // Until the server was somebody else's, its owner could let that one in again.
+        turn("GET /api/application/servers/5?include=subusers", { data: machineOf(9, [12]) }),
+        turn("GET /api/application/users/12", { data: { object: "user", attributes: guest } }),
+        turn(`DELETE /api/client/servers/1a7ce997/users/${guest.uuid}`, done),
       ]);
       const given = yield* handOver(panel);
       assert.deepStrictEqual(given, { username: "exampleuser", data: { userId: "9" }, isUserKnown: true });
@@ -388,6 +390,7 @@ layer(database())("A server of Pterodactyl", (it) => {
         ),
         turn("GET /api/application/servers/5?include=subusers", { data: machineOf(4, []) }),
         turn("PATCH /api/application/servers/5/details", { data: machineOf(9) }, moved),
+        turn("GET /api/application/servers/5?include=subusers", { data: machineOf(9, []) }),
       ]);
       const made = yield* handOver(newcomer.panel);
       assert.isFalse(made.isUserKnown);

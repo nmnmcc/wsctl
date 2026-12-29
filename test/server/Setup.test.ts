@@ -1,12 +1,13 @@
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, Effect, Option, Redacted, Ref, Schema, Struct } from "effect";
 
-import { GatewayView, ModuleView } from "#domain/Modules";
+import { GatewayView, type ModuleSettings, ModuleView } from "#domain/Modules";
 import { OwnAmount } from "#domain/OwnAmount";
 import { Fingerprint, type ServerInput, type ServerTrial, ServerView } from "#domain/Servers";
 import { type Settings as Rules } from "#domain/Settings";
 import { CurrencyCode, HostName } from "#domain/Text";
-import { Database } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Modules from "#server/Modules";
 import { ModuleError } from "#server/modules/ModuleError";
@@ -278,6 +279,42 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
       const registrars = yield* inquiry(Modules.registrarList);
       yield* Schema.decodeEffect(Schema.toType(Schema.Array(ModuleView)), exact)(registrars);
       World.isWith(registrars[1], { name: "namesilo", settings: { sandbox: false }, secrets: ["apiKey"] });
+    }),
+  );
+
+  test.effect("are told by the provider with what it signs, once they are used and nobody has said so", () =>
+    Effect.gen(function* () {
+      const addresses = yield* Ref.make(Array.empty<string>());
+      const save = (enabled: boolean, entered: ModuleSettings = {}) =>
+        Payments.saveGateway({
+          name: "stripe",
+          enabled,
+          settings: { keepMethods: false, publishableKey: "", secretKey: Redacted.make("sk"), ...entered },
+        }).pipe(
+          World.stripeWith({
+            subscribe: ({ href }) => Effect.as(Ref.update(addresses, Array.append(href)), Redacted.make("told")),
+          }),
+        );
+      const secret = Effect.map(
+        inquiry(Modules.settingsOf("gateway:stripe")),
+        Option.map(({ settings }) => settings["webhookSecret"]),
+      );
+      // What is there stays.
+      yield* save(true);
+      assert.deepStrictEqual(yield* secret, Option.some("whsec"));
+
+      yield* operation(
+        Effect.flatMap(Writer, (writer) =>
+          writer.delete(tables.settings).where(eq(tables.settings.key, "gateway:stripe")),
+        ),
+      );
+      yield* save(false);
+      assert.deepStrictEqual(yield* secret, Option.some(undefined));
+      assert.isEmpty(yield* Ref.get(addresses));
+      yield* save(true);
+      yield* save(true);
+      assert.deepStrictEqual(yield* secret, Option.some("told"));
+      assert.deepStrictEqual(yield* Ref.get(addresses), ["https://my.example/api/gateways/stripe/notifications"]);
     }),
   );
 

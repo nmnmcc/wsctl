@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Record, Redacted, Schema, String } from "effect";
+import { Array, Brand, DateTime, Effect, Record, Redacted, Schema, String } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
@@ -12,6 +12,7 @@ import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
 import { operation, withAccount } from "#server/Operation";
 import * as PaymentTokens from "#server/security/PaymentTokens";
+import type { Sealed } from "#server/security/Sealed";
 
 import * as World from "../support/world.ts";
 
@@ -36,7 +37,6 @@ const invoiced = (id: CustomerId, amount: number) =>
   );
 
 /** Stands for what is sealed, as only its bytes matter here. */
-const sealed = (text: string) => new TextEncoder().encode(text);
 
 layer(World.layer, { buildPerTest: true })("What is kept about a customer", (test) => {
   test.effect("is one file of the parts that are asked for, with nothing of other customers", () =>
@@ -87,9 +87,9 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
             .set({
               passwordHash: "hash-of-the-password",
               passwordSince: yield* DateTime.now,
-              totpSecret: sealed("totp-secret"),
+              totpSecret: Brand.nominal<Sealed<"totp">>()(new TextEncoder().encode("totp-secret")),
               totpSince: yield* DateTime.now,
-              phonePin: sealed("pin-4711"),
+              phonePin: Brand.nominal<Sealed<"phonePin">>()(new TextEncoder().encode("pin-4711")),
             })
             .where(eq(tables.users.id, owner.id));
           const stored = yield* PaymentTokens.stored(Redacted.make("pm_secret_token"));

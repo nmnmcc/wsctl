@@ -3,7 +3,7 @@
  * of them end in time, no answer fills the memory, and no failure repeats an
  * address or a header, which may hold a secret.
  */
-import { Context, Effect, Exit, Function, Option, Result, Schema, type Scope, Stream, String } from "effect";
+import { ByteSize, Context, Effect, Exit, Function, Option, Result, Schema, type Scope, Stream, String } from "effect";
 import {
   type Headers,
   HttpClient,
@@ -59,9 +59,6 @@ export interface Answer {
   readonly headers: Headers.Headers;
   readonly text: string;
 }
-
-/** In characters. No answer that is understood here comes near it. */
-const largest = 8 * 1024 * 1024;
 
 /** What the usual codes of Node.js mean. It uses them for whatever went wrong between two machines. */
 const meanings: Readonly<Record<string, string>> = {
@@ -132,18 +129,25 @@ const timely = <A, R>(
     }),
   );
 
+/** Ends an answer that is longer than whoever keeps it takes, so that none fills the memory. */
+export const limited = <E, R>(
+  pieces: Stream.Stream<Uint8Array, E, R>,
+  largest: ByteSize.ByteSize,
+): Stream.Stream<Uint8Array, E | ModuleError, R> =>
+  Stream.limitBytes<E | ModuleError, R>(pieces, largest, () =>
+    Stream.fromEffect(unreachable("The answer is too long.")),
+  );
+
+/** No answer that is understood here comes near it. */
+const largestText = ByteSize.mebibytes(8);
+
 /** Reads an answer as a whole. One without a body, such as `204 No Content`, says nothing. */
 const textOf = (response: HttpClientResponse.HttpClientResponse) =>
   Effect.map(
-    response.stream.pipe(
-      Stream.catchReason("HttpClientError", "EmptyBodyError", () => Stream.empty),
-      Stream.decodeText,
-      Stream.runFoldEffect(
-        () => "",
-        (read, piece) =>
-          read.length + piece.length > largest ? unreachable("The answer is too long.") : Effect.succeed(read + piece),
-      ),
-    ),
+    limited(
+      Stream.catchReason(response.stream, "HttpClientError", "EmptyBodyError", () => Stream.empty),
+      largestText,
+    ).pipe(Stream.decodeText, Stream.mkString),
     (text): Answer => ({ status: response.status, headers: response.headers, text }),
   );
 
@@ -173,7 +177,8 @@ export const glance = Effect.fn("Http.glance", { kind: "client" })(
 /**
  * Sends a request for something that is too large to be read at once, such as
  * a file. A successful answer comes as a stream of what it brings, and any
- * other is read like those of `exchange`.
+ * other is read like those of `exchange`. Whoever keeps what the stream
+ * brings takes it `limited`.
  */
 export const opened = Effect.fn("Http.opened", { kind: "client" })(function* (
   client: HttpClient.HttpClient,

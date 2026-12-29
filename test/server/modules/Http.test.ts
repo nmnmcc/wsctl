@@ -5,7 +5,7 @@ import { createServer } from "node:https";
 
 import { NodeHttpClient, NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Record, Ref, Schema, String, Struct } from "effect";
+import { Array, Context, Effect, Layer, Option, Record, Ref, Result, Schema, String, Struct } from "effect";
 import { Headers, HttpClient, HttpClientRequest, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { IpNetwork } from "effect/net";
 
@@ -15,6 +15,7 @@ import { exchange, glance, Http, json, opened, Visited } from "#server/modules/H
 import * as Undici from "#server/modules/Undici";
 import { Reach } from "#server/security/Reach";
 
+import { simulate } from "../../support/http.ts";
 import { selfSigned } from "../../support/tls.ts";
 import { watching } from "../../support/watching.ts";
 
@@ -245,6 +246,28 @@ const said = (type: string, text: string, status = 200) =>
     ),
     Struct.get("detail"),
   );
+
+/** What comes of an answer of so many bytes that is read as a whole. */
+const read = (length: number) =>
+  Effect.gen(function* () {
+    const { http } = yield* simulate(() => ({ body: String.repeat(length)("a") }));
+    const { verifying } = Context.get(yield* Layer.build(http), Http);
+    return yield* Effect.result(exchange(verifying, HttpClientRequest.get("https://panel.example/list")));
+  });
+
+layer(Layer.empty)("An answer that is read as a whole", (test) => {
+  test.effect("is no longer than 8 MiB, so that none fills the memory", () =>
+    Effect.gen(function* () {
+      const most = 8 * 1024 * 1024;
+      assert.deepStrictEqual(
+        Result.map(yield* read(most), ({ text }) => text.length),
+        Result.succeed(most),
+      );
+      const failure = Result.getFailure(yield* read(most + 1));
+      assert.deepStrictEqual(Option.map(failure, Struct.get("detail")), Option.some("The answer is too long."));
+    }),
+  );
+});
 
 layer(Layer.empty)("An answer that is not one", (test) => {
   test.effect("is told with what came instead of it, and with what to look at", () =>

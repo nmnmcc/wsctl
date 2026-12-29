@@ -90,7 +90,9 @@ layer(World.layer, { buildPerTest: true })("An objection to an invoice", (test) 
       ]);
       const ada = yield* addAdmin("Ada", [departmentId]);
       World.isWith((yield* staffView(ada, ticketId)).service ?? undefined, { id: service.id });
-      World.isWith(yield* inquiry(Billing.staffView(id)), { objection: { id: ticketId, number } });
+      World.isWith(yield* inquiry(Billing.staffView(id)), {
+        tickets: [{ id: ticketId, number, subject }],
+      });
 
       // The first notice would be sent on the 16th.
       yield* World.liveThrough("2025-02-21");

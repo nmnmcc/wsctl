@@ -107,6 +107,7 @@ const fill = Effect.fnUntraced(function* (
   yield* operation(
     Automation.plan(ticket.id, {
       due: { _tag: "After", hours: 200 },
+      skipsRestDays: false,
       limit: "always",
       does: { ...noAction, note: `Look at ${name}` },
     }),
@@ -299,6 +300,8 @@ layer(Post.layer, { buildPerTest: true })("Tickets that were merged", (test) => 
         yield* operation(Filing.removeReply(one.id, message)).pipe(asAdmin(admin));
       const split = yield* operation(
         Filing.split(one.id, {
+          assigneeId: null,
+          serviceId: null,
           replies: idsOf("Take this elsewhere"),
           departmentId: desk,
           subject: "Something else",

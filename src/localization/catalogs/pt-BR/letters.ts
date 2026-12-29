@@ -81,6 +81,7 @@ export const letters: LetterWords = {
     ServiceMoved: `Novo servidor: ${service}`,
     ServiceChanged: `Serviço alterado: ${service}`,
     PricesChanged: "Novos preços a partir de {{day}}",
+    DiscountChanged: "Novos preços a partir da sua próxima fatura",
     UsageWarning: `{{share}} da quantidade incluída usados: ${service}`,
     UsageLimitReached: `Limite de {{limit}} atingido: ${service}`,
     CancellationReceived: `Cancelamento: ${service}`,
@@ -112,6 +113,7 @@ export const letters: LetterWords = {
     TicketOpinion: "Avaliação do chamado {{ticket}}",
     MailRefused: "Mensagem não aceita{{#subject}}: {{subject}}{{/subject}}",
     IssueTold: "{{status}}: {{subject}}",
+    VersionReleased: "Nova versão: {{file}}{{#version}} {{version}}{{/version}}",
     WorkAhead: "Trabalhos planejados: {{subject}}",
     IssueSummary: "Relatório: {{subject}}",
     StockWaitInvited: "Lista de espera de {{product}}: endereço a confirmar",
@@ -313,6 +315,7 @@ export const letters: LetterWords = {
     used: "Usado",
     username: "Nome de usuário",
     validUntil: "Válido até",
+    version: "Versão",
     work: "Trabalho",
   },
   said: {
@@ -364,6 +367,7 @@ export const letters: LetterWords = {
       "Se não foi você, escolha uma nova senha imediatamente e entre em contato com a {{company}}, pois outra pessoa talvez possa entrar em seu nome.",
     new_price:
       "O novo preço vale a partir da primeira renovação nesse dia ou depois. O que já está pago continua como está.",
+    new_prices: "Os novos preços valem a partir da sua próxima fatura. O que já está pago continua como está.",
     next_in_line: "Depois disso, a reserva passa para a próxima pessoa da lista de espera.",
     no_more_billed: "Nada mais é cobrado de você por isso. As faturas continuam na sua conta.",
     now_billed: "A partir de agora, a cobrança é feita nesta conta.",

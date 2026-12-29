@@ -11,9 +11,11 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import * as Amount from "#domain/Amount";
 import { CurrencyCode } from "#domain/Text";
+import * as Categories from "#server/Categories";
 import * as Currencies from "#server/Currencies";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Downloads from "#server/Downloads";
 import { Backend } from "#server/http/Backend";
 import { inquiry, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
@@ -51,6 +53,8 @@ const samplesIn = (guide: string) =>
 
 /** Something of each kind that the samples name. */
 const furnished = Effect.gen(function* () {
+  // The guides name days of the year in which they were written.
+  yield* World.setDay("2026-12-31");
   yield* World.setRules({ entryLinks: true });
   yield* Payments.saveGateway({
     name: "banktransfer",
@@ -81,6 +85,19 @@ layer(services, { buildPerTest: true })("The samples of the guides", (test) => {
       const { id: customerId } = yield* World.addCustomer("Ada", { currency: euro });
       yield* World.order(customerId, { products: [World.cartProduct(productId)] });
       const [service] = (yield* inquiry(ServiceList.list({ customerId }))).entries;
+      const categoryId = yield* operation(
+        Categories.add({ parentId: null, name: { en: "Tools" }, readers: "customers", position: 0 }),
+      );
+      const downloadId = yield* operation(
+        Downloads.add({
+          categoryId,
+          title: { en: "Tool" },
+          body: {},
+          access: { _tag: "Owners", products: [productId] },
+          position: 0,
+          version: World.version,
+        }),
+      );
       const { key } = yield* operation(
         Staff.addKey(yield* addAdmin("Ada"), { description: "Shop", permissions: ["all"], networks: [], days: null }),
       );
@@ -93,6 +110,7 @@ layer(services, { buildPerTest: true })("The samples of the guides", (test) => {
 
       const place = yield* files.makeTempDirectoryScoped();
       yield* files.writeFile(path.join(place, "statement.xml"), statement([], "EUR"));
+      yield* files.writeFileString(path.join(place, "tool.zip"), "a tool");
       yield* files.makeDirectory(path.join(place, "moving"));
       yield* files.writeFileString(path.join(place, "moving/customers.csv"), "id,name,email\n1,Kim,kim@example.org\n");
       yield* files.writeFileString(path.join(place, "moving/services.csv"), "id,customer,product\n");
@@ -115,6 +133,7 @@ layer(services, { buildPerTest: true })("The samples of the guides", (test) => {
             WSCTL: url,
             KEY: Redacted.value(key),
             PRODUCT: productId,
+            DOWNLOAD: downloadId,
             SERVICE: service?.id ?? "",
           },
         }),

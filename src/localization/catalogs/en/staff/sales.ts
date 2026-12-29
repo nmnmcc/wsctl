@@ -471,6 +471,7 @@ export const sales = {
       day: "Day",
       cause: "Reason",
       refunds: "Credit unused time",
+      keeps: "Keep the data",
       deletion: "Data deleted",
       deletionOf: (size: string) => `Data deleted, ${size}`,
       remains: "No panel, data stays on the server",

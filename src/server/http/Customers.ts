@@ -105,6 +105,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     editContact: (request) => change(Contacts.editAll(request.params.contactId, request.payload))(request),
     removeContact: (request) => change(Contacts.remove(request.params.contactId))(request),
     inviteContact: (request) => change(Contacts.inviteAgain(request.params.contactId))(request),
+    findTaxId: ({ params }) => TaxIds.find(params.number),
     taxIdChecks: (request) => read(TaxIds.list(request.query))(request),
     checkTaxId: ({ params }) => explained(TaxIds.checkNow(params.id)),
     cards: ({ query }) => inquiry(Accounts.cards(query.search)),
@@ -112,7 +113,9 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     groups: () => inquiry(Accounts.groups),
     groupSavings: () => inquiry(Regrouping.savings),
     addGroup: ({ payload }) => operation(Accounts.addGroup(payload)),
-    editGroup: ({ params, payload }) => operation(Accounts.editGroup(params.id, payload)),
+    getGroup: ({ params }) => inquiry(Accounts.getGroup(params.id)),
+    groupPrices: ({ params, query }) => inquiry(Regrouping.pricesOf(params.id, query.discount)),
+    editGroup: ({ params, payload }) => operation(Regrouping.edit(params.id, payload)),
     removeGroup: ({ params }) => operation(Accounts.removeGroup(params.id)),
   }),
 );

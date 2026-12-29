@@ -9,7 +9,7 @@ import { foreign } from "#components/Prose";
 import { Day } from "#components/Show";
 import type { Wording } from "#components/Words";
 import type { ArticleEntry, ArticleView, Section } from "#domain/Content";
-import type { DownloadEntry } from "#domain/Downloads";
+import type { DownloadEntry, VersionEntry } from "#domain/Downloads";
 import type { CategoryId } from "#domain/Ids";
 import { addressIn, type CustomerVisit } from "#domain/Site";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
@@ -84,14 +84,33 @@ export const Changed = <M>(h: Html.H<M>, words: Wording, at: DateTime.Utc) => Da
 export const FileLink = <M>(h: Html.H<M>, { visit, words }: Reads, { id, title }: DownloadEntry) =>
   h.a
     .attrs({
-      href: addressIn(visit.site, addresses.content.download({ params: { id } })),
+      href: addressIn(visit.site, addresses.content.download({ params: { id }, query: {} })),
       rel: "external",
       lang: foreign(words, title),
     })
     .children(title.text);
 
-/** What comes when one follows the link to a file. */
-export const sizeOf = ({ texts, words }: Reads, { file }: DownloadEntry): string =>
+/** Leads to all versions of a file, and says which one the link to the file brings. One that has neither number nor others needs none. */
+export const VersionLink = <M>(
+  h: Html.H<M>,
+  { texts, words }: Reads,
+  { id, latest, title, versions }: DownloadEntry,
+) => {
+  const { help: own } = texts.content;
+  if (latest.number === null && versions === 1) return null;
+  const label = latest.number === null ? own.versions : own.version(latest.number);
+  return h.div.class("small").children(
+    h.a
+      .attrs({
+        href: CustomerRoute.Download.href({ params: { id } }),
+        "aria-label": words.messages.common.about(title.text, label),
+      })
+      .children(label),
+  );
+};
+
+/** What comes when one follows the link to a version of a file. */
+export const sizeOf = ({ texts, words }: Reads, { file }: Pick<VersionEntry, "file">): string =>
   file === null ? texts.content.help.elsewhere : words.format.fileSize(file.size);
 
 /** The outermost categories, with how much is in each. */

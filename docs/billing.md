@@ -292,7 +292,8 @@ which they were placed. **Export** downloads what the list shows then, all pages
 Tick some orders [in the list](first-steps.md#lists) to accept, refuse or delete them at once, or to try those again
 whose setup failed. Those for which a rule
 forbids it stay as they are and stay ticked, and you read why. **Write to customers** begins a
-[mail](mail.md#write-to-customers) to all who placed the chosen orders, each of them once.
+[mail](mail.md#write-to-customers) to all who placed the chosen orders, each of them once. An order that waits can also be
+accepted or rejected from the page of its customer.
 
 **Cancel unpaid orders** cancels an order that is still unpaid so many days after its invoice was due. It is off at
 first, so that unpaid orders stay. An order of which something runs already, because its product is set up **When ordered**,
@@ -917,9 +918,11 @@ There they can enter another address for the receipt, such as that of their book
 with the invoices as files and no link into the account. Those of the account still get theirs, nothing about the account or its contacts changes,
 and wsctl forgets the address once the receipt is sent, when the payment fails or another one is begun, and after 60 days at the latest.
 
-Staff can ask for it as well. **One payment with others** on the page of an invoice makes a [link](#when-somebody-else-pays)
-that is good for 14 days, and asks the customer by mail to pay if you want. You can switch this off for customers under
-**Joint payment of several invoices** in the settings. Staff can always do it.
+Staff can ask for it as well. **One payment with others** on the page of an invoice lists what else the customer has not paid,
+with a sum of what is ticked, and money at your bank that is probably from them. From there staff mail a
+[link](#when-somebody-else-pays) to the customer, who finds the payment in their account as well, or to anybody else who
+pays. They say for how long it is good and whether the invoices are attached, and without a recipient they get the link to pass
+it on. You can switch this off for customers under **Joint payment of several invoices** in the settings. Staff can always do it.
 
 ### When somebody else pays
 
@@ -1231,7 +1234,8 @@ Unpaid invoices say how they are to be paid and what is **Scheduled**: what wsct
 is a reminder, a charge, an overdue notice, a late fee, the suspension or termination of a service, or the cancellation of the
 invoice, or the day on which a domain ends that the invoice would renew. It follows from your rules, from the terms of the customer
 and from what was done before, so it changes as soon as one of them does. A card that has expired is said to be, as it cannot be
-charged. **Overdue** can be narrowed down to what is late for at least 7, 14, 30, 60 or 90 days. The report **Unpaid invoices**
+charged. **Overdue** can be narrowed down to what is late for at least 7, 14, 30, 60 or 90 days, and to what a colleague looks
+after or nobody does. The report **Unpaid invoices**
 and its file have the same step and day for each.
 
 Tick some invoices to do something to all of them. A bar at the lower edge has the likeliest as buttons, and the rest in its menu:
@@ -1245,6 +1249,7 @@ Tick some invoices to do something to all of them. A bar at the lower edge has t
 | **Send again**                       | unpaid or paid             | Each customer gets the mail about the invoice, or the receipt, again     |
 | **Extend due date**                  | unpaid                     | All get the same later day                                               |
 | **Await payment**                    | unpaid                     | All wait until the same day                                              |
+| **Assign**                           | overdue                    | A colleague looks after them, or nobody does any more                    |
 | **Hand over to collection**          | unpaid and not on hold     | As [below](#debts-that-somebody-else-collects)                           |
 | **Cancel invoices**                  | drafts or unpaid           | With one reason for all of them                                          |
 | **Merge invoices**                   | unpaid, of one customer    | As [with others](#copies-parts-and-one-for-several)                      |
@@ -1866,8 +1871,8 @@ Without the setting, customers write a ticket as about anything else.
 - **Delete draft** takes a draft away as if it had never been written. It needs the permission to **Delete** in billing.
   Only a draft can be deleted: an invoice that was issued is cancelled or taken back with a credit note, and a payment
   is [taken out of the books](#refunds).
-- **Merge with others** makes one invoice of several that a customer has not paid. The others are cancelled with credit
-  notes. What was paid for them pays the new one, which is due when the first of them was, but not before today. wsctl
+- **Merge with others**, on the same page as [one payment for several](#several-invoices-at-once), makes one invoice of those that
+  are ticked. The others are cancelled with credit notes. What was paid for them pays the new one, which is due when the first of them was, but not before today. wsctl
   charges a stored card for it by itself only if it would have done so for all of them.
 
 ## E-invoices
@@ -2282,9 +2287,11 @@ the form says on which day [the data are deleted](#the-data-of-an-ended-website)
 Staff end one with **End service** in the menu of its page, whatever that setting says. They choose
 
 - **the day**: the last one that is paid for, today, or any other. If it is later than that, the service is invoiced until
-  then, and no longer. To end a service today, staff need the right to work at the panels too, as its data are deleted at
-  once.
+  then, and no longer. To end a service today, staff need the right to work at the panels too, as its data can be deleted
+  at once.
 - **the reason**, which only staff see, and what the customer reads about it.
+- **for how long the data stay**, if it is a website. It says at first what [your rules](#the-data-of-an-ended-website) say, and
+  0 days delete them with the end.
 - **what becomes of the time that is paid for after that day**, if there is any. With **Credit unused time**, a credit
   note gives it back by days, with its taxes, when the service ends. After a change to a cheaper plan it is what that time
   costs now, as [the change](#changing-a-plan) has settled the rest.
@@ -2306,7 +2313,8 @@ When the time comes, the account is deleted at the panel with everything in it.
 With **Keep the data of ended websites** in **Settings → Orders and services**, the account of a website is not deleted on
 that day, but stopped, and deleted so many days later. For the customer the service has ended: nothing is invoiced any more, and
 nobody gets into the panel or reads mail there. The forms, the mails and the page of the service name the day on which the data
-are deleted, and a mail reminds of it seven days before, if they are kept for longer than that.
+are deleted, and a mail reminds of it seven days before, if they are kept for longer than that. Staff who end a website can say
+another number of days for this one, also where the setting is off.
 
 - Until then staff can have the service go on, with **Resume** on its page. It is invoiced from the day until which it was paid, so
   [move that day](#changing-a-plan) first if the time in between is not to be paid. Add-ons that ended with it do not come back.
@@ -2651,14 +2659,26 @@ them pays in a month for all that renews, now and in the other group, and which 
 are.
 
 - **Discount**, as above.
+- **Tax-exempt**, **Manual payment only**, **No overdue notices** and **No late fees**, as for
+  [one customer](#terms-for-one-customer). Whoever is in a group that pays manually reads that instead of the settings for
+  automatic charges.
 - **No suspension when overdue**: their services are neither suspended nor ended, and they still get their reminders.
 - **One invoice per service and domain**: each is renewed with an invoice of its own. Otherwise everything that is to be
   renewed on one day is on one invoice. A service keeps its add-ons on its invoice.
 - **Invoice lines not grouped**, as below.
 
-The list of groups says how many customers are in each, and what its discount takes off in a month of all that renews for them, in your
-currency. All but the discount can also be agreed with one customer alone. The group stands beside a customer in their list, on their page, and
+The list of groups says how many customers are in each, whether it has extension prices of its own, and what its discount
+takes off in a month of all that renews for them, in your currency. All but the discount can also be agreed with one customer alone. The group stands beside a customer in their list, on their page, and
 where the page of something else says whose it is.
+
+The page of a group has these terms on one side, and on the other its customers: what renews for each, the day of the next
+invoice, and what they pay in a month by the price list and with the discount. **Add** puts another one into the group. Of a
+large group the first 50 are listed by their names, and the sum counts all of them. Whoever has closed their account is
+neither listed nor counted. Only staff who may see invoices see what somebody pays.
+
+As you write another discount, one more column says what each would pay, and **Effects** what it comes to. It holds from
+their next invoice on. With **Notify … customers by email**, each of those who pay something else gets
+[a mail](mail.md) that names the new price and the former one of everything that renews.
 
 Whoever has five hosting packages that cost the same reads “5 × Web hosting” on the invoice, in mails and on the PDF. That is
 **Group similar lines** in the settings. Some customers want to see each line, and so does staff on the page of the invoice.

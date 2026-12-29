@@ -6,6 +6,7 @@ import { assert, layer } from "@effect/vitest";
 import { eq, sql } from "drizzle-orm";
 import { Array, Effect, Exit, HashMap, Option, Ref, Schema, Struct } from "effect";
 
+import { CalendarDate } from "#domain/CalendarDate";
 import type { ServiceId } from "#domain/Ids";
 import { NewService, ServiceEdit } from "#domain/Services";
 import { HostName } from "#domain/Text";
@@ -37,6 +38,24 @@ const kept = Effect.gen(function* () {
 const cancel = ({ customerId, id }: Provisioning.Subject) =>
   Effect.andThen(
     World.onAccount(customerId, Endings.request(id, { kind: "immediate", reason: "", stopDomain: false })),
+    World.work,
+  );
+
+/** Has staff end a service on a day and say for how long what is in it stays. */
+const decide = ({ customerId, id }: Provisioning.Subject, keptFor: number, endsOn: string) =>
+  Effect.andThen(
+    World.onAccount(
+      customerId,
+      Endings.decide(id, {
+        endsOn: CalendarDate.make(endsOn),
+        cause: "wish",
+        reason: "",
+        isRefunded: false,
+        isMailed: true,
+        keptFor,
+        stopDomain: false,
+      }),
+    ),
     World.work,
   );
 
@@ -166,6 +185,37 @@ layer(World.layer, { buildPerTest: true })("A website that has ended", (test) =>
       assert.isNull(yield* atPanel(service.id));
       World.isWith(yield* World.serviceNow(service.id), { status: "cancelled", keptUntil: null });
       assert.strictEqual(yield* answerOf(Provisioning.unsuspend(service, "any")), "service_not_in_state");
+    }),
+  );
+
+  test.effect("stays for as long as staff say of this one, whatever the rules say", () =>
+    Effect.gen(function* () {
+      const gone = yield* kept;
+      yield* decide(gone, 0, "2025-01-15");
+      World.isWith(yield* World.serviceNow(gone.id), { status: "cancelled", keptUntil: null });
+      assert.isNull(yield* atPanel(gone.id));
+
+      const [short, long] = [yield* kept, yield* kept];
+      yield* World.setRules({ keepEndedFor: null });
+      World.isWith(yield* inquiry(Services.staffView(long.id)), { keptFor: 0 });
+      yield* decide(long, 14, "2025-01-20");
+      World.isWith(yield* inquiry(Services.staffView(long.id)), { keptFor: 14 });
+      const session = World.contactOf(long.customerId, ["services"]);
+      World.isWith(yield* inquiry(ofAccount(long.customerId)(OwnServices.view(session, long.id))), {
+        deletedOn: "2025-02-03",
+      });
+      yield* onDay("2025-01-20");
+      World.isWith(yield* World.serviceNow(long.id), { status: "cancelled", keptUntil: "2025-02-03" });
+      yield* decide(short, 5, "2025-01-20");
+      World.isWith(yield* World.serviceNow(short.id), { status: "cancelled", keptUntil: "2025-01-25" });
+
+      yield* onDay("2025-01-25");
+      assert.isNull(yield* atPanel(short.id));
+      assert.notInclude(yield* mails, "ServiceDeletedSoon");
+      yield* onDay("2025-01-27");
+      assert.include(yield* mails, "ServiceDeletedSoon");
+      yield* onDay("2025-02-03");
+      assert.isNull(yield* atPanel(long.id));
     }),
   );
 

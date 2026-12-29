@@ -56,6 +56,8 @@ export const topicOf: Readonly<Record<DailyTask, TaskTopic>> = {
   compare: "services",
   test: "system",
   check_files: "system",
+  test_mails: "system",
+  place_networks: "system",
   announce_work: "customers",
   follow_up: "customers",
   affiliate_month: "customers",
@@ -127,8 +129,8 @@ export const conditionOf: Readonly<Record<DailyTask, (rules: Settings) => TaskCo
   end: () => ownDay,
   last_day: () => ownDay,
   begin: ({ withdrawals }) => (Array.isReadonlyArrayEmpty(withdrawals) ? null : ownDay),
-  remind_kept: ({ keepEndedFor }) => (keepEndedFor === null ? null : ownDay),
-  delete_kept: ({ keepEndedFor }) => (keepEndedFor === null ? null : ownDay),
+  remind_kept: () => ownDay,
+  delete_kept: () => ownDay,
   resume: () => ownDay,
   suspend: ({ suspendAfter }) => after("due", suspendAfter),
   announce_deletion: (rules) => after("due", announcedAfter(rules)),
@@ -148,6 +150,8 @@ export const conditionOf: Readonly<Record<DailyTask, (rules: Settings) => TaskCo
   compare: () => daily,
   test: () => daily,
   check_files: () => daily,
+  test_mails: ({ sendMails }) => (sendMails ? daily : null),
+  place_networks: ({ askForCountries }) => (askForCountries ? daily : null),
   announce_work: () =>
     around(
       "begin",

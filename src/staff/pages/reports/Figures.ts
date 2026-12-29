@@ -123,6 +123,12 @@ const shapes: Readonly<Partial<Record<ReportName, Shape>>> = {
   scores: {
     picture: { by: "administrator", values: ["opinions"] },
   },
+  turned_away: {
+    more: [[drawn("turned_away_countries")], [listed("turned_away_networks")]],
+  },
+  turned_away_countries: {
+    picture: { by: "country", values: ["attempts"] },
+  },
   project_time: {
     picture: { by: "administrator", values: ["hours"] },
   },

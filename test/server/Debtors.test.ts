@@ -168,7 +168,10 @@ layer(Post.layer, { buildPerTest: true })("Customers who are late", (test) => {
       // A payment that staff ask for can be for one alone as well.
       yield* Post.clear;
       const payableId = yield* World.onAccount(charles.id, Payables.join({ invoices: [only] }));
-      yield* Post.deliver({ _tag: "Customer", id: charles.id }, { _tag: "PaymentRequested", payableId });
+      yield* Post.deliver(
+        { _tag: "Customer", id: charles.id },
+        { _tag: "PaymentRequested", payableId, isEnclosed: false },
+      );
       assert.include((yield* Post.onlyLetter).text, `\nRechnung: ${yield* numberOf(only)}\n`);
     }),
   );

@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Stream, String } from "effect";
+import { Array, Brand, Effect, Stream, String } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Usage as UseOfServer } from "#domain/Services";
@@ -11,6 +11,7 @@ import * as Metering from "#server/Metering";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
 import * as Reports from "#server/Reports";
+import type { Sealed } from "#server/security/Sealed";
 import * as Usage from "#server/Usage";
 
 import * as World from "../support/world.ts";
@@ -139,7 +140,7 @@ layer(World.layer, { buildPerTest: true })("What a service uses", (test) => {
       Effect.gen(function* () {
         yield* World.setDay("2025-03-03");
         const { id } = yield* World.runningMachine;
-        const password = new Uint8Array(40);
+        const password = Brand.nominal<Sealed<"service">>()(new Uint8Array(40));
         yield* operation(Writer.use((writer) => writer.update(services).set({ password }).where(eq(services.id, id))));
         assert.strictEqual(yield* World.dailyWork, 0);
         yield* World.work;

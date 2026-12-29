@@ -1,0 +1,300 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d4336aed-f515-4dd9-8a62-ddd2e6570828",
+  "prevIds": [
+    "f179a4a7-ae7c-4d37-b94f-1a2fb2602b7c",
+    "88d9c337-1c96-4160-994f-e68acbcf8614"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "network_countries"
+      ],
+      "writes": [
+        "s|tbl|public.network_countries",
+        "n|tbl|public.network_countries",
+        "e|tbl|public.network_countries",
+        "n|rel|public.network_countries",
+        "n|type|public.network_countries",
+        "n|rel|public.network_countries_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "turned_away"
+      ],
+      "writes": [
+        "s|tbl|public.turned_away",
+        "n|tbl|public.turned_away",
+        "e|tbl|public.turned_away",
+        "n|rel|public.turned_away",
+        "n|type|public.turned_away",
+        "n|rel|public.turned_away_once"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "network_countries",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "turned_away",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "network_countries",
+        "name": "start",
+        "type": "inet",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "network_countries",
+        "name": "country",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "turned_away",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "turned_away",
+        "name": "by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "turned_away",
+        "name": "network",
+        "type": "cidr",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "turned_away",
+        "name": "country",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "turned_away",
+        "name": "times",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "network_countries",
+        "name": "network_countries_pkey",
+        "columns": [
+          "start"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "turned_away",
+        "name": "turned_away_once",
+        "nameExplicit": true,
+        "columns": [
+          "day",
+          "by",
+          "network",
+          "country"
+        ],
+        "nullsNotDistinct": true,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "turned_away",
+        "name": "turned_away_place",
+        "value": "\"network\" is null or \"country\" is null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "costs",
+          "settlements",
+          "reprice",
+          "price_change",
+          "change_plan",
+          "merge",
+          "meter",
+          "invoice",
+          "lapse",
+          "charge",
+          "tell_charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "remind_quote",
+          "late_fee",
+          "give_up",
+          "remind_last_day",
+          "end",
+          "last_day",
+          "begin",
+          "remind_kept",
+          "delete_kept",
+          "resume",
+          "suspend",
+          "announce_deletion",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "free_names",
+          "rest",
+          "tax_ids",
+          "usage",
+          "compare",
+          "test",
+          "check_files",
+          "test_mails",
+          "place_networks",
+          "announce_work",
+          "follow_up",
+          "affiliate_month",
+          "statement",
+          "figures",
+          "delete",
+          "close",
+          "erase",
+          "sweep",
+          "move",
+          "backup"
+        ]
+      }
+    }
+  ]
+}

@@ -256,14 +256,14 @@ export const relations = defineRelations(schema, (r) => ({
     identities: r.many.identities(),
   },
   downloads: {
-    former: r.many.formerFiles(),
+    versions: r.many.downloadVersions(),
     products: r.many.products({
       from: r.downloads.id.through(r.downloadProducts.downloadId),
       to: r.products.id.through(r.downloadProducts.productId),
     }),
   },
-  formerFiles: {
-    download: r.one.downloads({ from: r.formerFiles.downloadId, to: r.downloads.id }),
+  downloadVersions: {
+    download: r.one.downloads({ from: r.downloadVersions.downloadId, to: r.downloads.id, optional: false }),
   },
   mailTemplates: {
     files: r.many.templateFiles(),
@@ -343,6 +343,8 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.invoices.id.through(r.objections.invoiceId),
       to: r.tickets.id.through(r.objections.ticketId),
     }),
+    /** Those that staff have opened or filed for it. */
+    tickets: r.many.tickets({ from: r.invoices.id, to: r.tickets.invoiceId }),
   },
   jointPayments: {
     customer: r.one.customers({ from: r.jointPayments.customerId, to: r.customers.id, optional: false }),
@@ -694,8 +696,10 @@ export const relations = defineRelations(schema, (r) => ({
     customer: r.one.customers({ from: r.tickets.customerId, to: r.customers.id }),
     contact: r.one.contacts({ from: r.tickets.contactId, to: r.contacts.id }),
     service: r.one.services({ from: r.tickets.serviceId, to: r.services.id }),
+    /** The one that staff have named. */
+    invoice: r.one.invoices({ from: r.tickets.invoiceId, to: r.invoices.id }),
     /** Those that the customer says are wrong. */
-    invoices: r.many.invoices({
+    objected: r.many.invoices({
       from: r.tickets.id.through(r.objections.ticketId),
       to: r.invoices.id.through(r.objections.invoiceId),
     }),

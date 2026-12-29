@@ -261,12 +261,12 @@ export const Invoice = Html.component({
 
       /** What else it belongs to. */
       const related = (
-        { customer, hold, objection, orders, replacedBy, replaces }: StaffInvoiceView,
+        { customer, hold, orders, replacedBy, replaces, tickets }: StaffInvoiceView,
         unmatched: Money | null,
       ) =>
         (unmatched !== null ||
           hold?._tag === "Payment" ||
-          objection !== null ||
+          Array.isReadonlyArrayNonEmpty(tickets) ||
           replacedBy !== null ||
           Array.isReadonlyArrayNonEmpty(orders) ||
           Array.isReadonlyArrayNonEmpty(replaces)) &&
@@ -284,13 +284,19 @@ export const Invoice = Html.component({
             ],
             [
               titles.Ticket,
-              objection === null
+              Array.isReadonlyArrayEmpty(tickets)
                 ? null
-                : visit.may("support")
-                  ? h.a
-                      .attr("href", StaffRoute.Ticket.href({ params: { id: objection.id } }))
-                      .children(objection.number)
-                  : objection.number,
+                : h.div.children(
+                    ...Array.map(tickets, ({ id, number, subject }) =>
+                      h.div
+                        .key(id)
+                        .children(
+                          visit.sees("Ticket")
+                            ? h.a.attr("href", StaffRoute.Ticket.href({ params: { id } })).children(subject)
+                            : number,
+                        ),
+                    ),
+                  ),
             ],
             [
               billing.invoices.unmatched,

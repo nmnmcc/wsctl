@@ -81,6 +81,7 @@ export const letters: LetterWords = {
     ServiceMoved: `新しいサーバー：${service}`,
     ServiceChanged: `サービスの変更：${service}`,
     PricesChanged: "{{day}} からの新しい料金",
+    DiscountChanged: "次回の請求書からの新しい料金",
     UsageWarning: `無料分の {{share}} を使用：${service}`,
     UsageLimitReached: `上限 {{limit}} に到達：${service}`,
     CancellationReceived: `解約の受付：${service}`,
@@ -112,6 +113,7 @@ export const letters: LetterWords = {
     TicketOpinion: "お問い合わせ {{ticket}} の評価",
     MailRefused: "受け付けられなかったメール{{#subject}}：{{subject}}{{/subject}}",
     IssueTold: "{{status}}：{{subject}}",
+    VersionReleased: "新しいバージョン：{{file}}{{#version}} {{version}}{{/version}}",
     WorkAhead: "メンテナンスの予定：{{subject}}",
     IssueSummary: "総括：{{subject}}",
     StockWaitInvited: "{{product}} の入荷通知：メールアドレスの確認",
@@ -314,6 +316,7 @@ export const letters: LetterWords = {
     used: "使用量",
     username: "ユーザー名",
     validUntil: "有効期限",
+    version: "バージョン",
     work: "作業",
   },
   said: {
@@ -364,6 +367,7 @@ export const letters: LetterWords = {
     new_password:
       "お心当たりがない場合は、第三者がログインできる状態になっている可能性があります。すぐに新しいパスワードを設定し、{{company}} にご連絡ください。",
     new_price: "新しい料金は、この日以降の最初の更新から適用されます。お支払い済みの分は変わりません。",
+    new_prices: "新しい料金は次回の請求書から適用されます。お支払い済みの分は変わりません。",
     next_in_line: "期限を過ぎると、次にお待ちの方にご案内します。",
     no_more_billed: "以後、お客様への請求はありません。これまでの請求書はお客様のアカウントに残ります。",
     now_billed: "以後の料金は、このアカウントに請求されます。",

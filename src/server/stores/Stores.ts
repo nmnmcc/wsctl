@@ -55,9 +55,8 @@ export interface Kept {
 const {
   attachments,
   customerFiles,
-  downloads,
+  downloadVersions,
   fileHomes,
-  formerFiles,
   lookFiles,
   pictures,
   portraits,
@@ -75,8 +74,7 @@ type Table =
   | typeof quoteFiles
   | typeof sendingFiles
   | typeof templateFiles
-  | typeof downloads
-  | typeof formerFiles
+  | typeof downloadVersions
   | typeof lookFiles
   | typeof pictures
   | typeof customerFiles
@@ -84,7 +82,7 @@ type Table =
 const records: { readonly [kind in FileKind]: ReadonlyArray<Table> } = {
   attachments: [attachments, sendingFiles, projectFiles, quoteFiles],
   mails: [templateFiles],
-  downloads: [downloads, formerFiles],
+  downloads: [downloadVersions],
   pictures: [pictures],
   accounts: [customerFiles],
   portraits: [portraits],

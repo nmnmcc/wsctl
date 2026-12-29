@@ -1,6 +1,7 @@
 /** The numbers under which the tax authorities of Europe know companies, and what those say about them. */
 import { Array, Option, Schema, String } from "effect";
 
+import { Address } from "./Address.ts";
 import { TaxIdCheckId } from "./Ids.ts";
 import { AuthorityName } from "./Modules.ts";
 import { expects } from "./Problem.ts";
@@ -118,6 +119,19 @@ export const confirmed = ({ confirmedTaxId, taxId }: Confirmable): Option.Option
  */
 export const TaxIdState = Schema.Literals(["awaited", "confirmed", "unknown"]);
 export type TaxIdState = typeof TaxIdState.Type;
+
+/** What is known of the number of somebody who has no account yet. */
+export const FoundTaxId = Schema.Struct({
+  /** Taxes are charged unless it is confirmed. */
+  state: TaxIdState,
+  /** Whose it is, if the authority tells that. */
+  name: Schema.String,
+  /** The same of the address, as far as it can be read as one of its country. */
+  address: Schema.NullOr(Address),
+});
+
+/** The same for staff, with the number as authorities write it: without spaces, and in capitals. */
+export const RegisteredTaxId = Schema.Struct({ number: Schema.String, ...FoundTaxId.fields });
 
 /** An answer of an authority, which is kept as evidence. */
 export const TaxIdCheck = Schema.Struct({

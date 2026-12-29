@@ -87,6 +87,9 @@ export const pages = {
   CustomerGroups: Component.lazy("CustomerGroups", () =>
     import("./pages/customers/CustomerGroups.ts").then((file) => file.CustomerGroups),
   ),
+  CustomerGroup: Component.lazy("CustomerGroup", () =>
+    import("./pages/customers/CustomerGroup.ts").then((file) => file.CustomerGroup),
+  ),
   Users: Component.lazy("Users", () => import("./pages/customers/Users.ts").then((file) => file.Users)),
   User: Component.lazy("User", () => import("./pages/customers/User.ts").then((file) => file.User)),
   Mailings: Component.lazy("Mailings", () => import("./pages/customers/Mailings.ts").then((file) => file.Mailings)),
@@ -158,9 +161,6 @@ export const pages = {
   ),
   Billable: Component.lazy("Billable", () => import("./pages/billing/Billable.ts").then((file) => file.Billable)),
   Renewals: Component.lazy("Renewals", () => import("./pages/billing/Renewals.ts").then((file) => file.Renewals)),
-  MergeInvoices: Component.lazy("MergeInvoices", () =>
-    import("./pages/billing/MergeInvoices.ts").then((file) => file.MergeInvoices),
-  ),
   GatherInvoices: Component.lazy("GatherInvoices", () =>
     import("./pages/billing/GatherInvoices.ts").then((file) => file.GatherInvoices),
   ),
@@ -267,6 +267,7 @@ export const pages = {
   ),
   Article: Component.lazy("Article", () => import("./pages/content/Article.ts").then((file) => file.Article)),
   Downloads: Component.lazy("Downloads", () => import("./pages/content/Downloads.ts").then((file) => file.Downloads)),
+  Download: Component.lazy("Download", () => import("./pages/content/Download.ts").then((file) => file.Download)),
   Pictures: Component.lazy("Pictures", () => import("./pages/content/Pictures.ts").then((file) => file.Pictures)),
   NetworkIssues: Component.lazy("NetworkIssues", () =>
     import("./pages/content/NetworkIssues.ts").then((file) => file.NetworkIssues),
@@ -362,6 +363,9 @@ export const pages = {
   ),
   IdentityProvider: Component.lazy("IdentityProvider", () =>
     import("./pages/setup/IdentityProvider.ts").then((file) => file.IdentityProvider),
+  ),
+  MailDomains: Component.lazy("MailDomains", () =>
+    import("./pages/setup/MailDomains.ts").then((file) => file.MailDomains),
   ),
   MailTemplates: Component.lazy("MailTemplates", () =>
     import("./pages/setup/MailTemplates.ts").then((file) => file.MailTemplates),
@@ -469,6 +473,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     CustomerMails: (route) => pages.CustomerMails(h, of(route)),
     CustomerMail: (route) => pages.CustomerMail(h, of(route)),
     CustomerGroups: (route) => pages.CustomerGroups(h, of(route)),
+    CustomerGroup: (route) => pages.CustomerGroup(h, of(route)),
     Users: (route) => pages.Users(h, of(route)),
     User: (route) => pages.User(h, of(route)),
     Mailings: (route) => pages.Mailings(h, of(route)),
@@ -507,7 +512,6 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewBillable: (route) => pages.NewBillable(h, of(route)),
     Billable: (route) => pages.Billable(h, of(route)),
     Renewals: (route) => pages.Renewals(h, of(route)),
-    MergeInvoices: (route) => pages.MergeInvoices(h, of(route)),
     GatherInvoices: (route) => pages.GatherInvoices(h, of(route)),
     Invoice: (route) => pages.Invoice(h, of(route)),
     Corrections: (route) => pages.Corrections(h, of(route)),
@@ -558,6 +562,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewArticle: (route) => pages.NewArticle(h, of(route)),
     Article: (route) => pages.Article(h, of(route)),
     Downloads: (route) => pages.Downloads(h, of(route)),
+    Download: (route) => pages.Download(h, of(route)),
     Pictures: (route) => pages.Pictures(h, of(route)),
     NetworkIssues: (route) => pages.NetworkIssues(h, of(route)),
     NewNetworkIssue: (route) => pages.NewNetworkIssue(h, of(route)),
@@ -611,6 +616,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Application: (route) => pages.Application(h, of(route)),
     Plugins: (route) => pages.Plugins(h, of(route)),
 
+    MailDomains: (route) => pages.MailDomains(h, of(route)),
     MailTemplates: (route) => pages.MailTemplates(h, of(route)),
     MailTemplate: (route) => pages.MailTemplate(h, of(route)),
     Notifications: (route) => pages.Notifications(h, of(route)),

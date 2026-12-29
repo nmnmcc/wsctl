@@ -183,6 +183,16 @@ curl "$WSCTL/api/staff/bank-statements" --header "Authorization: Bearer $KEY" \
   --form 'input={ "gateway": "banktransfer", "isAutomatic": true }' --form "file=@statement.xml"
 ```
 
+Publish a [new version](content.md#versions-of-a-file) of a file that customers can download, such as at the end of a build. Its
+ID stands in the address of its page:
+
+```bash
+curl "$WSCTL/api/staff/downloads/$DOWNLOAD/versions" --header "Authorization: Bearer $KEY" --form 'input={
+  "number": "2.1", "publishedOn": "2026-12-29", "notes": { "en": "Starts faster." },
+  "isAnnounced": true, "isReplacing": false, "url": null
+}' --form "files=@tool.zip"
+```
+
 Take a report as a table:
 
 ```bash

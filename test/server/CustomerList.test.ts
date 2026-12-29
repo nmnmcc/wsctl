@@ -348,6 +348,51 @@ layer(World.layer, { buildPerTest: true })("The list of customers", (test) => {
     }),
   );
 
+  test.effect("says what a group pays with another discount, and tells those who pay something else", () =>
+    Effect.gen(function* () {
+      const { id: agencies } = yield* World.addGroup("Agencies", { discount: Rate.Rate.make(10_000) });
+      const { id: lena } = yield* World.addCustomer("Lena", { groupId: agencies });
+      yield* World.addCustomer("Noah", { groupId: agencies });
+      yield* World.addCustomer("Olga", { groupId: agencies, status: "closed" });
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      yield* World.running(lena, product);
+      yield* World.running(lena, product);
+
+      const { customers, extensions, ...group } = yield* inquiry(Accounts.getGroup(agencies));
+      assert.deepStrictEqual([customers, extensions], [3, 0]);
+      const now = yield* inquiry(Regrouping.pricesOf(agencies));
+      assert.deepStrictEqual(
+        Array.map(now.entries, ({ customer, holds, list, before, after }) => [
+          customer.name,
+          Array.map(holds, Struct.get("count")),
+          ...Array.map([list, before, after], ({ amount }) => Number(amount)),
+        ]),
+        [
+          ["Lena", [2], 2000, 1800, 1800],
+          ["Noah", [], 0, 0, 0],
+        ],
+      );
+      assert.strictEqual(now.mails, 0);
+      const other = yield* inquiry(Regrouping.pricesOf(agencies, Rate.Rate.make(20_000)));
+      assert.deepStrictEqual(other.total, {
+        list: World.dollars(2000),
+        before: World.dollars(1800),
+        after: World.dollars(1600),
+      });
+      assert.strictEqual(other.mails, 1);
+
+      const edit = (discount: number, tellsCustomers: boolean) =>
+        operation(Regrouping.edit(agencies, { ...group, discount: Rate.Rate.make(discount), tellsCustomers }));
+      yield* edit(20_000, false);
+      yield* edit(20_000, true);
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("DiscountChanged"), 0);
+      yield* edit(25_000, true);
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("DiscountChanged"), 1);
+    }),
+  );
+
   test.effect("gives those that are chosen or that match for a spreadsheet, and nobody else", () =>
     Effect.gen(function* () {
       const one = yield* World.addCustomer("One", { company: "=1+1" });

@@ -1,5 +1,5 @@
 /** Links with which somebody pays invoices of a customer without signing in, and what they see and do with one. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Format } from "./Electronic.ts";
@@ -40,6 +40,15 @@ export const PaymentLinkInput = Schema.Struct({
   ...terms,
 });
 export type PaymentLinkInput = typeof PaymentLinkInput.Type;
+
+/** Unpaid invoices of a customer that staff want to be paid at once. */
+export const StaffPaymentLinkInput = Schema.Struct({
+  ...InvoiceGathering.fields,
+  /** Who gets a mail with the link. If nobody does, staff pass it on. */
+  recipient: Schema.NullOr(Email),
+  ...Struct.pick(terms, ["days", "isEnclosed"]),
+});
+export type StaffPaymentLinkInput = typeof StaffPaymentLinkInput.Type;
 
 /** Somebody else who is to pay what is ordered. They get a mail with a link as soon as it is. */
 export const OtherPayer = Schema.Struct({ recipient: Email, ...terms });

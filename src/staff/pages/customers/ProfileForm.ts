@@ -1,5 +1,5 @@
 /** The form for one part of what is written down about a customer. It sends nothing but that part. */
-import { Array, Schema, Struct } from "effect";
+import { Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -22,7 +22,7 @@ import { ProfilePart, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListGroups } from "./Groups.ts";
-import { AddressInputs, BillingInputs, CommunicationInputs, ContactInputs } from "./ProfileInputs.ts";
+import { AddressInputs, billingFields, communicationFields, contactFields, GroupField } from "./ProfileInputs.ts";
 
 class EditCustomer extends UiHttpApi.CommandService<EditCustomer>()("staff/EditCustomer", {
   ...commands,
@@ -120,7 +120,7 @@ export const ProfileForm = Html.component({
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
-                ContactInputs(h, h.reads, fields, form.whole, customer.reading),
+                ...contactFields(h.reads, fields, form.whole, customer.reading),
                 fields.finish(common.save, back),
               );
             },
@@ -159,13 +159,13 @@ export const ProfileForm = Html.component({
               const { value } = form.whole;
               const profile = { ...form.whole, set: (some: Partial<typeof value>) => ({ ...value, ...some }) };
               return fields.form(
-                BillingInputs(h, h.reads, fields, profile, { country: customer.address?.country, known: customer }),
-                Loaded(h, words, groups, (all) =>
-                  fields.optionalSelect(fields.cell("groupId"), {
-                    label: own.group,
-                    options: Array.map(all, ({ id, name }) => ({ value: id, label: name })),
-                  }),
-                ),
+                ...billingFields(h, h.reads, fields, profile, {
+                  country: customer.address?.country,
+                  // What an authority has said holds for the number that is kept, and for no other that somebody enters.
+                  state: value.taxId === customer.taxId ? customer.taxIdState : null,
+                  isCurrencyFinal: customer.isCurrencyFinal,
+                }),
+                Loaded(h, words, groups, (all) => GroupField(fields, h.reads, fields.cell("groupId"), all)),
                 fields.optionalSelect(fields.cell("gateway"), {
                   label: own.gateway,
                   options: gatewayChoices(words.naming),
@@ -206,7 +206,7 @@ export const ProfileForm = Html.component({
               const { value } = form.whole;
               const profile = { ...form.whole, set: (some: Partial<typeof value>) => ({ ...value, ...some }) };
               return fields.form(
-                CommunicationInputs(h, h.reads, fields, profile),
+                ...communicationFields(h, h.reads, fields, profile),
                 fields.checkbox(fields.cell("entryLinks"), { label: own.entryLinks }),
                 fields.finish(common.save, back),
               );

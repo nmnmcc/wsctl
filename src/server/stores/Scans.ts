@@ -26,7 +26,7 @@ import { asked, audit, operation } from "../Operation.ts";
 import * as Outages from "../Outages.ts";
 import * as Stores from "./Stores.ts";
 
-const { attachments, customerFiles, downloads, formerFiles, isClosed, mailTemplates, projectFiles } = tables;
+const { attachments, customerFiles, downloadVersions, isClosed, mailTemplates, projectFiles } = tables;
 const { quoteFiles, quoteMessages, sendingFiles, templateFiles, ticketReplies } = tables;
 
 /** What a file belongs to, as JSON. */
@@ -56,8 +56,7 @@ const places = [
     place: sql`(select jsonb_build_object('_tag', 'Template', 'id', ${mailTemplates.id}, 'message', ${mailTemplates.message})
       from ${mailTemplates} where ${mailTemplates.id} = ${templateFiles.templateId})`,
   },
-  { table: downloads, kind: "downloads", place: placed("Download", downloads.id) },
-  { table: formerFiles, kind: "downloads", place: placed("Download", formerFiles.downloadId) },
+  { table: downloadVersions, kind: "downloads", place: placed("Download", downloadVersions.downloadId) },
 ] as const satisfies ReadonlyArray<{ readonly table: unknown; readonly kind: FileKind; readonly place: SQL }>;
 
 /** The tables that say of their files whether they are closed. */

@@ -1,0 +1,173 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b46db668-2985-4f2b-824d-44765406f591",
+  "prevIds": [
+    "a49b7f97-19ab-46e3-866b-8834ed8e0119"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tickets",
+        "invoice_id"
+      ],
+      "writes": [
+        "s|col|public.tickets.invoice_id",
+        "n|col|public.tickets.invoice_id",
+        "e|col|public.tickets.invoice_id"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tickets",
+        "tickets_invoice_id_index"
+      ],
+      "writes": [
+        "s|idx|public.tickets_invoice_id_index",
+        "n|idx|public.tickets_invoice_id_index",
+        "e|idx|public.tickets_invoice_id_index",
+        "n|rel|public.tickets_invoice_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.tickets.invoice_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tickets"
+      ],
+      "writes": [
+        "s|fk|public.tickets.tickets_invoice_id_invoices_id_fkey",
+        "n|fk|public.tickets.tickets_invoice_id_invoices_id_fkey",
+        "e|fk|public.tickets.tickets_invoice_id_invoices_id_fkey",
+        "n|con|public.tickets.tickets_invoice_id_invoices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.tickets.invoice_id",
+        "n|col|public.invoices.id",
+        "e|uniqueness|public.invoices.id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "tickets"
+      ],
+      "writes": [
+        "s|ck|public.tickets.tickets_requester"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.tickets.customer_id",
+        "n|col|public.tickets.guest_name",
+        "n|col|public.tickets.guest_email",
+        "n|col|public.tickets.access_key",
+        "n|col|public.tickets.contact_id",
+        "n|col|public.tickets.service_id",
+        "n|col|public.tickets.invoice_id",
+        "n|col|public.tickets.opener_key",
+        "n|col|public.tickets.access_ends_at",
+        "e|col|public.tickets.customer_id",
+        "e|col|public.tickets.guest_name",
+        "e|col|public.tickets.guest_email",
+        "e|col|public.tickets.access_key",
+        "e|col|public.tickets.contact_id",
+        "e|col|public.tickets.service_id",
+        "e|col|public.tickets.opener_key",
+        "e|col|public.tickets.access_ends_at"
+      ],
+      "sqlHash": "ea60485b5ae3f0b3"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tickets",
+        "name": "invoice_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tickets",
+        "name": "tickets_invoice_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "invoice_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tickets",
+        "name": "tickets_invoice_id_invoices_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "invoice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "invoices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"tickets\",\"tickets_requester\"]",
+      "set": {
+        "value": "case when \"customer_id\" is null\n        then num_nulls(\"guest_name\", \"guest_email\", \"access_key\") = 0 and num_nonnulls(\"contact_id\", \"service_id\", \"invoice_id\") = 0\n        else num_nonnulls(\"guest_name\", \"guest_email\", \"access_key\", \"opener_key\", \"access_ends_at\") = 0 end"
+      }
+    }
+  ]
+}

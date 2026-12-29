@@ -60,6 +60,7 @@ import { isReached, proof } from "./Logins.ts";
 import * as Notices from "./mail/Notices.ts";
 import { answerIn, isForward } from "./mail/Quoted.ts";
 import * as Returns from "./mail/Returns.ts";
+import * as MailDomains from "./MailDomains.ts";
 import { Account, audited, Office, office, operation, withAccount } from "./Operation.ts";
 import * as Reach from "./Reach.ts";
 import { findingsIn } from "./SenderFindings.ts";
@@ -122,6 +123,12 @@ const writtenIn = ({ headers }: Mail, name: string): ReadonlyArray<string> =>
 /** The same for those in which it does not matter whether letters are large. */
 const headersOf = (mail: Mail, name: string): ReadonlyArray<string> =>
   Array.map(writtenIn(mail, name), (value) => pipe(value, String.trim, String.toLowerCase));
+
+/** Notes what a mail server has found out about a test mail of wsctl, whose headers staff have from somebody else. */
+export const examine = Effect.fn("Inbound.examine")(function* (source: string) {
+  const mail = yield* Effect.catchTag(parse(source), "Unfiled", () => forbid("trial_unknown"));
+  yield* MailDomains.arrivedElsewhere((name) => headersOf(mail, name));
+});
 
 const isEmail = Schema.decodeOption(Email);
 
@@ -717,6 +724,7 @@ const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: bo
     return verdict;
   });
   const filing = Effect.gen(function* () {
+    if (yield* operation(MailDomains.arrived((name) => headersOf(mail, name)))) return yield* ignore("own");
     const returned = Returns.returnedIn(mail);
     if (Option.isSome(returned)) return yield* operation(noteReturned(returned.value));
     if (isAutomatic(mail)) return yield* ignore("automatic");

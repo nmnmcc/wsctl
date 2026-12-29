@@ -25,6 +25,15 @@ const draft = (subject: string, body: string) => ({ subject: Line.make(subject),
 
 const view = (name: TemplateName) => inquiry(Templates.view(name));
 
+/** The languages in which the list of all templates says that one lacks words of the operator. */
+const missing = (message: TemplateName) =>
+  Effect.map(inquiry(Templates.list), (all) =>
+    Option.map(
+      Array.findFirst(all, (one) => one.message === message),
+      (one) => [...one.missing],
+    ),
+  );
+
 const isOwn = ({ subject }: Letter) => subject === "Votre serveur example.com";
 
 /** Why these words for a mail with a link to a new password are refused. */
@@ -108,6 +117,29 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
       for (const name of ["one.balance", "one", "several.lines", "several.fields.origin", "holdings.one"]) {
         World.isWith(yield* Effect.flip(lookOf(`{{${name}}}`)), { ...unknown, detail: name });
       }
+    }),
+  );
+
+  test.effect("say in which languages of their readers the operator has not written them", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ language: "en", offeredLanguages: ["fr", "de"] });
+      yield* Post.addAdmin({ email: Email.make("grace@example.com"), language: "ja" });
+      yield* Post.addAdmin({ email: Email.make("lena@example.com"), language: "fr", disabled: true });
+      const words = draft("Hi", "{{greeting}}");
+      assert.deepStrictEqual(yield* missing("Welcome"), Option.some([]), "none is changed, so none is missing");
+      yield* operation(Templates.save("Welcome", "en", words));
+      assert.deepStrictEqual(yield* missing("Welcome"), Option.some(["de", "fr"]));
+      yield* operation(Templates.save("Welcome", "de", words));
+      yield* operation(Templates.save("Welcome", "fr", words));
+      assert.deepStrictEqual(yield* missing("Welcome"), Option.some([]));
+
+      // Administrators read what they like, whatever customers can choose.
+      yield* operation(Templates.save("StaffNewOrder", "en", draft("New", "{{customer}}")));
+      assert.deepStrictEqual(yield* missing("StaffNewOrder"), Option.some(["ja"]));
+
+      const own = { name: Line.make("News"), topic: "Customer", drafts: { de: words } } as const;
+      const id = yield* operation(Templates.add(own));
+      assert.deepStrictEqual([...(yield* inquiry(Templates.viewOwn(id))).missing], ["en", "fr"]);
     }),
   );
 

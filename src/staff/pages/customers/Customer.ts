@@ -1,5 +1,5 @@
 /** Everything one needs to know when a customer is on the phone: who it is, what they have, and what is open. */
-import { Array, Option, Predicate, Schema, Struct } from "effect";
+import { Array, Option, Order, pipe, Predicate, Record, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -8,6 +8,7 @@ import { Brief } from "#components/Brief";
 import type { Failure } from "#components/Failure";
 import { Front } from "#components/Front";
 import { Arriving, Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Prose } from "#components/Prose";
 import { Beside, Figures, Part, PartLink } from "#components/Record";
 import { Breaking, Day, Recent } from "#components/Show";
@@ -17,10 +18,11 @@ import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import { contactName } from "#domain/Accounts";
 import { setOf } from "#domain/ContactRights";
-import { termOf } from "#domain/CustomerProducts";
-import type { OrderState } from "#domain/Orders";
+import { type CustomerProduct, termOf } from "#domain/CustomerProducts";
+import type { StaffOrderEntry } from "#domain/Orders";
 import { hasEnded } from "#domain/Payments";
 import type { Term } from "#domain/Reports";
+import { isOpenDomain, isOpenService } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
 import { contentsName } from "#localization/Ordered";
@@ -68,6 +70,10 @@ const most = 3;
 const mostProducts = 5;
 const mostUnpaid = 5;
 
+/** Whether a product goes on, or is still to begin. */
+const isOpenProduct = (product: CustomerProduct) =>
+  product._tag === "Domain" ? isOpenDomain(product.status) : isOpenService(product.status);
+
 const few = <A>(found: Listed<A>): Listed<A> =>
   AsyncResult.map(found, ({ entries }) => ({ entries: Array.take(entries, most) }));
 
@@ -79,8 +85,12 @@ const openFirst = <A>(found: Listed<A>, isOpen: (entry: A) => boolean): Listed<A
     })),
   );
 
+type Ordered = Pick<StaffOrderEntry, "state">;
+
+/** Whether nobody has said yet if an order is accepted. */
+const isAwaiting = ({ state }: Ordered) => state === "pending";
 /** Whether an order waits for staff: to be accepted, or to be tried again. */
-const isForStaff = ({ state }: { readonly state: OrderState }) => state === "pending" || state === "failed";
+const isForStaff = (order: Ordered) => isAwaiting(order) || order.state === "failed";
 
 class GetMerger extends UiHttpApi.QueryService<GetMerger>()("staff/GetMerger", {
   ...queries,
@@ -98,11 +108,11 @@ export const Customer = Html.component({
     customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) },
     merger: { query: GetMerger, args: ({ props }) => ({ params: props.route.params }) },
     notes: { query: ListNotes, args: ({ props }) => ({ params: props.route.params }) },
-    /** Services, their add-ons and domains, as long as they go on. */
+    /** Services, their add-ons and domains, what goes on before what is over. */
     products: {
       query: ListProducts,
       args: ({ props: { route }, reads: { visit } }) =>
-        visit.sees("CustomerProducts") ? { params: route.params, query: { part: "used" as const } } : undefined,
+        visit.sees("CustomerProducts") ? { params: route.params, query: {} } : undefined,
     },
     renewing: {
       query: SumProducts,
@@ -239,16 +249,53 @@ export const Customer = Html.component({
               { name: sales.orders.contents, cell: ({ contents }) => contentsName(words, contents) },
               { name: sales.orderedOn, cell: ({ placedOn }) => Day(h, words, placedOn) },
               { name: sales.state, cell: ({ state }) => StateBadge(h, { texts, words }, state) },
-              { name: messages.document.total, isNumber: true, cell: ({ total }) => format.money(total) },
+              {
+                name: messages.document.total,
+                isNumber: true,
+                isBeside: true,
+                cell: ({ total }) => format.money(total),
+              },
+              ...(Array.some(rows, isAwaiting)
+                ? [
+                    {
+                      name: null,
+                      cell: (order: StaffOrderEntry) =>
+                        isAwaiting(order) &&
+                        h.div.class("row").children(
+                          ...Array.map(["accept", "refuse"] as const, (form) =>
+                            Opening(h, {
+                              key: form,
+                              props: {
+                                label: sales.orders.deeds[form],
+                                about: order.number,
+                                href: StaffRoute.Order.href({ params: { id: order.id }, search: { form } }),
+                                look: "text",
+                                needs: "orders.change",
+                              },
+                            }),
+                          ),
+                        ),
+                    },
+                  ]
+                : []),
             ],
           }),
       );
       /** An order that waits for staff is what they are here for. */
       const isOrderFirst = Option.exists(AsyncResult.value(orders), ({ entries }) => Array.some(entries, isForStaff));
 
+      /** In an account that is closed all that there was, else what goes on. */
+      const had = AsyncResult.map(products, ({ entries }) => ({
+        entries: isClosed ? entries : Array.filter(entries, isOpenProduct),
+      }));
+      const nameOf = (product: CustomerProduct) =>
+        product._tag === "Domain"
+          ? format.host(product.name)
+          : counted(words, words.translate(product.product), product.quantity);
+
       const holdings = held(
         "CustomerProducts",
-        AsyncResult.map(products, ({ entries }) => ({ entries: Array.take(entries, mostProducts) })),
+        AsyncResult.map(had, ({ entries }) => ({ entries: Array.take(entries, mostProducts) })),
         {
           title: titles.CustomerProducts,
           isKept: true,
@@ -268,12 +315,12 @@ export const Customer = Html.component({
                         h.a
                           .attr("href", StaffRoute.Domain.href({ params: { id: product.id } }))
                           .children(titles.Domain),
-                        faint(format.host(product.name)),
+                        faint(nameOf(product)),
                       )
                     : h.div(
                         h.a
                           .attr("href", StaffRoute.Service.href({ params: { id: product.id } }))
-                          .children(counted(words, words.translate(product.product), product.quantity)),
+                          .children(nameOf(product)),
                         product.domain !== null && faint(format.host(product.domain)),
                       ),
               },
@@ -286,7 +333,23 @@ export const Customer = Html.component({
                       ? null
                       : moduleName(product.registrar, words.naming),
               },
-              { name: sales.nextDue, cell: ({ nextDue }) => (nextDue === null ? null : Day(h, words, nextDue)) },
+              ...(isClosed
+                ? [
+                    {
+                      name: texts.customers.products.startedOn,
+                      cell: ({ startedOn }: CustomerProduct) => Day(h, words, startedOn),
+                    },
+                    {
+                      name: sales.endedOn,
+                      cell: ({ endedOn }: CustomerProduct) => (endedOn === null ? null : Day(h, words, endedOn)),
+                    },
+                  ]
+                : [
+                    {
+                      name: sales.nextDue,
+                      cell: ({ nextDue }: CustomerProduct) => (nextDue === null ? null : Day(h, words, nextDue)),
+                    },
+                  ]),
               {
                 name: sales.state,
                 cell: (product) =>
@@ -294,17 +357,21 @@ export const Customer = Html.component({
                     ? DomainBadge(h, words, product.status)
                     : SetupBadge(h, words, texts, product),
               },
-              {
-                name: sales.price,
-                isNumber: true,
-                cell: (product) =>
-                  Recurring(
-                    h,
-                    words,
-                    product.recurring,
-                    every(product._tag === "Domain" ? termOf(product.years) : product.cycle),
-                  ),
-              },
+              ...(isClosed
+                ? []
+                : [
+                    {
+                      name: sales.price,
+                      isNumber: true,
+                      cell: (product: CustomerProduct) =>
+                        Recurring(
+                          h,
+                          words,
+                          product.recurring,
+                          every(product._tag === "Domain" ? termOf(product.years) : product.cycle),
+                        ),
+                    },
+                  ]),
             ],
           }),
       );
@@ -568,15 +635,26 @@ export const Customer = Html.component({
           History(h, { props: { kind: "Customer", id: found.id } }),
         ] as const;
 
+      /** The last days on which products of theirs ended, with what those were called. */
+      const ends = pipe(
+        Option.match(AsyncResult.value(had), { onNone: () => [], onSome: ({ entries }) => entries }),
+        Array.flatMap((product) => (product.endedOn === null ? [] : [{ day: product.endedOn, name: nameOf(product) }])),
+        Array.groupBy(({ day }) => day),
+        Record.toEntries,
+        Array.map(([, those]) => ({ day: those[0].day, names: Array.dedupe(Array.map(those, ({ name }) => name)) })),
+        Array.sortWith(({ day }) => day, Order.String),
+        Array.takeRight(most),
+      );
       /** From the first day of the customer to the one on which nothing tells of them any more. */
       const course = ({ closing, createdAt }: Found) =>
         Timeline(h, words, words.messages.vocabulary.customerStatus.closed, [
           [labels.since, format.dayOf(createdAt)],
+          ...Array.map(ends, ({ day, names }) => [closure.ended(format.list(names)), day] as const),
           [closure.closing, closing?.closesOn ?? null],
           [closure.erased, closing?.erasesOn ?? null],
         ]);
 
-      const figures = ({ closing, createdAt, gateway, group, money }: Found) => {
+      const figures = ({ closing, createdAt, gateway, group, groupId, money }: Found) => {
         const due = money && h.span.class(money.overdue.amount > 0 && "late").children(format.money(money.unpaid));
         const end = isClosed ? closing : null;
         const [regular] = Option.match(AsyncResult.value(h.queries.renewing), {
@@ -630,11 +708,9 @@ export const Customer = Html.component({
           ],
           [
             labels.group,
-            group === null
-              ? null
-              : visit.sees("CustomerGroups")
-                ? h.a.attr("href", StaffRoute.CustomerGroups.href()).children(group.name)
-                : group.name,
+            group !== null && groupId !== null && visit.sees("CustomerGroup")
+              ? h.a.attr("href", StaffRoute.CustomerGroup.href({ params: { id: groupId } })).children(group.name)
+              : (group?.name ?? null),
           ],
           [labels.since, Day(h, words, format.dayOf(createdAt))],
         ]);

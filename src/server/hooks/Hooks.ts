@@ -4,7 +4,7 @@
  * must be allowed to see all that it sends, for they could have it sent to
  * themselves.
  */
-import { and, eq, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, isNotNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Iterable, Option, Order, pipe, Predicate, Redacted, Schema, Struct } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
@@ -23,6 +23,7 @@ import {
 import type { HookDeliveryId, HookId, SecretId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import type { Replacement } from "#domain/Secrets";
+import type { CountryCode } from "#domain/Text";
 
 import { standard } from "../Currencies.ts";
 import { beyond } from "../database/Changes.ts";
@@ -36,11 +37,11 @@ import { asked, audit, first, known } from "../Operation.ts";
 import * as Secrets from "../Secrets.ts";
 import { Reach } from "../security/Reach.ts";
 import { Vault } from "../security/Vault.ts";
-import { requireOwn } from "../Staff.ts";
+import { permitted, requireOwn } from "../Staff.ts";
 import * as TicketStatuses from "../TicketStatuses.ts";
 import { counts } from "./Counts.ts";
 
-const { hookDeliveries, hooks } = tables;
+const { customers, hookDeliveries, hooks } = tables;
 
 const Sealed = Schema.fromJsonString(Schema.toCodecJson(Destination));
 const encode = Schema.encodeEffect(Sealed);
@@ -87,7 +88,7 @@ export const newSecret = Effect.gen(function* () {
 /** The secrets with which events are signed, the present one first. */
 export const secretsOf = Effect.fnUntraced(function* (hookId: HookId) {
   const vault = yield* Vault;
-  return yield* Effect.forEach(yield* Secrets.keptFor({ hookId }), ({ kept }) => vault.open("hook", kept));
+  return yield* Effect.forEach(yield* Secrets.sealedOf(hookId), (sealed) => vault.open("hook", sealed));
 });
 
 /** Of a destination that nobody can read any more. The list still has the others, and staff lead this one elsewhere. */
@@ -111,11 +112,20 @@ export const view = Effect.fn("Hooks.view")(function* (id: HookId) {
   return yield* viewOf(yield* asked(read.query.hooks.findFirst({ where: { id } })));
 });
 
+const countriesOfCustomers = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const country = sql<CountryCode>`${customers.address} ->> 'country'`;
+  const found = yield* read.selectDistinct({ country }).from(customers).where(isNotNull(country)).orderBy(country);
+  return Array.map(found, Struct.get("country"));
+});
+
 export const choices = Effect.gen(function* () {
   const { read } = yield* Database;
   const columns = { id: true, name: true } as const;
   const { code, decimals } = yield* standard;
+  const may = yield* permitted;
   return {
+    countries: may("customers") ? yield* countriesOfCustomers : [],
     groups: yield* read.query.customerGroups.findMany({ columns, orderBy: { name: "asc" } }),
     departments: yield* read.query.departments.findMany({ columns, orderBy: { position: "asc", id: "asc" } }),
     products: yield* read.query.products.findMany({ columns, orderBy: { position: "asc", id: "asc" } }),
@@ -140,7 +150,7 @@ export const add = Effect.fn("Hooks.add")(function* ({ destination, ...input }: 
         .returning({ id: hooks.id }),
     ),
   );
-  yield* Secrets.keep({ hookId: id }, sealed);
+  yield* Secrets.keep({ hookId: id, sealed });
   yield* saved(id, input.name);
   return { id, secret: destination._tag === "Program" ? secret : null };
 });
@@ -227,7 +237,7 @@ export const copy = Effect.fn("Hooks.copy")(function* (id: HookId) {
         .returning({ id: hooks.id }),
     ),
   );
-  yield* Secrets.keep({ hookId: made.id }, sealed);
+  yield* Secrets.keep({ hookId: made.id, sealed });
   yield* saved(made.id, name);
   return made.id;
 });
@@ -236,7 +246,7 @@ export const copy = Effect.fn("Hooks.copy")(function* (id: HookId) {
 export const replaceSecret = Effect.fn("Hooks.replaceSecret")(function* (id: HookId, replacement: Replacement) {
   const { name } = yield* handled(id);
   const { sealed, secret } = yield* newSecret;
-  yield* Secrets.replace({ hookId: id }, sealed, replacement);
+  yield* Secrets.replace({ hookId: id, sealed }, replacement);
   yield* saved(id, name);
   return { secret };
 });
@@ -278,7 +288,12 @@ export const deliveryList = Effect.fn("Hooks.deliveryList")(function* (
   const { read } = yield* Database;
   yield* requireOwn(
     needsOfHook(
-      yield* asked(read.query.hooks.findFirst({ where: { id: hookId }, columns: { events: true, withContact: true } })),
+      yield* asked(
+        read.query.hooks.findFirst({
+          where: { id: hookId },
+          columns: { conditions: true, events: true, withContact: true },
+        }),
+      ),
     ),
   );
   const found = yield* read.query.hookDeliveries.findMany({

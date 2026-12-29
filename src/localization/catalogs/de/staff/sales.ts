@@ -455,6 +455,7 @@ export const sales: StaffTexts["sales"] = {
       day: "Tag",
       cause: "Grund",
       refunds: "Ungenutzte Zeit als Guthaben zurück",
+      keeps: "Daten aufbewahren",
       deletion: "Daten gelöscht",
       deletionOf: (size: string) => `Daten gelöscht, ${size}`,
       remains: "Kein Panel, Daten bleiben auf dem Server",

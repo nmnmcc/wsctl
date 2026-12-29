@@ -81,6 +81,7 @@ export const letters: LetterWords = {
     ServiceMoved: `Nouveau serveur : ${service}`,
     ServiceChanged: `Service modifié : ${service}`,
     PricesChanged: "Nouveaux prix à partir du {{day}}",
+    DiscountChanged: "Nouveaux prix dès votre prochaine facture",
     UsageWarning: `{{share}} de la quantité incluse consommés : ${service}`,
     UsageLimitReached: `Limite de {{limit}} atteinte : ${service}`,
     CancellationReceived: `Résiliation : ${service}`,
@@ -112,6 +113,7 @@ export const letters: LetterWords = {
     TicketOpinion: "Évaluation de la demande {{ticket}}",
     MailRefused: "Message non accepté{{#subject}} : {{subject}}{{/subject}}",
     IssueTold: "{{status}} : {{subject}}",
+    VersionReleased: "Nouvelle version : {{file}}{{#version}} {{version}}{{/version}}",
     WorkAhead: "Travaux planifiés : {{subject}}",
     IssueSummary: "Bilan : {{subject}}",
     StockWaitInvited: "Liste d’attente pour {{product}} : adresse à confirmer",
@@ -313,6 +315,7 @@ export const letters: LetterWords = {
     used: "Consommé",
     username: "Nom d’utilisateur",
     validUntil: "Valable jusqu’au",
+    version: "Version",
     work: "Travail",
   },
   said: {
@@ -366,6 +369,7 @@ export const letters: LetterWords = {
       "Si ce n’était pas vous, choisissez immédiatement un nouveau mot de passe et contactez {{company}} : quelqu’un d’autre peut peut-être se connecter en votre nom.",
     new_price:
       "Le nouveau prix s’applique dès le premier renouvellement à partir de ce jour. Ce qui est déjà payé reste inchangé.",
+    new_prices: "Les nouveaux prix s’appliquent dès votre prochaine facture. Ce qui est déjà payé reste inchangé.",
     next_in_line: "Ensuite, la réservation passe à la personne suivante sur la liste d’attente.",
     no_more_billed: "Plus rien ne vous est facturé à ce titre. Les factures restent dans votre compte.",
     now_billed: "Désormais, c’est ce compte qui est facturé.",

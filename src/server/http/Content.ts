@@ -14,6 +14,7 @@ import * as Colleagues from "../Colleagues.ts";
 import * as Compensations from "../Compensations.ts";
 import * as Content from "../Content.ts";
 import * as Downloads from "../Downloads.ts";
+import * as DownloadVersions from "../DownloadVersions.ts";
 import * as Feeds from "../Feeds.ts";
 import * as Following from "../Following.ts";
 import * as Front from "../Front.ts";
@@ -66,11 +67,17 @@ export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
       forReader(query.language, (reader) => inquiry(Content.article(params.slug, reader))),
     countView: ({ params }) => forAnyone((reader) => Content.countView(params.slug, reader)),
     vote: ({ params, payload }) => forAnyone((reader) => Content.vote(params.slug, payload.isUseful, reader)),
-    download: ({ params }) =>
+    downloadView: ({ params, query }) =>
+      forReader(query.language, (reader) => inquiry(Downloads.view(params.id, reader))),
+    downloadVersions: ({ params, query }) =>
+      forReader(query.language, (reader) => inquiry(Downloads.versionsFor(params.id, reader, query.before))),
+    downloadFeed: ({ params, query }) =>
+      forProgram(query.language, ({ language }) => inquiry(Feeds.versions(params.id, language))),
+    download: ({ params, query }) =>
       forAnyone((reader) =>
         Effect.gen(function* () {
-          const found = yield* inquiry(Downloads.find(params.id, reader));
-          yield* Downloads.count(params.id);
+          const found = yield* inquiry(Downloads.find(params.id, reader, query.version));
+          yield* Downloads.count(params.id, found.id);
           return found._tag === "Here"
             ? download(found.file)
             : HttpServerResponse.redirect(found.url, { status: 303, headers: { "cache-control": "no-store" } });
@@ -125,9 +132,15 @@ export const StaffContentLive = HttpApiBuilder.group(Api, "staffContent", (handl
     addDownload: ({ payload }) => keeping(payload, (input, [file]) => Downloads.add(input, file), "downloads"),
     downloadFigures: () => inquiry(Downloads.figures),
     download: ({ params }) => inquiry(Downloads.record(params.id)),
-    downloadFile: ({ params, query }) => Effect.map(inquiry(Downloads.sendingOwn(params.id, query.former)), download),
-    editDownload: ({ params, payload }) =>
-      keeping(payload, (input, [file]) => Downloads.edit(params.id, input, file), "downloads"),
+    downloadFile: ({ params, query }) =>
+      Effect.map(inquiry(DownloadVersions.sendingOwn(params.id, query.version)), download),
+    editDownload: ({ params, payload }) => operation(Downloads.edit(params.id, payload)),
+    downloadVersions: ({ params, query }) => inquiry(DownloadVersions.records(params.id, query.before)),
+    addDownloadVersion: ({ params, payload }) =>
+      keeping(payload, (input, [file]) => DownloadVersions.add(params.id, input, file), "downloads"),
+    editDownloadVersion: ({ params, payload }) => operation(DownloadVersions.edit(params.id, params.version, payload)),
+    offerDownloadVersion: ({ params }) => operation(DownloadVersions.offer(params.id, params.version)),
+    withdrawDownloadVersion: ({ params }) => operation(DownloadVersions.withdraw(params.id, params.version)),
     removeDownload: ({ params }) => operation(Downloads.remove(params.id)),
     pictures: ({ query }) => inquiry(Pictures.list(query)),
     pictureFigures: () => inquiry(Pictures.figures),

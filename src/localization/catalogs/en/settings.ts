@@ -313,6 +313,7 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: { label: "Keep received emails for" },
     askForReleases: { label: "Check GitHub for new releases" },
     askForPlugins: { label: "Check npm for new plugin versions" },
+    askForCountries: { label: "Load the countries of networks every month" },
     watchServers: { label: "Check servers every minute" },
     lookAtDomains: { label: "Check domains every day" },
     bookAccounts: { label: "Bookkeeping accounts" },

@@ -5,12 +5,14 @@ import { Amount } from "#domain/Amount";
 import type { ContactId, CustomerId } from "#domain/Ids";
 import * as Tax from "#domain/Tax";
 import { taxation, type Taxed, type TaxRule } from "#domain/TaxRules";
+import { holds } from "#domain/Terms";
 import { catalogs } from "#localization/Catalogs";
 
 import { remembering } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as Issuing from "./Issuing.ts";
 import { Office } from "./Operation.ts";
+import { termsOf } from "./Terms.ts";
 
 const rules = remembering<ReadonlyArray<TaxRule>>()(
   "rules",
@@ -38,7 +40,9 @@ export const of = (who: Taxed) =>
     return { taxes, relief: reliefFor(taxes) };
   });
 
-type Payer = Issuing.Payer & Taxed & { readonly payerId: ContactId | null };
+type Payer = Issuing.Payer &
+  Omit<Taxed, "taxExempt"> &
+  Parameters<typeof termsOf>[0] & { readonly payerId: ContactId | null };
 
 /**
  * What decides the taxes of an account, which follow whoever pays for it. The number of a
@@ -46,7 +50,8 @@ type Payer = Issuing.Payer & Taxed & { readonly payerId: ContactId | null };
  */
 export const taxedOf = Effect.fn("Taxes.taxedOf")(function* (customer: Payer) {
   const { address, taxId } = yield* Issuing.payerOf(customer);
-  return { ...customer, address, taxId };
+  const { taxExempt } = yield* termsOf(customer);
+  return { ...customer, address, taxId, taxExempt };
 });
 
 /** The taxes of an account. */
@@ -69,17 +74,20 @@ export const relieved = Effect.gen(function* () {
   if (Predicate.isNull(contained)) return nobody;
   const customers = yield* read.query.customers.findMany({
     columns: { id: true, address: true, taxExempt: true, taxId: true, confirmedTaxId: true, payerId: true },
+    with: { group: { columns: { taxExempt: true } } },
   });
   // The taxes of an account follow the contact who pays for it, if there is one.
   const payers = yield* read.query.contacts.findMany({
     where: { id: { in: Array.filter(Array.map(customers, Struct.get("payerId")), Predicate.isNotNull) } },
     columns: { id: true, address: true, taxId: true },
   });
-  const paying = (customer: (typeof customers)[number]): Taxed =>
-    Option.match(
-      Array.findFirst(payers, ({ id }) => id === customer.payerId),
-      { onNone: () => customer, onSome: ({ address, taxId }) => ({ ...customer, address, taxId }) },
+  const paying = ({ group, payerId, ...customer }: (typeof customers)[number]): Taxed => {
+    const { address, taxId } = Option.getOrElse(
+      Array.findFirst(payers, ({ id }) => id === payerId),
+      () => customer,
     );
+    return { ...customer, address, taxId, taxExempt: holds("taxExempt", customer, group) };
+  };
   const much = Amount.make(1_000_000_000);
   return {
     customers: pipe(

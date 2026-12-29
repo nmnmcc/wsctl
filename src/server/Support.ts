@@ -63,7 +63,6 @@ import type {
   NetworkIssueId,
   ProjectId,
   ServerId,
-  ServiceId,
   TicketId,
   TicketReplyId,
 } from "#domain/Ids";
@@ -156,7 +155,7 @@ import * as Fees from "./Fees.ts";
 import * as Givings from "./Givings.ts";
 import * as GuestKeys from "./GuestKeys.ts";
 import { mail, mailAdmin, mailCustomer, mailStaff } from "./Jobs.ts";
-import { refuse } from "./Ledger.ts";
+import { invoiceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { nameOf, whoActed } from "./Logs.ts";
 import * as Mentions from "./Mentions.ts";
@@ -241,10 +240,12 @@ export const speaking = Effect.fnUntraced(function* (id: TicketId, adminId: Admi
         customer: named,
         department: named,
         service: ofService,
+        invoice: ofInvoice,
+        objected: { ...ofInvoice, orderBy: { id: "asc" } },
       },
     }),
   );
-  const { contact, customer, department, guestName, language, number, service, subject } = ticket;
+  const { contact, customer, department, guestName, invoice, language, number, objected, service, subject } = ticket;
   const admin = Predicate.isNull(adminId)
     ? undefined
     : yield* read.query.admins.findFirst({ where: { id: adminId }, columns: { name: true, signature: true } });
@@ -257,6 +258,7 @@ export const speaking = Effect.fnUntraced(function* (id: TicketId, adminId: Admi
     department: translate(department.name),
     product: Predicate.isNull(service) ? "" : translate(itemName(service)),
     domain: Predicate.isNull(domain) ? "" : format.host(domain),
+    invoice: (invoice ?? objected[0])?.number ?? "",
     staff: admin?.name ?? settings.companyName,
     company: settings.companyName,
     fields: yield* TicketFields.textsFor(ticket),
@@ -476,7 +478,7 @@ export const copiesNow = (before: ReadonlyArray<CopyRecord>, source: CopySource,
 /** What a ticket begins with. A mail cannot answer the custom fields of its department, and says nothing of a service. */
 type Question = Pick<TicketInput, "departmentId" | "message" | "subject"> &
   Partial<Pick<TicketInput, "answers" | "priority" | "serviceId">> &
-  Pick<TicketForCustomerInput, "assigneeId" | "copies" | "internal" | "source" | "tags">;
+  Pick<TicketForCustomerInput, "assigneeId" | "copies" | "internal" | "invoiceId" | "source" | "tags">;
 
 /** A number as the operator wants them. One that a ticket has or had is passed over, as the pattern may have been another one. */
 export const newNumber = Effect.gen(function* () {
@@ -779,8 +781,14 @@ const checkDepartment = Effect.fnUntraced(function* (id: DepartmentId, visitor: 
   return found === undefined ? yield* refuse("department_closed") : undefined;
 });
 
-export const checkService = (id: ServiceId | null) =>
-  Predicate.isNull(id) ? Effect.void : Effect.asVoid(serviceOf(id));
+/** What a ticket is about has to belong to the account. */
+export const checkMatter = Effect.fnUntraced(function* ({
+  invoiceId,
+  serviceId,
+}: Partial<Pick<Ticket, "invoiceId" | "serviceId">>) {
+  if (Predicate.isNotNullish(serviceId)) yield* serviceOf(serviceId);
+  if (Predicate.isNotNullish(invoiceId)) yield* invoiceOf(invoiceId);
+});
 
 /** The account as the one whose ticket it is, with the language of the contact who asks. */
 export const ownerOf = Effect.fnUntraced(function* (contactId: ContactId | null) {
@@ -801,7 +809,7 @@ export const ownerOf = Effect.fnUntraced(function* (contactId: ContactId | null)
 export const open = Effect.fn("Support.open")(function* (input: TicketInput, files: Files) {
   const contactId = contactOf(yield* Actor);
   yield* checkDepartment(input.departmentId, "customer");
-  yield* checkService(input.serviceId);
+  yield* checkMatter(input);
   return yield* begin(yield* ownerOf(contactId), { author: "customer", contactId }, input, files);
 });
 
@@ -1200,7 +1208,8 @@ const load = Effect.fnUntraced(function* (id: TicketId, side: "for staff" | "for
 
         watchers: { columns: { id: true, name: true }, orderBy: { name: "asc", id: "asc" } },
         service: ofService,
-        invoices: { ...ofInvoice, orderBy: { id: "asc" } },
+        invoice: ofInvoice,
+        objected: { ...ofInvoice, orderBy: { id: "asc" } },
         replies: {
           where: side === "for staff" ? {} : shared,
           orderBy: { id: settings.latestMessageFirst ? "desc" : "asc" },
@@ -1212,6 +1221,10 @@ const load = Effect.fnUntraced(function* (id: TicketId, side: "for staff" | "for
 });
 type Loaded = Effect.Success<ReturnType<typeof load>>;
 type Reply = Loaded["replies"][number];
+
+/** The invoices that a ticket is about, those first that the customer says are wrong. */
+const invoicesOf = ({ invoice, objected }: Pick<Loaded, "invoice" | "objected">) =>
+  Array.dedupeWith([...objected, ...Array.fromNullishOr(invoice)], (one, other) => one.id === other.id);
 
 const serviceIn = ({ service }: Pick<Loaded, "service">) => (Predicate.isNull(service) ? null : serviceName(service));
 
@@ -1491,7 +1504,7 @@ export const view = Effect.fn("Support.view")(function* (number: TicketNumber) {
     ...(yield* TicketFields.shown(ticket, "customer")),
     service: serviceIn(ticket),
     guestEmail: ticket.guestEmail,
-    invoices: Array.map(ticket.invoices, invoiceMention),
+    invoices: Array.map(invoicesOf(ticket), invoiceMention),
     formerNumbers: Array.map(ticket.aliases, Struct.get("number")),
 
     copies: Array.map(ticket.copies, ({ email, source }) =>
@@ -1774,7 +1787,7 @@ export const openFor = Effect.fn("Support.openFor")(function* (
   { contactId = null, ...input }: TicketForCustomerInput,
   files: Files,
 ) {
-  yield* checkService(input.serviceId);
+  yield* checkMatter(input);
   return yield* openForThem(yield* ownerOf(contactId), input, files);
 });
 
@@ -2249,7 +2262,7 @@ type ActionColumns = Omit<TicketAction, "assignment" | "field"> & {
 
 /** What a rule or a plan does, as its record has it. */
 export const actionOf = ({ assigneeId, fieldId, fieldValue, sharing, ...action }: ActionColumns): TicketAction => ({
-  ...Struct.pick(action, ["departmentId", "status", "priority", "tags", "pinned", "note", "answer"]),
+  ...Struct.pick(action, ["departmentId", "status", "priority", "tags", "pinned", "note", "cannedId", "answer"]),
   assignment:
     assigneeId === null ? (sharing === null ? null : { _tag: sharing }) : { _tag: "Person", adminId: assigneeId },
   field: Predicate.isNull(fieldId) || Predicate.isNull(fieldValue) ? null : { fieldId, value: fieldValue },
@@ -2302,13 +2315,14 @@ export const staffView = Effect.fn("Support.staffView")(function* (name: TicketI
     requester: yield* requesterOf(ticket),
     userId: (Predicate.isNull(ticket.contact) ? ticket.customer?.ownerId : ticket.contact.userId) ?? null,
     service: serviceIn(ticket),
-    invoices: ticket.invoices,
+    invoices: invoicesOf(ticket),
     assignee,
     ...Struct.pick(ticket, [
       "closedAt",
       "closedBy",
       "createdAt",
       "departmentId",
+      "invoiceId",
       "pinned",
       "source",
       "tags",
@@ -2653,9 +2667,17 @@ export const editCannedReply = Effect.fn("Support.editCannedReply")(function* (
 });
 
 export const removeCannedReply = Effect.fn("Support.removeCannedReply")(function* (id: CannedReplyId) {
+  const { read } = yield* Database;
   const writer = yield* Writer;
+  const sends = { cannedId: id };
+  const rule = yield* read.query.ticketRules.findFirst({ where: sends, columns: { id: true } });
+  const plan = yield* read.query.ticketPlans.findFirst({
+    where: { ...sends, state: "planned" },
+    columns: { id: true },
+  });
+  if (rule !== undefined || plan !== undefined) return yield* refuse("canned_reply_in_use");
   const { name } = yield* asked(
     first(writer.delete(cannedReplies).where(eq(cannedReplies.id, id)).returning({ name: cannedReplies.name })),
   );
-  yield* audit({ _tag: "RecordDeleted", record: "cannedReply", name });
+  return yield* audit({ _tag: "RecordDeleted", record: "cannedReply", name });
 });

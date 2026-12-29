@@ -73,6 +73,7 @@ export const titles = {
   Ticket: "Ticket",
   Help: "Help",
   HelpCategory: "Help",
+  Download: "Download",
   Article: "Help article",
   News: "News",
   Announcement: "News",

@@ -9,6 +9,7 @@ export const health = {
     fine: "OK",
     check: {
       SecretsLost: "Key of the stored secrets",
+      KeyReplaced: "Old key of the stored secrets",
       ServerSilent: "Servers",
       DailyWorkLate: "Daily work",
       JobsWaiting: "Job queue",
@@ -30,12 +31,16 @@ export const health = {
       DiskFull: "Disk space",
       MailServerClosed: "Access to the mail server",
       SenderUnproven: "SPF, DKIM and DMARC",
+      SenderDoubted: "Results of test emails",
+      TrialLost: "Arrival of test emails",
       FundsShort: "Funds at registrars",
       ProxyUnknown: "Web server in front of wsctl",
       ClocksApart: "Clocks",
       OneStepOnly: "Two-step sign-in with full access",
       TaskHeldBack: "Limits of the daily work",
     },
+    KeyReplaced: (what: string) =>
+      `Still encrypted with the old key in WSCTL_SECRET_KEY: ${what}. Run wsctl reseal to encrypt them with the new one`,
     SecretsLost: {
       text: (what: string) =>
         `Unreadable, as the key is missing in WSCTL_SECRET_KEY: ${what}. Put the key back, or enter them again`,
@@ -117,6 +122,9 @@ export const health = {
     DiskFull: (free: string, size: string) => `Only ${free} of ${size} free on the disk with the files of wsctl`,
     MailServerClosed: (server: string, detail: string) => `No access to the mail server ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `No record for ${records} in the DNS of ${domain}`,
+    SenderDoubted: (domain: string, proofs: string) => `${proofs} not passed by the last test email from ${domain}`,
+    TrialLost: (domain: string, recipient: string, sent: string) =>
+      `Test email from ${domain} not in the inbox of ${recipient}, sent ${sent}`,
     FundsShort: (registrar: string) => `Balance at ${registrar} too low for the renewals of the next 30 days`,
     ProxyUnknown: "Web server in front of wsctl missing in WSCTL_TRUSTED_PROXIES; all visitors share one address",
     ClocksApart: (seconds: Count) =>
@@ -170,6 +178,8 @@ export const health = {
     done: "Done",
     later: "Optional",
     open: "Open",
+    /** Some of it does nothing real. */
+    test: "Test mode",
     /** What of a step is not there yet. */
     lacks: (what: string): string => `Missing: ${what}`,
     ready: "No required steps open",

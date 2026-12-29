@@ -3,8 +3,9 @@ import { eq } from "drizzle-orm";
 import { Array, Effect, Redacted, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
+import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { ActivityId, AdminId, CustomerId, TicketId } from "#domain/Ids";
+import type { ActivityId, AdminId, CustomerId, InvoiceId, TicketId } from "#domain/Ids";
 import { RecordId } from "#domain/Matter";
 import { block } from "#domain/Redaction";
 import { noTargets } from "#domain/ReplyTimes";
@@ -20,10 +21,12 @@ import { Email } from "#domain/Text";
 import { always } from "#domain/WorkTime";
 import { type ActorKind, inPerson } from "#server/Actor";
 import { withFiles } from "#server/Attachments";
+import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
 import * as Incoming from "#server/Incoming";
+import * as Invoices from "#server/Invoices";
 import * as Mails from "#server/Mails";
 import { inquiry, known, operation, withAccount } from "#server/Operation";
 import * as ReplyTimes from "#server/ReplyTimes";
@@ -468,6 +471,49 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
     }),
   );
 
+  test.effect("says which invoice a ticket is about, as long as whoever asks has to pay it", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      const { id: other } = yield* World.addCustomer("Eve");
+      const [own, theirs] = yield* Effect.forEach([id, other], (customerId) =>
+        World.onAccount(
+          customerId,
+          Invoices.raise({
+            lines: [{ kind: "manual", description: "Work", amount: Amount.Amount.make(1000), taxable: false }],
+            due: CalendarDate.make("2025-02-15"),
+          }),
+        ),
+      );
+      assert(own !== undefined && theirs !== undefined);
+      const ask = (invoiceId: InvoiceId) =>
+        operation(
+          withAccount(id)(
+            Support.openFor(
+              {
+                departmentId: desk,
+                subject: "Your invoice",
+                message: "Where does {{invoice}} go?",
+                priority: "medium",
+                serviceId: null,
+                invoiceId,
+                answers: {},
+              },
+              [],
+            ),
+          ),
+        ).pipe(asAdmin(admin));
+      assert.strictEqual(yield* answerOf(ask(theirs.id)), "NotFound");
+      const ticket = yield* ask(own.id);
+      const { number, tickets } = yield* inquiry(Billing.staffView(own.id));
+      assert.deepStrictEqual(Array.map(tickets, Struct.get("id")), [ticket.id]);
+      const asked = yield* view(id, ticket.number);
+      assert.deepStrictEqual(said(asked), [`staff Grace: Where does ${number} go?`]);
+      assert.deepStrictEqual(Array.map(asked.invoices, Struct.get("id")), [own.id]);
+      yield* operation(Filing.move(ticket.id, { customerId: other, contactId: null })).pipe(asAdmin(admin));
+      World.isWith(yield* staffView(admin, ticket.id), { invoiceId: null, invoices: [] });
+    }),
+  );
+
   test.effect("makes one ticket of several, to which all their numbers lead", () =>
     Effect.gen(function* () {
       const { admin, desk, email, id } = yield* office;
@@ -558,6 +604,8 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       const split = (values: Partial<TicketSplit>) =>
         operation(
           Filing.split(ticket.id, {
+            assigneeId: null,
+            serviceId: null,
             replies: [],
             departmentId: sales,
             subject: "A domain",
@@ -582,6 +630,55 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
     }),
   );
 
+  test.effect("says how both tickets will stand if one is split, and gives the new one to whoever is to have it", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      const linus = yield* addAdmin("Linus");
+      const ticket = yield* open(id, desk);
+      yield* answer(admin, ticket.id, { message: "It is on its way." });
+      yield* reply(id, ticket.number, "And what does a domain cost?");
+      yield* answer(admin, ticket.id, { internal: true, message: "Linus knows." });
+      const [, , ...replies] = Array.map((yield* staffView(admin, ticket.id)).replies, Struct.get("id"));
+      const ahead = yield* inquiry(
+        Filing.foreseeSplit(ticket.id, { replies, departmentId: desk, priority: "low" }),
+      ).pipe(asAdmin(admin));
+      const standing = ({ messages, status }: typeof ahead.left) => [messages, status.id];
+      assert.deepStrictEqual(
+        [standing(ahead.left), standing(ahead.made)],
+        [
+          [2, "answered"],
+          [2, "open"],
+        ],
+      );
+      const taken = {
+        replies,
+        departmentId: desk,
+        assigneeId: linus,
+        serviceId: null,
+        subject: "A domain",
+        priority: "low",
+        tells: false,
+      } as const;
+      const made = yield* operation(Filing.split(ticket.id, taken)).pipe(asAdmin(admin));
+      const both = [yield* staffView(admin, ticket.id), yield* staffView(linus, made.id)] as const;
+      assert.deepStrictEqual(
+        Array.map(both, (one) => [one.replies.length, one.status.id]),
+        [standing(ahead.left), standing(ahead.made)],
+      );
+      assert.deepStrictEqual(
+        Array.map(both, ({ assignee }) => assignee?.name),
+        ["Grace", "Linus"],
+      );
+      // What belongs to somebody else is no service of this customer.
+      const { id: other } = yield* World.addCustomer("Eve");
+      const { id: serviceId } = yield* World.running(other, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const wrong = operation(Filing.split(made.id, { ...taken, serviceId, replies: Array.take(replies, 1) })).pipe(
+        asAdmin(admin),
+      );
+      assert.strictEqual(yield* answerOf(wrong), "NotFound");
+    }),
+  );
+
   test.effect("tells the requester of the new ticket if that is wanted", () =>
     Effect.gen(function* () {
       const { admin, desk, id } = yield* office;
@@ -590,6 +687,8 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       const replies = Array.map((yield* view(id, ticket.number)).replies, Struct.get("id"));
       const split = operation(
         Filing.split(ticket.id, {
+          assigneeId: null,
+          serviceId: null,
           replies: Array.drop(replies, 1),
           departmentId: desk,
           subject: "Another",

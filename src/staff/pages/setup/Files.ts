@@ -183,7 +183,7 @@ const whereIs = FilePlace.match({
   Project: ({ id }) => StaffRoute.Project.href({ params: { id } }),
   Quote: ({ id }) => StaffRoute.Quote.href({ params: { id } }),
   Customer: ({ id }) => StaffRoute.CustomerFiles.href({ params: { id } }),
-  Download: ({ id }) => StaffRoute.Downloads.href({ search: { edit: id } }),
+  Download: ({ id }) => StaffRoute.Download.href({ params: { id } }),
   Template: ({ id, message }) =>
     message === null
       ? StaffRoute.OwnTemplate.href({ params: { id } })

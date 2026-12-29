@@ -5,9 +5,10 @@
  * not escape what it repeats lets the sender end a comment or a quotation early. So a note that could be read in two ways
  * is not believed at all, and neither is what it says of DMARC if it does so twice, which no server does.
  */
-import { Array, pipe, String } from "effect";
+import { Array, Equal, Option, pipe, String } from "effect";
 
 import type { Finding, Findings } from "#domain/Incoming";
+import type { Examination, Signature } from "#domain/MailDomains";
 
 /** Nobody notes more, and nobody has to read more of someone who does. */
 const longest = 10_000;
@@ -38,11 +39,9 @@ const together = (results: ReadonlyArray<string>): Finding =>
       ? "fail"
       : "none";
 
-/** What stands in one note, in small letters. One that the sender may have added something to says nothing. */
-export const findingsIn = (whole: string): Findings => {
-  const note = String.takeLeft(longest)(whole);
-  if (!isPlain(note)) return { spf: "none", dkim: "none", dmarc: "none" };
-  const results = pipe(
+/** What a note says of each method that it names. */
+const resultsIn = (note: string) =>
+  pipe(
     ownWords(note),
     String.split(";"),
     Array.flatMap((part) => {
@@ -50,7 +49,63 @@ export const findingsIn = (whole: string): Findings => {
       return method === undefined || result === undefined ? [] : [{ method, result }];
     }),
   );
+
+/** What stands in one note, in small letters. One that the sender may have added something to says nothing. */
+export const findingsIn = (whole: string): Findings => {
+  const note = String.takeLeft(longest)(whole);
+  if (!isPlain(note)) return { spf: "none", dkim: "none", dmarc: "none" };
+  const results = resultsIn(note);
   const of = (name: keyof Findings) =>
     together(Array.flatMap(results, ({ method, result }) => (method === name ? [result] : [])));
   return { spf: of("spf"), dkim: of("dkim"), dmarc: namesDmarcTwice(note) ? "none" : of("dmarc") };
+};
+
+/** Nobody signs a mail more often. */
+const mostSignatures = 10;
+
+/** What a signature says of its key. The name of a domain or a key has no other signs. */
+const signatureIn = (header: string): ReadonlyArray<Signature> => {
+  const [, domain] = /(?:^|;)\s*d\s*=\s*([a-z0-9.-]{1,253})\s*(?:;|$)/u.exec(header) ?? [];
+  const [, selector] = /(?:^|;)\s*s\s*=\s*([a-z0-9._-]{1,120})\s*(?:;|$)/u.exec(header) ?? [];
+  return domain === undefined || selector === undefined ? [] : [{ domain, selector }];
+};
+
+/** Whether a method has held by what was said of it, or nothing if nothing was. */
+const held = (results: ReadonlyArray<string>) => {
+  if (Array.contains(results, "pass")) return true;
+  // A server that could not ask for the record says nothing of what is in it.
+  return Array.every(results, (result) => result === "temperror") ? null : false;
+};
+
+/**
+ * What mail servers have found out about a mail of wsctl. Nobody but them has added something to it on its way, so each of
+ * their notes counts, the last one first: some write one for each method, and some have a header of its own for SPF.
+ */
+export const examinationIn = (headersOf: (name: string) => ReadonlyArray<string>): Examination => {
+  const notes = Array.map(headersOf("authentication-results"), (note) => ({
+    server: /^[^\s;]*/u.exec(String.trim(ownWords(note)))?.[0] ?? "",
+    results: resultsIn(note),
+  }));
+  const noted = (name: string) =>
+    Option.map(
+      Array.findFirst(notes, ({ results }) => Array.some(results, ({ method }) => method === name)),
+      ({ results }) => Array.flatMap(results, ({ method, result }) => (method === name ? [result] : [])),
+    );
+  const received = Array.flatMap(Array.take(headersOf("received-spf"), 1), (note) => /^[a-z]+/u.exec(note) ?? []);
+  const of = (name: string, besides: ReadonlyArray<string> = []) => held(Option.getOrElse(noted(name), () => besides));
+  return {
+    server: Option.getOrNull(
+      Option.map(
+        Array.findFirst(notes, ({ results, server }) => server !== "" && Array.isReadonlyArrayNonEmpty(results)),
+        ({ server }) => server,
+      ),
+    ),
+    SPF: of("spf", received),
+    DKIM: of("dkim"),
+    DMARC: of("dmarc"),
+    signatures: Array.dedupeWith(
+      Array.take(Array.flatMap(headersOf("dkim-signature"), signatureIn), mostSignatures),
+      Equal.equals,
+    ),
+  };
 };

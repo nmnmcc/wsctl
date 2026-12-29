@@ -141,6 +141,18 @@ export const report: Messages["report"] = {
       title: "Low ratings",
       about: "Ratings of one or two, with the last reply",
     },
+    turned_away: {
+      title: "Attempts turned away",
+      about: "Failed sign-ins, blocks and forms without a solved puzzle by day",
+    },
+    turned_away_countries: {
+      title: "Attempts turned away by country",
+      about: "By the country where the network is registered",
+    },
+    turned_away_networks: {
+      title: "Attempts turned away by network",
+      about: "Networks with the most failed sign-ins, blocks and forms without a solved puzzle",
+    },
     suspended: {
       title: "Suspended services",
       about: "Services suspended now, with reason, longest first",
@@ -201,6 +213,13 @@ export const report: Messages["report"] = {
     opinions: "Ratings",
     givenOn: "Rated on",
     comment: "Comment",
+    failedSignIns: "Failed sign-ins",
+    blocked: "Blocked",
+    unsolved: "Unsolved puzzles",
+    attempts: "Attempts",
+    networks: "Networks",
+    network: "Network",
+    lastOn: "Last on",
     since: "Since",
     answers: "Replies",
     score: "Rating",

@@ -32,7 +32,7 @@ import { MailService } from "#domain/MailAccounts";
 import type { Email } from "#domain/Text";
 import { MailFilterKind, MailOutcome } from "#domain/Vocabulary";
 
-import { bytes, id, instant, json, occasion } from "../columns.ts";
+import { id, instant, json, occasion, sealed } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { departments, ticketReplies, tickets } from "./support.ts";
 import { admins } from "./system.ts";
@@ -123,9 +123,9 @@ export const mailAccounts = snakeCase.table(
     address: text().$type<Email>().notNull(),
     service: json(MailService).notNull(),
     /** The password, or what shows a service that asks for consent that it is wsctl. */
-    secret: bytes().notNull(),
+    secret: sealed("mail").notNull(),
     /** The consent, if there has to be one and somebody has given it. */
-    grant: bytes(),
+    grant: sealed("mail"),
     departmentId: uuid()
       .$type<DepartmentId>()
       .references(() => departments.id, { onDelete: "set null" }),

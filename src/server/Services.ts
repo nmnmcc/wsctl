@@ -925,7 +925,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
         addons: { ...ofEntry, with: { ...ofEntry.with, ...withPlanned }, orderBy: { id: "asc" } },
         cancelRequests: {
           where: { done: false },
-          columns: { cause: true, endsOn: true, isMailed: true, isRefunded: true, reason: true },
+          columns: { cause: true, endsOn: true, isMailed: true, isRefunded: true, keptFor: true, reason: true },
         },
       },
     }),
@@ -985,14 +985,16 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
             isBilled: PlannedChanges.isBilled(change, rest),
           },
     cancellation: ending?.endsOn ?? null,
-    keptFor: isWebsite({ domain: rest.domain, product: rest.product }) ? settings.keepEndedFor : null,
+    keptFor: isWebsite({ domain: rest.domain, product: rest.product })
+      ? (ending?.keptFor ?? settings.keepEndedFor ?? 0)
+      : null,
     registration: (yield* registrationOf({ customerId: customer.id, domain: rest.domain })) ?? null,
   };
   return {
     own,
     rest,
     customer,
-    ending: ending ?? null,
+    ending: ending === undefined ? null : Struct.omit(ending, ["keptFor"]),
     money,
     first: money(firstAmount),
     panel: rest.product?.module ?? null,

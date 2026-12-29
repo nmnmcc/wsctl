@@ -24,6 +24,7 @@ export const mail: Messages["mail"] = {
     see_account: "Konto öffnen",
     see_data: "Ihre Daten ansehen",
     see_issue: "Details ansehen",
+    see_download: "Zum Download",
     see_blocks: "Gesperrte Netze ansehen",
     see_commissions: "Provisionen ansehen",
     see_customer: "Kundenkonto öffnen",

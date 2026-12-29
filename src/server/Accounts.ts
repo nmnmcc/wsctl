@@ -108,9 +108,10 @@ import { permitted } from "./Staff.ts";
 import * as Store from "./Store.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
+import { isAgreed as ofGroups } from "./Terms.ts";
 import * as Users from "./Users.ts";
 
-const { currencies, customerGroups, customers, domains, invoices, services, sessions } = tables;
+const { currencies, customerGroups, customers, domains, invoices, services, sessions, tldPrices } = tables;
 
 const countryOf = sql`${customers.address} ->> 'country'`;
 
@@ -251,10 +252,11 @@ export const open = Effect.fn("Accounts.open")(function* (ownerId: UserId, value
  * signed up with the address, but not shown that it is theirs, may be somebody
  * else and gets nothing.
  */
-export const create = Effect.fn("Accounts.create")(function* (
-  { isKnown = false, ...values }: NewCustomer,
-  tells = true,
-) {
+export const create = Effect.fn("Accounts.create")(function* ({
+  isKnown = false,
+  isTold: hears = true,
+  ...values
+}: NewCustomer) {
   const { read } = yield* Database;
   const before = yield* read.query.users.findFirst({ ...proof, where: { email: values.email } });
   if (before !== undefined && !isProven(before)) return yield* refuse("address_unproven");
@@ -262,7 +264,7 @@ export const create = Effect.fn("Accounts.create")(function* (
   if (before !== undefined && !isKnown) return yield* refuse("address_known");
   const owner = before === undefined ? yield* Users.add(Struct.pick(values, ["email", "language", "name"])) : before;
   const id = yield* insert({ ...values, ownerId: owner.id }, "staff");
-  if (!tells) return id;
+  if (!hears) return id;
   if (before === undefined) yield* Credentials.invite({ _tag: "User", id: owner.id });
   else yield* mailCustomer(id, { _tag: "Welcome" });
   return id;
@@ -620,12 +622,7 @@ const running = inArray(services.status, LiveServiceStatus.literals);
 const held = inArray(domains.status, LiveDomainStatus.literals);
 
 /** Whether something is agreed with a customer, for themselves or for their group. */
-const isAgreed = (term: Term) =>
-  isGroupTerm(term)
-    ? sql`(${customers[term]} or exists (
-        select from ${customerGroups} where ${customerGroups.id} = ${customers.groupId} and ${customerGroups[term]}
-      ))`
-    : sql`${customers[term]}`;
+const isAgreed = (term: Term) => (isGroupTerm(term) ? ofGroups(term, customers) : sql`${customers[term]}`);
 
 /** With how many customers each of the terms is agreed. */
 export const terms = Effect.gen(function* () {
@@ -929,12 +926,26 @@ export const cards = Effect.fn("Accounts.cards")(function* (search: string) {
   );
 });
 
-export const groups = Database.use(({ read }) =>
-  read.query.customerGroups.findMany({
-    extras: { customers: ({ id }) => read.$count(customers, eq(customers.groupId, id)) },
-    orderBy: { name: "asc" },
+/** Groups with how many customers and how many prices of their own they have. */
+const viewedGroups = Database.use(({ read }) =>
+  Effect.succeed({
+    extras: {
+      customers: ({ id }: typeof customerGroups) => read.$count(customers, eq(customers.groupId, id)),
+      extensions: ({ id }: typeof customerGroups) =>
+        sql<number>`(select count(distinct ${tldPrices.tld})::int from ${tldPrices} where ${tldPrices.groupId} = ${id})`,
+    },
   }),
 );
+
+export const groups = Effect.gen(function* () {
+  const { read } = yield* Database;
+  return yield* read.query.customerGroups.findMany({ ...(yield* viewedGroups), orderBy: { name: "asc" } });
+});
+
+export const getGroup = Effect.fn("Accounts.getGroup")(function* (id: CustomerGroupId) {
+  const { read } = yield* Database;
+  return yield* asked(read.query.customerGroups.findFirst({ ...(yield* viewedGroups), where: { id } }));
+});
 
 const groupSaved = (name: string) => audit({ _tag: "RecordSaved", record: "customerGroup", name });
 

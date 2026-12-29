@@ -6,7 +6,7 @@
  * `WSCTL_SECRET_KEY` holds keys of 32 bytes in Base64, separated by commas. The
  * first one seals and all of them open, so that keys can be replaced.
  */
-import { Array, Context, Effect, Equivalence, Layer, type Option, Predicate, Redacted, Schema } from "effect";
+import { Array, Context, Effect, Equivalence, Layer, Option, Predicate, Redacted, Schema } from "effect";
 import { Aead, Digest, Mac, SecureRandom } from "effect/crypto";
 import { Hex } from "effect/encoding";
 
@@ -14,46 +14,7 @@ import { Refused } from "#domain/Errors";
 
 import * as Variables from "../Variables.ts";
 import { isSame } from "./Sameness.ts";
-
-/** What a secret is for. It is part of what is sealed. */
-export type Purpose =
-  | "answer"
-  | "application"
-  | "authCode"
-  | "backup"
-  | "calendar"
-  | "call"
-  | "captcha"
-  | "consent"
-  | "delivery"
-  | "elsewhere"
-  | "field"
-  | "hook"
-  | "forwarding"
-  | "installation"
-  | "keeping"
-  | "known"
-  | "follower"
-  | "stockWait"
-  | "job"
-  | "mail"
-  | "order"
-  | "passkey"
-  | "payment"
-  | "phonePin"
-  | "plugin"
-  | "provider"
-  | "push"
-  | "puzzle"
-  | "recoveryCodes"
-  | "server"
-  | "service"
-  | "store"
-  | "signing"
-  | "signOut"
-  | "totp"
-  | "ticket"
-  | "unsubscribe";
+import { type Purpose, type Sealed, sealedFor } from "./Sealed.ts";
 
 const nameLength = 4;
 const nonceLength = 12;
@@ -73,10 +34,13 @@ const lost = new Refused({ rule: "secret_lost" });
 export class Vault extends Context.Service<
   Vault,
   {
-    /** By which beginning, in hexadecimal digits, the keys that are there know what they have sealed. */
-    readonly names: ReadonlyArray<string>;
-    readonly seal: (purpose: Purpose, secret: Redacted.Redacted) => Effect.Effect<Uint8Array>;
-    readonly open: (purpose: Purpose, sealed: Uint8Array) => Effect.Effect<Redacted.Redacted, Refused>;
+    /**
+     * By which beginning, in hexadecimal digits, the keys that are there know what they have sealed. The first is that of
+     * the one that seals.
+     */
+    readonly names: Array.NonEmptyReadonlyArray<string>;
+    readonly seal: <P extends Purpose>(purpose: P, secret: Redacted.Redacted) => Effect.Effect<Sealed<P>>;
+    readonly open: <P extends Purpose>(purpose: P, sealed: Sealed<P>) => Effect.Effect<Redacted.Redacted, Refused>;
     /** Opens what comes from outside, where anyone can make something up. */
     readonly tryOpen: (purpose: Purpose, sealed: Uint8Array) => Effect.Effect<Option.Option<Redacted.Redacted>>;
     /** Shows that a text is wsctl's own, as nobody else can make its mark. The same text gets the same one again. */
@@ -94,8 +58,10 @@ export class Vault extends Context.Service<
       const encoder = new TextEncoder();
       const decoder = new TextDecoder();
 
+      const given = yield* Variables.secretKeys.config;
+      const some = yield* Effect.fromOption(Option.liftPredicate(given, Array.isReadonlyArrayNonEmpty));
       // A key is known by the beginning of its digest.
-      const keys = yield* Effect.forEach(yield* Variables.secretKeys.config, (bytes) =>
+      const named = yield* Effect.forEach(some, (bytes) =>
         Effect.all({
           key: Aead.key(Aead.aes256Gcm, bytes),
           name: Effect.map(digest.digest(Digest.sha256, bytes), (hash) => hash.slice(0, nameLength)),
@@ -106,7 +72,10 @@ export class Vault extends Context.Service<
           ),
         }),
       );
-      const current = yield* Effect.fromOption(Array.head(keys));
+
+      // One that stands there twice is one key, and not an old one beside itself whose secrets would never all be sealed anew.
+      const keys = Array.dedupeWith(named, (one, other) => Hex.encode(one.name) === Hex.encode(other.name));
+      const [current] = keys;
 
       const open = Effect.fn("Vault.open")(function* (purpose: Purpose, sealed: Uint8Array) {
         const { key } = yield* Effect.mapError(
@@ -124,11 +93,13 @@ export class Vault extends Context.Service<
 
       return Vault.of({
         names: Array.map(keys, ({ name }) => Hex.encode(name)),
-        seal: Effect.fn("Vault.seal")(function* (purpose, secret) {
+        seal: Effect.fn("Vault.seal")(function* <P extends Purpose>(purpose: P, secret: Redacted.Redacted) {
           const nonce = yield* random.randomBytes(nonceLength);
           const plain = encoder.encode(Redacted.value(secret));
           const sealed = yield* aead.encrypt(current.key, plain, { nonce, aad: encoder.encode(purpose) });
-          return Uint8Array.from([...current.name, ...nonce, ...sealed]);
+          return yield* Schema.decodeUnknownEffect(sealedFor(purpose))(
+            Uint8Array.from([...current.name, ...nonce, ...sealed]),
+          );
         }, Effect.orDie),
         // A key that is there opens what it has sealed, unless somebody has changed that.
         open: (purpose, sealed) => Effect.catchIf(open(purpose, sealed), Predicate.not(Schema.is(Refused)), Effect.die),

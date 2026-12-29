@@ -1,0 +1,49 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dcb8aacb-9ab5-434b-90a1-ae95e9bd809f",
+  "prevIds": [
+    "92bb0e5a-f1ac-4308-bdf2-419c4f419045",
+    "bd14b0d4-b347-4de7-a8d3-49924bd7863f",
+    "52b1cb62-ef58-4061-ab96-7f590a1d513a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_groups",
+        "created_at"
+      ],
+      "writes": [
+        "s|col|public.customer_groups.created_at",
+        "n|col|public.customer_groups.created_at",
+        "e|col|public.customer_groups.created_at"
+      ],
+      "reads": [
+        "n|tbl|public.customer_groups",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_groups",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

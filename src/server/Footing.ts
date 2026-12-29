@@ -30,11 +30,11 @@ export class Footing extends Context.Service<
     readonly mailServer: Effect.Effect<MailServer | null>;
     /**
      * What a domain has by which its own mails are told from forged ones, or nothing if nobody could tell. The key of DKIM is
-     * looked for under these names, and nothing is said of it without any.
+     * looked for under these names of the DNS, and nothing is said of it without any.
      */
     readonly records: (
       domain: string,
-      selectors: ReadonlyArray<string>,
+      keys: ReadonlyArray<string>,
     ) => Effect.Effect<Option.Option<ReadonlyArray<SenderRecord>>>;
     /** Whether wsctl believes the web server in front of it, if there has to be one. */
     readonly isProxyKnown: boolean | null;

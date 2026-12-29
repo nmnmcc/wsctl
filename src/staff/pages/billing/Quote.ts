@@ -49,7 +49,7 @@ import { isOver, QuoteState } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
-import { KnownUser } from "../customers/UserAccounts.ts";
+import { FoundAccounts, KnownNotice, KnownUser, ListUsers } from "../customers/UserAccounts.ts";
 import { QuoteAnswer } from "./QuoteAnswer.ts";
 import { QuoteFields } from "./QuoteFields.ts";
 
@@ -305,11 +305,20 @@ export const Quote = Html.component({
             const stranger = quote.recipient._tag === "Prospect" ? quote.recipient.prospect : null;
             return fields.form(
               stranger !== null &&
-                KnownUser(
-                  h,
-                  stranger.email,
-                  fields.checkbox({ ...known, value: known.value === true }, { label: customers.add.link }),
-                ),
+                KnownUser(h, {
+                  props: { email: stranger.email },
+                  view: ({ known: user }) =>
+                    h.div.children(
+                      user !== null &&
+                        h.section
+                          .class("stack")
+                          .children(
+                            KnownNotice(h, h.reads),
+                            FoundAccounts(h, { key: user, props: { id: user } }),
+                            fields.checkbox({ ...known, value: known.value === true }, { label: customers.add.link }),
+                          ),
+                    ),
+                }),
               h.div.class("columns columns-s").children(
                 fields.select(Form.at(told, "way"), {
                   label: own.told.way,
@@ -530,6 +539,7 @@ export const Quote = Html.component({
   .pipe(
     Component.provide([
       customerQueries,
+      ListUsers.layer,
       ListProductOffers.layer,
       GetQuote.layer,
       ListWatched.layer,

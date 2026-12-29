@@ -75,7 +75,7 @@ import {
 } from "#domain/Vocabulary";
 
 import type { KnownArea, KnownCountry } from "../../Places.ts";
-import { address, bytes, day, id, instant, json, ownAmount } from "../columns.ts";
+import { address, day, id, instant, json, ownAmount, sealed } from "../columns.ts";
 import { panels, registrars } from "./drivers.ts";
 import { admins, mailTemplates } from "./system.ts";
 
@@ -117,8 +117,9 @@ export const currencies = snakeCase.table(
       .where(sql`${t.isDefault}`),
     check("currencies_code", sql`${t.code} ~ '^[A-Z]{3}$'`),
     check("currencies_decimals", sql`${t.decimals} between 0 and 4`),
-    check("currencies_rate", sql`${t.rate} > 0 and (${t.rate} = 1 or not ${t.isDefault})`),
-    check("currencies_published", sql`${t.published} > 0`),
+    // Neither is what PostgreSQL holds to be more than any number: no end, and what is no number.
+    check("currencies_rate", sql`${t.rate} > 0 and ${t.rate} < 'Infinity' and (${t.rate} = 1 or not ${t.isDefault})`),
+    check("currencies_published", sql`${t.published} > 0 and ${t.published} < 'Infinity'`),
     check("currencies_published_whole", sql`num_nulls(${t.published}, ${t.publishedOn}) in (0, 2)`),
     check("currencies_published_by", sql`${t.publishedBy} is null or ${t.published} is not null`),
   ],
@@ -177,7 +178,7 @@ export const servers = snakeCase.table(
     fingerprint: text().$type<Fingerprint>(),
     /** Empty if the secret is a key that lets wsctl in by itself. Which panels have such keys their drivers say. */
     username: text().notNull(),
-    secret: bytes().notNull(),
+    secret: sealed("server").notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),
     maxAccounts: integer(),
     disabled: boolean().notNull().default(false),
@@ -510,7 +511,7 @@ export const productTrials = snakeCase.table(
     domain: text().$type<HostName>().notNull(),
     username: text().notNull(),
     /** Sealed, and forgotten together with the account. */
-    password: bytes(),
+    password: sealed("service"),
     moduleData: json(Schema.Record(Schema.String, Schema.String)).notNull().default({}),
     steps: json(Schema.Array(StepTaken)).notNull().default([]),
     startedAt: instant().notNull(),
@@ -718,9 +719,16 @@ export const customerGroups = snakeCase.table(
     id: id<CustomerGroupId>(),
     name: text().notNull(),
     discount: bigint({ mode: "number" }).$type<Rate>().notNull(),
+    taxExempt: boolean().notNull().default(false),
+    chargeExempt: boolean().notNull().default(false),
+    noticeExempt: boolean().notNull().default(false),
+    lateFeeExempt: boolean().notNull().default(false),
     overdueExempt: boolean().notNull().default(false),
     separateInvoices: boolean().notNull().default(false),
     separateLines: boolean().notNull().default(false),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
   },
   (t) => [
     unique("customer_groups_name_taken").on(t.name),

@@ -65,6 +65,7 @@ import {
   DisputeId,
   DomainId,
   DownloadId,
+  DownloadVersionId,
   EmailLogId,
   ExportId,
   ExtensionCategoryId,
@@ -231,7 +232,7 @@ export const AdminState = Schema.Literals(["active", "invited", "leaving", "shut
 export type AdminState = typeof AdminState.Type;
 
 /** What a list of mail templates can be narrowed down to. */
-export const TemplateStanding = Schema.Literals(["on", "off", "changed", "behind"]);
+export const TemplateStanding = Schema.Literals(["on", "off", "changed", "behind", "incomplete"]);
 export type TemplateStanding = typeof TemplateStanding.Type;
 
 /** What the page of a template shows: a language, and what stands in front of it or takes its place. */
@@ -387,7 +388,12 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId, mail: EmailLogId },
     search: resending,
   }),
-  CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
+  CustomerGroups: Route.make("/admin/customer-groups", { search: { form: Schema.optionalKey(Schema.Literal("new")) } }),
+  /** With the form that puts a customer into it in front, or without. */
+  CustomerGroup: Route.make("/admin/customer-groups/:id", {
+    params: { id: CustomerGroupId },
+    search: { form: Schema.optionalKey(Schema.Literal("join")) },
+  }),
   /** The people who sign in, apart from the accounts that they get into. */
   Users: Route.make("/admin/users", { search: { ...UserFilter.fields, saving } }),
   User: Route.make("/admin/users/:id", {
@@ -539,7 +545,7 @@ export const StaffRoute = Route.union({
       /** Those that are overdue stand below their customers. */
       group: Schema.optionalKey(Schema.Literal("customer")),
       /** The form about those that are chosen, which is open in front of the list. */
-      form: Schema.optionalKey(Schema.Literals(["remind", "defer", "await", "cancel"])),
+      form: Schema.optionalKey(Schema.Literals(["remind", "defer", "await", "assign", "cancel"])),
       saving,
     },
   }),
@@ -562,15 +568,14 @@ export const StaffRoute = Route.union({
     search: { form: Schema.optionalKey(Schema.Literal("edit")) },
   }),
   Renewals: Route.make("/admin/customers/:id/renewals", { params: { id: CustomerId } }),
-  MergeInvoices: Route.make("/admin/customers/:id/merged-invoices", {
-    params: { id: CustomerId },
-    /** The invoice from which one comes. */
-    search: { chosen: Schema.optionalKey(InvoiceId) },
-  }),
   GatherInvoices: Route.make("/admin/customers/:id/joint-payments", {
     params: { id: CustomerId },
-    /** Without any, all of them are chosen at first. */
-    search: { chosen: Schema.optionalKey(Schema.Array(InvoiceId)) },
+    search: {
+      /** Without any, all of them are chosen at first. */
+      chosen: Schema.optionalKey(Schema.Array(InvoiceId)),
+      /** Whether one invoice shall take the place of all of them. */
+      way: Schema.optionalKey(Schema.Literal("merge")),
+    },
   }),
   Invoice: Route.make("/admin/invoices/:id", {
     params: { id: InvoiceId },
@@ -665,7 +670,12 @@ export const StaffRoute = Route.union({
     },
   }),
   NewTicket: Route.make("/admin/tickets/new", {
-    search: { customer: Schema.optionalKey(CustomerId), source: Schema.optionalKey(StaffSource) },
+    search: {
+      customer: Schema.optionalKey(CustomerId),
+      /** The invoice of theirs that it is about. */
+      invoice: Schema.optionalKey(InvoiceId),
+      source: Schema.optionalKey(StaffSource),
+    },
   }),
   Ticket: Route.make("/admin/tickets/:id", {
     params: { id: TicketId },
@@ -814,9 +824,18 @@ export const StaffRoute = Route.union({
     params: { id: ArticleId },
     search: { language: Schema.optionalKey(Language) },
   }),
-  /** With the form for one of the files, or for a new one, in front of them. */
+  /** With the form for a new one in front of them. */
   Downloads: Route.make("/admin/downloads", {
-    search: { ...DownloadFilter.fields, edit: Schema.optionalKey(Schema.Union([Schema.Literal("new"), DownloadId])) },
+    search: { ...DownloadFilter.fields, edit: Schema.optionalKey(Schema.Literal("new")) },
+  }),
+  /** A file with its versions. In front of it there is the form for what is said of it, or for one of its versions or a new one. */
+  Download: Route.make("/admin/downloads/:id", {
+    params: { id: DownloadId },
+    search: {
+      before: Schema.optionalKey(DownloadVersionId),
+      edit: Schema.optionalKey(Schema.Literal("file")),
+      version: editing(DownloadVersionId),
+    },
   }),
   /** With the form for new pictures in front of them, or the one that gives a picture another name or another file. */
   Pictures: Route.make("/admin/pictures", {
@@ -1058,6 +1077,14 @@ export const StaffRoute = Route.union({
       only: Schema.optionalKey(Schema.Literals(["on", "behind"])),
       /** The one that the page tells more about. */
       open: Schema.optionalKey(ModuleName),
+    },
+  }),
+  MailDomains: Route.make("/admin/mail-domains", {
+    search: {
+      /** The domain from which a test mail is about to be sent. */
+      test: Schema.optionalKey(Schema.String),
+      /** Whether the headers of one are entered that somebody else has. */
+      do: Schema.optionalKey(Schema.Literal("headers")),
     },
   }),
   MailTemplates: Route.make("/admin/mail-templates", {
@@ -1309,6 +1336,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   CustomerMails: "customers",
   CustomerMail: "customers",
   CustomerGroups: "customers",
+  CustomerGroup: "customers",
   Users: "customers",
   User: "customers",
   Mailings: "customers",
@@ -1346,7 +1374,6 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewBillable: "billing.change",
   Billable: "billing",
   Renewals: "billing",
-  MergeInvoices: "billing.change",
   GatherInvoices: "billing.change",
   Invoice: "billing",
   Corrections: "billing",
@@ -1396,6 +1423,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewArticle: "content.change",
   Article: "content",
   Downloads: "content",
+  Download: "content",
   Pictures: "content",
   NetworkIssues: "content",
   NewNetworkIssue: "content.change",
@@ -1451,6 +1479,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Application: "settings",
   Plugins: "settings",
 
+  MailDomains: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",
   Notifications: "settings",

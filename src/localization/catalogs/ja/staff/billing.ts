@@ -108,7 +108,6 @@ export const billing: StaffTexts["billing"] = {
     creditHint: "支払い済みの分は残高に入ります",
     debit: "追加請求書を発行する",
     reason: "理由",
-    notify: "顧客に送信する",
     /** What a debit note does to the invoice that it adds to. */
     wholeDue: "請求書全体の期日",
     reminders: "支払い案内と督促",
@@ -125,9 +124,9 @@ export const billing: StaffTexts["billing"] = {
     save: "下書きを保存",
   },
   merging: {
+    title: "請求書をまとめる",
     hint: "1 通に差し替え、最も早い期限と支払い済みの金額を引き継ぎます",
     submit: "まとめる",
-    tooFew: "未払いの請求書は 2 通未満",
   },
   collecting: {
     title: "代金を回収する",
@@ -135,10 +134,14 @@ export const billing: StaffTexts["billing"] = {
     send: "リンクを送る",
   },
   gathering: {
-    announce: "リンクを顧客にメールで送る",
+    recipient: "送信先",
+    lasting: "有効期間",
+    until: (day: string) => `${day} まで`,
     submit: "リンクを作成",
     link: "お支払い用リンク",
     none: "未払いの請求書なし",
+    made: "リンクを作成しました",
+    sentTo: (address: string) => `${address} に送信しました`,
   },
   ahead: {
     none: "前もって請求できるものなし",

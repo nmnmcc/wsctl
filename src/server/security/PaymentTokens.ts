@@ -1,6 +1,7 @@
 /** The token of a payment method: sealed for charging, and digested for finding it again. */
 import { Effect, type Redacted } from "effect";
 
+import type { Sealed } from "./Sealed.ts";
 import * as Tokens from "./Tokens.ts";
 import { Vault } from "./Vault.ts";
 
@@ -14,4 +15,4 @@ export const stored = (token: Redacted.Redacted) =>
   });
 
 /** Opens a token only at the boundary that speaks to its processor. */
-export const open = (sealed: Uint8Array) => Vault.use((vault) => vault.open("payment", sealed));
+export const open = (sealed: Sealed<"payment">) => Vault.use((vault) => vault.open("payment", sealed));

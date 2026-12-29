@@ -4,7 +4,7 @@
  * and the closing of those to which nobody answers any more.
  */
 import { and, eq, exists, gt, gte, inArray, not, or, sql } from "drizzle-orm";
-import { Array, type Cause, DateTime, Duration, Effect, HashSet, Option, Predicate, Struct } from "effect";
+import { Array, type Cause, DateTime, Duration, Effect, HashSet, Option, Predicate, String, Struct } from "effect";
 
 import { type TicketAction, type TicketPlanInput } from "#domain/Automation";
 import { Refused } from "#domain/Errors";
@@ -13,6 +13,8 @@ import { ReminderReader } from "#domain/ReplyTimes";
 import { withTags } from "#domain/Text";
 import { soleDepartment } from "#domain/TicketConditions";
 import { hitsDays, type TicketRuleInput, type TicketRuleView } from "#domain/TicketRules";
+import { find as findText } from "#domain/Translated";
+import { onWorkday } from "#domain/WorkTime";
 
 import { Actor, system } from "./Actor.ts";
 import * as Colleagues from "./Colleagues.ts";
@@ -63,6 +65,19 @@ import { troubleOf } from "./Trouble.ts";
 const { activities, departments, ticketPlans, ticketReplies, ticketRuleReaders, ticketRuleRuns, ticketRules, tickets } =
   tables;
 
+/** What the side that asked is told: a canned reply in their language, and what was written for them. */
+const toldBy = Effect.fnUntraced(function* (
+  { language }: Pick<Ticket, "language">,
+  { answer, cannedId }: Pick<TicketAction, "answer" | "cannedId">,
+) {
+  if (Predicate.isNull(cannedId)) return answer;
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const { message } = yield* known(read.query.cannedReplies.findFirst({ where: { id: cannedId } }));
+  const canned = findText(message, [language, settings.language])?.text ?? "";
+  return Array.join(Array.filter([canned, answer], String.isNonEmpty), "\n\n");
+});
+
 /**
  * Does with a ticket what a rule or a plan says. A field is one of the
  * department that the ticket is in then. Whoever has planned it has written
@@ -70,7 +85,7 @@ const { activities, departments, ticketPlans, ticketReplies, ticketRuleReaders, 
  */
 const act = Effect.fnUntraced(function* (
   ticket: Ticket,
-  { answer, assignment, departmentId, field, note, pinned, priority, status, tags }: TicketAction,
+  { answer, assignment, cannedId, departmentId, field, note, pinned, priority, status, tags }: TicketAction,
   adminId: AdminId | null,
 ) {
   const then = { ...ticket, departmentId: departmentId ?? ticket.departmentId };
@@ -92,8 +107,10 @@ const act = Effect.fnUntraced(function* (
   );
   if (Predicate.isNotNull(field)) yield* fieldsChanged(then, yield* TicketFields.set(then, field));
   yield* handing(ticket, adminId, takenBy(ticket, assigneeId, entry), note);
-  if (answer !== "") {
-    yield* say(ticket, adminId, { message: answer, ...(Predicate.isNull(status) ? {} : { status }) }, []);
+  const message = yield* toldBy(ticket, { answer, cannedId });
+  if (message !== "") {
+    const canned = Array.fromNullishOr(cannedId);
+    yield* say(ticket, adminId, { message, canned, ...(Predicate.isNull(status) ? {} : { status }) }, []);
   }
 });
 
@@ -147,9 +164,13 @@ const bind = Effect.fnUntraced(function* (ruleId: TicketRuleId, { name, tells }:
 
 /** Checks what an action writes and the field that it sets, in the department that the ticket is in then. */
 const checkAction = Effect.fnUntraced(function* (
-  { answer, field }: TicketAction,
+  { answer, cannedId, field }: TicketAction,
   departmentId: Option.Option<DepartmentId>,
 ) {
+  if (Predicate.isNotNull(cannedId)) {
+    const { read } = yield* Database;
+    yield* asked(read.query.cannedReplies.findFirst({ where: { id: cannedId }, columns: { id: true } }));
+  }
   yield* TicketFields.checkPlaceholders(answer, "does.answer");
   if (Predicate.isNull(field)) return;
   yield* Option.match(departmentId, {
@@ -330,10 +351,12 @@ const closeSilent = Effect.gen(function* () {
 const remind = ({ reader, reminderId, replyId, ticketId }: ReplyTimes.Unreminded) =>
   locking(
     ticketId,
-    Effect.fnUntraced(function* ({ assigneeId }) {
+    Effect.fnUntraced(function* (ticket) {
+      const { assigneeId } = ticket;
       const still = Array.findFirst(yield* ReplyTimes.unreminded(replyId), (each) => each.reminderId === reminderId);
       if (Option.isNone(still)) return;
       yield* ReplyTimes.remember(still.value);
+      yield* record(ticket, { _tag: "TicketReplyDue", ...referenceOf(ticket) });
       const message = { _tag: "StaffReplyDue", replyId, dueAt: still.value.dueAt } as const;
       yield* ReminderReader.match(reader, {
         Admin: ({ adminId }) => tellAmong(ticketId, [adminId], message),
@@ -350,7 +373,10 @@ const remindOfAnswers = Effect.gen(function* () {
 });
 
 /** Plans something for a ticket. */
-export const plan = Effect.fn("Automation.plan")(function* (id: TicketId, { does, due, limit }: TicketPlanInput) {
+export const plan = Effect.fn("Automation.plan")(function* (
+  id: TicketId,
+  { does, due, limit, skipsRestDays }: TicketPlanInput,
+) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   return yield* asStaff(
@@ -359,13 +385,14 @@ export const plan = Effect.fn("Automation.plan")(function* (id: TicketId, { does
       yield* checkAction(does, Option.some(does.departmentId ?? ticket.departmentId));
       yield* record(ticket, { _tag: "TicketPlanned", ...referenceOf(ticket) });
       const since = yield* known(Effect.map(latestEvent(id), (event) => event ?? undefined));
+      const dueAt = due._tag === "At" ? due.at : DateTime.addDuration(now, Duration.hours(due.hours));
       yield* writer.insert(ticketPlans).values({
         ...actionColumns(does),
         ticketId: id,
         plannerId,
         limit,
         since,
-        dueAt: due._tag === "At" ? due.at : DateTime.addDuration(now, Duration.hours(due.hours)),
+        dueAt: skipsRestDays ? onWorkday(yield* ReplyTimes.rules, dueAt) : dueAt,
       });
     }),
   );

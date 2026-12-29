@@ -3,10 +3,10 @@ import { Array, Option, Schema, Struct } from "effect";
 import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Moment, Recent } from "#components/Show";
+import { Moment, Notice, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
-import type { Language } from "#domain/Language";
+import { endonyms, type Language } from "#domain/Language";
 import { Topic } from "#domain/Message";
 import type { Lately, TemplateVersion } from "#domain/Templates";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -82,6 +82,18 @@ export const usageOf = <M>(
       Option.match(Array.head(versions), { onNone: () => "–", onSome: (version) => writtenBy(words, version) }),
     ],
   ] as const;
+
+/** In which languages somebody reads a mail that has no words of the operator there. */
+export const LackingLanguages = <M>(
+  h: Html.H<M>,
+  { format }: Wording,
+  { setup }: StaffTexts,
+  missing: ReadonlyArray<Language>,
+) =>
+  Array.isReadonlyArrayNonEmpty(missing) &&
+  Notice(h, "warn", setup.mails.lacking(format.list(Array.map(missing, (language) => endonyms[language])))).key(
+    "lacking",
+  );
 
 /** What a template said in one language before, each to be compared with what it says now. */
 export const Versions = <M>(

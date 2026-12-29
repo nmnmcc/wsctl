@@ -1,5 +1,5 @@
 /** One text for all the ways in which Unicode can write the same. */
-import { flow, String } from "effect";
+import { flow, pipe, String } from "effect";
 
 /**
  * A letter with more marks than Unicode lets a text have that is worked through piece by piece (UAX #15, Stream-Safe
@@ -14,3 +14,7 @@ const crowded = /([\p{M}\uFF9E\uFF9F]{30})[\p{M}\uFF9E\uFF9F]+/gu;
 export const normalized = (form: "NFC" | "NFD" | "NFKC" | "NFKD"): ((text: string) => string) =>
   // oxlint-disable-next-line eslint/no-restricted-properties -- Here it is bounded.
   flow(String.replaceAll(crowded, "$1"), String.normalize(form));
+
+/** A text in the form in which texts are compared: without case, accents of letters, and differences of width. */
+export const folded = (text: string): string =>
+  pipe(text, normalized("NFKD"), String.replace(/[\u0300-\u036F]/g, ""), normalized("NFKC"), String.toUpperCase);

@@ -195,6 +195,8 @@ export const logs: StaffTexts["logs"] = {
       compare: "Konten mit Diensten abgleichen",
       test: "Verbindungen testen",
       check_files: "Dateien zum Herunterladen prüfen",
+      test_mails: "Absenderdomains testen",
+      place_networks: "Länder der Netze laden",
       announce_work: "Geplante Arbeiten ankündigen",
       follow_up: "Folgemails verschicken",
       affiliate_month: "Monatszahlen an Partner senden",

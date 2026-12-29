@@ -74,6 +74,7 @@ export const titles: CustomerTexts["titles"] = {
   Ticket: "工單",
   Help: "說明",
   HelpCategory: "說明",
+  Download: "下載檔案",
   Article: "說明文章",
   News: "最新消息",
   Announcement: "最新消息",

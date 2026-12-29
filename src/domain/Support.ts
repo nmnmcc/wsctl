@@ -31,6 +31,7 @@ import {
   DepartmentId,
   FieldId,
   IncomingMailId,
+  InvoiceId,
   MailFilterId,
   NetworkIssueId,
   ServiceId,
@@ -226,6 +227,8 @@ const byStaff = {
 export const TicketForCustomerInput = Schema.Struct({
   ...TicketInput.fields,
   ...byStaff,
+  /** The invoice of the customer that it is about. */
+  invoiceId: Schema.optionalKey(Schema.NullOr(InvoiceId)),
   /** The contact who asks for the customer. Without one it is the owner of the account. */
   contactId: Schema.optionalKey(Schema.NullOr(ContactId)),
 });
@@ -291,6 +294,8 @@ export const TicketFiling = Schema.Struct({
   subject: Line,
   /** The service of the customer that it is about. */
   serviceId: Schema.NullOr(ServiceId),
+  /** The invoice of the customer that it is about. */
+  invoiceId: Schema.NullOr(InvoiceId),
   departmentId: DepartmentId,
   status: TicketStatusId,
   priority: Priority,
@@ -418,12 +423,32 @@ export type TicketsHandover = typeof TicketsHandover.Type;
 export const TicketSplit = Schema.Struct({
   replies: Schema.Array(TicketReplyId).check(Schema.isMinLength(1)),
   departmentId: DepartmentId,
+  /** Who takes care of the new ticket. */
+  assigneeId: Schema.NullOr(AdminId),
+  /** The service that it is about. */
+  serviceId: Schema.NullOr(ServiceId),
   subject: Line,
   priority: Priority,
   /** Whether a mail with the new number goes to the side that asked. */
   tells: Schema.Boolean,
 });
 export type TicketSplit = typeof TicketSplit.Type;
+
+/** What of that decides how both tickets stand afterwards. */
+export const SplitQuestion = Schema.Struct(Struct.pick(TicketSplit.fields, ["departmentId", "priority", "replies"]));
+export type SplitQuestion = typeof SplitQuestion.Type;
+
+const TicketPart = Schema.Struct({
+  /** How many messages it has, with the notes. */
+  messages: Schema.Int,
+  status: TicketStatus,
+  /** Until when somebody is to be answered there, if that is said. */
+  dueAt: Schema.NullOr(Schema.DateTimeUtc),
+});
+
+/** The ticket that some messages are taken from, and the one that they become. */
+export const SplitTickets = Schema.Struct({ left: TicketPart, made: TicketPart });
+export type SplitTickets = typeof SplitTickets.Type;
 
 /** How good the help was, from very bad to very good. */
 export const Rating = Schema.Literals([1, 2, 3, 4, 5]);
@@ -620,7 +645,7 @@ export const TicketView = Schema.Struct({
   overdue: Schema.NullOr(Schema.Int),
   /** The address of a guest, to which the answers go. */
   guestEmail: Schema.NullOr(Email),
-  /** The invoices that the customer says are wrong. */
+  /** The invoices that it is about: those that the customer says are wrong, and the one that staff have named. */
   invoices: Schema.Array(InvoiceMention),
   /** The numbers of the tickets that have become a part of this one. They lead to it. */
   formerNumbers: Schema.Array(TicketNumber),
@@ -725,8 +750,10 @@ export const StaffTicketView = Schema.Struct({
   /** Who asks for the customer, if they sign in. */
   userId: Schema.NullOr(UserId),
   service: Schema.NullOr(ServiceName),
-  /** The invoices that the customer says are wrong. */
+  /** The invoices that it is about: those that the customer says are wrong, and the one that staff have named. */
   invoices: Schema.Array(InvoiceName),
+  /** The one of them that staff have named. */
+  invoiceId: Schema.NullOr(InvoiceId),
   /** The tickets that have become a part of it. */
   former: Schema.Array(FormerTicket),
 

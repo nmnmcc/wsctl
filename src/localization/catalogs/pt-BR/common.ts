@@ -260,6 +260,7 @@ export const common: Common = {
   charging: {
     title: "Configurações",
     automatic: "Cobrança automática",
+    byHand: "Pagamento manual combinado",
     notice: "Aviso antes de uma cobrança",
     days: "dias",
     day: "Dia da cobrança no mês",

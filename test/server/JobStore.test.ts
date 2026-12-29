@@ -42,7 +42,7 @@ layer(World.layer, { buildPerTest: true })("Stored jobs", (test) => {
       const stored = yield* JobStore.seal(job);
       assert.deepStrictEqual(stored.names, [id, customerId, "zenobia@example.com"]);
 
-      const redirected = yield* JobStore.redirect(stored.job, customerId, other);
+      const redirected = yield* JobStore.redirect(stored, customerId, other);
       assert.deepStrictEqual(redirected.names, [id, other, "zenobia@example.com"]);
       const opened = yield* JobStore.open(redirected.job);
       assert.deepStrictEqual(opened, { ...job, recipient: { ...recipient, customerId: other } });
