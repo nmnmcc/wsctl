@@ -10,6 +10,7 @@ import { Database } from "./database/Database.ts";
 import { naming } from "./database/Search.ts";
 import { asked, ofAccount, Office } from "./Operation.ts";
 import { failuresOf } from "./OwnInvoices.ts";
+import * as Unmatched from "./Unmatched.ts";
 
 /** The mails that remind of an invoice, by what they are in its course. */
 const reminding = { InvoiceReminder: "reminder", InvoiceOverdue: "notice" } as const;
@@ -35,12 +36,15 @@ const mailsAbout = Effect.fnUntraced(function* (id: InvoiceId) {
 
 export const of = Effect.fn("InvoiceCourse.of")(function* (id: InvoiceId) {
   const { read } = yield* Database;
-  const { customerId } = yield* asked(read.query.invoices.findFirst({ where: { id }, columns: { customerId: true } }));
+  const { customerId, status } = yield* asked(
+    read.query.invoices.findFirst({ where: { id }, columns: { customerId: true, status: true } }),
+  );
   const ahead = HashMap.get(yield* Ahead.of([id]), id);
   return {
     way: Option.match(ahead, { onNone: () => null, onSome: ({ way }) => way }),
     mails: yield* mailsAbout(id),
     failures: yield* ofAccount(customerId)(failuresOf(id)),
+    unmatched: status === "unpaid" ? yield* Unmatched.sumFrom(customerId) : null,
     next: Array.dedupeWith(yield* Ahead.planOf(id), (one, other) => one.step === other.step),
   } satisfies InvoiceCourse;
 });

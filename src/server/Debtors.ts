@@ -32,6 +32,7 @@ import { Account, accountMoney, auditAccount, customerOf, Office, operation, wit
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
 import * as Several from "./Several.ts";
+import * as Unmatched from "./Unmatched.ts";
 import * as Ways from "./Ways.ts";
 import { worth } from "./Worths.ts";
 
@@ -146,6 +147,7 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
   const inUse = yield* Ways.inUse;
   const overdue = yield* overdueOf(ids, filter);
   const pays = yield* Mergers.payingAmong(ids);
+  const unmatched = yield* Unmatched.from(ids);
   return {
     entries: Array.flatMap(found, ({ count, id, owed }): ReadonlyArray<Debtor> =>
       Array.flatMap(owners, ({ money: { code, decimals }, payMethods, ...stored }) => {
@@ -164,6 +166,7 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
                 way: Ahead.wayOf(Payments.methodsAmong(kept, due, inUse, today)[0], null, today) ?? oldest?.way ?? null,
                 count,
                 owed: { amount: owed, currency: { code, decimals } },
+                unmatched: Option.getOrNull(Option.map(HashMap.get(unmatched, id), Struct.get("sum"))),
                 invoices: Option.getOrElse(Record.get(overdue, id), () => []),
               },
             ];

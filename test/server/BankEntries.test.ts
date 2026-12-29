@@ -1,11 +1,17 @@
 /** Money that a bank tells of comes into the books once, for whom it is from and what it is for. */
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Exit, Layer, Redacted, Schema, Struct } from "effect";
+import { Array, Effect, Exit, Layer, Order, Redacted, Schema, Struct } from "effect";
 import { HttpEffect } from "effect/http";
 
 import * as Amount from "#domain/Amount";
-import { type BankEntryView, type BankMatch, type BankTarget, StatementLayout } from "#domain/BankEntries";
+import {
+  type BankEntryFilter,
+  type BankEntryView,
+  type BankMatch,
+  type BankTarget,
+  StatementLayout,
+} from "#domain/BankEntries";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
@@ -20,6 +26,7 @@ import { inquiry, ofAccount, operation, withAccount } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Staff from "#server/Staff";
 import * as Transactions from "#server/Transactions";
+import * as Unmatched from "#server/Unmatched";
 
 import { byHand, type Line, statement } from "../support/bank.ts";
 import { addAdmin, answerOf, asAdmin } from "../support/desk.ts";
@@ -80,6 +87,15 @@ const match = (customerId: CustomerId, entries: ReadonlyArray<BankEntryView>, va
 
 const setAside = (entries: ReadonlyArray<BankEntryView>, isIgnored: boolean) =>
   asStaff(operation(BankEntries.setAside({ entries: Array.map(entries, Struct.get("id")), isIgnored })));
+
+/** What is probably from a customer and not matched yet. */
+const sumOf = (id: CustomerId) => Effect.map(inquiry(Unmatched.sumFrom(id)), (found) => found?.amount ?? null);
+
+/** Who has paid for a customer, as the bank writes them. */
+const theirs = (id: CustomerId, filter: BankEntryFilter = {}) =>
+  Effect.map(inquiry(BankEntries.list({ ...filter, customerId: id })), ({ entries }) =>
+    Array.sort(Array.map(entries, Struct.get("party")), Order.String),
+  );
 
 const states = Effect.map(all, (entries) => Array.map(entries, ({ party, state }) => [party, state] as const));
 
@@ -396,6 +412,32 @@ const told = (targets: ReadonlyArray<BankTarget>) =>
   );
 
 layer(World.layer, { buildPerTest: true })("What money can be for", (test) => {
+  test.effect("is probably from whoever has paid so before, whose invoice it names, or whose name it has", () =>
+    Effect.gen(function* () {
+      const { id: ada } = yield* World.addCustomer("Ada Lovelace");
+      const { id: charles } = yield* World.addCustomer("Charles Babbage");
+      const hers = yield* invoiceFor(ada, 1000);
+      yield* enter([{ name: "Estate", amount: "1.00" }]);
+      yield* match(ada, yield* all, { remembers: true });
+      yield* enter([
+        { name: "Estate", amount: "2.00" },
+        { name: "Somebody", amount: "4.00", text: `for ${hers.number}` },
+        { name: "LOVELACE ADA", amount: "8.00" },
+        { name: "Nobody", amount: "16.00" },
+      ]);
+      assert.strictEqual(yield* sumOf(ada), 1400);
+      assert.isNull(yield* sumOf(charles));
+      assert.deepStrictEqual(yield* theirs(ada, { state: "open" }), ["Estate", "LOVELACE ADA", "Somebody"]);
+      assert.deepStrictEqual(yield* theirs(ada), ["Estate", "Estate", "LOVELACE ADA", "Somebody"]);
+      assert.deepStrictEqual(yield* theirs(charles), []);
+      // What somebody has said of a payer counts more than what stands in the text.
+      yield* match(charles, [yield* from("Somebody")], { remembers: true });
+      yield* enter([{ name: "Somebody", amount: "32.00", text: hers.number }]);
+      assert.strictEqual(yield* sumOf(ada), 1000);
+      assert.strictEqual(yield* sumOf(charles), 3200);
+    }),
+  );
+
   test.effect("begins with what it names, then what whoever paid owes, then what is due first", () =>
     Effect.gen(function* () {
       const { id: ada } = yield* World.addCustomer("Ada Lovelace");

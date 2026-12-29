@@ -32,6 +32,7 @@ export const billing: StaffTexts["billing"] = {
     last: "最終送信",
     sent: { invoice: "請求書", reminder: "お知らせ", notice: "督促" },
     noWay: "支払い方法なし",
+    unmatched: "未照合の入金",
     worth: "合計（換算）",
   },
   reminder: {

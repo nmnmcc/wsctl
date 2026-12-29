@@ -34,6 +34,7 @@ export const billing: StaffTexts["billing"] = {
     last: "Zuletzt gesendet",
     sent: { invoice: "Rechnung", reminder: "Erinnerung", notice: "Mahnung" },
     noWay: "Kein Zahlungsmittel hinterlegt",
+    unmatched: "Nicht zugeordneter Eingang",
     worth: "Summe, umgerechnet",
   },
   reminder: {

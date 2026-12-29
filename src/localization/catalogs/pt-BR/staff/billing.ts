@@ -36,6 +36,7 @@ export const billing: StaffTexts["billing"] = {
     last: "Último envio",
     sent: { invoice: "Fatura", reminder: "Lembrete", notice: "Aviso de atraso" },
     noWay: "Sem forma de pagamento",
+    unmatched: "Pagamento não conciliado",
     worth: "Total convertido",
   },
   reminder: {

@@ -32,6 +32,7 @@ export const billing: StaffTexts["billing"] = {
     last: "上次寄出",
     sent: { invoice: "帳單", reminder: "提醒", notice: "逾期通知" },
     noWay: "無付款方式",
+    unmatched: "未對應入帳",
     worth: "合計，折合",
   },
   reminder: {

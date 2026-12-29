@@ -36,6 +36,7 @@ export const billing = {
     last: "Last sent",
     sent: { invoice: "Invoice", reminder: "Reminder", notice: "Overdue notice" },
     noWay: "No payment method",
+    unmatched: "Unmatched payment",
     worth: "Total, converted",
   },
   reminder: {

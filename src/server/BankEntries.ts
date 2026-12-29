@@ -54,6 +54,7 @@ import {
 import { requireProvider } from "./plugins/Registry.ts";
 import { bankAccountOf, invoiceName, ofCustomer, ofInvoice, ofName } from "./Reference.ts";
 import * as Settlements from "./Settlements.ts";
+import * as Unmatched from "./Unmatched.ts";
 
 const { bankAccounts, bankEntries, bankLayouts, bankPayers, customers, transactions } = tables;
 
@@ -223,16 +224,8 @@ const keep = Effect.fn("BankEntries.keep")(function* (statement: Statement, read
   return ids;
 });
 
-/**
- * Money that is neither a payment in the books, nor what a payment provider sent, nor from no customer. A payment that was
- * taken out of the books is none.
- */
 const states = {
-  open: {
-    isIgnored: false,
-    settlementId: { isNull: true as const },
-    OR: [{ transactionId: { isNull: true as const } }, { payment: { isStruck: true } }],
-  },
+  open: Unmatched.isOpen,
   matched: { OR: [{ payment: { isStruck: false } }, { settlementId: { isNotNull: true as const } }] },
   ignored: { isIgnored: true },
 };
@@ -242,14 +235,36 @@ const amountIn = (search: string | undefined, decimals: number): Option.Option<A
   Amount.parse(pipe(search ?? "", String.trim, String.replace(",", ".")), decimals);
 
 /** Money that came, the latest first. */
-export const list = Effect.fn("BankEntries.list")(function* ({ accountId, before, search, state }: BankEntryFilter) {
+export const list = Effect.fn("BankEntries.list")(function* ({
+  accountId,
+  before,
+  customerId,
+  search,
+  state,
+}: BankEntryFilter) {
   const { read } = yield* Database;
+  const probable =
+    customerId === undefined ? Option.none() : HashMap.get(yield* Unmatched.from([customerId]), customerId);
   const accounts = yield* read.query.bankAccounts.findMany({ with: { money: true } });
   const found = yield* read.query.bankEntries.findMany({
     where: {
       id: after(before),
       ...(accountId === undefined ? {} : { accountId }),
       ...(state === undefined ? {} : states[state]),
+      ...(customerId === undefined
+        ? {}
+        : {
+            AND: [
+              {
+                OR: [
+                  {
+                    id: { in: Option.match(probable, { onNone: Array.empty, onSome: ({ entries }) => [...entries] }) },
+                  },
+                  { payment: { customerId, isStruck: false } },
+                ],
+              },
+            ],
+          }),
       RAW: (entry) =>
         given(
           or(

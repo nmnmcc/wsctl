@@ -1172,6 +1172,10 @@ All others wait under **Unmatched**:
    leaves the invoice open. What no invoice gets becomes credit of the customer.
 4. Look at the effects, such as a service that runs again, and choose **Match**. The customer gets the receipt as for any payment.
 
+So that nobody is reminded of what they have paid, unmatched money is on the page of an unpaid invoice and beside its customer
+under **Overdue** if it is probably from them: its payer was remembered for them, or else its text names one of their unpaid
+invoices, or it was paid in their name. The amount leads here, with their money on one side and their invoices on the other.
+
 A draft that gets some of the money is issued by that. With **Remember payer**, wsctl knows from then on that money from this
 account is from this customer, whatever the name of the account is. Several payments in one currency can be ticked at once.
 
