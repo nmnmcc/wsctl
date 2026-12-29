@@ -89,6 +89,7 @@ const usual: Words = {
   "overview.trend.step": "What one figure is about: a day, a month or a year.",
   "planning.calendar.from": "The first day that is wanted.",
   "planning.calendar.to": "The last day that is wanted.",
+  "planning.queueFile.entries": "Only these of the entries, of the one kind that is asked for.",
   "planning.views.list": "The list whose views are wanted.",
   "priceChanges.items.mail": "Only those the mail about whose price stands like this.",
   "selling.choosable.cycle": "The cycle in which the product is ordered.",

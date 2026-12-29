@@ -228,7 +228,7 @@ permission to do the work yourself, except for to-dos. The day moves an invoice 
 which a bank waits for an answer. The colleague is told [at the bell](#what-you-are-told), and by mail if they want that. **Mark as done** takes to-dos off the list.
 **Undo** in the message below takes back what you have just done to several, so that each has again whom and what day it had. Their own view has [more of each](#to-dos).
 
-**Export** makes a file of what the list has just then, all pages of it, for a spreadsheet: what kind of work each entry is, what it
+**Export** makes a file of what the list has just then, all pages of it, or only of the entries that you have selected, for a spreadsheet: what kind of work each entry is, what it
 is about and whose, the amount, the reason, who looks after it, until when, and since when it waits. Each late invoice has a row of
 its own there.
 

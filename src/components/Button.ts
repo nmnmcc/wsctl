@@ -64,8 +64,12 @@ export const LinkButton = <M>(h: Html.H<M>, { href, icon, label, look = "side" }
 export const DownloadButton = <M>(
   h: Html.H<M>,
   site: Pick<SiteView, "url">,
-  { label, path }: { readonly label: string; readonly path: string },
-) => LinkButton(h, { label, icon: "download", href: addressIn(site, path) }).attrs({ rel: "external", download: "" });
+  { path, ...labelled }: Pick<Looks, "label" | "look"> & { readonly path: string },
+) =>
+  LinkButton(h, { ...labelled, icon: "download", href: addressIn(site, path) }).attrs({
+    rel: "external",
+    download: "",
+  });
 
 /** Something that is on or off as soon as it is pressed. What it switches has a name beside it, so that this one is only heard. */
 export const SwitchButton = <M>(
