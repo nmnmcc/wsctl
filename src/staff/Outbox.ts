@@ -116,7 +116,7 @@ const notYet: ReadonlyArray<number | undefined> = [401, 408, 425, 429, ...away];
  * Nobody has refused it yet: the server is away, or wants to know first who is there, or has too much to do. An error of
  * the server is not among these, as it would be the same the next time, and all else would wait behind it.
  */
-const isPassing = (failure: Failure): boolean => {
+export const isPassing = (failure: Failure): boolean => {
   switch (failure._tag) {
     case "HttpApiClientError":
       return failure.kind === "TransportError" || Array.contains(notYet, failure.status);
@@ -276,11 +276,11 @@ export class Outbox extends Context.Service<
               if (triedAt === null) yield* mark(key, { triedAt: now });
               const verdict = yield* attempt(next.value);
               if (verdict._tag === "Later") return verdict;
-              const isMine = key === mine;
-              if (verdict._tag === "Over" || isMine) yield* drop(key);
-              else yield* mark(key, { stop: Stop.cases.Refused.make({ failure: verdict.failure }) });
-              if (verdict._tag === "Over") yield* PubSub.publish(news, "passed");
-              if (isMine) return verdict;
+              if (verdict._tag === "Over") {
+                yield* drop(key);
+                yield* PubSub.publish(news, "passed");
+              } else yield* mark(key, { stop: Stop.cases.Refused.make({ failure: verdict.failure }) });
+              if (key === mine) return verdict;
             }
           }),
         );
@@ -291,11 +291,19 @@ export class Outbox extends Context.Service<
         open: (owner) => Effect.andThen(Ref.set(whose, owner), present),
         give: Effect.fnUntraced(function* (deed) {
           const key = yield* random.uuidV4();
-          const entry: Entry = { key, at: yield* DateTime.now, triedAt: null, stop: null, deed };
           yield* Ref.update(awaited, Array.append(key));
-          const isKept = yield* change(Array.append(entry));
-          // Without a place for it there is only now.
-          const attempting = (isKept ? carry(key) : attempt(entry)).pipe(
+          const doing = Effect.gen(function* () {
+            const entry: Entry = { key, at: yield* DateTime.now, triedAt: null, stop: null, deed };
+            const isKept = yield* change(Array.append(entry));
+            // Without a place for it there is only now.
+            const verdict = yield* isKept ? carry(key) : attempt(entry);
+            if (verdict._tag !== "Later" || !isKept) return verdict;
+            yield* PubSub.publish(news, "kept");
+            return over(Upshot.cases.Kept.make({}));
+          });
+          // Whoever goes on from the page does not stop it. A refusal that they do not hear of any more stays here.
+          const verdict = yield* Effect.flatMap(Effect.forkIn(doing, scope), Fiber.join).pipe(
+            Effect.tap(({ _tag }) => (_tag === "Stopped" ? drop(key) : Effect.void)),
             Effect.ensuring(
               Effect.andThen(
                 Ref.update(
@@ -306,13 +314,8 @@ export class Outbox extends Context.Service<
               ),
             ),
           );
-          // Whoever goes on from the page does not stop it.
-          const verdict = yield* Effect.flatMap(Effect.forkIn(attempting, scope), Fiber.join);
           if (verdict._tag === "Over") return verdict.outcome;
-          if (verdict._tag === "Stopped") return yield* verdict.failure;
-          if (!isKept) return yield* unreachable;
-          yield* PubSub.publish(news, "kept");
-          return Upshot.cases.Kept.make({});
+          return yield* verdict._tag === "Stopped" ? verdict.failure : unreachable;
         }),
         carryOn: Effect.asVoid(carry(null)),
         insist: Effect.fnUntraced(function* (key) {

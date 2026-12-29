@@ -65,8 +65,8 @@ export const AccountMenu = Html.component({
   message: Message,
   events: Events,
   reads: { words: Words },
-  /** What else stands in it: what comes first, such as the accounts, and what comes last, such as the list of keys. */
-  slots: ["first", "more"],
+  /** What else stands in it, such as the list of keys, and what is only asked for once it opens, such as the accounts. */
+  slots: ["more", "late"],
 })
   .make({
     init: () => ({ isAsking: false }),
@@ -101,7 +101,6 @@ export const AccountMenu = Html.component({
           entries: [
             about !== undefined &&
               h.div.class("account-who").children(h.strong(name), h.span.class("menu-about").children(about)),
-            h.slots.first,
             MenuPart(h, null, ...Array.map(links, (link) => MenuLink(h, link).key(link.href))),
             h.fieldset.class("menu-part modes").children(
               Legend(h, "menu-title", common.appearance),
@@ -128,6 +127,7 @@ export const AccountMenu = Html.component({
                   onPress: doubt === null ? Message.Left() : Message.Asked(),
                 }),
               ),
+            h.slots.late,
           ],
         },
       });

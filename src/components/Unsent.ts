@@ -3,12 +3,26 @@
  * Their browser keeps it until they send it or sign out, so that a long message
  * is not lost with the page. Nobody else who signs in here gets to see it.
  */
-import { Array, DateTime, Duration, Effect, Equal, Layer, Option, pipe, Predicate, Record, Schema } from "effect";
+import {
+  Array,
+  DateTime,
+  Duration,
+  Effect,
+  Equal,
+  Layer,
+  Option,
+  pipe,
+  Predicate,
+  Record,
+  Schema,
+  Stream,
+} from "effect";
 import { KeyValueStore } from "effect/persistence";
-import { Command, Component, UiSchema } from "effect/ui";
+import { Command, Component, Subscription, UiSchema } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
 
 import type { UnsentKey, UnsentMark } from "./Early.ts";
+import { changedElsewhere } from "./Storage.ts";
 
 /** Texts by the paths of their fields. */
 export const Texts = Schema.Record(Schema.String, Schema.String);
@@ -52,8 +66,6 @@ const key: UnsentKey = "wsctl-unsent";
 /** How a form says in the page under which name it is kept. */
 export const unsentMark: UnsentMark = "data-unsent";
 
-/** The oldest goes when there is one more. */
-const most = 20;
 /** Whoever has not come back for so long has to sign in again as well. */
 const longest = Duration.days(14);
 
@@ -116,7 +128,7 @@ class Put extends Command.Service<Put>()("components/Unsent/Put", {
             const others = Array.filter(drawer.value.forms, (form) => form.name !== name);
             return yield* put({
               owner,
-              forms: texts === null ? others : Array.take([{ name, texts, until }, ...others], most),
+              forms: texts === null ? others : [{ name, texts, until }, ...others],
             });
           }),
     ),
@@ -127,15 +139,21 @@ const Message = UiSchema.TaggedEnum({
   /** Somebody has edited a form. Only that is told, as the form may not know yet what else the browser has kept of it. */
   Wrote: { name: Schema.String, ...Edited.fields },
   CameBack: {},
-  Looked: { forms: Schema.NullOr(Forms) },
+  /** Another window has put something away. */
+  Overwritten: {},
+  Looked: {
+    forms: Schema.NullOr(Forms),
+    /** Whether that is only looked at for what this window has written, and nothing else comes into its forms. */
+    isForOwn: Schema.Boolean,
+  },
 });
 
-const looking = (owner: string, isNew: boolean) =>
-  Look.make({ owner, isNew }).pipe(Command.map((forms) => Message.Looked({ forms })));
+const looking = (owner: string, { isForOwn = false, isNew = false } = {}) =>
+  Look.make({ owner, isNew }).pipe(Command.map((forms) => Message.Looked({ forms, isForOwn })));
 
 const putting = (owner: string, name: string, texts: Texts) =>
   Put.make({ owner, name, texts: Record.isEmptyRecord(texts) ? null : texts }).pipe(
-    Command.map((isKept) => (isKept ? Component.noop : Message.Looked({ forms: null }))),
+    Command.map((isKept) => (isKept ? Component.noop : Message.Looked({ forms: null, isForOwn: false }))),
   );
 
 /** It is around all pages, so that what is written on the way to the next one is still put away. */
@@ -150,6 +168,8 @@ export const Unsent = Component.define({
     forms: Schema.NullOr(Forms),
     /** What was edited since the page came, by the names of the forms, until the browser has said what it has. */
     early: Schema.NullOr(Schema.Record(Schema.String, Edited)),
+    /** The forms in which somebody has written in this window. */
+    written: Schema.Array(Schema.String),
   }),
   message: Message,
   shares: {
@@ -161,7 +181,9 @@ export const Unsent = Component.define({
 }).make({
   init: ($) => {
     const { owner } = $.props;
-    return owner === null ? { forms: null, early: null } : $.set({ forms: {}, early: {} }).run(looking(owner, true));
+    return owner === null
+      ? { forms: null, early: null, written: [] }
+      : $.set({ forms: {}, early: {}, written: [] }).run(looking(owner, { isNew: true }));
   },
   update: {
     Wrote: ($, { edits, isAll, name }) => {
@@ -173,13 +195,19 @@ export const Unsent = Component.define({
       const next = {
         forms: withForm(forms, name, texts),
         early: early === null ? null : { ...early, [name]: both(early[name], now) },
+        written: Array.union($.model.written, [name]),
       };
       return early === null ? $.set(next).run(putting(owner, name, texts)) : next;
     },
-    CameBack: ($) => ($.props.owner === null ? $.model : $.run(looking($.props.owner, false))),
-    Looked: ($, { forms }) => {
+    CameBack: ($) => ($.props.owner === null ? $.model : $.run(looking($.props.owner))),
+    Overwritten: ($) => ($.props.owner === null ? $.model : $.run(looking($.props.owner, { isForOwn: true }))),
+    Looked: ($, { forms: found, isForOwn }) => {
       const { owner } = $.props;
-      if (forms === null || owner === null) return { forms: null, early: null };
+      const { written: own } = $.model;
+      if (found === null || owner === null) return { forms: null, early: null, written: own };
+      const forms = isForOwn
+        ? Array.reduce(own, $.model.forms ?? {}, (all, name) => withForm(all, name, found[name] ?? {}))
+        : found;
       const written = pipe(
         $.model.early ?? {},
         Record.map((edited, name) => textsAfter(forms[name], edited)),
@@ -189,10 +217,17 @@ export const Unsent = Component.define({
       return $.set({
         forms: Array.reduce(written, forms, (all, [name, texts]) => withForm(all, name, texts)),
         early: null,
+        written: own,
       }).run(...Array.map(written, ([name, texts]) => putting(owner, name, texts)));
     },
   },
-  subscriptions: () => [HtmlSubscription.onWindow("focus", () => Message.CameBack())],
+  subscriptions: () => [
+    HtmlSubscription.onWindow("focus", () => Message.CameBack()),
+    Subscription.make(
+      "elsewhere",
+      Stream.map(changedElsewhere(key), () => Message.Overwritten()),
+    ),
+  ],
 });
 
 /** How the browser keeps it. */

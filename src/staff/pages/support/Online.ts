@@ -13,6 +13,7 @@ import { Drafts } from "#domain/Drafts";
 import { AdminId, TicketId } from "#domain/Ids";
 
 import * as Answering from "../../Answering.ts";
+import { Sheets, writtenHere } from "../../Sheets.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { spoken } from "./Composer.ts";
@@ -31,19 +32,26 @@ interface Person {
 
 export const Online = Html.component({
   name: "Online",
-  props: Schema.Struct({ ticketId: TicketId, others: Drafts.fields.others }),
+  props: Schema.Struct({ page: TicketId, ticketId: TicketId, others: Drafts.fields.others }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit, rights: Rights, answering: Answering.Answering },
+  reads: {
+    words: Words,
+    texts: Texts,
+    visit: Visit,
+    rights: Rights,
+    answering: Answering.Answering,
+    sheets: Sheets,
+  },
 }).make({
   init: () => null,
   update: ($, { from }) => $.send(Answering.Answering, Answering.TookOver({ ticketId: $.props.ticketId, from })),
   view: (h) => {
-    const { answering, rights, texts, visit, words } = h.reads;
+    const { answering, rights, sheets, texts, visit, words } = h.reads;
     const { composer, online: own } = texts.support;
-    const { others, ticketId } = h.props;
+    const { others, page } = h.props;
     const { session } = visit;
-    const saved = answering.saved?.ticketId === ticketId ? answering.saved : null;
+    const saved = writtenHere(sheets, page)?.there ?? null;
 
     const there = Array.map(answering.present, ({ id, name, writes }): Person => ({
       id,

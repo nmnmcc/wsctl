@@ -1,6 +1,6 @@
 import { assert, it, layer } from "@effect/vitest";
 import { assertNone } from "@effect/vitest/utils";
-import { Array, Context, Deferred, Effect, Layer, Option, Redacted, Ref, Schema } from "effect";
+import { Array, Context, Deferred, Effect, Latch, Layer, Option, Redacted, Ref, Schema } from "effect";
 import { TestClock } from "effect/testing";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html, HtmlServer } from "effect/ui/html";
@@ -161,15 +161,23 @@ class SaveNote extends Command.Service<SaveNote>()("test/SaveNote", {
   error: Failure,
 }) {}
 
-/** What was saved of a note, and whether nothing can be. */
+/** What was saved of a note, and whether nothing can be, or nobody hears of it yet. */
 class Notes extends Context.Service<
   Notes,
-  { readonly saved: Ref.Ref<ReadonlyArray<string>>; readonly isDown: Ref.Ref<boolean> }
+  {
+    readonly saved: Ref.Ref<ReadonlyArray<string>>;
+    readonly isDown: Ref.Ref<boolean>;
+    readonly answers: Latch.Latch;
+  }
 >()("test/Notes") {
   static readonly layer = Layer.effect(
     Notes,
     Effect.gen(function* () {
-      return { saved: yield* Ref.make<ReadonlyArray<string>>([]), isDown: yield* Ref.make(false) };
+      return {
+        saved: yield* Ref.make<ReadonlyArray<string>>([]),
+        isDown: yield* Ref.make(false),
+        answers: yield* Latch.make(true),
+      };
     }),
   );
 }
@@ -408,10 +416,10 @@ const clients = Layer.mergeAll(
   SetPort.toLayer(() => Effect.void),
   SaveNote.toLayer(
     Effect.gen(function* () {
-      const { isDown, saved } = yield* Notes;
+      const { answers, isDown, saved } = yield* Notes;
       return ({ text }) =>
         Effect.andThen(
-          Ref.update(saved, Array.append(text)),
+          Effect.andThen(Ref.update(saved, Array.append(text)), answers.await),
           Effect.flatMap(Ref.get(isDown), (isSo) =>
             isSo ? Effect.fail(new Refused({ rule: "profile_incomplete" })) : Effect.void,
           ),
@@ -579,6 +587,25 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       yield* play.click(undo);
       yield* play.expect(port).toHaveValue("65535");
       yield* play.expect(undo).toBeAbsent();
+    }),
+  );
+
+  effect("saves itself at once when somebody turns away, and what they have written since the last time as well", () =>
+    Effect.gen(function* () {
+      const { answers, saved } = yield* Notes;
+      const play = yield* HtmlPlay.make(NotePage, {});
+      const note = HtmlLocator.role("textbox", { name: "Notiz" });
+      yield* play.type(note, "Second");
+      yield* answers.close;
+      yield* TestHost.setVisible(false);
+      yield* TestHost.settle;
+      assert.deepStrictEqual(yield* Ref.get(saved), ["Second"]);
+      yield* play.type(note, "Third");
+      yield* answers.open;
+      yield* TestHost.settle;
+      yield* TestClock.adjust("1 millis");
+      yield* TestHost.settle;
+      assert.deepStrictEqual(yield* Ref.get(saved), ["Second", "Third"]);
     }),
   );
 

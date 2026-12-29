@@ -5,7 +5,7 @@
 import { and, eq, lte } from "drizzle-orm";
 import { Array, DateTime, Effect, Schema, Struct } from "effect";
 
-import { type DraftInput, sendsAfter } from "#domain/Drafts";
+import { sendsAfter, type Unsent } from "#domain/Drafts";
 import { Refused, type Rule } from "#domain/Errors";
 import type { AdminId, TicketId } from "#domain/Ids";
 import type { StaffReplyInput } from "#domain/Support";
@@ -17,21 +17,30 @@ import * as tables from "./database/schema/index.ts";
 import * as Drafts from "./Drafts.ts";
 import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
-import { asked, first, inquiry, Office, onItsOwn, operation } from "./Operation.ts";
+import { first, inquiry, Office, onItsOwn, operation } from "./Operation.ts";
 import { answerAsOrdered, asStaff, requireTaker } from "./Support.ts";
 
-const { sendingFiles, ticketDrafts, ticketSendings } = tables;
+const { sendingFiles, ticketSendings } = tables;
 
 type Row = typeof ticketSendings.$inferSelect;
 
 const isOf = ({ adminId, ticketId }: Pick<Row, "adminId" | "ticketId">) =>
   and(eq(ticketSendings.ticketId, ticketId), eq(ticketSendings.adminId, adminId));
 
-const draftIn = ({ internal = false, message, note = "" }: StaffReplyInput): DraftInput => ({
-  internal,
-  message,
-  note,
-});
+/** Makes a draft of an answer again. It was begun before all that its writer has begun since. */
+const putBack = (
+  { adminId, answer: { internal = false, message, note = "" }, orderedAt, ticketId }: Row,
+  unsent?: Unsent,
+) =>
+  Drafts.add({
+    ticketId,
+    adminId,
+    internal,
+    message,
+    note,
+    begunAt: orderedAt,
+    ...(unsent === undefined ? {} : { unsent }),
+  });
 
 /** Takes an answer from those that wait, with its files. There is none if it was sent or taken back in the meantime. */
 const take = Effect.fnUntraced(function* (which: Pick<Row, "adminId" | "ticketId">) {
@@ -50,7 +59,7 @@ const send = ({ actor, answer, files, orderedAt, ticketId }: Row & { readonly fi
 /** Orders an answer. One of the same person that still waits in the ticket goes out at once. */
 export const add = Effect.fn("Sendings.add")(function* (
   id: TicketId,
-  { seen, ...answer }: StaffReplyInput,
+  { seen, takesIn = [], ...answer }: StaffReplyInput,
   files: ReadonlyArray<StoredFile>,
 ) {
   const writer = yield* Writer;
@@ -69,7 +78,7 @@ export const add = Effect.fn("Sendings.add")(function* (
       if (Array.isReadonlyArrayNonEmpty(files)) {
         yield* writer.insert(sendingFiles).values(Array.map(files, (file) => ({ ...file, ...which })));
       }
-      yield* writer.delete(ticketDrafts).where(and(eq(ticketDrafts.ticketId, id), eq(ticketDrafts.adminId, adminId)));
+      yield* Drafts.takeIn(which, takesIn);
       return Drafts.sendingOf(ticket, row, files.length);
     }),
     seen,
@@ -83,15 +92,15 @@ export const undo = Effect.fn("Sendings.undo")(function* (id: TicketId) {
     Effect.fnUntraced(function* (_, adminId) {
       const row = yield* take({ ticketId: id, adminId });
       if (row === undefined) return yield* refuse("answer_sent");
-      const kept = yield* Drafts.putBack(id, adminId, draftIn(row.answer));
-      return yield* asked(Effect.succeed(kept ?? undefined));
+      return yield* putBack(row);
     }),
   );
 });
 
 /** Has an answer wait as a draft, and says so to whoever takes it for sent. */
-const giveBack = Effect.fnUntraced(function* ({ adminId, answer, orderedAt, ticketId }: Row, rule: Rule) {
-  yield* Drafts.putBack(ticketId, adminId, draftIn(answer), { rule, since: orderedAt });
+const giveBack = Effect.fnUntraced(function* (row: Row, rule: Rule) {
+  const { adminId, orderedAt, ticketId } = row;
+  yield* putBack(row, { rule, since: orderedAt });
   yield* mailAdmin(adminId, { _tag: "StaffAnswerUnsent", ticketId, rule });
 });
 

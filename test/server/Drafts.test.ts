@@ -3,7 +3,8 @@ import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import type { AdminId, DepartmentId, TicketId } from "#domain/Ids";
+import { above, blankDraft, type DraftInput, type DraftState } from "#domain/Drafts";
+import { type AdminId, type DepartmentId, DraftId, type TicketId } from "#domain/Ids";
 import { Email, Tag } from "#domain/Text";
 import * as Drafts from "#server/Drafts";
 import * as Filing from "#server/Filing";
@@ -15,11 +16,24 @@ import * as Support from "#server/Support";
 import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
-const empty = { message: "", internal: false, note: "" };
+/** The draft that is written in one of the windows. */
+const inWindow = (window: number) => DraftId.make(`0198f000-0000-7000-8000-00000000000${window}`);
 
-const save = (who: AdminId, id: TicketId, draft: Partial<typeof empty>) =>
-  operation(Drafts.save(id, { ...empty, ...draft })).pipe(Desk.asAdmin(who));
+/** What somebody saves in one of their windows. */
+const save = (
+  who: AdminId,
+  id: TicketId,
+  draft: Partial<DraftInput>,
+  {
+    number = 1,
+    takesIn = [],
+    window = 1,
+  }: { readonly window?: number; readonly number?: number; readonly takesIn?: ReadonlyArray<DraftState> } = {},
+) => operation(Drafts.save(id, inWindow(window), { ...blankDraft, ...draft, number, takesIn })).pipe(Desk.asAdmin(who));
 const draftsFor = (who: AdminId, id: TicketId) => inquiry(Drafts.view(id)).pipe(Desk.asAdmin(who));
+/** The texts that somebody finds when they open a ticket. */
+const textsOf = (who: AdminId, id: TicketId) =>
+  Effect.map(draftsFor(who, id), ({ own }) => Array.map(own, Struct.get("message")));
 const arrive = (who: AdminId, id: TicketId) => operation(Drafts.arrive(id)).pipe(Desk.asAdmin(who));
 
 const isNewFor = (who: AdminId) =>
@@ -45,25 +59,111 @@ const asked = Effect.gen(function* () {
 });
 
 layer(World.layer, { buildPerTest: true })("What staff write", (test) => {
-  test.effect("is kept until it is sent, for each of them", () =>
+  test.effect("is kept until its window says that it was sent, for each of them", () =>
     Effect.gen(function* () {
       const { ada, bo, ticket } = yield* asked;
       yield* save(ada, ticket.id, { message: "Dear Ma" });
-      yield* save(ada, ticket.id, { message: "Dear Mary," });
+      yield* save(ada, ticket.id, { message: "Dear Mary," }, { number: 2 });
       yield* save(bo, ticket.id, { message: "Is it the disk?", internal: true });
       const { others, own } = yield* draftsFor(ada, ticket.id);
-      World.isWith(own ?? {}, { message: "Dear Mary,", internal: false });
+      assert.lengthOf(own, 1);
+      World.isWith(own[0], { message: "Dear Mary,", internal: false });
       assert.lengthOf(others, 1);
-      World.isWith(others[0], { name: "Bo", message: "Is it the disk?", internal: true });
+      World.isWith(others[0], { id: bo, name: "Bo", message: "Is it the disk?", internal: true });
 
       yield* Desk.answer(ada, ticket.id, { message: "Dear Mary, it works." });
-      assert.isNull((yield* draftsFor(ada, ticket.id)).own);
-      yield* save(bo, ticket.id, { message: " " });
-      assert.isNull((yield* draftsFor(bo, ticket.id)).own);
+      yield* save(ada, ticket.id, {}, { number: 3 });
+      assert.deepStrictEqual(yield* textsOf(ada, ticket.id), []);
+      yield* save(bo, ticket.id, { message: " " }, { number: 2 });
+      assert.deepStrictEqual(yield* textsOf(bo, ticket.id), []);
+      assert.deepStrictEqual((yield* draftsFor(ada, ticket.id)).others, []);
       // Whoever does not see a ticket has nothing there.
       const outsider = yield* Desk.addAdmin("Cy", [yield* Desk.addDepartment("Sales")]);
       assert.strictEqual(yield* Desk.answerOf(save(outsider, ticket.id, { message: "Hello" })), "NotFound");
       assert.strictEqual(yield* Desk.answerOf(draftsFor(outsider, ticket.id)), "NotFound");
+    }),
+  );
+
+  test.effect("is the last that was written, in whatever order it arrives", () =>
+    Effect.gen(function* () {
+      const { ada, ticket } = yield* asked;
+      yield* save(ada, ticket.id, { message: "Dear Mary, it works." }, { number: 3 });
+      const kept = yield* save(ada, ticket.id, { message: "Dear Ma" }, { number: 2 });
+      World.isWith(kept ?? {}, { message: "Dear Mary, it works.", number: 3 });
+      // They have thrown it away, and what was still on its way then does not bring it back.
+      yield* save(ada, ticket.id, {}, { number: 5 });
+      assert.isNull(yield* save(ada, ticket.id, { message: "Dear Mary, it works. We" }, { number: 4 }));
+      assert.deepStrictEqual(yield* textsOf(ada, ticket.id), []);
+    }),
+  );
+
+  test.effect("is gone with the answer that it has become, but for what was written since", () =>
+    Effect.gen(function* () {
+      const { ada, bo, ticket } = yield* asked;
+      yield* save(ada, ticket.id, { message: "It wor" });
+      yield* save(bo, ticket.id, { message: "Of Bo" }, { window: 2 });
+      const takesIn = [
+        { id: inWindow(1), number: 3 },
+        { id: inWindow(2), number: 3 },
+      ];
+      yield* operation(Drafts.answer(ticket.id, { message: "It works", internal: true, takesIn }, [])).pipe(
+        Desk.asAdmin(ada),
+      );
+      assert.deepStrictEqual(yield* textsOf(ada, ticket.id), []);
+      assert.isNull(yield* save(ada, ticket.id, { message: "It works" }, { number: 3 }));
+      yield* save(ada, ticket.id, { message: "It works again" }, { number: 4 });
+      assert.deepStrictEqual(yield* textsOf(ada, ticket.id), ["It works again"]);
+      // Nobody else's draft goes with it, whatever it says.
+      assert.deepStrictEqual(yield* textsOf(bo, ticket.id), ["Of Bo"]);
+    }),
+  );
+
+  test.effect("never takes the place of what the same person writes in another window", () =>
+    Effect.gen(function* () {
+      const { ada, bo, ticket } = yield* asked;
+      yield* save(ada, ticket.id, { message: "At the desk" });
+      yield* TestClock.adjust("1 minute");
+      yield* save(ada, ticket.id, { message: "On the train" }, { window: 2 });
+      assert.deepStrictEqual(yield* textsOf(ada, ticket.id), ["At the desk", "On the train"]);
+      const { others } = yield* draftsFor(bo, ticket.id);
+      assert.lengthOf(others, 1);
+      World.isWith(others[0], { name: "Ada", message: "At the desk\n\nOn the train" });
+      // An answer that was given in one of them leaves what was begun in the other.
+      yield* Desk.answer(ada, ticket.id, { message: "At the desk" });
+      yield* save(ada, ticket.id, {}, { number: 2 });
+      assert.deepStrictEqual(yield* textsOf(ada, ticket.id), ["On the train"]);
+    }),
+  );
+
+  test.effect("is gone on with in the next window, unless it is gone on with in its own", () =>
+    Effect.gen(function* () {
+      const { ada, ticket } = yield* asked;
+      const first = { id: inWindow(1), number: 1 };
+      yield* save(ada, ticket.id, { message: "Dear Mary," });
+      yield* save(ada, ticket.id, { message: "Dear Mary, it" }, { window: 2, takesIn: [first] });
+      assert.deepStrictEqual(yield* textsOf(ada, ticket.id), ["Dear Mary, it"]);
+      // What was on its way from the first one is a part of the second one already, and what is written there now is not.
+      yield* save(ada, ticket.id, { message: "Dear Mary," });
+      assert.deepStrictEqual(yield* textsOf(ada, ticket.id), ["Dear Mary, it"]);
+      yield* save(ada, ticket.id, { message: "Dear Mary, no" }, { number: 2 });
+      yield* save(ada, ticket.id, { message: "Dear Mary, it works" }, { window: 2, number: 2, takesIn: [first] });
+      assert.sameMembers(yield* textsOf(ada, ticket.id), ["Dear Mary, it works", "Dear Mary, no"]);
+      // It can be taken in before it is there.
+      const later = { id: inWindow(3), number: 4 };
+      yield* save(ada, ticket.id, { message: "All" }, { window: 2, number: 3, takesIn: [first, later] });
+      yield* save(ada, ticket.id, { message: "Late" }, { window: 3, number: 4 });
+      assert.sameMembers(yield* textsOf(ada, ticket.id), ["All", "Dear Mary, no"]);
+    }),
+  );
+
+  test.effect("belongs to whoever writes it, also if somebody else gives theirs the same name", () =>
+    Effect.gen(function* () {
+      const { ada, bo, ticket } = yield* asked;
+      yield* save(ada, ticket.id, { message: "Of Ada" });
+      const state = { id: inWindow(1), number: 9 };
+      yield* save(bo, ticket.id, { message: "Of Bo" }, { window: 2, takesIn: [state] });
+      yield* save(bo, ticket.id, { message: "Of Bo, too" }, { number: 10 });
+      assert.deepStrictEqual(yield* textsOf(ada, ticket.id), ["Of Ada"]);
     }),
   );
 
@@ -72,9 +172,17 @@ layer(World.layer, { buildPerTest: true })("What staff write", (test) => {
       const { ada, bo, ticket } = yield* asked;
       yield* save(ada, ticket.id, { message: "He owes us money.", internal: true });
       yield* save(bo, ticket.id, { message: "Dear Mary,", note: "Call her." });
+      yield* TestClock.adjust("1 minute");
       const taken = yield* operation(Drafts.take(ticket.id, ada)).pipe(Desk.asAdmin(bo));
-      World.isWith(taken, { message: "Dear Mary,\n\nHe owes us money.", internal: true, note: "Call her." });
-      assert.isNull((yield* draftsFor(ada, ticket.id)).own);
+      World.isWith(taken, { message: "He owes us money.", internal: true });
+      const { others, own } = yield* draftsFor(bo, ticket.id);
+      assert.deepStrictEqual(others, []);
+      assert.deepStrictEqual(Array.map(own, Struct.get("message")), ["Dear Mary,", "He owes us money."]);
+      assert.deepStrictEqual(Array.reduce(own, blankDraft, above), {
+        message: "Dear Mary,\n\nHe owes us money.",
+        internal: true,
+        note: "Call her.",
+      });
       assert.strictEqual(
         yield* Desk.answerOf(operation(Drafts.take(ticket.id, ada)).pipe(Desk.asAdmin(bo))),
         "NotFound",
@@ -82,20 +190,39 @@ layer(World.layer, { buildPerTest: true })("What staff write", (test) => {
     }),
   );
 
-  test.effect("moves along when tickets are merged, the latest one if somebody had begun in both", () =>
-    Effect.gen(function* () {
-      const { ada, bo, customerId, departmentId, ticket } = yield* asked;
-      yield* TestClock.adjust("1 minute");
-      const other = yield* Desk.open(customerId, departmentId);
-      yield* save(ada, other.id, { message: "Of the second" });
-      yield* save(bo, ticket.id, { message: "Of the first" });
-      yield* TestClock.adjust("1 minute");
-      yield* save(bo, other.id, { message: "Of the second" });
-      const id = yield* operation(Filing.merge({ tickets: [ticket.id, other.id] })).pipe(Desk.asAdmin(ada));
-      assert.strictEqual(id, ticket.id);
-      assert.strictEqual((yield* draftsFor(ada, id)).own?.message, "Of the second");
-      assert.strictEqual((yield* draftsFor(bo, id)).own?.message, "Of the second");
-    }),
+  test.effect(
+    "moves along when tickets are merged, and back when they are separated, with what was written since",
+    () =>
+      Effect.gen(function* () {
+        const { ada, bo, customerId, departmentId, ticket } = yield* asked;
+        yield* TestClock.adjust("1 minute");
+        const other = yield* Desk.open(customerId, departmentId);
+        yield* save(ada, other.id, { message: "Of the second" });
+        yield* save(bo, ticket.id, { message: "Of the first" });
+        yield* TestClock.adjust("1 minute");
+        yield* save(bo, other.id, { message: "Of the second" }, { window: 2 });
+        const id = yield* operation(Filing.merge({ tickets: [ticket.id, other.id] })).pipe(Desk.asAdmin(ada));
+        assert.strictEqual(id, ticket.id);
+        assert.deepStrictEqual(yield* textsOf(ada, id), ["Of the second"]);
+        assert.deepStrictEqual(yield* textsOf(bo, id), ["Of the first", "Of the second"]);
+        // Whoever still has the page of the one that is no more goes on with the same draft.
+        yield* save(bo, other.id, { message: "Of both" }, { window: 2, number: 2 });
+        assert.deepStrictEqual(yield* textsOf(bo, id), ["Of the first", "Of both"]);
+        // This was begun on that page since then, and it goes on there.
+        yield* save(ada, other.id, { message: "Since" }, { window: 3 });
+        assert.deepStrictEqual(yield* textsOf(ada, id), ["Of the second", "Since"]);
+
+        yield* Filing.separateSome({ tickets: [other.id] }).pipe(Desk.asAdmin(ada));
+        assert.deepStrictEqual(yield* textsOf(ada, other.id), ["Of the second"]);
+        assert.deepStrictEqual(yield* textsOf(ada, id), ["Since"]);
+        assert.deepStrictEqual(yield* textsOf(bo, other.id), ["Of both"]);
+        assert.deepStrictEqual(yield* textsOf(bo, id), ["Of the first"]);
+        yield* save(ada, other.id, { message: "Since then" }, { window: 3, number: 2 });
+        yield* save(bo, other.id, { message: "Of the second again" }, { window: 2, number: 3 });
+        assert.deepStrictEqual(yield* textsOf(ada, other.id), ["Of the second", "Since then"]);
+        assert.deepStrictEqual(yield* textsOf(ada, id), []);
+        assert.deepStrictEqual(yield* textsOf(bo, other.id), ["Of the second again"]);
+      }),
   );
 
   test.effect("goes to the ticket that stays, from whoever still has the other one open", () =>
@@ -105,8 +232,8 @@ layer(World.layer, { buildPerTest: true })("What staff write", (test) => {
       yield* arrive(ada, later);
       yield* operation(Filing.merge({ tickets: [ticket.id, later] })).pipe(Desk.asAdmin(bo));
       yield* save(ada, later, { message: "Dear Mary," });
-      World.isWith((yield* draftsFor(ada, later)).own ?? {}, { message: "Dear Mary," });
-      World.isWith((yield* draftsFor(ada, ticket.id)).own ?? {}, { message: "Dear Mary," });
+      assert.deepStrictEqual(yield* textsOf(ada, later), ["Dear Mary,"]);
+      assert.deepStrictEqual(yield* textsOf(ada, ticket.id), ["Dear Mary,"]);
       yield* arrive(ada, later);
       assert.lengthOf(yield* arrive(bo, ticket.id), 1);
       // They have gone from the one that is no more, and not from the one that stays.
@@ -187,7 +314,7 @@ layer(World.layer, { buildPerTest: true })("A ticket", (test) => {
       yield* save(ada, ticket.id, { message: "Is it" });
       const writing = yield* DateTime.now;
       yield* TestClock.adjust("90 seconds");
-      yield* save(ada, ticket.id, { message: "Is it the disk?", internal: true });
+      yield* save(ada, ticket.id, { message: "Is it the disk?", internal: true }, { number: 2 });
       assert.deepStrictEqual(yield* arrive(bo, ticket.id), [
         { id: ada, name: "Ada", since: begun, writes: { internal: true, since: writing } },
       ]);
