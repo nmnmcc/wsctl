@@ -308,7 +308,7 @@ layer(services, {
       yield* asked(() => main.getByRole("link", { name: "How to read your mail on a computer" }).click());
       yield* asked(() => main.getByRole("heading", { level: 2, name: "Servers" }).waitFor());
       yield* asked(() => main.getByText("993, SSL/TLS").waitFor());
-      yield* asked(() => main.getByRole("link", { name: "Mail settings on one page" }).waitFor());
+      yield* asked(() => main.getByRole("link", { name: "Mail settings on one page", exact: true }).waitFor());
       yield* asked(() => main.getByRole("link", { name: "If it does not work" }).click());
       yield* asked(() => page.waitForURL("**/*#*"));
       const reached = yield* asked(() => main.locator(new URL(page.url()).hash).textContent());

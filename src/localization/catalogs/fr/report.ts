@@ -155,6 +155,18 @@ export const report: Messages["report"] = {
       title: "Notes basses",
       about: "Notes de un ou deux, avec la dernière réponse",
     },
+    turned_away: {
+      title: "Tentatives rejetées",
+      about: "Connexions échouées, blocages et formulaires sans énigme résolue, par jour",
+    },
+    turned_away_countries: {
+      title: "Tentatives rejetées par pays",
+      about: "Selon le pays où le réseau est enregistré",
+    },
+    turned_away_networks: {
+      title: "Tentatives rejetées par réseau",
+      about: "Réseaux avec le plus de connexions échouées, de blocages et de formulaires sans énigme résolue",
+    },
     suspended: {
       title: "Services suspendus",
       about: "Services suspendus actuellement, avec motif, les plus anciens d’abord",
@@ -215,6 +227,13 @@ export const report: Messages["report"] = {
     opinions: "Avis",
     givenOn: "Donné le",
     comment: "Commentaire",
+    failedSignIns: "Connexions échouées",
+    blocked: "Blocages",
+    unsolved: "Énigmes non résolues",
+    attempts: "Tentatives",
+    networks: "Réseaux",
+    network: "Réseau",
+    lastOn: "Dernière le",
     since: "Depuis le",
     answers: "Réponses",
     score: "Note",

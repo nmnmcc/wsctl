@@ -231,6 +231,8 @@ layer(World.layer, { buildPerTest: true })("The staff with the service of their 
 
         // Whoever is in already goes there now as well, and another service does not do.
         World.isWith(yield* sessionOf(hers.token), { needsService: true });
+        // Until then they are nobody of the staff wherever no less than that is asked.
+        assert.isTrue(Option.isNone(yield* Sessions.staffIn(hers.token, here)));
         const other = Slug.make("other");
         const connecting = (to: Slug) => Identities.setOutToConnect(hers.person, to, "/admin");
         const elsewhere = yield* visit(at(), { by: connecting, to: other });

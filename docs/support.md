@@ -176,6 +176,9 @@ a ticket that you choose, while you write. **Changed before sending** says how o
 if that is often, change it here.
 
 A placeholder, such as `{{name}}` or `{{ticket}}`, becomes the name of the requester, the number of the ticket and the like.
+`{{invoice}}` is the number of the invoice that the ticket is about. **New ticket** in the menu of an invoice opens one about
+it, and in every ticket of a customer you can choose the invoice beside it. The invoice lists its tickets under **Related**, and
+the customer finds the invoice in the ticket.
 You use them in canned replies and in signatures. You can also type one into an answer, and it is filled in once that is sent. In
 code they stay as they are.
 
@@ -458,7 +461,8 @@ is a number of minutes, hours or days, or of minutes and hours in which your sta
 
 A rule can change the department, the status and the priority, add tags, pin the ticket to the top of the list, set a
 [custom field](#what-a-department-asks), leave a note, answer the requester, and tell people by mail: those whom you choose, the
-whole department, or both. It can give the ticket to one person, or to somebody of its department: **in turn**, to whoever has
+whole department, or both. A **canned reply** goes out in the language of the ticket, as it reads by then, and before what the rule
+writes besides. As long as a rule or a plan sends one, it cannot be deleted. A rule can give the ticket to one person, or to somebody of its department: **in turn**, to whoever has
 waited longest for one, or to **whoever takes care of the fewest**. These two leave a ticket alone that somebody takes care of
 already. If nobody belongs to the department, everybody who sees it counts.
 
@@ -487,7 +491,9 @@ it. You see only the tickets of your departments, and need the permission to wor
 ## Planning something
 
 Beside each ticket, staff can plan the same things for a later time: after some hours, or at a certain moment. “Close this in
-three days, unless the customer writes” is one. Its **Condition** is **Always**, **Unless the customer replies first** or
+three days, unless the customer writes” is one. If that is a day on which your staff do not work, by the
+[hours](#when-an-answer-is-due) that you have set, it happens on the next one on which they do, at the same time, unless you untick
+**Move to the next working day**. To have wsctl tell colleagues, name them in the note that it leaves. Its **Condition** is **Always**, **Unless the customer replies first** or
 **Unless the ticket changes first**. What wsctl itself does in the meantime does not count.
 
 What is planned for the same moment happens in the order in which it was planned. If something does not work, wsctl
@@ -570,6 +576,9 @@ status and whoever asked there, with all that belonged to it, such as proposed w
 the ticket that was left, and can be moved with **Split ticket**. That one is as it was before too, except for what somebody has
 changed there since.
 
-**Split ticket**, in the menu at a message, is for a customer who asks about something else in the middle of it. You choose
-which other messages move along, and the new ticket gets its own number, subject, department and priority. It is up to you
-whether the requester is told.
+**Split ticket**, in the menu at a message, is for a customer who asks about something else in the middle of it. You tick
+which messages move along, and the new ticket gets its own number, subject, department, priority and service, and somebody who
+takes care of it. Beside that you read how many messages each of the two will have, what status, and until when an answer is
+due. In the new ticket that counts from the first message that waits there, so it can be late from the start. If the last
+message moves away, **Unanswered** and **Answered** follow the one that is the last then; a status that you have added stays. It is
+up to you whether the requester is told.

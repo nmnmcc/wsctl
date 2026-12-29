@@ -226,6 +226,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     gateway === "" ? `取消账单 ${number} 的支付平台` : `设置账单 ${number} 的支付平台：${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `用 ${by} 替换账单 ${number}`,
   InvoiceHeld: ({ invoice: number, hold }) => `搁置账单 ${number}：${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `发起账单 ${number} 的扣款`,
+  SuspensionOrdered: ({ invoice: number }) => `暂停账单 ${number} 的服务`,
   InvoiceReleased: ({ invoice: number }) => `解除搁置账单 ${number}`,
   InvoiceReopened: ({ invoice: number }) => `账单 ${number} 恢复为未付`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
@@ -459,6 +461,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `申请修改报价单 ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `重新申请报价单 ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `接受报价单 ${quote}，生成账单 ${number}`,
+  QuoteOpened: ({ quote }) => `打开报价单 ${quote}`,
   QuoteDeclined: ({ quote }) => `拒绝报价单 ${quote}`,
   CampaignMoved: ({ name, status }) => `邮件活动“${name}”：${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `搁置报价单 ${quote}`,
@@ -510,6 +513,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketRedacted: ({ ticket }) => `抹去工单 ${ticket} 中的内容`,
   TicketMessageDeleted: ({ ticket }) => `删除工单 ${ticket} 中的一条消息`,
   TicketRuled: ({ rule, ticket }) => `对工单 ${ticket} 应用规则“${rule}”`,
+  TicketReplyDue: ({ ticket }) => `提醒员工工单 ${ticket} 需要回复`,
   TicketPlanned: ({ ticket }) => `为工单 ${ticket} 安排计划操作`,
   TicketPlanSettled: ({ state, ticket }) =>
     ({
@@ -651,6 +655,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `删除待办事项“${todo}”`,
   RecordSaved: ({ record, name }) => `保存${records[record]} ${name}`,
   IssueTold: ({ name, status }) => `网络事件“${name}”：${vocabulary.issueStatus[status]}`,
+  VersionReleased: ({ name, number }) => (number === null ? `“${name}”有新版本` : `“${name}”版本 ${number} 已发布`),
+  VersionWithdrawn: ({ name, number }) =>
+    number === null ? `“${name}”的一个版本已下架` : `“${name}”版本 ${number} 已下架`,
+  VersionOffered: ({ name, number }) =>
+    number === null ? `“${name}”的一个版本已重新上架` : `“${name}”版本 ${number} 已重新上架`,
   IssueCompensated: ({ customers, name, share }) =>
     `网络事件“${name}”的余额补偿：月费的 ${format.rate(share)}，客户 ${format.number(customers)} 位`,
   FollowingChanged: () => "更改网络通知设置",
@@ -723,6 +732,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FileHomeChanged: ({ fileKind, store }) =>
     `更改文件的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本服务器"}`,
   FilesMoved: ({ fileKind, files }) => `移动 ${format.number(files)} 个文件：${vocabulary.fileKind[fileKind]}`,
+  SecretsResealed: ({ secrets }) => `用新密钥重新加密 ${format.number(secrets)} 项已保存的机密`,
   FileHeld: ({ name, what }) => (what === null ? `病毒扫描拦截文件 ${name}` : `病毒扫描拦截文件 ${name}：${what}`),
   FileReleased: ({ name }) => `放行被拦截的文件 ${name}`,
   BackupsPlanned: ({ keepDays, where }) =>

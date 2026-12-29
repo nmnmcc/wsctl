@@ -58,6 +58,14 @@ export const way = Effect.gen(function* () {
   return usual === null ? MailWay.cases.Nowhere.make({}) : MailWay.cases.Server.make(usual);
 }).pipe(Effect.withSpan("MailSending.way"));
 
+/** Whether mails get away on it. An account that waits for a consent and a service without its settings send nothing yet. */
+export const isReady = MailWay.match({
+  Relay: ({ address }) => address !== null,
+  Account: ({ isOpen }) => isOpen,
+  Server: () => true,
+  Nowhere: () => false,
+});
+
 /** The address from which mails come, if any leave. */
 export const sender = Effect.map(
   way,

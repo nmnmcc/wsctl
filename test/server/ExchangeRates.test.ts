@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
-import { and, eq } from "drizzle-orm";
-import { Array, Effect, HashMap, Redacted, Ref, Result, Struct } from "effect";
+import { and, eq, sql } from "drizzle-orm";
+import { Array, Effect, Exit, HashMap, Redacted, Ref, Result, Struct } from "effect";
 
 import { Amount, zero } from "#domain/Amount";
 import { convert, type Quoted } from "#domain/Money";
@@ -203,6 +203,39 @@ layer(World.layer, { buildPerTest: true })("Exchange rates", (test) => {
 
       yield* operation(Currencies.takeRates);
       World.isWith(yield* seen, { prices: [], repriced: 0 });
+    }),
+  );
+
+  test.effect("are none if they are no amounts: without an end, not a number, nothing or less", () =>
+    Effect.gen(function* () {
+      yield* operation(Currencies.add({ code: eur, decimals: 2, rate: 0.9 }));
+      const before = yield* ratesNow;
+      for (const none of [Infinity, NaN, 0, -172.87]) {
+        yield* publish(HashMap.set(december, jpy, none));
+        yield* taking;
+        assert.deepStrictEqual(
+          yield* ratesNow,
+          Array.map(before, ([code, rate]) => [code, code === eur ? 1 / 1.0704 : rate]),
+          `${none} for a yen`,
+        );
+        // Nor is the default currency published then, so nothing is taken.
+        yield* publish(HashMap.set(december, World.usd, none));
+        World.isWith(yield* Effect.flip(taking), { _tag: "Refused", rule: "currency_not_published" });
+        const all = yield* inquiry(Currencies.list);
+        assert.isTrue(Array.every(all, ({ rate }) => Number.isFinite(rate) && rate > 0));
+      }
+      // Whatever a source says, the record of a currency holds an amount.
+      for (const none of ["NaN", "Infinity"]) {
+        const written = operation(
+          Writer.use((writer) =>
+            writer
+              .update(tables.currencies)
+              .set({ rate: sql`${none}::float8`, published: sql`${none}::float8` })
+              .where(eq(tables.currencies.code, jpy)),
+          ),
+        );
+        assert.isTrue(Exit.isFailure(yield* Effect.exit(written)), none);
+      }
     }),
   );
 

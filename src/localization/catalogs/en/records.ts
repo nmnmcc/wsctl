@@ -143,6 +143,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Set the payment provider of invoice ${number}: ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Replaced invoice ${number} with ${by}`,
   InvoiceHeld: ({ invoice: number, hold }) => `Put invoice ${number} on hold: ${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `Had invoice ${number} charged`,
+  SuspensionOrdered: ({ invoice: number }) => `Had the services of invoice ${number} suspended`,
   InvoiceReleased: ({ invoice: number }) => `Took invoice ${number} off hold`,
   InvoiceReopened: ({ invoice: number }) => `Reopened invoice ${number}`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
@@ -426,6 +428,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `Requested a change of quote ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `Requested quote ${quote} again`,
   QuoteAccepted: ({ quote, invoice: number }) => `Accepted quote ${quote}, invoice ${number}`,
+  QuoteOpened: ({ quote }) => `Opened quote ${quote}`,
   QuoteDeclined: ({ quote }) => `Declined quote ${quote}`,
   CampaignMoved: ({ name, status }) => `Campaign “${name}”: ${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `Put quote ${quote} on hold`,
@@ -482,6 +485,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketRedacted: ({ ticket }) => `Blacked out words in ticket ${ticket}`,
   TicketMessageDeleted: ({ ticket }) => `Deleted a message in ticket ${ticket}`,
   TicketRuled: ({ rule, ticket }) => `Applied the rule “${rule}” to ticket ${ticket}`,
+  TicketReplyDue: ({ ticket }) => `Reminded staff that a reply to ticket ${ticket} is due`,
   TicketPlanned: ({ ticket }) => `Scheduled an action for ticket ${ticket}`,
   TicketPlanSettled: ({ state, ticket }) =>
     ({
@@ -637,6 +641,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `Deleted the to-do “${todo}”`,
   RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
   IssueTold: ({ name, status }) => `Network issue “${name}”: ${vocabulary.issueStatus[status]}`,
+  VersionReleased: ({ name, number }) =>
+    number === null ? `New version of “${name}”` : `Version ${number} of “${name}” published`,
+  VersionWithdrawn: ({ name, number }) =>
+    number === null ? `Version of “${name}” withdrawn` : `Version ${number} of “${name}” withdrawn`,
+  VersionOffered: ({ name, number }) =>
+    number === null ? `Version of “${name}” offered again` : `Version ${number} of “${name}” offered again`,
   IssueCompensated: ({ customers, name, share }) =>
     `Credit for network issue “${name}”: ${format.rate(share)} of the monthly price, customers: ${format.number(customers)}`,
   FollowingChanged: () => "Changed the notifications about the network",
@@ -726,6 +736,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Changed the file storage: ${vocabulary.fileKind[fileKind]} → ${store ?? "this server"}`,
   FilesMoved: ({ fileKind, files }) =>
     `Moved ${plural(format.count(files), { one: `${format.number(files)} file`, other: `${format.number(files)} files` })}: ${vocabulary.fileKind[fileKind]}`,
+  SecretsResealed: ({ secrets }) =>
+    `Encrypted ${plural(format.count(secrets), { one: `${format.number(secrets)} stored secret`, other: `${format.number(secrets)} stored secrets` })} with the new key`,
   FileHeld: ({ name, what }) =>
     what === null ? `Virus check blocked the file ${name}` : `Virus check blocked the file ${name}: ${what}`,
   FileReleased: ({ name }) => `Released the blocked file ${name}`,

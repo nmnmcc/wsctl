@@ -1,6 +1,5 @@
 /** What staff do with several customers of the list at once. */
 import { Array, Option, Result, Schema, Struct } from "effect";
-import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -17,11 +16,12 @@ import { Refusals } from "#domain/Several";
 import { addressIn } from "#domain/Site";
 import { GroupTerm } from "#domain/Terms";
 
-import { addresses, commands, queries } from "../../Client.ts";
+import { addresses, commands } from "../../Client.ts";
 import { GroupTag } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ForeseeGrouping, Foreseen } from "./Regrouping.ts";
 
 class Group extends UiHttpApi.CommandService<Group>()("staff/GroupCustomers", {
   ...commands,
@@ -32,11 +32,6 @@ class Mark extends UiHttpApi.CommandService<Mark>()("staff/MarkCustomers", {
   ...commands,
   group: "customers",
   endpoint: "markSeveral",
-}) {}
-class ForeseeGrouping extends UiHttpApi.QueryService<ForeseeGrouping>()("staff/ForeseeGrouping", {
-  ...queries,
-  group: "customers",
-  endpoint: "foreseeGrouping",
 }) {}
 
 const Customers = Schema.Array(CustomerId);
@@ -57,19 +52,6 @@ const GroupForm = Form.about("GroupCustomersForm", Customers, {
 });
 
 const decode = Schema.decodeUnknownOption(CustomerGroupId);
-
-/** What the group that is chosen changes for each of them, as soon as the server has said it. */
-const Foreseen = Html.component({
-  name: "ForeseenGrouping",
-  props: Schema.Struct({ customers: Customers, groupId: Regrouping.fields.groupId }),
-  model: Schema.Null,
-  message: Schema.Never,
-  queries: { found: { query: ForeseeGrouping, args: ({ props }) => ({ payload: props }) } },
-}).make({
-  init: () => null,
-  update: ($) => $.model,
-  parts: (p) => ({ found: Option.getOrElse(AsyncResult.value(p.queries.found), Array.empty) }),
-});
 
 const Refused = { refused: Refusals(Schema.String) };
 const Message = UiSchema.TaggedEnum({ Done: Refused, Sent: Refused });

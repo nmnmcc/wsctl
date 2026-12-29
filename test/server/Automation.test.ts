@@ -6,14 +6,17 @@ import { TestClock } from "effect/testing";
 import { noAction, type TicketPlanInput } from "#domain/Automation";
 import type { AdminId, TicketId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
+import { noTargets } from "#domain/ReplyTimes";
 import { Tag } from "#domain/Text";
 import type { TicketCondition, TicketConditions } from "#domain/TicketConditions";
 import type { TicketRuleInput, TicketRuleTrial } from "#domain/TicketRules";
+import { always } from "#domain/WorkTime";
 import * as Automation from "#server/Automation";
 import { Writer } from "#server/database/Database";
 import { customerGroups, customers, tickets } from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
 import { first, inquiry, known, operation } from "#server/Operation";
+import * as ReplyTimes from "#server/ReplyTimes";
 import * as RuleTrial from "#server/RuleTrial";
 import * as Staff from "#server/Staff";
 import * as Support from "#server/Support";
@@ -92,6 +95,7 @@ const plan = (admin: AdminId, ticket: TicketId, { does, ...values }: Partial<Tic
   operation(
     Automation.plan(ticket, {
       due: { _tag: "After", hours: 2 },
+      skipsRestDays: false,
       limit: "always",
       ...values,
       does: { ...noAction, ...does },
@@ -107,6 +111,75 @@ const runsOf = (admin: AdminId, ticket: TicketId) =>
   );
 
 layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
+  test.effect(
+    "sends a canned reply in the language of whoever asked, which cannot be deleted before that is settled",
+    () =>
+      Effect.gen(function* () {
+        const { admin, desk } = yield* office;
+        const canned = yield* operation(
+          Support.addCannedReply({
+            category: "",
+            name: "Seen",
+            message: { en: "We have seen it, {{name}}.", de: "Wir haben es gesehen, {{name}}." },
+          }),
+        ).pipe(asAdmin(admin));
+        const rule = yield* addRule({ does: { cannedId: canned, answer: "PS: {{ticket}}" } });
+        const people = yield* Effect.forEach(["de", "fr"] as const, (language) =>
+          World.addCustomer("Bo", { language }),
+        );
+        const asked = yield* Effect.forEach(people, ({ id }) => open(id, desk));
+        const [german, french] = asked;
+        assert(german !== undefined && french !== undefined);
+        yield* TestClock.adjust("1 hour");
+        yield* Automation.run;
+        const last = (ticket: TicketId) =>
+          Effect.map(staffView(admin, ticket), ({ replies }) =>
+            Array.map(Array.takeRight(replies, 1), Struct.get("message")),
+          );
+        assert.deepStrictEqual(yield* Effect.forEach(asked, ({ id }) => last(id)), [
+          [`Wir haben es gesehen, Bo.\n\nPS: ${german.number}`],
+          [`We have seen it, Bo.\n\nPS: ${french.number}`],
+        ]);
+
+        const removal = answerOf(operation(Support.removeCannedReply(canned)).pipe(asAdmin(admin)));
+        assert.strictEqual(yield* removal, "canned_reply_in_use");
+        yield* operation(Automation.removeRule(rule));
+        yield* plan(admin, german.id, { does: { ...noAction, cannedId: canned } });
+        assert.strictEqual(yield* removal, "canned_reply_in_use");
+        yield* TestClock.adjust("2 hours");
+        yield* Automation.run;
+        assert.strictEqual(yield* removal, "done");
+        assert.deepStrictEqual(yield* statesOf(admin, german.id), ["done"]);
+      }),
+  );
+
+  test.effect("does what was planned for a rest day on the next day on which staff work", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      const { id: ticket } = yield* open(id, desk);
+      yield* operation(
+        ReplyTimes.save({
+          week: { ...always, monday: null },
+          restDays: [],
+          targets: noTargets,
+          showsTargets: false,
+          showsHours: false,
+          departments: [],
+          reminders: [],
+        }),
+      ).pipe(asAdmin(admin));
+      const at = DateTime.makeUnsafe("2025-01-06T09:00:00Z");
+      yield* Effect.forEach([true, false], (skipsRestDays) =>
+        plan(admin, ticket, { due: { _tag: "At", at }, skipsRestDays, does: { ...noAction, pinned: true } }),
+      );
+      const { plans } = yield* staffView(admin, ticket);
+      assert.sameMembers(
+        Array.map(plans, ({ dueAt }) => DateTime.formatIso(dueAt)),
+        ["2025-01-07T09:00:00.000Z", "2025-01-06T09:00:00.000Z"],
+      );
+    }),
+  );
+
   test.effect("follows a rule once, until somebody writes again", () =>
     Effect.gen(function* () {
       const { admin, desk, id } = yield* office;

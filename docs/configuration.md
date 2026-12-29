@@ -189,47 +189,24 @@ Make a new key and put it **before** the old one:
 WSCTL_SECRET_KEY='new key,old key'
 ```
 
-After a restart, wsctl seals with the first key and opens with all of them. What was sealed before stays as it is until
-it is saved anew: the secret of a server or a mail account when you enter it again in its form, the settings of a
-registrar or a payment provider when you save them, the secret key of a bucket when you enter it again, the key for the
-backups when you make a new one, a notification when you send it elsewhere and replace its secret, the password of a
-service when it is changed, an authenticator when someone sets it up again. No command does this for everything at once.
-
-So keep the old key in the list for as long as anything is sealed with it. Without it, a job that waits cannot be done, one
-that has failed can be dismissed but not tried again, and guests can neither read their tickets nor get mails about them.
-The links to unsubscribe in old mails stop working too. This query counts what each key has sealed, apart from the
-settings of registrars and payment providers, the key for your own applications, and the jobs that wait:
-
-```sql
-select left(encode(sealed, 'hex'), 8) as key, count(*)
-from (
-  select secret from servers
-  union all select secret from mail_accounts
-  union all select "grant" from mail_accounts
-  union all select password from services
-  union all select destination from hooks
-  union all select kept from shared_secrets where hook_id is not null
-  union all select secret from identity_providers
-  union all select auth_code from domains
-  union all select totp_secret from admins
-  union all select totp_secret from users
-  union all select phone_pin from users
-  union all select access_key from tickets
-  union all select access_key from ticket_aliases
-  union all select secret_key from stores
-  union all select private_key from backup_plan
-  union all select token from pay_methods
-  union all select job from failures
-) as secrets (sealed)
-where sealed is not null
-group by 1;
-```
-
-The name of a key is the beginning of its SHA-256 digest:
+After a restart, wsctl seals with the first key and opens with all of them. Once every wsctl that uses the database has been
+restarted, have it seal anew what the old key has sealed:
 
 ```bash
-printf %s "$KEY" | base64 -d | sha256sum | cut -c1-8
+wsctl reseal
 ```
+
+It says how much it has sealed. You can stop it and run it again at any time, as it only takes what is left, and nobody has
+to wait for it: wsctl goes on as always. With `--json`, programs can read what it says. If something is left, it ends
+with 1. **Status** and `wsctl doctor` also say for how much the old key is still needed.
+
+After that the old key is only needed for what wsctl has given away, which cannot be sealed anew:
+
+- the links to unsubscribe in mails that were sent before, and the answers of staff by mail to notices of the last 30 days,
+- the addresses at which calendar programs of staff read the [calendar](operating.md#calendar). They make new ones there.
+
+So leave it in the list for a month or two, and then take it out. Backups of the database from before still need it, so
+keep it with them.
 
 If the old key got into the wrong hands, replacing it is not enough, as whoever has it may have read your credentials. Change
 the credentials themselves at each panel, registrar and payment provider.

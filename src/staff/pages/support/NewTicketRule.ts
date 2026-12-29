@@ -51,11 +51,11 @@ export const NewTicketRule = Html.component({
     update: { Added: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { colleagues, departments, groups, placeholders, products, statuses } = h.queries;
+      const { canned, colleagues, departments, groups, placeholders, products, statuses } = h.queries;
       return LoadedPage(
         h,
         words,
-        offeredTo(visit, { colleagues, departments, groups, placeholders, products, statuses }),
+        offeredTo(visit, { canned, colleagues, departments, groups, placeholders, products, statuses }),
         (offered) =>
           Page(h, {
             props: { title: texts.titles.NewTicketRule },

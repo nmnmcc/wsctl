@@ -11,7 +11,7 @@ import { ServiceId } from "#domain/Ids";
 import { queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { FileLink, sizeOf } from "../content/Sections.ts";
+import { FileLink, sizeOf, VersionLink } from "../content/Sections.ts";
 
 class ListServiceFiles extends UiHttpApi.QueryService<ListServiceFiles>()("customer/ListServiceFiles", {
   ...queries,
@@ -54,13 +54,14 @@ export const ServiceFiles = Html.component({
                           .class("lines-text")
                           .children(
                             FileLink(h, h.reads, file),
+                            VersionLink(h, h.reads, file),
                             file.body.text !== "" &&
                               h.p
                                 .class("written faint small")
                                 .attr("lang", foreign(h.reads.words, file.body))
                                 .children(file.body.text),
                           ),
-                        h.span.class("lines-end faint small").children(sizeOf(h.reads, file)),
+                        h.span.class("lines-end faint small").children(sizeOf(h.reads, file.latest)),
                       ),
                   ),
                 ),

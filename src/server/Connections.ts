@@ -25,7 +25,7 @@ import {
 import { realmOf } from "#domain/Identities";
 import type { ApplicationId, HookId, IdentityProviderId, MailAccountId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import { isByConsent, selectorsOf } from "#domain/MailAccounts";
+import { isByConsent } from "#domain/MailAccounts";
 import type { AccountKind, ModuleInput, ModuleName, ModuleSettings, ModuleView } from "#domain/Modules";
 import { mailDomainOf } from "#domain/Text";
 
@@ -36,12 +36,12 @@ import * as ConnectionTests from "./ConnectionTests.ts";
 import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { Footing } from "./Footing.ts";
 import * as Funds from "./Funds.ts";
 import * as Hooks from "./hooks/Hooks.ts";
 import * as Identities from "./Identities.ts";
 import { unread } from "./Incoming.ts";
 import * as MailAccounts from "./MailAccounts.ts";
+import * as MailDomains from "./MailDomains.ts";
 import * as Modules from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { asked, inquiry, Office, officeWording, operation } from "./Operation.ts";
@@ -601,14 +601,13 @@ export const mail = Effect.fn("Connections.mail")(function* (id: MailAccountId) 
   const connection = { _tag: "Mail", id } as const;
   const { account: view, dueAt } = yield* MailAccounts.view(id);
   const { address, sends, service } = view;
-  const { records } = yield* Footing;
   return {
     account: view,
     standing: yield* onPage(connection, mails),
     secrets: yield* secretsOf(connection, isByConsent(service) ? ["secret", "grant"] : ["secret"]),
     dueAt,
     ...(yield* mailsThrough(id)),
-    records: sends ? Option.getOrNull(yield* records(mailDomainOf(address), selectorsOf(view))) : null,
+    domain: sends ? yield* MailDomains.of(mailDomainOf(address)) : null,
   } satisfies MailConnection;
 });
 

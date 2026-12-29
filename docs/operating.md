@@ -202,7 +202,8 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 - quotes about which a customer has written, as long as nobody has answered,
 - [tax returns](#tax-returns) of which a period is over and not filed yet, for whoever may see billing,
 - [permissions that a colleague asks for](security.md#asking-for-a-permission),
-- invoices that are late, as one entry for each colleague who looks after several,
+- invoices that are late, as one entry for each colleague who looks after several, which leads to the
+  [list of them](billing.md#what-is-owed-at-a-glance),
 - domains of which the registrar says something else, to-dos that are not done, and [work that has failed](#work-in-the-background).
 
 What is due first comes first, and then what waits longest. What could not be set up is due since then, as a customer waits for
@@ -331,13 +332,14 @@ the arrows choose, and Enter opens. It knows
   The number that a ticket had before it was merged leads to the one that remains,
 - invoices, orders and payments by their amount, written with its decimals or its currency, such as `267.75` or `€80`,
 - payments and disputes by the number that the payment provider gave them, and stored cards by their last four digits,
-- and the pages of the staff by their names.
+- articles of the help by their titles and what they say in every language, drafts included,
+- and the pages of the staff by their names, among them each report and each email template.
 
 Parts of words are enough, and capitals and accents do not matter. _Mueller_ finds _Müller_, and the other way round. Everyone finds only what their role may see, and tickets
 only of their departments. People come before what is only named like them. Whoever may see customers also finds what a customer has by the customer: a name brings the services,
 domains, invoices, orders, quotes, tickets, projects and disputes of whoever is called that, after all that says the name itself.
 
-**Show all results** leads to one list of everything, with what fits best first, and so does Enter as long as nothing is chosen.
+Below what fits best stands how many results there are. **Show all results** leads to one list of all of them, with what fits best first, and so does Enter as long as nothing is chosen.
 It says whose each thing is, how it stands, when something was last done with it, and how much it is about. Above it each kind
 has a view of its own with the number of results, of which no more than 1,000 are counted.
 
@@ -471,12 +473,14 @@ stands on:
 - less than a tenth of the disk is free that has `WSCTL_DATA_DIR`,
 - the mail server in `WSCTL_SMTP_HOST` does not let wsctl in,
 - a domain that mails come from has no record for SPF, DKIM or DMARC in its DNS,
+- one of these did not hold in the [last test email](mail.md#whether-mails-count-as-genuine) from such a domain, or that did not
+  arrive,
 - `WSCTL_TRUSTED_PROXIES` does not name the web server in front, so that a few failed sign-ins lock everybody out,
 - the clocks of wsctl and its database are a minute or more apart, which makes codes for signing in and links wrong. Let both
   machines take their time from the network.
 
 What others have to be asked for, which are the mail server and the DNS, is asked at most every five minutes, and only when
-somebody looks. Of DKIM it says something only where wsctl knows the [selector](mail.md) of the key.
+somebody looks. Of DKIM it says something only where wsctl knows the [selector](mail.md#whether-mails-count-as-genuine) of the key.
 
 The page has three lists:
 
@@ -830,19 +834,23 @@ the files of tickets, projects, quotes and accounts, downloads, and what goes al
 | It is too large  | The file is **Blocked** too. Nobody gets a mail, as nothing was found                                                                                                                |
 | Nothing at all   | The file is there and waits. wsctl asks again every minute, and **Operations → Status → Health** says that the scanner does not answer                                               |
 
-Nobody can load a file that waits or is blocked, by the pages, by the API or with a mail: a mail goes out without it. A download is
-not in the help until it has passed. Logos, fonts, pictures for texts and pictures of staff are refused at once
+Nobody can load a file that waits or is blocked, by the pages, by the API or with a mail: a mail goes out without it. A version of a
+download is not in the help until it has passed, and until then everybody has the one before it. Logos, fonts, pictures for texts and pictures of staff are refused at once
 instead, so that no page ever lacks one.
 
 **Settings → File storage** says which scanner answers, and lists what nobody can have, with the ticket, the account or whatever else
 each file belongs to. **Check again** is for when the scanner has learnt something since or takes larger files, and **Release** for
 when it is mistaken. Both need the permission to change settings.
 
-Three things to know:
+Four things to know:
 
 - **ClamAV takes files of up to 100 MB** as it comes from its makers. For larger downloads, raise `StreamMaxLength`,
   `MaxFileSize` and `MaxScanSize` in its `clamd.conf` together, and set `AlertExceedsMax yes`. Without that, it passes
   what is beyond one of its limits as if it had looked.
+- **A scanner over ICAP is believed that nothing is in a file only once it has had all of it.** Some give the beginning
+  of a large file back while they still read the rest, so that nobody waits in vain. wsctl reads that to its end, and
+  takes a file that comes back shorter than it went for blocked. If the scanner breaks off or answers too early, the
+  file waits.
 - What was stored before there was a scanner was not looked at, and is not looked at later.
 - A scanner knows what is known. It says nothing of a file with a password, unless it is set to do that.
 
@@ -1136,6 +1144,11 @@ installation. What it answers is kept in memory, not in the database. To have Gi
 
 **Outgoing requests** on the same page has everything that wsctl asks of others without anybody waiting for it: whom, how often,
 when it did so last, and a switch for each or the way to it.
+
+One of them is a list of about 60 MB that the daily work takes from `ftp.ripe.net` once a month, in which the registries of the
+internet publish to whom they gave which addresses. By it the report [Attempts turned away](security.md#who-was-turned-away) knows
+the countries. wsctl takes the whole list, so nobody learns whom it looks for in it. It is taken only after somebody was turned
+away, and takes about 15 MB of the database.
 
 Until 1.0.0 nothing is promised to stay as it is, neither the API nor the database. A migration need not carry data over,
 and one that is already there may be changed as well. So read what is new before each update: it may want an empty database.

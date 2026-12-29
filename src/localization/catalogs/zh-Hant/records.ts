@@ -226,6 +226,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     gateway === "" ? `取消帳單 ${number} 的付款平台` : `設定帳單 ${number} 的付款平台：${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `以 ${by} 替換帳單 ${number}`,
   InvoiceHeld: ({ invoice: number, hold }) => `擱置帳單 ${number}：${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `發起帳單 ${number} 的扣款`,
+  SuspensionOrdered: ({ invoice: number }) => `暫停帳單 ${number} 的服務`,
   InvoiceReleased: ({ invoice: number }) => `解除擱置帳單 ${number}`,
   InvoiceReopened: ({ invoice: number }) => `帳單 ${number} 恢復為未付`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
@@ -460,6 +462,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `申請修改報價單 ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `重新申請報價單 ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `接受報價單 ${quote}，產生帳單 ${number}`,
+  QuoteOpened: ({ quote }) => `開啟報價單 ${quote}`,
   QuoteDeclined: ({ quote }) => `拒絕報價單 ${quote}`,
   CampaignMoved: ({ name, status }) => `郵件活動「${name}」：${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `擱置報價單 ${quote}`,
@@ -511,6 +514,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketRedacted: ({ ticket }) => `抹去工單 ${ticket} 中的內容`,
   TicketMessageDeleted: ({ ticket }) => `刪除工單 ${ticket} 中的一則訊息`,
   TicketRuled: ({ rule, ticket }) => `對工單 ${ticket} 套用規則「${rule}」`,
+  TicketReplyDue: ({ ticket }) => `提醒員工工單 ${ticket} 需要回覆`,
   TicketPlanned: ({ ticket }) => `為工單 ${ticket} 安排預定操作`,
   TicketPlanSettled: ({ state, ticket }) =>
     ({
@@ -653,6 +657,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `刪除待辦事項「${todo}」`,
   RecordSaved: ({ record, name }) => `儲存${records[record]} ${name}`,
   IssueTold: ({ name, status }) => `網路事件「${name}」：${vocabulary.issueStatus[status]}`,
+  VersionReleased: ({ name, number }) => (number === null ? `「${name}」有新版本` : `「${name}」版本 ${number} 已發布`),
+  VersionWithdrawn: ({ name, number }) =>
+    number === null ? `「${name}」的一個版本已下架` : `「${name}」版本 ${number} 已下架`,
+  VersionOffered: ({ name, number }) =>
+    number === null ? `「${name}」的一個版本已重新上架` : `「${name}」版本 ${number} 已重新上架`,
   IssueCompensated: ({ customers, name, share }) =>
     `網路事件「${name}」的餘額補償：月費的 ${format.rate(share)}，客戶 ${format.number(customers)} 位`,
   FollowingChanged: () => "變更網路通知設定",
@@ -725,6 +734,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FileHomeChanged: ({ fileKind, store }) =>
     `變更檔案的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本伺服器"}`,
   FilesMoved: ({ fileKind, files }) => `移動 ${format.number(files)} 個檔案：${vocabulary.fileKind[fileKind]}`,
+  SecretsResealed: ({ secrets }) => `用新金鑰重新加密 ${format.number(secrets)} 項已儲存的機密`,
   FileHeld: ({ name, what }) => (what === null ? `病毒掃描封鎖檔案 ${name}` : `病毒掃描封鎖檔案 ${name}：${what}`),
   FileReleased: ({ name }) => `放行被封鎖的檔案 ${name}`,
   BackupsPlanned: ({ keepDays, where }) =>

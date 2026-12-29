@@ -239,6 +239,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Provedor de pagamento da fatura ${number} definido: ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Fatura ${number} substituída por ${by}`,
   InvoiceHeld: ({ invoice: number, hold }) => `Fatura ${number} suspensa: ${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `Cobrança da fatura ${number} iniciada`,
+  SuspensionOrdered: ({ invoice: number }) => `Suspensão dos serviços da fatura ${number} iniciada`,
   InvoiceReleased: ({ invoice: number }) => `Suspensão da fatura ${number} encerrada`,
   InvoiceReopened: ({ invoice: number }) => `Fatura ${number} novamente em aberto`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
@@ -531,6 +533,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `Alteração do orçamento ${quote} solicitada`,
   QuoteRenewalRequested: ({ quote }) => `Orçamento ${quote} solicitado novamente`,
   QuoteAccepted: ({ quote, invoice: number }) => `Orçamento ${quote} aceito, fatura ${number}`,
+  QuoteOpened: ({ quote }) => `Orçamento ${quote} aberto`,
   QuoteDeclined: ({ quote }) => `Orçamento ${quote} recusado`,
   CampaignMoved: ({ name, status }) => `Campanha “${name}”: ${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `Orçamento ${quote} colocado em espera`,
@@ -589,6 +592,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketRedacted: ({ ticket }) => `Texto do chamado ${ticket} tarjado`,
   TicketMessageDeleted: ({ ticket }) => `Mensagem do chamado ${ticket} excluída`,
   TicketRuled: ({ rule, ticket }) => `Regra “${rule}” aplicada ao chamado ${ticket}`,
+  TicketReplyDue: ({ ticket }) => `Equipe lembrada de que o chamado ${ticket} precisa de resposta`,
   TicketPlanned: ({ ticket }) => `Ação agendada para o chamado ${ticket}`,
   TicketPlanSettled: ({ state, ticket }) =>
     ({
@@ -748,6 +752,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `Tarefa “${todo}” excluída`,
   RecordSaved: ({ record, name }) => `Registro salvo: ${records[record]} “${name}”`,
   IssueTold: ({ name, status }) => `Incidente de rede “${name}”: ${vocabulary.issueStatus[status]}`,
+  VersionReleased: ({ name, number }) =>
+    number === null ? `Nova versão de “${name}”` : `Versão ${number} de “${name}” publicada`,
+  VersionWithdrawn: ({ name, number }) =>
+    number === null ? `Versão de “${name}” retirada` : `Versão ${number} de “${name}” retirada`,
+  VersionOffered: ({ name, number }) =>
+    number === null ? `Versão de “${name}” oferecida de novo` : `Versão ${number} de “${name}” oferecida de novo`,
   IssueCompensated: ({ customers, name, share }) =>
     `Crédito pelo incidente de rede “${name}”: ${format.rate(share)} do preço mensal, clientes: ${format.number(customers)}`,
   FollowingChanged: () => "Notificações sobre a rede alteradas",
@@ -842,6 +852,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Local dos arquivos alterado: ${vocabulary.fileKind[fileKind]} → ${store ?? "este servidor"}`,
   FilesMoved: ({ fileKind, files }) =>
     `${plural(format.count(files), { one: `${format.number(files)} arquivo movido`, many: `${format.number(files)} de arquivos movidos`, other: `${format.number(files)} arquivos movidos` })}: ${vocabulary.fileKind[fileKind]}`,
+  SecretsResealed: ({ secrets }) =>
+    `${plural(format.count(secrets), { one: `${format.number(secrets)} segredo guardado criptografado`, many: `${format.number(secrets)} de segredos guardados criptografados`, other: `${format.number(secrets)} segredos guardados criptografados` })} com a nova chave`,
   FileHeld: ({ name, what }) =>
     what === null
       ? `Arquivo ${name} bloqueado pela verificação de vírus`

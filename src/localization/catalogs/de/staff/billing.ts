@@ -50,6 +50,11 @@ export const billing: StaffTexts["billing"] = {
     cancel: "Rechnungen stornieren",
     mergeQuestion: (count: string) => `${count} Rechnungen zusammenfassen`,
     mergeWhich: "Mindestens zwei Rechnungen eines Kundenkontos",
+    chargeConsequence: "Über das hinterlegte Zahlungsmittel jedes Kundenkontos",
+    suspend: "Dienste sperren",
+    suspendQuestion: (n: Count) =>
+      plural(n, { one: `Dienste von ${n.text} Rechnung sperren`, other: `Dienste von ${n.text} Rechnungen sperren` }),
+    suspendConsequence: "Die Betroffenen erhalten eine E-Mail",
   },
   invoice: {
     title: (number: string) => `Rechnung ${number}`,
@@ -110,7 +115,6 @@ export const billing: StaffTexts["billing"] = {
     creditHint: "Bereits Gezahltes wird Guthaben",
     debit: "Nachbelastung ausstellen",
     reason: "Grund",
-    notify: "Per E-Mail an das Kundenkonto senden",
     /** What a debit note does to the invoice that it adds to. */
     wholeDue: "Gesamte Rechnung fällig",
     reminders: "Zahlungserinnerungen und Mahnungen",
@@ -127,9 +131,9 @@ export const billing: StaffTexts["billing"] = {
     save: "Entwurf speichern",
   },
   merging: {
+    title: "Rechnungen zusammenfassen",
     hint: "Eine Rechnung ersetzt sie, mit der frühesten Fälligkeit und allem Gezahlten",
     submit: "Zusammenfassen",
-    tooFew: "Weniger als zwei unbezahlte Rechnungen",
   },
   collecting: {
     title: "Einziehen",
@@ -137,10 +141,14 @@ export const billing: StaffTexts["billing"] = {
     send: "Link senden",
   },
   gathering: {
-    announce: "Den Link per E-Mail senden",
+    recipient: "Empfänger",
+    lasting: "Gültigkeit",
+    until: (day: string) => `Bis ${day}`,
     submit: "Link erstellen",
     link: "Zahlungslink",
     none: "Keine unbezahlten Rechnungen",
+    made: "Link erstellt",
+    sentTo: (address: string) => `Gesendet an ${address}`,
   },
   ahead: {
     none: "Nichts im Voraus zu berechnen",
@@ -313,6 +321,12 @@ export const billing: StaffTexts["billing"] = {
     expired: "Abgelaufen",
   },
   quote: {
+    opened: "Geöffnet",
+    lastOpened: "Zuletzt geöffnet",
+    times: (count) => `${count.text} Mal`,
+    reminder: "Erinnerung",
+    payment: "Zahlung",
+    dueIfNow: "Fällig bei Annahme heute",
     number: "Nummer",
     subject: "Betreff",
     kind: "Empfang",

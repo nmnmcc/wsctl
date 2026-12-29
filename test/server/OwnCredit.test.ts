@@ -145,7 +145,7 @@ layer(World.layer, { buildPerTest: true })("The credit of an account", (test) =>
       const isAutomatic = Effect.map(chargingOf(id), Struct.get("usesCredit"));
       const use = (usesCredit: boolean) =>
         Effect.flatMap(chargingOf(id), (charging) =>
-          World.onAccount(id, Charging.choose({ ...Struct.omit(charging, ["currency"]), usesCredit })),
+          World.onAccount(id, Charging.choose({ ...Struct.omit(charging, ["currency", "isByHand"]), usesCredit })),
         );
       assert.isTrue(yield* isAutomatic);
       assert.strictEqual(yield* statusOf(yield* billed(id, 1000)), "paid");
@@ -259,7 +259,7 @@ layer(services, { buildPerTest: true })("Whoever adds credit", (test) => {
       const kim = cookieOf("customer", yield* operation(Sessions.begin({ _tag: "User", id: userId }, ["password"])));
       const answer = yield* send("/api/credit", { method: "POST", headers: { cookie: kim }, body: { amount: 2000 } });
       assert.strictEqual(answer.status, 403);
-      const charging = Struct.omit(yield* chargingOf(id), ["currency"]);
+      const charging = Struct.omit(yield* chargingOf(id), ["currency", "isByHand"]);
       const turned = yield* send("/api/charging", {
         method: "PUT",
         headers: { cookie: kim },

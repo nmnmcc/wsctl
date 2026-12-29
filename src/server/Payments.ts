@@ -101,6 +101,7 @@ import { verifyPlace } from "./Places.ts";
 import { Registry } from "./plugins/Registry.ts";
 import * as ReceiptAddresses from "./ReceiptAddresses.ts";
 import * as PaymentTokens from "./security/PaymentTokens.ts";
+import type { Sealed } from "./security/Sealed.ts";
 import { Vault } from "./security/Vault.ts";
 import {
   forwardPage,
@@ -114,6 +115,7 @@ import {
   sharedPaymentPage,
   sharedReturnPage,
 } from "./Site.ts";
+import { termsOf } from "./Terms.ts";
 import * as Ways from "./Ways.ts";
 import { wordingFor } from "./Wording.ts";
 
@@ -1129,13 +1131,14 @@ export const isCharged = (
  */
 export const charged = Effect.gen(function* () {
   const { customer } = yield* Account;
+  const { chargeExempt } = yield* termsOf(customer);
   const { today } = yield* Office;
   const inUse = yield* Ways.inUse;
   const kept = yield* keptBy(customer.id);
   const pays = yield* Mergers.payingFor(customer.id);
   return (gateway: GatewayName | null, amount: Amount.Amount, about: string | null): ReadonlyArray<KeptMethod> => {
     const meant = Array.filter(kept, ({ id }) => pays(id, about));
-    return isCharged(customer, amount)
+    return isCharged({ ...customer, chargeExempt }, amount)
       ? Array.map(
           methodsAmong(meant, { payer: customer, gateway, amount }, inUse, today),
           Struct.pick(["id", "label", "name", "expires"]),
@@ -1152,7 +1155,7 @@ export const usual = Effect.gen(function* () {
   const [method] = methodsAmong(yield* keptBy(customer.id), due, yield* Ways.inUse, today);
   return {
     method: method === undefined ? null : Struct.pick(method, ["id", "label", "name", "expires"]),
-    isAutomatic: !customer.chargeExempt,
+    isAutomatic: !(yield* termsOf(customer)).chargeExempt,
   };
 }).pipe(Effect.withSpan("Payments.usual"));
 
@@ -1263,7 +1266,8 @@ export const charge = Effect.fn("Payments.charge")(function* (
   const { customerId, id } = subject;
   const kept = yield* Effect.gen(function* () {
     const { customer } = yield* Account;
-    return isCharged(customer, Ledger.balanceOf(subject)) ? yield* methodsFor(subject) : [];
+    const { chargeExempt } = yield* termsOf(customer);
+    return isCharged({ ...customer, chargeExempt }, Ledger.balanceOf(subject)) ? yield* methodsFor(subject) : [];
   }).pipe(ofAccount(customerId), inquiry);
   const [method, next] = Array.filter(kept, (each) => !Array.contains(before, each.id));
   if (method === undefined) return;
@@ -2055,7 +2059,7 @@ export const forgetSome = Effect.fn("Payments.forgetSome")((ids: Array.NonEmptyR
 );
 
 /** Has a processor forget a payment method. One that was never set up has nothing to forget. */
-export const letGo = Effect.fn("Payments.letGo")(function* (gateway: GatewayName, token: Uint8Array) {
+export const letGo = Effect.fn("Payments.letGo")(function* (gateway: GatewayName, token: Sealed<"payment">) {
   const opened = yield* Modules.formerGateway(gateway);
   yield* opened.forget?.(yield* PaymentTokens.open(token)) ?? Effect.void;
 });

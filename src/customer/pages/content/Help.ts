@@ -1,5 +1,5 @@
 /** The help: its categories and what is read the most, or what somebody has looked for, also in their own tickets. */
-import { Array, type DateTime, Option, Order, pipe, Schema, String } from "effect";
+import { Array, Option, Order, pipe, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -10,10 +10,12 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { foreign } from "#components/Prose";
 import { Beside, Head, Part } from "#components/Record";
+import { Day } from "#components/Show";
 import { Rows, Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
+import type { CalendarDate } from "#domain/CalendarDate";
 import { type ArticleEntry, FindingKind } from "#domain/Content";
 
 import { CustomerRoute } from "../../routes.ts";
@@ -57,7 +59,7 @@ interface Finding {
   readonly name: View.Content<never>;
   readonly sort: string;
   readonly category: View.Content<never>;
-  readonly at: DateTime.Utc;
+  readonly on: CalendarDate;
 }
 
 export const Help = Html.component({
@@ -174,21 +176,21 @@ export const Help = Html.component({
               name: ArticleLink(h, words, { slug, title }),
               sort: own.kind.article,
               category: h.span.attr("lang", foreign(words, category)).children(category.text),
-              at: updatedAt,
+              on: format.dayOf(updatedAt),
             })),
             files: Array.map(downloads, (file) => ({
               id: file.id,
               name: FileLink(h, h.reads, file),
-              sort: own.fileOf(sizeOf(h.reads, file)),
+              sort: own.fileOf(sizeOf(h.reads, file.latest)),
               category: h.span.attr("lang", foreign(words, file.category)).children(file.category.text),
-              at: file.updatedAt,
+              on: file.latest.publishedOn,
             })),
             tickets: Array.map(tickets, ({ id, lastReplyAt, number, subject }) => ({
               id,
               name: h.a.attr("href", CustomerRoute.Ticket.href({ params: { number } })).children(subject),
               sort: own.kind.ticket,
               category: h.span(number),
-              at: lastReplyAt,
+              on: format.dayOf(lastReplyAt),
             })),
           };
           const kinds = Array.filter(FindingKind.literals, (kind) => hasTickets || kind !== "tickets");
@@ -215,7 +217,7 @@ export const Help = Html.component({
                   { name: own.name, cell: ({ name }) => name },
                   { name: own.sort, cell: ({ sort }) => sort },
                   { name: own.category, cell: ({ category }) => category },
-                  { name: own.changed, cell: ({ at }) => Changed(h, words, at) },
+                  { name: own.changed, cell: ({ on }) => Day(h, words, on) },
                 ],
               }),
             // Whoever looks for a page that is missing comes here too.

@@ -53,7 +53,7 @@ import {
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
 import * as ReceiptAddresses from "./ReceiptAddresses.ts";
-import { disputeAmong, ofCustomer, ofDispute, ofInvoice, ofOrder } from "./Reference.ts";
+import { disputeAmong, ofCustomer, ofDispute, ofInvoice, ofOrder, ofTicket } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Several from "./Several.ts";
 import * as Taxes from "./Taxes.ts";
@@ -139,7 +139,8 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
         orders: { ...ofOrder, orderBy: { id: "asc" } },
         replacedBy: ofInvoice,
         replaces: { ...ofInvoice, orderBy: { id: "asc" } },
-        objection: { columns: { id: true, number: true } },
+        objection: ofTicket,
+        tickets: { ...ofTicket, orderBy: { id: "desc" }, limit: 5 },
         items: { orderBy: { id: "asc" } },
         corrections: { orderBy: { id: "asc" } },
         allocations: {
@@ -355,7 +356,10 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
       ...order,
       isPending: Array.some(waiting, ({ id: each }) => each === order.id),
     })),
-    objection: invoice.objection,
+    tickets: Array.dedupeWith(
+      [...Array.fromNullishOr(invoice.objection), ...invoice.tickets],
+      (one, other) => one.id === other.id,
+    ),
     lines: Array.zipWith(invoice.items, told, (item, { period, quantity, unitPrice, what }) => ({
       ...Struct.pick(item, [
         "id",

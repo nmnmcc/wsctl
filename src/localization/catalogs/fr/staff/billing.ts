@@ -61,6 +61,15 @@ export const billing: StaffTexts["billing"] = {
     cancel: "Annuler les factures",
     mergeQuestion: (count: string) => `Regrouper ${count} factures`,
     mergeWhich: "Au moins deux factures d’un même client",
+    chargeConsequence: "Avec le moyen de paiement enregistré de chaque client",
+    suspend: "Suspendre les services",
+    suspendQuestion: (n: Count) =>
+      plural(n, {
+        one: `Suspendre les services de ${n.text} facture`,
+        many: `Suspendre les services de ${n.text} de factures`,
+        other: `Suspendre les services de ${n.text} factures`,
+      }),
+    suspendConsequence: "Les clients sont prévenus par e-mail",
   },
   invoice: {
     title: (number: string) => `Facture ${number}`,
@@ -120,7 +129,6 @@ export const billing: StaffTexts["billing"] = {
     creditHint: "Les sommes déjà versées deviennent du crédit",
     debit: "Émettre une note de débit",
     reason: "Motif",
-    notify: "Envoyer au client",
     /** What a debit note does to the invoice that it adds to. */
     wholeDue: "Échéance de toute la facture",
     reminders: "Rappels et relances",
@@ -137,9 +145,9 @@ export const billing: StaffTexts["billing"] = {
     save: "Enregistrer le brouillon",
   },
   merging: {
+    title: "Regrouper des factures",
     hint: "Une facture les remplace, avec la première échéance et les sommes versées",
     submit: "Regrouper",
-    tooFew: "Moins de deux factures impayées",
   },
   collecting: {
     title: "Encaisser",
@@ -147,10 +155,14 @@ export const billing: StaffTexts["billing"] = {
     send: "Envoyer le lien",
   },
   gathering: {
-    announce: "Envoyer le lien au client par e-mail",
+    recipient: "Destinataire",
+    lasting: "Validité",
+    until: (day: string) => `Jusqu’au ${day}`,
     submit: "Créer le lien",
     link: "Lien de paiement",
     none: "Aucune facture impayée",
+    made: "Lien créé",
+    sentTo: (address: string) => `Envoyé à ${address}`,
   },
   ahead: {
     none: "Rien à facturer à l’avance",
@@ -349,6 +361,12 @@ export const billing: StaffTexts["billing"] = {
     expired: "Expiré",
   },
   quote: {
+    opened: "Ouvertures",
+    lastOpened: "Dernière ouverture",
+    times: (count) => `${count.text} fois`,
+    reminder: "Rappel",
+    payment: "Paiement",
+    dueIfNow: "À payer si accepté aujourd’hui",
     number: "Numéro",
     subject: "Objet",
     kind: "Destinataire",

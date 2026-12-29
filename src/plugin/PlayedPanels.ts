@@ -51,7 +51,8 @@ export const account: Account & Mailed = {
   quantity: 1,
   options: {},
   data: {},
-  others: [],
+  users: [],
+  claim: () => Effect.succeed(true),
   fields: {},
 };
 
@@ -92,26 +93,26 @@ export const play = Effect.fnUntraced(function* (kind: PanelKind, answers: Answe
 });
 
 /**
- * Someone who has signed up with an address that may be somebody else's.
+ * Someone who has signed up with an address that may be somebody else's, and the users that are noted as theirs.
  *
  * @since 0.1.0
  */
-export const unproven = (one: Account, others: Account["others"] = []): Account => ({
+export const unproven = (one: Account, users: Account["users"] = []): Account => ({
   ...one,
   owner: { ...one.owner, isProven: false },
-  others,
+  users,
 });
 
 /**
- * Why nothing is made for them where somebody has the address already, as
+ * Why nobody is made or taken for them where an address is a person, as
  * `Panel.personFor` says it.
  *
  * @since 0.1.0
  */
-export const addressTaken = {
+export const addressUnproven = {
   reason: "Unreachable",
   detail:
-    "Somebody has the address of the customer at the panel, and the customer has not confirmed that it is theirs.",
+    "The customer has not confirmed that the address of the account is theirs. Whoever has an address at this panel is taken for the one who confirmed it, so nobody is made or taken with it until then.",
 } as const;
 
 /**

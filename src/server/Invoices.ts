@@ -480,7 +480,7 @@ export const addLateFee = Effect.fn("Invoices.addLateFee")(function* (id: Invoic
   const writer = yield* Writer;
   yield* writer.update(tables.invoices).set({ lateFeeAdded: true }).where(eq(tables.invoices.id, id));
   const amount = yield* lateFeeOf(settings.lateFee, invoice);
-  if (amount <= 0 || customer.lateFeeExempt) return;
+  if (amount <= 0 || (yield* termsOf(customer)).lateFeeExempt) return;
   const { messages } = yield* accountWording;
   const line = {
     kind: "late_fee",

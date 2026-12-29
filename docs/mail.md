@@ -9,12 +9,6 @@ server in `WSCTL_SMTP_HOST`. Where no mail server can be reached, [a service](#w
 and why, is in **Operations → Logs → Sent emails**. A mail that the server did not take is tried again for about three
 hours, and then is in **Operations → Status → Health**.
 
-So that your mails arrive, the domain of the address they come from needs the records for SPF, DKIM and DMARC that your
-mail server asks for. wsctl does not sign mails itself. **Operations → Status → Health** says when a domain has no
-record for one of them. The key of DKIM can stand under any name in the DNS, its **selector**. For Google, Microsoft and SendGrid
-wsctl looks under those that these services give; for all others, and if you have chosen another there, enter it as **DKIM
-selector** at the mail account.
-
 **Settings → Emails** begins with the way that they take: from which address and through which server, when the last one
 was sent, how many left today, and how many of the last seven days did not get away or came back. **Send test email** sends you one on that way, and shows
 what the mail server says if it does not take it.
@@ -23,6 +17,33 @@ Switch off **Send emails** there to stop all of them, for example while you move
 once. Until you switch it on again, mails are only written down in **Operations → Logs → Sent emails**, as **Held
 back**. They are not sent later. The codes to sign in and the links to choose a password are held back as well. Only the
 test still arrives.
+
+## Whether mails count as genuine
+
+So that your mails arrive, the domain of the address they come from needs the records for SPF, DKIM and DMARC that your
+mail server asks for. wsctl does not sign mails itself. **Settings → Sender domains** has each domain from which mails come,
+which are that of the usual address and those that a [mail has as its sender](#sender-copies-and-files). It shows for each of the
+three what the DNS has, and where it has nothing, what could stand there as far as wsctl can know it.
+
+That says how it is meant. Whether it works, only a mail server can tell that gets one of your mails, and it notes in the mail what it
+has found out. So **Send test email** there sends one from that domain, and shows what was noted in it:
+
+- If it goes to a mailbox that [wsctl reads](#from-a-mailbox), the result is there by itself, mostly within a minute. The mail
+  does not become a ticket. Prefer a mailbox at another domain and another provider, as some mail servers do not look closely
+  at mails that come from themselves.
+- If it goes to any other address, such as your own at a large provider, open the mail there, copy its headers and paste them under
+  **Enter headers**. Mail programs call them the original, the source or the message headers.
+
+**Not in the inbox** says that a mailbox has not had the mail after two hours. wsctl reads only the inbox, so look for it among
+the spam there. **Not checked** says that the mail server has noted nothing about that proof.
+
+While wsctl reads a mailbox, it tests each domain once a week by itself, with the [daily work](operating.md#the-daily-work).
+**Operations → Status → Health** says when a domain has no record for one of the three, when one did not hold in the last test
+email, and when that did not arrive.
+
+The key of DKIM can stand under any name in the DNS, its **selector**. A mail names the key with which it was signed, so once a test
+email has arrived, wsctl knows where to look. Until then it looks for Google, Microsoft and SendGrid under those that these
+services give. For all others, and if you have chosen another there, you can also enter it as **DKIM selector** at the mail account.
 
 ## What is sent, and to whom
 
@@ -88,6 +109,7 @@ test still arrives.
 | Ticket closed without a reply                                            | [Nobody has answered staff](support.md#silent-tickets)                                                                                                   |
 | Request to rate the support                                              | A ticket was closed, if [its department asks](support.md#opinions)                                                                                       |
 | Message not accepted                                                     | A mail [from a mailbox](#from-a-mailbox) was refused                                                                                                     |
+| New version of a file                                                    | A file for customers with a product has got a [new version](content.md#versions-of-a-file), and staff chose to mail it                                   |
 | Network issue updated                                                    | Staff told how an issue goes on, and [chose to mail it](content.md#mails-about-the-network)                                                              |
 | Upcoming maintenance                                                     | Work on the network begins in seven days, and again when it begins tomorrow                                                                              |
 | Summary of a network issue                                               | It was published first. Goes only to those who want summaries                                                                                            |
@@ -197,6 +219,12 @@ wsctl keeps what a text was: **Earlier versions** says who changed it when. Open
 today, passage by passage. Tick what you want back and save. **Compare with default text** does the same with the words
 that come with wsctl. When an update of wsctl brings other words for a text that you have changed, the list says **New
 default text**. Look at them there and take over what you like. **Keep custom text** says that you have seen them.
+
+If you change a text in one language only, those who read another one still get the text that comes with wsctl. The list and
+the page of the mail say for which languages that is so: of those that customers can
+[choose](languages.md), or for mails to staff of those that your administrators read. **Missing languages** in the list has
+all such mails. With a [template of your own](#custom-templates) they get the text in
+the default language.
 
 The mails of wsctl are records. The subject says what has happened, and stands above the mail as its title. Customers are
 greeted with their name, as it is usual in their language. Then come the values, each with its name, and at the end a button
@@ -531,7 +559,7 @@ The page of an account has when something last went well, how each of the last 3
 that wsctl reads it says how many mails came today, how many of them were not accepted, and when it is read next. Its last
 mails are listed with the ticket that each has become, or with the reason why it did not. Of the account that sends it says
 how many mails left today and how many came back in 30 days. Below are the mails that nobody got, and the
-records of its domain for SPF, DKIM and DMARC, with the text of one that is missing where wsctl can know it.
+records of its domain for SPF, DKIM and DMARC, with [what the last test email has shown](#whether-mails-count-as-genuine).
 
 If the password or the client secret ends some day, enter that day as **Valid until**. wsctl tells the staff [two weeks
 before](integrations.md#a-key-that-ends).

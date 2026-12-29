@@ -342,6 +342,15 @@ const Path = Schema.Array(Schema.Struct({ id: CategoryId, name: FoundText }));
 /** One section, and where it is. */
 export const SectionView = Schema.Struct({ section: Section, path: Path });
 
+/** A file on its own page, where its versions stand below it. */
+export const DownloadView = Schema.Struct({
+  ...DownloadEntry.fields,
+  path: Path,
+  /** Whether feed readers can learn of new versions, which they do of a file that everyone can have. */
+  hasFeed: Schema.Boolean,
+});
+export type DownloadView = typeof DownloadView.Type;
+
 export const ArticleView = Schema.Struct({
   ...foundText,
   searchTexts: SearchTextsView,

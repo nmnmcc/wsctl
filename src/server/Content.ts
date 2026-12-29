@@ -268,6 +268,7 @@ export const readable = Effect.gen(function* () {
       where: { ...(yield* published), readers: { in: [...audiences(visitor)] }, categoryId: { in: shown } },
       orderBy: { id: "asc" },
     }),
+    files: Array.map(yield* Downloads.listIn(visitor, shown), ({ entry }) => entry.id),
   };
 });
 

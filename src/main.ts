@@ -25,6 +25,7 @@ import * as Asking from "#cli/Asking";
 import * as Ending from "#cli/Ending";
 import { doctor, status } from "#cli/Examining";
 import * as Importing from "#cli/Importing";
+import { reseal } from "#cli/Resealing";
 import { migrate, rollback } from "#cli/Updating";
 import { work } from "#cli/Working";
 import { Installation } from "#domain/Installation";
@@ -405,6 +406,10 @@ Command.make("wsctl").pipe(
     importing,
     recover,
     unlock,
+    Command.provide(
+      reseal,
+      Requirements.after(Requirements.withoutPages, Layer.merge(core, Layer.succeed(Actor, system))),
+    ),
     receive,
     plugins,
     keygen,

@@ -15,7 +15,7 @@ import {
   QuoteView,
 } from "../Quotes.ts";
 import { InvoiceName } from "../Reference.ts";
-import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer } from "./Access.ts";
+import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, WhileLooking } from "./Access.ts";
 import { Download, UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -39,6 +39,10 @@ export class QuotesApi extends HttpApiGroup.make("quotes")
     HttpApiEndpoint.get("summary", "/quotes/summary", { success: OwnQuoteSummary, error }),
     /** A quote, with what both sides have written about it. */
     HttpApiEndpoint.get("get", "/quotes/:id", { params, success: QuoteView, error }),
+    /** Says that somebody has opened a quote. Staff see how often that was, and when last, as long as it is not accepted. */
+    HttpApiEndpoint.post("open", "/quotes/:id/openings", { params, error })
+      .annotate(NeedsOfCustomer, "quotes")
+      .annotate(WhileLooking, true),
     /**
      * Accepts a quote as it was read, and answers the invoice that is due now, which credit may have paid already. One that was made of a cart is an order,
      * which only somebody accepts who may order.

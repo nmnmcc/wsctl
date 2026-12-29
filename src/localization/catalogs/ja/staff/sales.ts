@@ -452,6 +452,7 @@ export const sales: StaffTexts["sales"] = {
       day: "日付",
       cause: "理由",
       refunds: "未使用期間分を残高に戻す",
+      keeps: "データの保管",
       deletion: "データの削除",
       deletionOf: (size: string) => `データの削除、${size}`,
       remains: "コントロールパネルがないため、データはサーバーに残ります",
@@ -661,6 +662,15 @@ export const sales: StaffTexts["sales"] = {
     take: "反映する",
   },
   domain: {
+    look: {
+      website: "ウェブサイト",
+      mail: "メール",
+      again: "再確認",
+      checked: "確認しました",
+      answering: (count, all) => plural(count, { other: `${all} 台中 ${count.text} 台が応答` }),
+    },
+    expiryNotice: "期限通知",
+    invoiceOf: (amount) => `請求書 ${amount}`,
     tabs: { dns: "DNS とメール", leaving: "移管" },
     comparison: { field: "項目", here: "wsctl", same: "一致" },
     costs: { title: "費用", term: "期間" },

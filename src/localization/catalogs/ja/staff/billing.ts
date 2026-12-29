@@ -48,6 +48,10 @@ export const billing: StaffTexts["billing"] = {
     cancel: "請求書を取り消す",
     mergeQuestion: (count: string) => `請求書 ${count} 通をまとめる`,
     mergeWhich: "同じ顧客の請求書 2 通以上",
+    chargeConsequence: "各顧客の登録済みの支払い方法で決済します",
+    suspend: "サービスを停止する",
+    suspendQuestion: (n: Count) => `請求書 ${n.text} 通のサービスを停止する`,
+    suspendConsequence: "顧客にメールで通知されます",
   },
   invoice: {
     title: (number: string) => `請求書 ${number}`,
@@ -104,7 +108,6 @@ export const billing: StaffTexts["billing"] = {
     creditHint: "支払い済みの分は残高に入ります",
     debit: "追加請求書を発行する",
     reason: "理由",
-    notify: "顧客に送信する",
     /** What a debit note does to the invoice that it adds to. */
     wholeDue: "請求書全体の期日",
     reminders: "支払い案内と督促",
@@ -121,9 +124,9 @@ export const billing: StaffTexts["billing"] = {
     save: "下書きを保存",
   },
   merging: {
+    title: "請求書をまとめる",
     hint: "1 通に差し替え、最も早い期限と支払い済みの金額を引き継ぎます",
     submit: "まとめる",
-    tooFew: "未払いの請求書は 2 通未満",
   },
   collecting: {
     title: "代金を回収する",
@@ -131,10 +134,14 @@ export const billing: StaffTexts["billing"] = {
     send: "リンクを送る",
   },
   gathering: {
-    announce: "リンクを顧客にメールで送る",
+    recipient: "送信先",
+    lasting: "有効期間",
+    until: (day: string) => `${day} まで`,
     submit: "リンクを作成",
     link: "お支払い用リンク",
     none: "未払いの請求書なし",
+    made: "リンクを作成しました",
+    sentTo: (address: string) => `${address} に送信しました`,
   },
   ahead: {
     none: "前もって請求できるものなし",
@@ -298,6 +305,12 @@ export const billing: StaffTexts["billing"] = {
     expired: "期限切れ",
   },
   quote: {
+    opened: "閲覧",
+    lastOpened: "最終閲覧",
+    times: (count) => `${count.text} 回`,
+    reminder: "リマインダー",
+    payment: "お支払い",
+    dueIfNow: "本日承諾した場合のお支払い期限",
     number: "番号",
     subject: "件名",
     kind: "宛先",

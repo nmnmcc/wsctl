@@ -1,4 +1,5 @@
 /** Quotes, for the staff who write them. */
+import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
@@ -11,12 +12,14 @@ import {
   QuotedChange,
   QuoteInput,
   QuoteMessageInput,
+  QuoteNote,
   QuoteSelection,
   QuoteSetback,
   StaffQuoteEntry,
   StaffQuoteFilter,
   StaffQuoteView,
 } from "../Quotes.ts";
+import { Colleague } from "../Support.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { Download } from "./Files.ts";
 
@@ -29,6 +32,8 @@ export class StaffQuotesApi extends HttpApiGroup.make("staffQuotes")
     HttpApiEndpoint.get("list", "/quotes", { query: StaffQuoteFilter, success: Page(StaffQuoteEntry), error }),
     /** How many quotes match in each part of the list. */
     HttpApiEndpoint.get("counts", "/quote-counts", { query: QuoteCountsFilter, success: QuoteCounts, error }),
+    /** Those of the staff who have sent quotes, by whom the list can be narrowed down. */
+    HttpApiEndpoint.get("senders", "/quote-senders", { success: Schema.Array(Colleague), error }),
     /** All quotes that match, for a spreadsheet, in the language of whoever asks. */
     HttpApiEndpoint.get("file", "/quote-file", {
       query: QuoteSelection,
@@ -52,6 +57,11 @@ export class StaffQuotesApi extends HttpApiGroup.make("staffQuotes")
     HttpApiEndpoint.get("get", "/quotes/:id", { params, success: StaffQuoteView, error }),
     /** Changes a quote. */
     HttpApiEndpoint.put("edit", "/quotes/:id", { params, payload: QuoteInput, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
+    /** Changes what staff keep about a quote for themselves, which is possible once it is accepted as well. */
+    HttpApiEndpoint.put("note", "/quotes/:id/note", { params, payload: QuoteNote, error }).annotate(
       NeedsOfStaff,
       "billing.change",
     ),

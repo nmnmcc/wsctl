@@ -4,12 +4,13 @@
  * no digests made with a key: those of a key that is gone would match nothing, and erasing would overlook them in
  * silence. The same names stand in the tables of customers, people and mails anyway.
  */
-import { Array, Effect, Redacted, Result, Schema, String } from "effect";
+import { Array, Effect, Option, Redacted, Result, Schema, String } from "effect";
 
 import { OccasionId } from "#domain/Ids";
 import { Job, Names } from "#domain/Job";
 import { Email } from "#domain/Text";
 
+import type { Sealed } from "./security/Sealed.ts";
 import { Vault } from "./security/Vault.ts";
 
 /**
@@ -18,11 +19,11 @@ import { Vault } from "./security/Vault.ts";
  */
 export const JobText = Schema.fromJsonString(Schema.toCodecJson(Job));
 
-const Sealed = Schema.Struct({ job: Schema.Uint8ArrayFromBase64Url, names: Names });
-type Sealed = typeof Sealed.Type;
+const Entry = Schema.Struct({ job: Schema.Uint8ArrayFromBase64Url.pipe(Schema.brand("job")), names: Names });
+type Entry = typeof Entry.Type;
 
 /** A job as it waits in the database, with what it was ordered for. */
-export const Stored = Schema.Struct({ ...Sealed.fields, occasion: Schema.NullOr(OccasionId) });
+export const Stored = Schema.Struct({ ...Entry.fields, occasion: Schema.NullOr(OccasionId) });
 export type Stored = typeof Stored.Type;
 
 const text = /"((?:[^"\\]|\\.)*)"/gu;
@@ -39,7 +40,7 @@ const namesIn = (json: string): Names =>
 const sealed = (json: string) =>
   Effect.map(
     Vault.use((vault) => vault.seal("job", Redacted.make(json))),
-    (job): Sealed => ({ job, names: namesIn(json) }),
+    (job): Entry => ({ job, names: namesIn(json) }),
   );
 
 /** Seals a job for the database. */
@@ -49,14 +50,35 @@ export const seal = (job: Job) => Schema.encodeEffect(JobText)(job).pipe(Effect.
 export const namesOf = (job: Job) => Effect.map(Effect.orDie(Schema.encodeEffect(JobText)(job)), namesIn);
 
 /** Opens a job only when it leaves storage for a worker or for staff. */
-export const open = Effect.fnUntraced(function* (job: Uint8Array) {
+export const open = Effect.fnUntraced(function* (job: Sealed<"job">) {
   const json = yield* Vault.use((vault) => vault.open("job", job));
   return yield* Effect.orDie(Schema.decodeEffect(JobText)(Redacted.value(json)));
 });
 
-/** Seals a job anew, with one record named in the place of another. */
-export const redirect = (job: Uint8Array, from: string, to: string) =>
-  Effect.flatMap(
-    Vault.use((vault) => vault.open("job", job)),
-    (json) => sealed(String.replaceAll(Redacted.value(json), from, to)),
-  );
+/**
+ * Seals a job with the first key, if there is one that opens it. The token that a job takes to a processor is sealed by
+ * itself. One of an earlier version, which cannot be read any more, stays the same text.
+ */
+export const reseal = Effect.fnUntraced(function* (job: Uint8Array) {
+  const vault = yield* Vault;
+  const json = yield* Effect.flatMap(vault.tryOpen("job", job), Effect.fromOption);
+  const read = Schema.decodeOption(JobText)(Redacted.value(json));
+  if (Option.isNone(read) || read.value._tag !== "Forget") return yield* vault.seal("job", json);
+  const token = yield* Effect.flatMap(vault.tryOpen("payment", read.value.token), Effect.fromOption);
+  return (yield* seal({ ...read.value, token: yield* vault.seal("payment", token) })).job;
+});
+
+/**
+ * Has a job name one record in the place of another, and so what stands beside it. One that no key opens any more is
+ * never done, but is still found by its names.
+ */
+export const redirect = Effect.fnUntraced(function* ({ job, names }: Entry, from: string, to: string) {
+  const vault = yield* Vault;
+  const json = yield* vault.tryOpen("job", job);
+  return {
+    job: Option.isNone(json)
+      ? job
+      : yield* vault.seal("job", Redacted.make(String.replaceAll(Redacted.value(json.value), from, to))),
+    names: Array.dedupe(Array.map(names, (name) => (name === from ? to : name))),
+  } satisfies Entry;
+});

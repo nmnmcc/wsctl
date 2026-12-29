@@ -228,6 +228,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `請求書 ${number} の決済サービスを指定：${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `請求書 ${number} を ${by} に差し替え`,
   InvoiceHeld: ({ invoice: number, hold }) => `請求書 ${number} を保留：${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `請求書 ${number} の決済を実行`,
+  SuspensionOrdered: ({ invoice: number }) => `請求書 ${number} のサービスを停止`,
   InvoiceReleased: ({ invoice: number }) => `請求書 ${number} の保留を解除`,
   InvoiceReopened: ({ invoice: number }) => `請求書 ${number} を未払いに戻す`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
@@ -472,6 +474,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `見積書 ${quote} の変更を依頼`,
   QuoteRenewalRequested: ({ quote }) => `見積書 ${quote} を再依頼`,
   QuoteAccepted: ({ quote, invoice: number }) => `見積書 ${quote} を承諾（請求書 ${number}）`,
+  QuoteOpened: ({ quote }) => `見積書 ${quote} を閲覧`,
   QuoteDeclined: ({ quote }) => `見積書 ${quote} を辞退`,
   CampaignMoved: ({ name, status }) => `キャンペーン「${name}」：${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `見積書 ${quote} を保留`,
@@ -524,6 +527,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketRedacted: ({ ticket }) => `お問い合わせ ${ticket} の文字を黒塗り`,
   TicketMessageDeleted: ({ ticket }) => `お問い合わせ ${ticket} のメッセージを削除`,
   TicketRuled: ({ rule, ticket }) => `お問い合わせ ${ticket} にルール「${rule}」を適用`,
+  TicketReplyDue: ({ ticket }) => `お問い合わせ ${ticket} の回答期限をスタッフに通知`,
   TicketPlanned: ({ ticket }) => `お問い合わせ ${ticket} に操作を予定`,
   TicketPlanSettled: ({ state, ticket }) =>
     ({
@@ -671,6 +675,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `タスク「${todo}」を削除`,
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,
   IssueTold: ({ name, status }) => `ネットワーク障害情報「${name}」：${vocabulary.issueStatus[status]}`,
+  VersionReleased: ({ name, number }) =>
+    number === null ? `「${name}」の新しいバージョンを公開` : `「${name}」のバージョン ${number} を公開`,
+  VersionWithdrawn: ({ name, number }) =>
+    number === null ? `「${name}」のバージョンの提供を終了` : `「${name}」のバージョン ${number} の提供を終了`,
+  VersionOffered: ({ name, number }) =>
+    number === null ? `「${name}」のバージョンの提供を再開` : `「${name}」のバージョン ${number} の提供を再開`,
   IssueCompensated: ({ customers, name, share }) =>
     `ネットワーク障害情報「${name}」の補償：月額料金の ${format.rate(share)}、顧客 ${format.number(customers)} 件`,
   FollowingChanged: () => "ネットワークの通知設定を変更",
@@ -747,6 +757,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FileHomeChanged: ({ fileKind, store }) =>
     `ファイルの保存先を変更：${vocabulary.fileKind[fileKind]} → ${store ?? "このサーバー"}`,
   FilesMoved: ({ fileKind, files }) => `${format.number(files)} 件のファイルを移動：${vocabulary.fileKind[fileKind]}`,
+  SecretsResealed: ({ secrets }) => `保存された秘密情報 ${format.number(secrets)} 件を新しい鍵で再暗号化`,
   FileHeld: ({ name, what }) =>
     what === null ? `ウイルス検査でファイル ${name} をブロック` : `ウイルス検査でファイル ${name} をブロック：${what}`,
   FileReleased: ({ name }) => `ブロックされたファイル ${name} を許可`,

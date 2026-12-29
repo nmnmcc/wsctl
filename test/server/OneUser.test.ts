@@ -1,15 +1,19 @@
 /** Panels where a customer is one user: whose password opens what, and how an account goes to the user of another customer. */
 import { assert, layer } from "@effect/vitest";
-import { Context, Deferred, Effect, Fiber, Layer, Option, Redacted, Ref, Schema } from "effect";
+import { eq } from "drizzle-orm";
+import { Context, Deferred, Effect, Fiber, Function, Layer, Option, Redacted, Ref, Schema } from "effect";
 
-import type { CustomerId, ServiceId } from "#domain/Ids";
+import type { CustomerId, ServiceId, UserId } from "#domain/Ids";
 import { OwnAmount } from "#domain/OwnAmount";
-import { HostName } from "#domain/Text";
+import { Email, HostName } from "#domain/Text";
 import * as Failure from "#plugin/Failure";
 import * as Panel from "#plugin/Panel";
 import * as Plugin from "#plugin/Plugin";
 import * as Setting from "#plugin/Setting";
-import { inquiry, ofAccount, operation } from "#server/Operation";
+import * as Accounts from "#server/Accounts";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
 import * as Servers from "#server/Servers";
 import * as Services from "#server/Services";
@@ -40,7 +44,8 @@ const guild = ({ meanwhile, owners, users }: Guild["Service"]) => {
   const userOf = (account: Panel.Account) =>
     Panel.personFor(account, {
       named: named(account.owner.email),
-      known: ({ user = "" }) => named(user),
+      known: named,
+      name: Function.identity,
       add: Effect.as(
         Ref.update(users, (all) => ({ ...all, [account.owner.email]: Redacted.value(account.password) })),
         account.owner.email,
@@ -143,6 +148,16 @@ const membership = Effect.gen(function* () {
   });
 });
 
+/** Has somebody sign in with another address, to which all about their account goes as well. */
+const readdress = ({ id, ownerId }: { readonly id: CustomerId; readonly ownerId: UserId }, email: Email) =>
+  operation(
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      yield* writer.update(tables.users).set({ email }).where(eq(tables.users.id, ownerId));
+      yield* writer.update(tables.customers).set({ email }).where(eq(tables.customers.id, id));
+    }),
+  );
+
 const userAt = (email: string) => Guild.use(({ users }) => Effect.map(Ref.get(users), (all) => all[email]));
 const ownerOf = (id: ServiceId) => Guild.use(({ owners }) => Effect.map(Ref.get(owners), (all) => all[id]));
 
@@ -175,6 +190,68 @@ layer(installed, { buildPerTest: true })("Where a customer is one user", (test) 
       yield* Provisioning.setPassword({ customerId, id: second.id }, { password: chosen, isMailed: false });
       assert.strictEqual(yield* userAt(email), "another-Password-7");
       assert.strictEqual(yield* passwordOf(customerId, first.id), "another-Password-7");
+    }),
+  );
+
+  test.effect(
+    "nobody is made with an address that is not known to be the customer's, for whom its holder would be taken",
+    () =>
+      Effect.gen(function* () {
+        const product = yield* membership;
+        const bob = yield* World.addCustomer("Bob");
+        const mallory = yield* World.addCustomer("Mallory");
+        // All about her account goes to his address from now on, which nobody has asked her to show to be hers.
+        yield* World.asCustomer(mallory.id)(World.onAccount(mallory.id, Accounts.moveTo(bob.email)));
+        const { order: placed } = yield* World.order(mallory.id, { products: [World.cartProduct(product)] });
+        yield* World.work;
+        assert.isUndefined(yield* userAt(bob.email), "whose password she would know");
+        const { read } = yield* Database;
+        const hers = yield* known(read.query.services.findFirst({ where: { orderId: placed.id } }));
+        assert.strictEqual(hers.status, "pending");
+
+        const his = yield* World.running(bob.id, product);
+        assert.strictEqual(yield* ownerOf(his.id), bob.email);
+        assert.strictEqual(yield* passwordOf(bob.id, his.id), yield* userAt(bob.email), "which only he is told");
+        // Nor is his user hers: the address is his.
+        yield* Effect.exit(Provisioning.create({ customerId: mallory.id, id: hers.id }, { isWelcomed: false }));
+        assert.isUndefined(yield* ownerOf(hers.id));
+
+        // With the address at which she signs in, the service is made for a user of her own.
+        yield* World.asCustomer(mallory.id)(World.onAccount(mallory.id, Accounts.moveTo(mallory.email)));
+        yield* Provisioning.create({ customerId: mallory.id, id: hers.id }, { isWelcomed: false });
+        assert.strictEqual(yield* ownerOf(hers.id), mallory.email);
+        assert.notStrictEqual(yield* userAt(mallory.email), yield* userAt(bob.email));
+      }),
+  );
+
+  test.effect("a user stays that of the customer whom it was made for, whoever has its address later", () =>
+    Effect.gen(function* () {
+      const product = yield* membership;
+      const ada = yield* World.addCustomer("Ada");
+      const bob = yield* World.addCustomer("Bob");
+      yield* World.running(ada.id, product);
+      const hers = yield* userAt(ada.email);
+      // She signs in with another address now, and he with the one that she had, as with that of a company that changes hands.
+      yield* readdress(ada, Email.make("ada@elsewhere.example"));
+      yield* readdress(bob, ada.email);
+
+      const { order: placed } = yield* World.order(bob.id, { products: [World.cartProduct(product)] });
+      yield* World.work;
+      const { read } = yield* Database;
+      const his = yield* known(read.query.services.findFirst({ where: { orderId: placed.id } }));
+      assert.isUndefined(yield* ownerOf(his.id), "nothing of his goes to a user whose password she knows");
+      assert.strictEqual(his.status, "pending");
+      const told = yield* Effect.flip(Provisioning.create({ customerId: bob.id, id: his.id }, { isWelcomed: false }));
+      World.isWith(told, {
+        _tag: "ModuleError",
+        detail:
+          "The user who has the address of the customer at the panel is that of another customer, whose address it was. Give that user another address at the panel.",
+      });
+
+      // What she orders goes on to her user, whatever address it has.
+      const next = yield* World.running(ada.id, product);
+      assert.strictEqual(yield* ownerOf(next.id), ada.email);
+      assert.strictEqual(yield* passwordOf(ada.id, next.id), hers);
     }),
   );
 

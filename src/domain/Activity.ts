@@ -14,6 +14,7 @@ import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
 import {
   ArticleId,
+  DownloadId,
   BillableId,
   BooksHandoverId,
   CustomerId,
@@ -251,6 +252,10 @@ export const Activity = Schema.TaggedUnion({
   InvoiceReplaced: { ...Invoice, by: Text },
   /** It is left alone for now. */
   InvoiceHeld: { ...Invoice, hold: HoldKind },
+  /** Staff did not wait for the day on which it is charged. What comes of that is told by itself. */
+  ChargeOrdered: Invoice,
+  /** Staff did not wait for the day on which the services that it is for are suspended. */
+  SuspensionOrdered: Invoice,
   InvoiceReleased: Invoice,
   /** It was paid, and something is to be paid again. */
   InvoiceReopened: Invoice,
@@ -475,6 +480,8 @@ export const Activity = Schema.TaggedUnion({
   BillableDeleted: Billable,
 
   QuoteDelivered: { quoteId: QuoteId, quote: Text },
+  /** Its customer has looked at it, before they answered it. */
+  QuoteOpened: { quoteId: QuoteId, quote: Text },
   /** The customer has made it of their cart, for somebody at an address or for the owner of the account. */
   QuoteMade: { quoteId: QuoteId, quote: Text, recipient: Schema.NullOr(Text), until: CalendarDate },
   /** A customer or staff have written to the other side about it. */
@@ -528,6 +535,8 @@ export const Activity = Schema.TaggedUnion({
   TicketMessageDeleted: Ticket,
   /** A rule of the operator has done something with it. */
   TicketRuled: { ...Ticket, rule: Text },
+  /** Staff were reminded that an answer is due in it. */
+  TicketReplyDue: Ticket,
   TicketPlanned: Ticket,
   /** Something planned was done, or will not be any more. */
   TicketPlanSettled: { ...Ticket, state: PlanState.pick(["done", "dropped", "failed"]) },
@@ -771,6 +780,11 @@ export const Activity = Schema.TaggedUnion({
     /** The ID of the record, by which its page finds the entry. Not every record has a page. */
     recordId: Schema.optionalKey(RecordId),
   },
+  /** A file that customers can have has got a version. */
+  VersionReleased: { downloadId: DownloadId, name: Text, number: Schema.NullOr(Text) },
+  /** Nobody but staff can have a version of a file any more, or everybody again for whom the file is. */
+  VersionWithdrawn: { downloadId: DownloadId, name: Text, number: Schema.NullOr(Text) },
+  VersionOffered: { downloadId: DownloadId, name: Text, number: Schema.NullOr(Text) },
   /** Staff have told how an outage or planned work goes on. */
   IssueTold: { issueId: NetworkIssueId, name: Text, status: IssueStatus },
   /** Credit for those whom an issue has hit, as a share of what their services cost in a month. */
@@ -863,6 +877,8 @@ export const Activity = Schema.TaggedUnion({
   FileHomeChanged: { fileKind: FileKind, store: Schema.NullOr(Text) },
   /** Files that lay elsewhere were moved where their kind goes. */
   FilesMoved: { fileKind: FileKind, files: Schema.Int },
+  /** What other keys in `WSCTL_SECRET_KEY` had sealed was sealed anew with the first, and how much that was. */
+  SecretsResealed: { secrets: Schema.Int },
   /** The scanner has found something in a file, and what, if it says so. Nobody can load it. */
   FileHeld: { name: Schema.String, what: Schema.NullOr(Schema.String) },
   /** Staff have let a file through that the scanner had kept from everyone. */

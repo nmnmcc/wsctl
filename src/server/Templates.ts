@@ -9,6 +9,7 @@ import { NotFound } from "#domain/Errors";
 import type { TemplateId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import { type Draft, type Drafts, kinds, letsIn, type MessageName, type Topic } from "#domain/Message";
+import { languagesOffered } from "#domain/Settings";
 import { maxAttachments } from "#domain/Support";
 import {
   actionOf,
@@ -29,6 +30,7 @@ import {
   usualDelivery,
   variablesOf,
 } from "#domain/Templates";
+import type { MailKind } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 
 import { actingAdmin } from "./Actor.ts";
@@ -38,9 +40,9 @@ import * as tables from "./database/schema/index.ts";
 import { given } from "./database/Search.ts";
 import { refuse } from "./Ledger.ts";
 import { check, checkAll, inUse } from "./mail/Template.ts";
-import { asked, audit, first, known, officeWording } from "./Operation.ts";
+import { asked, audit, first, known, Office, officeWording } from "./Operation.ts";
 
-const { emailLogs, mailTemplates, templateFiles, templateVersions } = tables;
+const { admins, emailLogs, mailTemplates, templateFiles, templateVersions } = tables;
 
 type Row = typeof mailTemplates.$inferSelect;
 const unchanged: Pick<Row, "delivery" | "disabled" | "drafts"> = {
@@ -74,6 +76,24 @@ const sentLately = Effect.fnUntraced(function* <Key extends typeof emailLogs.mes
     );
 });
 
+/**
+ * In which languages a mail lacks words of the operator, of those in which it is read: those that customers can choose,
+ * or those of the administrators.
+ */
+const lacking = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const staff = yield* read
+    .selectDistinct({ language: admins.language })
+    .from(admins)
+    .where(eq(admins.disabled, false));
+  const languages = { customers: languagesOffered(settings), staff: Array.map(staff, Struct.get("language")) };
+  return (kind: MailKind, written: ReadonlyArray<Language>) => {
+    const readIn = kind === "staff" ? languages.staff : languages.customers;
+    return Array.filter(Language.literals, (one) => Array.contains(readIn, one) && !Array.contains(written, one));
+  };
+});
+
 /** What there is to say of messages in a list: which words wsctl has changed since, and how many mails went out. */
 const entries = Effect.fnUntraced(function* (messages: ReadonlyArray<TemplateName>) {
   const { read } = yield* Database;
@@ -99,6 +119,7 @@ const entries = Effect.fnUntraced(function* (messages: ReadonlyArray<TemplateNam
     emailLogs.message,
     and(inArray(emailLogs.message, [...messages]), isNull(emailLogs.templateId)),
   );
+  const lacks = yield* lacking;
   return Array.map(messages, (message): TemplateEntry => {
     const template = Array.findFirst(changed, (one) => one.message === message);
     const { disabled, drafts } = Option.getOrElse(template, () => unchanged);
@@ -117,6 +138,7 @@ const entries = Effect.fnUntraced(function* (messages: ReadonlyArray<TemplateNam
       kind: kinds[message],
       replaced,
       behind: Array.filter(replaced, isBehind),
+      missing: Array.isReadonlyArrayEmpty(replaced) ? [] : lacks(kinds[message], replaced),
       disabled,
       lately: lately(message),
     };
@@ -353,6 +375,7 @@ const owned = Effect.fnUntraced(function* (wanted: { readonly id?: TemplateId; r
   });
   const ids = Array.map(found, ({ id }) => id);
   const lately = yield* sentLately(emailLogs.templateId, inArray(emailLogs.templateId, ids));
+  const lacks = yield* lacking;
   return Array.flatMap(
     found,
     ({ delivery, drafts, farewells, files: along, id, name, topic, welcomes }): ReadonlyArray<OwnTemplateView> =>
@@ -367,6 +390,7 @@ const owned = Effect.fnUntraced(function* (wanted: { readonly id?: TemplateId; r
               delivery,
               files: along,
               lately: lately(id),
+              missing: lacks(kinds[topic], Struct.keys(drafts)),
               products: [
                 ...Array.map(welcomes, (product) => ({ ...product, use: "welcome" as const })),
                 ...Array.map(farewells, (product) => ({ ...product, use: "farewell" as const })),

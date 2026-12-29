@@ -9,8 +9,10 @@ import * as Connections from "../Connections.ts";
 import * as Currencies from "../Currencies.ts";
 import * as EinvoiceFormats from "../EinvoiceFormats.ts";
 import * as Failures from "../Failures.ts";
+import * as Inbound from "../Inbound.ts";
 import { keeperOf } from "../mail/Keeper.ts";
 import * as MailAccounts from "../MailAccounts.ts";
+import * as MailDomains from "../MailDomains.ts";
 import * as MailSending from "../MailSending.ts";
 import * as Modules from "../Modules.ts";
 import * as Network from "../Network.ts";
@@ -96,6 +98,9 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     mailSending: () => inquiry(MailSending.state),
     switchMails: ({ payload }) => operation(MailSending.switchTo(payload.on)),
     testMails: () => explained(inquiry(MailSending.test)),
+    mailDomains: () => inquiry(MailDomains.list),
+    testMailDomain: ({ params, payload }) => explained(MailDomains.test(params.domain, payload.recipient)),
+    readMailHeaders: ({ payload }) => operation(Inbound.examine(payload.source)),
 
     plugins: () => inquiry(Plugins.list),
     switchPlugin: ({ params, payload }) => Plugins.switchTo(params.name, payload.enabled),

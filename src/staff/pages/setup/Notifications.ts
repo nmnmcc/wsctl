@@ -176,7 +176,7 @@ const BoxTable = (
         box(own.told(hook.name, own.name[event]), {
           isChecked: isTold(hook, event),
           isOff,
-          note: format.list(conditionsOf(words, choices, hook.conditions, event)),
+          note: format.list(conditionsOf(words, texts, choices, hook.conditions, event)),
           turned: (isOn) => Form.at(cell, event).set(isOn ? true : undefined),
         }),
     };

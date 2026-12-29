@@ -9,6 +9,7 @@ export const health: StaffTexts["health"] = {
     fine: "正常",
     check: {
       SecretsLost: "保存された秘密情報の鍵",
+      KeyReplaced: "保存された秘密情報の古い鍵",
       ServerSilent: "サーバー",
       DailyWorkLate: "日次処理",
       JobsWaiting: "処理の待ち時間",
@@ -30,12 +31,16 @@ export const health: StaffTexts["health"] = {
       DiskFull: "ディスクの空き",
       MailServerClosed: "メールサーバーへの接続",
       SenderUnproven: "SPF、DKIM、DMARC",
+      SenderDoubted: "テストメールの結果",
+      TrialLost: "テストメールの到着",
       FundsShort: "レジストラの残高",
       ProxyUnknown: "wsctl の前段の Web サーバー",
       ClocksApart: "時計",
       OneStepOnly: "フルアクセスの 2 段階認証",
       TaskHeldBack: "日次処理の上限",
     },
+    KeyReplaced: (what: string) =>
+      `WSCTL_SECRET_KEY の古い鍵で暗号化されたままです：${what}。wsctl reseal で新しい鍵に切り替えられます`,
     SecretsLost: {
       text: (what: string) => `WSCTL_SECRET_KEY に鍵がないため読めません：${what}。鍵を戻すか、再入力が必要です`,
       connections: (count: Count) => plural(count, { other: `接続 ${count.text} 件` }),
@@ -96,6 +101,10 @@ export const health: StaffTexts["health"] = {
     DiskFull: (free: string, size: string) => `wsctl のファイルがあるディスクの空きは ${size} のうち ${free} だけです`,
     MailServerClosed: (server: string, detail: string) => `メールサーバー ${server} に接続できません（${detail}）`,
     SenderUnproven: (domain: string, records: string) => `${domain} の DNS に ${records} のレコードがありません`,
+    SenderDoubted: (domain: string, proofs: string) =>
+      `${domain} からの最新のテストメールが ${proofs} に合格していません`,
+    TrialLost: (domain: string, recipient: string, sent: string) =>
+      `${sent} に ${domain} から送信したテストメールが ${recipient} の受信トレイに届いていません`,
     FundsShort: (registrar: string) => `${registrar} の残高が今後 30 日間の更新費用に不足`,
     ProxyUnknown:
       "前段の Web サーバーが WSCTL_TRUSTED_PROXIES にありません。すべてのアクセスが同じアドレスになっています",
@@ -142,6 +151,7 @@ export const health: StaffTexts["health"] = {
     done: "完了",
     later: "任意",
     open: "未完了",
+    test: "テストモード",
     /** What of a step is not there yet. */
     lacks: (what) => `未入力：${what}`,
     ready: "必須の手順はすべて完了",

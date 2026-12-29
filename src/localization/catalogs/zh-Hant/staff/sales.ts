@@ -446,6 +446,7 @@ export const sales: StaffTexts["sales"] = {
       day: "日期",
       cause: "原因",
       refunds: "未使用的時間退回餘額",
+      keeps: "保留資料",
       deletion: "刪除資料",
       deletionOf: (size: string) => `刪除資料，${size}`,
       remains: "無控制面板，資料保留在伺服器上",
@@ -655,6 +656,15 @@ export const sales: StaffTexts["sales"] = {
     take: "採用",
   },
   domain: {
+    look: {
+      website: "網站",
+      mail: "郵件",
+      again: "重新檢查",
+      checked: "已檢查",
+      answering: (count, all) => plural(count, { other: `${all} 台中 ${count.text} 台有回應` }),
+    },
+    expiryNotice: "到期通知",
+    invoiceOf: (amount) => `帳單 ${amount}`,
     tabs: { dns: "DNS 與郵件", leaving: "轉移" },
     comparison: { field: "欄位", here: "wsctl", same: "一致" },
     costs: { title: "費用", term: "週期" },

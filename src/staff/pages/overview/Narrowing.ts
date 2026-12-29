@@ -5,7 +5,7 @@ import { FilterChoice } from "#components/Filter";
 import type { DueBy } from "#domain/DueBy";
 import type { AdminId } from "#domain/Ids";
 import type { Colleague } from "#domain/Support";
-import type { WhoseWork } from "#domain/Workbench";
+import type { WhoseWork } from "#domain/WhoseWork";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 /** Whose work the address asks for. */
@@ -32,12 +32,16 @@ export const ChoiceOfWhose = (
     ],
   });
 
-/** The same as a condition of a view. A view without it has the work of everybody. */
-export const WhoseCondition = ({ planning: { todos } }: StaffTexts, colleagues: ReadonlyArray<Colleague>) =>
+/** The same where nothing chosen is the work of everybody, as in a view that is kept. */
+export const WhoseCondition = (
+  { planning: { todos } }: StaffTexts,
+  colleagues: ReadonlyArray<Colleague>,
+  value?: WhoseWork,
+) =>
   FilterChoice<WhoseWork>({
     label: todos.assignee,
     name: "assignee",
-    value: undefined,
+    value,
     options: [
       { value: "mine", label: todos.mine },
       { value: "nobody", label: todos.nobody },

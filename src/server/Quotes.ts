@@ -3,7 +3,7 @@
  * customers, and which customers make of their cart. One that is accepted
  * becomes an invoice, once, and an order if it sells something.
  */
-import { and, between, count, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
+import { and, between, count, eq, gte, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Number, Option, pipe, Predicate, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
@@ -30,6 +30,7 @@ import {
   type QuoteInput,
   type QuoteLine,
   type QuoteMessageView,
+  type QuoteNote,
   type QuoteRead,
   type QuoteSetback,
   type QuoteView,
@@ -47,7 +48,7 @@ import { counted } from "#localization/Counted";
 
 import * as Acceptance from "./Acceptance.ts";
 import * as Accounts from "./Accounts.ts";
-import { actingAdmin } from "./Actor.ts";
+import { actingAdmin, Actor } from "./Actor.ts";
 import * as Authors from "./Authors.ts";
 import * as Consequences from "./Consequences.ts";
 import * as Corrections from "./Corrections.ts";
@@ -80,12 +81,13 @@ import { invoiceMention, invoiceName, ofCustomer, ofOrder, ofService, serviceNam
 import * as Tokens from "./security/Tokens.ts";
 import * as Services from "./Services.ts";
 import * as Taxes from "./Taxes.ts";
+import { ofTerms } from "./Terms.ts";
 import * as TimeToPay from "./TimeToPay.ts";
 import * as Upgrades from "./Upgrades.ts";
 import { wordingFor } from "./Wording.ts";
 import { newestYear, yearOf } from "./Years.ts";
 
-const { quoteChanges, quoteOrders, quotes, quoteItems } = tables;
+const { admins, quoteChanges, quoteOrders, quotes, quoteItems } = tables;
 
 export type Quote = typeof quotes.$inferSelect;
 
@@ -337,6 +339,19 @@ export const duplicate = Effect.fn("Quotes.duplicate")(function* (id: QuoteId) {
   return yield* insert({ ...quote, validUntil: CalendarDate.addDays(today, usualDays) }, items);
 });
 
+/** Writes down for staff what the reader of a quote is not told, also once it is accepted. */
+export const keepNote = Effect.fn("Quotes.keepNote")((id: QuoteId, { staffNotes }: QuoteNote) =>
+  withQuote(
+    id,
+    Effect.fnUntraced(function* (quote) {
+      if (staffNotes === quote.staffNotes) return;
+      const writer = yield* Writer;
+      yield* writer.update(quotes).set({ staffNotes }).where(eq(quotes.id, id));
+      yield* audit({ _tag: "RecordSaved", record: "quote", name: quote.number }, quote.customerId);
+    }),
+  ),
+);
+
 export const remove = Effect.fn("Quotes.remove")((id: QuoteId) =>
   withQuote(
     id,
@@ -364,6 +379,19 @@ const isEnding = Effect.fnUntraced(function* ({ validUntil }: Pick<Quote, "valid
   const { today } = yield* Office;
   const until = yield* reminding;
   return until !== null && validUntil >= today && validUntil <= until;
+});
+
+/** The day on which the reader of a quote is reminded that it ends. Nothing if that was done, or is not to be. */
+const remindOn = Effect.fnUntraced(function* ({
+  remindedOf,
+  stage,
+  validUntil,
+}: Pick<Quote, "remindedOf" | "stage" | "validUntil">) {
+  const { settings, today } = yield* Office;
+  const { remindQuotes } = settings;
+  return stage !== "delivered" || Predicate.isNull(remindQuotes) || remindedOf === validUntil || validUntil < today
+    ? null
+    : CalendarDate.max(CalendarDate.addDays(validUntil, -remindQuotes), today);
 });
 
 /** The quotes of which their readers are to be reminded. */
@@ -645,6 +673,24 @@ export const received = Effect.fnUntraced(function* (id: QuoteId) {
   return quote.stage === "draft" ? yield* new NotFound() : quote;
 });
 
+/**
+ * Keeps that somebody of the account has opened a quote. It is the same visit for an hour. Staff who look at the account
+ * have not opened it for the customer, and once it is accepted nobody waits for that any more.
+ */
+export const opened = Effect.fn("Quotes.opened")(function* (id: QuoteId) {
+  const quote = yield* received(id);
+  const actor = yield* Actor;
+  if (actor._tag !== "User" || quote.stage === "accepted") return;
+  if (!(yield* Limits.isFirst(["open quote", id, actor.id], "1 hour"))) return;
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  yield* writer
+    .update(quotes)
+    .set({ openings: sql`${quotes.openings} + 1`, openedAt: now })
+    .where(eq(quotes.id, id));
+  yield* audit({ _tag: "QuoteOpened", ...nameOf(quote) }, quote.customerId);
+});
+
 /** A quote that the account has not answered yet. */
 const open = Effect.fnUntraced(function* (id: QuoteId) {
   const quote = yield* received(id);
@@ -726,7 +772,7 @@ const ofBuyer = {
     taxId: true,
     payerId: true,
     confirmedTaxId: true,
-    taxExempt: true,
+    ...ofTerms,
   },
 } as const;
 
@@ -744,8 +790,20 @@ const totalOf = Effect.fnUntraced(function* ({
   return { amount: Tax.compute(policy, Array.flatMap(items, QuotedProducts.billedAs)).total, currency: side.currency };
 });
 
+const meant = (
+  quote: Pick<typeof quotes, "customerId" | "number" | "prospect" | "senderId" | "subject" | "validUntil">,
+  { customerId, endsFrom, endsUntil, search, senderId }: QuoteCountsFilter,
+) =>
+  and(
+    customerId === undefined ? undefined : eq(quote.customerId, customerId),
+    senderId === undefined ? undefined : eq(quote.senderId, senderId),
+    endsFrom === undefined ? undefined : gte(quote.validUntil, endsFrom),
+    endsUntil === undefined ? undefined : lte(quote.validUntil, endsUntil),
+    matching(search, searchable.quote(quote)),
+  );
+
 /** Which quotes are wanted. */
-interface Wanted extends Pick<StaffQuoteFilter, "before" | "customerId" | "search"> {
+interface Wanted extends Omit<StaffQuoteFilter, "stage"> {
   readonly stages: ReadonlyArray<QuoteStage>;
   /** Whether their last day has passed, if that matters. */
   readonly isExpired?: boolean | undefined;
@@ -753,23 +811,16 @@ interface Wanted extends Pick<StaffQuoteFilter, "before" | "customerId" | "searc
   readonly year?: string | undefined;
 }
 
-const select = Effect.fnUntraced(function* ({ before, customerId, isExpired, search, stages, year }: Wanted) {
+const select = Effect.fnUntraced(function* ({ before, isExpired, stages, year, ...filter }: Wanted) {
   const { read } = yield* Database;
   const { settings, today } = yield* Office;
   const inYear = yield* yearOf;
   const found = yield* read.query.quotes.findMany({
     where: {
       id: after(before),
-      customerId: given(customerId),
       stage: { in: [...stages] },
       validUntil: given(isExpired === undefined ? undefined : isExpired ? { lt: today } : { gte: today }),
-      RAW: (quote) =>
-        given(
-          and(
-            matching(search, searchable.quote(quote)),
-            year === undefined ? undefined : eq(inYear(quote.sentAt), year),
-          ),
-        ),
+      RAW: (quote) => given(and(meant(quote, filter), year === undefined ? undefined : eq(inYear(quote.sentAt), year))),
     },
     columns: {
       id: true,
@@ -780,6 +831,9 @@ const select = Effect.fnUntraced(function* ({ before, customerId, isExpired, sea
       prospect: true,
       sentAt: true,
       askedAt: true,
+      openings: true,
+      openedAt: true,
+      remindedOf: true,
     },
     with: {
       customer: ofBuyer,
@@ -810,20 +864,18 @@ export const staffList = Effect.fn("Quotes.staffList")(function* ({ stage, ...fi
   const found = yield* select({ ...filter, stages: stage === undefined ? QuoteStage.literals : [stage] });
   return pageOf(
     yield* Effect.forEach(found, ({ items, side, ...quote }) =>
-      Effect.map(totalOf({ invoice: quote.invoice, items, side }), (total): StaffQuoteEntry => ({
-        ...Struct.omit(quote, ["depositInvoice", "invoice"]),
-        total,
-        recipient: recipientOf(side),
-      })),
+      Effect.map(
+        Effect.all([totalOf({ invoice: quote.invoice, items, side }), remindOn(quote)]),
+        ([total, reminded]): StaffQuoteEntry => ({
+          ...Struct.omit(quote, ["depositInvoice", "invoice", "remindedOf"]),
+          total,
+          recipient: recipientOf(side),
+          remindOn: reminded,
+        }),
+      ),
     ),
   );
 });
-
-const meant = ({ customerId, search }: QuoteCountsFilter) =>
-  and(
-    customerId === undefined ? undefined : eq(quotes.customerId, customerId),
-    matching(search, searchable.quote(quotes)),
-  );
 
 /** The IDs of the quotes that match, for a query about something else of them. */
 export const thoseThatMatch = ({ stage, ...filter }: QuoteSelection) =>
@@ -831,7 +883,7 @@ export const thoseThatMatch = ({ stage, ...filter }: QuoteSelection) =>
     read
       .select({ id: quotes.id })
       .from(quotes)
-      .where(and(meant(filter), stage === undefined ? undefined : eq(quotes.stage, stage))),
+      .where(and(meant(quotes, filter), stage === undefined ? undefined : eq(quotes.stage, stage))),
   );
 
 /** How many quotes match in each part of that list. */
@@ -840,7 +892,7 @@ export const counts = Effect.fn("Quotes.counts")(function* (filter: QuoteCountsF
   const found = yield* read
     .select({ stage: quotes.stage, count: count() })
     .from(quotes)
-    .where(meant(filter))
+    .where(meant(quotes, filter))
     .groupBy(quotes.stage);
   const inStage = (stage: QuoteStage) =>
     Option.match(
@@ -857,6 +909,16 @@ export const counts = Effect.fn("Quotes.counts")(function* (filter: QuoteCountsF
     withdrawn: inStage("withdrawn"),
   } satisfies QuoteCounts;
 });
+
+/** Those of the staff who have sent quotes. */
+export const senders = Effect.gen(function* () {
+  const { read } = yield* Database;
+  return yield* read
+    .selectDistinct({ id: admins.id, name: admins.name })
+    .from(quotes)
+    .innerJoin(admins, eq(admins.id, quotes.senderId))
+    .orderBy(admins.name, admins.id);
+}).pipe(Effect.withSpan("Quotes.senders"));
 
 /** Customers do not see what is not sent yet. */
 export const sent = Array.filter(QuoteStage.literals, (stage) => stage !== "draft");
@@ -926,7 +988,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
             taxId: true,
             payerId: true,
             confirmedTaxId: true,
-            taxExempt: true,
+            ...ofTerms,
             language: true,
             timeZone: true,
           },
@@ -1017,6 +1079,9 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
     buyer,
     wording,
     staffNotes: quote.staffNotes,
+    openings: quote.openings,
+    openedAt: quote.openedAt,
+    reminded: yield* remindOn(quote),
     told: quote.told,
     service,
     /** What the service is once it is changed. */
@@ -1065,7 +1130,7 @@ export const view = Effect.fn("Quotes.view")(function* (id: QuoteId) {
 /** A quote as staff see it. */
 export const staffView = Effect.fn("Quotes.staffView")(function* (id: QuoteId) {
   const { read } = yield* Database;
-  const { held, invoiceId, own, service, side, staffNotes, told } = yield* find(id);
+  const { held, invoiceId, openedAt, openings, own, reminded, service, side, staffNotes, told } = yield* find(id);
   const placed = Predicate.isNull(invoiceId)
     ? undefined
     : yield* read.query.orders.findFirst({ ...ofOrder, where: { invoiceId } });
@@ -1076,6 +1141,9 @@ export const staffView = Effect.fn("Quotes.staffView")(function* (id: QuoteId) {
     recipient: recipientOf(side),
     staffNotes,
     told,
+    openings,
+    openedAt,
+    remindOn: reminded,
     service: Predicate.isNull(service) ? null : serviceName(service),
     placed: placed ?? null,
   } satisfies StaffQuoteView;

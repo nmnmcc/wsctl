@@ -100,6 +100,7 @@ layer(World.layer, { buildPerTest: true })("What interrupts itself", (test) => {
       yield* operation(
         Automation.plan(id, {
           due: { _tag: "After", hours: 2 },
+          skipsRestDays: false,
           limit: "always",
           does: { ...noAction, answer: "Is it well?" },
         }),

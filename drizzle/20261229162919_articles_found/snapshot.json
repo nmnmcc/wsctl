@@ -1,0 +1,56 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "92bb0e5a-f1ac-4308-bdf2-419c4f419045",
+  "prevIds": [
+    "0331d3ee-13d9-479c-b2cd-937f3a6488ee",
+    "4dab1432-39b0-4853-ae5f-3ce0f101dfb5"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "articles",
+        "articles_searchable"
+      ],
+      "writes": [
+        "s|idx|public.articles_searchable",
+        "n|idx|public.articles_searchable",
+        "e|idx|public.articles_searchable",
+        "n|rel|public.articles_searchable"
+      ],
+      "reads": [
+        "n|tbl|public.articles",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "articles",
+        "name": "articles_searchable",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "folded(\"searchable\") gin_trgm_ops",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

@@ -613,6 +613,11 @@ const usual = {
   askForReleases: setting(Schema.Boolean, true),
   /** Whether it asks npm as well whether newer versions of the plugins that come from there are out. */
   askForPlugins: setting(Schema.Boolean, true),
+  /**
+   * Whether the daily work takes the list by which the registries of the internet say to which country a network belongs.
+   * It takes all of it once a month, as long as somebody was turned away, and tells nobody of whom.
+   */
+  askForCountries: setting(Schema.Boolean, true),
   /** Whether the servers are asked every minute, as far as each is set up for it. */
   watchServers: setting(Schema.Boolean, true),
   /** Whether the daily work looks where hosted and registered domains lead, and which certificates their websites show. */
@@ -930,6 +935,7 @@ export const sectionOf: Readonly<
   answerDataWithin: "retention",
   askForReleases: "automation",
   askForPlugins: "automation",
+  askForCountries: "automation",
   watchServers: "automation",
   lookAtDomains: "automation",
   bookAccounts: "books",

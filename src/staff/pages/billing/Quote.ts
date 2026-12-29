@@ -8,6 +8,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
+import { Opening } from "#components/Opening";
 import { OrderedWith } from "#components/OrderedWith";
 import { Page } from "#components/Page";
 import { Prose } from "#components/Prose";
@@ -16,7 +17,6 @@ import { QuoteMessages } from "#components/QuoteMessages";
 import { QuoteSteps } from "#components/QuoteSteps";
 import { Detail, Figures, Head, Part } from "#components/Record";
 import { Breaking, Day, Facts, Status } from "#components/Show";
-import { QuoteBadge } from "#components/Status";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import type { Amount } from "#domain/Amount";
@@ -27,6 +27,7 @@ import {
   placesOrder,
   QuoteAcceptance,
   QuoteInput,
+  QuoteNote,
   QuoteRead,
   type QuoteSetback,
   type StaffQuoteView,
@@ -44,10 +45,11 @@ import { CustomerLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.t
 import { NotesAbout } from "../../NotesAbout.ts";
 import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
+import { isOver, QuoteState } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
-import { KnownUser } from "../customers/UserAccounts.ts";
+import { FoundAccounts, KnownNotice, KnownUser, ListUsers } from "../customers/UserAccounts.ts";
 import { QuoteAnswer } from "./QuoteAnswer.ts";
 import { QuoteFields } from "./QuoteFields.ts";
 
@@ -60,6 +62,11 @@ class EditQuote extends UiHttpApi.CommandService<EditQuote>()("staff/EditQuote",
   ...commands,
   group: "staffQuotes",
   endpoint: "edit",
+}) {}
+class NoteOnQuote extends UiHttpApi.CommandService<NoteOnQuote>()("staff/NoteOnQuote", {
+  ...commands,
+  group: "staffQuotes",
+  endpoint: "note",
 }) {}
 class SendQuote extends UiHttpApi.CommandService<SendQuote>()("staff/SendQuote", {
   ...commands,
@@ -115,6 +122,12 @@ const EditForm = Form.about("QuoteForm", QuoteId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
+const NoteForm = Form.about("QuoteNoteForm", QuoteId, {
+  input: QuoteNote,
+  command: NoteOnQuote,
+  args: (payload, id) => ({ params: { id }, payload }),
+});
+
 const AcceptanceForm = Form.about("QuoteAcceptanceForm", Schema.Struct({ id: QuoteId, ...QuoteRead.fields }), {
   input: Schema.Struct({ ...Struct.omit(QuoteAcceptance.fields, ["version"]), beginsAtOnce: Schema.Boolean }),
   command: AcceptQuote,
@@ -167,7 +180,7 @@ export const Quote = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { common, document } = messages;
+      const { common, document, vocabulary } = messages;
       const { billing, customers, sales, titles } = texts;
       const own = billing.quote;
       const { form: open } = h.props.route.search;
@@ -292,11 +305,20 @@ export const Quote = Html.component({
             const stranger = quote.recipient._tag === "Prospect" ? quote.recipient.prospect : null;
             return fields.form(
               stranger !== null &&
-                KnownUser(
-                  h,
-                  stranger.email,
-                  fields.checkbox({ ...known, value: known.value === true }, { label: customers.add.link }),
-                ),
+                KnownUser(h, {
+                  props: { email: stranger.email },
+                  view: ({ known: user }) =>
+                    h.div.children(
+                      user !== null &&
+                        h.section
+                          .class("stack")
+                          .children(
+                            KnownNotice(h, h.reads),
+                            FoundAccounts(h, { key: user, props: { id: user } }),
+                            fields.checkbox({ ...known, value: known.value === true }, { label: customers.add.link }),
+                          ),
+                    ),
+                }),
               h.div.class("columns columns-s").children(
                 fields.select(Form.at(told, "way"), {
                   label: own.told.way,
@@ -343,23 +365,40 @@ export const Quote = Html.component({
           }),
         );
 
+      const noting = ({ id, staffNotes }: StaffQuoteView) =>
+        NoteForm(h, {
+          props: { subject: id, initial: { staffNotes } },
+          onEmit: { Sent: () => Message.Finished() },
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.form(
+              fields.area(fields.cell("staffNotes"), { label: own.staffNotes }),
+              fields.finish(common.save, StaffRoute.Quote.href({ params: { id } })),
+            );
+          },
+        });
+
       return LoadedPage(h, words, h.queries.quote, (quote) => {
-        const { introduction, isExpired, notes, recipient, staffNotes, stage, subject } = quote;
+        const { deposit, id, introduction, notes, openedAt, openings, recipient, staffNotes, stage, subject } = quote;
         const prospect = recipient._tag === "Prospect" ? recipient.prospect : null;
         const isOpen = open !== undefined && stage !== "accepted";
         return Page(h, {
           props: { title: subject },
           view: (page) => {
+            /** What it is at this moment, unless its reader has answered or never got it. */
+            const now = isOver(quote)
+              ? billing.quotes.expired
+              : stage === "delivered" || stage === "on_hold"
+                ? vocabulary.quoteStage[stage]
+                : null;
             const head = {
               title: page.title(h.h1),
-              state:
-                isExpired && stage === "delivered"
-                  ? Status(h, "quiet", billing.quotes.expired)
-                  : QuoteBadge(h, words, stage),
+              state: QuoteState(h, h.reads, quote),
               actions: [actions(quote)],
             };
             const isEditing = isOpen && quote.order === null && open === "edit";
             const isAccepting = isOpen && open === "accept";
+            const isNoting = open === "note";
             return h.div.class("as-is").children(
               // It needs the whole page, and there is nothing to see beside it.
               isEditing
@@ -378,15 +417,33 @@ export const Quote = Html.component({
                         ],
                         [own.number, quote.number],
                         [own.version, format.number(quote.version)],
-                        [own.contact, quote.contact],
+                        // Whoever has no account gets it as a file, of which nobody knows that.
+                        [
+                          own.opened,
+                          prospect !== null || quote.sentOn === null ? null : own.times(format.count(openings)),
+                        ],
                         [document.total, format.money({ amount: quote.total, currency: quote.currency })],
                       ]),
-                      timeline: Timeline(h, words, null, [
+                      timeline: Timeline(h, words, now, [
                         [document.quotedOn, quote.createdOn],
                         [own.sent, quote.sentOn],
+                        [own.lastOpened, openedAt === null ? null : format.dayOf(openedAt)],
+                        [own.reminder, quote.remindOn],
                         [document.validUntil, quote.validUntil],
                       ]),
                       aside: [
+                        Part(
+                          h,
+                          { title: own.payment },
+                          Facts(h, [
+                            [own.deposit, deposit === null ? null : format.rate(deposit.share)],
+                            [
+                              own.dueIfNow,
+                              stage === "accepted" || quote.dueOn === null ? null : Day(h, words, quote.dueOn),
+                            ],
+                            [own.contact, quote.contact],
+                          ]),
+                        ),
                         quote.told !== null &&
                           Part(
                             h,
@@ -426,8 +483,21 @@ export const Quote = Html.component({
                               [customers.fields.language, endonyms[prospect.language]],
                             ]),
                           ),
-                        staffNotes !== "" &&
-                          Part(h, { title: own.staffNotes }, h.p.class("written").children(staffNotes)),
+                        Part(
+                          h,
+                          {
+                            title: own.staffNotes,
+                            more: Opening(h, {
+                              props: {
+                                label: common.edit,
+                                about: own.staffNotes,
+                                look: "text",
+                                href: StaffRoute.Quote.href({ params: { id }, search: { form: "note" } }),
+                              },
+                            }),
+                          },
+                          staffNotes === "" ? null : h.p.class("written").children(staffNotes),
+                        ),
                         recipient._tag === "Customer" && CustomerBeside(h, { props: { customer: recipient } }),
                         NotesAbout(h, { props: { about: { _tag: "Quote", id: quote.id } } }),
                         History(h, { props: { kind: "Quote", id: quote.id } }),
@@ -457,8 +527,8 @@ export const Quote = Html.component({
                     notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(notes)),
                   ),
               CustomerFront(h, recipient._tag === "Customer" ? recipient.id : null, {
-                props: { name: "form", title: isAccepting ? own.accept : null },
-                slots: { form: isAccepting ? accepting(quote) : null },
+                props: { name: "form", title: isAccepting ? own.accept : isNoting ? own.staffNotes : null },
+                slots: { form: isAccepting ? accepting(quote) : isNoting ? noting(quote) : null },
               }),
             );
           },
@@ -469,11 +539,13 @@ export const Quote = Html.component({
   .pipe(
     Component.provide([
       customerQueries,
+      ListUsers.layer,
       ListProductOffers.layer,
       GetQuote.layer,
       ListWatched.layer,
       WatchRecord.layer,
       EditQuote.layer,
+      NoteOnQuote.layer,
       SendQuote.layer,
       AcceptQuote.layer,
       SetQuoteBack.layer,

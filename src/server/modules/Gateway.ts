@@ -260,6 +260,12 @@ export interface Abilities {
    * of the former one, as the cards that customers keep, and payments that can be paid back, belong to that.
    */
   readonly merchant?: Effect.Effect<Merchant | null, ModuleError>;
+  /**
+   * Has the provider send its notifications to this address from now on, and answers what belongs into the setting before
+   * which `notifications` stand, such as the secret with which it signs them. wsctl asks for that as soon as the account is
+   * used and the operator has left the setting empty, which it has to allow.
+   */
+  readonly subscribe?: (url: URL) => Effect.Effect<Redacted.Redacted, ModuleError>;
   /** Verifies a notification and tells what it reports. What is of no interest reports nothing. */
   readonly notified?: (notification: Notification) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /**

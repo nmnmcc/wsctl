@@ -448,7 +448,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
         person,
         session,
         wasIn: person === null && session === null && Redacted.value(token) !== "",
-        isStaff: Option.isSome(yield* Sessions.staffOf(yield* HttpApiBuilder.securityDecode(staffCookie), ip)),
+        isStaff: Option.isSome(yield* Sessions.staffIn(yield* HttpApiBuilder.securityDecode(staffCookie), ip)),
         closedIssues: closedIssuesOf(yield* HttpServerRequest.HttpServerRequest),
       };
     }),

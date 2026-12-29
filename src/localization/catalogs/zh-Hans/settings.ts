@@ -322,6 +322,7 @@ export const settings: Messages["settings"] = {
     keepIncomingMails: { label: "保留收到的邮件" },
     askForReleases: { label: "向 GitHub 查询新版本" },
     askForPlugins: { label: "向 npm 查询插件新版本" },
+    askForCountries: { label: "每月获取网络所属的国家或地区" },
     watchServers: { label: "每分钟检查服务器" },
     lookAtDomains: { label: "每天检查域名" },
     bookAccounts: { label: "账簿科目" },

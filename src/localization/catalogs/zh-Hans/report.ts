@@ -92,6 +92,18 @@ export const report: Messages["report"] = {
       title: "低分评价",
       about: "1 分或 2 分的评价，以及最后一次回复",
     },
+    turned_away: {
+      title: "被拒绝的尝试",
+      about: "按天统计登录失败、屏蔽和未完成验证的表单",
+    },
+    turned_away_countries: {
+      title: "按国家或地区统计被拒绝的尝试",
+      about: "按网络注册所在的国家或地区",
+    },
+    turned_away_networks: {
+      title: "按网络统计被拒绝的尝试",
+      about: "登录失败、屏蔽和未完成验证的表单最多的网络",
+    },
     suspended: {
       title: "已暂停的服务",
       about: "当前已暂停的服务及原因，按暂停时长排序",
@@ -143,6 +155,13 @@ export const report: Messages["report"] = {
     opinions: "评价数",
     givenOn: "评价日期",
     comment: "评论",
+    failedSignIns: "登录失败",
+    blocked: "被屏蔽",
+    unsolved: "未完成的验证",
+    attempts: "尝试次数",
+    networks: "网络数",
+    network: "网络",
+    lastOn: "最近一次",
     since: "暂停日期",
     answers: "回复数",
     score: "评分",

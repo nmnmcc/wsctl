@@ -26,6 +26,7 @@ import { ModuleError } from "./modules/ModuleError.ts";
 import type * as Panel from "./modules/Panel.ts";
 import { asked, audit, first, inquiry, known, Office, officeWording, operation } from "./Operation.ts";
 import * as OwnNameservers from "./OwnNameservers.ts";
+import * as PanelUsers from "./PanelUsers.ts";
 import * as Previews from "./Previews.ts";
 import * as ProductDrafts from "./ProductDrafts.ts";
 import * as Products from "./Products.ts";
@@ -159,7 +160,8 @@ const accountOf = Effect.fnUntraced(function* (trial: Trial) {
     sshKey: null,
     quantity: 1,
     options,
-    others: [],
+    users: [],
+    claim: yield* PanelUsers.claimFor(trial.serverId, null),
     fields: {},
   } satisfies Panel.Account;
 });

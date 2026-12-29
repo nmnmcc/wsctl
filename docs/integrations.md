@@ -816,11 +816,18 @@ and Virtualmin document nothing of the kind.
 At Enhance, Pterodactyl and Virtualizor a customer is a user who gets into everything that is theirs. So wsctl makes sure
 whose user it takes for a new service:
 
-- If the customer has [shown that their address is theirs](security.md#whose-an-address-is), it is the user with this address,
-  also one that wsctl did not make.
-- Otherwise it is the user of another service that the customer has at this server, or a new one. If somebody has the
-  address there already, the service waits in **Operations → Status → Health** and is tried again, until the
-  customer has opened the link in the mail with which wsctl asked them to confirm the address.
+- wsctl notes for which customer it made a user, or took one, and it is this user from then on, whatever address
+  the user or the customer has later.
+- A customer for whom none is noted, and who has [shown that their address is theirs](security.md#whose-an-address-is),
+  gets the user with this address, also one that wsctl did not make, or else a new one.
+- If the user with this address is noted as that of another customer, whose address it was before, nothing of this
+  customer goes there: the service waits in **Operations → Status → Health** and says so. Give that user another address
+  at the panel, and try again.
+- A customer who has not shown that the address is theirs gets no user: the service waits
+  in **Operations → Status → Health** and is tried again, until the customer has opened the link in the mail with which
+  wsctl asked them to confirm the address. Nobody is made with an address that may be a stranger's: they would know the
+  password of a user whom the one who really has the address is taken for later. This also holds for an account
+  whose address is another one than that at which its owner signs in.
 - A service there that [another customer takes over](billing.md#another-customer-takes-over) goes to the user of that one,
   by the same rules, and the old customer keeps their user with all else that they have there. It takes a moment: until it
   is done, nobody gets from wsctl into the panel or sees a password, and both sides read why on the page of the service. If the panel
@@ -829,8 +836,8 @@ whose user it takes for a new service:
   one on the page of the service. Whoever has one already keeps the password.
 - Virtualizor cannot give a machine to another user without changing it, so a machine there stays with its customer. Sell
   the new customer one of their own, and move the content.
-- A service of an account whose address changes stays with the user that it has. Whoever shall not get in any more has to be
-  removed there.
+- A service of an account whose address changes stays with the user that it has, and so does all that the customer
+  orders there later. Whoever shall not get in any more has to be removed there.
 
 ### Options that change a setting
 
@@ -921,11 +928,14 @@ Once a day wsctl asks for the addresses and the name servers of the domain of ev
 every domain that is registered. It compares the addresses with the address of the service, of its server and of the host
 name of its server. A domain that leads elsewhere or nowhere does not reach the account: its name servers or its records of
 the kinds A and AAAA are wrong, or its websites are somewhere else on purpose. wsctl also reads the certificate that the
-website shows at the first of the addresses, and tells whether browsers trust it and until when it is valid.
+website shows at the first of the addresses, and tells whether browsers trust it and until when it is valid. It notes as well
+which servers take the mail of the domain, and asks each of its name servers whether it answers for the domain.
 
 The page of a service and that of a domain show this to staff and to the customer. If the domain of a service leads
 astray, its customer reads there what the domain should have and what was found, and has it looked at again with
-**Check** after a change, without waiting for the next day. If your registrar keeps the records of the domain and answers for it,
+**Check** after a change, without waiting for the next day. On the page of a domain, staff have **Check again** for that, and
+read there where the mail goes and which name server does not answer. Mail that is somewhere else is no fault, as many
+keep theirs with another provider. If your registrar keeps the records of the domain and answers for it,
 **Restore records** has the domain and `www` lead to the server again, and leaves all other records alone. The last changes of the
 records are below, each with the way back. A domain whose website is not here only shows
 what was seen, as nothing is wrong with that. **Sales → Domains** says of every name to which server it leads and until when its
@@ -934,7 +944,7 @@ without a service of its own name is there only if it leads to none of your serv
 Under **Certificates with problems** are those whose certificates need care. In both,
 **Check all again** has all names looked at within minutes, at most once an hour. The report **Hosted domains** in **Reports** has those of all
 services as a file. Only public addresses are asked, on
-port 443, and nothing is changed anywhere: the certificates themselves come from the panels. **Check domains every day**
+port 443, and name servers on port 53, and nothing is changed anywhere: the certificates themselves come from the panels. **Check domains every day**
 in **Settings → Automation** switches the daily looks off, and the pages of services and domains then say nothing of it.
 
 ## Registrars
@@ -1249,32 +1259,34 @@ the staff get a mail. What was booked for the refund stays, and staff settle it.
 
 1. Enter the **Secret key** of the test mode, which begins with `sk_` or `rk_`, and its **Publishable key**, which begins
    with `pk_`.
-2. In Stripe, create a webhook endpoint with the address `https://my.example.com/api/gateways/stripe/notifications`, with
-   your own `WSCTL_URL` in front. The form shows the address and these events:
+2. Leave the **Webhook signing secret** empty. When you save, wsctl creates a webhook endpoint in Stripe and keeps its secret.
+   An endpoint that is there already for the same address is deleted, as Stripe tells its secret only once.
+3. Decide whether to **Keep payment methods for renewals**, and switch on **Offer to customers**.
 
-   ```text
-   checkout.session.completed
-   checkout.session.async_payment_succeeded
-   checkout.session.async_payment_failed
-   payment_intent.processing
-   payment_intent.succeeded
-   payment_intent.payment_failed
-   charge.refunded
-   refund.created
-   refund.updated
-   refund.failed
-   setup_intent.succeeded
-   payment_method.automatically_updated
-   mandate.updated
-   charge.dispute.created
-   charge.dispute.updated
-   charge.dispute.closed
-   charge.dispute.funds_withdrawn
-   charge.dispute.funds_reinstated
-   ```
+Stripe only takes an address that it can reach from outside, and a restricted key has to be allowed to write webhook endpoints.
+Otherwise create one there by hand, with the address `https://my.example.com/api/gateways/stripe/notifications` and your own
+`WSCTL_URL` in front, and enter its secret, which begins with `whsec_`. The form shows the address and these events:
 
-3. Enter its **Webhook signing secret**, which begins with `whsec_`.
-4. Decide whether to **Keep payment methods for renewals**, and switch on **Offer to customers**.
+```text
+checkout.session.completed
+checkout.session.async_payment_succeeded
+checkout.session.async_payment_failed
+payment_intent.processing
+payment_intent.succeeded
+payment_intent.payment_failed
+charge.refunded
+refund.created
+refund.updated
+refund.failed
+setup_intent.succeeded
+payment_method.automatically_updated
+mandate.updated
+charge.dispute.created
+charge.dispute.updated
+charge.dispute.closed
+charge.dispute.funds_withdrawn
+charge.dispute.funds_reinstated
+```
 
 Customers can pay by whatever you have switched on in Stripe and Stripe offers for the amount and their country, not only by
 card. With a publishable key, they pay in a form of Stripe on the page of the invoice, and keep a card or bank account there
@@ -1310,12 +1322,14 @@ payment methods, here and at Stripe.
 ### PayPal
 
 1. In PayPal's developer dashboard, create an app and enter its **Client ID** and **Secret**.
-2. In the same app, create a webhook with the address `https://my.example.com/api/gateways/paypal/notifications` and the
-   events `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`,
-   `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.REFUND.FAILED`, `CUSTOMER.DISPUTE.CREATED`, `CUSTOMER.DISPUTE.UPDATED` and
-   `CUSTOMER.DISPUTE.RESOLVED`.
-   Enter its **Webhook ID**.
+2. Leave the **Webhook ID** empty. When you save, wsctl creates a webhook in that app and keeps its ID. One that is there
+   already for the same address is used, with the events that it lacks.
 3. Decide whether to **Keep payment methods for renewals**, and switch on **Offer to customers**.
+
+To create the webhook by hand, give it the address `https://my.example.com/api/gateways/paypal/notifications` and the events
+`PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`,
+`PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.REFUND.FAILED`, `CUSTOMER.DISPUTE.CREATED`, `CUSTOMER.DISPUTE.UPDATED` and
+`CUSTOMER.DISPUTE.RESOLVED`, and enter its ID.
 
 PayPal takes the money only when the customer comes back to wsctl. Who closes the window before that has not paid.
 

@@ -481,6 +481,7 @@ export const sales: StaffTexts["sales"] = {
       day: "Jour",
       cause: "Motif",
       refunds: "Temps non utilisé rendu en crédit",
+      keeps: "Conserver les données",
       deletion: "Données supprimées",
       deletionOf: (size: string) => `Données supprimées, ${size}`,
       remains: "Pas de panneau, données conservées sur le serveur",
@@ -692,6 +693,20 @@ export const sales: StaffTexts["sales"] = {
     take: "Reprendre",
   },
   domain: {
+    look: {
+      website: "Site web",
+      mail: "E-mail",
+      again: "Vérifier à nouveau",
+      checked: "Vérifié",
+      answering: (count, all) =>
+        plural(count, {
+          one: `${count.text} sur ${all} répond`,
+          many: `${count.text} sur ${all} répondent`,
+          other: `${count.text} sur ${all} répondent`,
+        }),
+    },
+    expiryNotice: "Avis d’expiration",
+    invoiceOf: (amount) => `Facture de ${amount}`,
     tabs: { dns: "DNS et e-mail", leaving: "Transfert" },
     comparison: { field: "Donnée", here: "Dans wsctl", same: "Identique" },
     costs: { title: "Coûts", term: "Période" },

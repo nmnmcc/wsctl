@@ -38,7 +38,9 @@ export const placeOf = (
     Invoice: () => found,
     Invoices: ({ count }) => ({
       name: texts.billing.invoices.count(words.format.count(count)),
-      href: StaffRoute.Queue.href({ search: { kind: "Invoice", assignee: assignee?.id ?? "nobody" } }),
+      href: StaffRoute.Invoices.href({
+        search: { status: "overdue", group: "customer", assignee: assignee?.id ?? "nobody" },
+      }),
     }),
     Domain: () => ({ name: found.name, href: StaffRoute.DomainFindings.href({ search: { only: "open" } }) }),
     Dispute: () => ({ name: found.name, href: StaffRoute.Dispute.href({ params: { id: DisputeId.make(id) } }) }),

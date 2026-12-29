@@ -271,6 +271,48 @@ layer(database())("PayPal", (it) => {
     }),
   );
 
+  it.effect("is told where to send its notifications, unless it knows that already", () =>
+    Effect.gen(function* () {
+      const url = new URL("https://my.example.com/api/gateways/paypal/notifications");
+      const path = "/v1/notifications/webhooks";
+      const told = (...names: ReadonlyArray<string>) =>
+        `{"id":"WH-9","url":"${url.href}","event_types":[${Array.join(
+          Array.map(names, (name) => `{"name":"${name}"}`),
+          ",",
+        )}]}`;
+      const elsewhere = '{"id":"WH-2","url":"https://shop.example.com","event_types":[{"name":"*"}]}';
+      const subscribe = Effect.fnUntraced(function* (...there: ReadonlyArray<string>) {
+        const { gateway, received } = yield* open({
+          [`GET ${path}`]: ok(`{"webhooks":[${Array.join(there, ",")}]}`),
+          [`POST ${path}`]: { status: 201, body: told() },
+          [`PATCH ${path}/WH-9`]: ok(told()),
+        });
+        const id = Redacted.value(yield* gateway.subscribe(url));
+        const [, ...commands] = Array.map(yield* received, ({ method, url: { pathname } }) => `${method} ${pathname}`);
+        return [id, commands] as const;
+      });
+      const events = paypal.notifications?.events ?? [];
+      assert.deepStrictEqual(yield* subscribe(elsewhere), ["WH-9", [`GET ${path}`, `POST ${path}`]]);
+      assert.deepStrictEqual(yield* subscribe(elsewhere, told(...Array.take(events, 2))), [
+        "WH-9",
+        [`GET ${path}`, `PATCH ${path}/WH-9`],
+      ]);
+      assert.deepStrictEqual(yield* subscribe(told(...events)), ["WH-9", [`GET ${path}`]]);
+    }),
+  );
+
+  it.effect("is tried without a webhook where there is none yet", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* play(
+        paypal,
+        { ...settings, webhookId: "" },
+        { [signIn]: access("tok-1"), "GET /v1/notifications/webhooks/": ok("{}") },
+      );
+      yield* gateway.trial;
+      assert.notInclude(yield* commandsOf(calls), "GET /v1/notifications/webhooks/");
+    }),
+  );
+
   it.effect("says why PayPal refuses", () =>
     Effect.gen(function* () {
       const { gateway } = yield* open({
@@ -540,6 +582,15 @@ layer(database())("Notifications of PayPal", (it) => {
         reason: "Refused",
         detail: "The notification is not signed by PayPal.",
       });
+    }),
+  );
+
+  it.effect("are refused as long as there is no webhook, before PayPal is asked", () =>
+    Effect.gen(function* () {
+      const { gateway, received } = yield* play(paypal, { ...settings, webhookId: "" }, genuine);
+      const notification = about("PAYMENT.CAPTURE.COMPLETED", capture("COMPLETED"));
+      assert.strictEqual((yield* failureOf(gateway.notified(notification))).reason, "Refused");
+      assert.deepStrictEqual(yield* received, []);
     }),
   );
 

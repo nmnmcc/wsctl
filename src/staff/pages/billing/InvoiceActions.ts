@@ -200,13 +200,16 @@ export const InvoiceActions = Html.component({
             label: own.merge,
             icon: "link",
             group: combine,
-            href: StaffRoute.MergeInvoices.href({ params: { id: customer.id }, search: { chosen: id } }),
+            href: StaffRoute.GatherInvoices.href({
+              params: { id: customer.id },
+              search: { chosen: [id], way: "merge" },
+            }),
           },
         ways !== null && {
           label: own.gather,
           icon: "link",
           group: combine,
-          href: StaffRoute.GatherInvoices.href({ params: { id: customer.id }, search: { chosen: id } }),
+          href: StaffRoute.GatherInvoices.href({ params: { id: customer.id }, search: { chosen: [id] } }),
         },
         isDraft && lines.length > 1 && opening("split", own.split, "copy", combine),
         copying,
@@ -229,6 +232,11 @@ export const InvoiceActions = Html.component({
             icon: "mail",
             href: StaffRoute.NewMail.href({ search: { invoice: id } }),
           },
+        visit.sees("NewTicket") && {
+          label: texts.titles.NewTicket,
+          icon: "ticket",
+          href: StaffRoute.NewTicket.href({ search: { customer: customer.id, invoice: id } }),
+        },
         watchEntryOf(texts, h.queries.watched, id),
       ];
       const mayChange = visit.may("billing.change");

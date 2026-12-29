@@ -1,0 +1,1194 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "df0930f5-4e61-4c4d-8eba-d0a16b5e9faa",
+  "prevIds": [
+    "adb08738-2fd0-4ce6-99d6-96f1a551817f"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "download_versions"
+      ],
+      "writes": [
+        "s|tbl|public.download_versions",
+        "n|tbl|public.download_versions",
+        "e|tbl|public.download_versions",
+        "n|rel|public.download_versions",
+        "n|type|public.download_versions",
+        "n|rel|public.download_versions_pkey",
+        "n|rel|public.download_versions_stored_as_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "downloads"
+      ],
+      "writes": [
+        "s|fk|public.downloads.downloads_store_id_stores_id_fkey",
+        "n|fk|public.downloads.downloads_store_id_stores_id_fkey",
+        "e|fk|public.downloads.downloads_store_id_stores_id_fkey",
+        "n|con|public.downloads.downloads_store_id_stores_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public",
+        "e|col|public.downloads.store_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "former_files"
+      ],
+      "writes": [
+        "s|tbl|public.former_files",
+        "n|tbl|public.former_files",
+        "e|tbl|public.former_files",
+        "n|rel|public.former_files",
+        "n|type|public.former_files"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "downloads"
+      ],
+      "writes": [
+        "s|uq|public.downloads.downloads_stored_as_unique",
+        "n|uq|public.downloads.downloads_stored_as_unique",
+        "e|uq|public.downloads.downloads_stored_as_unique",
+        "n|con|public.downloads.downloads_stored_as_unique",
+        "n|rel|public.downloads_stored_as_unique"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public",
+        "e|col|public.downloads.stored_as"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.downloads.stored_as"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "downloads"
+      ],
+      "writes": [
+        "s|ck|public.downloads.downloads_place",
+        "n|ck|public.downloads.downloads_place",
+        "e|ck|public.downloads.downloads_place",
+        "n|con|public.downloads.downloads_place"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public",
+        "e|col|public.downloads.url",
+        "e|col|public.downloads.stored_as"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "downloads"
+      ],
+      "writes": [
+        "s|ck|public.downloads.downloads_file",
+        "n|ck|public.downloads.downloads_file",
+        "e|ck|public.downloads.downloads_file",
+        "n|con|public.downloads.downloads_file"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public",
+        "e|col|public.downloads.name",
+        "e|col|public.downloads.size",
+        "e|col|public.downloads.stored_as",
+        "e|col|public.downloads.scan"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "downloads"
+      ],
+      "writes": [
+        "s|ck|public.downloads.downloads_store",
+        "n|ck|public.downloads.downloads_store",
+        "e|ck|public.downloads.downloads_store",
+        "n|con|public.downloads.downloads_store"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public",
+        "e|col|public.downloads.store_id",
+        "e|col|public.downloads.stored_as"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "downloads"
+      ],
+      "writes": [
+        "s|ck|public.downloads.downloads_problem",
+        "n|ck|public.downloads.downloads_problem",
+        "e|ck|public.downloads.downloads_problem",
+        "n|con|public.downloads.downloads_problem"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public",
+        "e|col|public.downloads.problem",
+        "e|col|public.downloads.checked_at"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "downloads",
+        "downloads_store_id_index"
+      ],
+      "writes": [
+        "s|idx|public.downloads_store_id_index",
+        "n|idx|public.downloads_store_id_index",
+        "e|idx|public.downloads_store_id_index",
+        "n|rel|public.downloads_store_id_index"
+      ],
+      "reads": [
+        "e|tbl|public.downloads",
+        "n|sch|public",
+        "e|col|public.downloads.store_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "downloads",
+        "downloads_stored_as_index"
+      ],
+      "writes": [
+        "s|idx|public.downloads_stored_as_index",
+        "n|idx|public.downloads_stored_as_index",
+        "e|idx|public.downloads_stored_as_index",
+        "n|rel|public.downloads_stored_as_index"
+      ],
+      "reads": [
+        "e|tbl|public.downloads",
+        "n|sch|public",
+        "e|col|public.downloads.stored_as"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "downloads",
+        "url"
+      ],
+      "writes": [
+        "s|col|public.downloads.url",
+        "n|col|public.downloads.url",
+        "e|col|public.downloads.url"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "downloads",
+        "name"
+      ],
+      "writes": [
+        "s|col|public.downloads.name",
+        "n|col|public.downloads.name",
+        "e|col|public.downloads.name"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "downloads",
+        "size"
+      ],
+      "writes": [
+        "s|col|public.downloads.size",
+        "n|col|public.downloads.size",
+        "e|col|public.downloads.size"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "downloads",
+        "stored_as"
+      ],
+      "writes": [
+        "s|col|public.downloads.stored_as",
+        "n|col|public.downloads.stored_as",
+        "e|col|public.downloads.stored_as"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "downloads",
+        "updated_at"
+      ],
+      "writes": [
+        "s|col|public.downloads.updated_at",
+        "n|col|public.downloads.updated_at",
+        "e|col|public.downloads.updated_at"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "downloads",
+        "store_id"
+      ],
+      "writes": [
+        "s|col|public.downloads.store_id",
+        "n|col|public.downloads.store_id",
+        "e|col|public.downloads.store_id"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "downloads",
+        "checked_at"
+      ],
+      "writes": [
+        "s|col|public.downloads.checked_at",
+        "n|col|public.downloads.checked_at",
+        "e|col|public.downloads.checked_at"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "downloads",
+        "problem"
+      ],
+      "writes": [
+        "s|col|public.downloads.problem",
+        "n|col|public.downloads.problem",
+        "e|col|public.downloads.problem"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "downloads",
+        "scan"
+      ],
+      "writes": [
+        "s|col|public.downloads.scan",
+        "n|col|public.downloads.scan",
+        "e|col|public.downloads.scan"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "download_versions",
+        "download_versions_download_id_published_on_id_index"
+      ],
+      "writes": [
+        "s|idx|public.download_versions_download_id_published_on_id_index",
+        "n|idx|public.download_versions_download_id_published_on_id_index",
+        "e|idx|public.download_versions_download_id_published_on_id_index",
+        "n|rel|public.download_versions_download_id_published_on_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.download_versions",
+        "n|sch|public",
+        "n|col|public.download_versions.download_id",
+        "n|col|public.download_versions.published_on",
+        "n|col|public.download_versions.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "download_versions",
+        "download_versions_number_taken"
+      ],
+      "writes": [
+        "s|idx|public.download_versions_number_taken",
+        "n|idx|public.download_versions_number_taken",
+        "e|idx|public.download_versions_number_taken",
+        "n|rel|public.download_versions_number_taken"
+      ],
+      "reads": [
+        "n|tbl|public.download_versions",
+        "n|sch|public",
+        "n|col|public.download_versions.download_id",
+        "n|col|public.download_versions.number"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "download_versions",
+        "download_versions_store_id_index"
+      ],
+      "writes": [
+        "s|idx|public.download_versions_store_id_index",
+        "n|idx|public.download_versions_store_id_index",
+        "e|idx|public.download_versions_store_id_index",
+        "n|rel|public.download_versions_store_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.download_versions",
+        "n|sch|public",
+        "n|col|public.download_versions.store_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "download_versions",
+        "download_versions_stored_as_index"
+      ],
+      "writes": [
+        "s|idx|public.download_versions_stored_as_index",
+        "n|idx|public.download_versions_stored_as_index",
+        "e|idx|public.download_versions_stored_as_index",
+        "n|rel|public.download_versions_stored_as_index"
+      ],
+      "reads": [
+        "n|tbl|public.download_versions",
+        "n|sch|public",
+        "n|col|public.download_versions.stored_as"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "download_versions",
+        "download_versions_to_tell"
+      ],
+      "writes": [
+        "s|idx|public.download_versions_to_tell",
+        "n|idx|public.download_versions_to_tell",
+        "e|idx|public.download_versions_to_tell",
+        "n|rel|public.download_versions_to_tell"
+      ],
+      "reads": [
+        "n|tbl|public.download_versions",
+        "n|sch|public",
+        "n|col|public.download_versions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "download_versions"
+      ],
+      "writes": [
+        "s|fk|public.download_versions.download_versions_download_id_downloads_id_fkey",
+        "n|fk|public.download_versions.download_versions_download_id_downloads_id_fkey",
+        "e|fk|public.download_versions.download_versions_download_id_downloads_id_fkey",
+        "n|con|public.download_versions.download_versions_download_id_downloads_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.download_versions",
+        "n|sch|public",
+        "n|tbl|public.downloads",
+        "n|sch|public",
+        "n|col|public.download_versions.download_id",
+        "n|col|public.downloads.id",
+        "e|uniqueness|public.downloads.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "download_versions"
+      ],
+      "writes": [
+        "s|fk|public.download_versions.download_versions_store_id_stores_id_fkey",
+        "n|fk|public.download_versions.download_versions_store_id_stores_id_fkey",
+        "e|fk|public.download_versions.download_versions_store_id_stores_id_fkey",
+        "n|con|public.download_versions.download_versions_store_id_stores_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.download_versions",
+        "n|sch|public",
+        "n|tbl|public.stores",
+        "n|sch|public",
+        "n|col|public.download_versions.store_id",
+        "n|col|public.stores.id",
+        "e|uniqueness|public.stores.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "download_versions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "download_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "number",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "published_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "notes",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "size",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "stored_as",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "store_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "scan",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "checked_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "problem",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "downloads",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "is_announced",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "mailed",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "kept_until",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "download_versions_download_id_published_on_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "download_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "published_on",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "download_versions_number_taken",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "download_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "number",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"kept_until\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "download_versions_store_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "store_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "download_versions_stored_as_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "stored_as",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"scan\" ->> '_tag' <> 'Passed'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "download_versions_to_tell",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"is_announced\" and \"mailed\" is null and \"kept_until\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "download_versions_download_id_downloads_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "download_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "downloads",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "download_versions_store_id_stores_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "store_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "stores",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "download_versions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "download_versions_stored_as_unique",
+        "nameExplicit": false,
+        "columns": [
+          "stored_as"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "download_versions_place",
+        "value": "num_nonnulls(\"url\", \"stored_as\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "download_versions_file",
+        "value": "num_nonnulls(\"name\", \"size\", \"stored_as\", \"scan\") in (0, 4)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "download_versions_store",
+        "value": "\"store_id\" is null or \"stored_as\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "download_versions_problem",
+        "value": "\"problem\" is null or \"checked_at\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "download_versions",
+        "name": "download_versions_mailed",
+        "value": "\"mailed\" is null or \"is_announced\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"former_files\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"downloads\",\"url\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"downloads\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"downloads\",\"size\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"downloads\",\"stored_as\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"downloads\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"downloads\",\"store_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"downloads\",\"checked_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"downloads\",\"problem\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"former_files\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"former_files\",\"download_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"former_files\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"former_files\",\"size\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"former_files\",\"stored_as\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"former_files\",\"store_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"former_files\",\"kept_until\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"downloads\",\"scan\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"former_files\",\"scan\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"downloads_store_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"former_files_download_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"former_files_store_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"downloads_stored_as_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"former_files_stored_as_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"downloads\",\"downloads_store_id_stores_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"former_files\",\"former_files_download_id_downloads_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"former_files\",\"former_files_store_id_stores_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"former_files\",\"former_files_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"downloads\",\"downloads_stored_as_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"former_files\",\"former_files_stored_as_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"downloads\",\"downloads_place\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"downloads\",\"downloads_file\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"downloads\",\"downloads_store\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"downloads\",\"downloads_problem\"]"
+    }
+  ]
+}

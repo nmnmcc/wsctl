@@ -29,7 +29,7 @@ import {
 import { HandAction, type ServiceAction } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import { waitsUntil } from "#domain/Hold";
-import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
+import type { CustomerId, InvoiceId, ServerId, ServiceId } from "#domain/Ids";
 import type { ConsoleAccess, ReverseName } from "#domain/Machines";
 import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
 import type { Filling, ServerAccess, ServerConnection, ServerTrial, ServerTrouble } from "#domain/Servers";
@@ -64,7 +64,7 @@ import * as Failures from "./Failures.ts";
 import * as HandWork from "./HandWork.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
-import { refuse } from "./Ledger.ts";
+import { invoiceOf, reference as referenceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { isReached, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
@@ -90,6 +90,7 @@ import * as OwnNameservers from "./OwnNameservers.ts";
 import * as PanelChoices from "./PanelChoices.ts";
 import * as PanelLinks from "./PanelLinks.ts";
 import { hasAccount } from "./PanelPackages.ts";
+import * as PanelUsers from "./PanelUsers.ts";
 import * as PasswordLinks from "./PasswordLinks.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
 import * as Registry from "./plugins/Registry.ts";
@@ -224,14 +225,6 @@ export const accountOf = Effect.fnUntraced(function* (service: Services.Service,
   const vault = yield* Vault;
   const owner = yield* read.query.users.findFirst({ ...proof, where: { id: customer.ownerId } });
   const product = (yield* Services.productOf(service)) ?? null;
-  const others = Predicate.isNull(service.serverId)
-    ? []
-    : yield* read.query.services.findMany({
-        // What is still with the user of somebody else says nothing of the one of this customer.
-        where: { customerId: customer.id, serverId: service.serverId, id: { ne: service.id }, awaitsUser: false },
-        columns: { moduleData: true },
-        orderBy: { id: "desc" },
-      });
   return {
     ...heldOf(service),
     owner: {
@@ -248,7 +241,10 @@ export const accountOf = Effect.fnUntraced(function* (service: Services.Service,
       ...(yield* PanelChoices.options(service, product)),
       ...(yield* featuresOf(service, switched)),
     },
-    others: Array.map(others, Struct.get("moduleData")),
+    users: Predicate.isNull(service.serverId) ? [] : yield* PanelUsers.of(service.serverId, customer.id),
+    claim: Predicate.isNull(service.serverId)
+      ? () => Effect.succeed(true)
+      : yield* PanelUsers.claimFor(service.serverId, customer.id),
     fields: yield* CustomFields.secretsOf(service),
   } satisfies Panel.Account;
 });
@@ -772,6 +768,20 @@ export const suspend = (subject: Subject, suspension: Suspension, terms = usual)
     });
   });
 
+/** Has the services suspended that an invoice of the account is for and that are late, before that happens by itself. */
+export const suspendFor = Effect.fn("Provisioning.suspendFor")(function* (id: InvoiceId) {
+  const { read } = yield* Database;
+  const invoice = yield* invoiceOf(id);
+  const isBilled = { lines: { invoiceId: id } } as const;
+  const billed = yield* read.query.services.findMany({
+    where: { OR: [isBilled, { addons: { ...isBilled, product: { suspendsParent: true } } }] },
+  });
+  const late = yield* Effect.filter(billed, (service) => maySuspend(service, { _tag: "Overdue" }));
+  if (Array.isReadonlyArrayEmpty(late)) return yield* refuse("services_not_late");
+  yield* Effect.forEach(late, (service) => provision(service.id, "suspendOverdue"), { discard: true });
+  return yield* auditAccount({ _tag: "SuspensionOrdered", ...referenceOf(invoice) });
+});
+
 /**
  * Which suspensions are lifted: whatever it is for, or only one for a debt, for a limit, that staff wanted until a day,
  * or that came with another.
@@ -936,7 +946,8 @@ const keptUntil = Effect.fnUntraced(function* (service: Services.Service, why: E
   const { settings, today } = yield* Office;
   if (!keeps[why] || !isLiveService(service.status)) return null;
   const product = (yield* Services.productOf(service)) ?? null;
-  const day = deletionOn({ ...service, product }, today, settings.keepEndedFor);
+  const { keptFor = null } = (yield* Endings.openOf(service.id)) ?? {};
+  const day = deletionOn({ ...service, product }, today, keptFor ?? settings.keepEndedFor);
   return day > today ? day : null;
 });
 

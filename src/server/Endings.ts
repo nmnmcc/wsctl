@@ -101,7 +101,10 @@ export const request = Effect.fn("Endings.request")(function* (
 /** Writes down how a service ends, also if it was to end in another way before. */
 const note = Effect.fnUntraced(function* (
   service: Services.Service,
-  values: Pick<typeof cancelRequests.$inferSelect, "cause" | "endsOn" | "isMailed" | "isRefunded" | "reason">,
+  values: Pick<
+    typeof cancelRequests.$inferSelect,
+    "cause" | "endsOn" | "isMailed" | "isRefunded" | "keptFor" | "reason"
+  >,
   {
     mail = null,
     stopDomain = false,
@@ -132,7 +135,7 @@ const note = Effect.fnUntraced(function* (
 /** Has a service end on a day because staff want that, or on another one than was asked for before. */
 export const decide = Effect.fn("Endings.decide")(function* (
   id: ServiceId,
-  { cause, endsOn, isMailed, isRefunded, reason, stopDomain }: ServiceEnding,
+  { cause, endsOn, isMailed, isRefunded, keptFor, reason, stopDomain }: ServiceEnding,
 ) {
   const { today } = yield* Office;
   if (endsOn < today) return yield* Ledger.refuse("end_too_early");
@@ -140,7 +143,7 @@ export const decide = Effect.fn("Endings.decide")(function* (
   const news = cause === "wish" ? "CancellationReceived" : endsOn > today ? "ServiceEnding" : null;
   return yield* note(
     yield* liveOf(id),
-    { cause, endsOn, isMailed, isRefunded, reason },
+    { cause, endsOn, isMailed, isRefunded, keptFor: keptFor ?? null, reason },
     { stopDomain, mail: isMailed ? news : null },
   );
 });
@@ -153,6 +156,7 @@ export const withdrawn = Effect.fn("Endings.withdrawn")(function* (id: ServiceId
     endsOn: today,
     isMailed: false,
     isRefunded: false,
+    keptFor: null,
     reason: "",
   });
 });

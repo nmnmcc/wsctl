@@ -57,6 +57,15 @@ export const billing: StaffTexts["billing"] = {
     cancel: "Cancelar faturas",
     mergeQuestion: (count: string) => `Juntar ${count} faturas`,
     mergeWhich: "Pelo menos duas faturas do mesmo cliente",
+    chargeConsequence: "Com a forma de pagamento salva de cada cliente",
+    suspend: "Suspender serviços",
+    suspendQuestion: (n: Count) =>
+      plural(n, {
+        one: `Suspender os serviços de ${n.text} fatura`,
+        many: `Suspender os serviços de ${n.text} de faturas`,
+        other: `Suspender os serviços de ${n.text} faturas`,
+      }),
+    suspendConsequence: "Os clientes são avisados por e-mail",
   },
   invoice: {
     title: (number: string) => `Fatura ${number}`,
@@ -115,7 +124,6 @@ export const billing: StaffTexts["billing"] = {
     creditHint: "O que já foi pago vira crédito",
     debit: "Emitir nota de débito",
     reason: "Motivo",
-    notify: "Enviar ao cliente",
     /** What a debit note does to the invoice that it adds to. */
     wholeDue: "Prazo de toda a fatura",
     reminders: "Lembretes e avisos de atraso",
@@ -132,9 +140,9 @@ export const billing: StaffTexts["billing"] = {
     save: "Salvar rascunho",
   },
   merging: {
+    title: "Juntar faturas",
     hint: "Uma fatura as substitui, com o primeiro vencimento e o que já foi pago",
     submit: "Juntar",
-    tooFew: "Menos de duas faturas em aberto",
   },
   collecting: {
     title: "Receber",
@@ -142,10 +150,14 @@ export const billing: StaffTexts["billing"] = {
     send: "Enviar link",
   },
   gathering: {
-    announce: "Enviar o link ao cliente por e-mail",
+    recipient: "Destinatário",
+    lasting: "Validade",
+    until: (day: string) => `Até ${day}`,
     submit: "Criar link",
     link: "Link de pagamento",
     none: "Nenhuma fatura em aberto",
+    made: "Link criado",
+    sentTo: (address: string) => `Enviado a ${address}`,
   },
   ahead: {
     none: "Nada a faturar com antecedência",
@@ -340,6 +352,13 @@ export const billing: StaffTexts["billing"] = {
     expired: "Expirado",
   },
   quote: {
+    opened: "Aberturas",
+    lastOpened: "Última abertura",
+    times: (count) =>
+      plural(count, { one: `${count.text} vez`, many: `${count.text} de vezes`, other: `${count.text} vezes` }),
+    reminder: "Lembrete",
+    payment: "Pagamento",
+    dueIfNow: "Vencimento se aceito hoje",
     number: "Número",
     subject: "Assunto",
     kind: "Destinatário",

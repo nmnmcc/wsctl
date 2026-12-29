@@ -33,7 +33,7 @@ export const places = Effect.gen(function* () {
     },
   });
   const sellsDomains = yield* Extensions.areSold;
-  const { articles, sections } = yield* Content.readable;
+  const { articles, files, sections } = yield* Content.readable;
   const announcements = yield* Announcements.listed;
   const always = [
     CustomerRoute.Home,
@@ -53,6 +53,7 @@ export const places = Effect.gen(function* () {
       ),
     ]),
     ...Array.map(sections, (id) => ({ path: CustomerRoute.HelpCategory.href({ params: { id } }) })),
+    ...Array.map(files, (id) => ({ path: CustomerRoute.Download.href({ params: { id } }) })),
     ...Array.map(articles, ({ slug, updatedAt }) => ({
       path: CustomerRoute.Article.href({ params: { slug } }),
       changedAt: updatedAt,

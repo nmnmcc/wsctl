@@ -37,9 +37,9 @@ describe("Vault", () => {
 
   it.effect("does not open what was sealed for another purpose", () =>
     Effect.gen(function* () {
-      const { open, seal } = yield* yield* build(oldKey);
-      const exit = yield* Effect.exit(open("server", yield* seal("totp", Redacted.make("secret"))));
-      assert.strictEqual(exit._tag, "Failure");
+      const { seal, tryOpen } = yield* yield* build(oldKey);
+      const opened = yield* tryOpen("server", yield* seal("totp", Redacted.make("secret")));
+      assert.isTrue(Option.isNone(opened));
     }),
   );
 

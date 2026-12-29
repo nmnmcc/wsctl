@@ -1,0 +1,1 @@
+CREATE INDEX "articles_searchable" ON "articles" USING gin (folded("searchable") gin_trgm_ops);

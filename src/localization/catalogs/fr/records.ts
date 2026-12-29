@@ -237,6 +237,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Prestataire de paiement de la facture ${number} défini : ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Remplacement de la facture ${number} par ${by}`,
   InvoiceHeld: ({ invoice: number, hold }) => `Mise en attente de la facture ${number} : ${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `Prélèvement de la facture ${number} lancé`,
+  SuspensionOrdered: ({ invoice: number }) => `Suspension des services de la facture ${number} lancée`,
   InvoiceReleased: ({ invoice: number }) => `Fin de la mise en attente de la facture ${number}`,
   InvoiceReopened: ({ invoice: number }) => `Facture ${number} de nouveau à payer`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
@@ -541,6 +543,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `Demande de modification du devis ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `Nouvelle demande du devis ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `Acceptation du devis ${quote}, facture ${number}`,
+  QuoteOpened: ({ quote }) => `Ouverture du devis ${quote}`,
   QuoteDeclined: ({ quote }) => `Refus du devis ${quote}`,
   CampaignMoved: ({ name, status }) => `Campagne « ${name} » : ${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `Mise en attente du devis ${quote}`,
@@ -603,6 +606,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketRedacted: ({ ticket }) => `Caviardage de texte dans la demande ${ticket}`,
   TicketMessageDeleted: ({ ticket }) => `Suppression d’un message de la demande ${ticket}`,
   TicketRuled: ({ rule, ticket }) => `Application de la règle « ${rule} » à la demande ${ticket}`,
+  TicketReplyDue: ({ ticket }) => `Rappel à l’équipe : réponse attendue à la demande ${ticket}`,
   TicketPlanned: ({ ticket }) => `Planification d’une action pour la demande ${ticket}`,
   TicketPlanSettled: ({ state, ticket }) =>
     ({
@@ -771,6 +775,14 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `Suppression de la tâche « ${todo} »`,
   RecordSaved: ({ record, name }) => `Enregistrement : ${records[record]} « ${name} »`,
   IssueTold: ({ name, status }) => `Incident réseau « ${name} » : ${vocabulary.issueStatus[status]}`,
+  VersionReleased: ({ name, number }) =>
+    number === null ? `Nouvelle version de « ${name} »` : `Version ${number} de « ${name} » publiée`,
+  VersionWithdrawn: ({ name, number }) =>
+    number === null ? `Version de « ${name} » retirée` : `Version ${number} de « ${name} » retirée`,
+  VersionOffered: ({ name, number }) =>
+    number === null
+      ? `Version de « ${name} » proposée à nouveau`
+      : `Version ${number} de « ${name} » proposée à nouveau`,
   IssueCompensated: ({ customers, name, share }) =>
     `Crédit pour l’incident réseau « ${name} » : ${format.rate(share)} du prix mensuel, clients : ${format.number(customers)}`,
   FollowingChanged: () => "Modification des notifications sur le réseau",
@@ -866,6 +878,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Emplacement des fichiers modifié : ${vocabulary.fileKind[fileKind]} → ${store ?? "ce serveur"}`,
   FilesMoved: ({ fileKind, files }) =>
     `${plural(format.count(files), { one: `${format.number(files)} fichier déplacé`, many: `${format.number(files)} de fichiers déplacés`, other: `${format.number(files)} fichiers déplacés` })} : ${vocabulary.fileKind[fileKind]}`,
+  SecretsResealed: ({ secrets }) =>
+    `${plural(format.count(secrets), { one: `${format.number(secrets)} secret enregistré chiffré`, many: `${format.number(secrets)} de secrets enregistrés chiffrés`, other: `${format.number(secrets)} secrets enregistrés chiffrés` })} avec la nouvelle clé`,
   FileHeld: ({ name, what }) =>
     what === null
       ? `Fichier ${name} bloqué par l’analyse antivirus`

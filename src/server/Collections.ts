@@ -4,9 +4,10 @@ import { Array, Effect } from "effect";
 import { Collected, Collection } from "#domain/Collecting";
 import type { Consequences } from "#domain/Consequences";
 import type { InvoiceId } from "#domain/Ids";
+import { usualDays } from "#domain/PaymentLinks";
 
 import * as Billing from "./Billing.ts";
-import { operation } from "./Operation.ts";
+import { Account, operation } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import * as PaymentLinks from "./PaymentLinks.ts";
 import * as Payments from "./Payments.ts";
@@ -22,8 +23,20 @@ export const collect = Effect.fn("Collections.collect")(function* (id: InvoiceId
     Credit: ({ amount }) =>
       Effect.as(operation(inAccount(Billing.useCredit(id, amount))), Paid.make({ isBooked: true })),
     Link: ({ announce }) =>
-      Effect.map(operation(inAccount(PaymentLinks.request({ invoices: [id], announce }))), (link) =>
-        Linked.make({ link }),
+      Effect.map(
+        operation(
+          inAccount(
+            Effect.flatMap(Account, ({ customer }) =>
+              PaymentLinks.request({
+                invoices: [id],
+                recipient: announce ? customer.email : null,
+                days: usualDays,
+                isEnclosed: true,
+              }),
+            ),
+          ),
+        ),
+        (link) => Linked.make({ link }),
       ),
   });
 });

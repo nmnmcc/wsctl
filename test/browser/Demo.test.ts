@@ -397,7 +397,13 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => main.getByRole("textbox", { name: "Name server 1" }).fill("ns1.example.org"));
       yield* asked(() => main.getByRole("textbox", { name: "Name server 2" }).fill("ns2.example.org"));
       yield* asked(() => main.getByRole("button", { name: "Check" }).click());
-      yield* asked(() => main.getByRole("row", { name: /^MX @/u }).getByText("Missing").waitFor());
+      yield* asked(() => main.getByRole("row", { name: /^MX @/u }).getByText("Different").waitFor());
+      yield* asked(() =>
+        main
+          .getByRole("row", { name: /^TXT @/u })
+          .getByText("Missing")
+          .waitFor(),
+      );
 
       yield* asked(() => link("Forwarding").click());
       yield* asked(() => shop.getByRole("alertdialog").getByRole("button", { name: "Discard" }).click());
@@ -486,7 +492,13 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => main.locator("label", { hasText: "Aoi Hosting" }).click());
       yield* asked(() => main.getByText("Records at the registrar no longer used").waitFor());
       yield* asked(() => main.getByRole("button", { name: "Check" }).click());
-      yield* asked(() => main.getByRole("row", { name: /^MX @/u }).getByText("Missing").waitFor());
+      yield* asked(() => main.getByRole("row", { name: /^MX @/u }).getByText("Different").waitFor());
+      yield* asked(() =>
+        main
+          .getByRole("row", { name: /^TXT @/u })
+          .getByText("Missing")
+          .waitFor(),
+      );
 
       yield* asked(() => link("DNS and email").click());
       yield* asked(() => office.getByRole("alertdialog").getByRole("button", { name: "Discard" }).click());

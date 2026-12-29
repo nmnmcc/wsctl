@@ -32,6 +32,7 @@ import type {
 } from "#domain/Renewals";
 import { type Renewed as Kind, renewedAs, type Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
+import { holds } from "#domain/Terms";
 import {
   BilledServiceStatus,
   type Invoicing,
@@ -132,6 +133,7 @@ const invoiceDays = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>)
   const dayOf = yield* issueDay;
   const customers = yield* read.query.customers.findMany({
     columns: { id: true, chargeDay: true, chargeExempt: true },
+    with: { group: { columns: { chargeExempt: true } } },
     where: { id: { in: [...ids] } },
   });
   const postponed = yield* read.query.postponements.findMany({
@@ -139,9 +141,12 @@ const invoiceDays = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>)
     where: { customerId: { in: [...ids] } },
   });
   return (id: CustomerId) => {
-    const wishes: Charged = Option.getOrElse(
+    const wishes: Charged = Option.match(
       Array.findFirst(customers, (each) => each.id === id),
-      () => ({ chargeDay: null, chargeExempt: false }),
+      {
+        onNone: () => ({ chargeDay: null, chargeExempt: false }),
+        onSome: (customer) => ({ ...customer, chargeExempt: holds("chargeExempt", customer, customer.group) }),
+      },
     );
     const own = Array.filter(postponed, ({ customerId }) => customerId === id);
     const from = Postponements.movedBy(own, "invoice")(today);

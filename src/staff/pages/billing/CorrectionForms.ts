@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import { addDays, max } from "#domain/CalendarDate";
 import { type CorrectionInput, CreditNoteInput, DebitNoteInput, restOf } from "#domain/Corrections";
@@ -12,6 +13,7 @@ import { InvoiceId } from "#domain/Ids";
 import { StaffInvoiceView, usualDays } from "#domain/Invoices";
 
 import { commands } from "../../Client.ts";
+import { ChosenCustomer, customerQueries } from "../../CustomerField.ts";
 import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -60,7 +62,7 @@ export const CorrectionForms = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages, today } = words;
       const { document } = messages;
-      const { corrections: own, lines: ownLines } = texts.billing;
+      const { corrections: own, lines: ownLines, money } = texts.billing;
       const { invoice, open } = h.props;
       const { id } = invoice;
       const { currency } = invoice.total;
@@ -77,7 +79,7 @@ export const CorrectionForms = Html.component({
             CorrectionPreviewed(h, { props: { invoice, correction } }),
           );
 
-      const crediting = () => {
+      const crediting = (email: string) => {
         const billed = pipe(
           invoice.lines,
           Array.map((line) => ({ ...line, rest: restOf(line) })),
@@ -147,7 +149,7 @@ export const CorrectionForms = Html.component({
                 fields.text(fields.cell("reason"), reason),
                 Array.some(chosen, ({ cell, line }) => line.coversTime && cell.value.amount === line.rest) &&
                   TimeField(fields, texts, fields.cell("time")),
-                fields.checkbox(fields.cell("notify"), { label: own.notify }),
+                fields.checkbox(fields.cell("notify"), { label: money.mailTo(email) }),
                 fields.finish(own.credit, back),
               ),
             );
@@ -155,7 +157,7 @@ export const CorrectionForms = Html.component({
         });
       };
 
-      const debiting = () =>
+      const debiting = (email: string) =>
         DebitForm(h, {
           props: {
             subject: id,
@@ -179,14 +181,20 @@ export const CorrectionForms = Html.component({
                 }),
                 fields.text(fields.cell("reason"), reason),
                 fields.day(fields.cell("due"), { label: document.dueOn }),
-                fields.checkbox(fields.cell("notify"), { label: own.notify }),
+                fields.checkbox(fields.cell("notify"), { label: money.mailTo(email) }),
                 fields.finish(own.debit, back),
               ),
             );
           },
         });
 
-      return open === "credit" ? crediting() : debiting();
+      return ChosenCustomer(h, {
+        props: { chosen: invoice.customer.id },
+        view: ({ card }) =>
+          h.div.children(
+            Loaded(h, words, card, ({ email }) => (open === "credit" ? crediting(email) : debiting(email))),
+          ),
+      });
     },
   })
-  .pipe(Component.provide([AddCreditNote.layer, AddDebitNote.layer, ListProductOffers.layer]));
+  .pipe(Component.provide([customerQueries, AddCreditNote.layer, AddDebitNote.layer, ListProductOffers.layer]));

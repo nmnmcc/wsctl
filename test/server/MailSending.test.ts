@@ -13,6 +13,7 @@ import { Footing } from "#server/Footing";
 import * as Health from "#server/Health";
 import { Mailer } from "#server/mail/Mailer";
 import * as MailAccounts from "#server/MailAccounts";
+import * as MailDomains from "#server/MailDomains";
 import * as MailSending from "#server/MailSending";
 import * as Modules from "#server/Modules";
 import { inquiry, operation } from "#server/Operation";
@@ -105,7 +106,7 @@ layer(Post.layer, { buildPerTest: true })("The sending of mails", (test) => {
 
   test.effect("goes through the service of a plugin before all others, and back to the account without it", () =>
     Effect.gen(function* () {
-      const id = yield* MailAccounts.add({ ...own, dkimSelector: "mail" });
+      const id = yield* MailAccounts.add(own);
       yield* relay(true);
       assert.include(yield* World.Outside.use(({ calls }) => Ref.get(calls)), "trial postmark");
       const way = MailWay.make({
@@ -116,8 +117,6 @@ layer(Post.layer, { buildPerTest: true })("The sending of mails", (test) => {
       assert.deepStrictEqual((yield* state).way, way);
       assert.isTrue(yield* alone(isMailDone));
       assert.strictEqual(yield* inquiry(MailSending.sender), "letters@example.com");
-      // Nobody has said with which key the service signs.
-      assert.deepStrictEqual(yield* inquiry(SenderProofs.selectors), []);
 
       const { id: customerId } = yield* World.addCustomer();
       yield* Post.deliver({ _tag: "Customer", id: customerId }, { _tag: "Welcome" });
@@ -131,6 +130,11 @@ layer(Post.layer, { buildPerTest: true })("The sending of mails", (test) => {
         Array.map(routes, (route) => route?._tag),
         ["Relay", "Relay"],
       );
+      // Whether its mails hold as genuine is tested like that of all others.
+      const [domain] = yield* inquiry(MailDomains.list);
+      World.isWith(domain, { domain: "example.com", address: "letters@example.com", service: null });
+      yield* MailDomains.test("example.com", Email.make("friend@elsewhere.example"));
+      World.isWith(Option.getOrUndefined(Array.last(yield* Post.letters))?.from, { address: "letters@example.com" });
       // It is of no mail account, so nobody looks there for what came back.
       const { read } = yield* Database;
       World.isWith(yield* read.query.emailLogs.findFirst(), { accountId: null, error: null });
@@ -172,16 +176,20 @@ layer(Post.layer, { buildPerTest: true })("The sending of mails", (test) => {
       const look = Effect.flatMap(Footing, (footing) =>
         Effect.provideService(inquiry(SenderProofs.of(Email.make("news@offers.example"))), Footing, {
           ...footing,
-          records: (domain, selectors) =>
-            Effect.as(Ref.update(asked, Array.append([domain, selectors] as const)), Option.some([spf])),
+          records: (domain, keys) =>
+            Effect.as(Ref.update(asked, Array.append([domain, keys] as const)), Option.some([spf])),
         }),
       );
       assert.deepStrictEqual(yield* look, [spf]);
       yield* MailAccounts.add({ ...own, dkimSelector: "mail" });
       yield* look;
+      // Nobody has said with which key the service of a plugin signs.
+      yield* relay(true);
+      yield* look;
       assert.deepStrictEqual(yield* Ref.get(asked), [
         ["offers.example", []],
-        ["offers.example", ["mail"]],
+        ["offers.example", ["mail._domainkey.offers.example"]],
+        ["offers.example", []],
       ]);
       // Nobody could tell.
       assert.isNull(yield* inquiry(SenderProofs.of(billing)));

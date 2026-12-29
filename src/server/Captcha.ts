@@ -62,7 +62,7 @@ const Stored = Schema.toCodecJson(
     who: CaptchaWho,
     siteKey: OptionalLine,
     /** The secret of the service, sealed. */
-    sealed: Schema.NullOr(Schema.Uint8ArrayFromBase64),
+    sealed: Schema.NullOr(Schema.Uint8ArrayFromBase64.pipe(Schema.brand("captcha"))),
   }),
 );
 type Stored = typeof Stored.Type;
@@ -235,10 +235,14 @@ export const check = Effect.fn("Captcha.check")(function* (
   if (kind === "none" || !isAsked || Option.isNone(place)) return undefined;
   const tallies = yield* Tallies;
   const isTold = shown !== "" && shown.length <= 4000;
-  if (isTold && (yield* isWorked(shown, isService(kind)))) return yield* tallies.check(place.value, "passed");
-  const verdict = isTold && isService(kind) ? yield* said(kind, chosen, shown, columns(actor).ip) : "wrong";
-  if (verdict === "right") return yield* tallies.check(place.value, "passed");
+  const { ip } = columns(actor);
+  // Everybody is asked first. Whoever shows a solved puzzle then was not turned away.
+  const pass = Effect.andThen(tallies.check(place.value, "passed"), tallies.turnAway("captcha", ip, -1));
+  if (isTold && (yield* isWorked(shown, isService(kind)))) return yield* pass;
+  const verdict = isTold && isService(kind) ? yield* said(kind, chosen, shown, ip) : "wrong";
+  if (verdict === "right") return yield* pass;
   yield* tallies.check(place.value, "asked");
+  yield* tallies.turnAway("captcha", ip);
   const puzzle =
     isService(kind) && verdict === "wrong"
       ? ({ _tag: "Widget", service: kind, siteKey } satisfies Puzzle)

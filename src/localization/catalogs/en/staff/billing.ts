@@ -52,6 +52,14 @@ export const billing = {
     cancel: "Cancel invoices",
     mergeQuestion: (count: string) => `Merge ${count} invoices`,
     mergeWhich: "At least two invoices of one customer",
+    chargeConsequence: "Uses the saved payment method of each customer",
+    suspend: "Suspend services",
+    suspendQuestion: (n: Count) =>
+      plural(n, {
+        one: `Suspend the services of ${n.text} invoice`,
+        other: `Suspend the services of ${n.text} invoices`,
+      }),
+    suspendConsequence: "Customers are told by email",
   },
   invoice: {
     title: (number: string) => `Invoice ${number}`,
@@ -110,7 +118,6 @@ export const billing = {
     creditHint: "What was paid becomes credit",
     debit: "Issue debit note",
     reason: "Reason",
-    notify: "Send to the customer",
     /** What a debit note does to the invoice that it adds to. */
     wholeDue: "Whole invoice due",
     reminders: "Reminders and overdue notices",
@@ -127,9 +134,9 @@ export const billing = {
     save: "Save draft",
   },
   merging: {
+    title: "Merge invoices",
     hint: "One invoice replaces them, with their earliest due date and what was paid",
     submit: "Merge",
-    tooFew: "Fewer than two unpaid invoices",
   },
   collecting: {
     title: "Collect",
@@ -137,10 +144,14 @@ export const billing = {
     send: "Send link",
   },
   gathering: {
-    announce: "Email the link to the customer",
+    recipient: "Recipient",
+    lasting: "Valid for",
+    until: (day: string) => `Until ${day}`,
     submit: "Create link",
     link: "Payment link",
     none: "No unpaid invoices",
+    made: "Link created",
+    sentTo: (address: string) => `Sent to ${address}`,
   },
   ahead: {
     none: "Nothing to invoice in advance",
@@ -330,6 +341,14 @@ export const billing = {
     expired: "Expired",
   },
   quote: {
+    /** How often and when its customer has opened it on the pages. */
+    opened: "Opened",
+    lastOpened: "Last opened",
+    times: (count: Count) => plural(count, { one: `${count.text} time`, other: `${count.text} times` }),
+    /** The day on which its reader is told that it ends. */
+    reminder: "Reminder",
+    payment: "Payment",
+    dueIfNow: "Due if accepted today",
     number: "Number",
     subject: "Subject",
     kind: "Recipient",

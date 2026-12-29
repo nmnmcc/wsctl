@@ -18,9 +18,9 @@ import {
   type SharedCheckout,
   type SharedInvoice,
   SharedPayment,
-  usualDays,
+  type StaffPaymentLinkInput,
 } from "#domain/PaymentLinks";
-import type { StaffInvoiceGathering } from "#domain/Payments";
+import type { Email } from "#domain/Text";
 
 import { Actor } from "./Actor.ts";
 import * as BankTransfers from "./BankTransfers.ts";
@@ -65,6 +65,22 @@ const make = Effect.fnUntraced(function* ({ days, invoices: ids, ...terms }: Ter
   return { id, url, until } satisfies PaymentLink;
 });
 
+/** Mails a link to somebody who is to pay for the customer. */
+const send = Effect.fnUntraced(function* (
+  { id: linkId, url }: PaymentLink,
+  {
+    isEnclosed,
+    language,
+    recipient: to,
+  }: Pick<PaymentLinkInput, "isEnclosed" | "language"> & { readonly recipient: Email },
+) {
+  const { customer } = yield* Account;
+  yield* mail(
+    { _tag: "Payer", customerId: customer.id, language, to },
+    { _tag: "PaymentShared", linkId, link: Redacted.make(url), isEnclosed },
+  );
+});
+
 /** Has the customer make a link for whoever pays for them, who gets it in a mail if the customer says to whom. */
 export const share = Effect.fn("PaymentLinks.share")(function* ({ isEnclosed, ...terms }: PaymentLinkInput) {
   const { customer } = yield* Account;
@@ -79,21 +95,25 @@ export const share = Effect.fn("PaymentLinks.share")(function* ({ isEnclosed, ..
   yield* requireOffered(terms.language, customer.language);
   const link = yield* make(terms, actor._tag === "User" ? actor.id : null);
   if (Predicate.isNotNull(recipient)) {
-    yield* mail(
-      { _tag: "Payer", customerId: customer.id, language: terms.language, to: recipient },
-      { _tag: "PaymentShared", linkId: link.id, link: Redacted.make(link.url), isEnclosed },
-    );
+    yield* send(link, { recipient, language: terms.language, isEnclosed });
   }
   return link;
 });
 
 /** Has staff ask for one payment of several invoices. Answers with a link that they can give to anybody. */
-export const request = Effect.fn("PaymentLinks.request")(function* ({ announce, ...input }: StaffInvoiceGathering) {
+export const request = Effect.fn("PaymentLinks.request")(function* ({ isEnclosed, ...input }: StaffPaymentLinkInput) {
   const { customer } = yield* Account;
+  const { recipient } = input;
+  const { language } = customer;
   // The customer finds this one on the page of each invoice, and pays it with whatever is kept for them.
   const payableId = yield* Payables.gather(input);
-  if (announce) yield* mailCustomer(customer.id, { _tag: "PaymentRequested", payableId });
-  return yield* make({ ...input, days: usualDays, language: customer.language, note: "", recipient: null }, null);
+  const link = yield* make({ ...input, language, note: "" }, null);
+  if (recipient === customer.email) {
+    yield* mailCustomer(customer.id, { _tag: "PaymentRequested", payableId, isEnclosed });
+  } else if (Predicate.isNotNull(recipient)) {
+    yield* send(link, { recipient, language, isEnclosed });
+  }
+  return link;
 });
 
 /** The links with which an invoice of the account can still be paid, the latest first. */

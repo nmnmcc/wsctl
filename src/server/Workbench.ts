@@ -587,6 +587,7 @@ export const nameIn = ({ translate }: Pick<Wording, "translate">, record: Hit): 
     Dispute: ({ reference }) => reference,
     Card: ({ label }) => label,
     Mistake: ({ trace }) => trace,
+    Article: ({ title }) => translate(title),
   });
 
 /** What a record is called in the log. */

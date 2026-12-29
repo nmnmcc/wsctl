@@ -27,6 +27,7 @@ export const reports: StaffTexts["reports"] = {
     tickets: (count) => plural(count, { one: `${count.text} Anfrage`, other: `${count.text} Anfragen` }),
     tags: (count) => plural(count, { one: `${count.text} Schlagwort`, other: `${count.text} Schlagwörter` }),
     answers: (count) => plural(count, { one: `${count.text} Antwort`, other: `${count.text} Antworten` }),
+    attempts: (count) => plural(count, { one: `${count.text} Versuch`, other: `${count.text} Versuche` }),
     opinions: (count) => plural(count, { one: `${count.text} Meinung`, other: `${count.text} Meinungen` }),
     origins: (count) => plural(count, { one: `${count.text} Quelle`, other: `${count.text} Quellen` }),
     projects: (count) => plural(count, { one: `${count.text} Projekt`, other: `${count.text} Projekte` }),

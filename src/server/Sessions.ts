@@ -926,10 +926,20 @@ const customerWith = finding(findCustomer);
 
 const whoOf = <A>(found: Option.Option<Found<A>>) => Option.map(found, ({ who }) => who);
 
-/** The administrator whose session has the token, if they are where staff may be. */
+/**
+ * The administrator whose session has the token, if they are where staff may be. They may still have to come from the
+ * service of the company or to set up a second step, which is for whoever asks to look at.
+ */
 export const staffOf = Effect.fnUntraced(function* (token: Redacted.Redacted, ip: string) {
   return (yield* Blocks.isStaffPlace(ip)) ? whoOf(yield* staffWith(token)) : Option.none<StaffSession>();
 });
+
+/** The administrator whose session has the token, if nothing is left that they have to do before anything else. */
+export const staffIn = (token: Redacted.Redacted, ip: string) =>
+  Effect.map(
+    staffOf(token, ip),
+    Option.filter(({ needsSecondStep, needsService }) => !needsSecondStep && !needsService),
+  );
 
 /** The person whose session has the token, whether or not they have chosen an account. */
 export const userOf = (token: Redacted.Redacted) => Effect.map(userWith(token), whoOf);

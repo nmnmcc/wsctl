@@ -43,10 +43,10 @@ const diskOf = (directory: string) =>
     Effect.orElseSucceed(() => null),
   );
 
-/** A domain, and the names under which its key of DKIM can be. */
+/** A domain, and the names in the DNS under which its key of DKIM can be. */
 interface Asked {
   readonly domain: string;
-  readonly selectors: ReadonlyArray<string>;
+  readonly keys: ReadonlyArray<string>;
 }
 
 /** A name and all those above it, as mail servers go up from a name that has no DMARC of its own. */
@@ -85,7 +85,7 @@ const isThere = ({ text }: Pick<SenderRecord, "text">) => text !== null;
  * says under which name the key of DKIM is, so that it is looked for under the names that are known.
  */
 const records = Effect.fnUntraced(
-  function* ({ domain, selectors }: Asked) {
+  function* ({ domain, keys }: Asked) {
     const under = (names: ReadonlyArray<string>, isMeant: (text: string) => boolean) =>
       Effect.forEach(names, (name) => Effect.map(textOf(name, isMeant), (text) => ({ name, text })), {
         concurrency: 2,
@@ -93,10 +93,7 @@ const records = Effect.fnUntraced(
     const [spf, dkim, dmarc] = yield* Effect.all(
       [
         textOf(domain, beginning("v=spf1")),
-        under(
-          Array.map(selectors, (selector) => `${selector}._domainkey.${domain}`),
-          isKey,
-        ),
+        under(keys, isKey),
         under(
           Array.map(upwards(domain), (above) => `_dmarc.${above}`),
           beginning("v=dmarc1"),
@@ -176,7 +173,7 @@ export const layer = Layer.effect(
       commit: yield* commit,
       disk: diskOf(yield* Variables.dataDirectory.config),
       mailServer: yield* Effect.cachedWithTTL(mailServer, memory),
-      records: (domain, selectors) => Cache.get(known, { domain, selectors }),
+      records: (domain, keys) => Cache.get(known, { domain, keys }),
       isProxyKnown: isProxyKnown(
         yield* Variables.url.config,
         yield* Variables.host.config,

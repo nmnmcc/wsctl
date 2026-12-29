@@ -471,6 +471,7 @@ export const sales = {
       day: "Day",
       cause: "Reason",
       refunds: "Credit unused time",
+      keeps: "Keep the data",
       deletion: "Data deleted",
       deletionOf: (size: string) => `Data deleted, ${size}`,
       remains: "No panel, data stays on the server",
@@ -686,6 +687,18 @@ export const sales = {
     take: "Apply",
   },
   domain: {
+    /** What was seen of it when it was looked at. */
+    look: {
+      website: "Website",
+      mail: "Email",
+      again: "Check again",
+      checked: "Checked",
+      /** How many of all its name servers do. */
+      answering: (count: Count, all: string) =>
+        plural(count, { one: `${count.text} of ${all} answers`, other: `${count.text} of ${all} answer` }),
+    },
+    expiryNotice: "Expiry notice",
+    invoiceOf: (amount: string) => `Invoice ${amount}`,
     tabs: { dns: "DNS and email", leaving: "Transfer" },
     comparison: { field: "Field", here: "In wsctl", same: "Same" },
     costs: { title: "Costs", term: "Period" },

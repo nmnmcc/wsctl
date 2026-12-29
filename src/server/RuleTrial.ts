@@ -80,7 +80,7 @@ const mailsAbout = Effect.fnUntraced(function* (
         named,
       )
     : named;
-  return some.length * (told.length + (does.answer === "" ? 0 : 1));
+  return some.length * (told.length + (does.answer === "" && does.cannedId === null ? 0 : 1));
 });
 
 /** Tries a rule with the tickets that were opened in the last days, beside what it says now. */

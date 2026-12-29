@@ -85,6 +85,7 @@ const requests = [
   "askForReleases",
   "askForPlugins",
   "ratesDaily",
+  "askForCountries",
   "askForLeaks",
 ] as const;
 type Request = (typeof requests)[number];
@@ -103,7 +104,7 @@ export const RequestTable = <M>(
   { settings: { setting }, setup }: StaffTexts,
   fields: Fields.Fields<M, Values>,
   values: Pick<Values, Request>,
-  { domains, plugins, rates, releases, servers }: Outgoing.OutgoingRequests,
+  { countries, domains, plugins, rates, releases, servers }: Outgoing.OutgoingRequests,
 ) => {
   const { requests: own } = setup;
   const { format } = words;
@@ -121,6 +122,11 @@ export const RequestTable = <M>(
       whom: hostOf(Outgoing.exchangeRates),
       every: everyDay,
       last: rates.publishedOn === null ? null : format.day(rates.publishedOn),
+    },
+    askForCountries: {
+      whom: hostOf(Outgoing.registries),
+      every: format.duration(Duration.days(30)),
+      last: countries.askedAt,
     },
     askForLeaks: { whom: hostOf(Outgoing.leakedPasswords), every: own.onPassword, last: null },
   };

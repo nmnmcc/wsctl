@@ -27,6 +27,8 @@ import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { WhoseCondition } from "../overview/Narrowing.ts";
+import { ListAssignees } from "../planning/Assignees.ts";
 import { Debtors } from "./Debtors.ts";
 import { InvoiceState, wayText } from "./InvoiceState.ts";
 import { InvoicesActions } from "./ManyInvoices.ts";
@@ -59,6 +61,11 @@ export const Invoices = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
+    colleagues: {
+      query: ListAssignees,
+      args: ({ props: { route } }) =>
+        route.search.status === "overdue" ? { query: { kind: "Invoice" as const } } : undefined,
+    },
     invoices: {
       query: ListInvoices,
       args: ({ props: { route } }) =>
@@ -89,16 +96,10 @@ export const Invoices = Html.component({
 
       /** What can be done with the invoices of one customer, which are chosen there. */
       const forCustomer = (id: CustomerId) =>
-        h.div.class("row").children(
-          Opening(h, {
-            key: "merge",
-            props: { label: titles.MergeInvoices, href: StaffRoute.MergeInvoices.href({ params: { id } }) },
-          }),
-          Opening(h, {
-            key: "gather",
-            props: { label: titles.GatherInvoices, href: StaffRoute.GatherInvoices.href({ params: { id } }) },
-          }),
-        );
+        Opening(h, {
+          key: "gather",
+          props: { label: titles.GatherInvoices, href: StaffRoute.GatherInvoices.href({ params: { id } }) },
+        });
 
       const shelf = (name: InvoiceShelf | undefined, label: string) => ({
         label,
@@ -106,7 +107,7 @@ export const Invoices = Html.component({
         isCurrent: filter.status === name,
         href: StaffRoute.Invoices.href({
           search: {
-            ...Struct.omit(filter, ["group", "lateBy", "status"]),
+            ...Struct.omit(filter, ["assignee", "group", "lateBy", "status"]),
             ...(name === undefined ? {} : { status: name }),
             // Whoever is late is asked for all of it at once.
             ...(name === "overdue" ? { group: "customer" } : {}),
@@ -152,6 +153,11 @@ export const Invoices = Html.component({
         value: filter.lateBy === undefined ? undefined : `${filter.lateBy}`,
         options: Array.map(long, (days) => ({ value: `${days}`, label: own.lateFor(format.count(days)) })),
       });
+      const whose = WhoseCondition(
+        texts,
+        Option.getOrElse(AsyncResult.value(h.queries.colleagues), Array.empty),
+        filter.assignee,
+      );
       // The tabs above the list are the same choice.
       const status = FilterChoice({
         label: sales.state,
@@ -210,7 +216,7 @@ export const Invoices = Html.component({
                 tabs: shelves,
                 list: "Invoices",
                 asked: { _tag: "Invoices", filter: Struct.omit(filter, ["group"]) },
-                parts: [status, ...parts, lateBy],
+                parts: [status, ...parts, lateBy, whose],
                 saving,
               },
             }),
@@ -218,6 +224,7 @@ export const Invoices = Html.component({
               h,
               ...parts,
               filter.status === "overdue" && lateBy,
+              filter.status === "overdue" && whose,
               filter.status === "overdue" &&
                 FilterChoice({
                   label: own.group,
@@ -326,4 +333,4 @@ export const Invoices = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListInvoices.layer, SumInvoices.layer]));
+  .pipe(Component.provide([ListAssignees.layer, ListInvoices.layer, SumInvoices.layer]));

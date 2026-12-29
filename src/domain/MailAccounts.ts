@@ -222,16 +222,12 @@ const senders: Partial<Readonly<Record<MailServiceName, string>>> = {
 };
 
 /**
- * The text with which an account would do where its domain has none. From where an own server sends only its keeper
- * knows, and only the service has the key with which it signs, so there is nothing to propose.
+ * The text with which an address would do where its domain has none, if a service sends its mails. From where an own
+ * server sends only its keeper knows, and only the service has the key with which it signs, so there is nothing to propose.
  */
-export const recordFor = (
-  proof: SenderProof,
-  { address, service }: Pick<MailAccountView, "address" | "service">,
-): string | null => {
+export const recordFor = (proof: SenderProof, address: Email, service: MailServiceName | null): string | null => {
   if (proof === "DMARC") return `v=DMARC1; p=none; rua=mailto:${address}`;
-  if (proof === "DKIM") return null;
-  const sender = senders[service._tag];
+  const sender = service === null || proof === "DKIM" ? undefined : senders[service];
   return sender === undefined ? null : `v=spf1 include:${sender} ~all`;
 };
 

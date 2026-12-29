@@ -73,11 +73,11 @@ export const ChargingRules = Html.component({
     view: (h) => {
       const { words } = h.reads;
       const { charging: own, saved } = words.messages.common;
-      const { currency } = h.props;
+      const { currency, isByHand } = h.props;
       return ChargingForm(h, {
         props: {
           subject: null,
-          initial: filled(Struct.omit(h.props, ["currency"])),
+          initial: filled(Struct.omit(h.props, ["currency", "isByHand"])),
           success: saved,
         },
         view: (form) => {
@@ -86,16 +86,20 @@ export const ChargingRules = Html.component({
             fields.group(
               "charging",
               { label: own.title },
-              fields.checkbox(fields.cell("isAutomatic"), { label: own.automatic }),
-              fields.optionalInteger(fields.cell("noticeDays"), {
-                label: own.notice,
-                unit: own.days,
-                none: own.none,
-              }),
-              fields.optionalInteger(fields.cell("day"), { label: own.day, none: own.whenDue }),
-              fields.optionalAmount(fields.cell("limit"), currency, { label: own.limit, none: own.none }),
+              ...(isByHand
+                ? [h.p.children(own.byHand)]
+                : [
+                    fields.checkbox(fields.cell("isAutomatic"), { label: own.automatic }),
+                    fields.optionalInteger(fields.cell("noticeDays"), {
+                      label: own.notice,
+                      unit: own.days,
+                      none: own.none,
+                    }),
+                    fields.optionalInteger(fields.cell("day"), { label: own.day, none: own.whenDue }),
+                    fields.optionalAmount(fields.cell("limit"), currency, { label: own.limit, none: own.none }),
+                    fields.checkbox(fields.cell("chargesNext"), { label: own.next }),
+                  ]),
               fields.checkbox(fields.cell("usesCredit"), { label: own.usesCredit }),
-              fields.checkbox(fields.cell("chargesNext"), { label: own.next }),
             ),
             fields.save("side"),
           );

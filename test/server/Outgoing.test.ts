@@ -35,6 +35,7 @@ layer(World.layer, { buildPerTest: true })("What wsctl asks of others", (test) =
         releases: { askedAt: null },
         plugins: { names: [], askedAt: null },
         rates: { publishedOn: null },
+        countries: { askedAt: null },
       });
 
       const [server] = yield* inquiry(Servers.list);

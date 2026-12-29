@@ -193,6 +193,7 @@ const setup: ReadonlyArray<SetupGroup> = [
       place("Statuses", StaffRoute.Statuses, "flag"),
       place("TicketRules", StaffRoute.TicketRules, "play"),
       rules("mails", "send"),
+      place("MailDomains", StaffRoute.MailDomains, "domain"),
       place("MailTemplates", StaffRoute.MailTemplates, "mail"),
       place("MailFilters", StaffRoute.MailFilters, "filter"),
       place("Notifications", StaffRoute.Notifications, "bell"),

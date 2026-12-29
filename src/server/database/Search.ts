@@ -40,6 +40,8 @@ export const searchable = {
   activity: ({ activity }: Columns<"activity">) =>
     folded(sql`jsonb_path_query_array(${activity}, 'strict $.** ? (@.type() == "string")')::text`),
   affiliate: ({ code }: Columns<"code">) => joined(code),
+  /** Its texts stand together in one column, as readers of the help search in them as well. */
+  article: ({ searchable: text }: Columns<"searchable">) => folded(text),
   bankEntry: ({ party, partyAccount, text }: Columns<"party" | "partyAccount" | "text">) =>
     joined(party, partyAccount, text),
   billable: ({ description }: Columns<"description">) => joined(description),

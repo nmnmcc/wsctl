@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, type Context, DateTime, Duration, Effect, Layer, Stream, Struct } from "effect";
+import { Array, type Context, DateTime, Duration, Effect, Layer, Stream, Struct, Option } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
@@ -231,6 +231,26 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
         }),
       );
       assert.isEmpty(yield* left);
+
+      // Each step says what there is of it, and whether that is only for tests.
+      const steps = Array.map(yield* inquiry(Health.firstSteps), ({ holding, isTest, step }) => [
+        step,
+        holding,
+        isTest,
+      ]);
+      assert.deepInclude(steps, ["payment", { _tag: "Modules", modules: ["banktransfer"] }, false]);
+      assert.deepInclude(steps, ["product", { _tag: "Count", count: 1 }, false]);
+      assert.deepInclude(steps, ["order", null, false]);
+      yield* operation(
+        Payments.saveGateway({
+          name: "stripe",
+          enabled: true,
+          settings: { ...settings, publishableKey: "pk_test_1", secretKey: "sk_test_1", webhookSecret: "whsec_1" },
+        }),
+      );
+      const playing = yield* inquiry(Health.firstSteps).pipe(World.stripeWith({ isTest: true }));
+      const paying = Array.findFirst(playing, ({ step }) => step === "payment");
+      assert.isTrue(Option.exists(paying, ({ isTest }) => isTest));
     }),
   );
 });

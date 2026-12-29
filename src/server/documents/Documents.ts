@@ -1200,6 +1200,7 @@ export const enclosures = Layer.effect(
           // Whoever sends it has said whether it has files.
           PaymentReminder: ({ invoices, isEnclosed }) =>
             isEnclosed ? made(Effect.forEach(invoices, (id) => invoiceSheet(id))) : none,
+          PaymentRequested: ({ isEnclosed, payableId }) => (isEnclosed ? made(ofPayable(payableId)) : none),
           PaymentShared: ({ isEnclosed, linkId }) => (isEnclosed ? made(ofPayable(linkId)) : none),
           PaymentReceipt: ({ payableId }) => some(ofPayable(payableId)),
           // What staff write about an invoice takes it along as the mails of wsctl do.

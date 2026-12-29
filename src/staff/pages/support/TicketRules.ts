@@ -90,9 +90,9 @@ export const TicketRules = Html.component({
       const { common } = words.messages;
       const { format } = words;
       const { rules: own } = texts.support;
-      const { colleagues, departments, groups, placeholders, products, rules: found, statuses } = h.queries;
+      const { canned, colleagues, departments, groups, placeholders, products, rules: found, statuses } = h.queries;
       const add = { label: own.add, icon: "add" as const, href: StaffRoute.NewTicketRule.href() };
-      const offers = offeredTo(visit, { colleagues, departments, groups, placeholders, products, statuses });
+      const offers = offeredTo(visit, { canned, colleagues, departments, groups, placeholders, products, statuses });
       const { ids } = Wish.shown<typeof Order.Type>({}, wish, going);
 
       return Page(h, {

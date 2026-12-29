@@ -252,6 +252,7 @@ export const common: Common = {
   charging: {
     title: "Einstellungen",
     automatic: "Automatische Abbuchung",
+    byHand: "Manuelle Zahlung vereinbart",
     notice: "Hinweis vor einer Abbuchung",
     days: "Tage",
     day: "Abbuchung am Tag des Monats",

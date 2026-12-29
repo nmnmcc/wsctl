@@ -33,6 +33,7 @@ export const StoredRule = Schema.Literals([
   "fields_on_invoice",
   "products_slug_taken",
   "articles_slug_taken",
+  "download_versions_number_taken",
   "products_in_stock",
   "product_upgrades_panel",
   "options_quantities",
@@ -134,6 +135,7 @@ export const ProgramRule = Schema.Literals([
   /** There is no server that takes the files of reports. */
   "delivery_server_missing",
   /** Something goes there regularly. */
+  "canned_reply_in_use",
   "delivery_server_in_use",
   "bank_entry_settled",
   "documents_too_many",
@@ -199,6 +201,8 @@ export const ProgramRule = Schema.Literals([
   "notices_not_allowed",
   "domain_required",
   "download_empty",
+  /** A version of a file came out on a day that is to come. */
+  "version_in_future",
   "file_missing",
   "file_not_stored",
   "file_waiting",
@@ -300,6 +304,7 @@ export const ProgramRule = Schema.Literals([
   "payment_under_way",
   "transfer_not_awaited",
   "charge_not_movable",
+  "charge_not_automatic",
   "objections_off",
   "invoice_objected",
   "iban_wrong",
@@ -398,6 +403,7 @@ export const ProgramRule = Schema.Literals([
   "last_way_in",
   "service_not_active",
   "service_not_in_state",
+  "services_not_late",
   "server_full",
   "network_blocked",
   "sign_in_elsewhere",
@@ -428,6 +434,7 @@ export const ProgramRule = Schema.Literals([
   "mail_for_one_person",
   "mail_without_reader",
   "mail_incomplete",
+  "trial_unknown",
   "time_free",
   "time_in_future",
   "time_running",

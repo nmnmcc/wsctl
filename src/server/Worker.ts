@@ -29,6 +29,7 @@ import * as Departures from "./Departures.ts";
 import * as Digests from "./Digests.ts";
 import * as Dispatches from "./Dispatches.ts";
 import * as DomainWork from "./DomainWork.ts";
+import * as Downloads from "./Downloads.ts";
 import * as ExtensionPrices from "./ExtensionPrices.ts";
 import * as Failures from "./Failures.ts";
 import * as Courier from "./hooks/Courier.ts";
@@ -392,6 +393,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMoment(Relocations.run, "No service went on to another server");
     yield* everyMoment(StockWaits.run, "Nobody was told of what has arrived for them");
     yield* everyMinute(Scans.run, "The files that wait for it were not shown to the scanner");
+    yield* everyMinute(Downloads.announce, "Nobody was told of new versions of files");
     yield* everyMinute(SavedViews.tell, "The saved views were not looked through");
     yield* everyMinute(Watching.run, "wsctl was not looked over");
     yield* everyMinute(Digests.order, "Nobody was told of what was gathered for them");

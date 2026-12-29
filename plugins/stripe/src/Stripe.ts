@@ -43,7 +43,7 @@ const Settings = Schema.Struct({
   keepMethods: Setting.Flag,
   publishableKey: PublishableKey,
   secretKey: Setting.Secret,
-  webhookSecret: Setting.Secret,
+  webhookSecret: Setting.OptionalSecret,
 });
 
 const base = "https://api.stripe.com/v1";
@@ -112,6 +112,10 @@ const Currency = Schema.String.pipe(
 const Metadata = Schema.Record(Schema.String, Schema.String);
 
 const listOf = <S extends Schema.Constraint>(item: S) => Schema.Struct({ data: Schema.Array(item) });
+
+/** Where Stripe sends its notifications. */
+const Endpoint = Schema.Struct({ id: Schema.String.check(Schema.isPattern(/^we_\w+$/)), url: Schema.String });
+const MadeEndpoint = Schema.Struct({ ...Endpoint.fields, secret: Schema.RedactedFromValue(Schema.NonEmptyString) });
 
 /** What Stripe says of something that went wrong: in a sentence, and by a code, which banks make more precise. */
 const Trouble = Schema.Struct({
@@ -676,7 +680,10 @@ const connect = (client: HttpClient.HttpClient, secretKey: Redacted.Redacted) =>
       HttpClientRequest.post(`${base}${path}`, { headers }).pipe(HttpClientRequest.bodyUrlParams(parameters)),
     );
 
-  return { get, post };
+  const remove = (path: string) =>
+    ask(Schema.Struct({ deleted: Schema.Boolean }), HttpClientRequest.delete(`${base}${path}`));
+
+  return { get, post, remove };
 };
 
 /**
@@ -724,36 +731,39 @@ const methodOf = (token: Redacted.Redacted) =>
 
 const isUnderway = (status: string): boolean => status === "succeeded" || status === "processing";
 
+/** What Stripe tells wsctl of. */
+const events = [
+  "checkout.session.completed",
+  "checkout.session.async_payment_succeeded",
+  "checkout.session.async_payment_failed",
+  "payment_intent.processing",
+  "payment_intent.succeeded",
+  "payment_intent.payment_failed",
+  "charge.refunded",
+  "refund.created",
+  "refund.updated",
+  "refund.failed",
+  "setup_intent.succeeded",
+  "payment_method.automatically_updated",
+  "mandate.updated",
+  "charge.dispute.created",
+  "charge.dispute.updated",
+  "charge.dispute.closed",
+  "charge.dispute.funds_withdrawn",
+  "charge.dispute.funds_reinstated",
+];
+
 export const stripe = Gateway.make({
   settings: Settings,
   means: "card",
   notifications: {
-    events: [
-      "checkout.session.completed",
-      "checkout.session.async_payment_succeeded",
-      "checkout.session.async_payment_failed",
-      "payment_intent.processing",
-      "payment_intent.succeeded",
-      "payment_intent.payment_failed",
-      "charge.refunded",
-      "refund.created",
-      "refund.updated",
-      "refund.failed",
-      "setup_intent.succeeded",
-      "payment_method.automatically_updated",
-      "mandate.updated",
-      "charge.dispute.created",
-      "charge.dispute.updated",
-      "charge.dispute.closed",
-      "charge.dispute.funds_withdrawn",
-      "charge.dispute.funds_reinstated",
-    ],
+    events,
     before: "webhookSecret",
   },
   open: Effect.fnUntraced(function* ({ keepMethods, publishableKey, secretKey, webhookSecret }) {
     const { verifying: client } = yield* Http.Http;
     const signed = Effect.provideService(Mac.Mac, yield* Mac.Mac);
-    const { get, post } = connect(client, secretKey);
+    const { get, post, remove } = connect(client, secretKey);
 
     const paymentOf = (id: string): Events =>
       Effect.map(get(DetailedIntent, `/payment_intents/${id}`, { "expand[]": details }), outcomeOf);
@@ -1008,8 +1018,25 @@ export const stripe = Gateway.make({
         return { _tag: "Redirect", url };
       }),
 
+      subscribe: Effect.fn("Stripe.subscribe")(function* (url) {
+        const { id, secret } = yield* post(MadeEndpoint, "/webhook_endpoints", {
+          url: url.href,
+          description: "wsctl",
+          api_version: version,
+          "enabled_events[]": events,
+        });
+        // Stripe tells a secret only once, so what another endpoint sends to the same address cannot be believed any more.
+        const { data } = yield* get(listOf(Endpoint), "/webhook_endpoints", { limit: 100 });
+        yield* Effect.forEach(
+          Array.filter(data, (one) => one.url === url.href && one.id !== id),
+          (one) => remove(`/webhook_endpoints/${one.id}`),
+          { discard: true },
+        );
+        return secret;
+      }),
+
       notified: Effect.fn("Stripe.notified")(function* (notification) {
-        if (!(yield* signed(isGenuine(webhookSecret, notification))))
+        if (webhookSecret === undefined || !(yield* signed(isGenuine(webhookSecret, notification))))
           return yield* Failure.refused("The notification is not signed by Stripe, or it is too old.");
         const { type } = yield* Gateway.notice(Schema.Struct({ type: Schema.String }))(notification);
         const report = (about: (payment: string) => Events) =>

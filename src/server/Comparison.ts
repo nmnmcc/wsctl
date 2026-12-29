@@ -471,23 +471,21 @@ const ownerFor = Effect.fnUntraced(function* (
   const customer = Array.findFirst(found, ({ owner }) => isReached(email, owner));
   if (Option.isSome(customer)) return { customerId: customer.value.id, isNew: false };
   const { code } = yield* Currencies.standard;
-  const added = yield* Accounts.create(
-    {
-      name: account.name || account.company || account.domain || account.username,
-      reading: "",
-      company: account.company,
-      address: null,
-      phone: null,
-      taxId: "",
-      language: settings.language,
-      timeZone: null,
-      marketing: "none",
-      email,
-      currency: code,
-      isKnown: true,
-    },
-    invites,
-  );
+  const added = yield* Accounts.create({
+    name: account.name || account.company || account.domain || account.username,
+    reading: "",
+    company: account.company,
+    address: null,
+    phone: null,
+    taxId: "",
+    language: settings.language,
+    timeZone: null,
+    marketing: "none",
+    email,
+    currency: code,
+    isKnown: true,
+    isTold: invites,
+  });
   return { customerId: added, isNew: true };
 });
 

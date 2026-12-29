@@ -10,7 +10,7 @@ import { Hit } from "./Search.ts";
 import { some } from "./Several.ts";
 import { Colleague } from "./Support.ts";
 import { Line, Notes, OptionalLine } from "./Text.ts";
-import { WhoseWork } from "./Workbench.ts";
+import { WhoseWork } from "./WhoseWork.ts";
 
 /** One of the things that a to-do consists of. One that is new has no ID yet. */
 export const TodoStepInput = Schema.Struct({ id: Schema.optionalKey(TodoStepId), title: Line });

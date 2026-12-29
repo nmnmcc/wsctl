@@ -5,6 +5,7 @@
 import { and, type AnyColumn, eq, inArray, lt, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, Struct } from "effect";
 
+import type { Defence } from "#domain/Blocks";
 import * as CalendarDate from "#domain/CalendarDate";
 import { monthsOf, Recurring } from "#domain/Cycle";
 import { Language } from "#domain/Language";
@@ -16,6 +17,7 @@ import { LiveDomainStatus, LiveServiceStatus, OpenCustomerStatus, RunningService
 import { isOwnCredit } from "./Books.ts";
 import * as tables from "./database/schema/index.ts";
 import { within } from "./database/Search.ts";
+import { countryOf } from "./NetworkCountries.ts";
 import type { Relieved } from "./Taxes.ts";
 import { converted, ownCurrency, worth, worths } from "./Worths.ts";
 
@@ -63,6 +65,7 @@ const {
   tickets,
   timeEntries,
   transactions,
+  turnedAway,
   upgrades,
   usageDays,
 } = tables;
@@ -115,6 +118,24 @@ const named = (kind: RelatedKind, id: SQLWrapper, name: SQLWrapper) =>
     'name', ${name},
     'about', case when ${id} is not null then jsonb_build_object('_tag', ${kind}::text, 'id', ${id}) end
   ) end`;
+
+/** How often each defence has turned somebody away. A puzzle can be asked for on one day and solved on the next. */
+const timesOf = (by: Defence) =>
+  sql`greatest(0, coalesce(sum(${turnedAway.times}) filter (where ${turnedAway.by} = ${by}), 0))`;
+const defences = { failedSignIns: timesOf("sign_in"), blocked: timesOf("block"), unsolved: timesOf("captcha") };
+const attempts = sql`${defences.failedSignIns} + ${defences.blocked} + ${defences.unsolved}`;
+
+const turnedWithin = ({ from, until }: Question) => sql`${turnedAway.day} between ${from} and ${until}`;
+
+/** The country of each network from which somebody was turned away. */
+const placed = (question: Question) => sql`placed as (
+  select each.network, ${countryOf(sql`each.network`)} as country
+  from (select distinct ${turnedAway.network} from ${turnedAway} where ${turnedWithin(question)}) as each
+)`;
+const fromPlaces = (question: Question) => sql`from (
+    select ${turnedAway}.*, coalesce(${turnedAway.country}, placed.country) as place
+    from ${turnedAway} left join placed on placed.network = ${turnedAway.network} where ${turnedWithin(question)}
+  ) as ${turnedAway}`;
 
 const theCustomer = named("Customer", customers.id, customers.name);
 /** Whoever has written a ticket, who may be nobody that has an account. */
@@ -1539,6 +1560,32 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       left join ${customers} on ${customers.id} = ${tickets.customerId}
       where ${within(ticketOpinions.createdAt, question)}
       order by ${ticketOpinions.createdAt} desc, ${tickets.id}`,
+  }),
+  turned_away: ({ from, until }) => ({
+    given: sql`days as (select generate_series(${from}::date, ${until}::date, interval '1 day')::date as day)`,
+    columns: { day: sql`days.day`, ...defences, attempts },
+    from: sql`from days left join ${turnedAway} on ${turnedAway.day} = days.day group by days.day order by days.day`,
+  }),
+  turned_away_countries: (question) => ({
+    given: placed(question),
+    columns: {
+      country: sql`place`,
+      networks: sql`count(distinct ${turnedAway.network}) filter (where ${turnedAway.times} > 0)`,
+      attempts,
+      ...defences,
+    },
+    from: sql`${fromPlaces(question)} group by place having ${attempts} > 0 order by ${attempts} desc, place nulls last`,
+  }),
+  turned_away_networks: (question) => ({
+    given: placed(question),
+    columns: {
+      network: turnedAway.network,
+      country: sql`place`,
+      attempts,
+      ...defences,
+      lastOn: sql`max(${turnedAway.day})`,
+    },
+    from: sql`${fromPlaces(question)} group by ${turnedAway.network}, place having ${attempts} > 0 order by ${attempts} desc, ${turnedAway.network} nulls last`,
   }),
   low_scores: (question) => ({
     columns: {

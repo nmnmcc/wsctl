@@ -47,6 +47,7 @@ import { QuoteView } from "#domain/Quotes";
 import { InvoiceName } from "#domain/Reference";
 import { SessionView } from "#domain/Sessions";
 import { ApiKeyInput } from "#domain/Staff";
+import { GroupTerms } from "#domain/Terms";
 import { Email, HostName } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
@@ -220,6 +221,9 @@ describe("The contract", () => {
       "content.article",
       "content.countView",
       "content.vote",
+      "content.downloadView",
+      "content.downloadVersions",
+      "content.downloadFeed",
       "content.download",
       "content.picture",
       "content.networkIssues",
@@ -519,9 +523,7 @@ const password = Redacted.make("correct horse battery");
 const resellers = {
   name: "Resellers",
   discount: 0,
-  overdueExempt: false,
-  separateInvoices: false,
-  separateLines: false,
+  ...Record.map(GroupTerms.fields, () => false),
 };
 
 const posting = (body: Schema.Json): Sent => ({ method: "POST", body });
@@ -1112,6 +1114,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.deepStrictEqual(
         Array.map(open, ({ called }) => called.name),
         [
+          "quotes.open",
           "content.countAnnouncementView",
           "content.missed",
           "content.countView",

@@ -80,7 +80,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
-import * as Downloads from "./Downloads.ts";
+import * as DownloadVersions from "./DownloadVersions.ts";
 import * as Erasure from "./Erasure.ts";
 import * as ExtensionPrices from "./ExtensionPrices.ts";
 import * as Failures from "./Failures.ts";
@@ -115,10 +115,12 @@ import {
 } from "./LateServices.ts";
 import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
+import * as MailDomains from "./MailDomains.ts";
 import * as Metering from "./Metering.ts";
 import * as Modules from "./Modules.ts";
 import * as MonthlyFigures from "./MonthlyFigures.ts";
 import * as Network from "./Network.ts";
+import * as NetworkCountries from "./NetworkCountries.ts";
 import { begun } from "./Occasion.ts";
 import { asked, audit, first, inquiry, known, Office, office, onItsOwn, operation, withAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
@@ -137,6 +139,7 @@ import * as StatementSending from "./StatementSending.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
+import { isAgreed, without } from "./Terms.ts";
 import { troubleOf } from "./Trouble.ts";
 import * as Upgrades from "./Upgrades.ts";
 import * as Usage from "./Usage.ts";
@@ -372,7 +375,7 @@ const renewals = part({
     const isInvoiced = (nextInvoice: SQLWrapper, kind: Renewed) => {
       const last = (chargeDay: number | null) => sql`${horizon(kind, { chargeDay, chargeExempt: false })}::date`;
       const chosen = Array.map(Array.range(1, 31), (day) => sql`when ${day}::int then ${last(day)}`);
-      return sql`${nextInvoice} <= case case when ${customers.chargeExempt} then null else ${customers.chargeDay} end
+      return sql`${nextInvoice} <= case case when ${isAgreed("chargeExempt", customers)} then null else ${customers.chargeDay} end
         ${sql.join(chosen, sql` `)} else ${last(null)} end`;
     };
     const begins = ({ cycle, nextInvoice }: typeof services) =>
@@ -549,7 +552,7 @@ const announcedCharges = part({
         owed: true,
         chargesTried: 0,
         chargeTold: false,
-        customer: { payMethods: true, chargeExempt: false, chargeNoticeDays: { isNotNull: true } },
+        customer: { ...without("chargeExempt"), payMethods: true, chargeNoticeDays: { isNotNull: true } },
       }),
       with: { customer: { columns: { chargeExempt: true, chargeLimit: true, chargeNoticeDays: true } } },
     });
@@ -586,7 +589,7 @@ const charges = part({
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
     const keepers = yield* Payments.renewers;
-    const kept = { customer: { payMethods: true, chargeExempt: false } };
+    const kept = { customer: { payMethods: true } } as const;
     const invoices = yield* read.query.invoices.findMany({
       columns: {
         id: true,
@@ -602,7 +605,7 @@ const charges = part({
       with: { customer: { columns: { chargeExempt: true, chargeLimit: true } } },
       where: (yield* pursued)({
         owed: true,
-        customer: { chargeExempt: false },
+        customer: without("chargeExempt"),
         OR: [{ chargeOn: { lte: today } }, { dueOn: { lte: CalendarDate.addDays(today, settings.chargeDaysBefore) } }],
         AND: [Array.isReadonlyArrayNonEmpty(keepers) ? { OR: [kept, { gateway: { in: [...keepers] } }] } : kept],
       }),
@@ -694,7 +697,7 @@ const reminders = part({
       with: { items: ofSpared },
       where: (yield* pursued)({
         dueOn: { lte: CalendarDate.addDays(today, settings.remindDaysBefore ?? 0) },
-        OR: [{ dueOn: { gte: today } }, { customer: { noticeExempt: false } }],
+        OR: [{ dueOn: { gte: today } }, { customer: without("noticeExempt") }],
       }),
     });
     return pipe(
@@ -876,13 +879,13 @@ const keptNotice = 7;
 const keptAhead = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
-    const { settings, today } = yield* Office;
-    if (settings.keepEndedFor === null || settings.keepEndedFor <= keptNotice) return [];
+    const { today } = yield* Office;
     return yield* read.query.services.findMany({
       columns: { id: true, customerId: true, keptUntil: true },
       where: {
         keptUntil: { gt: today, lte: CalendarDate.addDays(today, keptNotice) },
-        RAW: ({ keptUntil, remindedOf }) => sql`${remindedOf} is distinct from ${keptUntil}`,
+        RAW: ({ keptUntil, remindedOf, terminatedOn }) =>
+          sql`${remindedOf} is distinct from ${keptUntil} and ${keptUntil} - ${terminatedOn} > ${keptNotice}`,
       },
     });
   }),
@@ -1324,8 +1327,8 @@ const outdated = Effect.gen(function* () {
     digestEntries,
     domainFindings: findings,
     domainOffers,
+    downloadVersions,
     fieldValues,
-    formerFiles,
     formerSettings,
     forwardConsents,
     keptCalls,
@@ -1371,7 +1374,7 @@ const outdated = Effect.gen(function* () {
     [formerSettings, lt(formerSettings.until, now)],
     [sharedSecrets, lt(sharedSecrets.endsAt, now)],
     // What nothing names any more is removed from its store afterwards.
-    [formerFiles, lt(formerFiles.keptUntil, now)],
+    [downloadVersions, lt(downloadVersions.keptUntil, now)],
     [postponements, lte(postponements.until, today)],
     [domainOffers, lt(domainOffers.until, today)],
     [methodLinks, lt(methodLinks.until, today)],
@@ -1445,7 +1448,19 @@ const backups = atOnce({
 
 const connectionTests = atOnce({ due: Effect.map(Connections.testable, onlyCounted), act: Connections.testAll });
 
-const fileChecks = atOnce({ due: Effect.map(Downloads.checkable, onlyCounted), act: Downloads.checkAll });
+const mailTests = atOnce({ due: Effect.map(MailDomains.testable, onlyCounted), act: MailDomains.testAll });
+
+/** Without the list, or with an old one, only a report knows less. So it is tried again on the next day, and nobody is alarmed. */
+const networkPlaces = atOnce({
+  due: Effect.map(NetworkCountries.isDue, (isDue) => onlyCounted(isDue ? 1 : 0)),
+  act: Effect.as(NetworkCountries.take, 1).pipe(
+    Effect.catchTag("ModuleError", ({ detail }) =>
+      Effect.as(Effect.logWarning("The list of the countries of networks could not be taken", detail), 0),
+    ),
+  ),
+});
+
+const fileChecks = atOnce({ due: Effect.map(DownloadVersions.checkable, onlyCounted), act: DownloadVersions.checkAll });
 
 /** What each task does. They are done in the order of `DailyTask`. */
 const parts = {
@@ -1492,6 +1507,8 @@ const parts = {
   compare: comparisons,
   test: connectionTests,
   check_files: fileChecks,
+  test_mails: mailTests,
+  place_networks: networkPlaces,
   announce_work: workAhead,
   follow_up: followUps,
   affiliate_month: affiliateMonths,

@@ -61,7 +61,7 @@ export const offeredTo = <E>(
   { groups, products, ...others }: { readonly [K in keyof Offers]: AsyncResult.AsyncResult<Offers[K], E> },
 ): AsyncResult.AsyncResult<Offers, E> =>
   AsyncResult.all({
-    ...Struct.pick(others, ["colleagues", "departments", "placeholders", "statuses"]),
+    ...Struct.pick(others, ["canned", "colleagues", "departments", "placeholders", "statuses"]),
     groups: visit.sees("CustomerGroups") ? groups : AsyncResult.success([]),
     products: visit.sees("Products") ? products : AsyncResult.success([]),
   });

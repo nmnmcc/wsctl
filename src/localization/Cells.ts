@@ -8,6 +8,7 @@ import { differing, type DomainFacts, type DomainFinding } from "#domain/Domains
 import type { OwnInvoiceEntry } from "#domain/Invoices";
 import { endonyms } from "#domain/Language";
 import type { ModuleKind, NamedModules } from "#domain/Modules";
+import { writtenAs } from "#domain/Network";
 import type { PaidBy, PaymentView, WayToPay } from "#domain/Payments";
 import { Cell } from "#domain/Reports";
 import { Suspension } from "#domain/Suspension";
@@ -146,6 +147,7 @@ export const cellText = (
     },
     Domain: ({ value }) => format.host(value),
     Country: ({ value }) => format.country(value),
+    Network: ({ value }) => writtenAs(value),
     Module: ({ value }) => moduleName(value, { modules, translate }),
     Gateway: ({ value }) => moduleName(value, { modules, translate }),
     Registrar: ({ value }) => moduleName(value, { modules, translate }),
