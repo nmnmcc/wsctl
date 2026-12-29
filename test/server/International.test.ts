@@ -43,10 +43,31 @@ const books = "xn--bcher-kva";
 
 /** Staff change the language of a domain, and keep everything else. */
 const edit = Effect.fnUntraced(function* (customerId: CustomerId, id: DomainId, language: NameLanguage | null) {
-  const { agreed, agreedExtras, expiresOn, gateway, notes, registrant, registrar, status, years } = yield* inquiry(
-    Domains.staffView(id),
-  );
-  const values = { agreed, agreedExtras, expiresOn, gateway, notes, registrant, registrar, status, years, language };
+  const {
+    agreed,
+    agreedExtras,
+    expiresOn,
+    gateway,
+    notes,
+    priceGuaranteedUntil,
+    registrant,
+    registrar,
+    status,
+    years,
+  } = yield* inquiry(Domains.staffView(id));
+  const values = {
+    agreed,
+    agreedExtras,
+    expiresOn,
+    gateway,
+    notes,
+    priceGuaranteedUntil,
+    registrant,
+    registrar,
+    status,
+    years,
+    language,
+  };
   return yield* ruleOf(World.onAccount(customerId, Domains.edit(id, values)));
 });
 

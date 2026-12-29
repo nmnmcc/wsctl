@@ -1,9 +1,9 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Exit, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Exit, Order, Schema, Struct } from "effect";
 
 import { Amount, zero } from "#domain/Amount";
-import { CalendarDate } from "#domain/CalendarDate";
+import * as CalendarDate from "#domain/CalendarDate";
 import { agree } from "#domain/Discount";
 import type { PriceChangeId, ProductId, ServiceId } from "#domain/Ids";
 import { type PriceChange, PriceChangeOrder, PriceChangePreview, PriceChangeView } from "#domain/PriceChanges";
@@ -142,7 +142,7 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
         states: { planned: 3, applied: 0, dropped: 0 },
       });
       assert.deepStrictEqual(yield* Effect.forEach(all, (one) => priceOf(one.id)), [1000, 10_000, 1000, 1050]);
-      const planned = { price: World.dollars(1050), from: CalendarDate.make("2025-03-15") };
+      const planned = { price: World.dollars(1050), from: CalendarDate.CalendarDate.make("2025-03-15") };
       World.isWith(yield* inquiry(Services.staffView(own.id)), { planned });
       World.isWith(yield* inquiry(ofAccount(ada.id)(OwnServices.view(World.contactOf(ada.id, ["services"]), own.id))), {
         later: { from: planned.from, prices: [{ cycle: "monthly", price: planned.price }] },
@@ -439,6 +439,79 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
         Array.map(preview.prices, ({ next, now }): ReadonlyArray<number> => [now.amount, next.amount]),
         [[before, 1700]],
       );
+    }),
+  );
+
+  test.effect("wait until the price of now is guaranteed no more, unless they are lower", () =>
+    Effect.gen(function* () {
+      yield* World.setRules(fiveDaysBefore);
+      const { id } = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const usual = yield* World.running(id, product);
+      const spared = yield* World.running(id, product);
+      const guarantee = (until: string | null) =>
+        operation(
+          Services.withOwnerOf(spared.id)(
+            Effect.flatMap(Services.serviceOf(spared.id), (service) =>
+              Services.revise(service, {
+                priceGuaranteedUntil: until === null ? null : CalendarDate.CalendarDate.make(until),
+              }),
+            ),
+          ),
+        );
+      const from = Effect.map(inquiry(Services.staffView(spared.id)), ({ planned }) => planned?.from);
+      yield* guarantee("2025-03-15");
+
+      World.isWith(yield* previewOf(held({ price: { _tag: "Lowered", amount: 100 } })), {
+        guaranteed: 0,
+        begins: { first: "2025-02-15", last: "2025-02-15" },
+      });
+      World.isWith(yield* previewOf(held()), {
+        count: 2,
+        guaranteed: 1,
+        begins: { first: "2025-02-15", last: "2025-04-15" },
+      });
+      yield* plan(held(), 2);
+      assert.strictEqual(yield* from, "2025-04-15");
+      yield* guarantee("2025-05-20");
+      assert.strictEqual(yield* from, "2025-06-15", "it follows what is guaranteed since");
+      yield* guarantee(null);
+      assert.strictEqual(yield* from, "2025-02-15");
+      yield* guarantee("2025-03-15");
+
+      const renewal = (day: string) =>
+        Effect.gen(function* () {
+          yield* World.setDay(day);
+          yield* World.onAccount(id, Renewals.invoice);
+          return [yield* priceOf(usual.id), yield* priceOf(spared.id)];
+        });
+      assert.deepStrictEqual(yield* renewal("2025-03-12"), [1050, 1000]);
+      assert.deepStrictEqual(yield* renewal("2025-04-12"), [1050, 1050]);
+      assert.deepStrictEqual(
+        Array.sort(yield* billed(id), Order.Number),
+        [1000, 1000, 1050, 1050, 1050, 1050],
+        "both were billed three times, one of them twice at the price that it had",
+      );
+    }),
+  );
+
+  test.effect("wait for domains too", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { invoice } = yield* World.order(id, { domains: [World.cartDomain("one.com")] });
+      yield* World.pay(invoice, "1");
+      yield* World.work;
+      const domain = yield* World.onlyDomain;
+      yield* operation(
+        Domains.withOwnerOf(domain.id)(
+          Effect.flatMap(Domains.domainOf(domain.id), (one) =>
+            Domains.revise(one, { priceGuaranteedUntil: domain.nextInvoice }),
+          ),
+        ),
+      );
+      const { nextInvoice: next, years } = domain;
+      const later = CalendarDate.addYears(next, years);
+      World.isWith(yield* previewOf(held({ of: domains })), { guaranteed: 1, begins: { first: later, last: later } });
     }),
   );
 

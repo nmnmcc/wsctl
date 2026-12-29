@@ -216,6 +216,8 @@ export const customers = snakeCase.table(
     chargeNoticeDays: integer(),
     /** Whether the next payment method is charged on the same day if one is declined. */
     chargesNext: boolean().notNull().default(true),
+    /** The day of the month on which invoices are charged. Without one, each is charged when it is due. */
+    chargeDay: integer(),
     /** How often a statement of the account is sent by itself. */
     statementEvery: text().$type<StatementRhythm>(),
     /** The last day that is behind the customer: of the last statement, or of what was over before they wanted any. */
@@ -262,6 +264,7 @@ export const customers = snakeCase.table(
     check("customers_credit_covers", sql`${t.credit} >= 0`),
     check("customers_charge_limit", sql`${t.chargeLimit} > 0`),
     check("customers_charge_notice", sql`${t.chargeNoticeDays} > 0`),
+    check("customers_charge_day", sql`${t.chargeDay} between 1 and 31`),
     check("customers_statement", sql`(${t.statementEvery} is null) = (${t.statementUntil} is null)`),
     check("customers_closed", sql`${t.status} <> 'closed' or ${t.closing} is not null`),
     // What the books refer to stays, and nothing that tells who the customer was.

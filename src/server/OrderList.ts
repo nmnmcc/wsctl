@@ -21,7 +21,7 @@ import { contentsIn, placerOf } from "./Orders.ts";
 import { paidAs, stateNow } from "./OrderStates.ts";
 import { invoiceName } from "./Reference.ts";
 
-const { admins, currencies, customers, domains, invoices, orderLabels, orders, services, users } = tables;
+const { admins, currencies, customers, domains, invoices, orderLabels, orders, services, ticketOrders, users } = tables;
 
 /** Finds orders by their number, their customer, a domain in them, or the address that they came from. */
 const mentioning = Effect.fnUntraced(function* (search: string) {
@@ -58,12 +58,20 @@ type OrderSelection = Omit<StaffOrderFilter, "before" | "order">;
 
 /** What a filter asks of orders and their invoices. */
 const meant = Effect.fnUntraced(function* (filter: OrderSelection) {
-  const { customerId, labelId, network, payment, placedFrom, placedUntil, promotionId, search, status } = filter;
+  const { customerId, labelId, network, payment, placedFrom, placedUntil, promotionId, search, status, ticketId } =
+    filter;
+  const { read } = yield* Database;
   const conditions: ReadonlyArray<SQL | undefined> = [
     status === undefined ? undefined : eq(stateNow, status),
     customerId === undefined ? undefined : eq(orders.customerId, customerId),
     labelId === undefined ? undefined : eq(orders.labelId, labelId),
     promotionId === undefined ? undefined : eq(orders.promotionId, promotionId),
+    ticketId === undefined
+      ? undefined
+      : inArray(
+          orders.id,
+          read.select({ id: ticketOrders.orderId }).from(ticketOrders).where(eq(ticketOrders.ticketId, ticketId)),
+        ),
     payment === undefined ? undefined : payment === "none" ? or(isNull(invoices.id), paidAs(payment)) : paidAs(payment),
     network === undefined ? undefined : isFrom(orders.ip, network),
     placedFrom === undefined ? undefined : gte(orders.placedOn, placedFrom),

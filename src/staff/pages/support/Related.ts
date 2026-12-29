@@ -1,5 +1,5 @@
 /**
- * What a ticket has led to and what it is about: work that was proposed in it, what was billed, its projects, the articles
+ * What a ticket has led to and what it is about: work that was proposed in it, what was billed and ordered, its projects, the articles
  * of the help that came of it, and the invoices that the customer says are wrong. Everyone sees of it what they may see elsewhere.
  */
 import { Array, Schema } from "effect";
@@ -17,11 +17,14 @@ import { Words } from "#components/Words";
 import type { BillableFilter } from "#domain/Billables";
 import type { ArticleFilter } from "#domain/Content";
 import { CustomerId, TicketFeeId, TicketId } from "#domain/Ids";
+import type { StaffOrderFilter } from "#domain/Orders";
 import type { ProjectFilter } from "#domain/Projects";
 import { StaffTicketView } from "#domain/Support";
+import { contentsName } from "#localization/Ordered";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
+import { StateBadge } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Published } from "../content/ArticleFields.ts";
@@ -31,6 +34,11 @@ class ListBilled extends UiHttpApi.QueryService<ListBilled>()("staff/ListBilledI
   ...queries,
   group: "staffBilling",
   endpoint: "billables",
+}) {}
+class ListOrdered extends UiHttpApi.QueryService<ListOrdered>()("staff/ListOrderedInTicket", {
+  ...queries,
+  group: "staffOrders",
+  endpoint: "list",
 }) {}
 class ListExplained extends UiHttpApi.QueryService<ListExplained>()("staff/ListArticlesOfTicket", {
   ...queries,
@@ -49,7 +57,9 @@ const WithdrawButton = Action.make("WithdrawFeeButton", Schema.Struct({ id: Tick
   needs: "billing.change",
 });
 
-const ofTicket = (ticketId: TicketId): ArticleFilter & BillableFilter & ProjectFilter => ({ ticketId });
+const ofTicket = (ticketId: TicketId): ArticleFilter & BillableFilter & ProjectFilter & StaffOrderFilter => ({
+  ticketId,
+});
 
 /** Whoever may not see something is not told that there is any of it. */
 const nothing = AsyncResult.success({ entries: [] });
@@ -76,6 +86,11 @@ export const Related = Html.component({
       args: ({ props: { ticketId }, reads: { visit } }) =>
         visit.sees("Billables") ? { query: ofTicket(ticketId) } : undefined,
     },
+    orders: {
+      query: ListOrdered,
+      args: ({ props: { ticketId }, reads: { visit } }) =>
+        visit.sees("Orders") ? { query: ofTicket(ticketId) } : undefined,
+    },
     articles: {
       query: ListExplained,
       args: ({ props: { ticketId }, reads: { visit } }) =>
@@ -101,6 +116,12 @@ export const Related = Html.component({
             label: titles.NewBillable,
             href: StaffRoute.Ticket.href({ ...about, search: { form: "bill" } }),
           },
+        customerId !== null &&
+          visit.sees("NewOrder") && {
+            icon: "cart" as const,
+            label: titles.NewOrder,
+            href: StaffRoute.NewOrder.href({ params: { id: customerId }, search: { ticket: ticketId } }),
+          },
         visit.sees("NewProject") && {
           icon: "board" as const,
           label: titles.NewProject,
@@ -118,6 +139,7 @@ export const Related = Html.component({
       const found = AsyncResult.all({
         projects: visit.sees("Projects") ? h.queries.projects : nothing,
         billed: visit.sees("Billables") ? h.queries.billed : nothing,
+        orders: visit.sees("Orders") ? h.queries.orders : nothing,
         articles: visit.sees("Articles") ? h.queries.articles : nothing,
       });
       return Part(
@@ -131,7 +153,7 @@ export const Related = Html.component({
               slots: { button: null, entries: h.div.children(...Array.map(offered, (way) => MenuLink(h, way))) },
             }),
         },
-        Loaded(h, words, found, ({ articles, billed, projects }) => {
+        Loaded(h, words, found, ({ articles, billed, orders, projects }) => {
           const lines = [
             // What was accepted is a billable item or a project by now.
             ...Array.map(
@@ -165,6 +187,13 @@ export const Related = Html.component({
               href: StaffRoute.Billable.href({ params: { id } }),
               end: h.div.class("number").children(format.money(cost)),
             })),
+            ...Array.map(orders.entries, ({ contents, id, number, state }) => ({
+              key: id,
+              name: contentsName(words, contents),
+              about: number,
+              href: StaffRoute.Order.href({ params: { id } }),
+              end: h.div(StateBadge(h, h.reads, state)),
+            })),
             ...Array.map(projects.entries, ({ id, status, title }) => ({
               key: id,
               name: title,
@@ -194,4 +223,12 @@ export const Related = Html.component({
       );
     },
   })
-  .pipe(Component.provide([ListProjects.layer, ListBilled.layer, ListExplained.layer, WithdrawFee.layer]));
+  .pipe(
+    Component.provide([
+      ListProjects.layer,
+      ListBilled.layer,
+      ListOrdered.layer,
+      ListExplained.layer,
+      WithdrawFee.layer,
+    ]),
+  );

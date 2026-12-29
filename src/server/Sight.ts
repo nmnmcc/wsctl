@@ -1,5 +1,17 @@
 /** Who may read what the logs keep of the mails that went out and came in: whoever may see what they tell of. */
-import { and, type AnyColumn, eq, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  type AnyColumn,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  sql,
+  type SQL,
+  type SQLWrapper,
+} from "drizzle-orm";
 import { Array, Effect, Option } from "effect";
 
 import { EventName, needsOfEvent } from "#domain/Hooks";
@@ -25,15 +37,18 @@ const sightOf = <E, R>(
   Effect.gen(function* () {
     const { read } = yield* Database;
     const actor = yield* Actor;
-    if (actor._tag === "System") return Option.some((id: AnyColumn) => isNotNull(id));
+    if (actor._tag === "System") return Option.some((id: SQLWrapper) => isNotNull(id));
     const may = yield* permitted;
     if (!may(needed)) return Option.none();
-    const theirs = read
-      .select({ id: table.id })
-      .from(table)
-      .where(yield* isSeen);
-    return Option.some((id: AnyColumn) => inArray(id, theirs));
+    const seen = yield* isSeen;
+    // Whoever sees all of them sees those that are gone, too.
+    if (seen === undefined) return Option.some((id: SQLWrapper) => isNotNull(id));
+    const theirs = read.select({ id: table.id }).from(table).where(seen);
+    return Option.some((id: SQLWrapper) => sql`${id} in ${theirs}`);
   });
+
+/** Whether an ID is that of a record that somebody sees, if they may look at any of its kind. */
+type Sight = Effect.Success<ReturnType<typeof sightOf>>;
 
 const ofTickets = sightOf(tickets, "support", Support.isSeen);
 const ofProjects = sightOf(projects, "projects", Projects.isSeen);
@@ -66,14 +81,26 @@ export const ofMails = Effect.gen(function* () {
 
 /**
  * What was done that whoever acts is told of where the whole log is not theirs to read: the kinds of events that they may
- * see, and of the mails that somebody sent those whose words they may read, as the subject tells what is in them.
+ * see, about the tickets and the projects that they see, and of the mails that somebody sent those whose words they may
+ * read, as the subject tells what is in them.
  */
-export const ofDeeds = Effect.map(permitted, (may) => {
+export const ofDeeds = Effect.gen(function* () {
+  const may = yield* permitted;
+  const [inTickets, inProjects] = [yield* ofTickets, yield* ofProjects];
   const events = Array.filter(EventName.literals, (event) => may(needsOfEvent[event]));
   const purposes = Array.filter(Purpose.literals, (purpose) => may(needsOfMail[purpose]));
   return (activity: AnyColumn): SQL | undefined => {
     const tag = sql`${activity} ->> '_tag'`;
-    return and(inArray(tag, events), or(ne(tag, "MessageSent"), inArray(sql`${activity} ->> 'purpose'`, purposes)));
+    const isAbout = (key: "projectId" | "ticketId", isSeen: Sight) => {
+      const id = sql`(${activity} ->> ${key})::uuid`;
+      return or(isNull(id), ...Array.map(Option.toArray(isSeen), (sees) => sees(id)));
+    };
+    return and(
+      inArray(tag, events),
+      or(ne(tag, "MessageSent"), inArray(sql`${activity} ->> 'purpose'`, purposes)),
+      isAbout("ticketId", inTickets),
+      isAbout("projectId", inProjects),
+    );
   };
 });
 

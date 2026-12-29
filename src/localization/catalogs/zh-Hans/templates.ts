@@ -92,6 +92,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     DomainTransferBegun: "域名开始转入",
     DomainTransferred: "域名已转入",
     DomainTransferFailed: "域名转入失败",
+    DomainTransferStopped: "域名转入已停止",
     DomainRenewed: "域名已续费",
     DomainFree: "关注的域名可注册",
     DomainOffered: "向另一位客户移交域名",

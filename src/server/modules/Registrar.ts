@@ -147,6 +147,8 @@ export interface Extras {
   };
   /** Gives the domain to the registrar with this tag at the registry of the United Kingdom. */
   readonly release: (name: HostName, tag: string) => Effect.Effect<void, ModuleError>;
+  /** Stops a transfer that is still under way. The domain stays where it is, and may be asked for again. */
+  readonly recall: (name: HostName) => Effect.Effect<void, ModuleError>;
   /** Has the registry delete the domain. */
   readonly removal: (name: HostName) => Effect.Effect<void, ModuleError>;
   /**

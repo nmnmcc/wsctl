@@ -471,6 +471,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       hosts: `Nameserver unterhalb der Domain ${format.host(domain)} geändert`,
       sign: `DNSSEC für ${format.host(domain)} eingeschaltet`,
       unsign: `DNSSEC für ${format.host(domain)} ausgeschaltet`,
+      recall: `Transfer von ${format.host(domain)} gestoppt`,
       release: `Domain ${format.host(domain)} an einen anderen Registrar übergeben`,
       removal: `Löschung der Domain ${format.host(domain)} beantragt`,
     })[action],
@@ -577,6 +578,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketFieldPasswordShown: ({ field, ticket }) => `Passwort unter „${field}“ in Anfrage ${ticket} angezeigt`,
   TicketDeleted: ({ ticket }) => `Anfrage ${ticket} gelöscht`,
   TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} mit Anfrage ${ticket} zusammengeführt`,
+  TicketsSeparated: ({ ticket, other }) => `Anfrage ${ticket} wieder von ${other} getrennt`,
   TicketSplit: ({ ticket, into }) => `Nachrichten aus Anfrage ${ticket} in die neue Anfrage ${into} verschoben`,
   TicketRedacted: ({ ticket }) => `Text in der Anfrage ${ticket} geschwärzt`,
   TicketMessageDeleted: ({ ticket }) => `Nachricht in Anfrage ${ticket} gelöscht`,
@@ -879,6 +881,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ProjectPriceBilled: ({ amount, project }) => `Projekt „${project}“ für ${format.money(amount)} abgerechnet`,
   TicketBilled: ({ amount, description, ticket }) =>
     `${format.money(amount)} für „${description}“ in Anfrage ${ticket} abgerechnet`,
+  TicketOrdered: ({ order, ticket }) => `Bestellung ${order} aus Anfrage ${ticket} aufgegeben`,
 });
 
 export const serverFields: Messages["serverFields"] = {

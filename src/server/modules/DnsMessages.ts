@@ -1,6 +1,7 @@
 /**
- * What a name server says of the keys with which it signs a domain, as it
- * goes over a connection (RFC 1035, RFC 4034). Node.js asks for no such records.
+ * What a name server says as it goes over a connection (RFC 1035): of the keys
+ * with which it signs a domain (RFC 4034), and of the name servers to which it
+ * leaves a name below one. Node.js reads neither.
  */
 import { decode, type DnskeyData, DNSSEC_OK, type Packet, type RrsigData, streamEncode } from "dns-packet";
 import { Array, DateTime, Effect, Number, Sink, String } from "effect";
@@ -11,11 +12,11 @@ import type { HostName } from "#domain/Text";
 
 import { unreachable } from "./ModuleError.ts";
 
-/** Asks for the keys of a domain, and for what was signed with them. */
-export const question = (domain: HostName): Uint8Array =>
+/** Asks for records of a kind, and for what signs them. */
+export const question = (type: "DNSKEY" | "NS", name: string): Uint8Array =>
   streamEncode({
     type: "query",
-    questions: [{ type: "DNSKEY", name: domain }],
+    questions: [{ type, name }],
     additionals: [
       {
         type: "OPT",
@@ -72,7 +73,7 @@ const tagOf = (parts: Uint8Array) => {
 };
 
 /** What a registry has of a key. */
-export const known = (domain: HostName, key: DnskeyData) =>
+export const digested = (domain: HostName, key: DnskeyData) =>
   Digest.Digest.use((digest) => {
     const parts = partsOf(key);
     return Effect.map(
@@ -92,17 +93,23 @@ const isAt = (now: DateTime.Utc) => {
 };
 
 /** The status with which a name server answers for what it has, whether that is much or nothing. */
-const isAnswer = ({ flags = 0 }: Packet) => flags % 16 === 0;
+const known = 0;
 
-const read = (message: Uint8Array) =>
+/** The status with which it says that there is no such name. */
+const nameless = 3;
+
+const read = (message: Uint8Array, answering: ReadonlyArray<number>) =>
   Effect.try({ try: () => decode(Buffer.from(message)), catch: () => "unreadable" as const }).pipe(
-    Effect.filterOrFail(isAnswer, () => "refused" as const),
+    Effect.filterOrFail(
+      ({ flags = 0 }: Packet) => Array.contains(answering, flags % 16),
+      () => "refused" as const,
+    ),
     Effect.catch((reason) => unreachable(`The answer of the name server is ${reason}.`)),
   );
 
 /** The keys of a domain that an answer has, as far as the server signs with them at this moment. */
 export const keysIn = Effect.fn("DnsKeys.keysIn")(function* (domain: HostName, message: Uint8Array) {
-  const { answers = [] } = yield* read(message);
+  const { answers = [] } = yield* read(message, [known]);
   const now = yield* DateTime.now;
   const signatures = Array.flatMap(answers, (one) =>
     one.type === "RRSIG" && one.data.typeCovered === "DNSKEY" && isAt(now)(one.data) ? [one.data] : [],
@@ -112,8 +119,16 @@ export const keysIn = Effect.fn("DnsKeys.keysIn")(function* (domain: HostName, m
       ? [one.data]
       : [],
   );
-  const all = yield* Effect.forEach(keys, (key) => known(domain, key));
+  const all = yield* Effect.forEach(keys, (key) => digested(domain, key));
   return Array.filter(all, ({ algorithm, keyTag }) =>
     Array.some(signatures, (signature) => signature.keyTag === keyTag && signature.algorithm === algorithm),
   );
 });
+
+/** The name servers to which one leaves a name. Those of the domain above say so beside their answer, which has nothing. */
+export const delegatesIn = (name: string, message: Uint8Array) =>
+  Effect.map(read(message, [known, nameless]), ({ answers = [], authorities = [] }) =>
+    Array.flatMap([...answers, ...authorities], (one) =>
+      one.type === "NS" && String.toLowerCase(one.name) === name ? [one.data] : [],
+    ),
+  );

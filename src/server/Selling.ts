@@ -5,7 +5,7 @@ import * as Amount from "#domain/Amount";
 import * as Cycle from "#domain/Cycle";
 import { isIn } from "#domain/Discount";
 import { reasonOf } from "#domain/Errors";
-import type { CustomerId, InvoiceId, PayMethodId, ProductId } from "#domain/Ids";
+import type { CustomerId, InvoiceId, OrderId, PayMethodId, ProductId, TicketId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { KeptMethod } from "#domain/Payments";
 import { PromotionCode } from "#domain/Promotions";
@@ -15,13 +15,14 @@ import { SoldProductStatus } from "#domain/Vocabulary";
 
 import * as Acceptance from "./Acceptance.ts";
 import * as CartQuotes from "./CartQuotes.ts";
-import { Database } from "./database/Database.ts";
+import { Database, Writer } from "./database/Database.ts";
+import { ticketOrders } from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import { refusalOf } from "./modules/ModuleError.ts";
-import { Account, asked, Office, operation, withAccount } from "./Operation.ts";
+import { Account, asked, auditAccount, Office, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import * as Payments from "./Payments.ts";
 import * as Pricing from "./Pricing.ts";
@@ -32,6 +33,7 @@ import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
 import { permitted } from "./Staff.ts";
 import * as Store from "./Store.ts";
+import { colleague, referenceOf, sighted } from "./Support.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
 import * as TimeToPay from "./TimeToPay.ts";
 import * as Upgrades from "./Upgrades.ts";
@@ -205,8 +207,33 @@ const codeOf = Effect.fnUntraced(function* (reduction: Reduction | null) {
   return code;
 });
 
+/** Notes in which ticket the customer asked for an order. */
+const askedFor = Effect.fnUntraced(function* (
+  order: { readonly id: OrderId; readonly number: string },
+  name: TicketId,
+) {
+  const writer = yield* Writer;
+  const { customer } = yield* Account;
+  const ticketId = yield* sighted(yield* colleague, name);
+  const ticket = yield* asked(
+    writer.query.tickets.findFirst({
+      where: { id: ticketId, customerId: customer.id },
+      columns: { id: true, number: true },
+    }),
+  );
+  yield* writer.insert(ticketOrders).values({ orderId: order.id, ticketId });
+  yield* auditAccount({ _tag: "TicketOrdered", ...referenceOf(ticket), orderId: order.id, order: order.number });
+});
+
 /** Orders something for the customer, as staff have agreed it with them. */
-const order = Effect.fn("Selling.sell")(function* ({ cart, invoicing, isAccepted, isConfirmed, ...sale }: Sale) {
+const order = Effect.fn("Selling.sell")(function* ({
+  cart,
+  invoicing,
+  isAccepted,
+  isConfirmed,
+  ticketId,
+  ...sale
+}: Sale) {
   const { customer } = yield* Account;
   const { buyer } = yield* sellingTo;
   const { domains, products, reduction } = cart;
@@ -221,6 +248,8 @@ const order = Effect.fn("Selling.sell")(function* ({ cart, invoicing, isAccepted
   if (invoicing._tag === "Charged") yield* asked(Payments.methodOf(customer.id, invoicing.payMethodId));
   const booked = yield* Orders.book(priced, { ...sale, isPaid, asking: "staff" });
   const { id, number } = booked.order;
+  if (ticketId !== undefined) yield* askedFor(booked.order, ticketId);
+
   if (isConfirmed) yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: id });
   const invoice = isPaid
     ? null

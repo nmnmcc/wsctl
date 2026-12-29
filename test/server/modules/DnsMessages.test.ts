@@ -3,7 +3,7 @@ import { type Answer, encode, type Packet, streamEncode } from "dns-packet";
 import { Array, DateTime, Effect, Stream } from "effect";
 
 import { HostName } from "#domain/Text";
-import * as DnsKeys from "#server/modules/DnsKeys";
+import * as DnsMessages from "#server/modules/DnsMessages";
 
 import * as World from "../../support/world.ts";
 
@@ -58,14 +58,14 @@ const answer = (...answers: ReadonlyArray<Answer>) => encode(saying(...answers))
 
 const tagsIn = (message: Uint8Array) =>
   Effect.map(
-    DnsKeys.keysIn(name, message),
+    DnsMessages.keysIn(name, message),
     Array.map(({ keyTag }) => keyTag),
   );
 
 layer(World.layer)("The keys of a domain", (test) => {
   test.effect("have the number and the digest that registries know them by", () =>
     Effect.gen(function* () {
-      assert.deepStrictEqual(yield* DnsKeys.known(HostName.make("dskey.example.com"), written), {
+      assert.deepStrictEqual(yield* DnsMessages.digested(HostName.make("dskey.example.com"), written), {
         keyTag: 60_485,
         algorithm: 5,
         digestType: 2,
@@ -112,7 +112,7 @@ layer(World.layer)("The keys of a domain", (test) => {
       // The status of the answer: refused.
       refused.writeUInt8(5, 3);
       const failures = yield* Effect.forEach([refused, Buffer.from([1, 2, 3])], (message) =>
-        Effect.flip(DnsKeys.keysIn(name, message)),
+        Effect.flip(DnsMessages.keysIn(name, message)),
       );
       assert.deepStrictEqual(
         Array.map(failures, ({ detail }) => detail),
@@ -125,7 +125,7 @@ layer(World.layer)("The keys of a domain", (test) => {
     Effect.gen(function* () {
       const said = saying(keyed(root));
       const pieces = Stream.fromIterable(streamEncode(said)).pipe(Stream.rechunk(1), Stream.concat(Stream.never));
-      assert.deepStrictEqual(yield* Stream.run(pieces, DnsKeys.answer), Uint8Array.from(encode(said)));
+      assert.deepStrictEqual(yield* Stream.run(pieces, DnsMessages.answer), Uint8Array.from(encode(said)));
     }),
   );
 
@@ -133,10 +133,45 @@ layer(World.layer)("The keys of a domain", (test) => {
     Effect.gen(function* () {
       const announced = Stream.make(255, 255);
       const answers = [Stream.concat(announced, Stream.forever(Stream.make(0))), announced, Stream.make(255)];
-      const failures = yield* Effect.forEach(answers, (said) => Effect.flip(Stream.run(said, DnsKeys.answer)));
+      const failures = yield* Effect.forEach(answers, (said) => Effect.flip(Stream.run(said, DnsMessages.answer)));
       assert.deepStrictEqual(Array.dedupe(Array.map(failures, ({ detail }) => detail)), [
         "The answer of the name server is too long or ends too early.",
       ]);
+    }),
+  );
+});
+
+const servedBy = (owner: string, data: string): Answer => ({ type: "NS", name: owner, ttl: 60, data });
+
+layer(World.layer)("The name servers to which a name is left", (test) => {
+  const lab = "lab.example.com";
+  const asked: Packet = { type: "response", questions: [{ type: "NS", name: lab }] };
+
+  test.effect("stand beside an answer without any, as only they know what is in it", () =>
+    Effect.gen(function* () {
+      const messages = [
+        encode({
+          ...asked,
+          authorities: [servedBy("LAB.example.com", "ns1.example.net"), servedBy(lab, "ns2.example.net")],
+        }),
+        encode({ ...asked, answers: [servedBy(lab, "ns1.example.net")] }),
+        // These are of the domain itself, whose servers know no such name.
+        encode({ ...asked, authorities: [servedBy("example.com", "ns1.example.org")] }),
+      ];
+      assert.deepStrictEqual(yield* Effect.forEach(messages, (message) => DnsMessages.delegatesIn(lab, message)), [
+        ["ns1.example.net", "ns2.example.net"],
+        ["ns1.example.net"],
+        [],
+      ]);
+    }),
+  );
+
+  test.effect("are none where there is no such name", () =>
+    Effect.gen(function* () {
+      const nameless = Buffer.from(encode(asked));
+      // The status of the answer: no such name.
+      nameless.writeUInt8(3, 3);
+      assert.deepStrictEqual(yield* DnsMessages.delegatesIn(lab, nameless), []);
     }),
   );
 });

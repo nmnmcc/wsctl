@@ -87,6 +87,8 @@ export const support = {
       moved: (department: string): string => `Moved to ${department}`,
       assigned: (name: string): string => `Assigned to ${name}`,
       merged: (numbers: string): string => `Merged with ${numbers}`,
+      /** It and another one are two again. */
+      separated: (number: string): string => `Separated from ${number}`,
       split: (number: string): string => `Messages moved to ${number}`,
       closed: "Closed",
       reopened: "Reopened",

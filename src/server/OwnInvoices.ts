@@ -23,7 +23,7 @@ import {
 } from "#domain/Invoices";
 import { pageOf, size } from "#domain/Page";
 import type { Receivers } from "#domain/Payments";
-import { chargeDays } from "#domain/Pursuit";
+import { firstCharge } from "#domain/Pursuit";
 import type { Cell } from "#domain/Reports";
 import * as TaxId from "#domain/TaxId";
 import type { HostName } from "#domain/Text";
@@ -76,7 +76,7 @@ const ofPayments = {
 
 /** What the list reads of an invoice beside what every list does. */
 const ofOwn = {
-  columns: { ...Billing.ofEntry.columns, owed: true, gateway: true, chargesTried: true },
+  columns: { ...Billing.ofEntry.columns, owed: true, gateway: true, chargeOn: true, chargesTried: true },
   with: {
     ...Billing.ofEntry.with,
     items: { ...ofPurchase, columns: { ...ofPurchase.columns, standing: true }, where: {} },
@@ -485,7 +485,7 @@ const byDay = Order.mapInput(Order.String, ({ day }: Scheduled) => day);
 /** What comes next by itself: charges for what is unpaid, and the invoices for what renews itself. */
 export const scheduled = Effect.fn("OwnInvoices.scheduled")(function* (session: CustomerSession) {
   const { settings, today } = yield* Office;
-  const { currency } = yield* Account;
+  const { currency, customer } = yield* Account;
   const { invoices } = yield* owed;
   const unpaid = Array.flatMap(
     invoices,
@@ -502,12 +502,17 @@ export const scheduled = Effect.fn("OwnInvoices.scheduled")(function* (session: 
     ({ amount, day, invoicedOn, methods: [method = null, next = null], what }): ReadonlyArray<Scheduled> => {
       const about = { _tag: "Renewal", what } as const;
       const each = { about, amount: { amount, currency: Struct.pick(currency, ["code", "decimals"]) } };
-      const charged = Option.getOrElse(Array.head(chargeDays(day, settings)), () => day);
       return [
         { ...each, day: invoicedOn, step: "invoice", method: null, next: null },
         method === null
           ? { ...each, day, step: "due", method, next }
-          : { ...each, day: CalendarDate.max(invoicedOn, charged), step: "charge", method, next },
+          : {
+              ...each,
+              day: firstCharge({ dueOn: day, issuedOn: invoicedOn }, settings, customer),
+              step: "charge",
+              method,
+              next,
+            },
       ];
     },
   );

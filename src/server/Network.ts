@@ -43,7 +43,7 @@ import * as Receipts from "./Receipts.ts";
 import { ofService, serviceName } from "./Reference.ts";
 import { health, healthOf } from "./Servers.ts";
 import { self } from "./Staff.ts";
-import { colleague, sighted } from "./Support.ts";
+import { askedDuring, colleague, seenBy, sighted } from "./Support.ts";
 
 const log = Effect.fnUntraced(function* (change: "RecordDeleted" | "RecordSaved", title: Translated) {
   const { translate } = yield* officeWording;
@@ -363,26 +363,33 @@ const withAll = {
 /** So many of the failures and of the tickets are named. */
 const shownBeside = 10;
 
-/** What else happened with the services on a server at a time, as far as whoever asks may know it. */
-const meanwhile = Effect.fnUntraced(function* (serverId: ServerId, begin: DateTime.Utc, end: DateTime.Utc | null) {
+/** What was asked while something was wrong and may be about that, as far as whoever looks sees these tickets. */
+const askedMeanwhile = Effect.fnUntraced(function* (trouble: Parameters<typeof askedDuring>[0]) {
   const { read } = yield* Database;
+  if (!grants((yield* self).permissions, "support")) return [];
+  const opened = yield* read.query.tickets.findMany({
+    columns: { id: true, number: true, subject: true },
+    with: { state: true },
+    where: { AND: [seenBy(yield* colleague), askedDuring(trouble)] },
+    orderBy: { id: "desc" },
+    limit: shownBeside,
+  });
+  return Array.map(opened, ({ state: status, ...ticket }) => ({ ...ticket, status }));
+});
+
+/** What failed on a server at a time, as far as whoever asks may know it. */
+const failedMeanwhile = Effect.fnUntraced(function* (
+  serverId: ServerId,
+  begin: DateTime.Utc,
+  end: DateTime.Utc | null,
+) {
   const { permissions } = yield* self;
   const createdAt = { gte: begin, ...(Predicate.isNull(end) ? {} : { lte: end }) };
-  const opened = grants(permissions, "support")
-    ? yield* read.query.tickets.findMany({
-        columns: { id: true, number: true, subject: true },
-        with: { state: true },
-        where: { createdAt, service: { serverId } },
-        orderBy: { id: "desc" },
-        limit: shownBeside,
-      })
-    : [];
   return {
     failures: grants(permissions, "logs") ? yield* Failures.givenUpAt(serverId, createdAt, shownBeside) : [],
     // What is still tried after an issue has nothing to do with it.
     retried:
       Predicate.isNull(end) && grants(permissions, "logs") ? yield* Failures.retriedAt(serverId, shownBeside) : [],
-    tickets: Array.map(opened, ({ state: status, ...ticket }) => ({ ...ticket, status })),
   };
 });
 
@@ -420,6 +427,7 @@ export const issueRecord = Effect.fn("Network.issueRecord")(function* (id: Netwo
       },
     }),
   );
+  const endedAt = issue.stage === "over" ? issue.endsAt : null;
   return {
     ...issue,
     assignee: assignee?.name ?? null,
@@ -428,8 +436,9 @@ export const issueRecord = Effect.fn("Network.issueRecord")(function* (id: Netwo
     summary: Predicate.isNull(summary) ? null : { ...summary, author: summary.admin?.name ?? null },
     mails: yield* outcomes([id, ...Array.map(updates, Struct.get("id"))]),
     ...(Predicate.isNull(server)
-      ? { failures: [], retried: [], tickets: [] }
-      : yield* meanwhile(server.id, issue.startsAt, issue.stage === "over" ? issue.endsAt : null)),
+      ? { failures: [], retried: [] }
+      : yield* failedMeanwhile(server.id, issue.startsAt, endedAt)),
+    tickets: yield* askedMeanwhile({ ...Struct.pick(issue, ["serverId", "startsAt"]), endsAt: endedAt }),
     compensation: grants((yield* self).permissions, "billing") ? yield* Compensations.view(id) : null,
   } satisfies NetworkIssueDetail;
 });
@@ -744,6 +753,20 @@ export const issuesAt = Effect.fn("Network.issuesAt")(function* (id: TicketId) {
     orderBy: { startsAt: "asc", id: "asc" },
   });
   return Array.filter(toldOf(found, now), ({ phase }) => phase !== "over");
+});
+
+/** An issue with what was told of it last. Nothing was told of a draft. */
+export const issueAsAnswer = Effect.fn("Network.issueAsAnswer")(function* (id: NetworkIssueId) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const { updates, ...found } = yield* asked(
+    read.query.networkIssues.findFirst({ where: { id }, with: { updates: { orderBy: { id: "desc" }, limit: 1 } } }),
+  );
+  const [told] = toldOf([found], now);
+  const [last] = updates;
+  return yield* asked(
+    Effect.succeed(told === undefined || last === undefined ? undefined : { ...told, body: last.body }),
+  );
 });
 
 /**

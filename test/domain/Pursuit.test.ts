@@ -1,8 +1,9 @@
 /** What happens to a renewal that nobody pays, along the days around the one on which it is due. */
 import { assert, describe, it } from "@effect/vitest";
-import { Array } from "effect";
+import { Array, Schema } from "effect";
 
-import { flowOf, type FlowRules } from "#domain/Pursuit";
+import { addDays, CalendarDate } from "#domain/CalendarDate";
+import { chargedAlong, chargedFirst, chargeDays, chosenFor, flowOf, type FlowRules } from "#domain/Pursuit";
 
 const rules: FlowRules = {
   invoiceDaysBefore: { months: 7, years: 30, domains: 21 },
@@ -59,5 +60,48 @@ describe("The flow of a renewal", () => {
       terminateAfter: null,
     };
     assert.deepStrictEqual(told(quiet, "months"), ["-7 invoice", "-1 charge", "1 suspension"]);
+  });
+});
+
+const day = (text: string) => CalendarDate.make(text);
+const charged = (chargeDay: number | null, chargeExempt = false) => ({ chargeDay, chargeExempt });
+const between = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
+
+const chosen = (dueOn: string, chargeDay: number): string | null =>
+  chosenFor(day(dueOn), { chargeDaysBefore: 1 }, charged(chargeDay));
+
+const first = (issuedOn: string, customer = charged(15)) =>
+  chargedFirst({ dueOn: day("2025-01-29"), issuedOn: day(issuedOn) }, rules, customer);
+
+describe("A day of the month on which a customer is charged", () => {
+  it("is the last one before others are charged, or the last day of a month that has no such day", () => {
+    assert.strictEqual(chosen("2025-02-16", 15), "2025-02-15");
+    assert.strictEqual(chosen("2025-02-15", 15), "2025-01-15");
+    assert.strictEqual(chosen("2025-03-15", 31), "2025-02-28");
+    assert.strictEqual(chosen("2025-03-01", 31), "2025-02-28");
+    assert.strictEqual(chosen("2025-01-03", 5), "2024-12-05");
+  });
+
+  it.prop(
+    "has all charged that is due up to the next one, and nothing that is due later",
+    [between(0, 800), between(1, 31), between(0, 5)],
+    ([ahead, chargeDay, chargeDaysBefore]) => {
+      const dueOn = addDays(day("2024-01-01"), ahead);
+      const customer = charged(chargeDay);
+      const on = (due: CalendarDate) => chosenFor(due, { chargeDaysBefore }, customer);
+      const last = chargedAlong(dueOn, { chargeDaysBefore }, customer);
+      assert.isTrue((on(dueOn) ?? dueOn) <= addDays(dueOn, -chargeDaysBefore));
+      assert.strictEqual(on(last), on(dueOn));
+      assert.notStrictEqual(on(addDays(last, 1)), on(dueOn));
+    },
+  );
+
+  it("counts for an invoice that is there by then, and for nobody who pays by hand", () => {
+    assert.strictEqual(first("2025-01-15"), "2025-01-15");
+    assert.isNull(first("2025-01-16"));
+    assert.isNull(first("2025-01-01", charged(null)));
+    assert.isNull(first("2025-01-01", charged(15, true)));
+    const days: ReadonlyArray<string> = chargeDays({ dueOn: day("2025-01-29"), chargeOn: first("2025-01-15") }, rules);
+    assert.deepStrictEqual(days, ["2025-01-15", "2025-01-17", "2025-01-19"]);
   });
 });

@@ -87,7 +87,7 @@ export const CustomerProfile = Html.component({
                   h.div.key(`${index}`).children(line),
                 ),
               ),
-        billing: ({ currency, gateway, groupId, taxId }: Customer) =>
+        billing: ({ chargeDay, currency, gateway, groupId, taxId }: Customer) =>
           Facts(h, [
             [own.taxId, given(taxId)],
             [own.currency, format.currency(currency)],
@@ -102,6 +102,7 @@ export const CustomerProfile = Html.component({
               ),
             ],
             [own.gateway, gateway === null ? common.none : moduleName(gateway, words.naming)],
+            [common.charging.day, chargeDay === null ? common.charging.whenDue : format.number(chargeDay)],
           ]),
         einvoices: ({ receiving: { format: kind, leitwegId, peppolId, reference } }: Customer) =>
           Facts(h, [

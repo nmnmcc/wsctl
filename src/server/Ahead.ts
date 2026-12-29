@@ -12,7 +12,16 @@ import type { CustomerId, InvoiceId, ServiceId } from "#domain/Ids";
 import type { InvoiceWay, Stake } from "#domain/Invoices";
 import { hasEnded } from "#domain/Payments";
 import { keyOf } from "#domain/Purchases";
-import { chargeDays, following, givenUpOn, lateBy, noticeDays, type Pursuit, reachedBy } from "#domain/Pursuit";
+import {
+  chargedFirst,
+  chargeDays,
+  following,
+  givenUpOn,
+  lateBy,
+  noticeDays,
+  type Pursuit,
+  reachedBy,
+} from "#domain/Pursuit";
 import type { Settings } from "#domain/Settings";
 import type { Planned } from "#domain/Simulation";
 import { isLiveDomain, isLiveService, isRunningService } from "#domain/Vocabulary";
@@ -109,7 +118,7 @@ type Item = Pick<
 /** What decides on what is done about an invoice. One that is not issued yet has it as well. */
 export type Pursued = Pick<
   Found,
-  "credit" | "customer" | "dueOn" | "hold" | "issuedOn" | "orders" | "owed" | "paid" | "postponements"
+  "chargeOn" | "credit" | "customer" | "dueOn" | "hold" | "issuedOn" | "orders" | "owed" | "paid" | "postponements"
 > & { readonly items: ReadonlyArray<Item> };
 
 /** The services that an invoice is for, each with the day since which it is late. */
@@ -274,7 +283,7 @@ const nextOf = (invoice: Found, isCharged: boolean, { settings, today }: Office[
       ? []
       : [
           ...at("cancellation", cancellations(invoice, settings)),
-          ...at("charge", isCharged && owed ? [following(chargeDays(dueOn, settings), invoice.chargesTried)] : []),
+          ...at("charge", isCharged && owed ? [following(chargeDays(invoice, settings), invoice.chargesTried)] : []),
           ...at(
             "late_fee",
             settings.lateFee !== null && owed && !invoice.lateFeeAdded && !customer.lateFeeExempt
@@ -358,7 +367,9 @@ export const plan = (
             ),
             ...pursued(
               "charge",
-              isCharged && owed ? Array.map(chargeDays(dueOn, settings), (day) => CalendarDate.max(day, issuedOn)) : [],
+              isCharged && owed
+                ? Array.map(chargeDays(invoice, settings), (day) => CalendarDate.max(day, issuedOn))
+                : [],
             ),
             ...planned("notice", customer.noticeExempt ? [] : Array.filter(notices, (day) => day > dueOn)),
             ...pursued(
@@ -475,6 +486,7 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
     customer,
     issuedOn: each.invoicedOn,
     dueOn: each.day,
+    chargeOn: chargedFirst({ dueOn: each.day, issuedOn: each.invoicedOn }, settings, whose),
     items: [
       {
         kind: "service",
@@ -607,7 +619,7 @@ export const chargeSpan = Effect.fn("Ahead.chargeSpan")(function* (id: InvoiceId
   if (invoice === undefined || postponeDays === null || !invoice.owed) return null;
   const { chargesTried, dueOn, hold } = invoice;
   const isMoved = hold?._tag === "Postponed";
-  const day = following(chargeDays(dueOn, settings), chargesTried);
+  const day = following(chargeDays(invoice, settings), chargesTried);
   if (day === null || !isCharged(invoice, inUse, today)) return null;
   if (hold !== null && !isMoved) return null;
   // The daily work may be over for today, so that what was put off is not charged before tomorrow.

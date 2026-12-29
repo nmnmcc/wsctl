@@ -467,6 +467,26 @@ export const release = (subject: Subject, tag: RegistryTag) =>
     record: (domain) => Domains.ended(domain, "transferred_away"),
   });
 
+/**
+ * Stops a transfer that is under way, as long as the registrar can. The domain then waits as it did before, so that the
+ * transfer can begin again, or its order be withdrawn. `tell` says it to the customer.
+ */
+export const recall = <E, R>(
+  subject: Subject,
+  reason: string,
+  tell: (domain: Domains.Domain) => Effect.Effect<unknown, E, R>,
+) =>
+  perform(subject, {
+    name: "recall",
+    begin: ({ name }) => Effect.succeed(name),
+    ask: (registrar, name) => Effect.flatMap(offered(registrar.recall), (stop) => stop(name)),
+    record: (domain) =>
+      Effect.andThen(
+        Domains.update(domain.id, { status: "pending", course: null, transferFailure: reason }),
+        tell(domain),
+      ),
+  });
+
 /** Has the registry delete a domain before it expires. */
 export const remove = (subject: Subject) =>
   perform(subject, {

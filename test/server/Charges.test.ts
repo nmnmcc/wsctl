@@ -18,6 +18,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Handovers from "#server/Handovers";
 import * as Invoices from "#server/Invoices";
+import * as Ledger from "#server/Ledger";
 import * as Merging from "#server/Merging";
 import type { Gateway } from "#server/modules/Gateway";
 import { ModuleError } from "#server/modules/ModuleError";
@@ -26,6 +27,7 @@ import * as OwnCharges from "#server/OwnCharges";
 import * as OwnInvoices from "#server/OwnInvoices";
 import * as Payments from "#server/Payments";
 import * as PaymentTokens from "#server/security/PaymentTokens";
+import * as Services from "#server/Services";
 import * as Transactions from "#server/Transactions";
 
 import { addAdmin, addMember, as, asAdmin } from "../support/desk.ts";
@@ -190,7 +192,14 @@ layer(World.layer, { buildPerTest: true })("Automatic charges", (test) => {
 });
 
 /** How invoices are charged as long as nobody chose anything else. */
-const usual: Rules = { usesCredit: true, isAutomatic: true, limit: null, noticeDays: null, chargesNext: true };
+const usual: Rules = {
+  usesCredit: true,
+  isAutomatic: true,
+  limit: null,
+  noticeDays: null,
+  chargesNext: true,
+  day: null,
+};
 
 const choose = (customerId: CustomerId, change: Partial<Rules>) =>
   World.onAccount(customerId, Charging.choose({ ...usual, ...change }));
@@ -206,6 +215,12 @@ const keeping = Effect.fnUntraced(function* (...tokens: ReadonlyArray<string>) {
 });
 
 const renewalOf = (id: CustomerId) => Effect.flatMap(World.unpaid(id), ([invoice]) => known(Effect.succeed(invoice)));
+
+/** The days on which what a customer owes is charged next. */
+const chargedOn = (customerId: CustomerId) =>
+  Effect.map(inquiry(ofAccount(customerId)(OwnInvoices.owed)), ({ invoices }) =>
+    Array.map(invoices, ({ charge }): string | undefined => charge?.day),
+  );
 
 /** The same whose renewal was invoiced, which is charged on the 15th. */
 const withMethods = Effect.fnUntraced(function* (...tokens: ReadonlyArray<string>) {
@@ -328,6 +343,53 @@ layer(World.layer, { buildPerTest: true })("What customers decide about charges"
       yield* choose(id, { noticeDays: 3 });
       const days = ["2025-02-11", "2025-02-12", "2025-02-13", "2025-02-15"];
       assert.deepStrictEqual(yield* mailsThrough("ChargeAhead", days), [0, 1, 1, 1]);
+    }),
+  );
+
+  test.effect("is a day of the month, for which renewals are invoiced earlier and charged together", () =>
+    Effect.gen(function* () {
+      const id = yield* keeping("card");
+      const product = yield* World.addProduct({ prices: { monthly: 500 } });
+      const other = yield* World.running(id, product);
+      const later = Services.dueOn(CalendarDate.make("2025-03-05"));
+      yield* operation(
+        Writer.use((writer) => writer.update(tables.services).set(later).where(eq(tables.services.id, other.id))),
+      );
+      yield* choose(id, { day: 10, noticeDays: 3 });
+      const unpaid = Effect.map(
+        World.unpaid(id),
+        Array.map(({ chargeOn, dueOn, issuedOn, total }) => `${issuedOn} ${chargeOn} ${dueOn} ${total}`),
+      );
+      // What is due on the 15th is charged on the 10th, and so invoiced five days before the 1st.
+      yield* World.liveThrough("2025-01-26");
+      assert.deepStrictEqual(yield* unpaid, []);
+      yield* World.liveThrough("2025-01-27");
+      assert.deepStrictEqual(yield* unpaid, ["2025-01-27 2025-02-10 2025-02-15 1500"]);
+      assert.deepStrictEqual(yield* chargedOn(id), ["2025-02-10"]);
+      assert.deepStrictEqual(yield* mailsThrough("ChargeAhead", ["2025-02-06", "2025-02-07"]), [0, 1]);
+      yield* World.liveThrough("2025-02-09");
+      assert.lengthOf(yield* unpaid, 1);
+      yield* World.liveThrough("2025-02-10");
+      assert.deepStrictEqual(yield* unpaid, []);
+    }),
+  );
+
+  test.effect("is another day only for the invoices from then on, and for none whose due date was changed", () =>
+    Effect.gen(function* () {
+      const { id, invoice } = yield* withMethods("card");
+      yield* choose(id, { day: 5 });
+      yield* World.liveThrough("2025-02-08");
+      assert.deepStrictEqual(yield* chargedOn(id), ["2025-02-15"]);
+      yield* World.liveThrough("2025-02-15");
+      yield* World.liveThrough("2025-02-19");
+      assert.deepStrictEqual(yield* chargedOn(id), ["2025-03-05"]);
+      const renewal = yield* renewalOf(id);
+      assert.notStrictEqual(renewal.id, invoice.id);
+      yield* World.onAccount(
+        id,
+        Effect.flatMap(Ledger.invoiceOf(renewal.id), (found) => Ledger.extend(found, CalendarDate.make("2025-04-02"))),
+      );
+      assert.deepStrictEqual(yield* chargedOn(id), ["2025-04-02"]);
     }),
   );
 

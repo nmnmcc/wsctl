@@ -270,7 +270,7 @@ export const Message = Schema.TaggedUnion({
   /** Asks a customer for a payment method, with a link that lets whoever has it do nothing else. */
   MethodRequested: { linkId: MethodLinkId, link: Link },
   /** A payment went back, or became credit, with the credit note if there had to be one. */
-  PaymentRefunded: Returned.fields,
+  PaymentRefunded: { ...Returned.fields, refundId: TransactionId },
   PaymentCredited: Returned.fields,
   /** Staff have entered money that has arrived, or that was paid to the customer. */
   PaymentRecorded: { transactionId: TransactionId },
@@ -321,6 +321,8 @@ export const Message = Schema.TaggedUnion({
   DomainTransferred: { domainId: DomainId },
   /** It did not come, for a reason in the words of the registrar. */
   DomainTransferFailed: { domainId: DomainId, reason: Schema.String },
+  /** Staff have stopped it, for a reason in their words. */
+  DomainTransferStopped: { domainId: DomainId, reason: Schema.String },
   DomainRenewed: { domainId: DomainId },
   /** Somebody else had it, and the customer wanted to know of this day. */
   DomainFree: { name: HostName },
@@ -654,6 +656,7 @@ const mails = {
   DomainTransferBegun: ["domain", "services"],
   DomainTransferred: ["domain", "services"],
   DomainTransferFailed: ["domain", "services"],
+  DomainTransferStopped: ["domain", "services"],
   DomainRenewed: ["domain", "services"],
   DomainFree: ["domain", "services"],
   DomainOffered: ["domain", "services"],

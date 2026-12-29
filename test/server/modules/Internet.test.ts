@@ -5,7 +5,7 @@ import { createServer } from "node:net";
 
 import { NodeCrypto, NodeDns } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { type Answer, type DnskeyData, streamDecode, streamEncode } from "dns-packet";
+import { type Answer, type DnskeyData, type Packet, streamDecode, streamEncode } from "dns-packet";
 import { Array, Effect, Layer, Option } from "effect";
 import type { DnsRecord } from "effect/net/Dns";
 import * as NetAddress from "effect/net/NetAddress";
@@ -285,19 +285,15 @@ const lasting = {
   signature: Buffer.from("signed"),
 };
 
-/** A name server on this machine that says of every domain that it signs it with some keys, and does so in pieces. */
-const signedWith = (...keys: ReadonlyArray<DnskeyData>) =>
+/** A name server on this machine that answers over a connection, and does so in pieces. */
+const answering = (said: (name: string) => Pick<Packet, "answers" | "authorities">) =>
   Effect.acquireRelease(
     Effect.callback<{ readonly port: number; readonly close: () => void }>((resume) => {
       const server = createServer((socket) => {
         socket.once("data", (query: Buffer) => {
           const { questions = [] } = streamDecode(query);
           const [asked] = questions;
-          const said = Array.flatMap(keys, (data): ReadonlyArray<Answer> => [
-            { type: "DNSKEY", name: asked?.name ?? "", ttl: 60, data },
-            { type: "RRSIG", name: asked?.name ?? "", ttl: 60, data: { ...lasting, algorithm: data.algorithm } },
-          ]);
-          const answer = streamEncode({ type: "response", questions, answers: [...said] });
+          const answer = streamEncode({ type: "response", questions, ...said(asked?.name ?? "") });
           socket.write(answer.subarray(0, 40));
           socket.end(answer.subarray(40));
         });
@@ -310,6 +306,15 @@ const signedWith = (...keys: ReadonlyArray<DnskeyData>) =>
     }),
     ({ close }) => Effect.sync(close),
   );
+
+/** One that says of every domain that it signs it with some keys. */
+const signedWith = (...keys: ReadonlyArray<DnskeyData>) =>
+  answering((asked) => ({
+    answers: Array.flatMap(keys, (data): ReadonlyArray<Answer> => [
+      { type: "DNSKEY", name: asked, ttl: 60, data },
+      { type: "RRSIG", name: asked, ttl: 60, data: { ...lasting, algorithm: data.algorithm } },
+    ]),
+  }));
 
 const addressOf = (record: DnsRecord) => (record._tag === "A" ? NetAddress.formatIp(record.address) : record._tag);
 
@@ -344,6 +349,17 @@ layer(Layer.merge(placed, NodeCrypto.layer), { excludeTestServices: true })("Nam
       assert.isTrue(Option.isNone(yield* keysOf([second], name)));
       const elsewhere = yield* nameServersWithin({ admits: isPublic, port });
       assert.isTrue(Option.isNone(yield* elsewhere.keysOf([first], name)));
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("tell to which others they leave a name", () =>
+    Effect.gen(function* () {
+      const { port } = yield* answering((asked) => ({
+        authorities: [{ type: "NS", name: asked, ttl: 60, data: "ns1.example.org" }],
+      }));
+      const { delegatesOf } = yield* nameServersWithin({ admits: () => true, port });
+      assert.deepStrictEqual(yield* delegatesOf([first], `lab.${name}`), Option.some(["ns1.example.org"]));
+      assert.isTrue(Option.isNone(yield* delegatesOf([second], `lab.${name}`)));
     }).pipe(Effect.scoped),
   );
 

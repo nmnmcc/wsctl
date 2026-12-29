@@ -42,7 +42,7 @@ import { mail, mailCustomer, registrar } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import { linesOf, verifyRegistrant } from "./Places.ts";
-import { plannedView, withPlanned } from "./PlannedPrices.ts";
+import { type Coming, follow, plannedView, withPlanned } from "./PlannedPrices.ts";
 import { abilitiesOf } from "./plugins/Registry.ts";
 import type * as Pricing from "./Pricing.ts";
 import * as Reach from "./Reach.ts";
@@ -200,6 +200,7 @@ export const isInState = (
     hosts: isOpen,
     sign: isOpen,
     unsign: isOpen,
+    recall: status === "pending_transfer",
     release: isOpen && String.endsWith(".uk")(name),
     removal: isOpen,
   }[action];
@@ -242,6 +243,10 @@ export const offeredAt = (at: RegistrarName | null) =>
     const needed = abilityFor(action);
     return needed === null || Array.contains(abilities, needed);
   });
+
+/** Whether the transfer of a domain is under way, and its registrar can stop it. */
+export const isStoppable = ({ registrar: at, status }: Pick<Domain, "registrar" | "status">) =>
+  Effect.map(offeredAt(at), (isOffered) => status === "pending_transfer" && isOffered("recall"));
 
 /**
  * The days of a domain whose registrar says when it expires. That day counts
@@ -442,10 +447,19 @@ export const setAutoRenew = Effect.fn("Domains.setAutoRenew")(function* (id: Dom
   yield* auditAccount({ _tag: "AutoRenewChanged", ...reference(domain), on });
 });
 
+/** The terms of a domain that nobody was invoiced for yet. */
+export const comingOf = ({ nextInvoice, years }: Pick<Domain, "nextInvoice" | "years">): Coming => ({
+  start: nextInvoice,
+  next: (start) => Option.some(CalendarDate.addYears(start, years)),
+  limits: [],
+});
+
 /** Changes the record of a domain because staff want that, and nothing at its registrar. */
 export const revise = Effect.fn("Domains.revise")(function* (domain: Domain, values: Values) {
   const before = yield* Described.domain(domain);
   yield* update(domain.id, values);
+  const revised = yield* domainFrom(domain.id);
+  yield* follow({ domainId: domain.id }, revised, comingOf(revised));
   yield* settle(domain.id);
   const changes = Described.differing(
     DomainField.literals,
@@ -632,6 +646,7 @@ const details = Effect.fnUntraced(function* (
       "registeredOn",
       "registrant",
       "nameservers",
+      "priceGuaranteedUntil",
     ]),
     hostNameservers: Array.match(hosting?.server?.nameservers ?? [], {
       onEmpty: () => settings.nameservers,

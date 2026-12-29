@@ -26,7 +26,7 @@ type Written = Omit<typeof ServiceEdit.Encoded, "status">;
 
 /** How it is billed: how often, and unless that is once, how much from which day on. */
 const BillingFields = <M, Whole extends object>(
-  { messages: { vocabulary } }: Wording,
+  { messages: { common, vocabulary } }: Wording,
   { sales }: StaffTexts,
   fields: Fields.Fields<M, Whole>,
   cell: Form.Cell<Written["billing"], Whole>,
@@ -38,7 +38,9 @@ const BillingFields = <M, Whole extends object>(
     _tag,
     cycle: _cycle,
     ...known
-  } = value?._tag === "Recurring" ? value : { ...value, amount: noNumber, nextDue: "", completesOn: null };
+  } = value?._tag === "Recurring"
+    ? value
+    : { ...value, amount: noNumber, guaranteedUntil: null, nextDue: "", completesOn: null };
   const cycle: Form.Cell<string, Whole> = {
     path: `${cell.path}.cycle`,
     value: value?.cycle ?? "",
@@ -63,6 +65,9 @@ const BillingFields = <M, Whole extends object>(
     price:
       recurring !== null &&
       fields.amount(Form.at(recurring, "amount"), currency, { label: sales.price, hint: sales.agreedHint }),
+    guaranteedUntil:
+      recurring !== null &&
+      fields.optionalDay(Form.at(recurring, "guaranteedUntil"), { label: common.priceGuaranteedUntil }),
     nextDue: recurring !== null && fields.day(Form.at(recurring, "nextDue"), { label: sales.nextDue }),
     completesOn:
       recurring !== null && fields.optionalDay(Form.at(recurring, "completesOn"), { label: own.completesOn }),

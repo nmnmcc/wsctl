@@ -92,6 +92,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     DomainTransferBegun: "ドメイン移管の開始",
     DomainTransferred: "ドメイン移管の完了",
     DomainTransferFailed: "ドメイン移管の失敗",
+    DomainTransferStopped: "ドメイン移管の中止",
     DomainRenewed: "ドメイン更新の完了",
     DomainFree: "待っていたドメインの登録が可能に",
     DomainOffered: "別の顧客へのドメインの譲渡の申し出",

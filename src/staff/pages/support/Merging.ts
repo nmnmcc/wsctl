@@ -12,7 +12,7 @@ import { Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerId, TicketId } from "#domain/Ids";
 import type { StaffTicketEntry } from "#domain/Support";
-import { StaffTicketView } from "#domain/Support";
+import { separableFor, StaffTicketView } from "#domain/Support";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -175,7 +175,7 @@ export const Merging = Html.component({
                       [texts.frame.consequences.proposals, lost === 0 ? null : format.number(lost)],
                       [tickets.assignee, both[0].assignee?.name ?? both[1].assignee?.name ?? tickets.nobody],
                     ]),
-                    h.p.class("small").children(own.consequence),
+                    h.p.class("small").children(own.consequence(format.days(separableFor))),
                   ),
                 fields.finish(tickets.deeds.merge, StaffRoute.Ticket.href({ params: { id: ticket.id } })),
               );

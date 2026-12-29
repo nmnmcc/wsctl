@@ -68,6 +68,7 @@ export const Summary = Html.component({
       const { domain } = h.props;
       const { expiresOn, id, late, name, order, outlook, planned, recurring, registeredOn, registrant, status, years } =
         domain;
+      const { priceGuaranteedUntil } = domain;
       const rights = rightsOf(visit, domain);
       const { may } = rights;
       const parts = partsOf(rights, domain);
@@ -157,6 +158,12 @@ export const Summary = Html.component({
                           .class("small faint")
                           .children(messages.common.priceFrom(priceOf(planned.price), format.day(planned.from))),
                     ),
+              ],
+              [
+                messages.common.priceGuaranteedUntil,
+                priceGuaranteedUntil !== null && priceGuaranteedUntil >= today && isOpenDomain(status)
+                  ? dayOf(priceGuaranteedUntil)
+                  : null,
               ],
             ])
           : Figures(h, [

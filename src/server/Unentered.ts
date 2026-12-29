@@ -225,6 +225,7 @@ const enterDomain = Effect.fnUntraced(function* ({
           status,
           years: 1,
           agreed: agree(agreed),
+          priceGuaranteedUntil: null,
           agreedExtras: [],
           expiresOn,
           nextDue: nextDue ?? expiresOn ?? CalendarDate.addYears(today, 1),
@@ -275,6 +276,7 @@ const enterOther = ({
                 amount: agree(price ?? listed.fees.price),
                 nextDue:
                   nextDue ?? CalendarDate.addMonths(today, Cycle.monthsOf(cycle), CalendarDate.dayOfMonth(today)),
+                guaranteedUntil: null,
                 completesOn: null,
               }
             : { _tag: "Once", cycle },

@@ -407,6 +407,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       hosts: `更改網域 ${format.host(domain)} 之下的名稱伺服器`,
       sign: `開啟 ${format.host(domain)} 的 DNSSEC`,
       unsign: `關閉 ${format.host(domain)} 的 DNSSEC`,
+      recall: `停止 ${format.host(domain)} 的轉入`,
       release: `將網域 ${format.host(domain)} 移交給其他註冊商`,
       removal: `申請刪除網域 ${format.host(domain)}`,
     })[action],
@@ -502,6 +503,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketFieldPasswordShown: ({ field, ticket }) => `查看工單 ${ticket} 的「${field}」中的密碼`,
   TicketDeleted: ({ ticket }) => `刪除工單 ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `將工單 ${format.list(merged)} 合併到工單 ${ticket}`,
+  TicketsSeparated: ({ ticket, other }) => `將工單 ${ticket} 與 ${other} 重新分開`,
   TicketSplit: ({ ticket, into }) => `將工單 ${ticket} 的部分訊息拆分為新工單 ${into}`,
   TicketRedacted: ({ ticket }) => `抹去工單 ${ticket} 中的內容`,
   TicketMessageDeleted: ({ ticket }) => `刪除工單 ${ticket} 中的一則訊息`,
@@ -753,6 +755,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ProjectPriceBilled: ({ amount, project }) => `將專案「${project}」計費，金額 ${format.money(amount)}`,
   TicketBilled: ({ amount, description, ticket }) =>
     `在工單 ${ticket} 中為「${description}」計費 ${format.money(amount)}`,
+  TicketOrdered: ({ order, ticket }) => `從工單 ${ticket} 送出訂單 ${order}`,
 });
 
 export const serverFields: Messages["serverFields"] = {

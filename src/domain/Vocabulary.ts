@@ -538,6 +538,7 @@ export const ServiceField = Schema.Literals([
   "quantity",
   "status",
   "price",
+  "priceGuaranteedUntil",
   "first",
   "cycle",
   "nextDue",
@@ -562,6 +563,7 @@ export const DomainField = Schema.Literals([
   "registrar",
   "status",
   "price",
+  "priceGuaranteedUntil",
   "years",
   "premium",
   "expiresOn",
@@ -581,6 +583,7 @@ export const ProfilePart = Schema.Literals([
   "timeZone",
   "currency",
   "gateway",
+  "chargeDay",
   "answers",
 ]);
 export type ProfilePart = typeof ProfilePart.Type;

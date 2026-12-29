@@ -1,5 +1,5 @@
 /** What is asked about an outage or planned work, what is told of it next, and whom that reaches. */
-import { Array, Option, Record, Schema, String } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -11,17 +11,16 @@ import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
 import { type Wording, Words } from "#components/Words";
 import { AudienceQuery } from "#domain/IssueRecords";
-import { Language } from "#domain/Language";
 import type { IssueUpdateInput, NetworkIssueEdit } from "#domain/NetworkIssues";
 import type { PictureView } from "#domain/Pictures";
 import type { ServerView } from "#domain/Servers";
 import type { Colleague } from "#domain/Support";
-import { type Translated, TranslatedNotes } from "#domain/Translated";
+import { TranslatedNotes } from "#domain/Translated";
 import { IssueKind, IssueStatus, Priority, ServerPart } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
-import { ReadIn } from "../../ReadIn.ts";
+import { ReadIn, writtenIn } from "../../ReadIn.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -133,15 +132,6 @@ export const wordsField = <M, Whole extends object>(
     markdown: picturesIn(texts, words, pictures),
   });
 
-/** The languages in which something is written. An empty field says nothing in its language. */
-const filled = (part: Translated) =>
-  Record.fromEntries(
-    Array.flatMap(Language.literals, (language) => {
-      const { [language]: text = "" } = part;
-      return String.isEmpty(text) ? [] : [[language, text] as const];
-    }),
-  );
-
 /** Whom a mail about an issue reaches: how many get which text because of their language, or only how many. */
 export const Audience = Html.component({
   name: "Audience",
@@ -188,7 +178,7 @@ export const Audience = Html.component({
             h,
             words,
             texts,
-            Array.map(parts, filled),
+            Array.map(parts, writtenIn),
             Array.map(languages, ({ language, recipients: count }) => ({ language, count })),
           ),
         ),

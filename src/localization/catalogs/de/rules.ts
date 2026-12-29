@@ -348,6 +348,7 @@ export const rule: Messages["rule"] = {
   price_notice_again: "Die Kundschaft ist schon informiert; eine neue E-Mail ist nötig",
   price_changed: "Preis inzwischen geändert",
   price_not_held: "Preis ändert sich von Tag zu Tag, daher kein Angebot möglich",
+  price_guaranteed: "Preis garantiert, daher keine Erhöhung",
   password_not_held: "Bestellung mit Passwort, daher kein Angebot möglich",
   price_change_begun: "Änderung hat schon begonnen",
   price_change_empty: "Kein Preis würde sich ändern",

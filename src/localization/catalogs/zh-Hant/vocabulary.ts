@@ -445,6 +445,7 @@ export const vocabulary: Messages["vocabulary"] = {
     quantity: "數量",
     status: "狀態",
     price: "價格",
+    priceGuaranteedUntil: "價格保證至",
     first: "首期費用",
     cycle: "計費週期",
     nextDue: "下次付款期限",
@@ -466,6 +467,7 @@ export const vocabulary: Messages["vocabulary"] = {
     registrar: "註冊商",
     status: "狀態",
     price: "價格",
+    priceGuaranteedUntil: "價格保證至",
     years: "每次續費年數",
     premium: "溢價續費",
     expiresOn: "到期日",
@@ -552,6 +554,7 @@ export const vocabulary: Messages["vocabulary"] = {
     timeZone: "時區",
     currency: "貨幣",
     gateway: "偏好的付款方式",
+    chargeDay: "每月扣款日",
     answers: "其他資料",
   },
   actorKind: {

@@ -2,11 +2,12 @@
  * What staff do with a ticket besides answering it: who takes care of it, whom
  * it belongs to, what its messages say, and which tickets are one.
  */
-import { and, desc, eq, inArray, isNotNull, isNull, max, ne, or, sql } from "drizzle-orm";
-import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { and, eq, exists, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { Array, DateTime, Effect, Equal, Option, Order, pipe, Predicate, Schema, Struct } from "effect";
 
 import type { TicketChange } from "#domain/Activity";
+import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import type { ActivityId, AdminId, CustomerId, ServiceId, TicketId, TicketReplyId } from "#domain/Ids";
 import { LoggedValue } from "#domain/Logged";
@@ -22,10 +23,12 @@ import type {
   TicketOwner,
   TicketPeople,
   TicketRemoval,
+  TicketsAnswer,
   TicketsEdit,
   TicketsHandover,
   TicketSplit,
 } from "#domain/Support";
+import { separableFor } from "#domain/Support";
 import { withTags } from "#domain/Text";
 import { TicketField } from "#domain/Vocabulary";
 
@@ -34,12 +37,15 @@ import { counting, foreseen } from "./Consequences.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Described from "./Described.ts";
+import * as GuestTickets from "./GuestTickets.ts";
 import * as Incoming from "./Incoming.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, first, inquiry, known, ofAccount, Office, operation } from "./Operation.ts";
 import { itemName, ofService } from "./Reference.ts";
 import * as Sendings from "./Sendings.ts";
+import * as Several from "./Several.ts";
 import {
+  answerAlike,
   asStaff,
   attend,
   checkService,
@@ -53,6 +59,7 @@ import {
   ownerOf,
   planOpinion,
   record,
+  recordClosing,
   referenceOf,
   Requester,
   requireTaker,
@@ -75,12 +82,15 @@ const {
   emailLogs,
   incomingMails,
   objections,
+  orders,
   projects,
   projectTickets,
   ticketAliases,
   ticketBillables,
   ticketDrafts,
   ticketFees,
+  ticketMergers,
+  ticketOrders,
   ticketPlans,
   ticketReplies,
   tickets,
@@ -273,18 +283,23 @@ const nameWriters = Effect.fnUntraced(function* ({ customerId, guestEmail, id }:
   yield* writer.update(ticketReplies).set({ author: "guest", sender: email }).where(by("customer"));
 });
 
-/** Parts a ticket from the projects and the billable items of anybody but the one who asks there now. */
+/** Parts a ticket from the projects, the billable items and the orders of anybody but the one who asks there now. */
 const partFromOthers = Effect.fnUntraced(function* (id: TicketId, customerId: CustomerId | null) {
   const writer = yield* Writer;
   const isOther = (owner: AnyPgColumn) => (customerId === null ? isNotNull(owner) : ne(owner, customerId));
   const theirProjects = writer.select({ id: projects.id }).from(projects).where(isOther(projects.customerId));
   const theirItems = writer.select({ id: billables.id }).from(billables).where(isOther(billables.customerId));
+  const theirOrders = writer.select({ id: orders.id }).from(orders).where(isOther(orders.customerId));
+
   yield* writer
     .delete(projectTickets)
     .where(and(eq(projectTickets.ticketId, id), inArray(projectTickets.projectId, theirProjects)));
   yield* writer
     .delete(ticketBillables)
     .where(and(eq(ticketBillables.ticketId, id), inArray(ticketBillables.billableId, theirItems)));
+  yield* writer
+    .delete(ticketOrders)
+    .where(and(eq(ticketOrders.ticketId, id), inArray(ticketOrders.orderId, theirOrders)));
 });
 
 /**
@@ -426,6 +441,7 @@ const holding = Effect.fnUntraced(function* (id: TicketId, { words }: Redaction)
 
 /** Blacks out some words wherever they stand in a ticket and in its mails. The log says that it was done, and not to what. */
 export const redact = Effect.fn("Filing.redact")(function* (id: TicketId, redaction: Redaction) {
+  const { read } = yield* Database;
   const writer = yield* Writer;
   const { now } = yield* Office;
   const without = (text: string) => redacted(text, redaction.words);
@@ -433,12 +449,20 @@ export const redact = Effect.fn("Filing.redact")(function* (id: TicketId, redact
     id,
     Effect.fnUntraced(function* (ticket) {
       const { received, replies, sent } = yield* holding(id, redaction);
+      const former = yield* read.query.ticketMergers.findMany({ where: { alias: { ticketId: id } } });
       // Somebody else has done it by now, and the log is not to say it twice.
       yield* asked(Effect.succeed(Option.getOrUndefined(Array.head([...replies, ...sent, ...received]))));
       yield* writer
         .update(tickets)
         .set({ subject: without(ticket.subject) })
         .where(eq(tickets.id, id));
+      yield* Effect.forEach(former, ({ former: { subject }, id: formerId }) =>
+        writer
+          .update(ticketMergers)
+          .set({ former: sql`${ticketMergers.former} || jsonb_build_object('subject', ${without(subject)}::text)` })
+          .where(eq(ticketMergers.id, formerId)),
+      );
+
       yield* Effect.forEach(replies, (reply) =>
         writer
           .update(ticketReplies)
@@ -495,6 +519,129 @@ const byAge = Order.combineAll([
 ]);
 const byLastReply = Order.mapInput(DateTime.Order, ({ lastReplyAt }: Ticket) => lastReplyAt);
 
+/** A ticket with another one in it, as far as it follows from both. */
+const joined = (ticket: Ticket, other: Ticket): Ticket => {
+  const latest = Order.max(byLastReply)(ticket, other);
+  return {
+    ...ticket,
+    assigneeId: ticket.assigneeId ?? other.assigneeId,
+    copies: withCopies(ticket.copies, other.copies),
+    createdAt: DateTime.min(ticket.createdAt, other.createdAt),
+    lastReplyAt: latest.lastReplyAt,
+    pinned: ticket.pinned || other.pinned,
+    status: latest.status,
+    tags: withTags(ticket.tags, other.tags),
+  };
+};
+
+/**
+ * Makes another ticket a part of one, whose number leads there from then on, and answers with the one as it is now. What
+ * that changes is kept for as long as it can be undone.
+ */
+const takeIn = Effect.fnUntraced(function* (ticket: Ticket, other: Ticket) {
+  const writer = yield* Writer;
+  const { today } = yield* Office;
+  const { id } = ticket;
+  const isTheirs = isOfSame(ticket, other);
+  yield* Sendings.giveUp(other.id);
+  yield* writer.insert(ticketAliases).values({
+    id: other.id,
+    number: other.number,
+    accessKey: isTheirs && other.accessEndsAt === null ? other.accessKey : null,
+    ticketId: id,
+  });
+  yield* writer.insert(ticketMergers).values({
+    id: other.id,
+    customerId: other.customerId,
+    remainingId: id,
+    former: sql`(select to_jsonb(former) from ${tickets} as former where former.id = ${other.id})`,
+    until: CalendarDate.addDays(today, separableFor),
+  });
+  yield* writer.select({ begun: sql`true` }).from(sql`begin_ticket_merger(${other.id})`);
+  if (!isTheirs) {
+    yield* nameWriters(other);
+    yield* writer.update(ticketAliases).set({ accessKey: null }).where(eq(ticketAliases.ticketId, other.id));
+    yield* writer.delete(objections).where(eq(objections.ticketId, other.id));
+    yield* writer.delete(ticketFees).where(eq(ticketFees.ticketId, other.id));
+  }
+  // Of what somebody has begun in both of them, the latest stays.
+  const later = alias(ticketDrafts, "later");
+  const both = [id, other.id];
+  yield* writer.delete(ticketDrafts).where(
+    and(
+      inArray(ticketDrafts.ticketId, both),
+      exists(
+        writer
+          .select()
+          .from(later)
+          .where(
+            and(
+              inArray(later.ticketId, both),
+              eq(later.adminId, ticketDrafts.adminId),
+              sql`(${later.changedAt}, ${later.ticketId}) > (${ticketDrafts.changedAt}, ${ticketDrafts.ticketId})`,
+            ),
+          ),
+      ),
+    ),
+  );
+  yield* Effect.forEach(
+    [
+      emailLogs,
+      incomingMails,
+      objections,
+      ticketAliases,
+      ticketBillables,
+      ticketDrafts,
+      ticketFees,
+      ticketOrders,
+      ticketPlans,
+      ticketReplies,
+    ],
+    (table) => writer.update(table).set({ ticketId: id }).where(eq(table.ticketId, other.id)),
+    { discard: true },
+  );
+  const here = sql<TicketId>`${id}::uuid`.as("ticket_id");
+  yield* writer
+    .insert(projectTickets)
+    .select(
+      writer
+        .select({ projectId: projectTickets.projectId, ticketId: here, talkUntil: projectTickets.talkUntil })
+        .from(projectTickets)
+        .where(eq(projectTickets.ticketId, other.id)),
+    )
+    .onConflictDoUpdate({
+      target: [projectTickets.projectId, projectTickets.ticketId],
+      // What the project has of either of them it has of the one that is left.
+      set: { talkUntil: sql`greatest(${projectTickets.talkUntil}, excluded.talk_until)` },
+    });
+  yield* writer
+    .insert(articleTickets)
+    .select(
+      writer
+        .select({ articleId: articleTickets.articleId, ticketId: here })
+        .from(articleTickets)
+        .where(eq(articleTickets.ticketId, other.id)),
+    )
+    .onConflictDoNothing();
+  yield* writer
+    .insert(ticketWatchers)
+    .select(
+      writer
+        .select({ ticketId: here, adminId: ticketWatchers.adminId, since: ticketWatchers.since })
+        .from(ticketWatchers)
+        .where(eq(ticketWatchers.ticketId, other.id)),
+    )
+    .onConflictDoNothing();
+  yield* partFromOthers(id, ticket.customerId);
+  yield* TicketFields.takeOver(id, other.id);
+  const now = joined(ticket, other);
+  yield* update(id, Struct.pick(now, ["assigneeId", "copies", "createdAt", "pinned", "status", "tags"]));
+
+  yield* writer.select({ ended: sql`true` }).from(sql`end_ticket_merger(${other.id})`);
+  yield* writer.delete(tickets).where(eq(tickets.id, other.id));
+  return now;
+});
+
 /**
  * Makes one ticket of several. All that was said is in the one that stays, and
  * belongs to whoever asked there. The numbers of the others lead to it.
@@ -513,103 +660,55 @@ export const merge = Effect.fn("Filing.merge")(function* ({ into, tickets: ids }
   yield* asStaff(
     id,
     Effect.fnUntraced(function* (ticket) {
-      const formerIds = Array.map(others, Struct.get("id"));
-      yield* Effect.forEach(others, (other) => (isOfSame(ticket, other) ? Effect.void : nameWriters(other)));
-      yield* writer.update(ticketReplies).set({ ticketId: id }).where(inArray(ticketReplies.ticketId, formerIds));
-      yield* writer.update(incomingMails).set({ ticketId: id }).where(inArray(incomingMails.ticketId, formerIds));
-      yield* writer.update(emailLogs).set({ ticketId: id }).where(inArray(emailLogs.ticketId, formerIds));
-      const strangers = Array.map(
-        Array.filter(others, (other) => !isOfSame(ticket, other)),
-        Struct.get("id"),
-      );
-      yield* writer.update(ticketAliases).set({ accessKey: null }).where(inArray(ticketAliases.ticketId, strangers));
-      yield* writer.delete(objections).where(inArray(objections.ticketId, strangers));
-      yield* writer.delete(ticketFees).where(inArray(ticketFees.ticketId, strangers));
-      yield* writer.update(ticketFees).set({ ticketId: id }).where(inArray(ticketFees.ticketId, formerIds));
-      yield* writer.update(objections).set({ ticketId: id }).where(inArray(objections.ticketId, formerIds));
-      yield* writer.update(ticketAliases).set({ ticketId: id }).where(inArray(ticketAliases.ticketId, formerIds));
-      yield* writer.update(ticketPlans).set({ ticketId: id }).where(inArray(ticketPlans.ticketId, formerIds));
-      yield* writer.update(ticketBillables).set({ ticketId: id }).where(inArray(ticketBillables.ticketId, formerIds));
-      const worked = yield* writer
-        .select({ projectId: projectTickets.projectId, talkUntil: max(projectTickets.talkUntil) })
-        .from(projectTickets)
-        .where(inArray(projectTickets.ticketId, formerIds))
-        .groupBy(projectTickets.projectId);
-      if (Array.isReadonlyArrayNonEmpty(worked)) {
-        yield* writer
-          .insert(projectTickets)
-          .values(Array.map(worked, (work) => ({ ...work, ticketId: id })))
-          .onConflictDoUpdate({
-            target: [projectTickets.projectId, projectTickets.ticketId],
-            // What the project has of either of them it has of the one that is left.
-            set: { talkUntil: sql`greatest(${projectTickets.talkUntil}, excluded.talk_until)` },
-          });
-      }
-      const explained = yield* writer
-        .select({ articleId: articleTickets.articleId })
-        .from(articleTickets)
-        .where(inArray(articleTickets.ticketId, formerIds));
-      if (Array.isReadonlyArrayNonEmpty(explained)) {
-        yield* writer
-          .insert(articleTickets)
-          .values(Array.map(explained, ({ articleId }) => ({ articleId, ticketId: id })))
-          .onConflictDoNothing();
-      }
-      yield* partFromOthers(id, ticket.customerId);
-      yield* TicketFields.takeOver(id, formerIds);
-      const watching = yield* writer
-        .select({ adminId: ticketWatchers.adminId })
-        .from(ticketWatchers)
-        .where(inArray(ticketWatchers.ticketId, formerIds));
-      if (Array.isReadonlyArrayNonEmpty(watching)) {
-        yield* writer
-          .insert(ticketWatchers)
-          .values(Array.map(watching, ({ adminId }) => ({ ticketId: id, adminId })))
-          .onConflictDoNothing();
-      }
-      yield* Sendings.giveUp(formerIds);
-      // Of what somebody has begun in several of them, the latest stays.
-      const begun = yield* writer
-        .select()
-        .from(ticketDrafts)
-        .where(inArray(ticketDrafts.ticketId, formerIds))
-        .orderBy(desc(ticketDrafts.changedAt));
-      if (Array.isReadonlyArrayNonEmpty(begun)) {
-        yield* writer
-          .insert(ticketDrafts)
-          .values(Array.map(begun, (draft) => ({ ...draft, ticketId: id })))
-          .onConflictDoNothing();
-      }
-      yield* writer.delete(tickets).where(inArray(tickets.id, formerIds));
-      yield* writer.insert(ticketAliases).values(
-        Array.map(others, (other) => ({
-          id: other.id,
-          number: other.number,
-          accessKey: isOfSame(ticket, other) && other.accessEndsAt === null ? other.accessKey : null,
-          ticketId: id,
-        })),
-      );
-      yield* update(id, {
-        // What became a part of it is not for whoever had only typed an address.
-        openerKey: null,
-        createdAt: all[0].createdAt,
-        status: Array.max(all, byLastReply).status,
-        assigneeId: pipe(
-          Array.prepend(others, ticket),
-          Array.map(Struct.get("assigneeId")),
-          Array.findFirst(Predicate.isNotNull),
-          Option.getOrNull,
-        ),
-        copies: withCopies([], Array.flatMap(all, Struct.get("copies"))),
-        tags: withTags(ticket.tags, Array.flatMap(others, Struct.get("tags"))),
-        pinned: Array.some(all, Struct.get("pinned")),
-      });
+      // What becomes a part of it is not for whoever had only typed an address.
+      yield* writer.update(tickets).set({ openerKey: null }).where(eq(tickets.id, id));
+      yield* Effect.reduce(others, () => ticket, takeIn);
       yield* settle(id);
       const merged = Array.map(others, Struct.get("number"));
       yield* record(ticket, { _tag: "TicketsMerged", ...referenceOf(ticket), merged }, ticket);
     }),
   );
   return id;
+});
+
+/**
+ * Makes a ticket that has become a part of another one a ticket of its own again, as it was. What was written since stays
+ * in the other one, which is as it was before too, as far as nobody has changed that since.
+ */
+const separate = Effect.fn("Filing.separate")(function* (formerId: TicketId) {
+  const { read } = yield* Database;
+  const writer = yield* Writer;
+  const { ticketId } = yield* asked(
+    read.query.ticketAliases.findFirst({ where: { id: formerId, merger: true }, columns: { ticketId: true } }),
+  );
+  yield* asStaff(
+    ticketId,
+    Effect.fnUntraced(function* (ticket) {
+      yield* writer.select({ parted: sql`true` }).from(sql`part_ticket(${formerId})`);
+      // A mail about a message can be newer than the merger.
+      const theirs = writer
+        .select({ id: ticketReplies.id })
+        .from(ticketReplies)
+        .where(eq(ticketReplies.ticketId, formerId));
+      yield* writer.update(incomingMails).set({ ticketId: formerId }).where(inArray(incomingMails.replyId, theirs));
+      yield* writer.update(emailLogs).set({ ticketId: formerId }).where(inArray(emailLogs.replyId, theirs));
+      yield* settle(ticketId);
+      yield* settle(formerId);
+      const { closedAt } = yield* known(read.query.tickets.findFirst({ where: { id: ticketId } }));
+      if ((closedAt === null) !== (ticket.closedAt === null)) yield* recordClosing(ticket, closedAt);
+      const former = yield* known(read.query.tickets.findFirst({ where: { id: formerId } }));
+
+      // A guest may have got an account meanwhile, with the tickets that were theirs then.
+      const guest =
+        former.guestEmail === null
+          ? undefined
+          : yield* read.query.users.findFirst({ where: { email: former.guestEmail }, columns: { id: true } });
+      if (guest !== undefined) yield* GuestTickets.claim(guest.id);
+
+      yield* record(ticket, { _tag: "TicketsSeparated", ...referenceOf(ticket), other: former.number }, ticket);
+      yield* audit({ _tag: "TicketsSeparated", ...referenceOf(former), other: ticket.number }, former.customerId);
+    }),
+  );
 });
 
 /** Makes a ticket of some messages, for whoever asked in the one that they are in. */
@@ -653,7 +752,7 @@ export const split = Effect.fn("Filing.split")(function* (id: TicketId, { replie
   );
 });
 
-/** Does something with one ticket after the other. Those that somebody has deleted meanwhile are left out. */
+/** Does something with one ticket after the other. Those that are not there are left out. */
 const withEach = <A, E, R>(ids: ReadonlyArray<TicketId>, change: (id: TicketId) => Effect.Effect<A, E, R>) =>
   Effect.forEach(
     ids,
@@ -673,6 +772,17 @@ export const editSome = Effect.fn("Filing.editSome")(
         file(ticket, adminId, { ...filing, tags: withTags(Array.difference(ticket.tags, untagged), tagged) }),
       ),
     ),
+);
+
+export const separateSome = Effect.fn("Filing.separateSome")(({ tickets: ids }: SomeTickets) =>
+  withEach(ids, separate),
+);
+
+/** Gives the same answer in some tickets, and says where it did not. */
+export const answerSome = Effect.fn("Filing.answerSome")(({ tickets: seen, ...answer }: TicketsAnswer) =>
+  Several.each(seen, (ticket) => operation(answerAlike(ticket, answer))).pipe(
+    Effect.map(Array.map(Struct.evolve({ id: ({ id }) => id }))),
+  ),
 );
 
 /** Gives some tickets to a department and to somebody there. Whoever watches one of them goes on doing so. */

@@ -7,7 +7,6 @@
 import { Array, Effect, Predicate } from "effect";
 
 import type { Activity, DomainAction } from "#domain/Activity";
-import type { Refused, TooMany } from "#domain/Errors";
 import type { CustomerId, DomainId } from "#domain/Ids";
 import type { DomainJob } from "#domain/Job";
 
@@ -59,11 +58,11 @@ export const allow = (action: DomainAction) =>
     return isOffered(action) ? undefined : yield* refuse("module_unavailable");
   });
 
-interface Action<P, A, E1, R1, E2, R2> {
+interface Action<P, A, E1, R1, E2, R2, E3> {
   readonly name: DomainAction;
   /** Collects what the registrar is told. */
   readonly begin: (domain: Domains.Domain) => Effect.Effect<P, E1, R1>;
-  readonly ask: (registrar: Registrar, prepared: P) => Effect.Effect<A, ModuleError | Refused | TooMany>;
+  readonly ask: (registrar: Registrar, prepared: P) => Effect.Effect<A, ModuleError | E3>;
   /** Records the answer. The domain may have changed since the action began. */
   readonly record: (domain: Domains.Domain, answer: A) => Effect.Effect<unknown, E2, R2>;
   /** What the log says if that is more than what was done. Nothing if nothing came of it. */
@@ -75,9 +74,9 @@ const acted =
   (domain: Domains.Domain): Activity | null =>
     action === "sync" ? null : { _tag: "DomainActed", ...Domains.reference(domain), action };
 
-export const perform = <P, A, E1, R1, E2, R2>(
+export const perform = <P, A, E1, R1, E2, R2, E3>(
   { customerId, id }: Subject,
-  { ask, begin, name, noted = acted(name), record }: Action<P, A, E1, R1, E2, R2>,
+  { ask, begin, name, noted = acted(name), record }: Action<P, A, E1, R1, E2, R2, E3>,
 ) =>
   Effect.gen(function* () {
     const { domain, prepared } = yield* inquiry(

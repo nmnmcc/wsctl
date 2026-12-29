@@ -345,6 +345,7 @@ export const rule: Messages["rule"] = {
   price_notice_again: "已通知客戶，需要另寄一封郵件",
   price_changed: "價格已有變動",
   price_not_held: "價格每天變動，無法報價",
+  price_guaranteed: "仍在價格保證期內，無法調漲",
   password_not_held: "訂單含有密碼，無法報價",
   price_change_begun: "調價已開始",
   price_change_empty: "沒有價格會改變",

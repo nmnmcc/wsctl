@@ -76,6 +76,7 @@ export const support: CustomerTexts["support"] = {
       moved: (department) => `转至 ${department}`,
       assigned: (name) => `负责人设为 ${name}`,
       merged: (numbers) => `合并 ${numbers}`,
+      separated: (number) => `与 ${number} 分开`,
       split: (number) => `部分消息移至 ${number}`,
       closed: "关闭",
       reopened: "重新打开",

@@ -10,6 +10,7 @@ import { Matter } from "#domain/Matter";
 import type { AccountKind, ModuleKind } from "#domain/Modules";
 import type { CustomerName, GroupName, InvoiceName, OrderName, ServiceName, UserName } from "#domain/Reference";
 import type { StaffServiceView } from "#domain/Services";
+import type { TicketName } from "#domain/Support";
 import type { HostName } from "#domain/Text";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { counted } from "#localization/Counted";
@@ -70,6 +71,10 @@ export const ServerLink = <M>(
 
 export const OrderLink = <M>(h: Html.H<M>, { sees }: Reader, { id, number }: typeof OrderName.Type) =>
   link(h, sees("Order"), StaffRoute.Order.href({ params: { id } }), number);
+
+/** A ticket by its subject. */
+export const TicketLink = <M>(h: Html.H<M>, { sees }: Reader, { id, subject }: typeof TicketName.Type) =>
+  link(h, sees("Ticket"), StaffRoute.Ticket.href({ params: { id } }), subject);
 
 /** An invoice by its number. */
 export const InvoiceNumber = <M>(

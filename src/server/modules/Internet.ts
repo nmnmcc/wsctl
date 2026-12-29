@@ -20,7 +20,7 @@ import type { HostName } from "#domain/Text";
 import { beyond } from "../database/Changes.ts";
 import { type Admits, hindranceAt, hindranceOfHost, isPublic, Reach } from "../security/Reach.ts";
 import { certificateOf, Certificates, issuerOf, missing } from "./Certificates.ts";
-import * as DnsKeys from "./DnsKeys.ts";
+import * as DnsMessages from "./DnsMessages.ts";
 import { barring, connector, lookingUp } from "./Guard.ts";
 import { exchange, glance, isSuccess, json } from "./Http.ts";
 import { Links } from "./Links.ts";
@@ -143,19 +143,18 @@ export const makersWithin = Effect.fnUntraced(function* (admits: Admits) {
 /** So many addresses are asked at most. Others would hardly answer if none of these does. */
 const mostServers = 4;
 
-/** Asks the name server at an address for the keys of a domain. An answer with keys is often too long for one packet, so there is a connection. */
-const askedForKeys = (address: string, port: number, domain: HostName) =>
+/** Asks the name server at an address. An answer with keys is often too long for one packet, so there is a connection. */
+const messageFrom = (address: string, port: number, question: Uint8Array) =>
   NodeSocket.makeNet({ host: address, port, openTimeout: "3 seconds" }).pipe(
     Effect.flatMap((socket) =>
-      Stream.concat(Stream.make(DnsKeys.question(domain)), Stream.never).pipe(
+      Stream.concat(Stream.make(question), Stream.never).pipe(
         Stream.pipeThroughChannelOrFail(Socket.toChannel(socket)),
         Stream.flattenIterable,
-        Stream.run(DnsKeys.answer),
+        Stream.run(DnsMessages.answer),
       ),
     ),
     Effect.scoped,
     Effect.timeout("5 seconds"),
-    Effect.flatMap((answer) => DnsKeys.keysIn(domain, answer)),
   );
 
 /** Name servers whose addresses a rule admits. DNS knows no encryption. */
@@ -181,6 +180,18 @@ export const nameServersWithin = Effect.fnUntraced(function* ({
     );
     return Array.take(admitted, mostServers);
   });
+  /** What those say that answer, each for itself. */
+  const answersOf = <A, E, R>(
+    names: ReadonlyArray<HostName>,
+    question: Uint8Array,
+    read: (message: Uint8Array) => Effect.Effect<A, E, R>,
+  ) =>
+    Effect.flatMap(
+      addressesOf(names),
+      Effect.forEach((address) => Effect.option(Effect.flatMap(messageFrom(address, port, question), read)), {
+        concurrency: "unbounded",
+      }),
+    ).pipe(Effect.map(Array.getSomes));
   return NameServers.of({
     among: (names) =>
       Effect.gen(function* () {
@@ -189,20 +200,23 @@ export const nameServersWithin = Effect.fnUntraced(function* ({
         const nameServers = Array.map(addresses, (address) => ({ address, port }));
         return Option.some(yield* Effect.orDie(NodeDns.make({ nameServers, timeout: "3 seconds", tries: 1 })));
       }),
+    delegatesOf: (names, host) =>
+      Effect.map(
+        answersOf(names, DnsMessages.question("NS", host), (message) => DnsMessages.delegatesIn(host, message)),
+        Array.head,
+      ),
     keysOf: (names, domain) =>
-      Effect.gen(function* () {
-        const answers = yield* Effect.forEach(
-          yield* addressesOf(names),
-          (address) => Effect.option(askedForKeys(address, port, domain)),
-          { concurrency: "unbounded" },
-        );
+      answersOf(names, DnsMessages.question("DNSKEY", domain), (message) => DnsMessages.keysIn(domain, message)).pipe(
         // One that lacks a key would answer what whoever checks it takes for a lie.
-        return Option.map(Array.head(Array.getSomes(answers)), (first) =>
-          Array.filter(first, (key) =>
-            Array.every(Array.getSomes(answers), (keys) => Array.some(keys, (other) => Equal.equals(other, key))),
+        Effect.map((answers) =>
+          Option.map(Array.head(answers), (first) =>
+            Array.filter(first, (key) =>
+              Array.every(answers, (keys) => Array.some(keys, (other) => Equal.equals(other, key))),
+            ),
           ),
-        );
-      }).pipe(Effect.provideContext(context)),
+        ),
+        Effect.provideContext(context),
+      ),
   });
 });
 

@@ -1,8 +1,8 @@
 /** Where the names below a domain lead, as far as its registrar answers for them. */
-import { Array, Equal, Option, Schema, SchemaTransformation, String, Struct } from "effect";
+import { Array, Equal, Option, Schema, SchemaTransformation, String } from "effect";
 
 import { awaiting } from "./ForwardConsents.ts";
-import { expects } from "./Problem.ts";
+import { expects, fitting } from "./Problem.ts";
 import { Email, HostName, Line, WebAddress } from "./Text.ts";
 import { normalized } from "./Unicode.ts";
 
@@ -34,6 +34,9 @@ const Before = Schema.String.pipe(Schema.decode(folded)).check(
   Schema.isPattern(new RegExp(`^(@|\\*|(\\*\\.)?${part}(\\.${part})*)$`), expects("host")),
 );
 
+/** A name below the domain. Whose name servers answer for the domain itself is not said by a record. */
+const Below = Before.check(Schema.makeFilter((host) => !/^[@*]/.test(host), expects("host_below")));
+
 const Whole = (least: number, most: number) => Schema.Int.check(Schema.isBetween({ minimum: least, maximum: most }));
 const Port = Whole(0, 65_535);
 
@@ -43,22 +46,49 @@ const ofAll = {
   ttl: Whole(60, 604_800),
 };
 
+/**
+ * What a record about certificates says: which authority may issue those for a name, or those for all names below it, or
+ * where an authority tells that somebody has asked it for one in vain.
+ */
+export const CertificateRule = Schema.Literals(["issue", "issuewild", "iodef"]);
+export type CertificateRule = typeof CertificateRule.Type;
+
+const authority = "[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*";
+/** An authority by its name, with what it wants to be told of the account there, or nobody. */
+const isAuthority = new RegExp(`^(;|${authority}( *; *[a-z0-9]+=[^\\s;"\\\\]*)*)$`, "i");
+const isReportAddress = /^(mailto:[^\s@"\\]+@[^\s@"\\]+|https?:\/\/[^\s"\\]+)$/i;
+
+/** An authority issues nothing at all for a name whose record it cannot read, so what it says has to fit its rule. */
+const Certificates = Schema.TaggedStruct("CAA", {
+  ...ofAll,
+  rule: CertificateRule,
+  value: Line,
+  /** Whether an authority that does not know the rule issues nothing. */
+  isCritical: Schema.Boolean,
+}).check(
+  fitting("value", "certificate_authority", ({ rule, value }) => rule === "iodef" || isAuthority.test(value)),
+  fitting("value", "report_address", ({ rule, value }) => rule !== "iodef" || isReportAddress.test(value)),
+);
+
 /** An entry of the domain name system, or an address on the web to which the registrar sends those who ask for a name. */
-export const ZoneRecord = Schema.TaggedUnion({
-  A: { ...ofAll, address: Ipv4 },
-  AAAA: { ...ofAll, address: Ipv6 },
-  CNAME: { ...ofAll, target: HostName },
-  MX: { ...ofAll, target: HostName, priority: Port },
-  TXT: { ...ofAll, text: Line },
-  SRV: { ...ofAll, target: HostName, priority: Port, weight: Port, port: Port },
+export const ZoneRecord = Schema.Union([
+  Schema.TaggedStruct("A", { ...ofAll, address: Ipv4 }),
+  Schema.TaggedStruct("AAAA", { ...ofAll, address: Ipv6 }),
+  Schema.TaggedStruct("CNAME", { ...ofAll, target: HostName }),
+  Schema.TaggedStruct("MX", { ...ofAll, target: HostName, priority: Port }),
+  Schema.TaggedStruct("TXT", { ...ofAll, text: Line }),
+  Schema.TaggedStruct("SRV", { ...ofAll, target: HostName, priority: Port, weight: Port, port: Port }),
+  Certificates,
+  /** Has other name servers answer for a name and all below it. */
+  Schema.TaggedStruct("NS", { ...ofAll, host: Below, target: HostName }),
   /** Leads on to another address, for good or for now. */
-  Redirect: { ...ofAll, url: WebAddress, isPermanent: Schema.Boolean },
+  Schema.TaggedStruct("Redirect", { ...ofAll, url: WebAddress, isPermanent: Schema.Boolean }),
   /** Shows another address within a frame. */
-  Frame: { ...ofAll, url: WebAddress },
-});
+  Schema.TaggedStruct("Frame", { ...ofAll, url: WebAddress }),
+]).pipe(Schema.toTaggedUnion("_tag"));
 export type ZoneRecord = typeof ZoneRecord.Type;
 
-export const RecordKind = Schema.Literals(Struct.keys(ZoneRecord.cases));
+export const RecordKind = Schema.Literals(ZoneRecord.discriminants);
 export type RecordKind = typeof RecordKind.Type;
 
 const zone = Schema.Array(ZoneRecord).check(Schema.isMaxLength(200));
@@ -162,6 +192,16 @@ export const typeOf = ({ _tag }: ZoneRecord): string => (_tag === "Redirect" || 
 /** A record in short, such as `A www`. */
 export const shortly = (record: ZoneRecord): string => `${typeOf(record)} ${record.host}`;
 
+/** How the domain name system writes whether a rule about certificates is critical. */
+export const flagOf = (isCritical: boolean): number => (isCritical ? 128 : 0);
+
+/** What such a rule says, by its three parts. Another flag than these two says nothing that is known. */
+export const certificateRule = (flag: string, rule: string, value: string) => ({
+  rule: String.toLowerCase(rule),
+  value,
+  isCritical: flag === "128" ? true : flag === "0" ? false : undefined,
+});
+
 /** What a record says of its name, as tables show it. */
 export const valueOf: (record: ZoneRecord) => string = ZoneRecord.match({
   A: ({ address }) => address,
@@ -170,6 +210,8 @@ export const valueOf: (record: ZoneRecord) => string = ZoneRecord.match({
   MX: ({ target }) => target,
   TXT: ({ text }) => text,
   SRV: ({ port, target, weight }) => `${weight} ${port} ${target}`,
+  CAA: ({ isCritical, rule, value }) => `${flagOf(isCritical)} ${rule} "${value}"`,
+  NS: ({ target }) => target,
   Redirect: ({ url }) => url.href,
   Frame: ({ url }) => url.href,
 });
@@ -201,7 +243,9 @@ export const useOf = (record: ZoneRecord): RecordUse => {
   ) {
     return "mail";
   }
-  return (record.host === "@" || record.host === "www") && record._tag !== "TXT" ? "website" : "other";
+  // Whoever sends the domain elsewhere keeps what is said in words and about certificates.
+  const isSaid = record._tag === "TXT" || record._tag === "CAA";
+  return (record.host === "@" || record.host === "www") && !isSaid ? "website" : "other";
 };
 
 /** Whether the domain uses the name servers of the registrar. Elsewhere nothing has an effect that the registrar keeps for it. */

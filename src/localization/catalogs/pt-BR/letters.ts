@@ -95,6 +95,7 @@ export const letters: LetterWords = {
     DomainTransferBegun: "Transferência de {{domain}} iniciada",
     DomainTransferred: "Transferência de {{domain}} concluída",
     DomainTransferFailed: "Transferência de {{domain}} com falha",
+    DomainTransferStopped: "Transferência de {{domain}} parada",
     DomainRenewed: "{{domain}}, renovado{{#expiresOn}} até {{expiresOn}}{{/expiresOn}}",
     DomainFree: "{{domain}}, disponível",
     DomainOffered: "{{customer}} transfere o domínio {{domain}}",
@@ -267,6 +268,7 @@ export const letters: LetterWords = {
     orderNumber: "Pedido",
     refund: "Reembolso",
     refundedBy: "Reembolso até",
+    refundedVia: "Reembolso por",
     sentAt: "Enviada em",
     withdrawnFrom: alike("Desistência de"),
     paidOn: "Pagamento em",
@@ -387,6 +389,7 @@ export const letters: LetterWords = {
     taxed: "Até que o número seja confirmado, os impostos são cobrados como se não houvesse um.",
     transfer_again:
       "Muitas vezes o domínio ainda está bloqueado no registrador atual, ou o código não vale mais. Com um novo código, a transferência pode recomeçar.",
+    transfer_stopped: "O domínio permanece no registrador atual. A transferência pode recomeçar a qualquer momento.",
     transfer_code:
       "O código vem do registrador atual, onde também pode se chamar auth code ou código EPP. O domínio não pode estar bloqueado lá.",
     transfer_consent:

@@ -68,12 +68,12 @@ export const OrdersLive = HttpApiBuilder.group(Api, "orders", (handlers) =>
   }),
 );
 
-/** Whoever may refuse orders does not thereby get to pay back money, nor to have panels delete what runs. */
-const mayRefuse = ({ endsRunning, money }: Pick<Refusal, "endsRunning" | "money">) =>
+/** Whoever may refuse orders does not thereby get to pay back money, nor to have panels delete what runs, or registrars stop what comes. */
+const mayRefuse = ({ endsRunning, money, stopsTransfers }: Pick<Refusal, "endsRunning" | "money" | "stopsTransfers">) =>
   permitted(
     "orders.change",
     ...(money === "keep" ? [] : (["billing.refunds"] as const)),
-    ...(endsRunning ? (["services.commands"] as const) : []),
+    ...(endsRunning || stopsTransfers ? (["services.commands"] as const) : []),
   );
 
 /** Runs an operation on the account whose order it is. */

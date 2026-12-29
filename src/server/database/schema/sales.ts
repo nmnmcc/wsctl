@@ -360,6 +360,11 @@ export const invoices = snakeCase.table(
     issuedOn: day().notNull(),
     /** Until when it can be paid. Staff can give more time than the invoice says. */
     dueOn: day().notNull(),
+    /**
+     * The day on which it is charged first, if its customer had chosen a day of the month when it was issued. Without
+     * one that follows from the day on which it is due.
+     */
+    chargeOn: day(),
     /** The day that the invoice says, as soon as it is final. */
     dueAsIssued: day(),
     /** When all of it was paid for the first time. */
@@ -517,6 +522,8 @@ export const services = snakeCase.table(
     /** What a promotion took off that. */
     firstDiscount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
+    /** No period that begins up to this day costs more than that because prices change. */
+    priceGuaranteedUntil: day(),
     anchorDay: integer().notNull(),
     registeredOn: day().notNull(),
     /** The day on which its customer had it for the first time. Nothing before it is set up. */
@@ -1022,6 +1029,8 @@ export const domains = snakeCase.table(
     /** What a promotion took off that. */
     firstDiscount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
+    /** No term that begins up to this day costs more than that because prices change. */
+    priceGuaranteedUntil: day(),
     registeredOn: day().notNull(),
     expiresOn: day(),
     /** The day on which it stopped being here: it expired, was deleted early, or moved away. One that never came has none. */

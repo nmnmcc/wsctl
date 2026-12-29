@@ -4,7 +4,7 @@
  */
 import { Array, Option, Order, Predicate, Schema, Struct } from "effect";
 
-import { addDays, CalendarDate } from "./CalendarDate.ts";
+import { addDays, addMonths, CalendarDate, max } from "./CalendarDate.ts";
 import type { Renewed, Settings } from "./Settings.ts";
 
 /** What wsctl does by itself, or what happens to that which an invoice is for. */
@@ -111,11 +111,78 @@ export const flowOf = (rules: FlowRules, what: Renewed): ReadonlyArray<FlowDay> 
 const daysFrom = (dueOn: CalendarDate, offsets: ReadonlyArray<number>): ReadonlyArray<CalendarDate> =>
   Array.map(Array.sort(offsets, Order.Number), (offset) => addDays(dueOn, offset));
 
+/** What a customer has said of when invoices are charged. */
+export interface Charged {
+  readonly chargeExempt: boolean;
+  /** The day of the month on which they want to be charged. */
+  readonly chargeDay: number | null;
+}
+
+const chosenBy = ({ chargeDay, chargeExempt }: Charged): number | null => (chargeExempt ? null : chargeDay);
+
+/** The first of the days that a customer has chosen which comes after another day. */
+const nextChosen = (day: CalendarDate, chosen: number): CalendarDate => {
+  const same = addMonths(day, 0, chosen);
+  return same > day ? same : addMonths(day, 1, chosen);
+};
+
+/**
+ * The day on which a customer wants to be charged for what is due on a day: the last one that they have chosen before
+ * others are charged for it, so that nothing is overdue because of that. Nothing if they have chosen none.
+ */
+export const chosenFor = (
+  dueOn: CalendarDate,
+  { chargeDaysBefore }: Pick<Settings, "chargeDaysBefore">,
+  customer: Charged,
+): CalendarDate | null => {
+  const chosen = chosenBy(customer);
+  const usual = addDays(dueOn, -chargeDaysBefore);
+  return chosen === null ? null : addMonths(nextChosen(usual, chosen), -1, chosen);
+};
+
+/** The last day of what is charged together with that which is due on a day. */
+export const chargedAlong = (
+  dueOn: CalendarDate,
+  { chargeDaysBefore }: Pick<Settings, "chargeDaysBefore">,
+  customer: Charged,
+): CalendarDate => {
+  const chosen = chosenBy(customer);
+  return chosen === null ? dueOn : addDays(nextChosen(addDays(dueOn, -chargeDaysBefore), chosen), chargeDaysBefore - 1);
+};
+
+/** When an invoice is due, and when it is charged first if that is another day than for others. */
+export interface Chargeable {
+  readonly dueOn: CalendarDate;
+  readonly chargeOn: CalendarDate | null;
+}
+
 /** The days on which an invoice is charged. */
 export const chargeDays = (
-  dueOn: CalendarDate,
+  { chargeOn, dueOn }: Chargeable,
   rules: Pick<Settings, "chargeAgain" | "chargeDaysBefore">,
-): ReadonlyArray<CalendarDate> => daysFrom(dueOn, chargedOn(rules));
+): ReadonlyArray<CalendarDate> =>
+  daysFrom(chargeOn === null ? dueOn : addDays(chargeOn, rules.chargeDaysBefore), chargedOn(rules));
+
+/**
+ * When an invoice is charged first because of the day that its customer has chosen. If it is issued only after that day, it
+ * is charged as those of others are.
+ */
+export const chargedFirst = (
+  { dueOn, issuedOn }: { readonly dueOn: CalendarDate; readonly issuedOn: CalendarDate },
+  rules: Pick<Settings, "chargeDaysBefore">,
+  customer: Charged,
+): CalendarDate | null => {
+  const day = chosenFor(dueOn, rules, customer);
+  return day === null || day < issuedOn ? null : day;
+};
+
+/** The day on which something is charged whose invoice is still to come. */
+export const firstCharge = (
+  days: Parameters<typeof chargedFirst>[0],
+  rules: Pick<Settings, "chargeDaysBefore">,
+  customer: Charged,
+): CalendarDate =>
+  chargedFirst(days, rules, customer) ?? max(days.issuedOn, addDays(days.dueOn, -rules.chargeDaysBefore));
 
 /** The days on which its customer is told of it: once before it is due, and then as long as it is late. */
 export const noticeDays = (
@@ -145,6 +212,6 @@ export const givenUpOn = (
 export const pursuedUntil = (today: CalendarDate, dueOn: CalendarDate, settings: Settings) => ({
   remindersSent: reachedBy(noticeDays(dueOn, settings), today),
   overdueNotices: reachedBy(daysFrom(dueOn, settings.overdueNoticeDays), today),
-  chargesTried: reachedBy(chargeDays(dueOn, settings), today),
+  chargesTried: reachedBy(chargeDays({ dueOn, chargeOn: null }, settings), today),
   lateFeeAdded: settings.lateFee !== null && lateBy(dueOn, settings.lateFee.after) <= today,
 });

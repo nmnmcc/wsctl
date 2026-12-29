@@ -184,6 +184,8 @@ export const PriceChangePreview = Schema.Struct({
   begins: Schema.NullOr(Schema.Struct({ first: CalendarDate.CalendarDate, last: CalendarDate.CalendarDate })),
   /** The prices of now with what they become, the most frequent first. */
   prices: Schema.Array(PriceStep),
+  /** How many of them get the new price only once the price that they were guaranteed ends. */
+  guaranteed: Schema.Int,
   /** What keeps its price, by the reason. */
   unmoved: Schema.Array(Schema.Struct({ reason: Unmoved, count: Schema.Int })),
   /** Some of what gets another price, that which gets it first before the others. */

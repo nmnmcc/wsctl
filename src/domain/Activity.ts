@@ -109,6 +109,7 @@ export const DomainAction = Schema.Literals([
   "hosts",
   "sign",
   "unsign",
+  "recall",
   "release",
   "removal",
 ]);
@@ -488,6 +489,8 @@ export const Activity = Schema.TaggedUnion({
   TicketNoted: Ticket,
   /** Staff billed the customer for something while they answered. It became a billable item. */
   TicketBilled: { ...Ticket, description: Text, amount: Money },
+  /** Staff ordered what a customer asked for there. */
+  TicketOrdered: { ...Ticket, ...Order },
   /** Paid work was proposed to the customer in a ticket, and what became of that. */
   TicketFeeProposed: Fee,
   TicketFeeAccepted: Fee,
@@ -512,6 +515,9 @@ export const Activity = Schema.TaggedUnion({
   TicketDeleted: Ticket,
   /** Other tickets became a part of this one. */
   TicketsMerged: { ...Ticket, merged: Schema.Array(Text) },
+  /** It and another one, which had become one, are two again. */
+  TicketsSeparated: { ...Ticket, other: Text },
+
   /** Some of its messages became a ticket of their own. */
   TicketSplit: { ...Ticket, into: Text },
   /** Words were blacked out in it. Which ones is not said. */

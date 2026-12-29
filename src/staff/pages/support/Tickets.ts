@@ -48,7 +48,9 @@ import { Selection } from "../../Selection.ts";
 import { Texts } from "../../Texts.ts";
 import { ticketsAsked } from "../../Viewed.ts";
 import { Visit } from "../../Visit.ts";
+import { AskedBecauseOf } from "./AnsweringMany.ts";
 import { choices, choicesLayer, colleaguesIn, departmentsIn, DueBy, statusesIn } from "./Desk.ts";
+import { SeparateTickets } from "./Formers.ts";
 import { OpenTicket } from "./Inbox.ts";
 import { EditTickets, Former, TicketsActions, TicketsDeed } from "./Many.ts";
 import { GetTicket } from "./Ticket.ts";
@@ -155,16 +157,15 @@ export const Tickets = Html.component({
       },
       TookBack: ($) => {
         const { former } = $.model;
-        return $.set({ ...$.model, former: null }).run(
-          ...Array.map(former ?? [], (payload) =>
-            EditTickets.make({ payload }).pipe(
-              Command.match({
-                onSuccess: () => Message.Restored(),
-                onFailure: (failure) => Message.NotRestored({ failure }),
-              }),
-            ),
-          ),
-        );
+        const back = {
+          onSuccess: () => Message.Restored(),
+          onFailure: (failure: Failure) => Message.NotRestored({ failure }),
+        };
+        const next = $.set({ ...$.model, former: null });
+        if (former === null) return next;
+        return former._tag === "Apart"
+          ? next.run(SeparateTickets.make({ payload: { tickets: former.tickets } }).pipe(Command.match(back)))
+          : next.run(...Array.map(former.edits, (payload) => EditTickets.make({ payload }).pipe(Command.match(back))));
       },
       Restored: ($) => $.send(ToastProvider, told($.reads.words.messages.common.undone)),
       NotRestored: ($, { failure }) => $.send(ToastProvider, told(explain(failure, $.reads.words))),
@@ -549,6 +550,12 @@ export const Tickets = Html.component({
                 whole: StaffRoute.Tickets.href({ search: Struct.omit(shown, ["before", "customerId"]) }),
               },
             }),
+            AskedBecauseOf(h, {
+              props: {
+                issueId: filter.issueId,
+                whole: StaffRoute.Tickets.href({ search: Struct.omit(shown, ["before", "issueId"]) }),
+              },
+            }),
             isEmpty ? Empty(h, { text: own.empty, add }) : as === "table" ? table : split,
           ),
       });
@@ -561,6 +568,7 @@ export const Tickets = Html.component({
       ListTags.layer,
       GetTicket.layer,
       EditTickets.layer,
+      SeparateTickets.layer,
       PatchAddress.layer,
       choicesLayer,
     ]),

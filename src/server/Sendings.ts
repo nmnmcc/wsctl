@@ -2,7 +2,7 @@
  * Answers that wait for a moment before they are sent, so that whoever has written one can take it back. One that cannot
  * be sent then becomes a draft again, and its writer gets a mail: nobody looks at a ticket that they take for answered.
  */
-import { and, eq, inArray, lte } from "drizzle-orm";
+import { and, eq, lte } from "drizzle-orm";
 import { Array, DateTime, Effect, Schema, Struct } from "effect";
 
 import { type DraftInput, sendsAfter } from "#domain/Drafts";
@@ -95,10 +95,10 @@ const giveBack = Effect.fnUntraced(function* ({ adminId, answer, orderedAt, tick
   yield* mailAdmin(adminId, { _tag: "StaffAnswerUnsent", ticketId, rule });
 });
 
-/** Gives back all that waits in tickets that go into another one, whose messages nobody has read before they answered. */
-export const giveUp = Effect.fnUntraced(function* (ids: ReadonlyArray<TicketId>) {
+/** Gives back all that waits in a ticket that goes into another one, whose messages nobody has read before they answered. */
+export const giveUp = Effect.fnUntraced(function* (id: TicketId) {
   const writer = yield* Writer;
-  const given = yield* writer.delete(ticketSendings).where(inArray(ticketSendings.ticketId, ids)).returning();
+  const given = yield* writer.delete(ticketSendings).where(eq(ticketSendings.ticketId, id)).returning();
   yield* Effect.forEach(given, (row) => giveBack(row, "ticket_changed"), { discard: true });
 });
 

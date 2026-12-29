@@ -48,6 +48,9 @@ const shape: Readonly<Record<Shape, string>> = {
   file_type: "File type not accepted",
   idn_language: "Language only for new names with characters other than a to z",
   host: "Format: example.com",
+  host_below: "Only names below the domain, not @ or *",
+  certificate_authority: "Format: letsencrypt.org, or ; for none",
+  report_address: "Format: mailto:security@example.com or https://example.com",
   ip_address: "Format: 203.0.113.10",
   alias_alone: "No other record of the same name allowed beside a CNAME record",
   ipv4_address: "Format: 203.0.113.10",
@@ -271,6 +274,9 @@ export const common = {
     automatic: "Automatic charges",
     notice: "Notice before a charge",
     days: "days",
+    day: "Charge on day of the month",
+    /** There is no such day. */
+    whenDue: "When due",
     limit: "Limit per charge",
     /** There is no notice, or no limit. */
     none: "None",
@@ -284,6 +290,7 @@ export const common = {
   },
   /** What something costs from a day on. */
   priceFrom: (price: string, day: string) => `${price} from ${day}`,
+  priceGuaranteedUntil: "Price guaranteed until",
   /** Which days something is about. */
   spans: {
     label: "Period",

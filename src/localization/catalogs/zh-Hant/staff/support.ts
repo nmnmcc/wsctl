@@ -30,6 +30,7 @@ export const support: StaffTexts["support"] = {
     closesAt: "自動關閉",
     look: { label: "檢視方式", split: "分欄", table: "表格" },
     deeds: {
+      answer: "回覆",
       state: "狀態",
       tags: "標籤",
       close: "關閉",
@@ -39,6 +40,7 @@ export const support: StaffTexts["support"] = {
       remove: "刪除",
     },
     deedTitles: {
+      answer: (tickets) => `回覆 ${tickets.text} 個工單`,
       hand: (tickets) => `轉交 ${tickets.text} 個工單`,
       state: (tickets) => `${tickets.text} 個工單的狀態`,
       tags: (tickets) => `${tickets.text} 個工單的標籤`,
@@ -47,12 +49,16 @@ export const support: StaffTexts["support"] = {
     },
     /** What was done to several of them, which can be taken back. */
     filed: {
+      answered: (tickets) => `已回覆 ${tickets.text} 個工單`,
       closed: (tickets) => `已關閉 ${tickets.text} 個工單`,
+      merged: (tickets) => `已合併 ${tickets.text} 個工單`,
       pinned: (tickets) => `已置頂 ${tickets.text} 個工單`,
       unpinned: (tickets) => `已取消置頂 ${tickets.text} 個工單`,
       changed: (tickets) => `已變更 ${tickets.text} 個工單`,
     },
-    mergeHint: "保留最早的工單及其編號",
+    /** Leads to those that an outage can be the reason for. */
+    ofIssue: "相關工單",
+    mergeHint: (days) => `保留最早的工單及其編號；可復原期限：${days}`,
     block: (senders) => `封鎖 ${senders.text} 個寄件人`,
     everyone: "全部工單",
     empty: "沒有工單",
@@ -208,8 +214,16 @@ export const support: StaffTexts["support"] = {
     stays: "保留",
     files: "附件",
     after: "合併後",
-    consequence: "兩個編號都指向保留的工單，只有其提出者能看到",
+    consequence: (days) => `兩個編號都指向保留的工單，只有其提出者能看到；可復原期限：${days}`,
     holds: (number, messages, files) => `${number} · ${messages.text} 則訊息，${files.text} 個附件`,
+    former: {
+      title: "已合併的工單",
+      until: (number, day) => `${number} · 可分開至 ${day}`,
+      separate: "分開",
+      question: (number) => `分開工單 ${number}`,
+      consequence: "該工單將恢復原編號、訊息和狀態，合併後寫入的內容保留在此",
+      done: "工單已分開",
+    },
   },
   fee: {
     title: "收費工作",

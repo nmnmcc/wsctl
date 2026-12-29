@@ -10,7 +10,7 @@ import { LeadingBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { OwnDomainView } from "#domain/OwnDomains";
-import { forwardedBy, useOf, valueOf, type ZoneRecord } from "#domain/Zone";
+import { forwardedBy, useOf, valueOf, ZoneRecord } from "#domain/Zone";
 
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -28,15 +28,12 @@ interface Lead {
   readonly values: ReadonlyArray<string>;
 }
 
-/** Those records that lead somewhere, together for each name and what it is for. Texts lead nowhere. */
+const leadsOn = ZoneRecord.isAnyOf(["A", "AAAA", "CNAME", "MX", "Redirect", "Frame"]);
+
+/** Those records that lead somewhere, together for each name and what it is for. */
 const leadsOf = (records: ReadonlyArray<ZoneRecord>): ReadonlyArray<Lead> =>
   Array.flatMap(
-    Record.values(
-      Array.groupBy(
-        Array.filter(records, ({ _tag }) => _tag !== "TXT" && _tag !== "SRV"),
-        (record) => `${record._tag === "MX"} ${record.host}`,
-      ),
-    ),
+    Record.values(Array.groupBy(Array.filter(records, leadsOn), (record) => `${record._tag === "MX"} ${record.host}`)),
     (same) => [
       {
         name: same[0]._tag === "MX" ? `MX ${same[0].host}` : same[0].host,
