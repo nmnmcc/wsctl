@@ -13,8 +13,10 @@ import * as Setting from "#plugin/Setting";
 import * as Accounts from "#server/Accounts";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Endings from "#server/Endings";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
+import { Vault } from "#server/security/Vault";
 import * as Servers from "#server/Servers";
 import * as Services from "#server/Services";
 
@@ -160,6 +162,10 @@ const readdress = ({ id, ownerId }: { readonly id: CustomerId; readonly ownerId:
 
 const userAt = (email: string) => Guild.use(({ users }) => Effect.map(Ref.get(users), (all) => all[email]));
 const ownerOf = (id: ServiceId) => Guild.use(({ owners }) => Effect.map(Ref.get(owners), (all) => all[id]));
+
+/** Something that happens at the panel while it is asked, with all that a test has. */
+const silently = <E, R>(effect: Effect.Effect<void, E, R>) =>
+  Effect.map(Effect.context<R>(), (context) => Effect.orDie(Effect.provideContext(effect, context)));
 
 const passwordOf = (customerId: CustomerId, id: ServiceId) =>
   Effect.map(World.onAccount(customerId, Provisioning.password(id)), Redacted.value);
@@ -352,6 +358,83 @@ layer(installed, { buildPerTest: true })("Where a customer is one user", (test) 
       World.isWith(yield* World.serviceNow(id), { awaitsUser: false, username: carol.email });
       assert.strictEqual(yield* passwordOf(carol.id, id), yield* userAt(carol.email));
     }),
+  );
+
+  test.effect("a service that went on and came back in the meantime has the password of its user", () =>
+    Effect.gen(function* () {
+      const product = yield* membership;
+      const { meanwhile } = yield* Guild;
+      const ada = yield* World.addCustomer("Ada");
+      const bob = yield* World.addCustomer("Bob");
+      const carol = yield* World.addCustomer("Carol");
+      const { id } = yield* World.running(ada.id, product);
+      const backAndForth = Effect.gen(function* () {
+        yield* Ref.set(meanwhile, Effect.void);
+        yield* World.handOver(carol.id, { services: [id] });
+        yield* World.handOver(bob.id, { services: [id] });
+      });
+      yield* Ref.set(meanwhile, yield* silently(backAndForth));
+      yield* World.handOver(bob.id, { services: [id] });
+      yield* World.work;
+      World.isWith(yield* World.serviceNow(id), { customerId: bob.id, awaitsUser: false, username: bob.email });
+      assert.strictEqual(yield* ownerOf(id), bob.email);
+      assert.strictEqual(yield* passwordOf(bob.id, id), yield* userAt(bob.email));
+    }),
+  );
+
+  test.effect(
+    "nothing of the old customer goes along with an add-on that has ended, whether its account is kept or not",
+    () =>
+      Effect.gen(function* () {
+        yield* World.setRules({ keepEndedFor: 30 });
+        const product = yield* membership;
+        const extra = yield* World.addAddon(product, 0, 0, "monthly", {
+          kind: "hosting",
+          module: "guild-panel",
+          moduleSettings: { plan: "basic" },
+        });
+        const ada = yield* World.addCustomer("Ada");
+        const bob = yield* World.addCustomer("Bob");
+        const addon = { productId: extra, quantity: 1 };
+        const { id } = yield* World.running(ada.id, product, {
+          products: [{ ...World.cartProduct(product), addons: [addon, addon] }],
+        });
+        const { read } = yield* Database;
+        const addons = yield* read.query.services.findMany({ where: { parentId: id }, orderBy: { id: "asc" } });
+        assert.lengthOf(addons, 2);
+        const [kept, gone] = [yield* known(Effect.succeed(addons[0])), yield* known(Effect.succeed(addons[1]))];
+        // Only websites are kept, and one has a name.
+        yield* World.onAccount(ada.id, Services.update(kept.id, { domain: HostName.make("extra.example") }));
+        yield* World.onAccount(ada.id, Endings.request(kept.id, { kind: "immediate", reason: "", stopDomain: false }));
+        yield* World.work;
+        yield* Provisioning.terminate({ customerId: ada.id, id: gone.id }, "asked");
+        World.isWith(yield* World.serviceNow(kept.id), { status: "cancelled", username: ada.email });
+        assert.isNotNull((yield* World.serviceNow(kept.id)).keptUntil);
+
+        yield* World.handOver(bob.id, { services: [id] });
+        World.isWith(yield* World.serviceNow(gone.id), {
+          customerId: bob.id,
+          awaitsUser: false,
+          username: "",
+          password: null,
+          moduleData: {},
+        });
+        World.isWith(yield* World.serviceNow(kept.id), { customerId: bob.id, awaitsUser: true });
+        yield* World.work;
+        assert.strictEqual(yield* ownerOf(kept.id), bob.email);
+        World.isWith(yield* World.serviceNow(kept.id), {
+          status: "cancelled",
+          awaitsUser: false,
+          username: bob.email,
+          moduleData: { user: bob.email },
+        });
+        assert.strictEqual(yield* passwordOf(bob.id, id), yield* userAt(bob.email));
+        const { password } = yield* World.serviceNow(kept.id);
+        assert(password !== null);
+        const opened = yield* Vault.use((vault) => vault.open("service", password));
+        assert.strictEqual(Redacted.value(opened), yield* userAt(bob.email));
+        assert.isEmpty(yield* World.failures);
+      }),
   );
 
   test.effect("nothing is asked of the panel for a service that is gone by then", () =>

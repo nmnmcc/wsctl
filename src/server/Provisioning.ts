@@ -101,7 +101,7 @@ import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Servers from "./Servers.ts";
 import * as Services from "./Services.ts";
-import { hasOneUser, ofSameUser, otherHolder } from "./SharedAccounts.ts";
+import { hasOneUser, holdsAccount, ofSameUser, otherHolder } from "./SharedAccounts.ts";
 import { termsOf } from "./Terms.ts";
 import * as Unreached from "./Unreached.ts";
 
@@ -977,8 +977,7 @@ const end = (subject: Subject, why: End) =>
           return Effect.as(panel.suspend(account, messages.vocabulary.serviceStatus.terminated), until);
         // Only the record of this one ends. The account goes on for the other.
         if (isShared) return Effect.succeed(null);
-        const isThere = isLiveService(service.status) || service.keptUntil !== null;
-        return Effect.as(isThere ? panel.terminate(account) : clear(panel, account), null);
+        return Effect.as(holdsAccount(service) ? panel.terminate(account) : clear(panel, account), null);
       },
       otherwise: null,
       record: (service, kept) =>
@@ -1085,7 +1084,7 @@ export const setPassword = Effect.fn("Provisioning.setPassword")(function* (
 
 /** Whether the account of a service has to stay with the user of its customer, as its panel gives it to nobody else. */
 export const staysWithUser = Effect.fn("Provisioning.staysWithUser")(function* (service: Services.Service) {
-  if (!isLiveService(service.status) || !(yield* hasOneUser(service))) return false;
+  if (!holdsAccount(service) || !(yield* hasOneUser(service))) return false;
   return yield* panelOf(service).pipe(
     Effect.map(({ place }) => place?.panel.handOver === undefined),
     Effect.catchTag("ModuleError", () => Effect.succeed(true)),
@@ -1095,11 +1094,15 @@ export const staysWithUser = Effect.fn("Provisioning.staysWithUser")(function* (
 /**
  * Has the account of a service that another customer takes over go to the user of that one, where a customer is one user.
  * The name and the password that the service had are those of its customer until now, so it gets new ones at once, with
- * which the user is made if there is none yet.
+ * which the user is made if there is none yet. Without an account nothing of that user stays with it.
  */
 export const leaveUser = Effect.fn("Provisioning.leaveUser")(function* (service: Services.Service) {
   const product = yield* Services.productOf(service);
-  if (!isLiveService(service.status) || Predicate.isNullish(product?.module) || !(yield* hasOneUser(service))) return;
+  if (Predicate.isNullish(product?.module) || !(yield* hasOneUser(service))) return;
+  if (!holdsAccount(service)) {
+    yield* Services.update(service.id, { username: "", password: null, moduleData: {} });
+    return;
+  }
   const { nature } = yield* panelInUse(product.module);
   const vault = yield* Vault;
   yield* Services.update(service.id, {
@@ -1119,19 +1122,22 @@ export const changeUser = Effect.fn("Provisioning.changeUser")(function* (subjec
   yield* perform(subject, {
     name: "changeUser",
     begin: allowFor("changeUser"),
-    ask: ({ handOver }, account) =>
-      handOver === undefined ? unsupported("The panel gives accounts to no other user.") : handOver(account),
+    ask: ({ handOver }, account, { password }) =>
+      handOver === undefined
+        ? unsupported("The panel gives accounts to no other user.")
+        : Effect.map(handOver(account), (created) => ({ created, password })),
     otherwise: undefined,
-    record: (found, created) =>
+    record: (found, given) =>
       Effect.gen(function* () {
         if (found.customerId === customerId) {
-          if (created !== undefined) yield* holds(found, created);
-          yield* Services.update(id, { awaitsUser: false });
+          // If it went on and came back while the panel was at work, that has made the user with the password from before.
+          yield* Services.update(id, { awaitsUser: false, ...(given !== undefined && { password: given.password }) });
+          if (given !== undefined) yield* holds(found, given.created);
           return;
         }
-        // Another customer has got the service while the panel was at work, and learns nothing of this one.
-        if (created !== undefined) {
-          yield* Services.update(id, { moduleData: { ...found.moduleData, ...created.data } });
+        // Another customer has got the service in the meantime, and learns nothing of this one.
+        if (given !== undefined) {
+          yield* Services.update(id, { moduleData: { ...found.moduleData, ...given.created.data } });
         }
         yield* provision(id, "changeUser");
       }),
