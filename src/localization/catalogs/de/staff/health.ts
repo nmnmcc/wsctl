@@ -31,6 +31,8 @@ export const health: StaffTexts["health"] = {
       DiskFull: "Speicherplatz",
       MailServerClosed: "Zugang zum Mailserver",
       SenderUnproven: "SPF, DKIM und DMARC",
+      SenderDoubted: "Ergebnisse der Test-E-Mails",
+      TrialLost: "Eingang der Test-E-Mails",
       FundsShort: "Guthaben bei Registraren",
       ProxyUnknown: "Webserver vor wsctl",
       ClocksApart: "Uhren",
@@ -126,6 +128,10 @@ export const health: StaffTexts["health"] = {
       `Nur ${free} von ${size} frei auf dem Datenträger mit den Dateien von wsctl`,
     MailServerClosed: (server: string, detail: string) => `Kein Zugang zum Mailserver ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `Kein Eintrag für ${records} im DNS von ${domain}`,
+    SenderDoubted: (domain: string, proofs: string) =>
+      `${proofs} bei der letzten Test-E-Mail von ${domain} nicht bestanden`,
+    TrialLost: (domain: string, recipient: string, sent: string) =>
+      `Test-E-Mail von ${domain} nicht im Posteingang von ${recipient}, gesendet: ${sent}`,
     FundsShort: (registrar: string) =>
       `Guthaben bei ${registrar} zu niedrig für die Verlängerungen der nächsten 30 Tage`,
     ProxyUnknown: "Webserver vor wsctl fehlt in WSCTL_TRUSTED_PROXIES; alle Besuche haben dieselbe Adresse",

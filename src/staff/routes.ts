@@ -1064,6 +1064,14 @@ export const StaffRoute = Route.union({
       open: Schema.optionalKey(ModuleName),
     },
   }),
+  MailDomains: Route.make("/admin/mail-domains", {
+    search: {
+      /** The domain from which a test mail is about to be sent. */
+      test: Schema.optionalKey(Schema.String),
+      /** Whether the headers of one are entered that somebody else has. */
+      do: Schema.optionalKey(Schema.Literal("headers")),
+    },
+  }),
   MailTemplates: Route.make("/admin/mail-templates", {
     search: {
       /** Without one they stand along what happens. */
@@ -1455,6 +1463,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Application: "settings",
   Plugins: "settings",
 
+  MailDomains: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",
   Notifications: "settings",

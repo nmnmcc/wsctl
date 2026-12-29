@@ -115,6 +115,7 @@ import {
 } from "./LateServices.ts";
 import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
+import * as MailDomains from "./MailDomains.ts";
 import * as Metering from "./Metering.ts";
 import * as Modules from "./Modules.ts";
 import * as MonthlyFigures from "./MonthlyFigures.ts";
@@ -1445,6 +1446,8 @@ const backups = atOnce({
 
 const connectionTests = atOnce({ due: Effect.map(Connections.testable, onlyCounted), act: Connections.testAll });
 
+const mailTests = atOnce({ due: Effect.map(MailDomains.testable, onlyCounted), act: MailDomains.testAll });
+
 const fileChecks = atOnce({ due: Effect.map(DownloadVersions.checkable, onlyCounted), act: DownloadVersions.checkAll });
 
 /** What each task does. They are done in the order of `DailyTask`. */
@@ -1492,6 +1495,7 @@ const parts = {
   compare: comparisons,
   test: connectionTests,
   check_files: fileChecks,
+  test_mails: mailTests,
   announce_work: workAhead,
   follow_up: followUps,
   affiliate_month: affiliateMonths,

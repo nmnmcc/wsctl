@@ -467,12 +467,14 @@ stands on:
 - less than a tenth of the disk is free that has `WSCTL_DATA_DIR`,
 - the mail server in `WSCTL_SMTP_HOST` does not let wsctl in,
 - a domain that mails come from has no record for SPF, DKIM or DMARC in its DNS,
+- one of these did not hold in the [last test email](mail.md#whether-mails-count-as-genuine) from such a domain, or that did not
+  arrive,
 - `WSCTL_TRUSTED_PROXIES` does not name the web server in front, so that a few failed sign-ins lock everybody out,
 - the clocks of wsctl and its database are a minute or more apart, which makes codes for signing in and links wrong. Let both
   machines take their time from the network.
 
 What others have to be asked for, which are the mail server and the DNS, is asked at most every five minutes, and only when
-somebody looks. Of DKIM it says something only where wsctl knows the [selector](mail.md) of the key.
+somebody looks. Of DKIM it says something only where wsctl knows the [selector](mail.md#whether-mails-count-as-genuine) of the key.
 
 The page has three lists:
 

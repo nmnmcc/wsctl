@@ -53,6 +53,7 @@ import { Names, Task } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { JobAttempt } from "#domain/Logs";
 import type { LookFileKind, LookFileType } from "#domain/Look";
+import { Examination } from "#domain/MailDomains";
 import { Matter } from "#domain/Matter";
 import { Draft, Drafts, type Topic } from "#domain/Message";
 import { Permission } from "#domain/Permission";
@@ -489,6 +490,23 @@ export const captchaDays = snakeCase.table(
     passed: integer().notNull(),
   },
   (t) => [primaryKey({ columns: [t.day, t.place] })],
+);
+
+/** The last test mail from each domain from which mails come, and what came of the last one that has arrived. */
+export const mailTrials = snakeCase.table(
+  "mail_trials",
+  {
+    domain: text().primaryKey(),
+    /** It names the mail, so that nobody can say of another that it is this one. */
+    mailId: uuid().$type<MailId>().notNull(),
+    recipient: text().$type<Email>().notNull(),
+    /** Whether wsctl gets what arrives there, as far as it knows. */
+    isRead: boolean().notNull(),
+    sentAt: instant().notNull(),
+    arrivedAt: instant(),
+    examination: json(Examination),
+  },
+  (t) => [check("mail_trials_arrival", sql`(${t.arrivedAt} is null) = (${t.examination} is null)`)],
 );
 
 /**

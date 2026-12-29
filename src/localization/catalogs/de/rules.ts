@@ -419,6 +419,7 @@ export const rule: Messages["rule"] = {
   mail_for_one_person: "E-Mail enthielt einen Link oder Code für eine einzige Person",
   mail_without_reader: "E-Mails dieser Art ausgeschaltet, nicht erwünscht oder nicht für diese Person bestimmt",
   mail_incomplete: "E-Mail ohne Absender oder Text",
+  trial_unknown: "Nicht die letzte Test-E-Mail einer Domain",
   termination_before_suspension: "Löschung vor der Sperrung",
   exemption_unexplained: "Grund der Befreiung fehlt",
   server_full: "Kein Server mit Platz für diesen Dienst",

@@ -72,6 +72,7 @@ const onMachine = (finding: Finding): string | null =>
     ),
     Match.tag("MailsOnlyLogged", () => "Set WSCTL_SMTP_HOST, or add an email account"),
     Match.tag("SenderUnproven", () => "Whoever has that DNS adds them as TXT records, with what the mail server says"),
+    Match.tag("TrialLost", () => "Look for it among the spam of that mailbox"),
     Match.tag("VariableUnknown", () => "Correct the name, or take it out"),
     Match.orElse(() => null),
   );

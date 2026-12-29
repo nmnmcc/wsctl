@@ -419,6 +419,7 @@ export const rule: Messages["rule"] = {
   mail_without_reader:
     "Emails of this type turned off, not wanted by the recipient, or about something they are not allowed to see",
   mail_incomplete: "Email without a sender or text",
+  trial_unknown: "Not the last test email of a domain",
   termination_before_suspension: "Termination before the suspension",
   exemption_unexplained: "Reason for the exemption missing",
   server_full: "No server with room for this service",

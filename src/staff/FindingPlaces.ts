@@ -17,6 +17,8 @@ const connectionPlace = Connection.match({
   Application: ({ id }) => ({ tag: "Application" as const, href: StaffRoute.Application.href({ params: { id } }) }),
 });
 
+const senderPlace = { tag: "MailDomains" as const, href: StaffRoute.MailDomains.href() };
+
 /** The page with more about a finding. There is none for what only the machine of wsctl can tell. */
 export const placeOf = Finding.match({
   ServerSilent: ({ id }) => ({ tag: "Server" as const, href: StaffRoute.Server.href({ params: { id } }) }),
@@ -35,7 +37,9 @@ export const placeOf = Finding.match({
     tag: "Log" as const,
     href: StaffRoute.Log.href({ search: { kind: "Mail", only: "failed" } }),
   }),
-  SenderUnproven: () => null,
+  SenderUnproven: () => senderPlace,
+  SenderDoubted: () => senderPlace,
+  TrialLost: () => senderPlace,
   WorkFailed: () => ({ tag: "Health" as const, href: StaffRoute.Health.href() }),
   SystemSilent: () => ({ tag: "Log" as const, href: StaffRoute.Log.href({ search: { kind: "Call" } }) }),
   UseUnknown: () => ({ tag: "Servers" as const, href: StaffRoute.Servers.href() }),

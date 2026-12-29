@@ -633,6 +633,7 @@ export const vocabulary: Messages["vocabulary"] = {
     compare: "核对服务器账户",
     test: "测试连接",
     check_files: "检查下载文件",
+    test_mails: "测试发件域名",
     announce_work: "预告计划维护",
     follow_up: "发送跟进邮件",
     affiliate_month: "发送推广月报",

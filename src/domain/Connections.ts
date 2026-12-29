@@ -7,7 +7,8 @@ import { RegistrarFunds } from "./Funds.ts";
 import { Channel, HookView } from "./Hooks.ts";
 import { ProviderView } from "./Identities.ts";
 import { ApplicationId, HookId, IdentityProviderId, MailAccountId } from "./Ids.ts";
-import { MailAccountView, MailServiceName, SenderRecord } from "./MailAccounts.ts";
+import { MailAccountView, MailServiceName } from "./MailAccounts.ts";
+import { MailDomain } from "./MailDomains.ts";
 import { AccountKind, AccountView, ModuleName, Words } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { CarriedDocuments } from "./Peppol.ts";
@@ -206,8 +207,8 @@ export const MailConnection = Schema.Struct({
   today: Schema.Struct({ received: Schema.Int, unread: Schema.Int, sent: Schema.Int }),
   /** How many of the mails of the last thirty days came back. */
   returned: Schema.Int,
-  /** What its domain has by which mail servers tell its own mails from forged ones, if wsctl sends from it and could find out. */
-  records: Schema.NullOr(Schema.Array(SenderRecord)),
+  /** Whether mail servers can tell the mails of its domain from forged ones, if wsctl sends from it. */
+  domain: Schema.NullOr(MailDomain),
 });
 export type MailConnection = typeof MailConnection.Type;
 

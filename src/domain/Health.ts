@@ -7,6 +7,7 @@ import { LimitedTask } from "./DailyWork.ts";
 import { HookId, ServerId } from "./Ids.ts";
 import { SenderProof } from "./MailAccounts.ts";
 import { RegistrarName } from "./Modules.ts";
+import { Email } from "./Text.ts";
 import { ServerCheck } from "./Vocabulary.ts";
 
 /** What was sealed: accounts at other systems, passwords of services, what people sign in with, and all else. */
@@ -64,6 +65,10 @@ export const Finding = Schema.TaggedUnion({
   MailsNotSent: { mails: Schema.Int },
   /** A domain that mails come from, and what other mail servers do not find there. */
   SenderUnproven: { domain: Schema.String, lacks: Schema.Array(SenderProof) },
+  /** A domain that mails come from, and what of its proofs did not hold when the last test mail arrived. */
+  SenderDoubted: { domain: Schema.String, broken: Schema.NonEmptyArray(SenderProof) },
+  /** A test mail to a mailbox that wsctl reads has not arrived there. */
+  TrialLost: { domain: Schema.String, recipient: Email, sentAt: Schema.DateTimeUtc },
   /** Mails of the last days that mail servers have given back. That there are none is not known, so it is never fine. */
   MailsReturned: { mails: Schema.Int },
   WorkFailed: { jobs: Schema.Int },

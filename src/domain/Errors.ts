@@ -431,6 +431,7 @@ export const ProgramRule = Schema.Literals([
   "mail_for_one_person",
   "mail_without_reader",
   "mail_incomplete",
+  "trial_unknown",
   "time_free",
   "time_in_future",
   "time_running",

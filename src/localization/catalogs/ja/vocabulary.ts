@@ -639,6 +639,7 @@ export const vocabulary: Messages["vocabulary"] = {
     compare: "サーバーのアカウントの照合",
     test: "接続のテスト",
     check_files: "ダウンロードファイルの確認",
+    test_mails: "送信元ドメインのテスト",
     announce_work: "メンテナンスの予告の送信",
     follow_up: "フォローアップメールの送信",
     affiliate_month: "アフィリエイト月次報告の送信",

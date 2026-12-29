@@ -424,6 +424,7 @@ export const rule: Messages["rule"] = {
   mail_for_one_person: "E-mail contenant un lien ou un code réservé à une seule personne",
   mail_without_reader: "E-mails de ce type désactivés, ou destinataire qui ne les souhaite pas ou n’y a pas droit",
   mail_incomplete: "E-mail sans expéditeur ou sans texte",
+  trial_unknown: "Pas le dernier e-mail de test d’un domaine",
   termination_before_suspension: "Suppression avant la suspension",
   exemption_unexplained: "Motif de l’exonération manquant",
   server_full: "Aucun serveur avec de la place pour ce service",

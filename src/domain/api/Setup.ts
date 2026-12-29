@@ -19,6 +19,7 @@ import { FormatState } from "../Electronic.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { BlockId, MailAccountId, ServerId, TaxRuleId, TrustedNetworkId } from "../Ids.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView, MailKeeper, MailSending } from "../MailAccounts.ts";
+import { MailDomain, MailHeaders, MailTrialInput } from "../MailDomains.ts";
 import { GatewayName, GatewayView, ModuleView, PanelView, ModuleName } from "../Modules.ts";
 import { Network } from "../Network.ts";
 import { Optional as NumberingOptional, SeriesInput, SeriesView } from "../Numbering.ts";
@@ -338,6 +339,26 @@ export class SetupApi extends HttpApiGroup.make("setup")
     }).annotate(NeedsOfStaff, "settings.change"),
     /** Sends a mail to whoever asks, on the way that all mails take. It leaves even while the others are stopped. */
     HttpApiEndpoint.post("testMails", "/mail-sending/tests", { error }).annotate(NeedsOfStaff, "settings.change"),
+
+    /**
+     * The domains from which mails come: what they have in the DNS by which mail servers tell those mails from forged
+     * ones, and what a mail server has said of the last test mail.
+     */
+    HttpApiEndpoint.get("mailDomains", "/mail-domains", { success: Schema.Array(MailDomain), error }),
+    /**
+     * Sends a test mail from a domain. If it goes to a mailbox that wsctl reads, what the mail server there has noted of
+     * it is known once it arrives.
+     */
+    HttpApiEndpoint.post("testMailDomain", "/mail-domains/:domain/tests", {
+      params: { domain: Schema.String },
+      payload: MailTrialInput,
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
+    /** Takes the headers of a test mail that arrived at an address of which wsctl gets no mails. */
+    HttpApiEndpoint.post("readMailHeaders", "/mail-domains/headers", { payload: MailHeaders, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
 
     /**
      * The plugins that the installation names, loaded or not, and what those that are gone left. A plugin that is

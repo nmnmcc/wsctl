@@ -31,6 +31,8 @@ export const health: StaffTexts["health"] = {
       DiskFull: "ディスクの空き",
       MailServerClosed: "メールサーバーへの接続",
       SenderUnproven: "SPF、DKIM、DMARC",
+      SenderDoubted: "テストメールの結果",
+      TrialLost: "テストメールの到着",
       FundsShort: "レジストラの残高",
       ProxyUnknown: "wsctl の前段の Web サーバー",
       ClocksApart: "時計",
@@ -99,6 +101,10 @@ export const health: StaffTexts["health"] = {
     DiskFull: (free: string, size: string) => `wsctl のファイルがあるディスクの空きは ${size} のうち ${free} だけです`,
     MailServerClosed: (server: string, detail: string) => `メールサーバー ${server} に接続できません（${detail}）`,
     SenderUnproven: (domain: string, records: string) => `${domain} の DNS に ${records} のレコードがありません`,
+    SenderDoubted: (domain: string, proofs: string) =>
+      `${domain} からの最新のテストメールが ${proofs} に合格していません`,
+    TrialLost: (domain: string, recipient: string, sent: string) =>
+      `${sent} に ${domain} から送信したテストメールが ${recipient} の受信トレイに届いていません`,
     FundsShort: (registrar: string) => `${registrar} の残高が今後 30 日間の更新費用に不足`,
     ProxyUnknown:
       "前段の Web サーバーが WSCTL_TRUSTED_PROXIES にありません。すべてのアクセスが同じアドレスになっています",

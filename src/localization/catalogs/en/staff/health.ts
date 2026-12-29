@@ -31,6 +31,8 @@ export const health = {
       DiskFull: "Disk space",
       MailServerClosed: "Access to the mail server",
       SenderUnproven: "SPF, DKIM and DMARC",
+      SenderDoubted: "Results of test emails",
+      TrialLost: "Arrival of test emails",
       FundsShort: "Funds at registrars",
       ProxyUnknown: "Web server in front of wsctl",
       ClocksApart: "Clocks",
@@ -120,6 +122,9 @@ export const health = {
     DiskFull: (free: string, size: string) => `Only ${free} of ${size} free on the disk with the files of wsctl`,
     MailServerClosed: (server: string, detail: string) => `No access to the mail server ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `No record for ${records} in the DNS of ${domain}`,
+    SenderDoubted: (domain: string, proofs: string) => `${proofs} not passed by the last test email from ${domain}`,
+    TrialLost: (domain: string, recipient: string, sent: string) =>
+      `Test email from ${domain} not in the inbox of ${recipient}, sent ${sent}`,
     FundsShort: (registrar: string) => `Balance at ${registrar} too low for the renewals of the next 30 days`,
     ProxyUnknown: "Web server in front of wsctl missing in WSCTL_TRUSTED_PROXIES; all visitors share one address",
     ClocksApart: (seconds: Count) =>

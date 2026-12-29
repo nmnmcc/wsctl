@@ -175,6 +175,7 @@ export const titles = {
   NewApplication: "New application",
   Plugins: "Plugins",
   MailTemplates: "Email templates",
+  MailDomains: "Sender domains",
   MailTemplate: "Email template",
   Notifications: "Event notifications",
   NewHook: "New notification",

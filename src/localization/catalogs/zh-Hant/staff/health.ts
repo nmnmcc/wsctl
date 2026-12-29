@@ -31,6 +31,8 @@ export const health: StaffTexts["health"] = {
       DiskFull: "磁碟空間",
       MailServerClosed: "郵件伺服器連線",
       SenderUnproven: "SPF、DKIM 和 DMARC",
+      SenderDoubted: "測試郵件的結果",
+      TrialLost: "測試郵件的送達",
       FundsShort: "註冊商處的餘額",
       ProxyUnknown: "wsctl 前面的 Web 伺服器",
       ClocksApart: "時鐘",
@@ -90,6 +92,9 @@ export const health: StaffTexts["health"] = {
     DiskFull: (free: string, size: string) => `wsctl 檔案所在磁碟共 ${size}，僅剩 ${free}`,
     MailServerClosed: (server: string, detail: string) => `無法連線到郵件伺服器 ${server}（${detail}）`,
     SenderUnproven: (domain: string, records: string) => `${domain} 的 DNS 中沒有 ${records} 紀錄`,
+    SenderDoubted: (domain: string, proofs: string) => `${domain} 的上一封測試郵件未通過 ${proofs}`,
+    TrialLost: (domain: string, recipient: string, sent: string) =>
+      `從 ${domain} 寄往 ${recipient} 的測試郵件未進入收件匣（${sent}）`,
     FundsShort: (registrar: string) => `${registrar} 的餘額不足以支付未來 30 天的續費`,
     ProxyUnknown: "WSCTL_TRUSTED_PROXIES 中缺少 wsctl 前面的 Web 伺服器；所有造訪顯示為同一位址",
     ClocksApart: (seconds: Count) => plural(seconds, { other: `wsctl 與其資料庫的時鐘相差 ${seconds.text} 秒` }),

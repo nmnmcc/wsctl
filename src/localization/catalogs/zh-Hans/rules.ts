@@ -416,6 +416,7 @@ export const rule: Messages["rule"] = {
   mail_for_one_person: "邮件含仅供一人使用的链接或验证码",
   mail_without_reader: "此类邮件已关闭，或收件人不愿接收，或无权阅读",
   mail_incomplete: "邮件缺少发件人或正文",
+  trial_unknown: "不是任何域名的上一封测试邮件",
   termination_before_suspension: "删除早于暂停",
   exemption_unexplained: "缺少免税原因",
   server_full: "没有可容纳此服务的服务器",

@@ -176,6 +176,7 @@ export const titles: StaffTexts["titles"] = {
   NewApplication: "新增應用程式",
   Plugins: "擴充功能",
   MailTemplates: "郵件範本",
+  MailDomains: "寄件網域",
   MailTemplate: "郵件範本",
   Notifications: "事件通知",
   NewHook: "新通知",

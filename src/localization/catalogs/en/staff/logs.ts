@@ -193,6 +193,7 @@ export const logs = {
       compare: "Compare accounts with services",
       test: "Test connections",
       check_files: "Check downloads",
+      test_mails: "Test sender domains",
       announce_work: "Announce planned maintenance",
       follow_up: "Send follow-ups",
       affiliate_month: "Send monthly affiliate reports",
