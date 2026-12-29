@@ -7,12 +7,11 @@
  */
 import { Effect, Option, Schema } from "effect";
 import { HttpClientRequest } from "effect/http";
-import MailComposer from "nodemailer/lib/mail-composer";
 
 import { type Answer, exchange, Http, isSuccess } from "../modules/Http.ts";
-import { ModuleError, refused, unreachable } from "../modules/ModuleError.ts";
+import { refused, unreachable } from "../modules/ModuleError.ts";
 import type { GraphRoute, Letter } from "./Mailer.ts";
-import { mailOf } from "./Mime.ts";
+import { written } from "./Mime.ts";
 
 const Failure = Schema.fromJsonString(
   Schema.Struct({ error: Schema.Struct({ code: Schema.String, message: Schema.String }) }),
@@ -37,32 +36,13 @@ const handOver = Effect.fnUntraced(function* ({ from, letIn, token }: GraphRoute
   );
 });
 
-/**
- * Graph sends a letter to everybody whom its head names, and not to one of them. So each copy names only its own reader,
- * or everyone would get it as often as there are copies.
- */
-const written = ({ from }: GraphRoute, letter: Letter) =>
-  Effect.tryPromise({
-    try: () =>
-      new MailComposer({
-        ...mailOf(from, letter),
-        ...(letter.recipient !== letter.to.address && { to: letter.recipient }),
-        cc: [],
-        disableFileAccess: true,
-        disableUrlAccess: true,
-      })
-        .compile()
-        .build(),
-    catch: () => new ModuleError({ reason: "Refused", detail: "The letter cannot be written down." }),
-  });
-
 /** Whether Graph has read what it was handed and did not like it. Everything else is not about the letter. */
 const isAboutLetter = ({ status }: Answer): boolean => status === 400 || status === 413;
 
 const failed = (answer: Answer, isRefusal: boolean) => (isRefusal ? refused : unreachable)(said(answer));
 
 export const send = Effect.fn("Graph.send")(function* (route: GraphRoute, letter: Letter) {
-  const content = yield* written(route, letter);
+  const content = yield* written(route.from, letter);
   const answer = yield* handOver(route, content.toString("base64"));
   yield* isSuccess(answer) ? Effect.void : failed(answer, isAboutLetter(answer));
 });

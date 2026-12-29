@@ -328,7 +328,7 @@ quotes, orders, affiliates, payment methods that are kept there, and the logs do
 
 wsctl reads a HostBill through its [Admin API](https://api2.hostbillapp.com/remote.html) in the same way.
 
-1. Under **Settings → System Settings → Security settings → API Access** there, add access for the address of the machine on
+1. In its settings, under **System Settings**, **Security settings** and **API Access**, add access for the address of the machine on
    which you run wsctl, and let it use every function whose name begins with `get`.
 2. Read it into a new folder:
 

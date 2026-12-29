@@ -6,7 +6,7 @@ import { above as nearestAbove, type WaysOn, wordsIn } from "#components/Missing
 import type { Shared, Step } from "#components/Place";
 import { CustomerRoute } from "#customer/routes";
 import type { StaffSession } from "#domain/Access";
-import { ConnectionKind } from "#domain/Connections";
+import { ConnectionKind, kindOfModule } from "#domain/Connections";
 import type { CustomerId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
 import { type Section as Rules, RulesPage } from "#domain/Settings";
@@ -604,7 +604,7 @@ const kindOn = (route: StaffRoute): ConnectionKind | undefined => {
     case "NewConnection":
       return route.search.kind;
     case "Connection":
-      return route.params.kind;
+      return kindOfModule(route.params.kind);
     case "MailAccount":
     case "NewMailAccount":
       return "mail";

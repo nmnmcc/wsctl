@@ -22,6 +22,7 @@ export * as Plugin from "./Plugin.ts";
 export * as Random from "./Random.ts";
 export * as RateSource from "./RateSource.ts";
 export * as Registrar from "./Registrar.ts";
+export * as Relay from "./Relay.ts";
 export * as Report from "./Report.ts";
 export * as Sameness from "./Sameness.ts";
 export * as Setting from "./Setting.ts";

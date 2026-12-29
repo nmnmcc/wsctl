@@ -22,6 +22,7 @@ import type { Http } from "#server/modules/Http";
 import type { ModuleError } from "#server/modules/ModuleError";
 import type { Nature as PanelNature, PanelDriver } from "#server/modules/Panel";
 import type { Nature as RegistrarNature, Registrar } from "#server/modules/Registrar";
+import type { Relay } from "#server/modules/Relay";
 
 import type { Listens } from "./Activity.ts";
 
@@ -95,6 +96,13 @@ export interface AccessPointKind<S extends Settings = Settings> extends Kind<S, 
 export interface RateSourceKind<S extends Settings = Settings> extends Kind<S, RateSource> {}
 
 /**
+ * A service that delivers emails.
+ *
+ * @since 0.1.0
+ */
+export interface RelayKind<S extends Settings = Settings> extends Kind<S, Relay> {}
+
+/**
  * A system that is told of what happens in wsctl.
  *
  * @since 0.1.0
@@ -165,6 +173,7 @@ export interface Provides {
   readonly registrars?: Readonly<Record<string, RegistrarKind>>;
   readonly accessPoints?: Readonly<Record<string, AccessPointKind>>;
   readonly rateSources?: Readonly<Record<string, RateSourceKind>>;
+  readonly relays?: Readonly<Record<string, RelayKind>>;
   readonly connectors?: Readonly<Record<string, ConnectorKind>>;
   readonly reports?: Readonly<Record<string, ReportKind>>;
 }

@@ -8,6 +8,7 @@ import { MailAccountInput, MailAccountView, type MailService } from "#domain/Mai
 import { Email, HostName } from "#domain/Text";
 import { Database } from "#server/database/Database";
 import * as MailAccounts from "#server/MailAccounts";
+import * as MailSending from "#server/MailSending";
 import type { Http } from "#server/modules/Http";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Tokens from "#server/security/Tokens";
@@ -41,7 +42,7 @@ const fail = (isSo: boolean) =>
   World.Outside.use(({ trouble }) => Ref.set(trouble, isSo ? World.unreachable : undefined));
 
 const view = (id: MailAccountId) => Effect.map(inquiry(MailAccounts.view(id)), ({ account }) => account);
-const outgoing = inquiry(MailAccounts.outgoing);
+const outgoing = inquiry(MailSending.outgoing);
 /** The route to the mail server through which mails leave. */
 const toServer = outgoing.pipe(
   Effect.filterOrFail(
@@ -110,7 +111,7 @@ layer(World.layer, { buildPerTest: true })("Mail accounts", (test) => {
       const first = yield* MailAccounts.add(own);
       const second = yield* MailAccounts.add({ ...own, address: Email.make("two@example.com") });
       assert.isFalse((yield* view(first)).sends);
-      assert.strictEqual((yield* outgoing)?.from, "two@example.com");
+      assert.strictEqual((yield* toServer).from, "two@example.com");
       yield* operation(MailAccounts.remove(second));
       assert.isNull(yield* outgoing);
 

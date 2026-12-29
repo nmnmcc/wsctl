@@ -14,9 +14,10 @@ import { BareNotice, Breaking, Notice } from "#components/Show";
 import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
 import { MailWay } from "#domain/MailAccounts";
+import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
-import { connectionsOf } from "../../Links.ts";
+import { connectionsOf, modulePlace } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -77,6 +78,7 @@ export const MailSending = Html.component({
                       h.a.attr("href", StaffRoute.MailAccount.href({ params: { id } })).children(Breaking(h, address)),
                     ),
                   ),
+              Relay: ({ address }) => address === null && Notice(h, "bad", setup.modules.unset),
               Server: () => null,
               Nowhere: () => Notice(h, "warn", health.health.MailsOnlyLogged),
             }),
@@ -94,6 +96,15 @@ export const MailSending = Html.component({
               ...MailWay.match(way, {
                 Account: ({ address, service }) => [
                   { key: "way", icon: "send" as const, name: own.from(address), about: serviceLabel(texts, service) },
+                ],
+                Relay: ({ address, name }) => [
+                  {
+                    key: "way",
+                    icon: "send" as const,
+                    name: address === null ? moduleName(name, words.naming) : own.from(address),
+                    about: address === null ? undefined : moduleName(name, words.naming),
+                    href: modulePlace.relay(name).href,
+                  },
                 ],
                 Server: ({ address, from }) => [
                   { key: "way", icon: "send" as const, name: own.from(from), about: own.through(address) },

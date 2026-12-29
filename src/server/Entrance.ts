@@ -48,7 +48,7 @@ import * as LettingIn from "./LettingIn.ts";
 import * as Limits from "./Limits.ts";
 import type { Held, Login } from "./Logins.ts";
 import * as Logins from "./Logins.ts";
-import * as MailAccounts from "./MailAccounts.ts";
+import * as MailSending from "./MailSending.ts";
 import * as NewPasswords from "./NewPasswords.ts";
 import * as Offered from "./Offered.ts";
 import { auditPerson, first, inquiry, known, Office, office, operation } from "./Operation.ts";
@@ -453,7 +453,7 @@ export const begun = Effect.fn("Entrance.begun")(function* (realm: Realm, token:
     if (realm === "staff" || Predicate.isNull(email) || Predicate.isNull(purpose) || Predicate.isNull(sentAt)) {
       return nothing;
     }
-    const sender = yield* MailAccounts.sender;
+    const sender = yield* MailSending.sender;
     const answer: BegunSignIn = { _tag: "Code", email, purpose, sender, sentAt, expiresAt };
     return answer;
   }

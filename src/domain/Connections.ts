@@ -11,11 +11,12 @@ import { MailAccountView, MailServiceName, SenderRecord } from "./MailAccounts.t
 import { AccountKind, AccountView, ModuleName, Words } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { CarriedDocuments } from "./Peppol.ts";
+import type { Permission } from "./Permission.ts";
 import { ProviderKind } from "./Vocabulary.ts";
 
 /** One of them, by what it is. */
 export const Connection = Schema.TaggedUnion({
-  /** An account at a payment provider, a registrar, a tax authority or an access point. */
+  /** An account at a payment provider, a registrar, or whatever else a plugin brings. */
   Module: { kind: AccountKind, name: ModuleName },
   Mail: { id: MailAccountId },
   /** A program, a channel or a mailbox that is told of what happens. */
@@ -47,8 +48,14 @@ export type ConnectionKind = typeof ConnectionKind.Type;
 
 const kinds = { Mail: "mail", Hook: "hook", SignIn: "signIn", Application: "signIn" } as const;
 
+/** What administrators need to set up an account. Through a relay go the links that let people in. */
+export const needOfAccount = (kind: AccountKind): Permission => (kind === "relay" ? "all" : "settings.change");
+
+/** Under what a module is found: whoever looks for how mails are sent looks in one place. */
+export const kindOfModule = (kind: AccountKind): ConnectionKind => (kind === "relay" ? "mail" : kind);
+
 export const kindOf = (connection: Connection): ConnectionKind =>
-  connection._tag === "Module" ? connection.kind : kinds[connection._tag];
+  connection._tag === "Module" ? kindOfModule(connection.kind) : kinds[connection._tag];
 
 export const ConnectionState = Schema.Literals([
   "good",

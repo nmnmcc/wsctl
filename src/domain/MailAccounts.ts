@@ -3,7 +3,7 @@ import { Predicate, Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { DepartmentId, MailAccountId } from "./Ids.ts";
-import { Secret } from "./Modules.ts";
+import { ModuleName, Secret } from "./Modules.ts";
 import { expects, fitting } from "./Problem.ts";
 import { Email, HostName, Line, OptionalLine, WebAddress } from "./Text.ts";
 
@@ -235,8 +235,13 @@ export const recordFor = (
   return sender === undefined ? null : `v=spf1 include:${sender} ~all`;
 };
 
-/** The way that the mails of wsctl take. A mail account goes before the mail server that the environment names. */
+/**
+ * The way that the mails of wsctl take. A service of a plugin goes before a mail account, and that before the mail server
+ * that the environment names.
+ */
 export const MailWay = Schema.TaggedUnion({
+  /** A service of a plugin, and the address from which the mails come. Without one, its settings have to be entered anew. */
+  Relay: { name: ModuleName, address: Schema.NullOr(Email) },
   /** A mail account. As long as somebody has to consent, no mail gets away. */
   Account: { ...Struct.pick(MailAccountView.fields, ["id", "address", "isOpen"]), service: MailServiceName },
   /** The mail server that the environment names, with its port, and the address from which the mails come. */

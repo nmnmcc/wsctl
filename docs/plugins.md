@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates or a report to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails or a report to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates) and [reports](#a-report) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails) and [reports](#a-report) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -32,6 +32,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-vies`                | VIES, for VAT numbers of the European Union   |
 | `@nmnmcc/wsctl-hmrc`                | HMRC, for VAT numbers of the United Kingdom   |
 | `@nmnmcc/wsctl-open-exchange-rates` | Open Exchange Rates, for about 170 currencies |
+| `@nmnmcc/wsctl-postmark`            | Postmark, which delivers emails               |
 | `@nmnmcc/wsctl-cpanel`              | cPanel & WHM                                  |
 | `@nmnmcc/wsctl-directadmin`         | DirectAdmin                                   |
 | `@nmnmcc/wsctl-enhance`             | Enhance                                       |
@@ -135,7 +136,7 @@ back](operating.md#go-back) to the moment before undoes that. The provider does 
 more. If it is to forget the payment methods as well, remove them on the page of each customer while the plugin is still
 installed.
 
-Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points and sources of exchange rates each have their page, and a panel is chosen with a new server.
+Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points, sources of exchange rates and services that deliver emails each have their page, and a panel is chosen with a new server.
 
 ## Beginning a plugin
 
@@ -552,6 +553,16 @@ and the same amount is in each currency, such as one dollar. wsctl asks for them
 day](billing.md#several-currencies) if they want that. A currency gets the rate of the first source that is on and knows it, in the
 order in which the plugins are loaded, and the European Central Bank comes last. Sources go together by a currency that both know, so tell
 the euro or the dollar with yours.
+
+## A service that delivers emails
+
+`Relay.make` takes the settings and `open`, which gives `from`, the address from which emails come, and `send`, which hands
+over a letter for one reader: its parts and headers for a service that asks for them, and `whole` for one that takes it as
+mail servers do. While it is on, [every email of wsctl](mail.md#without-a-mail-server) goes through it. `trial` finds out
+whether the service lets wsctl in, and sends nothing.
+
+Fail with `Failure.refused` only if the service will never take this letter, for example as nobody has the address. wsctl gives
+it up then. A key that has ended is `Failure.unreachable`, so that the letter goes once there is another.
 
 ## A report
 

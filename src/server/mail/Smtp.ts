@@ -1,5 +1,5 @@
-/** Hands mails to a mail server, or to Microsoft Graph for an account there. */
-import { Config, Context, Effect, Layer, Option, Schema } from "effect";
+/** Hands mails to a mail server, to Microsoft Graph for an account there, or to a service of a plugin. */
+import { Config, Context, Effect, Layer, Match, Option, Schema } from "effect";
 import { createTransport } from "nodemailer";
 import type * as SmtpTransport from "nodemailer/lib/smtp-transport";
 
@@ -11,7 +11,7 @@ import * as Variables from "../Variables.ts";
 import * as Graph from "./Graph.ts";
 import { atServer, authOf, explainedBy, type Login, patience } from "./Login.ts";
 import { type Letter, Mailer, named, type ServerRoute } from "./Mailer.ts";
-import { mailOf } from "./Mime.ts";
+import { handedOver, mailOf } from "./Mime.ts";
 
 const Failure = Schema.Struct({
   code: Schema.optional(Schema.String),
@@ -111,18 +111,24 @@ export const layer = Layer.effect(
       usual: usual === null ? null : named(usual),
       send: Effect.fn("Mailer.send")((route, letter) => {
         const taken = route ?? usual;
-        if (taken === null) return toLog(letter);
-        return taken._tag === "Graph"
-          ? Effect.provideService(Graph.send(taken, letter), Http, http)
-          : sendOn(taken, letter);
+        return taken === null
+          ? toLog(letter)
+          : Match.valueTags(taken, {
+              Graph: (graph) => Effect.provideService(Graph.send(graph, letter), Http, http),
+              Relay: ({ relay }) => relay.send(handedOver(relay.from, letter)),
+              Server: (server) => sendOn(server, letter),
+            });
       }),
       check: Effect.fn("Mailer.check")((route) =>
-        route._tag === "Graph"
-          ? Effect.provideService(Graph.check(route), Http, http)
-          : Effect.tryPromise({
-              try: () => transportOf(route.login).verify(),
+        Match.valueTags(route, {
+          Graph: (graph) => Effect.provideService(Graph.check(graph), Http, http),
+          Relay: ({ relay }) => relay.trial ?? Effect.void,
+          Server: ({ login }) =>
+            Effect.tryPromise({
+              try: () => transportOf(login).verify(),
               catch: explain(({ code }) => code === "EAUTH"),
-            }).pipe(atServer(route.login), Effect.asVoid),
+            }).pipe(atServer(login), Effect.asVoid),
+        }),
       ),
     });
   }),

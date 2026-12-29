@@ -483,6 +483,7 @@ export const isOf = (area: EventArea, event: EventName): boolean => {
 const areaOfRecord: Readonly<Record<RecordKind, EventArea>> = {
   accessPoint: "settings",
   rateSource: "settings",
+  relay: "settings",
   connector: "settings",
   admin: "admins",
   affiliate: "billing",

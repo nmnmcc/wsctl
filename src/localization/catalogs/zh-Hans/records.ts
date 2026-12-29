@@ -136,6 +136,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   application: "应用",
   accessPoint: "Peppol 接入点",
   rateSource: "汇率来源",
+  relay: "邮件发送服务",
   connector: "连接器",
   authority: "税务机关",
   staffNote: "便笺",

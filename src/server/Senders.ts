@@ -11,7 +11,7 @@ import { type Sender, usualSender } from "#domain/Message";
 import { actingAdmin } from "./Actor.ts";
 import { Database } from "./database/Database.ts";
 import { refuse } from "./Ledger.ts";
-import * as MailAccounts from "./MailAccounts.ts";
+import * as MailSending from "./MailSending.ts";
 import { Office } from "./Operation.ts";
 import { wordingFor } from "./Wording.ts";
 
@@ -40,7 +40,7 @@ const senders = Effect.gen(function* () {
 
 export const offered = Effect.gen(function* () {
   const { settings } = yield* Office;
-  const address = yield* MailAccounts.sender;
+  const address = yield* MailSending.sender;
   return Array.map(yield* senders, (sender): OfferedSender => ({
     sender,
     name: sender.name ?? settings.companyName,

@@ -11,7 +11,7 @@ import { CalendarKind } from "#domain/Calendar";
 import { CalendarDate, Month } from "#domain/CalendarDate";
 import { MailingsFilter, MailState, ReaderKind } from "#domain/Campaigns";
 import { ComparisonView } from "#domain/Comparison";
-import { ConnectionKind } from "#domain/Connections";
+import { ConnectionKind, needOfAccount } from "#domain/Connections";
 import { ArticleFilter, StaffAnnouncementFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
 import { Kind } from "#domain/Costs";
@@ -1506,6 +1506,7 @@ const guarded: ReadonlyArray<Tag> = ["Files", "MailAccount"];
 /** What the forms and buttons of a page need, unless they say something else: to change what the page is about. */
 export const usualOn = (route: StaffRoute): Need | null => {
   if (route._tag === "MailTemplate") return needOfTemplate(route.params.message);
+  if (route._tag === "Connection") return needOfAccount(route.params.kind);
   if (Array.contains(guarded, route._tag) || (route._tag === "Settings" && isGuarded(route.params.section))) {
     return "all";
   }

@@ -48,7 +48,8 @@ If you come from another billing system, look here first.
   It cannot add a page, a command or a part of a page, and there are no templates. The [look, the words, the menu and the
   start page](customizing.md) are set up on the pages. The order of what is on any other page cannot be changed.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP, also at Google, Mailgun, SendGrid and SparkPost. Only at
-  Microsoft 365 it sends through Microsoft Graph.
+  Microsoft 365 it sends through Microsoft Graph, and through Postmark or [another service](mail.md#without-a-mail-server) over
+  HTTPS.
 - **It looks at hosted domains from where it runs, once a day.** It sees what its own resolver sees, and the certificate
   at the first address of a name only. It neither changes records nor renews certificates.
 - **It asks for registries only what their registrars describe to it.** [The extensions](integrations.md#what-registries-ask)

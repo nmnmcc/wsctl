@@ -1,10 +1,11 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Option, Redacted } from "effect";
+import { Array, Effect, Option, Redacted, Ref } from "effect";
 import { Base64 } from "effect/encoding";
 import PostalMime from "postal-mime";
 
 import { Email } from "#domain/Text";
 import type { GraphRoute, Letter, ServerRoute } from "#server/mail/Mailer";
+import type * as Relay from "#server/modules/Relay";
 
 import { json, type Reply, simulate } from "../support/http.ts";
 import * as Smtp from "../support/smtp.ts";
@@ -279,6 +280,66 @@ describe("Mailer at Microsoft Graph", () => {
           checked: "Unreachable Microsoft Graph answered with status 503.",
         },
       });
+    }),
+  );
+});
+
+describe("Mailer at a service of a plugin", () => {
+  it.live("hands over a letter for each reader alone, in its parts and as a whole", () =>
+    Effect.gen(function* () {
+      const { mailer, taken } = yield* Smtp.start();
+      const got = yield* Ref.make<ReadonlyArray<Relay.Letter>>([]);
+      const from = Email.make("letters@example.org");
+      const route = {
+        _tag: "Relay",
+        relay: { from, send: (handed: Relay.Letter) => Ref.update(got, Array.append(handed)) },
+      } as const;
+      yield* mailer.check(route);
+      const bob = Email.make("bob@example.net");
+      const news = {
+        ...letter,
+        references: ["thread", "last"],
+        copies: [bob],
+        unsubscribe: new URL("https://my.example/news/end"),
+      };
+      yield* mailer.send(route, letter);
+      yield* mailer.send(route, { ...news, recipient: bob });
+      const [plain, copy] = yield* Ref.get(got);
+      assert(plain !== undefined && copy !== undefined);
+
+      World.isWith(plain, {
+        from: { name: "Müller & Söhne", address: from },
+        to: { name: "Ada, Countess <x@example.org>", address: "ada@example.net" },
+        replyTo: null,
+        subject: "您好",
+        isBulk: false,
+        headers: {
+          "Message-ID": "<one@example.org>",
+          "Auto-Submitted": "auto-generated",
+          "Content-Language": "zh-Hant",
+        },
+      });
+      World.isWith(copy, {
+        to: { name: "", address: bob },
+        isBulk: true,
+        headers: {
+          "Message-ID": "<one@example.org>",
+          "In-Reply-To": "<thread@example.org>",
+          References: "<thread@example.org> <last@example.org>",
+          "Auto-Submitted": "auto-generated",
+          "Content-Language": "zh-Hant",
+          "List-Unsubscribe": "<https://my.example/news/end>",
+          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
+      });
+      const whole = yield* copy.whole;
+      const mail = yield* Effect.promise(() => PostalMime.parse(whole));
+      assert.deepStrictEqual(
+        Array.map([...(mail.to ?? []), ...(mail.cc ?? [])], ({ address }) => address),
+        [bob],
+      );
+      World.isWith(mail, { messageId: "<one@example.org>", references: copy.headers["References"] });
+      assert.isEmpty(yield* taken, "nothing goes to the mail server");
     }),
   );
 });

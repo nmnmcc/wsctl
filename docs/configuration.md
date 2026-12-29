@@ -78,8 +78,8 @@ One of them hears of what others change. Each process opens up to two more, with
 
 With `starttls`, wsctl does not send over a connection that the server cannot encrypt.
 
-You need none of these if wsctl sends through a [mail account](mail.md#mail-accounts) that is entered on the pages. Such
-an account takes precedence.
+You need none of these if wsctl sends through a [mail account](mail.md#mail-accounts) or [a service](mail.md#without-a-mail-server)
+that is entered on the pages. Both take precedence.
 
 ## Where notifications and plugins may go
 

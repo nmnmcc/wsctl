@@ -1402,6 +1402,8 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const end = { cause: "other", reason: "", isRefunded: false, stopDomain: false, isMailed: true };
       const refuse = ["POST", `/api/staff/orders/${order.id}/refusal`] as const;
       const refusal = { reason: "wish", money: "keep", message: "", isMailed: false, stopsTransfers: false };
+      const relayed = { from: "letters@example.com", token: "a1b2", stream: "", bulkStream: "" };
+      const rates = { enabled: false, settings: { appId: "a1b2" } };
       const usual = [
         [...edit, { ...record, notes: "Called today." }],
         [...cancel, { ...end, endsOn: "2025-02-15" }],
@@ -1410,6 +1412,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         ["PATCH", `/api/staff/customers/${customer}/terms`, { taxExempt: true }],
         ["PUT", "/api/staff/mail-templates/InvoiceCreated/drafts/en", words],
         ["PUT", "/api/staff/settings", { dailyHour: 4 }],
+        ["PUT", "/api/staff/connections/rateSource/open-exchange-rates", rates],
       ] as const;
       const weighty = [
         [...edit, { ...record, username: "somebody" }],
@@ -1421,6 +1424,8 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         ["DELETE", "/api/staff/mail-templates/ResetPassword/drafts/en", undefined],
         ["PUT", "/api/staff/mail-templates", { messages: ["SignInChanged"], change: "off" }],
         ["PUT", "/api/staff/settings/safeguards", { staffSecondStep: false }],
+        ["PUT", "/api/staff/connections/relay/postmark", { enabled: true, settings: relayed }],
+        ["PUT", "/api/staff/connections/relay/postmark/secrets/token", { value: "c3d4", former: "now", endsOn: null }],
         [
           "POST",
           `/api/staff/customers/${customer}/merger`,

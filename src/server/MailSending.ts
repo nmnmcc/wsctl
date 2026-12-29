@@ -1,6 +1,6 @@
 /** The way that the mails of wsctl take, whether they get away on it, and the switch that stops them all. */
 import { and, gt, gte, isNotNull } from "drizzle-orm";
-import { DateTime, Effect, Struct } from "effect";
+import { DateTime, Effect, Option, Struct } from "effect";
 
 import { MailWay } from "#domain/MailAccounts";
 import type { MailSending } from "#domain/MailAccounts";
@@ -10,23 +10,64 @@ import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { Mailer } from "./mail/Mailer.ts";
 import { tryWay } from "./mail/Trial.ts";
-import { isOpen, outgoing } from "./MailAccounts.ts";
+import * as MailAccounts from "./MailAccounts.ts";
+import * as Modules from "./Modules.ts";
 import { unsupported } from "./modules/ModuleError.ts";
 import { audit, Office } from "./Operation.ts";
 import * as Settings from "./Settings.ts";
 
 const { emailLogs } = tables;
 
-export const way = Effect.gen(function* () {
+/**
+ * What sends the mails. A service of a plugin goes before the mail account that sends, so that this one goes on as soon as
+ * nobody wants the service any more, and both go before what the environment names.
+ */
+export const sending = Effect.gen(function* () {
+  const relay = yield* Modules.relayInUse;
+  if (Option.isSome(relay)) return { _tag: "Relay", name: relay.value } as const;
   const { read } = yield* Database;
-  const { usual } = yield* Mailer;
   const account = yield* read.query.mailAccounts.findFirst({ where: { sends: true } });
-  if (account !== undefined) {
-    const { address, id, service } = account;
-    return MailWay.cases.Account.make({ id, address, service: service._tag, isOpen: isOpen(account) });
+  return account === undefined ? ({ _tag: "Environment" } as const) : ({ _tag: "Account", account } as const);
+}).pipe(Effect.withSpan("MailSending.sending"));
+type Sending = Effect.Success<typeof sending>;
+
+/** The route on which it sends them. The mailer knows by itself what the environment names. */
+export const routeOf = Effect.fn("MailSending.routeOf")(function* (by: Sending) {
+  if (by._tag === "Environment") return null;
+  return by._tag === "Account"
+    ? yield* MailAccounts.routeFrom(by.account)
+    : ({ _tag: "Relay", relay: yield* Modules.relay(by.name) } as const);
+});
+
+export const outgoing = Effect.flatMap(sending, routeOf);
+
+export const way = Effect.gen(function* () {
+  const by = yield* sending;
+  if (by._tag === "Relay") {
+    const relay = yield* Effect.option(Modules.relay(by.name));
+    return MailWay.cases.Relay.make({
+      name: by.name,
+      address: Option.getOrNull(Option.map(relay, Struct.get("from"))),
+    });
   }
+  if (by._tag === "Account") {
+    const { address, id, service } = by.account;
+    return MailWay.cases.Account.make({ id, address, service: service._tag, isOpen: MailAccounts.isOpen(by.account) });
+  }
+  const { usual } = yield* Mailer;
   return usual === null ? MailWay.cases.Nowhere.make({}) : MailWay.cases.Server.make(usual);
 }).pipe(Effect.withSpan("MailSending.way"));
+
+/** The address from which mails come, if any leave. */
+export const sender = Effect.map(
+  way,
+  MailWay.match({
+    Relay: ({ address }) => address,
+    Account: ({ address }) => address,
+    Server: ({ from }) => from,
+    Nowhere: () => null,
+  }),
+);
 
 /** How many mails of the last seven days have a word on what went wrong. */
 const lately = Effect.fnUntraced(function* (trouble: typeof emailLogs.error) {
@@ -70,12 +111,13 @@ export const switchTo = Effect.fn("MailSending.switchTo")(function* (on: boolean
   if (sendMails !== on) yield* audit({ _tag: "MailsSwitched", on });
 });
 
-/** Sends a mail to whoever asks, so that they see whether one arrives, or what the mail server has against it. */
+/** Sends a mail to whoever asks, so that they see whether one arrives, or what the other side has against it. */
 export const test = Effect.gen(function* () {
-  const taken = yield* way;
-  return yield* MailWay.match(taken, {
-    Account: ({ address }) => Effect.flatMap(outgoing, (route) => tryWay(route, address)),
-    Server: ({ address }) => tryWay(null, address),
+  const route = yield* outgoing;
+  return yield* MailWay.match(yield* way, {
+    Relay: ({ name }) => Effect.flatMap(Modules.nameOf(name), (service) => tryWay(route, service)),
+    Account: ({ address }) => tryWay(route, address),
+    Server: ({ address }) => tryWay(route, address),
     Nowhere: () => unsupported("There is no mail server. Add a mail account first."),
   });
 }).pipe(Effect.withSpan("MailSending.test"));

@@ -6,6 +6,7 @@ import type { Rendition } from "#domain/Templates";
 import type { Email } from "#domain/Text";
 
 import type { ModuleError } from "../modules/ModuleError.ts";
+import type { Relay } from "../modules/Relay.ts";
 import type { Enclosure } from "./Enclosures.ts";
 import { addressOf, type Login } from "./Login.ts";
 
@@ -43,7 +44,13 @@ export interface GraphRoute {
   readonly from: Email;
 }
 
-export type Route = GraphRoute | ServerRoute;
+/** A service of a plugin, which takes letters in a way of its own. */
+export interface RelayRoute {
+  readonly _tag: "Relay";
+  readonly relay: Relay;
+}
+
+export type Route = GraphRoute | RelayRoute | ServerRoute;
 
 /** A mail server as people know it, with its port, and the address from which letters come. */
 export interface Named {

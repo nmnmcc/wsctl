@@ -18,6 +18,7 @@ import type { RateSourceModule } from "../modules/ExchangeRates.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
 import type { PanelModule } from "../modules/Panel.ts";
 import type { RegistrarModule } from "../modules/Registrar.ts";
+import type { RelayModule } from "../modules/Relay.ts";
 
 /** What a module of each kind is. */
 export interface ModuleOf {
@@ -27,6 +28,7 @@ export interface ModuleOf {
   readonly registrar: RegistrarModule;
   readonly accessPoint: AccessPointModule;
   readonly rateSource: RateSourceModule;
+  readonly relay: RelayModule;
   readonly connector: ConnectorModule;
 }
 

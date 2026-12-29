@@ -62,8 +62,9 @@ import type { Authority } from "./modules/Authority.ts";
 import type { Connector } from "./modules/Connector.ts";
 import type { RateSource } from "./modules/ExchangeRates.ts";
 import type { Gateway, GatewayModule } from "./modules/Gateway.ts";
-import { isModuleError, type ModuleError, ofSystem } from "./modules/ModuleError.ts";
+import { isModuleError, type ModuleError, ofSystem, unreachable } from "./modules/ModuleError.ts";
 import type { Registrar } from "./modules/Registrar.ts";
+import type { Relay } from "./modules/Relay.ts";
 import { Occasion } from "./Occasion.ts";
 import { audit, inquiry, Office, officeWording, operation } from "./Operation.ts";
 import type { AccountModule, Module } from "./plugins/Module.ts";
@@ -228,6 +229,7 @@ const trials = {
   authority: ({ trial }: Authority) => trial,
   accessPoint: ({ trial }: AccessPoint) => trial,
   rateSource: ({ latest, trial }: RateSource) => trial ?? Effect.asVoid(latest),
+  relay: ({ trial }: Relay) => trial,
   connector: ({ trial }: Connector) => trial ?? undefined,
 } as const;
 
@@ -417,6 +419,11 @@ export const saveRateSource = Effect.fn("Modules.saveRateSource")(function* (inp
   yield* saveForm("rateSource", modules, input, trials.rateSource, nothingMore);
 });
 
+export const saveRelay = Effect.fn("Modules.saveRelay")(function* (input: ModuleInput) {
+  const { relay: modules } = yield* Registry;
+  yield* saveForm("relay", modules, input, trials.relay, nothingMore);
+});
+
 export const saveConnector = Effect.fn("Modules.saveConnector")(function* (input: ModuleInput) {
   const { connector: modules } = yield* Registry;
   yield* saveForm("connector", modules, input, trials.connector, nothingMore);
@@ -480,6 +487,7 @@ export const replaceSecret = Effect.fn("Modules.replaceSecret")(function* (
     authority: () => change(registry.authority, trials.authority),
     accessPoint: () => change(registry.accessPoint, trials.accessPoint),
     rateSource: () => change(registry.rateSource, trials.rateSource),
+    relay: () => change(registry.relay, trials.relay),
     connector: () => change(registry.connector, trials.connector),
   };
   yield* changes[kind]();
@@ -543,6 +551,7 @@ export const registrarList = viewsOf("registrar").pipe(Effect.withSpan("Modules.
 export const authorityList = viewsOf("authority").pipe(Effect.withSpan("Modules.authorityList"));
 export const accessPointList = viewsOf("accessPoint").pipe(Effect.withSpan("Modules.accessPointList"));
 export const rateSourceList = viewsOf("rateSource").pipe(Effect.withSpan("Modules.rateSourceList"));
+export const relayList = viewsOf("relay").pipe(Effect.withSpan("Modules.relayList"));
 
 export const connectorList = viewsOf("connector").pipe(Effect.withSpan("Modules.connectorList"));
 
@@ -578,6 +587,7 @@ export const account = Effect.fn("Modules.account")(function* (kind: AccountKind
     gateway: gateways,
     rateSource: rateSources,
     registrar: registrars,
+    relay: relays,
   } = yield* Registry;
   const plain = { notifications: null, currencies: null, keeps: false, isTest: null, merchant: null };
   const plainly = (modules: ReadonlyMap<ModuleName, AccountModule<unknown, unknown>>) =>
@@ -597,6 +607,7 @@ export const account = Effect.fn("Modules.account")(function* (kind: AccountKind
     authority: () => plainly(authorities),
     accessPoint: () => plainly(accessPoints),
     rateSource: () => plainly(rateSources),
+    relay: () => plainly(relays),
     connector: () => plainly(connectors),
   } satisfies Record<AccountKind, unknown>;
   const view: AccountView = yield* views[kind]();
@@ -836,6 +847,7 @@ const known = Effect.gen(function* () {
     panel,
     rateSource: rateSources,
     registrar: registrars,
+    relay: relays,
   } = yield* Registry;
   const among = yield* setUp;
   const open = [
@@ -855,6 +867,7 @@ const known = Effect.gen(function* () {
       ]),
       ...Array.map(among("accessPoint", accessPoint), called("accessPoint")),
       ...Array.map(among("rateSource", rateSources), called("rateSource")),
+      ...Array.map(among("relay", relays), called("relay")),
       ...Array.map(among("connector", connectors), called("connector")),
     ],
   };
@@ -893,6 +906,23 @@ export const rateSources = Effect.gen(function* () {
     }),
   );
 }).pipe(Effect.withSpan("Modules.rateSources"));
+
+/** The service that delivers emails, if one is in use. Of several, the first one is. */
+export const relayInUse = Effect.gen(function* () {
+  const { relay: modules } = yield* Registry;
+  return Array.head(yield* offeredOf("relay", modules.values()));
+}).pipe(Effect.withSpan("Modules.relayInUse"));
+
+export const relay = Effect.fn("Modules.relay")(
+  function* (name: ModuleName) {
+    const module = (yield* Registry).relay.get(name);
+    const found = yield* settingsOf(`relay:${name}`);
+    return module === undefined || Option.isNone(found)
+      ? yield* unreachable("It is not set up.")
+      : yield* module.open(found.value.settings);
+  },
+  (call, name) => naming(name)(call),
+);
 
 /** A connector that is in use, if it is. */
 export const connector = Effect.fn("Modules.connector")(function* (name: ModuleName) {
@@ -1047,6 +1077,7 @@ export const attempt = Effect.fn("Modules.attempt")(function* (
     authority: () => those(registry.authority, trials.authority),
     accessPoint: () => those(registry.accessPoint, trials.accessPoint),
     rateSource: () => those(registry.rateSource, trials.rateSource),
+    relay: () => those(registry.relay, trials.relay),
     connector: () => those(registry.connector, trials.connector),
   };
   return yield* attempts[kind]();
@@ -1061,6 +1092,7 @@ export const test = Effect.fn("Modules.test")(function* (kind: AccountKind, name
     authority: () => testOf(kind, registry.authority, name, trials.authority),
     accessPoint: () => testOf(kind, registry.accessPoint, name, trials.accessPoint),
     rateSource: () => testOf(kind, registry.rateSource, name, trials.rateSource),
+    relay: () => testOf(kind, registry.relay, name, trials.relay),
     connector: () => testOf(kind, registry.connector, name, trials.connector),
   };
   return yield* tests[kind]();

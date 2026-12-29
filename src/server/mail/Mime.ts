@@ -1,24 +1,45 @@
-/** A letter as mail servers and mail programs read it. */
-import { Array, Option, String } from "effect";
+/** A letter as mail servers and mail programs read it, and in the parts for which other services ask. */
+import { Array, Effect, String, Struct } from "effect";
+import MailComposer from "nodemailer/lib/mail-composer";
 
 import type { Email } from "#domain/Text";
 
+import { ModuleError } from "../modules/ModuleError.ts";
+import type * as Relay from "../modules/Relay.ts";
 import type { Letter } from "./Mailer.ts";
+
+/** The names by which programs know a letter, and those to which it belongs, the first of which it answers. */
+const namesIn = (from: Email, { id, references }: Letter) => {
+  const domain = String.replace(/^.*@/, "")(from);
+  const nameOf = (one: string) => `<${one}@${domain}>`;
+  const thread = Array.map(references, nameOf);
+  return { own: nameOf(id), thread: Array.isReadonlyArrayNonEmpty(thread) ? thread : null };
+};
+
+const headersOf = ({ language, unsubscribe }: Letter): Readonly<Record<string, string>> => ({
+  "Auto-Submitted": "auto-generated",
+  "Content-Language": language,
+  ...(unsubscribe !== null && {
+    "List-Unsubscribe": `<${unsubscribe.href}>`,
+    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+  }),
+});
+
+const senderOf = (from: Email, letter: Letter) => ({
+  name: letter.from.name,
+  address: letter.from.address ?? from,
+});
 
 /** What the library that writes letters down wants to be told. Without an address of its own it comes from `from`. */
 export const mailOf = (from: Email, letter: Letter) => {
-  const domain = String.replace(/^.*@/, "")(from);
-  const nameOf = (id: string) => `<${id}@${domain}>`;
+  const { own, thread } = namesIn(from, letter);
   return {
-    messageId: nameOf(letter.id),
-    ...Option.match(Array.head(letter.references), {
-      onNone: () => ({}),
-      onSome: (thread) => ({ inReplyTo: nameOf(thread), references: Array.map(letter.references, nameOf) }),
-    }),
-    from: { name: letter.from.name, address: letter.from.address ?? from },
+    messageId: own,
+    ...(thread !== null && { inReplyTo: Array.headNonEmpty(thread), references: thread }),
+    from: senderOf(from, letter),
     to: { name: letter.to.name ?? "", address: letter.to.address },
     cc: [...letter.copies],
-    ...(letter.replyTo === null ? {} : { replyTo: letter.replyTo }),
+    ...(letter.replyTo !== null && { replyTo: letter.replyTo }),
     subject: letter.subject,
     text: letter.text,
     html: letter.html,
@@ -27,15 +48,45 @@ export const mailOf = (from: Email, letter: Letter) => {
       contentType: type,
       content: Buffer.from(content),
     })),
+    headers: headersOf(letter),
+  };
+};
+
+/**
+ * A letter that names nobody but its reader. Services that take no other word on who gets it send it to everybody whom
+ * its head names, so everyone would get it as often as there are copies.
+ */
+const alone = (letter: Letter): Letter => ({
+  ...letter,
+  to: letter.recipient === letter.to.address ? letter.to : { address: letter.recipient, name: null },
+  copies: [],
+});
+
+/** All of a letter that names nobody but its reader. */
+export const written = (from: Email, letter: Letter) =>
+  Effect.tryPromise({
+    try: () =>
+      new MailComposer({ ...mailOf(from, alone(letter)), disableFileAccess: true, disableUrlAccess: true })
+        .compile()
+        .build(),
+    catch: () => new ModuleError({ reason: "Refused", detail: "The letter cannot be written down." }),
+  });
+
+/** The same in its parts. */
+export const handedOver = (from: Email, letter: Letter): Relay.Letter => {
+  const { own, thread } = namesIn(from, letter);
+  const { to } = alone(letter);
+  return {
+    from: senderOf(from, letter),
+    to: { name: to.name ?? "", address: to.address },
+    ...Struct.pick(letter, ["replyTo", "subject", "text", "html"]),
     headers: {
-      "Auto-Submitted": "auto-generated",
-      "Content-Language": letter.language,
-      ...(letter.unsubscribe === null
-        ? {}
-        : {
-            "List-Unsubscribe": `<${letter.unsubscribe.href}>`,
-            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-          }),
+      "Message-ID": own,
+      ...(thread !== null && { "In-Reply-To": Array.headNonEmpty(thread), References: Array.join(thread, " ") }),
+      ...headersOf(letter),
     },
+    isBulk: letter.unsubscribe !== null,
+    enclosures: letter.enclosures,
+    whole: written(from, letter),
   };
 };

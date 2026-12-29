@@ -927,7 +927,7 @@ const mailer = (outside: Outer) => {
   const { letters, returned, routes } = outside;
   return Mailer.of({
     usual: { address: "mail.example.com:587", from: Email.make("billing@example.com") },
-    check: ({ from }) => called(outside, `check ${from}`),
+    check: (route) => called(outside, `check ${(route._tag === "Relay" ? route.relay : route).from}`),
     send: (route, letter) =>
       Effect.gen(function* () {
         yield* Ref.update(routes, Array.append(route));
@@ -1097,6 +1097,13 @@ const plugins = Loader.playing(
               rates: Ref.get(outside.otherRates),
             }),
           ),
+        },
+      },
+      relay: {
+        postmark: {
+          from: Email.make("letters@example.com"),
+          trial: called(outside, "trial postmark"),
+          send: () => Effect.void,
         },
       },
     };

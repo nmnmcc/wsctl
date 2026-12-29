@@ -5,7 +5,7 @@ order: 7
 ---
 
 wsctl sends its mails through a [mail account](#mail-accounts) that you choose on the pages, or else through the mail
-server in `WSCTL_SMTP_HOST`. Without either it writes them to the log and sends nothing. What was sent, and what was not
+server in `WSCTL_SMTP_HOST`. Where no mail server can be reached, [a service](#without-a-mail-server) takes them. Without any of these it writes them to the log and sends nothing. What was sent, and what was not
 and why, is in **Operations → Logs → Sent emails**. A mail that the server did not take is tried again for about three
 hours, and then is in **Operations → Status → Health**.
 
@@ -506,7 +506,7 @@ program](notifications.md#what-is-sent-and-what-never-is) when an account is mad
 
 - **Tickets for department**: wsctl reads the mailbox and makes [tickets](#from-a-mailbox) of what arrives.
 - **Send all emails from this account**: everything that wsctl sends goes out through it, from its address. Only one
-  account does this. It takes precedence over `WSCTL_SMTP_HOST`.
+  account does this. It takes precedence over `WSCTL_SMTP_HOST`, and [a service](#without-a-mail-server) over it.
 
 An account can do both. The form begins with the address: from the DNS of its domain wsctl sees whether Google or Microsoft
 keeps the mailbox, or which servers the domain names for it, and fills in what it can. You can change all of it.
@@ -576,6 +576,30 @@ The application permission `Mail.Send` holds for every mailbox of the organizati
 leave it out, and give the app the role `Application Mail.Send` [for this mailbox in Exchange
 Online](https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac) instead. The address of the account has to be the
 username of the mailbox at Microsoft.
+
+### Without a mail server
+
+Many networks let no connection to a mail server out. A service that takes mails over HTTPS helps there. **Postmark** comes with
+wsctl, and [a plugin](plugins.md#a-service-that-delivers-emails) can bring others. The mail accounts of Mailgun, SendGrid and SparkPost
+above use SMTP.
+
+Choose the service under **Settings → All connections → New connection**, and enter from which address it sends and its key. While **Send
+all emails through it** is on, it goes before every mail account and before `WSCTL_SMTP_HOST`. Switch it off, and the mail
+account that sends goes on by itself. Only a role with **Everything** changes it, as with mail accounts.
+
+For Postmark:
+
+1. Verify the domain of the address under **Sender Signatures** there.
+2. Make a server of the type **Live**. One of the type **Sandbox** takes mails and delivers none. Enter its **Server API token**.
+3. If you write [news and offers](#news-and-offers), make a message stream of the type **Broadcast** there, as Postmark wants them apart
+   from invoices and other mails to one person. Enter its ID as **Message stream for newsletters**.
+
+wsctl hands over one mail for each reader. So who gets a copy of a mail sees only their own address in it. What comes back is
+kept by the service: wsctl does not hear of it, and [Mails that come back](#mails-that-come-back) stays empty. Postmark takes no
+more mails for an address from which one has come back, and says so in **Sent emails**.
+
+> **This was never tried with a real Postmark.** It is written from the public reference of its API. Send yourself a **test email** before
+> you rely on it.
 
 ## Tickets by mail
 

@@ -394,6 +394,8 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.get("accessPoints", "/access-points", { success: Schema.Array(ModuleView), error }),
     /** The sources of exchange rates besides the European Central Bank, and which of them are set up. */
     HttpApiEndpoint.get("rateSources", "/rate-sources", { success: Schema.Array(ModuleView), error }),
+    /** The services that deliver emails in place of a mail server, and which of them are set up. */
+    HttpApiEndpoint.get("relays", "/mail-relays", { success: Schema.Array(ModuleView), error }),
     /** The systems of your own that plugins tell of what happens, and which of them are set up. */
     HttpApiEndpoint.get("connectors", "/connectors", { success: Schema.Array(ModuleView), error }),
 

@@ -67,6 +67,7 @@
     "@nmnmcc/wsctl-open-exchange-rates": "workspace:*",
     "@nmnmcc/wsctl-paypal": "workspace:*",
     "@nmnmcc/wsctl-plesk": "workspace:*",
+    "@nmnmcc/wsctl-postmark": "workspace:*",
     "@nmnmcc/wsctl-proxmox": "workspace:*",
     "@nmnmcc/wsctl-pterodactyl": "workspace:*",
     "@nmnmcc/wsctl-resellerclub": "workspace:*",

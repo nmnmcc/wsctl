@@ -326,6 +326,7 @@ export const standing = Effect.gen(function* () {
     ...(yield* modules("accessPoint", Modules.accessPointList, tested)),
     ...(yield* modules("authority", Modules.authorityList, tested)),
     ...(yield* modules("rateSource", Modules.rateSourceList, tested)),
+    ...(yield* modules("relay", Modules.relayList, tested)),
     ...(yield* modules("connector", Modules.connectorList, tested)),
   ];
   return Array.sortWith(yield* withEnds(Effect.succeed(all)), ({ state }) => urgency[state], Order.Number);
@@ -657,6 +658,7 @@ const saves = {
   authority: Modules.saveAuthority,
   accessPoint: Modules.saveAccessPoint,
   rateSource: Modules.saveRateSource,
+  relay: Modules.saveRelay,
   connector: Modules.saveConnector,
 } as const;
 

@@ -5,18 +5,13 @@ import { selectorsOf } from "#domain/MailAccounts";
 import { type Email, mailDomainOf } from "#domain/Text";
 
 import { beyond } from "./database/Changes.ts";
-import { Database } from "./database/Database.ts";
 import { Footing } from "./Footing.ts";
+import * as MailSending from "./MailSending.ts";
 
-/** The names under which the key can be that signs all mails. Where another mail server signs, nobody has said with which. */
-export const selectors = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const account = yield* read.query.mailAccounts.findFirst({
-    where: { sends: true },
-    columns: { service: true, dkimSelector: true },
-  });
-  return account === undefined ? [] : selectorsOf(account);
-});
+/** The names under which the key can be that signs all mails. Where somebody else signs, nobody has said with which. */
+export const selectors = Effect.map(MailSending.sending, (sending) =>
+  sending._tag === "Account" ? selectorsOf(sending.account) : [],
+);
 
 /** What the domain of an address has, or nothing if nobody could tell. */
 export const of = Effect.fn("SenderProofs.of")(function* (address: Email) {

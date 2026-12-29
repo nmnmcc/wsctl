@@ -20,8 +20,8 @@ export class ConnectionsApi extends HttpApiGroup.make("connections")
      */
     HttpApiEndpoint.get("list", "/connections", { success: Schema.Array(ConnectionView), error }),
     /**
-     * An account at a payment provider, a registrar, a tax authority or an access point: what it has to be told, what
-     * is stored, and how it went in the last days. Its secrets are only named, with who has entered them and when. Of a
+     * An account at a payment provider, a registrar, an access point or whatever else a plugin brings: what it has to
+     * be told, what is stored, and how it went in the last days. Its secrets are only named, with who has entered them and when. Of a
      * registrar it also tells what is left there, as it was at the last test, and what is to be paid from it soon.
      */
     HttpApiEndpoint.get("account", "/connections/:kind/:name", {
@@ -32,7 +32,8 @@ export class ConnectionsApi extends HttpApiGroup.make("connections")
     /**
      * Sets up an account, or changes it. Its secrets are sealed, and no answer has them. One that is left out stays,
      * but has to be given again if an address to which it goes changes. An account that is to be used is only saved if
-     * it works.
+     * it works. The links with which people choose a new password go through a service that delivers emails, so for one
+     * of the kind `relay` this needs the permission for everything, as do the next two calls.
      */
     HttpApiEndpoint.put("saveAccount", "/connections/:kind/:name", { params: account, payload: AccountInput, error })
       .annotate(NeedsOfStaff, "settings.change")

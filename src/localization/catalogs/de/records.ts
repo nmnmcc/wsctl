@@ -142,6 +142,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   application: "Anwendung",
   accessPoint: "Peppol-Zugangspunkt",
   rateSource: "Quelle für Wechselkurse",
+  relay: "Versanddienst für E-Mails",
   connector: "Anbindung",
   authority: "Steuerbehörde",
   staffNote: "Notiz",

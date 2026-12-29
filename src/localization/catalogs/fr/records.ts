@@ -145,6 +145,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   application: "application",
   accessPoint: "point d’accès Peppol",
   rateSource: "source de taux de change",
+  relay: "service d’envoi d’e-mails",
   connector: "connecteur",
   authority: "administration fiscale",
   staffNote: "note",

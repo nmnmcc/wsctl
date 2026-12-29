@@ -120,6 +120,7 @@ export type DomainAction = typeof DomainAction.Type;
 export const RecordKind = Schema.Literals([
   "accessPoint",
   "rateSource",
+  "relay",
   "connector",
   "admin",
   "affiliate",

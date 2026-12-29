@@ -13,6 +13,7 @@ import {
   Step,
   type StepState,
 } from "#domain/Health";
+import { MailWay } from "#domain/MailAccounts";
 import { grants } from "#domain/Permission";
 import { keyStateAt } from "#domain/Staff";
 import { ScannerState } from "#domain/Stores";
@@ -126,7 +127,7 @@ const post = Effect.gen(function* () {
   const own = Array.flatMap(templates, ({ delivery }) => Array.fromNullishOr(delivery.senderAddress));
   const selectors = yield* SenderProofs.selectors;
   const senders = yield* Effect.forEach(
-    Array.dedupe(Array.map([from, ...own], mailDomainOf)),
+    Array.dedupe(Array.map([...Array.fromNullishOr(from), ...own], mailDomainOf)),
     (domain) =>
       Effect.map(
         records(domain, selectors),
@@ -314,7 +315,12 @@ export const firstSteps = Effect.gen(function* () {
     company: Array.isReadonlyArrayEmpty(lacking),
     security: (yield* oneStepOnly) === 0,
     // An account that waits for a consent sends nothing yet.
-    mail: way._tag === "Server" || (way._tag === "Account" && way.isOpen),
+    mail: MailWay.match(way, {
+      Relay: ({ address }) => address !== null,
+      Account: ({ isOpen }) => isOpen,
+      Server: () => true,
+      Nowhere: () => false,
+    }),
     taxes: settings.taxes && (yield* any(taxRules)),
     currencies: currencies > 1,
     payment: Array.some(gateways, ({ enabled }) => enabled),

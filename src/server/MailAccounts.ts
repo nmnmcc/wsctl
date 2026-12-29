@@ -206,22 +206,10 @@ export const mailboxOf = Effect.fn("MailAccounts.mailboxOf")(function* (account:
   return loginOf(account, "imap", imap, yield* proofOf(account)("read"));
 });
 
-/** The account from which wsctl sends, if there is one. */
-export const sending = Database.use(({ read }) => read.query.mailAccounts.findFirst({ where: { sends: true } }));
-
-/** The route on which mails leave from it. */
-export const routeFrom = Effect.fn("MailAccounts.routeFrom")(function* (account: Effect.Success<typeof sending>) {
-  return account === undefined ? null : routeOf(account, yield* proofOf(account)("send"));
+/** The route on which mails leave from an account. */
+export const routeFrom = Effect.fn("MailAccounts.routeFrom")(function* (account: Account) {
+  return routeOf(account, yield* proofOf(account)("send"));
 });
-export const outgoing = Effect.flatMap(sending, routeFrom);
-
-/** The address from which mails come, if any leave. */
-export const sender = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const { usual } = yield* Mailer;
-  const account = yield* read.query.mailAccounts.findFirst({ where: { sends: true }, columns: { address: true } });
-  return account?.address ?? usual?.from ?? null;
-}).pipe(Effect.withSpan("MailAccounts.sender"));
 
 /** Only one account sends at a time, so the one that has done so ends with it. */
 const replacing = (id: MailAccountId | null) =>

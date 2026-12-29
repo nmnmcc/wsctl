@@ -804,6 +804,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   application: "application",
   accessPoint: "Peppol access point",
   rateSource: "source of exchange rates",
+  relay: "email delivery service",
   connector: "connector",
   authority: "tax authority",
   staffNote: "note",

@@ -136,6 +136,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   application: "アプリケーション",
   accessPoint: "Peppol アクセスポイント",
   rateSource: "為替レートの提供元",
+  relay: "メール配信サービス",
   connector: "外部連携",
   authority: "税務当局",
   staffNote: "メモ",
