@@ -344,7 +344,8 @@ and security**, where they can choose, and have more than one:
 - An **authenticator** is an app that shows a new code every 30 seconds. Each code works once.
 - A **passkey** is kept by a phone, a computer or a security key. It cannot be typed into a wrong page, as it works only at the
   address of your wsctl. A device that makes sure who holds it, by a fingerprint for example, also signs in **without a
-  password**.
+  password**. A key that gets its PIN only later does so once it was used with the PIN as a second step, as whoever finds
+  a key without one could set it.
 
 Whoever has a new phone sets up the authenticator on it in one step: a code from the new one takes the place of the old one.
 

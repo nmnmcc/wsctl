@@ -412,7 +412,7 @@ const examined = Effect.fnUntraced(function* (proof: PasskeyProof, use: Use, sub
     const used = yield* (
       writer
         .update(passkeys)
-        // A key may have learned to ask who holds it only after it was added.
+        // A key may have learned to ask who holds it only after it was added. On its own it does not come this far then.
         .set({ counter, lastUsedAt, ...(isVerified ? { isVerified } : {}) })
         .where(and(eq(passkeys.id, id), eq(passkeys.counter, passkey.counter)))
         .returning({ id: passkeys.id })
@@ -420,7 +420,9 @@ const examined = Effect.fnUntraced(function* (proof: PasskeyProof, use: Use, sub
     // It was removed in the meantime, or its counter says something else by now.
     return Array.isReadonlyArrayEmpty(used) ? yield* refuse("passkey_refused") : undefined;
   });
-  return Option.some({ isVerified, login: login.value, ...settling(person, "passkey", settle) });
+  // Whoever finds a key without a PIN can set one. So it lets nobody in alone before its owner has used it with the PIN.
+  const isEnough = isVerified && passkey.isVerified;
+  return Option.some({ isEnough, login: login.value, ...settling(person, "passkey", settle) });
 });
 
 /** Whose passkey it is that somebody signs in with, and nothing else. */
@@ -429,7 +431,7 @@ export const ownerOfPasskey = Effect.fn("SecondSteps.ownerOfPasskey")(function* 
   if (Option.isNone(found) || Logins.realmOf(found.value.login.person) !== realm)
     return yield* refuse("passkey_refused");
   // A device that has not made sure who holds it is only one of two things.
-  return found.value.isVerified ? found.value : yield* refuse("passkey_alone");
+  return found.value.isEnough ? found.value : yield* refuse("passkey_alone");
 });
 
 /** Looks at a code. Whoever guesses one knows the password already, or reads the mails. */

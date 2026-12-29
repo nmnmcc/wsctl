@@ -10,8 +10,14 @@ import { Schema } from "effect";
 import { PasskeyId } from "./Ids.ts";
 import { Line } from "./Text.ts";
 
+const upTo = (letters: number) =>
+  Schema.String.check(Schema.isMaxLength(letters)).pipe(Schema.decodeTo(Schema.Uint8ArrayFromBase64Url));
+
 /** Bytes that a browser hands over. No device has more to say. */
-const Bytes = Schema.String.check(Schema.isMaxLength(5000)).pipe(Schema.decodeTo(Schema.Uint8ArrayFromBase64Url));
+const Bytes = upTo(5000);
+
+/** The name that a device knows a passkey by. The standard allows 1023 bytes, which are this many letters. */
+const Name = upTo(1364);
 
 /** The kinds of signatures that wsctl can check, by their numbers in the registry of COSE: EdDSA, ES256 and RS256. */
 export const PasskeyAlgorithm = Schema.Literals([-8, -7, -257]);
@@ -44,7 +50,7 @@ export type PasskeyOffer = typeof PasskeyOffer.Type;
 
 /** A passkey that was just made. */
 export const PasskeyCreated = Schema.Struct({
-  id: Bytes,
+  id: Name,
   response: Schema.Struct({
     clientDataJSON: Bytes,
     authenticatorData: Bytes,
@@ -67,7 +73,7 @@ export type PasskeyRequest = typeof PasskeyRequest.Type;
 
 /** What a device has signed to show that it has the passkey. */
 export const PasskeyProof = Schema.Struct({
-  id: Bytes,
+  id: Name,
   response: Schema.Struct({ clientDataJSON: Bytes, authenticatorData: Bytes, signature: Bytes }),
 });
 export type PasskeyProof = typeof PasskeyProof.Type;
