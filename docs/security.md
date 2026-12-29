@@ -676,14 +676,15 @@ worth nothing any more, and whoever is signing in to an application at that mome
 
 ### On the phone
 
-With **Phone PIN** in the settings, everybody who signs in as a customer can have a PIN of six digits, which they
-see under **Sign-in and security** once they have shown again who they are. When they call, staff choose **Check caller** in the
-menu on the page of the customer and say who it is: the owner or a member. They enter the PIN that they hear, and learn only
-whether it is right. Below stands what this person may do in the account, so that nobody is told more on the phone than they
-would see on the pages, and there is room for a note about the call. The PIN can also be compared beside a ticket.
+When a customer calls, staff choose **Check caller** in the menu on the page of the customer and say who it is: the owner or a
+member. **Send code by email** brings that person a code at the address with which they sign in. Staff enter the code that they
+hear, and learn only whether it is right, and when they asked. Below stands what this person may do in the account, so that nobody is told more on the phone than they
+would see on the pages, and there is room for a note about the call. A caller can also be checked beside a ticket.
 
-Whoever has no PIN gets a code with **Send code by email**, at the address with which they sign in. They say it on the phone
-instead. It is good once and for ten minutes, and only for this: nobody signs in with it, and it is not enough to have
+With **Phone PIN** in the settings, everybody who signs in as a customer can have a PIN of six digits as well, which they
+see under **Sign-in and security** once they have shown again who they are. It takes the place of the code.
+
+A code is good once and for ten minutes, and only for this: nobody signs in with it, and it is not enough to have
 [the second step](#a-second-step-that-is-lost) go at once. The mail says that somebody is on the phone as them, so whoever has
 not called knows of it.
 

@@ -609,7 +609,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   LookedAsRole: ({ name }) => `以角色 ${name}檢視後台`,
   PhonePinCompared: ({ isRight }) => (isRight ? "電話 PIN 碼正確" : "電話 PIN 碼錯誤"),
   PhoneCodeSent: () => "已寄出通話驗證碼",
-  PhoneCodeHeard: () => "通話驗證碼正確",
+  PhoneCodeCompared: ({ isRight }) => (isRight ? "通話驗證碼正確" : "通話驗證碼錯誤"),
   EntryLinksAllowed: ({ on }) => (on ? "允許登入連結" : "不再允許登入連結"),
   SignInServiceSwitched: ({ on, service }) => (on ? `啟用 ${service} 登入` : `停用 ${service} 登入`),
   MailsSwitched: ({ on }) => (on ? "恢復郵件寄送" : "停止郵件寄送"),

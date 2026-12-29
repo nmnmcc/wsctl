@@ -47,7 +47,6 @@ import { ListProducts, SumProducts } from "./CustomerProducts.ts";
 import { Erasing, ErasureOn } from "./Erasing.ts";
 import { ErrandForm } from "./ErrandForm.ts";
 import { type Customer as Found, CustomerPage, GetCustomer } from "./Frame.ts";
-import { mayCheckCallers } from "./PinCheck.ts";
 import * as Records from "./Records.ts";
 import { Splitting } from "./Splitting.ts";
 import { Standing } from "./Standing.ts";
@@ -624,7 +623,7 @@ export const Customer = Html.component({
       const headlineOf = ({ name, status }: Found): string | null => {
         if (search.form === undefined) return null;
         if (search.form === "due") return visit.may("billing.change") ? billing.ahead.due : null;
-        if (search.form === "call") return mayCheckCallers(visit) ? call.open : null;
+        if (search.form === "call") return visit.may("customers.access") ? call.open : null;
         if (search.form !== "erase" && search.form !== "erasing") return visit.may("customers.act") ? own.act : null;
         if (status !== "closed" || !visit.may("customers.delete")) return null;
         return search.form === "erase" ? erase.title(name) : erase.day;

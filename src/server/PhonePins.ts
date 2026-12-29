@@ -1,13 +1,13 @@
 /**
  * The PIN with which people show on the phone who they are. They see it where
  * they are signed in. Staff do not: they enter what they hear, and learn only
- * whether it is right. Who has no PIN can be sent a code by mail instead.
+ * whether it is right. Whoever has none can be sent a code by mail instead.
  */
 import { and, eq, gt } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted, String } from "effect";
 
 import type { UserId } from "#domain/Ids";
-import type { CallerProof } from "#domain/Users";
+import type { CallerProof, PinVerdict } from "#domain/Users";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -30,13 +30,17 @@ const requireUse = Effect.gen(function* () {
   return settings.phonePin ? undefined : yield* refuse("phone_pin_off");
 });
 
-/** The PIN of someone, if they have made one. */
-export const of = Effect.fn("PhonePins.of")(function* (id: UserId) {
+const madeBy = Effect.fnUntraced(function* (id: UserId) {
   const { read } = yield* Database;
-  yield* requireUse;
   const { phonePin } = yield* asked(read.query.users.findFirst({ where: { id }, columns: { phonePin: true } }));
   if (Predicate.isNull(phonePin)) return Option.none<Redacted.Redacted>();
   return Option.some(yield* Vault.use((vault) => vault.open("phonePin", phonePin)));
+});
+
+/** The PIN of someone, if they have made one. */
+export const of = Effect.fn("PhonePins.of")(function* (id: UserId) {
+  yield* requireUse;
+  return yield* madeBy(id);
 });
 
 /** Makes another PIN for someone. */
@@ -62,7 +66,6 @@ const digestOf = (id: UserId, code: Redacted.Redacted) =>
 export const sendCode = Effect.fn("PhonePins.sendCode")(function* (id: UserId) {
   const writer = yield* Writer;
   const { now } = yield* Office;
-  yield* requireUse;
   const person = { _tag: "User", id } as const;
   const { email: address } = yield* Logins.byPerson(person);
   yield* Limits.allow(["phone code", id], codes);
@@ -93,14 +96,18 @@ const takeCode = Effect.fnUntraced(function* (id: UserId, said: Redacted.Redacte
 
 /** What of someone it is that somebody has said on the phone, if it is anything. */
 export const compare = Effect.fn("PhonePins.compare")(function* (id: UserId, heard: Redacted.Redacted) {
-  const pin = yield* of(id);
+  const { now, settings } = yield* Office;
+  const pin = settings.phonePin ? yield* madeBy(id) : Option.none();
   yield* Limits.allow(["phone pin", id], tries);
   const said = Redacted.make(String.replace(/\s/g, "")(Redacted.value(heard)));
   const isPin = Option.exists(pin, (known) => isSame(known, said));
   const shown: CallerProof | null = isPin ? "pin" : (yield* takeCode(id, said)) ? "code" : null;
+  // Whoever has no PIN can only have said a code.
   yield* auditPerson(
     { _tag: "User", id },
-    shown === "code" ? { _tag: "PhoneCodeHeard" } : { _tag: "PhonePinCompared", isRight: isPin },
+    shown === "code" || Option.isNone(pin)
+      ? { _tag: "PhoneCodeCompared", isRight: shown === "code" }
+      : { _tag: "PhonePinCompared", isRight: isPin },
   );
-  return shown;
+  return { shown, at: now } satisfies typeof PinVerdict.Type;
 });

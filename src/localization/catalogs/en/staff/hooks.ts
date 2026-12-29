@@ -430,7 +430,7 @@ export const hooks = {
     PhonePinMade: "Phone PIN created",
     PhonePinCompared: "Phone PIN checked by staff",
     PhoneCodeSent: "Code for a phone call sent by staff",
-    PhoneCodeHeard: "Code for a phone call confirmed by staff",
+    PhoneCodeCompared: "Code for a phone call checked by staff",
     MailReturned: "Email bounced",
     VisitorBlocked: "Network blocked after failed sign-ins",
     ProductTried: "Setup of a product tested",

@@ -201,4 +201,6 @@ export type CallerProof = typeof CallerProof.Type;
 export const PinVerdict = Schema.Struct({
   /** What it was that they have said. It is `null` if it was neither, or a code that is over. */
   shown: Schema.NullOr(CallerProof),
+  /** When it was compared. */
+  at: Schema.DateTimeUtc,
 });
