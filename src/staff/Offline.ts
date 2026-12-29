@@ -22,6 +22,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { Connection, Look } from "./Connection.ts";
 import { Deed, Entry, News, Outbox, Upshot } from "./Outbox.ts";
+import { Pad } from "./Pad.ts";
 import { StaffRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
 
@@ -81,13 +82,14 @@ class Drop extends Command.Service<Drop>()("staff/DropUnsent", {
   );
 }
 /** Leaves nothing here of whoever signs out. */
-export class Forget extends Command.Service<Forget>()("staff/ForgetUnsent", {}) {
+export class Forget extends Command.Service<Forget>()("staff/ForgetUnsent", { args: { owner: AdminId } }) {
   static readonly layer = this.toLayer(
-    Effect.map(
+    Effect.zipWith(
       Outbox,
-      ({ forget }) =>
-        () =>
-          forget,
+      Pad,
+      (outbox, pad) =>
+        ({ owner }) =>
+          Effect.andThen(outbox.forget, pad.forget(owner)),
     ),
   );
 }
@@ -105,6 +107,8 @@ class Tell extends Command.Service<Tell>()("staff/TellOfUnsent", { args: { text:
 const Message = UiSchema.TaggedEnum({
   /** Something was put away or has left. */
   Listed: { entries: Schema.toType(Schema.Array(Entry)) },
+  /** How many drafts only this device has. */
+  Counted: { drafts: Schema.Int },
   Heard: { lostSince: Schema.NullOr(Schema.DateTimeUtc) },
   Learnt: { news: News },
   /** They come back to the window, or the time has come. */
@@ -126,11 +130,12 @@ export const Offline = Component.define({
   props: Schema.Struct({ owner: Schema.NullOr(AdminId) }),
   model: Schema.Struct({
     entries: Schema.toType(Schema.Array(Entry)),
+    drafts: Schema.Int,
     lostSince: Schema.NullOr(Schema.DateTimeUtc),
   }),
   message: Message,
   shares: {
-    value: ({ model: { entries, lostSince } }) => ({ lostSince, unsent: entries }),
+    value: ({ model: { drafts, entries, lostSince } }) => ({ lostSince, unsent: entries, drafts }),
     receives: ["Asked"],
   },
   reads: { texts: Texts },
@@ -139,7 +144,7 @@ export const Offline = Component.define({
 }).make({
   init: ($) => {
     const { owner } = $.props;
-    const none = { entries: [], lostSince: null };
+    const none = { entries: [], drafts: 0, lostSince: null };
     return owner === null ? none : $.set(none).run(CarryOn.make({ owner }).pipe(Command.asNoop));
   },
   update: ($, message) => {
@@ -148,6 +153,7 @@ export const Offline = Component.define({
     const resumed = () => (owner === null ? model : $.run(CarryOn.make({ owner }).pipe(Command.asNoop)));
     return Message.match(message, {
       Listed: ({ entries }) => ({ ...model, entries }),
+      Counted: ({ drafts }) => ({ ...model, drafts }),
       Heard: ({ lostSince }) => {
         const next = $.set({ ...model, lostSince });
         // All that the pages know is from before.
@@ -175,6 +181,14 @@ export const Offline = Component.define({
                   Stream.map(SubscriptionRef.changes(all), (listed) => Message.Listed({ entries: listed })),
                   Stream.map(news, (what) => Message.Learnt({ news: what })),
                 ),
+              ),
+            ),
+          ),
+          Subscription.make(
+            "drafts",
+            Stream.unwrap(
+              Effect.map(Pad, ({ unsaved }) =>
+                Stream.map(SubscriptionRef.changes(unsaved), ({ length }) => Message.Counted({ drafts: length })),
               ),
             ),
           ),

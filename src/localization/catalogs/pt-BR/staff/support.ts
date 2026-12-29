@@ -270,6 +270,7 @@ export const support: StaffTexts["support"] = {
     draft: "Rascunho",
     draftAt: (at: string): string => `Rascunho ${at}`,
     lost: "Não salvo",
+    onDevice: "Guardado só neste dispositivo",
     unsent: "Não enviado",
     overtaken: (at: string): string => `Não enviado, nova mensagem: ${at}`,
     newMessages: "Novas mensagens",

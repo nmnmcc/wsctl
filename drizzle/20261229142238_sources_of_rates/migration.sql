@@ -1,2 +1,0 @@
-ALTER TABLE "currencies" ADD COLUMN "published_by" text;--> statement-breakpoint
-ALTER TABLE "currencies" ADD CONSTRAINT "currencies_published_by" CHECK ("published_by" is null or "published" is not null);

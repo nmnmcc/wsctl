@@ -49,7 +49,13 @@ export const Ticket = Html.component({
         Talk(h, {
           // A ticket that becomes a part of another one stays the page on which somebody writes.
           key: h.props.route.params.id,
-          props: { ticket, drafts, isStale: asked._tag === "Failure", search: h.props.route.search },
+          props: {
+            page: h.props.route.params.id,
+            ticket,
+            drafts,
+            isStale: asked._tag === "Failure",
+            search: h.props.route.search,
+          },
         }),
       );
     },

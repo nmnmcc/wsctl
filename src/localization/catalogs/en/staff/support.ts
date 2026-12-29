@@ -213,6 +213,7 @@ export const support = {
     draft: "Draft",
     draftAt: (at: string): string => `Draft ${at}`,
     lost: "Not saved",
+    onDevice: "Saved on this device only",
     unsent: "Not sent",
     /** Under an answer that others have overtaken, with when they did. */
     overtaken: (at: string): string => `Not sent, new message ${at}`,

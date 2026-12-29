@@ -355,6 +355,10 @@ export type PasskeyId = typeof PasskeyId.Type;
 export const TicketId = id().pipe(Schema.brand("TicketId"));
 export type TicketId = typeof TicketId.Type;
 
+/** Whoever begins a draft makes it, so that it can be kept before anybody is asked. */
+export const DraftId = id().pipe(Schema.brand("DraftId"));
+export type DraftId = typeof DraftId.Type;
+
 export const TicketPlanId = id().pipe(Schema.brand("TicketPlanId"));
 export type TicketPlanId = typeof TicketPlanId.Type;
 

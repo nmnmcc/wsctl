@@ -181,6 +181,7 @@ export const support: StaffTexts["support"] = {
     draft: "草稿",
     draftAt: (at: string): string => `草稿 ${at}`,
     lost: "未儲存",
+    onDevice: "僅存在本機",
     unsent: "未傳送",
     overtaken: (at: string): string => `未傳送，${at} 有新訊息`,
     newMessages: "新訊息",

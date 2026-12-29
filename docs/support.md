@@ -230,8 +230,17 @@ the phone, from your staff, or from wsctl for something to do by hand.
 ## Drafts
 
 What you write in a ticket is saved while you write, and **Draft** above the field says when that was last done. You can leave
-the ticket and come back to it, on another device as well. Files are not saved. The draft is gone once you have answered, and
-what nobody has touched for 90 days is deleted. In the API it is `PUT /api/staff/tickets/{id}/draft`.
+the ticket, close the window and come back to it, on another device as well. Files are not saved. The draft is gone once you have
+answered, and what nobody has touched for 90 days is deleted.
+
+Until the server has your last words, this browser keeps them, and says **Saved on this device only** if that takes longer than
+usual. The next page for staff that you open in it brings them to the server. If you write in the same ticket in two windows,
+neither takes the place of the other: whoever opens the ticket next finds both texts, one above the other. If the ticket is
+merged into another one while you write, or separated from it again, you go on with the same draft.
+
+In the API, `PUT /api/staff/tickets/{id}/drafts/{draftId}` saves a draft under an ID that you make yourself, a UUID of version 7. Count
+each change in `number`: the server keeps the highest one, in whatever order they arrive. `takesIn` names other drafts whose text
+is in this one by now. The same field in an answer names the drafts that it consists of. Those are empty then.
 
 ## Taking an answer back
 

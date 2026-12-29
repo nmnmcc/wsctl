@@ -562,6 +562,9 @@ The browser of a customer keeps the subject and the message of a ticket until th
 are not lost with the page. Of a new ticket it also keeps the department, the service and the priority. wsctl does not get them before. They are gone once the customer signs out, or somebody else signs in
 to the same browser. What visitors write is not kept, and neither are files or what is entered in any other field.
 
+The browser of your staff keeps [what they write in tickets](support.md#drafts), and [what they have done](operating.md#without-a-connection),
+until wsctl has it. That is gone as well once they sign out.
+
 ### With other services
 
 Customers can sign in with an account that they have at Google, Microsoft, GitHub, or any other service that speaks

@@ -58,6 +58,7 @@ import { App as StaffApp } from "#staff/App";
 import { clients as staffClients } from "#staff/Client";
 import { Connection } from "#staff/Connection";
 import { Outbox } from "#staff/Outbox";
+import { Pad } from "#staff/Pad";
 import { pages as staffPages } from "#staff/Pages";
 import * as Staff from "#staff/routes";
 import * as StaffTexts from "#staff/Texts";
@@ -533,7 +534,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
   ready({
     look: sightOf(StaffRoute, Staff.isOpen),
     routes: StaffRoute,
-    clients: Outbox.layer.pipe(
+    clients: Layer.merge(Outbox.layer, Pad.layer).pipe(
       Layer.provideMerge(
         Layer.mergeAll(
           staffClients,

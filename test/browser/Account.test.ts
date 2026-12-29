@@ -14,13 +14,37 @@ import { StaffReplyInput } from "#domain/Support";
 import * as Totp from "#server/security/Totp";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, obstacles, opened, ready, signIn, thereAre, visitor, wide } from "./person.ts";
+import {
+  asked,
+  browsers,
+  entryIn,
+  holding,
+  listenTo,
+  narrow,
+  obstacles,
+  opened,
+  ready,
+  signIn,
+  thereAre,
+  visitor,
+  wide,
+} from "./person.ts";
 import { at, consentOf, entryOf, firstOf, newcomer, newsOf, Office, send, services } from "./walk.ts";
 
 const language = (page: Page) => asked(() => page.evaluate("document.documentElement.lang"));
 
 /** The menu at the end of the bar, which is named after the account that the page shows. */
 const menuOf = (page: Page, account: string) => page.getByRole("button", { name: `Account: ${account}`, exact: true });
+
+/** Where somebody writes a new ticket, and a way from there to another page. */
+const textOf = (page: Page) => page.locator("main form textarea").first();
+const leaving = (page: Page) =>
+  asked(() =>
+    page
+      .locator(`a[href="${at("/products")}"]`)
+      .first()
+      .click(),
+  );
 
 layer(services, {
   timeout: "2 minutes",
@@ -32,14 +56,9 @@ layer(services, {
       const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
       yield* signIn(context, url, "customer", hanako);
       const page = yield* opened(context);
-      const text = page.locator("main form textarea").first();
+      const text = textOf(page);
       const come = asked(() => page.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
-      const leave = asked(() =>
-        page
-          .locator(`a[href="${at("/products")}"]`)
-          .first()
-          .click(),
-      );
+      const leave = leaving(page);
       yield* come;
       yield* asked(() => text.fill("Half a question"));
       // It is there again afterwards, so nobody is asked.
@@ -61,10 +80,53 @@ layer(services, {
       yield* asked(() => page.waitForURL("**/products"));
 
       yield* asked(() => page.locator(".bar-end .menu-open").click());
-      yield* asked(() => Promise.all([page.waitForEvent("load"), page.locator(".bar-end .menu-entry").last().click()]));
+      yield* asked(() => Promise.all([page.waitForEvent("load"), entryIn(page, "ログアウト").click()]));
       yield* signIn(context, url, "customer", hanako);
       yield* come;
       assert.strictEqual(yield* asked(() => text.inputValue()), "");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("ask before a text is lost that somebody has written over in another window", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+      yield* signIn(context, url, "customer", hanako);
+      const come = Effect.gen(function* () {
+        const page = yield* opened(context);
+        yield* asked(() => page.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
+        return page;
+      });
+      const [first, second] = [yield* come, yield* come];
+      yield* asked(() => textOf(first).fill("Where is my invoice?"));
+      yield* asked(() => textOf(second).fill("How do I move a domain?"));
+      yield* leaving(first);
+      yield* asked(() => first.getByRole("alertdialog").getByRole("button", { name: "キャンセル" }).click());
+      assert.strictEqual(yield* asked(() => textOf(first).inputValue()), "Where is my invoice?");
+      // The browser has what was written last, so whoever leaves that is not asked.
+      yield* leaving(second);
+      yield* asked(() => second.waitForURL("**/products"));
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("sign somebody out where they press it, also if their accounts are only there while they press", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      yield* Effect.forEach([wide, narrow], (viewport) =>
+        Effect.gen(function* () {
+          const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport });
+          yield* signIn(context, url, "customer", hanako);
+          const page = yield* opened(context);
+          yield* asked(() => page.goto(at("/products"), { waitUntil: "networkidle" }));
+          const held = yield* holding(page, (request) => String.endsWith("/api/accounts")(request.url()));
+          const list = yield* held(asked(() => page.locator(".bar-end .menu-open").click()));
+          yield* asked(() => entryIn(page, "ログアウト").hover());
+          yield* asked(() => page.mouse.down());
+          yield* asked(() => list.continue());
+          yield* thereAre(page.locator(".menu-entry[aria-current]"), 1);
+          yield* asked(() => Promise.all([page.waitForEvent("load"), page.mouse.up()]));
+        }),
+      );
     }).pipe(Effect.scoped),
   );
 

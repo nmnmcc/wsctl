@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Effect, Layer, Schema, String } from "effect";
+import { Array, Context, Effect, Latch, Layer, Schema, String } from "effect";
 import { KeyValueStore } from "effect/persistence";
 import { TestClock } from "effect/testing";
 import { Command, Component } from "effect/ui";
@@ -81,10 +81,22 @@ const send = HtmlLocator.role("button", { name: "Senden" });
 /** The page as somebody finds it who comes to it. */
 const come = (owner: string | null, form = "1") => HtmlPlay.make(Page, { owner, form });
 
-const services = Layer.mergeAll(
-  Send.toLayer(() => Effect.void),
+/** Nothing arrives until it is open. */
+class Post extends Context.Service<Post, Latch.Latch>()("test/Post") {
+  static readonly layer = Layer.effect(this, Latch.make(true));
+}
+
+const services = Layer.merge(
+  Send.toLayer(
+    Effect.map(
+      Post,
+      ({ await: open }) =>
+        () =>
+          open,
+    ),
+  ),
   router,
-);
+).pipe(Layer.provideMerge(Post.layer));
 const inBrowser = <E>(storage: Layer.Layer<KeyValueStore.KeyValueStore, E>) =>
   services.pipe(Layer.provideMerge(storage), Layer.provideMerge(TestHost.layer()));
 
@@ -111,6 +123,23 @@ layer(inBrowser(KeyValueStore.layerMemory), { buildPerTest: true })("A text that
     }),
   );
 
+  effect("is still there if it was written while the form was on its way", () =>
+    Effect.gen(function* () {
+      const post = yield* Post;
+      yield* post.close;
+      const play = yield* come("ada");
+      yield* play.type(subject, "Umzug");
+      yield* play.type(message, "Wann ziehen wir um?");
+      yield* play.click(send);
+      yield* play.type(message, "Wann ziehen wir um? Und wohin?");
+      yield* post.open;
+      yield* TestHost.settle;
+      yield* play.expect(message).toHaveValue("Wann ziehen wir um? Und wohin?");
+      yield* play.expect(subject).toHaveValue("");
+      yield* (yield* come("ada")).expect(message).toHaveValue("Wann ziehen wir um? Und wohin?");
+    }),
+  );
+
   effect("is gone with the form that was sent, also of a field that this does not have any more", () =>
     Effect.gen(function* () {
       const play = yield* come("ada");
@@ -123,6 +152,18 @@ layer(inBrowser(KeyValueStore.layerMemory), { buildPerTest: true })("A text that
       assert.include(yield* store.get("wsctl-unsent"), "Unter uns");
       yield* again.click(send);
       assert.notInclude(yield* store.get("wsctl-unsent"), "Unter uns");
+    }),
+  );
+
+  effect("is not given up for what is written elsewhere, however much that is", () =>
+    Effect.gen(function* () {
+      yield* (yield* come("ada")).type(message, "Unter uns");
+      yield* Effect.forEach(
+        Array.range(2, 30),
+        (form) => Effect.flatMap(come("ada", `${form}`), (play) => play.type(message, "Noch etwas")),
+        { discard: true },
+      );
+      yield* (yield* come("ada")).expect(message).toHaveValue("Unter uns");
     }),
   );
 

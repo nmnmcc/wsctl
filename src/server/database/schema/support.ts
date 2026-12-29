@@ -40,6 +40,7 @@ import type {
   CustomerId,
   DepartmentId,
   DownloadId,
+  DraftId,
   FieldId,
   FormerFileId,
   InvoiceId,
@@ -442,11 +443,16 @@ export const objections = snakeCase.table(
   (t) => [index().on(t.ticketId)],
 );
 
-/** What someone has begun to write in a ticket and not sent yet. */
+/**
+ * What someone has begun to write in a ticket and not sent yet, for each window in which they write. One without a text
+ * stays for as long as the others, so that an older state of it that arrives later does not bring the text back.
+ */
 export const ticketDrafts = snakeCase.table(
   "ticket_drafts",
   {
     ...atTicket(),
+    id: uuid().$type<DraftId>().notNull(),
+    number: integer().notNull(),
     message: text().notNull(),
     internal: boolean().notNull(),
     note: text().notNull(),
@@ -454,7 +460,8 @@ export const ticketDrafts = snakeCase.table(
     changedAt: instant().notNull(),
     unsent: json(Unsent),
   },
-  (t) => [primaryKey({ columns: [t.ticketId, t.adminId] })],
+  // It goes along when its ticket becomes a part of another one, so the ticket is no part of its name.
+  (t) => [primaryKey({ columns: [t.adminId, t.id] }), index().on(t.ticketId)],
 );
 
 /** An answer that is sent in a moment. Until then whoever has written it can take it back. */
