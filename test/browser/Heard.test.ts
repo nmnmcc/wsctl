@@ -16,6 +16,8 @@ const slowly = Effect.fnUntraced(function* (side: "customer" | "staff", email: s
   yield* signIn(context, url, side, email);
   const page = yield* opened(context);
   yield* asked(() => page.route("**/api/**", (route) => page.waitForTimeout(300).then(() => route.fallback())));
+  // A page that is closed waits for nothing any more.
+  yield* Effect.addFinalizer(() => asked(() => page.unrouteAll({ behavior: "ignoreErrors" })));
   return page;
 });
 

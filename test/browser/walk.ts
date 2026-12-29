@@ -204,7 +204,8 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
   const offers = (yield* asked(() => page.locator(changing).count())) > 0;
   const cut = yield* cutOff(page);
   const strayed = yield* astray(page);
-  const untold = yield* unnamed(context, address);
+  // What stands behind the question mark makes no other page.
+  const untold = String.includes("?")(address) ? [] : yield* unnamed(context, address);
   const closed = hasFront ? yield* deadEnds(page) : [];
   // From here on the page complains, as nothing that it sends arrives.
   const problems = [
