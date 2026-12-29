@@ -126,7 +126,7 @@ const paid = Effect.gen(function* () {
   );
 });
 
-const textOf = (content: Stream.Stream<Uint8Array, unknown>) =>
+const textOf = <E>(content: Stream.Stream<Uint8Array, E>) =>
   Effect.map(Stream.mkUint8Array(content), (bytes) => new TextDecoder().decode(bytes));
 
 const add = (admin: AdminId, values: Partial<typeof DispatchInput.Encoded> = {}) =>
