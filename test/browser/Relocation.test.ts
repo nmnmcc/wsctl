@@ -7,7 +7,7 @@ import { open, signIn } from "#demo/Browser";
 import { staffEmail } from "#demo/Sample";
 
 import { Installation } from "./installation.ts";
-import { asked, entryIn, listenTo, opened, wide } from "./person.ts";
+import { asked, entryIn, listenTo, opened, thereAre, wide } from "./person.ts";
 import { at, looks, Office, services } from "./walk.ts";
 
 const press = (page: Page, name: string) => asked(() => page.getByRole("button", { name, exact: true }).last().click());
@@ -65,7 +65,7 @@ layer(services, { timeout: "3 minutes", excludeTestServices: true })("A service"
 
         yield* asked(() => page.goto(at(`/admin/services/${service.id}`), { waitUntil: "networkidle" }));
         yield* begin;
-        assert.strictEqual(yield* asked(() => front.getByText("Available", { exact: true }).count()), 4);
+        yield* thereAre(front.getByText("Available", { exact: true }), 4);
         yield* asked(() => front.getByText(`Old account on ${from}`).waitFor());
         yield* looksRight;
 

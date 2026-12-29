@@ -17,7 +17,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Billable i
   it.effect("are noted by the hour, planned together, and gone through in parts", () =>
     Effect.gen(function* () {
       const customer = { name: "Mira Falk", email: "mira@example.com" };
-      const { id, staff } = yield* owing(customer, []);
+      const { id, staff, today } = yield* owing(customer, []);
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
       const main = page.locator("main");
@@ -57,6 +57,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Billable i
       yield* asked(() => page.getByRole("checkbox", { name: "Select all" }).click());
       yield* asked(() => bar.getByText("2 selected", { exact: true }).waitFor());
       yield* asked(() => bar.getByRole("link", { name: "On a day" }).click());
+      // What is planned for today is invoiced as soon as the daily work comes to it.
+      yield* asked(() => front.getByLabel("Next invoice").fill(CalendarDate.addDays(today, 10)));
       yield* asked(() => front.getByLabel("Payment term").fill("30"));
       yield* asked(() => front.getByLabel("Notify the customer by email").uncheck());
       assert.deepStrictEqual(yield* obstacles(page), []);
