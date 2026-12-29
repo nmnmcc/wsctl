@@ -65,6 +65,7 @@ const saidOf = (wording: Wording, { contents, record, what }: QueueEntry): Said 
       reason: disputeReason(messages, dispute),
     }),
     Payout: ({ amount, source }) => ({ subject: vocabulary.payoutSource[source], amount }),
+    DataRequest: ({ request }) => ({ subject: vocabulary.dataRequestKind[request] }),
     Quote: ({ wish }) => ({
       subject,
       contents: record?._tag === "Quote" ? record.subject : "",
