@@ -35,6 +35,7 @@ import {
   ServiceId,
   StockWaitId,
   TicketFeeId,
+  TransactionId,
 } from "#domain/Ids";
 import { OwnInvoiceFilter } from "#domain/Invoices";
 import { MailFilter } from "#domain/Mail";
@@ -360,6 +361,8 @@ export const CustomerRoute = Route.union({
   }),
   Corrections: Route.make("/corrections", { search: OwnCorrectionFilter.fields }),
   Correction: Route.make("/corrections/:id", { params: { id: CorrectionId } }),
+  /** Money that moved. What an invoice is paid with stands in front of the invoice. */
+  PaymentMade: Route.make("/payments/:id", { params: { id: TransactionId } }),
   Credit: Route.make("/credit", {
     search: { ...OwnCreditFilter.fields, form: Schema.optionalKey(Schema.Literals(["add", "payout"])) },
   }),

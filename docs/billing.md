@@ -876,7 +876,10 @@ what of it came back. The lines can be kept as a CSV file.
 Contacts read there about services and domains what they may see of them.
 
 Payments name the card or the account that was charged if the payment provider tells it, such as Visa •••• 4242, and
-the provider otherwise.
+the provider otherwise. Each has a page of its own, to which its reference leads: which invoices got how much of it, what
+became credit, what went back since, and for each service and domain that it was for until when that is paid and what is due
+next. **Receipt** there is a PDF for all of it, and one for each invoice if it paid several. A refund has such a page too, which
+leads to the payment.
 
 ### Several invoices at once
 

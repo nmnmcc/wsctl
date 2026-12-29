@@ -21,7 +21,16 @@ import {
   PurchasedCredit,
 } from "../Credit.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { CorrectionId, InvoiceId, JointPaymentId, OrderId, PayableId, PayMethodId, PayoutRequestId } from "../Ids.ts";
+import {
+  CorrectionId,
+  InvoiceId,
+  JointPaymentId,
+  OrderId,
+  PayableId,
+  PayMethodId,
+  PayoutRequestId,
+  TransactionId,
+} from "../Ids.ts";
 import {
   JointPaymentView,
   Owed,
@@ -34,6 +43,7 @@ import {
 } from "../Invoices.ts";
 import { GatewayName } from "../Modules.ts";
 import { Objection } from "../Objections.ts";
+import { OwnPaymentView } from "../OwnPayments.ts";
 import { Page } from "../Page.ts";
 import { PaymentLink, PaymentLinkInput } from "../PaymentLinks.ts";
 import {
@@ -116,6 +126,15 @@ export class BillingApi extends HttpApiGroup.make("billing")
     HttpApiEndpoint.get("correction", "/corrections/:id", {
       params: { id: CorrectionId },
       success: OwnCorrectionView,
+      error,
+    }),
+    /**
+     * A payment of the account, or money that went back: the invoices that got a part of it, what became credit, and until
+     * when that lasts what it was for.
+     */
+    HttpApiEndpoint.get("payment", "/payments/:id", {
+      params: { id: TransactionId },
+      success: OwnPaymentView,
       error,
     }),
     /** Has several unpaid invoices be paid at once. Answers with what is to be paid for them. */

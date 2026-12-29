@@ -371,6 +371,10 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         "−2,00\u00a0$",
         "13,00\u00a0$",
       ]);
+      // The invoice has its own, for what it got and what of that is left.
+      const { items, sums } = yield* sheetOf(receiptPdf(payment, { invoiceId }));
+      assert.deepStrictEqual(items?.rows, [[`Rechnung ${number}`, "10,00\u00a0$"]]);
+      assert.strictEqual(sums.at(-1)?.value, "10,00\u00a0$");
       // What went back is no payment of a customer, and has none of its own.
       const [back] = (yield* inquiry(Transactions.list({ customerId: id, direction: "out" }))).entries;
       assert(back !== undefined);
