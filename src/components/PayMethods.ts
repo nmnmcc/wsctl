@@ -168,7 +168,10 @@ export const MethodField = <M, Whole extends object>(
       label: own.method,
       none: own.anyWay,
       options: [
-        ...Array.map(kept, ({ id, label, name }) => ({ value: id, label: name === "" ? label : `${name}, ${label}` })),
+        ...Array.map(kept, ({ id, label, name }) => ({
+          value: id,
+          label: name === "" ? label : words.messages.common.about(name, label),
+        })),
         ...gatewayChoices(words.naming),
       ],
     },
