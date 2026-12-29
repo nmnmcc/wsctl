@@ -111,6 +111,8 @@ export type InvoiceStatus = typeof InvoiceStatus.Type;
 export const InvoiceItemKind = Schema.Literals([
   "service",
   "setup",
+  /** What a deposit has left of the price of a service. The deposit gives it its time, and this is late when its invoice is. */
+  "rest",
   "promo",
   "domain_register",
   "domain_transfer",

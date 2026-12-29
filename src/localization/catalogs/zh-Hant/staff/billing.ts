@@ -301,6 +301,8 @@ export const billing: StaffTexts["billing"] = {
     details: "詳細說明（僅報價單）",
     staffNotes: "內部備註",
     withDeposit: "收取預付款",
+    isOrdered: "接受後下單並開通",
+    namedLater: "留空：由員工填寫後再開通",
     deposit: "預付款",
     restAfter: "接受後餘款到期天數",
     send: "寄送報價單",

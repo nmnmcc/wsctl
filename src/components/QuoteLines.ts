@@ -4,7 +4,7 @@ import type { Html } from "effect/ui/html";
 
 import type { Amount } from "#domain/Amount";
 import type { QuoteView } from "#domain/Quotes";
-import { depositOf, sumsOf } from "#localization/Sums";
+import { depositOf, detailsOf, sumsOf } from "#localization/Sums";
 
 import { Table } from "./Table.ts";
 import type { Wording } from "./Words.ts";
@@ -22,8 +22,13 @@ export const QuoteLines = <M>(h: Html.H<M>, words: Wording, quote: Omit<QuoteVie
     columns: [
       {
         name: document.description,
-        cell: ({ description, details }) =>
-          h.div(description, details !== "" && h.div.class("faint small written").children(details)),
+        cell: (line) =>
+          h.div(
+            line.description,
+            ...Array.map(detailsOf(line, quote, words), (text) =>
+              h.div.key(text).class("faint small written").children(text),
+            ),
+          ),
       },
       { name: document.quantity, cell: ({ quantity }) => format.number(quantity), isNumber: true },
       { name: document.unitPrice, cell: ({ unitPrice }) => money(unitPrice), isNumber: true },

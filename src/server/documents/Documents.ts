@@ -42,7 +42,7 @@ import { wholeLine } from "#localization/Contents";
 import type { Messages } from "#localization/Messages";
 import { shownText } from "#localization/Shown";
 import { statusName } from "#localization/Statuses";
-import { depositOf, itemized, linesOf, settlementOf, shown, sumsOf } from "#localization/Sums";
+import { depositOf, detailsOf, itemized, linesOf, settlementOf, shown, sumsOf } from "#localization/Sums";
 import { taxIdLine, taxIdOf } from "#localization/TaxId";
 
 import * as BankTransfers from "../BankTransfers.ts";
@@ -782,12 +782,12 @@ export const quoteSheet = Effect.fn("Documents.quoteSheet")(function* (id: Quote
         { title: document.discount, kind: "number" },
         { title: document.amount, kind: "number" },
       ],
-      rows: Array.map(own.lines, ({ amount, description, details, discount, quantity, unitPrice }) => [
-        details === "" ? description : `${description}\n${details}`,
-        format.number(quantity),
-        money(unitPrice),
-        discount === 0 ? "" : format.rate(discount),
-        money(amount),
+      rows: Array.map(own.lines, (line) => [
+        Array.join([line.description, ...detailsOf(line, own, wording)], "\n"),
+        format.number(line.quantity),
+        money(line.unitPrice),
+        line.discount === 0 ? "" : format.rate(line.discount),
+        money(line.amount),
       ]),
       total: null,
     },

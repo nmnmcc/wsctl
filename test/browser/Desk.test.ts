@@ -2616,6 +2616,47 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("quote a product to somebody without an account, who has one and an order once they agree", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/quotes/new"), { waitUntil: "networkidle" }));
+      const field = (name: string) => page.getByLabel(name, { exact: true });
+      yield* asked(() => field("Recipient").selectOption({ label: "Without an account" }));
+      yield* asked(() => field("Name").fill("Ines Moreau"));
+      yield* asked(() => field("Email address").fill("ines.moreau@example.com"));
+      yield* asked(() => field("Currency").selectOption("EUR"));
+      yield* asked(() => page.getByRole("textbox", { name: "Subject" }).fill("Two servers"));
+      yield* asked(() => page.getByLabel(/^Take from product/u).selectOption({ label: "VPS S, Yearly: €90.00" }));
+      yield* asked(() => field("Quantity").last().fill("2"));
+      yield* asked(() => page.getByRole("checkbox", { name: "Order and set up after acceptance" }).waitFor());
+      yield* looks(page, problems);
+      yield* asked(() => page.getByRole("button", { name: "Save quote" }).click());
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "Two servers" }).waitFor());
+      yield* asked(() => page.getByText("Price from then on: €180.00, Yearly").waitFor());
+
+      yield* asked(() => page.getByRole("link", { name: "Accept for the customer" }).click());
+      const front = page.locator("dialog[open]");
+      const effects = front.locator(".effects li");
+      yield* thereAre(effects, 3);
+      assert.deepStrictEqual(Array.map(yield* asked(() => effects.allInnerTexts()), String.replaceAll(/\s+/gu, " ")), [
+        "New customer ines.moreau@example.com",
+        "Invoice €198.00",
+        "Order 2 × VPS S",
+      ]);
+      yield* looks(page, problems);
+      yield* asked(() => front.getByRole("button", { name: "Accept for the customer" }).click());
+      yield* asked(() => page.waitForURL(/\/admin\/invoices\/[\da-f-]{36}$/u));
+      yield* asked(() => page.getByRole("link", { name: "Ines Moreau" }).first().waitFor());
+      yield* asked(() => page.goto(at("/admin/quotes"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Two servers" }).first().click());
+      yield* asked(() => page.locator("aside a[href*='/admin/orders/']").first().click());
+      yield* thereAre(page.getByRole("main").getByRole("link", { name: "VPS S", exact: true }), 2);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("show what becomes of services, with all that ends with one, and keep in the list what is taken back", () =>
     Effect.gen(function* () {
       const office = yield* Office;

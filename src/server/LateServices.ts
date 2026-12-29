@@ -53,6 +53,7 @@ export const unpaidFor = (
     OR: [
       { nextDue: since, lines: { kind: "service", ...isOwed } } as const,
       { nextDue: { isNull: true }, lines: { kind: "service", ...isOwedSince } } as const,
+      { lines: { kind: "rest", ...isOwedSince } } as const,
       { upgrades: { appliedOn: { isNotNull: true }, lines: isOwedSince } } as const,
       { meters: { lines: isOwedSince } },
     ],

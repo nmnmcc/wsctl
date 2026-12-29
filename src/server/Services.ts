@@ -402,7 +402,7 @@ export const unusedLines = Effect.fn("Services.unusedLines")(function* (id: Serv
   const { read } = yield* Database;
   const { invoiceItems: items, invoices, upgrades } = tables;
   const isOf = [
-    and(eq(items.serviceId, id), inArray(items.kind, ["service", "promo"])),
+    and(eq(items.serviceId, id), inArray(items.kind, ["service", "rest", "promo"])),
     inArray(items.upgradeId, read.select({ id: upgrades.id }).from(upgrades).where(eq(upgrades.serviceId, id))),
   ];
   const lines = yield* Effect.forEach(isOf, (condition) =>
@@ -432,13 +432,14 @@ export const isMade = ({ appliedOn }: Pick<Unpaid, "appliedOn">): boolean => Pre
  * Since when a line of an unpaid invoice is late, if the service has what it is
  * for. The time of a service is late since the day up to which that is paid.
  * What has no time to come, such as a service that is paid for once, a change
- * that was made or what was used, is late when its invoice is.
+ * that was made, what was used or what a deposit has left, is late when its
+ * invoice is.
  */
 export const lateSince = (
   { nextDue }: Pick<Service, "nextDue">,
   { appliedOn, dueOn, kind }: Pick<Unpaid, "appliedOn" | "dueOn" | "kind">,
 ): CalendarDate.CalendarDate | null =>
-  kind === "service" ? (nextDue ?? dueOn) : kind === "usage" || isMade({ appliedOn }) ? dueOn : null;
+  kind === "service" ? (nextDue ?? dueOn) : kind === "usage" || kind === "rest" || isMade({ appliedOn }) ? dueOn : null;
 
 /** Takes back the time that lines were to pay for. What is paid for once has none, and is owed for with its invoice. */
 export const retract = Effect.fn("Services.retract")(function* (id: ServiceId, lines: ReadonlyArray<Invoices.Item>) {
@@ -499,7 +500,9 @@ export const isFirstPayment = (
   { kind, periodStart }: Invoices.Item,
   { registeredOn }: Pick<Service, "registeredOn">,
 ): boolean =>
-  kind === "setup" || (kind === "service" && (Predicate.isNull(periodStart) || periodStart <= registeredOn));
+  kind === "setup" ||
+  kind === "rest" ||
+  (kind === "service" && (Predicate.isNull(periodStart) || periodStart <= registeredOn));
 
 /** Refuses to have the time of a service stand still of which nobody has paid for any. */
 export const requirePaidOnce = Effect.fn("Services.requirePaidOnce")(function* (service: Service) {
@@ -537,7 +540,7 @@ export const requireChangeable = Effect.fn("Services.requireChangeable")(functio
   const request = yield* read.query.cancelRequests.findFirst({ where: { serviceId: { in: ids }, done: false } });
   if (request !== undefined) return yield* refuse("cancel_requests_one_open");
   const unpaid = yield* unpaidLines(service.id);
-  return Array.some(unpaid, (line) => line.kind === "service" || isMade(line))
+  return Array.some(unpaid, (line) => line.kind === "service" || line.kind === "rest" || isMade(line))
     ? yield* refuse("invoice_renewal_exists")
     : undefined;
 });

@@ -8,7 +8,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { currencies, languages } from "#components/Profile";
 import type { Wording } from "#components/Words";
-import type * as Amount from "#domain/Amount";
+import { allocate, type Amount } from "#domain/Amount";
 import type { Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
@@ -47,6 +47,9 @@ const knownPlace = Schema.decodeUnknownOption(LinesInput.fields.payer.cases.Pros
 
 const knownDeposit = Schema.decodeUnknownOption(Deposit);
 
+/** So many services are set up for a line at most. */
+const mostServices = 50;
+
 /** What a line costs as soon as its numbers are there. */
 const costOf = (line: Written["lines"][number]) =>
   Option.map(
@@ -57,7 +60,7 @@ const costOf = (line: Written["lines"][number]) =>
 export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, form: Fields.Parts<Written>) => {
   const { format, language, messages } = words;
   const { document } = messages;
-  const { billing, customers } = texts;
+  const { billing, catalog, customers } = texts;
   const { lines: ownLines, quote: own } = billing;
   const labels = customers.fields;
   const { site } = visit;
@@ -110,6 +113,24 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
     );
   };
 
+  /** What is ordered with a line that was taken from a product. Whoever wants it only billed leaves the product out. */
+  const soldFields = (line: Form.Cell<Written["lines"][number], Written>) => {
+    const { product } = line.value;
+    if (product === undefined || product === null) return [];
+    const domain: Form.Cell<string | null, Written> = {
+      path: `${line.path}.product.domain`,
+      value: product.domain,
+      set: (name) => line.set({ ...line.value, product: { ...product, domain: name } }),
+    };
+    return [
+      fields.checkbox(
+        { path: `${line.path}.product`, value: true, set: () => line.set({ ...line.value, product: null }) },
+        { label: own.isOrdered, hint: messages.vocabulary.cycle[product.cycle] },
+      ),
+      fields.optionalText(domain, { label: catalog.trials.domain, hint: own.namedLater }),
+    ];
+  };
+
   /** The rest can only be written once it is known in which currency. */
   const offer = ({
     currency,
@@ -120,7 +141,7 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
     readonly language: Language;
     readonly payer: LinesInput["payer"];
   }) => {
-    const money = (amount: Amount.Amount) => format.money({ amount, currency });
+    const money = (amount: Amount) => format.money({ amount, currency });
     return h.div.class("stack").children(
       fields.text(fields.cell("subject"), { label: own.subject }),
       fields.day(fields.cell("validUntil"), { label: document.validUntil }),
@@ -142,35 +163,50 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
                 fields.rate(Form.at(line, "discount"), { label: document.discount }),
               ),
             fields.checkbox(Form.at(line, "taxable"), { label: ownLines.taxable }),
+            ...soldFields(line),
             Option.match(costOf(line.value), {
               onNone: () => null,
               onSome: (cost) => h.p(ownLines.cost(money(cost))),
             }),
           ),
       }),
-      ProductField(h, { texts, words }, form, currency, ({ description, name, price, taxable }) => {
-        const line = {
-          ...blankLine(taxable),
-          description: Translated.resolve(name, [reader]),
-          details: Translated.resolve(description, [reader]),
-          unitPrice: price,
-          taxable,
-        };
-        const written = Array.filter(
-          lines.value,
-          ({ description: text, unitPrice }) => text !== "" || !Number.isNaN(unitPrice),
-        );
-        return lines.set([...written, line]);
-      }),
+      ProductField(
+        h,
+        { texts, words },
+        form,
+        currency,
+        ({ cycle, description, id, isOrderable, name, price, taxable }) => {
+          const line = {
+            ...blankLine(taxable),
+            description: Translated.resolve(name, [reader]),
+            details: Translated.resolve(description, [reader]),
+            unitPrice: price,
+            taxable,
+            // The change of a service is an order by itself.
+            product: isOrderable && !isOfChange ? { productId: id, cycle, domain: null } : null,
+          };
+          const written = Array.filter(
+            lines.value,
+            ({ description: text, unitPrice }) => text !== "" || !Number.isNaN(unitPrice),
+          );
+          return lines.set([...written, line]);
+        },
+      ),
       LinesTotal(h, {
         props: {
           currency,
           input: summable(
             payer,
-            Array.map(lines.value, (line) => ({
-              amount: Option.getOrElse(costOf(line), () => noNumber),
-              taxable: line.taxable,
-            })),
+            Array.flatMap(lines.value, (line) => {
+              const { product = null, quantity, taxable } = line;
+              // Each service has a line of its own on the invoice, for which its taxes may be rounded.
+              const services = product === null || quantity > mostServices ? 1 : quantity;
+              return Option.match(costOf(line), {
+                onNone: () => [{ amount: noNumber, taxable }],
+                onSome: (cost) =>
+                  Array.map(allocate(cost, Array.replicate(1, services)), (amount) => ({ amount, taxable })),
+              });
+            }),
             Option.getOrNull(knownDeposit(deposit.value)),
           ),
         },

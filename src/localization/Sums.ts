@@ -32,6 +32,23 @@ export const linesOf = (
   wording: Words<Pick<Messages, "document">>,
 ): string => Array.join([description, ...printedLines(wording, fields)], "\n");
 
+/** What a line of a quote says below its name: what was written there, and what it costs from the second period on. */
+export const detailsOf = (
+  { details, product, renewal }: Pick<QuoteView["lines"][number], "details" | "product" | "renewal">,
+  { currency }: Pick<QuoteView, "currency">,
+  { format, messages }: Pick<Words<Pick<Messages, "invoice" | "vocabulary">>, "format" | "messages">,
+): ReadonlyArray<string> => [
+  ...(details === "" ? [] : [details]),
+  ...(product === null || renewal === null
+    ? []
+    : [
+        messages.invoice.priceThen(
+          format.money({ amount: renewal, currency }),
+          messages.vocabulary.cycle[product.cycle],
+        ),
+      ]),
+];
+
 interface Grouping {
   /** Whether lines that are alike are told as one. */
   readonly groupsLines: boolean;
