@@ -153,6 +153,7 @@ export const hooks: StaffTexts["hooks"] = {
     QuoteChangeRequested: "Modification d’un devis demandée",
     QuoteRenewalRequested: "Devis demandé à nouveau",
     QuoteAccepted: "Devis accepté",
+    QuoteOpened: "Devis ouvert",
     QuoteDeclined: "Devis refusé",
     AffiliateJoined: "Nouvelle adhésion au programme d’affiliation",
     CommissionApproved: "Commission validée",

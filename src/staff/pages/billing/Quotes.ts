@@ -5,7 +5,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { DownloadButton } from "#components/Button";
-import { Filter, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
@@ -13,7 +13,7 @@ import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Status, Day } from "#components/Show";
+import { Day, Moment, Status } from "#components/Show";
 import { QuoteBadge } from "#components/Status";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -38,6 +38,12 @@ class CountQuotes extends UiHttpApi.QueryService<CountQuotes>()("staff/CountQuot
   endpoint: "counts",
 }) {}
 
+class ListSenders extends UiHttpApi.QueryService<ListSenders>()("staff/ListQuoteSenders", {
+  ...queries,
+  group: "staffQuotes",
+  endpoint: "senders",
+}) {}
+
 export const Quotes = Html.component({
   name: "Quotes",
   props: Schema.Struct({ route: StaffRoute.subset(["Quotes"]) }),
@@ -46,6 +52,7 @@ export const Quotes = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     quotes: { query: ListQuotes, args: ({ props: { route } }) => ({ query: route.search }) },
+    senders: { query: ListSenders, args: () => ({}) },
     counts: {
       query: CountQuotes,
       args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["before", "stage"]) }),
@@ -65,6 +72,7 @@ export const Quotes = Html.component({
       const { customerId } = filter;
       const counts = AsyncResult.value(h.queries.counts);
       const stages = vocabulary.quoteStage;
+      const senders = Option.getOrElse(AsyncResult.value(h.queries.senders), Array.empty);
 
       return Page(h, {
         props: { title: titles.Quotes },
@@ -110,7 +118,23 @@ export const Quotes = Html.component({
                   }),
               }),
             ),
-            Filter(h, FilterText({ label: own.search, name: "search", value: search.search })),
+            Filter(
+              h,
+              FilterText({ label: own.search, name: "search", value: search.search }),
+              // Whoever is the only one who sends quotes has nothing to choose.
+              senders.length > 1 &&
+                FilterChoice({
+                  label: billing.quote.contact,
+                  name: "senderId",
+                  value: search.senderId,
+                  options: Array.map(senders, ({ id, name }) => ({ value: id, label: name })),
+                }),
+              FilterSpan({
+                label: document.validUntil,
+                from: { name: "endsFrom", value: search.endsFrom },
+                until: { name: "endsUntil", value: search.endsUntil },
+              }),
+            ),
             Selection(h, { props: { customerId, whole: StaffRoute.Quotes.href() } }),
             Loaded(h, words, h.queries.quotes, (quotes) =>
               h.div.class("stack").children(
@@ -132,8 +156,21 @@ export const Quotes = Html.component({
                         cell: (row, { recipient }) => QuoteRecipient(row, words, visit, recipient),
                       },
                       {
-                        name: billing.quote.sent,
-                        cell: (row, { sentOn }) => (sentOn === null ? null : Day(row, words, sentOn)),
+                        name: sales.state,
+                        cell: (row, { isExpired, stage }) =>
+                          isExpired && stage === "delivered"
+                            ? Status(row, "quiet", own.expired)
+                            : QuoteBadge(row, words, stage),
+                      },
+                      {
+                        name: billing.quote.opened,
+                        // Of a draft there is nothing to open, and of a file nobody knows it.
+                        cell: (_, { openings, recipient, sentOn }) =>
+                          sentOn === null || recipient._tag === "Prospect" ? null : words.format.number(openings),
+                      },
+                      {
+                        name: billing.quote.lastOpened,
+                        cell: (row, { openedAt }) => (openedAt === null ? null : Moment(row, words, openedAt)),
                       },
                       {
                         name: document.validUntil,
@@ -143,11 +180,8 @@ export const Quotes = Html.component({
                             .children(Day(row, words, validUntil)),
                       },
                       {
-                        name: sales.state,
-                        cell: (row, { isExpired, stage }) =>
-                          isExpired && stage === "delivered"
-                            ? Status(row, "quiet", own.expired)
-                            : QuoteBadge(row, words, stage),
+                        name: billing.quote.reminder,
+                        cell: (row, { remindOn }) => (remindOn === null ? null : Day(row, words, remindOn)),
                       },
                       {
                         name: document.total,
@@ -164,4 +198,4 @@ export const Quotes = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListQuotes.layer, CountQuotes.layer]));
+  .pipe(Component.provide([ListQuotes.layer, ListSenders.layer, CountQuotes.layer]));

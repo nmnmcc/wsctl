@@ -456,6 +456,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `申請修改報價單 ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `重新申請報價單 ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `接受報價單 ${quote}，產生帳單 ${number}`,
+  QuoteOpened: ({ quote }) => `開啟報價單 ${quote}`,
   QuoteDeclined: ({ quote }) => `拒絕報價單 ${quote}`,
   CampaignMoved: ({ name, status }) => `郵件活動「${name}」：${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `擱置報價單 ${quote}`,

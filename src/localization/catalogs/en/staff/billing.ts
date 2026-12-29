@@ -330,6 +330,14 @@ export const billing = {
     expired: "Expired",
   },
   quote: {
+    /** How often and when its customer has opened it on the pages. */
+    opened: "Opened",
+    lastOpened: "Last opened",
+    times: (count: Count) => plural(count, { one: `${count.text} time`, other: `${count.text} times` }),
+    /** The day on which its reader is told that it ends. */
+    reminder: "Reminder",
+    payment: "Payment",
+    dueIfNow: "Due if accepted today",
     number: "Number",
     subject: "Subject",
     kind: "Recipient",

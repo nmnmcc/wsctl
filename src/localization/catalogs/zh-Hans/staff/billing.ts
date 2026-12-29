@@ -296,6 +296,12 @@ export const billing: StaffTexts["billing"] = {
     expired: "已过期",
   },
   quote: {
+    opened: "打开",
+    lastOpened: "最后打开",
+    times: (count) => `${count.text} 次`,
+    reminder: "提醒",
+    payment: "付款",
+    dueIfNow: "今天接受时的到期日",
     number: "编号",
     subject: "主题",
     kind: "对象",

@@ -144,6 +144,7 @@ export const needsOfEvent = {
   BillableStopped: "billing",
   BillableDeleted: "billing",
   QuoteDelivered: "billing",
+  QuoteOpened: "billing",
   QuoteMade: "billing",
   QuoteMessaged: "billing",
   QuoteChangeRequested: "billing",

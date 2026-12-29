@@ -138,6 +138,7 @@ export const hooks: StaffTexts["hooks"] = {
     QuoteChangeRequested: "見積書の変更の依頼",
     QuoteRenewalRequested: "見積書の再依頼",
     QuoteAccepted: "見積書の承諾",
+    QuoteOpened: "見積書の閲覧",
     QuoteDeclined: "見積書の辞退",
     AffiliateJoined: "アフィリエイトへの参加",
     CommissionApproved: "報酬の承認",

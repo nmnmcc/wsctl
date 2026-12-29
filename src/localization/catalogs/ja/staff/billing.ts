@@ -298,6 +298,12 @@ export const billing: StaffTexts["billing"] = {
     expired: "期限切れ",
   },
   quote: {
+    opened: "閲覧",
+    lastOpened: "最終閲覧",
+    times: (count) => `${count.text} 回`,
+    reminder: "リマインダー",
+    payment: "お支払い",
+    dueIfNow: "本日承諾した場合のお支払い期限",
     number: "番号",
     subject: "件名",
     kind: "宛先",

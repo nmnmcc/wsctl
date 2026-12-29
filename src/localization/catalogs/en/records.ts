@@ -424,6 +424,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `Requested a change of quote ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `Requested quote ${quote} again`,
   QuoteAccepted: ({ quote, invoice: number }) => `Accepted quote ${quote}, invoice ${number}`,
+  QuoteOpened: ({ quote }) => `Opened quote ${quote}`,
   QuoteDeclined: ({ quote }) => `Declined quote ${quote}`,
   CampaignMoved: ({ name, status }) => `Campaign “${name}”: ${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `Put quote ${quote} on hold`,

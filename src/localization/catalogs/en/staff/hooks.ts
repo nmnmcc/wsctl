@@ -145,6 +145,7 @@ export const hooks = {
     QuoteChangeRequested: "Change of a quote requested",
     QuoteRenewalRequested: "Quote requested again",
     QuoteAccepted: "Quote accepted",
+    QuoteOpened: "Quote opened",
     QuoteDeclined: "Quote declined",
     AffiliateJoined: "New affiliate",
     CommissionApproved: "Commission approved",

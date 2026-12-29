@@ -138,6 +138,7 @@ export const hooks: StaffTexts["hooks"] = {
     QuoteChangeRequested: "申请修改报价单",
     QuoteRenewalRequested: "重新申请报价单",
     QuoteAccepted: "报价单已被接受",
+    QuoteOpened: "报价单已打开",
     QuoteDeclined: "报价单已被拒绝",
     AffiliateJoined: "新加入推广计划",
     CommissionApproved: "已批准佣金",

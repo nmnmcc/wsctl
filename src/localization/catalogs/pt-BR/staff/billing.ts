@@ -340,6 +340,13 @@ export const billing: StaffTexts["billing"] = {
     expired: "Expirado",
   },
   quote: {
+    opened: "Aberturas",
+    lastOpened: "Última abertura",
+    times: (count) =>
+      plural(count, { one: `${count.text} vez`, many: `${count.text} de vezes`, other: `${count.text} vezes` }),
+    reminder: "Lembrete",
+    payment: "Pagamento",
+    dueIfNow: "Vencimento se aceito hoje",
     number: "Número",
     subject: "Assunto",
     kind: "Destinatário",

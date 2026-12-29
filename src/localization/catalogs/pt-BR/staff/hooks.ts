@@ -154,6 +154,7 @@ export const hooks: StaffTexts["hooks"] = {
     QuoteChangeRequested: "Alteração de um orçamento solicitada",
     QuoteRenewalRequested: "Orçamento solicitado novamente",
     QuoteAccepted: "Orçamento aceito",
+    QuoteOpened: "Orçamento aberto",
     QuoteDeclined: "Orçamento recusado",
     AffiliateJoined: "Novo afiliado",
     CommissionApproved: "Comissão aprovada",

@@ -23,7 +23,7 @@ import { InvoiceId, QuoteId } from "#domain/Ids";
 import { placesOrder, type QuoteView } from "#domain/Quotes";
 import { addressIn } from "#domain/Site";
 
-import { addresses, commands, queries } from "../../Client.ts";
+import { addresses, aside, commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -37,6 +37,11 @@ class GetQuote extends UiHttpApi.QueryService<GetQuote>()("customer/GetQuote", {
   ...queries,
   group: "quotes",
   endpoint: "get",
+}) {}
+class OpenQuote extends UiHttpApi.CommandService<OpenQuote>()("customer/OpenQuote", {
+  ...aside,
+  group: "quotes",
+  endpoint: "open",
 }) {}
 class DeclineQuote extends UiHttpApi.CommandService<DeclineQuote>()("customer/DeclineQuote", {
   ...commands,
@@ -61,7 +66,7 @@ const AskAgainButton = Action.make("AskAgainButton", QuoteId, {
 /** It only leads to the form in front of the page, so it needs nothing itself. */
 const QuoteMenu = More.make<QuoteId, string, Readonly<Record<string, never>>>("QuoteMenu", QuoteId, {});
 
-const Message = UiSchema.TaggedEnum({ Accepted: { invoice: InvoiceId, payment: Payment }, Asked: {} });
+const Message = UiSchema.TaggedEnum({ Accepted: { invoice: InvoiceId, payment: Payment }, Asked: {}, Noted: {} });
 
 const { Invoice: invoicePage, Quote: address } = Router.navigable(CustomerRoute);
 
@@ -74,8 +79,17 @@ export const Quote = Html.component({
   queries: { quote: { query: GetQuote, args: ({ props }) => ({ params: props.route.params }) } },
 })
   .make({
-    init: () => null,
+    // A browser that shows it counts, and not whoever only asks for the address.
+    init: ($) =>
+      $.set(null).run(
+        OpenQuote.make({ params: $.props.route.params }).pipe(
+          // It is for the operator, so its reader does not have to know whether that worked.
+          Command.match({ onSuccess: () => Message.Noted(), onFailure: () => Message.Noted() }),
+          Command.skipOnRestore,
+        ),
+      ),
     update: {
+      Noted: ($) => $.model,
       // Its invoice is there only now. It says what came of the payment, or is paid there.
       Accepted: ($, { invoice, payment }) =>
         $.run(
@@ -245,4 +259,4 @@ export const Quote = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetQuote.layer, DeclineQuote.layer, AskAgain.layer]));
+  .pipe(Component.provide([GetQuote.layer, OpenQuote.layer, DeclineQuote.layer, AskAgain.layer]));

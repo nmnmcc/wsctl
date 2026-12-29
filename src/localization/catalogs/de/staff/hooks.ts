@@ -143,6 +143,7 @@ export const hooks: StaffTexts["hooks"] = {
     QuoteChangeRequested: "Änderung eines Angebots gewünscht",
     QuoteRenewalRequested: "Angebot erneut angefragt",
     QuoteAccepted: "Angebot angenommen",
+    QuoteOpened: "Angebot geöffnet",
     QuoteDeclined: "Angebot abgelehnt",
     AffiliateJoined: "Neues Partnerkonto",
     CommissionApproved: "Provision freigegeben",

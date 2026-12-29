@@ -468,6 +468,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `見積書 ${quote} の変更を依頼`,
   QuoteRenewalRequested: ({ quote }) => `見積書 ${quote} を再依頼`,
   QuoteAccepted: ({ quote, invoice: number }) => `見積書 ${quote} を承諾（請求書 ${number}）`,
+  QuoteOpened: ({ quote }) => `見積書 ${quote} を閲覧`,
   QuoteDeclined: ({ quote }) => `見積書 ${quote} を辞退`,
   CampaignMoved: ({ name, status }) => `キャンペーン「${name}」：${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `見積書 ${quote} を保留`,

@@ -470,6 +470,8 @@ export const Activity = Schema.TaggedUnion({
   BillableDeleted: Billable,
 
   QuoteDelivered: { quoteId: QuoteId, quote: Text },
+  /** Its customer has looked at it, before they answered it. */
+  QuoteOpened: { quoteId: QuoteId, quote: Text },
   /** The customer has made it of their cart, for somebody at an address or for the owner of the account. */
   QuoteMade: { quoteId: QuoteId, quote: Text, recipient: Schema.NullOr(Text), until: CalendarDate },
   /** A customer or staff have written to the other side about it. */

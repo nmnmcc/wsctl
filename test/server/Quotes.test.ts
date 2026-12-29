@@ -1,10 +1,11 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Exit, Ref, Result, Struct } from "effect";
+import { TestClock } from "effect/testing";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId, QuoteId } from "#domain/Ids";
-import type { Prospect, QuoteAcceptance, QuoteInput, QuoteLine } from "#domain/Quotes";
+import type { Prospect, QuoteAcceptance, QuoteInput, QuoteLine, StaffQuoteFilter } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import * as Currencies from "#server/Currencies";
@@ -14,6 +15,7 @@ import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
 import * as Rewriting from "#server/Rewriting";
 
+import * as Desk from "../support/desk.ts";
 import { wholeCountry } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
@@ -80,6 +82,10 @@ const accept = (customerId: CustomerId, id: QuoteId, version = 1) =>
   World.onAccount(customerId, Quotes.accept(id, { version, purchaseOrder: "" }, Effect.void));
 const view = (customerId: CustomerId, id: QuoteId) => inquiry(ofAccount(customerId)(Quotes.view(id)));
 const staffView = (id: QuoteId) => inquiry(Quotes.staffView(id));
+
+/** What the list of the staff has of those that match. */
+const found = (filter: StaffQuoteFilter) =>
+  Effect.map(inquiry(Quotes.staffList(filter)), ({ entries }) => Array.map(entries, Struct.get("id")));
 
 /** A quote that its customer has received. */
 const delivered = (customerId: CustomerId, values?: Partial<QuoteInput>) =>
@@ -247,6 +253,62 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* missing(accept(other, id));
       yield* missing(World.onAccount(other, Quotes.decline(id)));
       assert.deepStrictEqual((yield* inquiry(ofAccount(other)(Quotes.list({})))).entries, []);
+    }),
+  );
+
+  test.effect("say how often their customer has opened them until they are accepted, and count nobody else", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const { id: other } = yield* World.addCustomer("Charles Babbage");
+      const id = yield* delivered(customerId);
+      const open = World.onAccount(customerId, Quotes.opened(id)).pipe(World.asCustomer(customerId));
+      const openings = Effect.map(staffView(id), Struct.get("openings"));
+      yield* open;
+      yield* open;
+      assert.strictEqual(yield* openings, 1, "it is still the same visit");
+      yield* TestClock.adjust("61 minutes");
+      yield* open;
+      assert.strictEqual(yield* openings, 2);
+      const { openedAt } = yield* staffView(id);
+      assert.isNotNull(openedAt);
+
+      yield* World.onAccount(customerId, Quotes.opened(id)).pipe(Desk.asAdmin(yield* Desk.addAdmin("Ada")));
+      yield* missing(World.onAccount(other, Quotes.opened(id)));
+      const draft = yield* operation(Quotes.create(input(toCustomer(customerId))));
+      yield* missing(World.onAccount(customerId, Quotes.opened(draft)));
+      yield* accept(customerId, id);
+      yield* TestClock.adjust("61 minutes");
+      yield* open;
+      assert.strictEqual(yield* openings, 2);
+      const logged = yield* Database.use(({ read }) => read.query.activities.findMany({ where: { customerId } }));
+      assert.lengthOf(
+        Array.filter(logged, ({ activity }) => activity._tag === "QuoteOpened"),
+        2,
+      );
+    }),
+  );
+
+  test.effect("are found by who has sent them and when they end, and say when they remind of that", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const ada = yield* Desk.addAdmin("Ada");
+      const early = yield* delivered(customerId).pipe(Desk.asAdmin(ada));
+      const late = yield* delivered(customerId, { validUntil: CalendarDate.make("2025-03-14") });
+      const draft = yield* operation(Quotes.create(input(toCustomer(customerId))));
+      assert.deepStrictEqual(yield* found({ endsUntil: CalendarDate.make("2025-02-14") }), [draft, early]);
+      assert.deepStrictEqual(yield* found({ endsFrom: CalendarDate.make("2025-02-15") }), [late]);
+      World.isWith(yield* inquiry(Quotes.counts({ endsFrom: CalendarDate.make("2025-02-15") })), { all: 1, draft: 0 });
+      assert.deepStrictEqual(yield* inquiry(Quotes.senders), [{ id: ada, name: "Ada" }]);
+      assert.deepStrictEqual(yield* found({ senderId: ada }), [early]);
+
+      const reminders = Effect.map(inquiry(Quotes.staffList({})), ({ entries }) =>
+        Array.map(entries, Struct.get("remindOn")),
+      );
+      assert.deepStrictEqual(yield* reminders, [null, "2025-03-11", "2025-02-11"]);
+      yield* World.liveThrough("2025-02-11");
+      assert.deepStrictEqual(yield* reminders, [null, "2025-03-11", null]);
+      yield* World.setRules({ remindQuotes: null });
+      assert.deepStrictEqual(yield* reminders, [null, null, null]);
     }),
   );
 
@@ -484,6 +546,8 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       assert.strictEqual(yield* World.mailsOf("InvoiceCreated"), 0);
       assert.strictEqual(yield* World.mailsOf("QuoteAccepted"), 0);
       World.isWith(yield* view(customerId, id), { stage: "accepted" });
+      yield* operation(Quotes.keepNote(id, { staffNotes: "She called again" }));
+      World.isWith(yield* staffView(id), { staffNotes: "She called again", version: 1 });
     }),
   );
 

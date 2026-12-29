@@ -537,6 +537,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `Demande de modification du devis ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `Nouvelle demande du devis ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `Acceptation du devis ${quote}, facture ${number}`,
+  QuoteOpened: ({ quote }) => `Ouverture du devis ${quote}`,
   QuoteDeclined: ({ quote }) => `Refus du devis ${quote}`,
   CampaignMoved: ({ name, status }) => `Campagne « ${name} » : ${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `Mise en attente du devis ${quote}`,

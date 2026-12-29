@@ -313,6 +313,12 @@ export const billing: StaffTexts["billing"] = {
     expired: "Abgelaufen",
   },
   quote: {
+    opened: "Geöffnet",
+    lastOpened: "Zuletzt geöffnet",
+    times: (count) => `${count.text} Mal`,
+    reminder: "Erinnerung",
+    payment: "Zahlung",
+    dueIfNow: "Fällig bei Annahme heute",
     number: "Nummer",
     subject: "Betreff",
     kind: "Empfang",
