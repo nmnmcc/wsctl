@@ -8,12 +8,14 @@ import {
   checks,
   type Finding,
   type Health,
+  type Holding,
   Lacking,
   type Program,
   Step,
   type StepState,
 } from "#domain/Health";
 import { failedProofs, missingProofs } from "#domain/MailDomains";
+import type { ModuleView } from "#domain/Modules";
 import { grants } from "#domain/Permission";
 import { keyStateAt } from "#domain/Staff";
 import { ScannerState } from "#domain/Stores";
@@ -305,35 +307,66 @@ export const state = Effect.gen(function* () {
 export const firstSteps = Effect.gen(function* () {
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const { currencies, gateways, registrars, admins } = yield* Effect.all({
-    currencies: read.$count(tables.currencies),
-    admins: read.$count(tables.admins),
-    gateways: Modules.gatewayList,
-    registrars: Modules.registrarList,
-  });
+  const currencies = yield* read.query.currencies.findMany({ columns: { code: true }, orderBy: { code: "asc" } });
+  const inUse = Effect.map(Array.flatMap(({ enabled, name }: ModuleView) => (enabled ? [name] : [])));
+  const gateways = yield* inUse(Modules.gatewayList);
+  const registrars = yield* inUse(Modules.registrarList);
+  const tests = yield* Modules.inTestMode;
   const way = yield* MailSending.way;
   const backups = yield* Backups.state;
-  const any = (table: Parameters<typeof read.$count>[0]) => Effect.map(read.$count(table), (rows) => rows > 0);
+  const counts = yield* Effect.all({
+    taxes: read.$count(taxRules),
+    server: read.$count(servers),
+    product: read.$count(products, ne(products.status, "draft")),
+    extensions: read.$count(tlds),
+    colleagues: read.$count(tables.admins),
+    order: read.$count(orders),
+  });
   const lacking = Array.filter(Lacking.literals, (rule) => settings[rule] === null);
   const isDone = {
     company: Array.isReadonlyArrayEmpty(lacking),
     security: (yield* oneStepOnly) === 0,
     // An account that waits for a consent sends nothing yet.
     mail: way._tag === "Server" || (way._tag === "Account" && way.isOpen),
-    taxes: settings.taxes && (yield* any(taxRules)),
-    currencies: currencies > 1,
-    payment: Array.some(gateways, ({ enabled }) => enabled),
-    server: yield* any(servers),
-    product: (yield* read.$count(products, ne(products.status, "draft"))) > 0,
-    registrar: Array.some(registrars, ({ enabled }) => enabled),
-    extensions: yield* any(tlds),
+    taxes: settings.taxes && counts.taxes > 0,
+    currencies: currencies.length > 1,
+    payment: gateways.length > 0,
+    server: counts.server > 0,
+    product: counts.product > 0,
+    registrar: registrars.length > 0,
+    extensions: counts.extensions > 0,
     backups: backups?.isPlanned !== false,
-    colleagues: admins > 1,
-    order: yield* any(orders),
+    colleagues: counts.colleagues > 1,
+    order: counts.order > 0,
   } satisfies Record<Step, boolean>;
+  const modules = { payment: gateways, registrar: registrars };
+  const names = {
+    company: settings.companyName === "" ? [] : [settings.companyName],
+    mail: way._tag === "Nowhere" ? [] : way._tag === "Account" ? [way.address] : [way.from, way.address],
+    currencies: Array.map(currencies, Struct.get("code")),
+  };
+  const holdingOf = (step: Step): Holding | null =>
+    step === "security" || step === "backups"
+      ? null
+      : step === "payment" || step === "registrar"
+        ? Array.match(modules[step], {
+            onEmpty: () => null,
+            onNonEmpty: (all) => ({ _tag: "Modules" as const, modules: all }),
+          })
+        : step === "company" || step === "mail" || step === "currencies"
+          ? Array.match(names[step], {
+              onEmpty: () => null,
+              onNonEmpty: (all) => ({ _tag: "Names" as const, names: all }),
+            })
+          : counts[step] === 0
+            ? null
+            : { _tag: "Count", count: counts[step] };
   return Array.map(Step.literals, (step): StepState => ({
     step,
     isDone: isDone[step],
+    holding: holdingOf(step),
+    isTest:
+      (step === "payment" || step === "registrar") && Array.some(modules[step], (one) => Array.contains(tests, one)),
     lacks: step === "company" ? lacking : [],
   }));
 }).pipe(Effect.withSpan("Health.firstSteps"));

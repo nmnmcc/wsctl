@@ -178,6 +178,8 @@ export const health = {
     done: "Done",
     later: "Optional",
     open: "Open",
+    /** Some of it does nothing real. */
+    test: "Test mode",
     /** What of a step is not there yet. */
     lacks: (what: string): string => `Missing: ${what}`,
     ready: "No required steps open",

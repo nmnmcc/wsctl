@@ -221,6 +221,7 @@ export const health: StaffTexts["health"] = {
     done: "Terminé",
     later: "Facultatif",
     open: "À faire",
+    test: "Mode test",
     /** What of a step is not there yet. */
     lacks: (what) => `Il manque : ${what}`,
     ready: "Aucune étape requise en attente",
