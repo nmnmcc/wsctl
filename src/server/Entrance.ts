@@ -509,7 +509,7 @@ export const proposeColleaguePasskey = Effect.fn("Entrance.proposeColleaguePassk
   token: Redacted.Redacted,
 ) {
   const { login, person } = yield* colleagueOf(token);
-  return yield* SecondSteps.offerTo(person, login);
+  return yield* SecondSteps.offerFirst(person, login);
 });
 
 /**
@@ -555,7 +555,7 @@ export const proposePasskeyInstead = Effect.fn("Entrance.proposePasskeyInstead")
 ) {
   const { login } = yield* chooserOf(token, begunHere);
   yield* requireOneStep(login);
-  return yield* SecondSteps.offerTo(login.person, login);
+  return yield* SecondSteps.offerFirst(login.person, login);
 });
 
 /** Has a passkey take the place of the password, which somebody else may know if they have forgotten it. */

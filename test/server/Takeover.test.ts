@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Redacted, Ref, Schema, String } from "effect";
+import { Array, DateTime, Effect, Option, Redacted, Ref, Schema, String } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { ContactInput } from "#domain/Accounts";
@@ -124,7 +124,7 @@ layer(World.layer, { buildPerTest: true })("Whoever signs up with the address of
         yield* outcome(Identities.setOutToConnect(id, Slug.make("example"))),
         // Whoever had nothing left to sign in with would look like somebody who has never come.
         yield* outcome(operation(Identities.disconnect(id, Slug.make("example")))),
-        yield* outcome(operation(Applications.allow("", id))),
+        yield* outcome(operation(Applications.allow("", id, yield* DateTime.now))),
         yield* outcome(operation(PhonePins.renew(id))),
         yield* outcome(own(Contacts.add(contact))),
         yield* outcome(own(Contacts.editAll(contactId, contact))),

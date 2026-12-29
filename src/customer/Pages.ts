@@ -6,6 +6,7 @@ import { arriving } from "#components/Loaded";
 import { Missing } from "#components/Missing";
 import type { Wording } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
+import { pageKey } from "#domain/SecretAddress";
 import type { ContactPermission } from "#domain/Vocabulary";
 
 import { CustomerRoute } from "./routes.ts";
@@ -158,14 +159,14 @@ export const deny = <M>(
   props: { readonly title: string; readonly needed: ContactPermission },
 ) =>
   pages.Denied(h, {
-    key: CustomerRoute.printPath(at),
+    key: pageKey(at, CustomerRoute.printPath(at)),
     props,
     fallback: arriving(h, words, CustomerRoute.print(at)),
   });
 
 /** The page for an address. One with another path is another page, and one with another search is the same. */
 export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute, session: CustomerSession | null) => {
-  const key = CustomerRoute.printPath(at);
+  const key = pageKey(at, CustomerRoute.printPath(at));
   const fallback = arriving(h, words, CustomerRoute.print(at));
   const of = <R extends CustomerRoute>(route: R) => ({ key, props: { route }, fallback });
   return CustomerRoute.match(at, {

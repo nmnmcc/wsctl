@@ -136,6 +136,7 @@ import { Rate } from "#domain/Rate";
 import { ReceiptFilter } from "#domain/Receipts";
 import { ReportName } from "#domain/Reports";
 import { SearchFilter } from "#domain/Search";
+import { LinkSecret } from "#domain/SecretAddress";
 import { StaffServiceFilter } from "#domain/Services";
 import { isGuarded, Renewed, RulesPage } from "#domain/Settings";
 import { VersionInAddress } from "#domain/SettingsVersions";
@@ -265,8 +266,8 @@ export const StaffRoute = Route.union({
     search: { next: text, way: Schema.optionalKey(Schema.Literals(["link", "code"])) },
   }),
   /** Where the link from a mail leads with which one of the staff accepts their account, or chooses a new password. */
-  ChoosePassword: Route.make("/admin/password/:token", { params: { token: Schema.String } }),
-  Installation: Route.make("/admin/installation/:token", { params: { token: Schema.String } }),
+  ChoosePassword: Route.make("/admin/password/:token", { params: { token: LinkSecret } }),
+  Installation: Route.make("/admin/installation/:token", { params: { token: LinkSecret } }),
 
   /** With a picture for others to know them by in front of it. */
   Profile: Route.make("/admin/profile", { search: { form: Schema.optionalKey(Schema.Literal("picture")) } }),

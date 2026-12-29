@@ -477,11 +477,12 @@ export const holderOf = Effect.fn("Sessions.holderOf")(function* (token: Redacte
       : Option.map(Option.fromNullOr(found.userId), (id): Person => ({ _tag: "User", id }));
 });
 
-/** Whether whoever has the token has ever shown there all that says who they are, and was not only let in. */
-export const isShown = Effect.fn("Sessions.isShown")(function* (token: Redacted.Redacted) {
+/** When whoever has the token last showed there all that says who they are. Nobody has who was only let in. */
+export const shownAt = Effect.fn("Sessions.shownAt")(function* (token: Redacted.Redacted) {
   const { read } = yield* Database;
-  const its = and(eq(sessions.digest, yield* Tokens.digestOf(token)), isNotNull(sessions.confirmedAt));
-  return (yield* read.$count(sessions, its)) > 0;
+  const its = eq(sessions.digest, yield* Tokens.digestOf(token));
+  const found = yield* first(read.select({ at: sessions.confirmedAt }).from(sessions).where(its));
+  return found?.at ?? null;
 });
 
 /** Where somebody has shown who they are and is still signed in, the place used last first. */

@@ -679,6 +679,8 @@ export const authorizationCodes = snakeCase.table(
     nonce: text(),
     /** What the program will show with the code, which only it knows. */
     challenge: text(),
+    /** When they last showed here who they are, which the program learns. */
+    signedInAt: instant().notNull(),
     expiresAt: instant().notNull(),
   },
   (t) => [ofConsent("authorization_codes_consent", t), index().on(t.expiresAt)],

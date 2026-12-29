@@ -179,7 +179,7 @@ export const opened = Effect.fn("Http.opened", { kind: "client" })(function* (
   client: HttpClient.HttpClient,
   request: HttpClientRequest.HttpClientRequest,
 ) {
-  const response = yield* timely(client.execute(request)).pipe(Outages.watched(hostOf(request.url)));
+  const response = yield* observed(timely(client.execute(request)), client, request);
   return isSuccess(response)
     ? Result.succeed(
         Stream.mapError(
