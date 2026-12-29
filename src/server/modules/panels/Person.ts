@@ -16,48 +16,49 @@ interface People<A> {
   readonly add: Effect.Effect<A, ModuleError>;
 }
 
-/** It may change: another service of the same order is made right now, or the customer confirms the address. */
+/** It may change: the customer confirms the address. */
 export const notTheirs = unreachable(
-  "Somebody has the address of the customer at the panel, and the customer has not confirmed that it is theirs.",
+  "The customer has not confirmed that the address of the account is theirs. Whoever has an address at this panel is taken for the one who confirmed it, so nobody is made or taken with it until then.",
 );
 
 /**
- * Finds whoever gets an account, and whether somebody else has their address.
- * All that a panel lets them do with their other accounts, the customer can do
- * with this one here, such as choose a new password. So whoever has the address
- * there is taken only if it is known to be the customer's.
+ * Finds whoever has an account of the customer already. All that a panel lets
+ * them do with their other accounts, the customer can do with this one here,
+ * such as choose a new password. So whoever has the address there is taken only
+ * if it is known to be the customer's.
  */
 export const personAt = Effect.fnUntraced(function* <A>(
   { others, owner }: Account,
   { known, named }: Pick<People<A>, "known" | "named">,
 ) {
-  const found = yield* named;
-  if (owner.isProven && Option.isSome(found)) return { person: found, isTaken: false };
-  const person = yield* Effect.findFirstFilter(others, (data) =>
+  const found = owner.isProven ? yield* named : Option.none();
+  if (Option.isSome(found)) return found;
+  return yield* Effect.findFirstFilter(others, (data) =>
     Effect.map(
       known(data),
       Result.fromOption(() => data),
     ),
   );
-  return { person, isTaken: Option.isSome(found) };
 });
 
-/** Finds whoever gets an account, or makes them. Somebody who was there before keeps the password that they have. */
+/**
+ * Finds whoever gets an account, or makes them. Somebody who was there before keeps the password that they have. Nobody
+ * is made with an address that is not known to be the customer's: they would know the password of somebody whom the one
+ * who has the address is taken for later.
+ */
 export const personFor = Effect.fnUntraced(function* <A>(account: Account, { add, ...people }: People<A>) {
-  const { isTaken, person } = yield* personAt(account, people);
+  const person = yield* personAt(account, people);
   if (Option.isSome(person)) return { person: person.value, isUserKnown: true };
-  if (isTaken) return yield* notTheirs;
-  const { owner } = account;
-  const { named } = people;
+  if (!account.owner.isProven) return yield* notTheirs;
   return yield* add.pipe(
     Effect.map((made) => ({ person: made, isUserKnown: false })),
     // Another service of the same order may have come first.
     Effect.catchIf(isRefusal, (refusal) =>
       Effect.flatMap(
-        named,
+        people.named,
         Option.match({
           onNone: () => Effect.fail(refusal),
-          onSome: (one) => (owner.isProven ? Effect.succeed({ person: one, isUserKnown: true }) : notTheirs),
+          onSome: (one) => Effect.succeed({ person: one, isUserKnown: true }),
         }),
       ),
     ),

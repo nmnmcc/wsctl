@@ -256,7 +256,7 @@ const connect = (
 
   /** What an earlier attempt made for a service. */
   const earlier = Effect.fn("Virtualizor.earlier")(function* (account: Panel.Account) {
-    const { person } = yield* Panel.personAt(account, usersOf(account));
+    const person = yield* Panel.personAt(account, usersOf(account));
     if (Option.isNone(person)) return Option.none();
     const uid = person.value;
     return Option.map(yield* findMade(uid, hostNameOf(account)), (vpsid) => ({

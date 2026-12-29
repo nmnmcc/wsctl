@@ -9,7 +9,9 @@ import * as Failure from "#plugin/Failure";
 import * as Panel from "#plugin/Panel";
 import * as Plugin from "#plugin/Plugin";
 import * as Setting from "#plugin/Setting";
-import { inquiry, ofAccount, operation } from "#server/Operation";
+import * as Accounts from "#server/Accounts";
+import { Database } from "#server/database/Database";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
 import * as Servers from "#server/Servers";
 import * as Services from "#server/Services";
@@ -176,6 +178,37 @@ layer(installed, { buildPerTest: true })("Where a customer is one user", (test) 
       assert.strictEqual(yield* userAt(email), "another-Password-7");
       assert.strictEqual(yield* passwordOf(customerId, first.id), "another-Password-7");
     }),
+  );
+
+  test.effect(
+    "nobody is made with an address that is not known to be the customer's, for whom its holder would be taken",
+    () =>
+      Effect.gen(function* () {
+        const product = yield* membership;
+        const bob = yield* World.addCustomer("Bob");
+        const mallory = yield* World.addCustomer("Mallory");
+        // All about her account goes to his address from now on, which nobody has asked her to show to be hers.
+        yield* World.asCustomer(mallory.id)(World.onAccount(mallory.id, Accounts.moveTo(bob.email)));
+        const { order: placed } = yield* World.order(mallory.id, { products: [World.cartProduct(product)] });
+        yield* World.work;
+        assert.isUndefined(yield* userAt(bob.email), "whose password she would know");
+        const { read } = yield* Database;
+        const hers = yield* known(read.query.services.findFirst({ where: { orderId: placed.id } }));
+        assert.strictEqual(hers.status, "pending");
+
+        const his = yield* World.running(bob.id, product);
+        assert.strictEqual(yield* ownerOf(his.id), bob.email);
+        assert.strictEqual(yield* passwordOf(bob.id, his.id), yield* userAt(bob.email), "which only he is told");
+        // Nor is his user hers: the address is his.
+        yield* Effect.exit(Provisioning.create({ customerId: mallory.id, id: hers.id }, { isWelcomed: false }));
+        assert.isUndefined(yield* ownerOf(hers.id));
+
+        // With the address at which she signs in, the service is made for a user of her own.
+        yield* World.asCustomer(mallory.id)(World.onAccount(mallory.id, Accounts.moveTo(mallory.email)));
+        yield* Provisioning.create({ customerId: mallory.id, id: hers.id }, { isWelcomed: false });
+        assert.strictEqual(yield* ownerOf(hers.id), mallory.email);
+        assert.notStrictEqual(yield* userAt(mallory.email), yield* userAt(bob.email));
+      }),
   );
 
   test.effect("a service goes to the user of its new customer, and nobody gets in there before that", () =>

@@ -14,7 +14,7 @@ import { Digest } from "effect/crypto";
 
 import { virtualizor } from "../src/Virtualizor.ts";
 
-const { account: shop, addressTaken, play, server: other, unproven } = Panels;
+const { account: shop, addressUnproven, play, server: other, unproven } = Panels;
 
 const server: Panel.Server = { ...other, username: "7yxkuq2k", secret: Redacted.make("pass&word") };
 
@@ -237,13 +237,11 @@ layer(database())("A machine of Virtualizor", (it) => {
     () =>
       Effect.gen(function* () {
         const { assertHeard, hypervisor } = yield* converse([
-          owner,
-          owner,
           nothingListed,
           creation({ uid: "9" }),
           listing([machine(7, "example.com", 9)]),
         ]);
-        assert.deepStrictEqual(yield* failureOf(hypervisor.create(unproven(fresh))), addressTaken);
+        assert.deepStrictEqual(yield* failureOf(hypervisor.create(unproven(fresh))), addressUnproven);
         assert.deepStrictEqual(yield* hypervisor.create(unproven(fresh, [{}, { vpsid: "4", uid: "9" }])), {
           username: "root",
           data: { vpsid: "7", uid: "9" },
@@ -258,7 +256,7 @@ layer(database())("A machine of Virtualizor", (it) => {
       assert.deepStrictEqual(yield* hypervisor.create(fresh), { username: "root", data: { vpsid: "7", uid: "3" } });
       yield* assertHeard;
       // Without a user of its customer, nothing is made to look for it.
-      const left = yield* converse([owner, listing([machine(7)]), owner]);
+      const left = yield* converse([owner, listing([machine(7)])]);
       const own = Option.some({ username: "root", data: { vpsid: "7", uid: "3" } });
       assert.deepStrictEqual(yield* left.hypervisor.earlier(fresh), own);
       assert.deepStrictEqual(yield* left.hypervisor.earlier(unproven(fresh)), Option.none());

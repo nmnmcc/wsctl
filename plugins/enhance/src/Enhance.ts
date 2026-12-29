@@ -256,7 +256,8 @@ type Connection = ReturnType<typeof connect>;
 /**
  * Makes the owner of a new organization: a login with the address of the
  * customer, who may have one already. A login opens all organizations that it
- * is in, so it has to be the customer's.
+ * is in, so it has to be the customer's, and `Panel.personFor` makes an
+ * organization only for an address that is.
  */
 const ownerOf = Effect.fn("Enhance.ownerOf")(function* (
   { all, ask, main, order, send }: Connection,
@@ -270,7 +271,6 @@ const ownerOf = Effect.fn("Enhance.ownerOf")(function* (
     ),
     [409],
   );
-  if (made.status === 409 && !owner.isProven) return yield* Panel.notTheirs;
   const loginId =
     made.status === 409
       ? yield* Effect.flatMap(all(at`/v2/orgs/${main}/customers/logins`, Login), (logins) =>

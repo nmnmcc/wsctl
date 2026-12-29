@@ -5,7 +5,7 @@ import { Array, Effect, Option, Redacted, Schema } from "effect";
 
 import { pterodactyl } from "../src/Pterodactyl.ts";
 
-const { account: shop, addressTaken, givePassword, play, server: other, unproven } = Panels;
+const { account: shop, addressUnproven, givePassword, play, server: other, unproven } = Panels;
 
 const server: Panel.Server = {
   ...other,
@@ -258,14 +258,12 @@ layer(database())("A server of Pterodactyl", (it) => {
       Effect.gen(function* () {
         const { assertHeard, panel } = yield* converse([
           gone,
-          users(user("admin")),
           gone,
-          users(user("admin")),
           turn("GET /api/application/users/8", errors(404, "The requested resource could not be found on the server.")),
           turn("GET /api/application/users/9", { data: user("joshop") }),
           creation({ status: 201, data: machine() }),
         ]);
-        assert.deepStrictEqual(yield* failureOf(panel.create(unproven(account))), addressTaken);
+        assert.deepStrictEqual(yield* failureOf(panel.create(unproven(account))), addressUnproven);
         assert.deepStrictEqual(yield* panel.create(unproven(account, [{}, { userId: "8" }, { userId: "9" }])), {
           username: "joshop",
           data: { userId: "9" },

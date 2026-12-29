@@ -5,7 +5,7 @@ import { Array, DateTime, Effect, Option, Predicate, Schema, Stream, String } fr
 
 import { enhance } from "../src/Enhance.ts";
 
-const { account, addressTaken, givePassword, play, server, unproven } = Panels;
+const { account, addressUnproven, givePassword, play, server, unproven } = Panels;
 
 const main = "8b7f2a51-6c3e-4f0a-9d2b-1e4c5a6b7c8d";
 const customer = "3d1c9e72-0b4a-4c8e-a5f1-6e2d7b9a0c13";
@@ -343,18 +343,16 @@ layer(database())("Enhance", (it) => {
       const answers = {
         [`GET /api/orgs/${main}/plans`]: plans,
         [`GET /api/orgs/${main}/customers`]: listing([org()]),
-        [`POST /api/orgs/${main}/customers`]: json({ id: "2f7c" }, 201),
-        [`DELETE /api/orgs/2f7c`]: none(204),
-        "POST /api/logins": none(409),
         "GET /api/orgs/2f7c/subscriptions": listing([subscription()]),
       };
       const { panel, requests } = yield* open(answers);
-      assert.deepStrictEqual(yield* failureOf(panel.create(unproven(account))), addressTaken);
+      assert.deepStrictEqual(yield* failureOf(panel.create(unproven(account))), addressUnproven);
       assert.strictEqual((yield* requests).length, 2);
 
+      // Nor is anybody made with it, for whom the one who has the address would be taken later.
       const alone = yield* open({ ...answers, [`GET /api/orgs/${main}/customers`]: listing([]) });
-      assert.deepStrictEqual(yield* failureOf(alone.panel.create(unproven(account))), addressTaken);
-      assert.deepStrictEqual(Array.last(yield* alone.requests), Option.some(["DELETE /api/orgs/2f7c?force=true"]));
+      assert.deepStrictEqual(yield* failureOf(alone.panel.create(unproven(account))), addressUnproven);
+      assert.strictEqual((yield* alone.requests).length, 2);
 
       const again = yield* open({
         ...answers,

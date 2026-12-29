@@ -818,9 +818,11 @@ whose user it takes for a new service:
 
 - If the customer has [shown that their address is theirs](security.md#whose-an-address-is), it is the user with this address,
   also one that wsctl did not make.
-- Otherwise it is the user of another service that the customer has at this server, or a new one. If somebody has the
-  address there already, the service waits in **Operations → Status → Health** and is tried again, until the
-  customer has opened the link in the mail with which wsctl asked them to confirm the address.
+- Otherwise it is the user of another service that the customer has at this server. If they have none, the service waits
+  in **Operations → Status → Health** and is tried again, until the customer has opened the link in the mail with which
+  wsctl asked them to confirm the address. Nobody is made with an address that may be a stranger's: they would know the
+  password of a user whom the one who really has the address is taken for later. This also holds for an account
+  whose address is another one than that at which its owner signs in.
 - A service there that [another customer takes over](billing.md#another-customer-takes-over) goes to the user of that one,
   by the same rules, and the old customer keeps their user with all else that they have there. It takes a moment: until it
   is done, nobody gets from wsctl into the panel or sees a password, and both sides read why on the page of the service. If the panel
