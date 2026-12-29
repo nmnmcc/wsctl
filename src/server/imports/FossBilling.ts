@@ -20,7 +20,9 @@ import {
   type Entry,
   idIn,
   isEntry,
+  entriesIn,
   isYes,
+  partsOf,
   politely,
   taken,
   text,
@@ -98,11 +100,6 @@ const orders = "order/get_list";
 /** What goes by which ID, such as the products. */
 const namesFrom = (ask: Ask, action: string) =>
   Effect.map(ask(action, { per_page: 100_000 }), (names) => (isEntry(names) ? names : {}));
-
-const entriesIn = (list: unknown): ReadonlyArray<Entry> => (Array.isArray(list) ? Array.filter(list, isEntry) : []);
-
-/** What an entry has several of, such as the lines of an invoice. */
-const partsOf = (entry: Entry, name: string): ReadonlyArray<Entry> => entriesIn(entry[name]);
 
 const statuses: Readonly<Record<string, string>> = { suspended: "inactive", canceled: "closed" };
 

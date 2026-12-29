@@ -29,6 +29,7 @@ import { explained } from "#server/http/Elsewhere";
 import * as Imports from "#server/Imports";
 import type { taken, Told } from "#server/imports/Answers";
 import * as FossBilling from "#server/imports/FossBilling";
+import * as HostBill from "#server/imports/HostBill";
 import { type Files, refusedIn } from "#server/imports/Reading";
 import * as Sample from "#server/imports/Sample";
 import * as Whmcs from "#server/imports/Whmcs";
@@ -445,6 +446,18 @@ export const whmcs = Command.make("whmcs", source, ({ address, folder: into }) =
   ),
 ).pipe(
   Command.withDescription("Read everything from a WHMCS through its API into such files, and change nothing there"),
+);
+
+export const hostbill = Command.make("hostbill", source, ({ address, folder: into }) =>
+  Effect.flatMap(pair, ({ identifier, secret }) =>
+    readInto(
+      into,
+      "all that is not a payment is a question of its own",
+      HostBill.read({ address, identifier, secret }),
+    ),
+  ),
+).pipe(
+  Command.withDescription("Read everything from a HostBill through its API into such files, and change nothing there"),
 );
 
 export const fossbilling = Command.make("fossbilling", source, ({ address, folder: into }) =>

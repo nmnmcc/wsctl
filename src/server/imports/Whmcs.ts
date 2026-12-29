@@ -5,7 +5,7 @@
  * It follows the public reference of that API and nothing else. What an answer lacks is missing in the files, where the
  * check of the import finds it. What the API does not tell, or what wsctl has no place for, is counted.
  */
-import { Array, BigDecimal, Effect, Option, Record, Redacted, Result, Stream, String } from "effect";
+import { Array, Effect, Option, Record, Redacted, Result, Stream, String } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 import type { ImportFile, ImportPlan } from "#domain/Imports";
@@ -16,16 +16,20 @@ import {
   Answer,
   count,
   dayIn,
-  decimalIn,
   type Entry,
   idIn,
   isEntry,
   isNothing,
   isYes,
+  languageNamed,
+  movedBy,
+  namesOf,
   politely,
+  sumOf,
   taken,
   text,
   within,
+  worded,
   yes,
 } from "./Answers.ts";
 import type { Lines } from "./Reading.ts";
@@ -142,18 +146,6 @@ const cycleOf = (entry: Entry): string => {
   return cycles[cycle] ?? String.toLowerCase(cycle);
 };
 
-/** Their names of a status are those of wsctl but for how they are written, such as `Transferred Away`. */
-const worded = (name: string): string => String.replaceAll(/[\s-]+/g, "_")(String.toLowerCase(name));
-
-const languages: Readonly<Record<string, string>> = {
-  english: "en",
-  german: "de",
-  french: "fr",
-  japanese: "ja",
-  "portuguese-br": "pt-BR",
-  chinese: "zh-Hans",
-};
-
 /** A number with the code of its country has a full stop behind that code. */
 const phoneIn = (entry: Entry): string => {
   const whole = text(entry, "phonenumberformatted");
@@ -178,7 +170,6 @@ const ownerIn = (client: Entry) => Array.findFirst(listIn(client, "users"), (use
 
 const customerOf = (listing: Entry, client: Entry, groups: ReadonlyMap<string, string>, passwordHash: string) => {
   const owner = Option.getOrElse(ownerIn(client), (): Entry => ({}));
-  const language = String.toLowerCase(text(client, "language"));
   return {
     id: text(listing, "id"),
     email: text(client, "email"),
@@ -187,7 +178,7 @@ const customerOf = (listing: Entry, client: Entry, groups: ReadonlyMap<string, s
     ...addressIn(client),
     taxId: text(client, "tax_id"),
     currency: text(client, "currency_code"),
-    language: languages[language] ?? "",
+    language: languageNamed(text(client, "language")),
     group: groups.get(idIn(client, "groupid")) ?? "",
     status: worded(text(client, "status")),
     registeredOn: dayIn(listing, "datecreated"),
@@ -288,22 +279,14 @@ const domainOf = (domain: Entry) => ({
   notes: text(domain, "notes"),
 });
 
-/** What an invoice asks for is not always its total there, from which something can have been taken already. */
-const sumOf = (invoice: Entry, names: ReadonlyArray<string>): string =>
-  BigDecimal.format(BigDecimal.sumAll(Array.map(names, (name) => decimalIn(invoice, name))));
-
-/** Where invoices have numbers of their own, one without a number is only a request for payment. Elsewhere its ID is its number. */
 const invoiceOf = (invoice: Entry, areNumbered: boolean) => {
   const id = text(invoice, "id");
-  const number = text(invoice, "invoicenum");
   const status = worded(text(invoice, "status"));
   const isOpen = Array.contains(["unpaid", "collections", "payment_pending"], status);
-  const isRequest = areNumbered && isOpen && number === "";
   return {
     id,
     customer: text(invoice, "userid"),
-    number: isRequest ? "" : number || id,
-    proforma: isRequest ? id : "",
+    ...namesOf(id, text(invoice, "invoicenum"), areNumbered && isOpen),
     status: isOpen ? "unpaid" : status,
     issuedOn: dayIn(invoice, "date"),
     dueOn: dayIn(invoice, "duedate"),
@@ -339,7 +322,6 @@ const lineOf = (invoice: string, item: Entry, { domains, services }: Holding) =>
 };
 
 const paymentOf = (transaction: Entry) => {
-  const [paid, returned] = [text(transaction, "amountin"), text(transaction, "amountout")];
   return {
     id: text(transaction, "id"),
     customer: text(transaction, "userid"),
@@ -347,7 +329,7 @@ const paymentOf = (transaction: Entry) => {
     gateway: text(transaction, "gateway"),
     reference: text(transaction, "transid"),
     paidOn: dayIn(transaction, "date"),
-    amount: isNothing(paid) ? `-${returned}` : paid,
+    amount: movedBy(text(transaction, "amountin"), text(transaction, "amountout")),
     fee: text(transaction, "fees"),
     refundOf: idIn(transaction, "refundid"),
     note: text(transaction, "description"),

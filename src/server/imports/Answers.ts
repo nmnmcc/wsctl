@@ -74,13 +74,48 @@ export const dayIn = (entry: Entry, name: string): string => {
 export const decimalIn = (entry: Entry, name: string): BigDecimal.BigDecimal =>
   Option.getOrElse(BigDecimal.fromString(text(entry, name)), () => BigDecimal.fromBigInt(0n));
 
+/** What an invoice asks for is not always its total elsewhere, from which something can have been taken already. */
+export const sumOf = (entry: Entry, names: ReadonlyArray<string>): string =>
+  BigDecimal.format(BigDecimal.sumAll(Array.map(names, (name) => decimalIn(entry, name))));
+
 export const isNothing = (amount: string): boolean => Number(amount) === 0;
+
+/** What a transaction has moved, where what came in and what went out are written apart. */
+export const movedBy = (paid: string, returned: string): string => (isNothing(paid) ? `-${returned}` : paid);
+
+export const entriesIn = (list: unknown): ReadonlyArray<Entry> =>
+  Array.isArray(list) ? Array.filter(list, isEntry) : [];
+
+/** What an entry has several of, such as the lines of an invoice. */
+export const partsOf = (entry: Entry, name: string): ReadonlyArray<Entry> => entriesIn(entry[name]);
 
 export const count = (entries: ReadonlyArray<Entry>, of: (entry: Entry) => number): number =>
   Array.reduce(entries, 0, (sum, entry) => sum + of(entry));
 
 /** So many questions are asked at a time, as people work there meanwhile. */
 export const politely = { concurrency: 4 };
+
+/** Many call a status as wsctl does but for how they write it, such as `Transferred Away`. */
+export const worded = (name: string): string => String.replaceAll(/[\s-]+/g, "_")(String.toLowerCase(name));
+
+const languages: Readonly<Record<string, string>> = {
+  english: "en",
+  german: "de",
+  french: "fr",
+  japanese: "ja",
+  "portuguese-br": "pt-BR",
+  chinese: "zh-Hans",
+};
+
+/** The language that goes by its English name, or none if wsctl does not speak it. */
+export const languageNamed = (name: string): string => languages[String.toLowerCase(name)] ?? "";
+
+/**
+ * How an invoice is called. Where invoices get numbers of their own when they are paid, an unpaid one without a number is
+ * only a request for payment. Elsewhere its ID is its number.
+ */
+export const namesOf = (id: string, number: string, isRequestable: boolean) =>
+  isRequestable && number === "" ? { number: "", proforma: id } : { number: number || id, proforma: "" };
 
 const marks: Readonly<Record<string, string>> = {
   "&lt;": "<",

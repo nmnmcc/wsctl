@@ -363,6 +363,7 @@ const importing = Command.make("import").pipe(
   Command.withDescription("Import the customers of another system, with all that belongs to them"),
   Command.withSubcommands([
     Command.provide(Importing.whmcs, web),
+    Command.provide(Importing.hostbill, web),
     Command.provide(Importing.fossbilling, web),
     Importing.sample,
     Command.provide(Importing.tried, installed),
