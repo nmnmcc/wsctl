@@ -159,6 +159,29 @@ const books = [
 /** What stays besides, without a word of the customer: that they have asked for something, and by when it was done. */
 const evidence = [tables.dataRequests];
 
+/**
+ * Forgets the mails about what stays of an account. One to staff names what it is about and not whose that is, and says
+ * in its words who the customer was.
+ */
+const forgetMailsAbout = Effect.fnUntraced(function* (customerId: CustomerId) {
+  const writer = yield* Writer;
+  const staying = yield* Effect.forEach([...books, ...evidence], (table) =>
+    "id" in table
+      ? writer
+          .select({ id: sql<string>`${table.id}::text` })
+          .from(table)
+          .where(eq(table.customerId, customerId))
+      : Effect.succeed([]),
+  );
+  const ids = Array.map(Array.flatten(staying), Struct.get("id"));
+  if (!Array.isReadonlyArrayNonEmpty(ids)) return;
+  yield* Effect.forEach(
+    [tables.emailLogs, tables.digestEntries],
+    (table) => writer.delete(table).where(sql`mentions(to_jsonb(${table}), ${setOf(ids)})`),
+    { discard: true },
+  );
+});
+
 /** Deletes those records of an account in one table for which something is true, and answers with their IDs. */
 const deleteOwned = Effect.fnUntraced(function* (
   table: PgTable & { readonly id: PgColumn; readonly customerId: PgColumn },
@@ -405,6 +428,7 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
   const trimmed = yield* trim(customerId);
   yield* forgetUsers(Array.map(lone, Struct.get("id")));
   yield* forgetCopies([customerId, ...Array.map(gone, Struct.get("id")), ...trimmed]);
+  yield* forgetMailsAbout(customerId);
   return yield* auditAccount({ _tag: "CustomerErased" });
 });
 

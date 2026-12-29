@@ -134,6 +134,19 @@ const icap = (said: string) =>
         : `ICAP/1.0 204 No Content${end}`
       : null;
 
+/** What a scanner answers that gives the file back: the answer of the website as it was said to it, and what follows. */
+const givenBack = (said: string, body: string) => {
+  const answered = `${String.split(end)(said)[2] ?? ""}${end}`;
+  return `ICAP/1.0 200 OK\r\nEncapsulated: res-hdr=0, res-body=${answered.length}${end}${answered}${body}`;
+};
+
+/** The address of a scanner that answers as soon as it has the first piece of a file. */
+const early = (answer: (said: string) => string) =>
+  Effect.map(
+    playing({ port: 0, host: "127.0.0.1" }, (said) => (String.includes("4\r\nsome\r\n")(said) ? answer(said) : null)),
+    ({ address }) => `icap://${NetAddress.formatSocketAddress(address)}/avscan`,
+  );
+
 layer(machine, inRealTime)("A scanner over ICAP", (test) => {
   test.effect("gets the file as the answer of a website, and is asked who it is", () =>
     Effect.gen(function* () {
@@ -153,6 +166,39 @@ layer(machine, inRealTime)("A scanner over ICAP", (test) => {
         _tag: "Found",
         what: "Win.Test.Harmful-1",
       });
+    }),
+  );
+
+  test.effect("is believed that a file is clean once it has had all of it", () =>
+    Effect.gen(function* () {
+      // One that says after the first piece that it changes nothing has not seen what comes after it.
+      const hasty = yield* early(() => `ICAP/1.0 204 No Content${end}`);
+      const endless = Scanner.use((scanner) =>
+        scanner === null
+          ? Effect.die("No scanner is named")
+          : scanner.scan(Stream.concat(Stream.make(encoder.encode("some")), Stream.never)),
+      );
+      assert.instanceOf(yield* Effect.flip(asked(hasty, endless)), ModuleError);
+      // One that gives the beginning back while it reads on, and then ends without a word, has found something later.
+      const breaking = yield* early((said) => givenBack(said, "4\r\nsome\r\n"));
+      assert.instanceOf(yield* Effect.flip(asked(breaking, looking("some", "thing"))), ModuleError);
+      // One that gives back less than it got has cut something out.
+      const cutting = yield* early((said) => givenBack(said, `4\r\nsome\r\n0${end}`));
+      assert.deepStrictEqual(yield* asked(cutting, looking("some", "thing")), { _tag: "Found", what: null });
+    }),
+  );
+
+  test.effect("has nothing against a file that it gives back whole, however large that is", () =>
+    Effect.gen(function* () {
+      const whole = (said: string) =>
+        String.endsWith(`\r\n0${end}`)(said)
+          ? givenBack(said, Array.join(Array.drop(String.split(end)(said), 3), end))
+          : null;
+      const { address: at } = yield* playing({ port: 0, host: "127.0.0.1" }, whole);
+      const address = `icap://${NetAddress.formatSocketAddress(at)}/avscan`;
+      // Each piece could be taken for the end of all, if nobody counted.
+      const pieces = Array.replicate(`${String.repeat(300)("a")}\r\n0${end}${String.repeat(300)("a")}`, 200);
+      assert.deepStrictEqual(yield* asked(address, looking(...pieces)), { _tag: "Passed" });
     }),
   );
 

@@ -7,7 +7,7 @@
 import type { NetConnectOpts } from "node:net";
 
 import { NodeSocket } from "@effect/platform-node";
-import { Array, Effect, Layer, Option, pipe, Stream, String } from "effect";
+import { Array, Effect, Layer, Option, pipe, Ref, Stream, String } from "effect";
 import { SecureRandom } from "effect/crypto";
 import * as Socket from "effect/socket/Socket";
 
@@ -35,37 +35,43 @@ const away = ({ message }: Socket.SocketError) => new ModuleError({ reason: "Unr
 /** What it says is short. One that goes on for longer is no scanner. */
 const longestAnswer = 64 * 1024;
 
+/** What a scanner says next, a byte for each character. */
+type Pull = Effect.Effect<string, ModuleError>;
+
 /** Reads until something has been said, and answers all of it. */
-const heard = <E>(pull: Effect.Effect<ReadonlyArray<Uint8Array>, E>, isWhole: (text: string) => boolean) => {
-  const decoder = new TextDecoder("latin1");
-  const listen = (before: string): Effect.Effect<string, E | ModuleError> =>
+const heard =
+  (isWhole: (text: string) => boolean) =>
+  (pull: Pull, before = ""): Effect.Effect<string, ModuleError> =>
     isWhole(before)
       ? Effect.succeed(before)
       : before.length > longestAnswer
         ? unreachable("The scanner says more than one does.")
-        : Effect.flatMap(pull, (chunks) =>
-            listen(
-              before +
-                Array.join(
-                  Array.map(chunks, (chunk) => decoder.decode(chunk)),
-                  "",
-                ),
-            ),
-          );
-  return listen("");
-};
+        : Effect.flatMap(pull, (more) => heard(isWhole)(pull, before + more));
 
 /**
  * Sends something and reads the answer at the same time, as a scanner may have seen enough before it has the whole file, and
  * takes no more then.
  */
-const asking = <E, R>(at: NetConnectOpts, said: Stream.Stream<Uint8Array, E, R>, isWhole: (text: string) => boolean) =>
+const asking = <A, E, R>(
+  at: NetConnectOpts,
+  said: Stream.Stream<Uint8Array, E, R>,
+  hearing: (pull: Pull) => Effect.Effect<A, ModuleError>,
+) =>
   Effect.gen(function* () {
     const socket = yield* NodeSocket.makeNet({ ...at, openTimeout: patience });
     const pull = yield* Effect.mapError(Socket.readerBytes(socket), away);
     const writer = yield* socket.writer;
+    const decoder = new TextDecoder("latin1");
+    const next = Effect.mapBoth(pull, {
+      onFailure: away,
+      onSuccess: (chunks) =>
+        Array.join(
+          Array.map(chunks, (chunk) => decoder.decode(chunk)),
+          "",
+        ),
+    });
     const saying = Stream.runForEach(said, writer.write).pipe(Effect.catchIf(isSocketError, () => Effect.void));
-    return yield* Effect.raceFirst(heard(Effect.mapError(pull, away), isWhole), Effect.andThen(saying, Effect.never));
+    return yield* Effect.raceFirst(hearing(next), Effect.andThen(saying, Effect.never));
   }).pipe(
     Effect.scoped,
     Effect.timeoutOrElse({ duration: mostTime, orElse: () => unreachable("The scanner has not answered in time.") }),
@@ -106,9 +112,9 @@ const clamd = (at: NetConnectOpts): Scanning => ({
         Stream.flatMap((chunk) => Stream.make(lengthOf(chunk.length), chunk)),
         (chunks) => Stream.concat(once("zINSTREAM\0"), Stream.concat(chunks, Stream.succeed(lengthOf(0)))),
       ),
-      isTold,
+      heard(isTold),
     ).pipe(Effect.flatMap(verdictOfClamd)),
-  about: Effect.map(asking(at, once("zVERSION\0"), isTold), String.replaceAll("\0", "")),
+  about: Effect.map(asking(at, once("zVERSION\0"), heard(isTold)), String.replaceAll("\0", "")),
 });
 
 // ICAP.
@@ -142,9 +148,34 @@ const isJudged = (answer: string) => {
 };
 
 /**
- * Reads what a scanner answers over ICAP. It has nothing against a file if it changes nothing, or if it gives the answer
- * back to which the file belonged, which has the mark. Otherwise it puts a page of its own in its place, whether or not it
- * says why.
+ * Reads how long a file is that a scanner gives back, to its end. It comes in pieces that say before how long they are, up
+ * to one of nothing (RFC 9112, 7.1), and they are counted, as a file can look like the end of one anywhere.
+ */
+const givenBack = (pull: Pull, text: string, bytes = 0): Effect.Effect<number, ModuleError> => {
+  const [line, size] = /^(?<size>[\da-f]+)[^\r\n]*\r\n/iu.exec(text) ?? [];
+  if (line === undefined || size === undefined) {
+    return text.length > 100
+      ? refused("The scanner gives back what is no file.")
+      : Effect.flatMap(pull, (more) => givenBack(pull, text + more, bytes));
+  }
+  const length = Number.parseInt(size, 16);
+  return length === 0
+    ? Effect.succeed(bytes)
+    : Effect.flatMap(passed(pull, String.slice(line.length)(text), length + 2), (rest) =>
+        givenBack(pull, rest, bytes + length),
+      );
+};
+
+/** Lets so many bytes go by, and answers what has come after them. */
+const passed = (pull: Pull, text: string, count: number): Effect.Effect<string, ModuleError> =>
+  text.length >= count
+    ? Effect.succeed(String.slice(count)(text))
+    : Effect.flatMap(pull, (more) => passed(pull, more, count - text.length));
+
+/**
+ * Reads how an answer of a scanner over ICAP begins. It has nothing against a file if it changes nothing, or if it gives
+ * the answer back to which the file belonged, which has the mark. Otherwise it puts a page of its own in its place,
+ * whether or not it says why.
  */
 export const verdictOfIcap = (answer: string, mark: string): Effect.Effect<Verdict, ModuleError> => {
   const { header, said, status } = headOf(answer);
@@ -178,20 +209,42 @@ const icap = (at: NetConnectOpts, url: URL, random: SecureRandom.SecureRandom["S
       Effect.flatMap(random.uuidV4(), (mark) => {
         const answered = `HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nX-Wsctl-File: ${mark}${end}`;
         const places = `req-hdr=0, res-hdr=${asked.length}, res-body=${asked.length + answered.length}`;
-        const chunks = pipe(
-          content,
-          Stream.filter(({ length }) => length > 0),
-          Stream.flatMap((chunk) =>
-            Stream.make(encoder.encode(`${chunk.length.toString(16)}\r\n`), chunk, encoder.encode("\r\n")),
-          ),
-        );
-        const said = Stream.concat(
-          once(head("RESPMOD", [`Encapsulated: ${places}`]) + asked + answered),
-          Stream.concat(chunks, once(`0${end}`)),
-        );
-        return Effect.flatMap(asking(at, said, isJudged), (answer) => verdictOfIcap(answer, mark));
+        return Effect.flatMap(Ref.make({ bytes: 0, isAll: false }), (sent) => {
+          const chunks = pipe(
+            content,
+            Stream.filter(({ length }) => length > 0),
+            Stream.tap(({ length }) => Ref.update(sent, ({ bytes }) => ({ bytes: bytes + length, isAll: false }))),
+            Stream.flatMap((chunk) =>
+              Stream.make(encoder.encode(`${chunk.length.toString(16)}\r\n`), chunk, encoder.encode("\r\n")),
+            ),
+          );
+          // Before the end goes out, it is noted that all of the file has gone, so that no answer to it can come before.
+          const ending = Effect.as(
+            Ref.update(sent, ({ bytes }) => ({ bytes, isAll: true })),
+            encoder.encode(`0${end}`),
+          );
+          const said = Stream.concat(
+            once(head("RESPMOD", [`Encapsulated: ${places}`]) + asked + answered),
+            Stream.concat(chunks, Stream.fromEffect(ending)),
+          );
+          return asking(at, said, (pull) =>
+            Effect.gen(function* () {
+              const answer = yield* heard(isJudged)(pull);
+              const verdict = yield* verdictOfIcap(answer, mark);
+              if (verdict._tag !== "Passed") return verdict;
+              // It can say of a part that it has something against it, but only of all of the file that it has nothing.
+              const { header, status } = headOf(answer);
+              const isBack = status === "200" && !String.includes("null-body")(header("encapsulated") ?? "");
+              const [, , ...body] = String.split(end)(answer);
+              const back = isBack ? yield* givenBack(pull, Array.join(body, end)) : 0;
+              const { bytes, isAll } = yield* Ref.get(sent);
+              if (isBack) return isAll && back === bytes ? clean : Found.make({ what: null });
+              return isAll ? clean : yield* refused("The scanner has answered before it had the file.");
+            }),
+          );
+        });
       }),
-    about: asking(at, once(head("OPTIONS", ["Encapsulated: null-body=0"])), String.includes(end)).pipe(
+    about: asking(at, once(head("OPTIONS", ["Encapsulated: null-body=0"])), heard(String.includes(end))).pipe(
       Effect.flatMap((answer) => {
         const { header, said, status } = headOf(answer);
         return status === "200" ? Effect.succeed(header("service") ?? header("server") ?? "ICAP") : refused(said);

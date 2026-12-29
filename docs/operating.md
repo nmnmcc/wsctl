@@ -839,11 +839,15 @@ instead, so that no page ever lacks one.
 each file belongs to. **Check again** is for when the scanner has learnt something since or takes larger files, and **Release** for
 when it is mistaken. Both need the permission to change settings.
 
-Three things to know:
+Four things to know:
 
 - **ClamAV takes files of up to 100 MB** as it comes from its makers. For larger downloads, raise `StreamMaxLength`,
   `MaxFileSize` and `MaxScanSize` in its `clamd.conf` together, and set `AlertExceedsMax yes`. Without that, it passes
   what is beyond one of its limits as if it had looked.
+- **A scanner over ICAP is believed that nothing is in a file only once it has had all of it.** Some give the beginning
+  of a large file back while they still read the rest, so that nobody waits in vain. wsctl reads that to its end, and
+  takes a file that comes back shorter than it went for blocked. If the scanner breaks off or answers too early, the
+  file waits.
 - What was stored before there was a scanner was not looked at, and is not looked at later.
 - A scanner knows what is known. It says nothing of a file with a password, unless it is set to do that.
 

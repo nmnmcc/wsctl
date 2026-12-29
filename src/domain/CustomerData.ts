@@ -16,7 +16,7 @@ export const DataPart = Schema.Literals([
   "projects",
   "mails",
   "activity",
-  /** What staff noted about the customer for themselves. */
+  /** What staff noted about the customer for themselves, and what the customer's own pages keep from them. */
   "notes",
 ]);
 export type DataPart = typeof DataPart.Type;
