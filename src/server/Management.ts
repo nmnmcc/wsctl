@@ -6,7 +6,7 @@ import { Array, Effect, Equal, Match, Option, Predicate, Record, Schema, Struct 
 import { RateLimiter } from "effect/persistence";
 
 import type { Answers } from "#domain/CustomFields";
-import { type Delegation, type DomainOutcome, type DomainsChange, isArrivalWork } from "#domain/Domains";
+import type { Arrival, Delegation, DomainOutcome, DomainsChange } from "#domain/Domains";
 import { reasonOf, Refused } from "#domain/Errors";
 import { isAmong, parting, type Passages } from "#domain/ForwardConsents";
 import {
@@ -56,8 +56,9 @@ import { allow, byHand, consult, domainAt, inState, offered, perform, type Subje
 import * as RegistryFields from "./RegistryFields.ts";
 import * as Signing from "./Signing.ts";
 
-/** What the record of a domain says once somebody has led it somewhere, from where it does not follow its hosting. */
-const ledTo = (nameservers: ReadonlyArray<HostName>) => ({ nameservers, awaitsHosting: false });
+/** Records where a domain leads now. Whatever was wanted before is done by that, or nobody wants it any more. */
+export const ledTo = ({ arrival, id }: Domains.Domain, nameservers: ReadonlyArray<HostName>) =>
+  Domains.update(id, { nameservers, hostingId: null, arrival: { ...arrival, nameservers: null } });
 
 /** Has the registrar lead a domain elsewhere, or with nothing to its own name servers. */
 export const applyNameservers = (subject: Subject, nameservers: Delegation | null) =>
@@ -73,26 +74,22 @@ export const applyNameservers = (subject: Subject, nameservers: Delegation | nul
         const known = yield* Effect.option(registrar.find(name));
         return Option.match(known, { onNone: () => [], onSome: Struct.get("nameservers") });
       }),
-    record: ({ id }, servers) => Domains.update(id, ledTo(servers)),
+    record: ledTo,
   });
 
 /** Keeps what a domain is to have that is still to come. Its registrar is told of it once it is there. */
 const prepare = (
   { customerId, id }: Subject,
   action: "contacts" | "lock" | "nameservers" | "unlock",
-  values: Parameters<typeof Domains.update>[1],
+  wanted: Partial<Arrival>,
+  values: Domains.Values = {},
 ) =>
   operation(
     withAccount(customerId)(
       Effect.gen(function* () {
         const domain = yield* Domains.domainFrom(id);
         yield* inState(action)(domain);
-        const works = isArrivalWork(action) ? [action] : [];
-        const isLocked = action === "lock" || action === "unlock" ? action === "lock" : domain.arrival.isLocked;
-        yield* Domains.update(id, {
-          ...values,
-          arrival: { works: Array.union(domain.arrival.works, works), isLocked },
-        });
+        yield* Domains.update(id, { ...values, arrival: { ...domain.arrival, ...wanted } });
         yield* auditAccount({ _tag: "DomainActed", ...Domains.reference(domain), action });
       }),
     ),
@@ -104,9 +101,9 @@ export const setNameservers = Effect.fn("Management.setNameservers")(function* (
 ) {
   const domain = yield* domainAt(subject);
   yield* Domains.isExpected(domain)
-    ? prepare(subject, "nameservers", ledTo(nameservers ?? []))
+    ? prepare(subject, "nameservers", { nameservers: nameservers ?? [] }, { hostingId: null })
     : Predicate.isNull(domain.registrar)
-      ? byHand(subject, "nameservers", ({ id }) => Domains.update(id, ledTo(nameservers ?? [])))
+      ? byHand(subject, "nameservers", (found) => ledTo(found, nameservers ?? []))
       : applyNameservers(subject, nameservers);
 });
 
@@ -121,7 +118,7 @@ export const applyLock = (subject: Subject, isLocked: boolean) =>
 
 export const setLock = Effect.fn("Management.setLock")(function* (subject: Subject, isLocked: boolean) {
   yield* Domains.isExpected(yield* domainAt(subject))
-    ? prepare(subject, isLocked ? "lock" : "unlock", {})
+    ? prepare(subject, isLocked ? "lock" : "unlock", { isLocked })
     : applyLock(subject, isLocked);
 });
 
@@ -194,7 +191,7 @@ export const setContacts = Effect.fn("Management.setContacts")(function* (subjec
   const kept = yield* placed(input);
   const domain = yield* domainAt(subject);
   yield* Domains.isExpected(domain)
-    ? prepare(subject, "contacts", { registrant: kept.registrant })
+    ? prepare(subject, "contacts", { hasNewRegistrant: true }, { registrant: kept.registrant })
     : Predicate.isNull(domain.registrar)
       ? byHand(subject, "contacts", ({ id }) => Domains.update(id, { registrant: kept.registrant }))
       : applyContacts(subject, kept);

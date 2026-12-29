@@ -551,9 +551,7 @@ const begins = Effect.fnUntraced(function* (
     ...(service.endsOn === null ? yield* Services.lasting(today, product?.termDays ?? null) : {}),
   });
   yield* Metering.fromZero(service.id);
-  if (Predicate.isNotNull(service.domain)) {
-    yield* OwnNameservers.follow({ customerId: service.customerId, name: service.domain });
-  }
+  yield* OwnNameservers.follow({ hostingId: service.id });
   if (Array.isReadonlyArrayNonEmpty(settings.panelLinks)) yield* provision(service.id, "links");
   yield* provision(service.id, "paidUntil");
   if (!isWelcomed) return;

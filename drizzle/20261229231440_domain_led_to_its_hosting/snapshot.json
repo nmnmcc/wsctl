@@ -1,0 +1,138 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "75c75c65-65c0-446c-90f1-83a84bea6dc0",
+  "prevIds": [
+    "1ee9750d-bdd5-4a1b-9da8-9e99a0a436c0",
+    "dcb8aacb-9ab5-434b-90a1-ae95e9bd809f"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "hosting_id"
+      ],
+      "writes": [
+        "s|col|public.domains.hosting_id",
+        "n|col|public.domains.hosting_id",
+        "e|col|public.domains.hosting_id"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "awaits_hosting"
+      ],
+      "writes": [
+        "s|col|public.domains.awaits_hosting",
+        "n|col|public.domains.awaits_hosting",
+        "e|col|public.domains.awaits_hosting"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "arrival"
+      ],
+      "writes": [
+        "s|colprop|public.domains.arrival.default"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.domains.arrival"
+      ],
+      "sqlHash": "92e90fd14856b063"
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "domains"
+      ],
+      "writes": [
+        "s|fk|public.domains.domains_hosting_id_services_id_fkey",
+        "n|fk|public.domains.domains_hosting_id_services_id_fkey",
+        "e|fk|public.domains.domains_hosting_id_services_id_fkey",
+        "n|con|public.domains.domains_hosting_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.domains.hosting_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "hosting_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "domains_hosting_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "hosting_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"domains\",\"awaits_hosting\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"domains\",\"arrival\"]",
+      "set": {
+        "default": "'{\"nameservers\":null,\"hasNewRegistrant\":false,\"isLocked\":null}'"
+      }
+    }
+  ]
+}

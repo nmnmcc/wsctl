@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Redacted } from "effect";
+import { Array, Effect, Redacted, Ref } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CartDomain } from "#domain/Cart";
@@ -9,7 +9,9 @@ import * as tables from "#server/database/schema/index";
 import { directions } from "#server/Directions";
 import * as Domains from "#server/Domains";
 import * as Extensions from "#server/Extensions";
+import * as Failures from "#server/Failures";
 import * as Management from "#server/Management";
+import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
 import * as Registration from "#server/Registration";
@@ -103,7 +105,7 @@ layer(World.layer, { buildPerTest: true })("The name servers of a domain for whi
       assert.deepStrictEqual(yield* ledTo, web);
       yield* setUp(service);
       assert.deepStrictEqual(yield* ledTo, web);
-      World.isWith(yield* World.domainNow(domain.id), { nameservers: web, awaitsHosting: false });
+      World.isWith(yield* World.domainNow(domain.id), { nameservers: web, hostingId: null });
     }),
   );
 
@@ -119,7 +121,7 @@ layer(World.layer, { buildPerTest: true })("The name servers of a domain for whi
       const { read } = yield* Database;
       const server = yield* known(read.query.servers.findFirst({ where: { id: serverId } }));
       assert.deepStrictEqual(yield* ledTo, server.nameservers);
-      World.isWith(yield* World.domainNow(domain.id), { nameservers: server.nameservers, awaitsHosting: false });
+      World.isWith(yield* World.domainNow(domain.id), { nameservers: server.nameservers, hostingId: null });
     }),
   );
 
@@ -142,14 +144,57 @@ layer(World.layer, { buildPerTest: true })("The name servers of a domain for whi
       const { domain, service } = yield* ordered(yield* addPlan(), { kind: "transfer", authCode: "code" });
       World.isWith(domain, { status: "pending_transfer" });
       yield* setUp(service);
-      assert.isTrue((yield* World.domainNow(domain.id)).awaitsHosting);
+      assert.strictEqual((yield* World.domainNow(domain.id)).hostingId, service.id);
       yield* World.atRegistrar(name, { status: "active", expiresOn: CalendarDate.make("2026-06-01") });
       yield* Registration.run(domain, "sync");
       yield* World.work;
       const { nameservers, ...now } = yield* World.domainNow(domain.id);
-      World.isWith(now, { status: "active", awaitsHosting: false });
+      World.isWith(now, { status: "active", hostingId: null });
       assert.notDeepEqual(nameservers, [...usual]);
       assert.deepStrictEqual(yield* ledTo, nameservers);
+    }),
+  );
+
+  test.effect(
+    "become those of its server also if the registrar refuses at first, whatever is heard from it by then",
+    () =>
+      Effect.gen(function* () {
+        yield* World.setRules({ nameservers: usual });
+        yield* addServers(["one", pair("one")], ["two", pair("two")]);
+        const { domain, service } = yield* ordered(yield* addPlan());
+        yield* Provisioning.create(service, { isWelcomed: false });
+        const { trouble } = yield* World.Outside;
+        yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Come back tomorrow." }));
+        yield* World.work;
+        yield* Ref.set(trouble, undefined);
+        yield* Registration.run(domain, "sync");
+        World.isWith(yield* World.domainNow(domain.id), { nameservers: usual });
+        const { serverId } = yield* World.serviceNow(service.id);
+        assert(serverId !== null);
+        const { read } = yield* Database;
+        const server = yield* known(read.query.servers.findFirst({ where: { id: serverId } }));
+        yield* operation(Failures.retryAll({}));
+        yield* World.work;
+        assert.deepStrictEqual(yield* ledTo, server.nameservers);
+        World.isWith(yield* World.domainNow(domain.id), { nameservers: server.nameservers, hostingId: null });
+      }),
+  );
+
+  test.effect("are never those of another service of the same name", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ nameservers: usual });
+      yield* addServers(["one", pair("one")], ["two", pair("two")]);
+      const plan = yield* addPlan();
+      const { customerId, domain, service } = yield* ordered(plan);
+      yield* Provisioning.terminate(service, "asked");
+      const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
+      yield* World.pay(invoice, "later");
+      const { read } = yield* Database;
+      const later = yield* known(read.query.services.findFirst({ where: { id: { ne: service.id } } }));
+      yield* setUp(later);
+      World.isWith(yield* World.serviceNow(later.id), { status: "active", domain: name });
+      assert.deepStrictEqual(yield* ledTo, usual);
+      World.isWith(yield* World.domainNow(domain.id), { nameservers: usual });
     }),
   );
 
