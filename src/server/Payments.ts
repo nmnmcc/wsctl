@@ -487,12 +487,16 @@ const bookOther = Effect.fnUntraced(function* (
   );
 });
 
+/** Has the log name the processor as the one who acted, which is so unless staff had it do something. */
+const byItself = <A, E, R>(gateway: GatewayName, booking: Effect.Effect<A, E, R>) =>
+  Effect.provideService(booking, Actor, { _tag: "Gateway", name: gateway });
+
 /** Books what has happened and was told at a time, and answers with the credit notes that it took. */
-const bookEvent = (gateway: GatewayName, event: Event, terms: Terms, toldAt: DateTime.Utc) =>
-  (event._tag === "Refunded"
-    ? bookRefund(gateway, event, terms)
-    : Effect.as(bookOther(gateway, event, toldAt), Array.empty<CorrectionId>())
-  ).pipe(Effect.provideService(Actor, { _tag: "Gateway", name: gateway }));
+const bookEvent = Effect.fnUntraced(function* (gateway: GatewayName, event: Event, terms: Terms, toldAt: DateTime.Utc) {
+  if (event._tag === "Refunded") return yield* bookRefund(gateway, event, terms);
+  yield* byItself(gateway, bookOther(gateway, event, toldAt));
+  return [];
+});
 
 /** What an event is about, as the staff find it at the processor. */
 const referenceOf = (event: Event) => {
@@ -553,7 +557,8 @@ const keepUnbooked = Effect.fnUntraced(function* (
   yield* operation(Failures.record(job, subject, { _tag: "Rule", rule, detail }));
   if (!isMissing && event._tag === "Paid") {
     const { payableId, reference } = event;
-    yield* Effect.ignore(bookEvent(gateway, { _tag: "Pending", payableId, reference }, unasked, toldAt));
+    const pending = { _tag: "Pending", payableId, reference } as const;
+    yield* Effect.ignore(byItself(gateway, bookOther(gateway, pending, toldAt)));
   }
 });
 
@@ -592,7 +597,8 @@ export const bookLater = Effect.fn("Payments.bookLater")(
     readonly event: MoneyMoved;
     readonly gateway: GatewayName;
     readonly toldAt: DateTime.Utc;
-  }) => Effect.mapError(bookEvent(gateway, event, unasked, toldAt), (error) => refusalOf(event, error)),
+  }) =>
+    Effect.mapError(byItself(gateway, bookEvent(gateway, event, unasked, toldAt)), (error) => refusalOf(event, error)),
 );
 
 /** Books what a processor has answered, with the credit notes that it took. */
@@ -609,7 +615,7 @@ const bookAll = Effect.fnUntraced(function* (gateway: GatewayName, events: Reado
 
 /** Books what a processor has answered. Answers whether money has moved: if not, it will be told later. */
 const book = (gateway: GatewayName, events: ReadonlyArray<Event>) =>
-  Effect.map(bookAll(gateway, events, unasked), Struct.get("isBooked"));
+  Effect.map(byItself(gateway, bookAll(gateway, events, unasked)), Struct.get("isBooked"));
 
 /** How often one customer, or whoever has a link, may have processors do something. Stolen cards need many tries. */
 const tries = { limit: 30, window: "1 hour" } as const;
@@ -1013,7 +1019,7 @@ const isInBooks = (gateway: GatewayName, reference: string) =>
 const bookTold = Effect.fnUntraced(function* (gateway: GatewayName, event: Event) {
   const money = event._tag === "Paid" || event._tag === "Refunded" ? event : null;
   const isKnown = money !== null && (yield* isInBooks(gateway, money.reference));
-  const done = yield* bookOrKeep(gateway, event, unasked);
+  const done = yield* byItself(gateway, bookOrKeep(gateway, event, unasked));
   const request = Array.join(
     [
       event._tag,
