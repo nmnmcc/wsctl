@@ -1150,9 +1150,10 @@ If a customer asks for their data or for its deletion, you have to know this:
 - What somebody has [looked for in the help and not found](content.md#the-search) is kept for 30 days, without who it was. People
   type names and addresses there too, so only staff who may see the articles see it.
 
-- Photos tell more than they show: where they were taken, when, and with which device. JPEG, PNG, WebP, AVIF and HEIC, the
-  format of many iPhones, lose that when they are attached to a ticket, a project or a mail, or used in a text, and look as
-  before to the last pixel. Videos are stored as they come, and so is every file that staff put up for download or keep with an account.
+- Photos tell more than they show: where they were taken, when, and with which device. JPEG, PNG, GIF, WebP, AVIF and HEIC,
+  the format of many iPhones, lose that when they are attached to a ticket, a project or a mail, used in a text, or put into
+  an account by its customer, and look as before to the last pixel. The short film that some phones keep in a photo goes as
+  well. Other videos are stored as they come, and so is every file that staff put up for download or keep with an account.
 
 Which law applies to you, and what your privacy notice has to say, wsctl does not know.
 
