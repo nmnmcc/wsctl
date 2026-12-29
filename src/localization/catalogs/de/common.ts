@@ -252,6 +252,8 @@ export const common: Common = {
     automatic: "Automatische Abbuchung",
     notice: "Hinweis vor einer Abbuchung",
     days: "Tage",
+    day: "Abbuchung am Tag des Monats",
+    whenDue: "Bei Fälligkeit",
     limit: "Höchstbetrag pro Abbuchung",
     none: "Keiner",
     next: "Nach einer Ablehnung das nächste belasten",

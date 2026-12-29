@@ -133,5 +133,6 @@ export const customer = ({
     timeZone: text(row.timeZone),
     currency: text(row.currency),
     gateway: module(row.gateway),
+    chargeDay: row.chargeDay === null ? null : Number.make({ number: row.chargeDay }),
     answers: null,
   }) satisfies Said<ProfilePart>;

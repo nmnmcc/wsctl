@@ -1047,6 +1047,10 @@ Customers decide on the same page how that goes for their account:
   payment only**, among the [terms of the customer](#terms-for-one-customer).
 - **Notice before a charge**: a mail so many days before the first charge of an invoice, with the amount and the payment
   method.
+- **Charge on day of the month**, such as the day after payday: whatever is due from that day up to the same day of the next month
+  is charged together on it, so never later than it is due. In a month without the day, the last one counts. Renewals are
+  invoiced as much earlier, so that the customer knows of each charge as long as others do. An invoice that is issued only after the
+  day is charged when it is due, as is one whose due date you change. Another day holds for the invoices from then on.
 - **Limit per charge**: an invoice above it is not charged by itself. It is in the currency of the account, and is gone if
   that changes.
 - **After a decline, charge the next one**: without it, only the first one is charged.
@@ -2635,7 +2639,8 @@ them stand.
   them active again.
 
 The **Preferred payment method** is under **Billing** in the **Customer details**. It is proposed first on all open and
-new invoices, unless the customer chose another in the order.
+new invoices, unless the customer chose another in the order. Beside it is the [day of the month](#kept-payment-methods) on which
+the customer is charged, for whoever asks you for that.
 
 ## Several currencies
 

@@ -545,6 +545,7 @@ export const vocabulary: Messages["vocabulary"] = {
     timeZone: "Time zone",
     currency: "Currency",
     gateway: "Preferred payment method",
+    chargeDay: "Charge on day of the month",
     answers: "Other details",
   },
   actorKind: {

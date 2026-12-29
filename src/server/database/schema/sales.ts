@@ -359,6 +359,11 @@ export const invoices = snakeCase.table(
     issuedOn: day().notNull(),
     /** Until when it can be paid. Staff can give more time than the invoice says. */
     dueOn: day().notNull(),
+    /**
+     * The day on which it is charged first, if its customer had chosen a day of the month when it was issued. Without
+     * one that follows from the day on which it is due.
+     */
+    chargeOn: day(),
     /** The day that the invoice says, as soon as it is final. */
     dueAsIssued: day(),
     /** When all of it was paid for the first time. */

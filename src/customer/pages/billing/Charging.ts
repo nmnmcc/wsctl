@@ -92,6 +92,7 @@ export const ChargingRules = Html.component({
                 unit: own.days,
                 none: own.none,
               }),
+              fields.optionalInteger(fields.cell("day"), { label: own.day, none: own.whenDue }),
               fields.optionalAmount(fields.cell("limit"), currency, { label: own.limit, none: own.none }),
               fields.checkbox(fields.cell("usesCredit"), { label: own.usesCredit }),
               fields.checkbox(fields.cell("chargesNext"), { label: own.next }),

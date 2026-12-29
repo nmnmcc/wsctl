@@ -272,6 +272,9 @@ export const common = {
     automatic: "Automatic charges",
     notice: "Notice before a charge",
     days: "days",
+    day: "Charge on day of the month",
+    /** There is no such day. */
+    whenDue: "When due",
     limit: "Limit per charge",
     /** There is no notice, or no limit. */
     none: "None",

@@ -68,6 +68,12 @@ export const PayMethodOrder = Schema.Array(PayMethodId).check(
 );
 export type PayMethodOrder = typeof PayMethodOrder.Type;
 
+/**
+ * A day of the month on which an account is charged, or the last day of a month that has no such day. What is due from one of
+ * them up to the next is invoiced before it, and charged together.
+ */
+export const ChargeDay = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 31 }));
+
 /** How the invoices of an account are paid by themselves. */
 export const Charging = Schema.Struct({
   /** Whether each new invoice takes what it can from the credit. Until the customer decides, it is as the operator has set it. */
@@ -80,6 +86,8 @@ export const Charging = Schema.Struct({
   noticeDays: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 30 }))),
   /** Whether the next payment method is charged on the same day if one is declined. */
   chargesNext: Schema.Boolean,
+  /** The day of the month on which invoices are charged. With null, each is charged when it is due. */
+  day: Schema.NullOr(ChargeDay),
 });
 export type Charging = typeof Charging.Type;
 

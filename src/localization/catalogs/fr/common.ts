@@ -260,6 +260,8 @@ export const common: Common = {
     automatic: "Prélèvement automatique",
     notice: "Préavis avant un prélèvement",
     days: "jours",
+    day: "Jour du prélèvement dans le mois",
+    whenDue: "À l’échéance",
     limit: "Plafond par prélèvement",
     none: "Aucun",
     next: "Après un refus, débiter le suivant",

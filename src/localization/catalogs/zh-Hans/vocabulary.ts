@@ -528,6 +528,7 @@ export const vocabulary: Messages["vocabulary"] = {
     timeZone: "时区",
     currency: "货币",
     gateway: "首选付款方式",
+    chargeDay: "每月扣款日",
     answers: "其他资料",
   },
   actorKind: {

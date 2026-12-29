@@ -302,8 +302,8 @@ const skipped: Readonly<
     (invoice: Ledger.Invoice, office: Office["Service"]) => Partial<typeof tables.invoices.$inferInsert>
   >
 > = {
-  charge: ({ chargesTried, dueOn }, { settings, today }) => ({
-    chargesTried: past(chargeDays(dueOn, settings), chargesTried, today),
+  charge: (invoice, { settings, today }) => ({
+    chargesTried: past(chargeDays(invoice, settings), invoice.chargesTried, today),
   }),
   remind: ({ dueOn, issuedOn, remindersSent }, { settings, today }) => {
     const days = noticeDays(dueOn, settings);

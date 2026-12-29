@@ -582,6 +582,7 @@ export const ProfilePart = Schema.Literals([
   "timeZone",
   "currency",
   "gateway",
+  "chargeDay",
   "answers",
 ]);
 export type ProfilePart = typeof ProfilePart.Type;

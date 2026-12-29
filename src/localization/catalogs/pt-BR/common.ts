@@ -260,6 +260,8 @@ export const common: Common = {
     automatic: "Cobrança automática",
     notice: "Aviso antes de uma cobrança",
     days: "dias",
+    day: "Dia da cobrança no mês",
+    whenDue: "No vencimento",
     limit: "Limite por cobrança",
     none: "Nenhum",
     next: "Depois de uma recusa, cobrar a próxima",

@@ -39,8 +39,8 @@ const pricesOf = Array.map(Struct.get<Installment, "price">("price"));
 
 /** What is charged by itself next, and on which day. */
 const nextCharge = (entries: ReadonlyArray<OutlookEntry>) => {
-  const charged = Array.flatMap(entries, ({ method, payments }) =>
-    method === null ? [] : Array.map(payments, (payment) => ({ ...payment, method })),
+  const charged = Array.flatMap(entries, ({ charge, method }) =>
+    method === null || charge === null ? [] : [{ ...charge, method }],
   );
   const days = Array.map(charged, Struct.get("day"));
   return pipe(

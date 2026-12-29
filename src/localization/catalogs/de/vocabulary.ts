@@ -550,6 +550,7 @@ export const vocabulary: Messages["vocabulary"] = {
     timeZone: "Zeitzone",
     currency: "Währung",
     gateway: "Bevorzugtes Zahlungsmittel",
+    chargeDay: "Abbuchung am Tag des Monats",
     answers: "Weitere Angaben",
   },
   actorKind: {

@@ -1,0 +1,110 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "aa029556-9e62-4dc2-b65a-0caa969b642d",
+  "prevIds": [
+    "98a13088-5edf-46f3-b011-af2edab0fb6e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "charge_day"
+      ],
+      "writes": [
+        "s|col|public.customers.charge_day",
+        "n|col|public.customers.charge_day",
+        "e|col|public.customers.charge_day"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "charge_on"
+      ],
+      "writes": [
+        "s|col|public.invoices.charge_on",
+        "n|col|public.invoices.charge_on",
+        "e|col|public.invoices.charge_on"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "customers"
+      ],
+      "writes": [
+        "s|ck|public.customers.customers_charge_day",
+        "n|ck|public.customers.customers_charge_day",
+        "e|ck|public.customers.customers_charge_day",
+        "n|con|public.customers.customers_charge_day"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customers.charge_day"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "charge_day",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "charge_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "customers_charge_day",
+        "value": "\"charge_day\" between 1 and 31",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -247,6 +247,8 @@ export const common: Common = {
     automatic: "自动扣款",
     notice: "扣款前通知",
     days: "天",
+    day: "每月扣款日",
+    whenDue: "到期时",
     limit: "单笔上限",
     none: "无",
     next: "扣款被拒后改用下一种",

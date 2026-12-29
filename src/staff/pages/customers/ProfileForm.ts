@@ -45,7 +45,7 @@ const factsOf = <const Names extends ReadonlyArray<keyof typeof CustomerFacts.fi
 
 const Contact = reachable(factsOf(["name", "reading", "company", "phone", "address"]));
 const Address = reachable(factsOf(["address"]));
-const Billing = factsOf(["taxId", "currency", "groupId", "gateway"]);
+const Billing = factsOf(["taxId", "currency", "groupId", "gateway", "chargeDay"]);
 const Receiving = factsOf(["receiving"]);
 const Communication = factsOf(["language", "timeZone", "marketing", "entryLinks"]);
 
@@ -169,6 +169,10 @@ export const ProfileForm = Html.component({
                 fields.optionalSelect(fields.cell("gateway"), {
                   label: own.gateway,
                   options: gatewayChoices(words.naming),
+                }),
+                fields.optionalInteger(fields.cell("chargeDay"), {
+                  label: common.charging.day,
+                  none: common.charging.whenDue,
                 }),
                 fields.finish(common.save, back),
               );

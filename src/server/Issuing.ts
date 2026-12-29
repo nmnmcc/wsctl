@@ -7,6 +7,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { ContactId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { Party } from "#domain/Party";
+import { chargedFirst } from "#domain/Pursuit";
 import { companyCountry, type Settings } from "#domain/Settings";
 import type * as Tax from "#domain/Tax";
 
@@ -104,6 +105,7 @@ export const fillIn = Effect.fn("Issuing.fillIn")(function* (invoice: Invoice) {
 export const propose = Effect.fn("Issuing.propose")(function* (invoice: Invoice, policy: Tax.Policy) {
   const writer = yield* Writer;
   const { settings, today } = yield* Office;
+  const { customer } = yield* Account;
   const number = yield* Numbers.take("proforma");
   const dueOn = CalendarDate.max(invoice.dueOn, today);
   const paying = yield* payer;
@@ -118,6 +120,7 @@ export const propose = Effect.fn("Issuing.propose")(function* (invoice: Invoice,
       status: "unpaid",
       issuedOn: today,
       dueOn,
+      chargeOn: chargedFirst({ dueOn, issuedOn: today }, settings, customer),
     })
     .where(eq(tables.invoices.id, invoice.id));
   return number;
@@ -127,6 +130,7 @@ export const propose = Effect.fn("Issuing.propose")(function* (invoice: Invoice,
 export const issue = Effect.fn("Issuing.issue")(function* (invoice: Invoice, policy: Tax.Policy) {
   const writer = yield* Writer;
   const { settings, today } = yield* Office;
+  const { customer } = yield* Account;
   const number = yield* Numbers.take("invoice");
   const due = CalendarDate.max(invoice.dueOn, today);
   const paying = yield* payer;
@@ -144,6 +148,7 @@ export const issue = Effect.fn("Issuing.issue")(function* (invoice: Invoice, pol
       status: "unpaid",
       issuedOn: today,
       dueOn: due,
+      chargeOn: chargedFirst({ dueOn: due, issuedOn: today }, settings, customer),
       dueAsIssued: due,
       electronic,
       // What an earlier system has only asked for is an invoice of this one.

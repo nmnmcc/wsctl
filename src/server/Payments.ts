@@ -1162,7 +1162,7 @@ export const usual = Effect.gen(function* () {
  */
 export const chargeOf = Effect.fnUntraced(function* (
   invoice: Parameters<typeof Ledger.balanceOf>[0] &
-    Pick<Ledger.Invoice, "chargesTried" | "dueOn" | "gateway" | "hold" | "id" | "owed" | "status">,
+    Pick<Ledger.Invoice, "chargeOn" | "chargesTried" | "dueOn" | "gateway" | "hold" | "id" | "owed" | "status">,
 ) {
   const day = invoice.status === "unpaid" ? Invoices.nextCharge(invoice, yield* Office) : null;
   const [method, next = null] = (yield* charged)(invoice.gateway, Ledger.balanceOf(invoice), invoice.id);

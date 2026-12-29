@@ -248,6 +248,8 @@ export const common: Common = {
     automatic: "自動決済",
     notice: "決済前のお知らせ",
     days: "日前",
+    day: "毎月の決済日",
+    whenDue: "お支払い期限日",
     limit: "1 回の決済の上限",
     none: "なし",
     next: "決済できないときは次の方法を使用",
