@@ -13,7 +13,7 @@ import { CountryCode } from "#domain/Text";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { Http, opened } from "./modules/Http.ts";
+import { atMost, Http, opened } from "./modules/Http.ts";
 import { unreachable } from "./modules/ModuleError.ts";
 import { Office, operation } from "./Operation.ts";
 
@@ -51,37 +51,52 @@ export const isDue = Effect.gen(function* () {
 
 const list = new URL("/pub/stats/ripencc/nro-stats/latest/nro-delegated-stats", Outgoing.registries);
 
-/** Everything there has the form `registry|country|kind|start|size|date|state`. From what was given to nobody yet, nobody comes, so it is left out. */
+/** In bytes. The list has 57 MB, and one that is many times as long is not it. */
+const largest = 512 * 1024 * 1024;
+
+/**
+ * Everything there has the form `registry|country|kind|start|size|date|state`. From what was given to nobody yet, nobody
+ * comes, so it is left out. What is kept of an entry is its first address and, after a space, its country if it has one.
+ */
 const entryIn = (line: string) => {
   const [registry, code, , start = "", , , state] = String.split("|")(line);
   if (registry !== "iana" && state !== "assigned" && state !== "allocated") return Option.none();
-  const country = registry === "iana" ? null : Option.getOrNull(Schema.decodeUnknownOption(CountryCode)(code));
-  return Option.map(Result.getSuccess(NetAddress.ipFromString(start)), (address) => ({
-    start: NetAddress.formatIp(address),
-    country,
-  }));
+  const country = registry === "iana" ? Option.none() : Schema.decodeUnknownOption(CountryCode)(code);
+  return Option.map(
+    Result.getSuccess(NetAddress.ipFromString(start)),
+    (address) => `${NetAddress.formatIp(address)} ${Option.getOrElse(country, () => "")}`,
+  );
 };
 
 const isOfNetwork = (line: string) => /^[a-z]+\|[A-Z]*\|ipv[46]\|[^*]/u.test(line);
 const toldIn = (line: string) => /^nro\|\*\|ipv[46]\|\*\|(\d+)\|summary/u.exec(line)?.[1] ?? "0";
 
-/** What some lines of the list have: how many networks there are in it as a whole stands at its beginning. */
+/**
+ * What some lines of the list have: how many networks there are in it as a whole stands at its beginning. The entries are
+ * one text, a line each, so that what is kept of the list until all of it has come is little beside the list.
+ */
 const part = (lines: ReadonlyArray<string>) => {
   const own = Array.filter(lines, isOfNetwork);
+  const entries = Array.getSomes(Array.map(own, entryIn));
   return {
-    entries: Array.getSomes(Array.map(own, entryIn)),
+    entries: Array.join(entries, "\n"),
+    kept: entries.length,
     seen: own.length,
     told: Number.sumAll(Array.map(lines, (line) => globalThis.Number(toldIn(line)))),
   };
 };
 
-/** Takes the list and puts it in the place of the one before. */
+/**
+ * Takes the list and puts it in the place of the one before. It goes to the database piece by piece, which puts it in
+ * order: a statement with all of it takes several times the memory of the list.
+ */
 export const take = Effect.gen(function* () {
   const { verifying } = yield* Http;
   const answer = yield* opened(verifying, HttpClientRequest.get(list));
   if (Result.isFailure(answer))
     return yield* unreachable(`${list.host} answered with status ${answer.failure.status}.`);
   const parts = yield* answer.success.pipe(
+    atMost(largest),
     Stream.decodeText,
     Stream.splitLines,
     Stream.mapArray((lines) => [part(lines)]),
@@ -91,35 +106,44 @@ export const take = Effect.gen(function* () {
       orElse: () => unreachable("The list of the registries did not come within 15 minutes."),
     }),
   );
-  const count = (of: "seen" | "told") => Number.sumAll(Array.map(parts, Struct.get(of)));
+  const count = (of: "seen" | "told" | "kept") => Number.sumAll(Array.map(parts, Struct.get(of)));
   if (count("seen") === 0 || count("seen") !== count("told")) {
     return yield* unreachable("The list of the registries is not complete.");
   }
-  const entries = Array.flatMap(parts, Struct.get("entries"));
   return yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
       const { now } = yield* Office;
       yield* writer.delete(networkCountries);
+      // Of an address that the list names twice, the first entry holds.
+      yield* Effect.forEach(
+        parts,
+        ({ entries }) =>
+          writer
+            .insert(networkCountries)
+            .select(
+              () => sql`
+              select split_part(entry, ' ', 1)::inet, nullif(split_part(entry, ' ', 2), '')
+              from unnest(string_to_array(${entries}, E'\n')) as entry`,
+            )
+            .onConflictDoNothing(),
+        { discard: true },
+      );
       // Neighbours in the same country are one entry.
-      yield* writer.insert(networkCountries).select(
-        () => sql`
-        select start, country from (
+      yield* writer.delete(networkCountries).where(sql`${networkCountries.start} in (
+        select start from (
           select start, country, lag(country) over all_of_them as before, row_number() over all_of_them as place
-          from unnest(
-            ${sql.param(Array.map(entries, Struct.get("start")))}::inet[],
-            ${sql.param(Array.map(entries, Struct.get("country")))}::text[]
-          ) as given (start, country)
+          from ${networkCountries}
           window all_of_them as (partition by family(start) order by start)
         ) as sorted
-        where place = 1 or country is distinct from before`,
-      );
+        where place > 1 and country is not distinct from before
+      )`);
       const value = yield* Effect.orDie(Schema.encodeEffect(Stored)({ takenAt: now }));
       yield* writer
         .insert(settings)
         .values({ key, value })
         .onConflictDoUpdate({ target: settings.key, set: { value } });
-      return entries.length;
+      return count("kept");
     }),
   );
 }).pipe(Effect.withSpan("NetworkCountries.take"));

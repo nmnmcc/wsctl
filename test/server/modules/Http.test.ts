@@ -5,13 +5,13 @@ import { createServer } from "node:https";
 
 import { NodeHttpClient, NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Record, Ref, Schema, String, Struct } from "effect";
+import { Array, Effect, Layer, Option, Record, Ref, Result, Schema, Stream, String, Struct } from "effect";
 import { Headers, HttpClient, HttpClientRequest, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { IpNetwork } from "effect/net";
 
 import { Fingerprint } from "#domain/Servers";
 import { HostName } from "#domain/Text";
-import { exchange, glance, Http, json, opened, Visited } from "#server/modules/Http";
+import { atMost, exchange, glance, Http, json, opened, Visited } from "#server/modules/Http";
 import * as Undici from "#server/modules/Undici";
 import { Reach } from "#server/security/Reach";
 
@@ -236,6 +236,18 @@ layer(reaching(["127.0.0.0/8"]), { excludeTestServices: true })(
     );
   },
 );
+
+layer(Layer.empty)("An answer that somebody keeps", (test) => {
+  test.effect("breaks off once it is longer than they take", () =>
+    Effect.gen(function* () {
+      const pieces = Stream.fromIterable(Array.replicate(new TextEncoder().encode("long"), 300));
+      const read = (bytes: number) => pieces.pipe(atMost(bytes), Stream.decodeText, Stream.mkString, Effect.result);
+      assert.deepStrictEqual(Result.map(yield* read(1200), String.length), Result.succeed(1200));
+      const failure = Result.getFailure(yield* read(1199));
+      assert.deepStrictEqual(Option.map(failure, Struct.get("detail")), Option.some("The answer is too long."));
+    }),
+  );
+});
 
 /** What is said of an answer that should have been something else. */
 const said = (type: string, text: string, status = 200) =>

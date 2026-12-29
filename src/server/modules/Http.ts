@@ -60,7 +60,7 @@ export interface Answer {
   readonly text: string;
 }
 
-/** In characters. No answer that is understood here comes near it. */
+/** In bytes. No answer that is understood here comes near it. */
 const largest = 8 * 1024 * 1024;
 
 /** What the usual codes of Node.js mean. It uses them for whatever went wrong between two machines. */
@@ -132,17 +132,24 @@ const timely = <A, R>(
     }),
   );
 
+/** Breaks an answer off once it has brought more than so many bytes, so that none fills the memory of whoever keeps it. */
+export const atMost =
+  (bytes: number) =>
+  <E, R>(pieces: Stream.Stream<Uint8Array, E, R>): Stream.Stream<Uint8Array, E | ModuleError, R> =>
+    Stream.mapAccumEffect(pieces, Function.constant(0), (read, piece) =>
+      read + piece.length > bytes
+        ? unreachable("The answer is too long.")
+        : Effect.succeed([read + piece.length, [piece]]),
+    );
+
 /** Reads an answer as a whole. One without a body, such as `204 No Content`, says nothing. */
 const textOf = (response: HttpClientResponse.HttpClientResponse) =>
   Effect.map(
     response.stream.pipe(
       Stream.catchReason("HttpClientError", "EmptyBodyError", () => Stream.empty),
+      atMost(largest),
       Stream.decodeText,
-      Stream.runFoldEffect(
-        () => "",
-        (read, piece) =>
-          read.length + piece.length > largest ? unreachable("The answer is too long.") : Effect.succeed(read + piece),
-      ),
+      Stream.mkString,
     ),
     (text): Answer => ({ status: response.status, headers: response.headers, text }),
   );
@@ -173,7 +180,8 @@ export const glance = Effect.fn("Http.glance", { kind: "client" })(
 /**
  * Sends a request for something that is too large to be read at once, such as
  * a file. A successful answer comes as a stream of what it brings, and any
- * other is read like those of `exchange`.
+ * other is read like those of `exchange`. Whoever keeps what the stream
+ * brings takes it `atMost` so long.
  */
 export const opened = Effect.fn("Http.opened", { kind: "client" })(function* (
   client: HttpClient.HttpClient,
