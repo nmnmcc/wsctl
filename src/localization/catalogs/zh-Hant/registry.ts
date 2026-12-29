@@ -23,6 +23,16 @@ export const registry: RegistryWords = {
     sc: "薩丁文",
     syr: "敘利亞文",
   },
+  /** What a domain goes through after its expiry, as long as it can be renewed. */
+  late: {
+    stage: "階段",
+    stages: { grace: "寬限期", redemption: "贖回期" },
+    stageEnds: { grace: "寬限期結束", redemption: "贖回期結束" },
+    deletion: "刪除",
+    prices: "各階段價格",
+    renewal: "續費",
+    fee: "費用",
+  },
   person: {
     givenName: "名字",
     givenNameHint: "單名也填此處",

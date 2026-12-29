@@ -1545,6 +1545,9 @@ long they usually are, and each extension can have other days:
 
 Without a fee for the redemption, a domain is lost here when its grace period is over, as you would pay for getting it back.
 
+While a domain is in one of them, its page says until when it can be renewed, and what that costs in each period with taxes. The
+customer and you see the same.
+
 When a period with a fee begins, wsctl takes the unpaid renewal off its invoice, and writes a new one for it with the
 fee. Where there is no invoice, because the domain does not renew automatically, the customer can still [renew
 it](#domains-paid-ahead). Nobody is charged automatically for a redemption: the customer pays that invoice, or loses the

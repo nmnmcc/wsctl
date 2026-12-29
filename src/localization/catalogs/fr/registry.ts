@@ -23,6 +23,16 @@ export const registry: RegistryWords = {
     sc: "sarde",
     syr: "syriaque",
   },
+  /** What a domain goes through after its expiry, as long as it can be renewed. */
+  late: {
+    stage: "Phase",
+    stages: { grace: "Délai de grâce", redemption: "Période de rédemption" },
+    stageEnds: { grace: "Fin du délai de grâce", redemption: "Fin de la période de rédemption" },
+    deletion: "Suppression",
+    prices: "Prix selon la date",
+    renewal: "Renouvellement",
+    fee: "Frais",
+  },
   person: {
     givenName: "Prénom",
     givenNameHint: "Aussi un nom unique",

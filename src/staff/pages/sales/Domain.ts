@@ -1,9 +1,10 @@
 /** A domain: what state it is in, who it belongs to, and what can be done with it here and at its registrar. */
-import { Array, Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { keptFacts, withGaps } from "#components/CustomFields";
+import { endsOf, LatePrices, phaseOf } from "#components/domain/Late";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
@@ -85,6 +86,10 @@ export const Domain = Html.component({
         const proofs = Array.flatMap(domain.notices, proofsOf);
 
         const isLive = isLiveDomain(domain.status);
+        const phase = phaseOf(domain);
+        /** The last day of all stages, while it is in one of them. */
+        const renewableUntil =
+          phase === null ? null : Option.getOrNull(Option.map(Array.last(domain.late), Struct.get("until")));
         /** The domain and what it has beside its name, for the time that a renewal pays for. */
         const costs: Array.NonEmptyReadonlyArray<Cost> = [
           { key: "domain", name: titles.Domain, state: vocabulary.domainStatus[domain.status], amount: recurring },
@@ -113,8 +118,17 @@ export const Domain = Html.component({
                   notices: [...notices, registrar === null && Notice(h, "info", own.noRegistrar)],
                   figures: Figures(h, [
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
-                    [domains.expiresOn, expiresOn === null ? null : Day(h, words, expiresOn)],
+                    [
+                      domains.expiresOn,
+                      expiresOn === null
+                        ? null
+                        : h.span.class(phase === null ? "" : "late").children(Day(h, words, expiresOn)),
+                    ],
                     [own.autoRenew, domain.autoRenew ? own.isOn : own.isOff],
+                    [
+                      own.renewableUntil,
+                      renewableUntil === null ? null : h.span.class("late").children(Day(h, words, renewableUntil)),
+                    ],
                     [sales.price, sales.priceFor(format.money(recurring), format.count(domain.years))],
                     [
                       sales.priceChange.next,
@@ -128,6 +142,7 @@ export const Domain = Html.component({
                     [sales.orderedOn, domain.registeredOn],
                     [sales.nextDue, domain.nextDue],
                     [domains.expiresOn, expiresOn],
+                    ...(phase === null ? [] : endsOf(words, domain.late)),
                   ]),
                   aside: [
                     DomainSettings(h, { props: domain }),
@@ -170,6 +185,7 @@ export const Domain = Html.component({
                     History(h, { props: { kind: "Domain", id } }),
                   ],
                 },
+                phase !== null && LatePrices(h, words, domain.late, phase),
                 Array.contains(actions, "sync")
                   ? DomainRegistry(h, { props: domain })
                   : // Without a registrar that tells them, there is only what staff have noted.

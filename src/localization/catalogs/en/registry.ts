@@ -24,6 +24,16 @@ export const registry = {
     sc: "Sardinian",
     syr: "Syriac",
   },
+  /** What a domain goes through after its expiry, as long as it can be renewed. */
+  late: {
+    stage: "Stage",
+    stages: { grace: "Grace period", redemption: "Redemption" },
+    stageEnds: { grace: "Grace period ends", redemption: "Redemption ends" },
+    deletion: "Deletion",
+    prices: "Price by date",
+    renewal: "Renewal",
+    fee: "Fee",
+  },
   /** What registries want to know of someone. */
   person: {
     givenName: "Given name",

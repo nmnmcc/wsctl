@@ -698,6 +698,7 @@ export const sales = {
     unlocked: (name: string) => `${name} unlocked`,
     renewal: "Renewal",
     autoRenew: "Auto-renewal",
+    renewableUntil: "Renewable until",
     isOn: "On",
     isOff: "Off",
     turnOffConsequence: "Unpaid renewal invoices are withdrawn; the domain expires at the end of its term",

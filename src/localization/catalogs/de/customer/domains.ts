@@ -29,14 +29,8 @@ export const domains: CustomerTexts["domains"] = {
     expiredFor: (n: Count) =>
       plural(n, { one: `Seit ${n.text} Tag abgelaufen`, other: `Seit ${n.text} Tagen abgelaufen` }),
     renewFor: (amount) => `Für ${amount} verlängern`,
-    stage: "Phase",
-    stages: { grace: "Nachfrist", redemption: "Wiederherstellungsfrist" },
-    stageEnds: { grace: "Ende der Nachfrist", redemption: "Ende der Wiederherstellungsfrist" },
     onceRenewed: "Nach Verlängerung bis",
     renewal: (amount) => `Verlängerung für ${amount}`,
-    deletion: "Löschung",
-    latePrices: "Preis nach Zeitpunkt",
-    fee: "Gebühr",
   },
   leads: {
     title: "Ziele",

@@ -665,6 +665,7 @@ export const sales: StaffTexts["sales"] = {
     unlocked: (name: string) => `${name} 已解锁`,
     renewal: "续费",
     autoRenew: "自动续费",
+    renewableUntil: "可续费至",
     isOn: "已开启",
     isOff: "已关闭",
     turnOffConsequence: "未付的续费账单撤销；域名到期后失效",
