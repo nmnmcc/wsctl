@@ -72,7 +72,7 @@ export const DomainActions = Html.component({
       const name = words.format.host(h.props.name);
       const params = { id };
       const isLive = isLiveDomain(status);
-      const asking = (form: "done" | "handover") => StaffRoute.Domain.href({ params, search: { form } });
+      const asking = (form: "done" | "handover" | "recall") => StaffRoute.Domain.href({ params, search: { form } });
       return h.div.class("actions").children(
         ...Array.map(
           Array.filter(ordered, (work) => Array.contains(actions, work)),
@@ -103,6 +103,8 @@ export const DomainActions = Html.component({
                   icon: "check",
                   href: asking("done"),
                 },
+              Array.contains(actions, "recall") &&
+                visit.may("services.commands") && { label: own.recall.title, icon: "close", href: asking("recall") },
               visit.may("services.change") && {
                 label: common.edit,
                 icon: "edit",

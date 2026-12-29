@@ -206,6 +206,7 @@ export const customers = {
     deeds: {
       Renew: "Renew",
       Spare: "Postpone suspension",
+      GuaranteePrice: "Guarantee price",
       Gateway: "Payment method",
       ServiceStatus: "Service status",
       DomainStatus: "Domain status",

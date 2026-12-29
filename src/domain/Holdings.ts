@@ -12,7 +12,7 @@ import type { Permission } from "./Permission.ts";
 import { CustomerName, DomainName, ServiceName } from "./Reference.ts";
 import { PanelWork } from "./Services.ts";
 import { few, Refusals } from "./Several.ts";
-import { TicketNumber } from "./Support.ts";
+import { TicketName } from "./Support.ts";
 import { DomainStatus, ServiceStatus } from "./Vocabulary.ts";
 
 const oneOfThem = Schema.makeFilter(
@@ -55,7 +55,7 @@ export const Belongings = Schema.Struct({
   ),
   domains: Schema.Array(Schema.Struct({ ...DomainName.fields, nextDue: CalendarDate })),
   /** Those about the services. */
-  tickets: Schema.Array(Schema.Struct({ id: TicketId, number: TicketNumber, subject: Schema.String })),
+  tickets: Schema.Array(TicketName),
 });
 export type Belongings = typeof Belongings.Type;
 
@@ -70,6 +70,8 @@ export const HoldingsWork = Schema.TaggedUnion({
   Gateway: { gateway: Schema.NullOr(GatewayName) },
   /** What each period costs before the discount of a customer's group. */
   Price: { amount: Price },
+  /** The last day on which a period can begin that costs no more than what is agreed. */
+  GuaranteePrice: { until: Schema.NullOr(CalendarDate) },
   /** Without an amount each service costs what the catalogue asks for in the cycle. */
   Cycle: { cycle: Recurring, amount: Schema.NullOr(Price) },
   /** The first day that is not paid for. */
@@ -95,6 +97,7 @@ export const HoldingsDeed = Schema.Literals([
   "AutoRenew",
   ...RegistrarDeed.literals,
   "Price",
+  "GuaranteePrice",
   "Cycle",
   "NextDue",
   "Spare",

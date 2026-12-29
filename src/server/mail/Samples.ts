@@ -59,6 +59,7 @@ const particular = (
     DeletionAhead: deleted,
     ServiceDeletedSoon: deleted,
     DomainTransferFailed: { reason: "" },
+    DomainTransferStopped: { reason: "" },
     StaffCancellation: { reason: "" },
     StaffQuoteMessage: { event: "", details: valuesOf([], messages) },
     PaymentFailed: { reason: vocabulary.failureCause.funds },

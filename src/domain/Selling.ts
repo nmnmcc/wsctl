@@ -7,7 +7,7 @@ import { CartAddon, CartDomain, CartProduct, extrasOf, isOrderable } from "./Car
 import { Cycle } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
 import { Reason } from "./Errors.ts";
-import { PayMethodId } from "./Ids.ts";
+import { PayMethodId, TicketId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
 import { KeptMethod } from "./Payments.ts";
@@ -100,6 +100,8 @@ export const Sale = Schema.Struct({
    */
   beginsAtOnce: Schema.optionalKey(Schema.Boolean),
   invoicing: Invoicing,
+  /** The ticket in which the customer asked for it. */
+  ticketId: Schema.optionalKey(TicketId),
 });
 export type Sale = typeof Sale.Type;
 

@@ -205,6 +205,7 @@ export const customers: StaffTexts["customers"] = {
     deeds: {
       Renew: "更新する",
       Spare: "停止を猶予する",
+      GuaranteePrice: "価格を据え置く",
       Gateway: "お支払い方法",
       ServiceStatus: "サービスのステータス",
       DomainStatus: "ドメインのステータス",

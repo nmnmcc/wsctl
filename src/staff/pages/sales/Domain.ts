@@ -136,6 +136,10 @@ export const Domain = Html.component({
                         ? null
                         : common.priceFrom(format.money(domain.planned.price), format.day(domain.planned.from)),
                     ],
+                    [
+                      common.priceGuaranteedUntil,
+                      domain.priceGuaranteedUntil === null ? null : Day(h, words, domain.priceGuaranteedUntil),
+                    ],
                     [domains.registrar, registrar === null ? null : moduleName(registrar, words.naming)],
                   ]),
                   timeline: Timeline(h, words, isLive ? vocabulary.domainStatus[domain.status] : null, [

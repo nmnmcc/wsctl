@@ -1,6 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, String } from "effect";
 
+import { Positive } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
 import type { QuoteInput } from "#domain/Quotes";
@@ -11,6 +12,7 @@ import * as tables from "#server/database/schema/index";
 import * as Handovers from "#server/Handovers";
 import * as Merging from "#server/Merging";
 import { known, operation } from "#server/Operation";
+import * as Payments from "#server/Payments";
 import * as Quotes from "#server/Quotes";
 
 import { addMember } from "../support/desk.ts";
@@ -91,6 +93,34 @@ const affiliate = Effect.gen(function* () {
 });
 
 layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
+  test.effect("that says where the money is that they get back", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+      const amount = World.dollars(1000);
+      const paid = { payableId: invoice.id, reference: "card-1", amount, method: "Visa •••• 4242" } as const;
+      yield* World.tell({ _tag: "Paid", ...paid, fee: null, kept: null });
+      const payment = yield* known(
+        Database.use(({ read }) => read.query.transactions.findFirst({ where: { reference: "card-1" } })),
+      );
+      yield* World.tell({ _tag: "Refunded", payment: "card-1", reference: "back-1", amount: World.dollars(300) });
+      yield* Payments.refund(payment.id, {
+        invoiceId: invoice.id,
+        amount: Positive.make(200),
+        way: { _tag: "Credit" },
+        reason: "",
+        notify: true,
+      });
+      yield* World.work;
+      const { text } = yield* onlyAbout("Refund for invoice");
+      assert.include(text, "Amount: US$3.00\nRefunded via: Visa •••• 4242\n");
+      const { text: credited } = yield* onlyAbout("Credit from invoice");
+      assert.include(credited, "Amount: US$2.00\n");
+      assert.include(credited, "New credit: US$2.00\n");
+    }),
+  );
+
   test.effect("once, when a payment was begun that takes some days", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

@@ -429,7 +429,11 @@ export const StaffRoute = Route.union({
       saving,
     },
   }),
-  NewOrder: Route.make("/admin/customers/:id/new-order", { params: { id: CustomerId } }),
+  /** What a customer asked for in a ticket is ordered from there. */
+  NewOrder: Route.make("/admin/customers/:id/new-order", {
+    params: { id: CustomerId },
+    search: { ticket: Schema.optionalKey(TicketId) },
+  }),
   Order: Route.make("/admin/orders/:id", {
     params: { id: OrderId },
     search: { form: Schema.optionalKey(OrderForm) },
@@ -499,7 +503,7 @@ export const StaffRoute = Route.union({
   NewDomain: Route.make("/admin/customers/:id/new-domain", { params: { id: CustomerId } }),
   Domain: Route.make("/admin/domains/:id", {
     params: { id: DomainId },
-    search: { form: Schema.optionalKey(Schema.Literals(["done", "handover", "registry"])) },
+    search: { form: Schema.optionalKey(Schema.Literals(["done", "handover", "recall", "registry"])) },
   }),
   EditDomain: Route.make("/admin/domains/:id/edit", { params: { id: DomainId } }),
   DomainFindings: Route.make("/admin/domain-findings", { search: DomainFindingFilter.fields }),
@@ -637,7 +641,7 @@ export const StaffRoute = Route.union({
       as: Schema.optionalKey(Schema.Literal("table")),
       open: Schema.optionalKey(TicketId),
       /** What is done with those that are chosen. */
-      form: Schema.optionalKey(Schema.Literals(["hand", "remove", "status", "tags"])),
+      form: Schema.optionalKey(Schema.Literals(["answer", "hand", "remove", "status", "tags"])),
       saving,
     },
   }),

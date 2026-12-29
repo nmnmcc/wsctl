@@ -91,6 +91,7 @@ export const ofEntry = {
     hold: true,
     issuedOn: true,
     dueOn: true,
+
     isFinal: true,
     total: true,
     payable: true,

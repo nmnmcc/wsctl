@@ -58,7 +58,7 @@ import type { DailyRunId } from "#domain/Ids";
 import { size } from "#domain/Page";
 import type { Month } from "#domain/Payments";
 import { chargeDays, noticeDays, reachedBy } from "#domain/Pursuit";
-import { renewedAs } from "#domain/Settings";
+import { type Renewed, renewedAs } from "#domain/Settings";
 import type { Trouble } from "#domain/Trouble";
 import { LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
@@ -367,9 +367,16 @@ const renewals = part({
     const { read } = yield* Database;
     const { billables, cancelRequests, customers, domains, invoiceItems, invoices, meters, services } = tables;
     const { settings, today } = yield* Office;
-    const last = yield* Renewals.horizon;
+    const horizon = yield* Renewals.horizon;
+    /** How far invoices reach today depends on the day of the month on which a customer wants to be charged. */
+    const isInvoiced = (nextInvoice: SQLWrapper, kind: Renewed) => {
+      const last = (chargeDay: number | null) => sql`${horizon(kind, { chargeDay, chargeExempt: false })}::date`;
+      const chosen = Array.map(Array.range(1, 31), (day) => sql`when ${day}::int then ${last(day)}`);
+      return sql`${nextInvoice} <= case case when ${customers.chargeExempt} then null else ${customers.chargeDay} end
+        ${sql.join(chosen, sql` `)} else ${last(null)} end`;
+    };
     const begins = ({ cycle, nextInvoice }: typeof services) =>
-      or(...Array.map(Recurring.literals, (each) => and(eq(cycle, each), lte(nextInvoice, last(renewedAs(each))))));
+      or(...Array.map(Recurring.literals, (each) => and(eq(cycle, each), isInvoiced(nextInvoice, renewedAs(each)))));
     // Nothing is billed from the last day on: the agreed one or the one asked for, also of what an add-on is for.
     const parents = aliasedTable(services, "parents");
     const goesOn = and(
@@ -438,7 +445,7 @@ const renewals = part({
                 eq(domains.customerId, customers.id),
                 eq(domains.autoRenew, true),
                 sql`${domains.status} in ('active', 'grace')`,
-                lte(domains.nextInvoice, last("domains")),
+                isInvoiced(domains.nextInvoice, "domains"),
                 isFree(invoiceItems.domainId, domains.id),
               ),
             ),
@@ -499,10 +506,11 @@ const premiumPrices = part({
   act: ({ customerId, ...domain }) => withAccount(customerId)(Premiums.reprice(domain)),
 });
 
-/** Invoices about which something is done when they are not paid in time. */
-const pursued = Effect.map(Holds.Released, (released): Condition => ({
+/** Those among some invoices about which something is done when they are not paid in time. */
+const pursued = Effect.map(Holds.Released, (released) => (among: Condition): Condition => ({
   status: "unpaid",
-  AND: [{ OR: [{ hold: { isNull: true } }, { id: { in: [...released] } }] }],
+  OR: [{ hold: { isNull: true } }, { id: { in: [...released] } }],
+  AND: [among],
 }));
 
 /** Invoices whose payment was waited for long enough. */
@@ -537,18 +545,17 @@ const announcedCharges = part({
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
     const invoices = yield* read.query.invoices.findMany({
-      where: {
-        ...(yield* pursued),
+      where: (yield* pursued)({
         owed: true,
         chargesTried: 0,
         chargeTold: false,
         customer: { payMethods: true, chargeExempt: false, chargeNoticeDays: { isNotNull: true } },
-      },
+      }),
       with: { customer: { columns: { chargeExempt: true, chargeLimit: true, chargeNoticeDays: true } } },
     });
     return Array.filter(invoices, (invoice) => {
       const { chargeNoticeDays } = invoice.customer;
-      const [day] = chargeDays(invoice.dueOn, settings);
+      const [day] = chargeDays(invoice, settings);
       return (
         day !== undefined &&
         chargeNoticeDays !== null &&
@@ -585,6 +592,7 @@ const charges = part({
         id: true,
         customerId: true,
         dueOn: true,
+        chargeOn: true,
         chargesTried: true,
         gateway: true,
         payable: true,
@@ -592,19 +600,18 @@ const charges = part({
         credit: true,
       },
       with: { customer: { columns: { chargeExempt: true, chargeLimit: true } } },
-      where: {
-        ...(yield* pursued),
+      where: (yield* pursued)({
         owed: true,
-        dueOn: { lte: CalendarDate.addDays(today, settings.chargeDaysBefore) },
         customer: { chargeExempt: false },
-        ...(Array.isReadonlyArrayNonEmpty(keepers) ? { OR: [kept, { gateway: { in: [...keepers] } }] } : kept),
-      },
+        OR: [{ chargeOn: { lte: today } }, { dueOn: { lte: CalendarDate.addDays(today, settings.chargeDaysBefore) } }],
+        AND: [Array.isReadonlyArrayNonEmpty(keepers) ? { OR: [kept, { gateway: { in: [...keepers] } }] } : kept],
+      }),
     });
     return pipe(
       Array.filter(invoices, (invoice) => Payments.isCharged(invoice.customer, Ledger.balanceOf(invoice))),
       Array.map((invoice) => ({
         ...invoice,
-        reached: reachedBy(chargeDays(invoice.dueOn, settings), today),
+        reached: reachedBy(chargeDays(invoice, settings), today),
         canKeep: invoice.gateway !== null && Array.contains(keepers, invoice.gateway),
       })),
       Array.filter(({ chargesTried, reached }) => reached > chargesTried),
@@ -685,11 +692,10 @@ const reminders = part({
     const invoices = yield* read.query.invoices.findMany({
       columns: { id: true, customerId: true, issuedOn: true, dueOn: true, remindersSent: true },
       with: { items: ofSpared },
-      where: {
-        ...(yield* pursued),
+      where: (yield* pursued)({
         dueOn: { lte: CalendarDate.addDays(today, settings.remindDaysBefore ?? 0) },
         OR: [{ dueOn: { gte: today } }, { customer: { noticeExempt: false } }],
-      },
+      }),
     });
     return pipe(
       invoices,
@@ -739,12 +745,11 @@ const lateFees = part({
         const { read } = yield* Database;
         return yield* read.query.invoices.findMany({
           columns: { id: true, customerId: true },
-          where: {
-            ...(yield* pursued),
+          where: (yield* pursued)({
             owed: true,
             lateFeeAdded: false,
             dueOn: { lt: today, lte: CalendarDate.addDays(today, -after) },
-          },
+          }),
         });
       }),
   ),
@@ -765,8 +770,7 @@ const unpaidInvoices = part({
         const { read } = yield* Database;
         return yield* read.query.invoices.findMany({
           columns: { id: true, customerId: true },
-          where: {
-            ...(yield* pursued),
+          where: (yield* pursued)({
             paid: Amount.zero,
             credit: Amount.zero,
             dueOn: { lt: today, lte: CalendarDate.addDays(today, -after) },
@@ -780,7 +784,7 @@ const unpaidInvoices = part({
                 ],
               },
             },
-          },
+          }),
         });
       }),
   ),
@@ -1018,7 +1022,7 @@ const unpaidOrders = part({
           columns: { id: true, customerId: true },
           where: {
             status: "pending",
-            invoice: { ...(yield* pursued), dueOn: { lte: CalendarDate.addDays(today, -after) } },
+            invoice: (yield* pursued)({ dueOn: { lte: CalendarDate.addDays(today, -after) } }),
             NOT: { services: { status: { in: [...LiveServiceStatus.literals] } } },
           },
         });
@@ -1336,6 +1340,7 @@ const outdated = Effect.gen(function* () {
     sessions,
     sharedSecrets,
     ticketDrafts,
+    ticketMergers,
     ticketVisits,
     passes,
     passwordLinks,
@@ -1380,6 +1385,8 @@ const outdated = Effect.gen(function* () {
     [premiumNames, lt(premiumNames.foundAt, Premiums.outdated(now))],
     [assignments, yield* Workbench.settled],
     [ticketVisits, lt(ticketVisits.seenAt, ago(1))],
+    [ticketMergers, lt(ticketMergers.until, today)],
+
     // The mail that has them may be sent once more for some days.
     [digestEntries, lt(digestEntries.toldAt, ago(7))],
     // Whoever opens a ticket again after so long fills its passwords in anew.

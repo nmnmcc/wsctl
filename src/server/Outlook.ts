@@ -7,6 +7,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
 import { due } from "#domain/Discount";
 import type { DomainId, ServiceId } from "#domain/Ids";
+import { firstCharge } from "#domain/Pursuit";
 import { type Installment, type Outlook, type OutlookEntry, type OutlookFilter, Renewing } from "#domain/Renewals";
 import type { Cell } from "#domain/Reports";
 import * as Tax from "#domain/Tax";
@@ -16,10 +17,11 @@ import * as Billables from "./Billables.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database } from "./database/Database.ts";
 import { given } from "./database/Search.ts";
+import * as Invoices from "./Invoices.ts";
 import { Account, accountMoney, Office } from "./Operation.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as Payments from "./Payments.ts";
-import { agreedFor, withPlanned } from "./PlannedPrices.ts";
+import { agreedFor, lastStart, withPlanned } from "./PlannedPrices.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Reach from "./Reach.ts";
 import { invoiceName, ofProduct, serviceName } from "./Reference.ts";
@@ -30,9 +32,10 @@ import * as Upgrades from "./Upgrades.ts";
 /** What waits for its payment for something that is renewed. */
 interface Owed {
   readonly amount: Amount.Amount;
-  readonly invoice: Parameters<typeof invoiceName>[0] & {
-    readonly gateway: Parameters<Effect.Success<typeof Payments.charged>>[0];
-  };
+  readonly invoice: Parameters<typeof invoiceName>[0] &
+    Parameters<typeof Invoices.nextCharge>[0] & {
+      readonly gateway: Parameters<Effect.Success<typeof Payments.charged>>[0];
+    };
 }
 
 /** What is due for the services and domains of the account with its taxes, as far as it is invoiced already. */
@@ -105,23 +108,61 @@ const dueOnDays = (all: ReadonlyArray<Due>): ReadonlyArray<Due> =>
     amount: Amount.sumAll(Array.map(same, Struct.get("amount"))),
   }));
 
+const installment = ({ amount, day }: Due) =>
+  Effect.map(accountMoney(amount), (price): Installment => ({ day, price }));
+
+/** What is charged for something next: the invoice that waits for its payment, or the one that comes. */
+const chargeOf = Effect.gen(function* () {
+  const office = yield* Office;
+  const { customer } = yield* Account;
+  return ({ coming, owed: [waiting] }: Known): Due | null => {
+    if (waiting !== undefined) {
+      const day = Invoices.nextCharge(waiting.invoice, office);
+      return day === null ? null : { day, amount: waiting.amount };
+    }
+    const [first] = Array.sort(coming, byDay);
+    if (first === undefined) return null;
+    return {
+      day: firstCharge({ dueOn: first.day, issuedOn: first.invoicedOn }, office.settings, customer),
+      amount: Amount.sumAll(
+        Array.map(
+          Array.filter(coming, ({ day }) => day === first.day),
+          Struct.get("amount"),
+        ),
+      ),
+    };
+  };
+});
+
 /** The invoice that waits for something, and what is charged for it. Only whoever sees the invoices is told of them. */
 const billingFor = Effect.fnUntraced(function* (session: CustomerSession) {
-  type Billing = Pick<OutlookEntry, "invoice" | "method">;
-  if (!mayAccess(session, "billing")) return (): Billing => ({ method: null, invoice: null });
+  type Billing = Pick<OutlookEntry, "invoice" | "method"> & { readonly charge: Due | null };
+  if (!mayAccess(session, "billing")) return (): Billing => ({ method: null, charge: null, invoice: null });
   const chargedFor = yield* Payments.charged;
-  return ({ gateway, isAutomatic, owed: [waiting], what }: Known, amount: Amount.Amount): Billing => ({
-    method: (isAutomatic ? chargedFor(waiting?.invoice.gateway ?? gateway, amount, what.id) : [])[0] ?? null,
-    invoice: waiting === undefined ? null : invoiceName(waiting.invoice),
-  });
+  const nextCharge = yield* chargeOf;
+  return (known: Known, amount: Amount.Amount): Billing => {
+    const {
+      gateway,
+      isAutomatic,
+      owed: [waiting],
+      what,
+    } = known;
+    const [method = null] = isAutomatic ? chargedFor(waiting?.invoice.gateway ?? gateway, amount, what.id) : [];
+    return {
+      method,
+      charge: method === null ? null : nextCharge(known),
+      invoice: waiting === undefined ? null : invoiceName(waiting.invoice),
+    };
+  };
 });
 
 const entryOf = Effect.fnUntraced(function* (known: Known, billing: Effect.Success<ReturnType<typeof billingFor>>) {
   const { coming, day, isAhead, isAutomatic, isChangeable, next, owed: open, what } = known;
   const [waiting] = open;
   const amount = waiting?.amount ?? next.total;
+  const { charge, invoice, method } = billing(known, amount);
   const payments = dueOnDays([
-    ...Array.map(open, ({ amount: rest, invoice }) => ({ day: invoice.dueOn, amount: rest })),
+    ...Array.map(open, ({ amount: rest, invoice: { dueOn } }) => ({ day: dueOn, amount: rest })),
     ...coming,
   ]);
   return {
@@ -130,11 +171,11 @@ const entryOf = Effect.fnUntraced(function* (known: Known, billing: Effect.Succe
     price: yield* accountMoney(amount),
     isAutomatic,
     isChangeable,
-    ...billing(known, amount),
+    method,
+    charge: charge === null ? null : yield* installment(charge),
+    invoice,
     isAhead,
-    payments: yield* Effect.forEach(payments, ({ amount: each, day: on }) =>
-      Effect.map(accountMoney(each), (price): Installment => ({ day: on, price })),
-    ),
+    payments: yield* Effect.forEach(payments, installment),
   } satisfies OutlookEntry;
 });
 
@@ -218,7 +259,7 @@ const priced = Effect.fnUntraced(function* (service: Service, buyer: Pricing.Buy
     Renewals.pricedPeriods(
       service,
       buyer,
-      Renewals.periodsUntil(Renewals.lastStart([service.completesOn, endsOn], last), from, next),
+      Renewals.periodsUntil(lastStart([service.completesOn, endsOn], last), from, next),
       endsOn,
     );
   // An end that was asked for can be taken back, so what the next period would cost is told until it comes.
@@ -309,11 +350,11 @@ const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: 
   return yield* Effect.forEach(
     all,
     Effect.fnUntraced(function* (domain) {
-      const { autoRenew, gateway, id, name, nextDue: day, planned, recurringAmount, status, years } = domain;
+      const { autoRenew, gateway, id, name, nextDue: day, planned, status, years } = domain;
       const extension = yield* extensionOf(domain);
       const linesFor = (period: Cycle.Period) =>
         Renewals.domainLines(domain, extension, buyer, {
-          amount: due(agreedFor(recurringAmount, planned, period.start), buyer.terms, { taxable: settings.taxDomains }),
+          amount: due(agreedFor(domain, planned, period.start), buyer.terms, { taxable: settings.taxDomains }),
           period,
           years,
         });
@@ -322,9 +363,7 @@ const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: 
       const isAutomatic = autoRenew && isChangeable;
       const { limits, next, start } = Renewals.repeatedDomain(domain);
       const periods =
-        isAutomatic && Predicate.isNotNull(start)
-          ? Renewals.periodsUntil(Renewals.lastStart(limits, last), start, next)
-          : [];
+        isAutomatic && Predicate.isNotNull(start) ? Renewals.periodsUntil(lastStart(limits, last), start, next) : [];
       const { offers } = yield* Renewals.offersFor(domain, extension, buyer, office);
       return {
         what: { _tag: "Domain", id, name, years },

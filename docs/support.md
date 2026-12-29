@@ -71,6 +71,24 @@ Whoever answers a ticket that nobody looks after yet looks after it from then on
 mail or from a program. **Assigned to** below the field says so, and there you can choose somebody else. A note changes nothing about that, and neither does an automatic
 answer.
 
+### One answer to many
+
+When something is down, many ask the same. **Reply** in the bar below the ticked tickets of the **Table** answers all of them at
+once. Write the answer in the languages of those who ask: everyone gets it in theirs, and whoever reads one that you left out gets
+it in the usual language of your site. The form says how many get which text. [Placeholders](#writing) such as `{{name}}` are
+filled in for each of them. The tickets are **Answered** then, unless you choose another status, and are taken care of by
+whoever did before. If somebody writes in one of them while you do, that one gets no answer: it stays ticked, and you are told
+why.
+
+As long as an [outage](content.md#network-status) lasts, it stands at the head of each ticket that it can be the reason
+for. **Tickets about this** leads to all of these that wait for you, and there **Reply** begins with what you have
+told of the outage last, in all its languages. When it is over, the same tickets are under
+**Waiting for customer** in this list, to be told so.
+
+A ticket belongs to an outage if it was opened while that lasted, and is about a service on its server. So does one that does not
+say which service it is about, from a customer who has one there. If it is about no server, all that were opened in that time do. If
+the first ones asked before you noticed, correct when it began.
+
 ## Finding them again
 
 **Tags** are words of your own by which you find tickets again, whatever their department or status is. You write them under
@@ -185,7 +203,7 @@ Whether the latest message stands at the top or at the bottom is a setting, for 
 
 Beside a ticket stands what you may see of its customer elsewhere: the services and domains, what is unpaid, the credit, how
 many other tickets are open, and the [notes that are kept in sight](#notes-about-a-customer). **Related** has what the ticket
-has led to: paid work that was proposed, billable items and projects, and the invoices that the customer says are wrong. Whoever
+has led to: paid work that was proposed, billable items, orders and projects, and the invoices that the customer says are wrong. Whoever
 may help customers with signing in can also [check a caller](security.md#on-the-phone) there.
 
 Above an open ticket stands what is wrong with the [network](content.md#network-status) now or planned for the next seven days,
@@ -270,6 +288,13 @@ within 14 days. Until there is an answer, you can withdraw it under **Related**.
 You get a mail about the answer, as whoever proposes something watches the ticket from then on. When tickets of the same
 customer are merged, what was proposed goes along. When a ticket goes to another customer, it is removed, and only the log
 still names it. The form with which you give the ticket away says so before.
+
+## Ordering from a ticket
+
+What a customer asks for in a ticket is ordered from there: **New order**, in the menu of the ticket and under **Related**,
+leads to the [order that you place for them](billing.md#orders-that-staff-place). The order is then under **Related** and in
+the **Log** of the ticket, and its page leads back to the ticket. When tickets of the same customer are merged, their orders go
+along. When a ticket goes to another customer, the orders stay with whoever has them, and the ticket no longer names them.
 
 ## A customer at a glance
 
@@ -528,7 +553,13 @@ was. The number of the other one is not lost: links with it, and mails that answ
 the page shows it under **Previous numbers**. When you tick several tickets in the list and merge them, the oldest stays.
 
 If the two had different requesters, only the requester of the one that stays can see the ticket. The other one's messages have
-their address on them, and paid work that was proposed there is deleted.
+their address on them, and paid work that was proposed there is taken out of it.
+
+Tickets that were merged can be separated again for 30 days: with **Undo** right after you have merged some in the list, and
+later with **Separate** beside the messages, under **Merged tickets**. The other ticket gets back its number, its messages, its
+status and whoever asked there, with all that belonged to it, such as proposed work and drafts. What was written since stays in
+the ticket that was left, and can be moved with **Split ticket**. That one is as it was before too, except for what somebody has
+changed there since.
 
 **Split ticket**, in the menu at a message, is for a customer who asks about something else in the middle of it. You choose
 which other messages move along, and the new ticket gets its own number, subject, department and priority. It is up to you

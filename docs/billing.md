@@ -256,7 +256,10 @@ accepted already has the same form in its menu, as **Cancel order**.
   mail, and it is off at first if the reason is fraud. A credit note is mailed in any case.
 - What runs already stays, with its lines on the invoice. **Delete running services too** ends it as well, with
   everything on the servers, and needs the permission to have panels do something. Domains that are registered stay in
-  any case, and so do those that are on their way: wsctl cannot stop a registrar, and such a domain comes all the same.
+  any case.
+- A domain whose transfer is still under way comes all the same, and you pay for it. Where [the registrar can stop
+  it](integrations.md#registrars), **Stop transfers in progress too** is ticked, and the domain goes with the order. If the
+  registrar refuses that, as the domain is about to come, the order stays as it is, and you are told why.
 - Before you send the form, it says what comes of it: the credit note with its number and amount, invoices that go, and who
   gets a mail.
 - If the provider does not pay back, the order is refused all the same and the money becomes credit. You are told, and can pay
@@ -370,6 +373,8 @@ time you press **Schedule**, wsctl plans nothing, and you look at it again.
   The mail names what the customer pays, with the discount.
 - What is free stays free, unless you give 0 as the present price. Premium domains cost what their registry says.
 - Customers see the new price and the first day that costs it on the page of the service or domain.
+- What has a [guaranteed price](#a-guaranteed-price) gets a higher one only with the first period after that. The mail and the
+  pages name that day, and the form says how many there are.
 - A service has one planned price at most. It is dropped if the service gets another price, plan or owner before, or ends.
 
 The page of a price change shows who got the mail, who did not, and who pays the new price already. As long as its day has not come and
@@ -382,6 +387,20 @@ nobody was invoiced at a new price, it is yours to change:
 Nobody is told that a price stays as it is after all. If the mails are out, [write to these
 customers](mail.md#write-to-customers). **Schedule again** on the page of one that was withdrawn begins another one with the same terms,
 in which you put right what was wrong.
+
+### A guaranteed price
+
+**Price guaranteed until** in the form of a service or domain is the last day on which a period can begin that costs no more
+than now. Until then:
+
+- a price change that raises prices waits for the first period that begins later, while one that lowers them counts as for others,
+- a promotion goes on, even if its last renewal is over,
+- and work on [several services at once](#several-services-at-once) refuses to raise the price.
+
+The customer sees the day on the page of the service or domain. The store, another plan and another billing cycle are not
+bound by it: whoever changes the plan pays what the new one costs, and that is guaranteed until the same day. You can still set any
+price in the form of the one service. If a new price is planned already and you guarantee the present one afterwards, the new
+one moves behind that day; nobody is told that by mail.
 
 ### Services of all customers
 
@@ -471,8 +490,8 @@ items that wait for an invoice.
 Tick services in **Sales → Services**, domains in **Sales → Domains**, or both under **Products** on the page of a customer, and choose
 below the list what is to be done with all of them:
 
-- set the price for each period, the billing cycle, the next due date or the payment method, put off the suspension, or set
-  another status. This changes the records and nothing at the panel or registrar. Without a price of your own, another cycle
+- set the price for each period or guarantee it, set the billing cycle, the next due date or the payment method, put off the
+  suspension, or set another status. This changes the records and nothing at the panel or registrar. Without a price of your own, another cycle
   costs what the catalog asks for in it, options and promotion included. A due date moves no money: what was paid stays paid,
   and nothing is invoiced for the days that are skipped. A price can be set as long as all customers have the same currency.
 - have it set up, suspended, resumed or deleted at the panel, or registered, renewed or compared at the registrar.
@@ -1032,6 +1051,10 @@ Customers decide on the same page how that goes for their account:
   payment only**, among the [terms of the customer](#terms-for-one-customer).
 - **Notice before a charge**: a mail so many days before the first charge of an invoice, with the amount and the payment
   method.
+- **Charge on day of the month**, such as the day after payday: whatever is due from that day up to the same day of the next month
+  is charged together on it, so never later than it is due. In a month without the day, the last one counts. Renewals are
+  invoiced as much earlier, so that the customer knows of each charge as long as others do. An invoice that is issued only after the
+  day is charged when it is due, as is one whose due date you change. Another day holds for the invoices from then on.
 - **Limit per charge**: an invoice above it is not charged by itself. It is in the currency of the account, and is gone if
   that changes.
 - **After a decline, charge the next one**: without it, only the first one is charged.
@@ -1395,6 +1418,10 @@ not wait for it. If it is missing once everything else is settled, the customer 
 say so. They enter the code there, and the transfer begins at once. If a transfer comes to nothing, that page has the reason
 in the words of the registrar, and they begin it again with another code. An account can do so 20 times in a day.
 
+Staff stop a transfer that is still under way with **Stop transfer** in the menu of the domain, where [the registrar can do
+that](integrations.md#registrars). The domain stays where it is. The customer gets a mail with the reason that you write, and can
+begin the transfer again. The order stays as it is, with what was paid for it, until you [reject it](#what-staff-do-with-an-order).
+
 What a customer has paid at the former registrar is not lost: the registry adds the years of the order to it. The domain is
 due with you when all of that is over, which the registrar says once the transfer is done. The cart names no day before that.
 
@@ -1591,7 +1618,8 @@ credit meanwhile, the difference is noted as written off.
 
 The form names what you can pay back at most, and before you press the button what comes of it: the credit note with its
 number, the fee that the payment provider keeps, and the credit as it is afterwards. If the refund is not possible, it says
-why. Whether the customer gets a mail about it is yours to choose, also if no invoice got the money.
+why. Whether the customer gets a mail about it is yours to choose, also if no invoice got the money. The mail says how the
+money goes back, such as to the card with its last digits, and, if it became credit, how much of that the account has now.
 
 The payment then says how much of it went back, or that it was refunded as a whole.
 
@@ -2627,7 +2655,8 @@ them stand.
   them active again.
 
 The **Preferred payment method** is under **Billing** in the **Customer details**. It is proposed first on all open and
-new invoices, unless the customer chose another in the order.
+new invoices, unless the customer chose another in the order. Beside it is the [day of the month](#kept-payment-methods) on which
+the customer is charged, for whoever asks you for that.
 
 ## Several currencies
 

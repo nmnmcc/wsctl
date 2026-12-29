@@ -89,6 +89,7 @@ export const letters: LetterWords = {
     DomainTransferBegun: "Transfert de {{domain}} commencé",
     DomainTransferred: "Transfert de {{domain}} terminé",
     DomainTransferFailed: "Transfert de {{domain}} en échec",
+    DomainTransferStopped: "Transfert de {{domain}} arrêté",
     DomainRenewed: "{{domain}}, renouvelé{{#expiresOn}} jusqu’au {{expiresOn}}{{/expiresOn}}",
     DomainFree: "{{domain}}, disponible",
     DomainOffered: "{{customer}} cède le domaine {{domain}}",
@@ -255,6 +256,7 @@ export const letters: LetterWords = {
     orderNumber: "Commande",
     refund: "Remboursement",
     refundedBy: "Remboursement au plus tard le",
+    refundedVia: "Remboursement par",
     sentAt: "Envoyée le",
     withdrawnFrom: alike("Objet de la rétractation"),
     paidOn: "Payée le",
@@ -369,6 +371,8 @@ export const letters: LetterWords = {
     taxed: "Tant que le numéro n’est pas confirmé, les taxes sont facturées comme sans numéro.",
     transfer_again:
       "Souvent, le domaine est encore verrouillé chez le bureau d’enregistrement actuel, ou le code de transfert n’est plus valable. Avec un nouveau code, le transfert peut recommencer.",
+    transfer_stopped:
+      "Le domaine reste chez son bureau d’enregistrement actuel. Le transfert peut recommencer à tout moment.",
     transfer_code:
       "Le code vient du bureau d’enregistrement actuel, où il s’appelle aussi code d’autorisation ou code EPP. Le domaine ne doit pas y être verrouillé.",
     transfer_consent:

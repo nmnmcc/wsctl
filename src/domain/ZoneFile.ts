@@ -2,7 +2,7 @@
 import { Array, Match, Number, Option, pipe, Result, Schema, String } from "effect";
 
 import type { HostName } from "./Text.ts";
-import { ZoneRecord } from "./Zone.ts";
+import { certificateRule, flagOf, ZoneRecord } from "./Zone.ts";
 
 /** A text is written in parts of no more than 255 bytes. */
 const partBytes = 255;
@@ -34,6 +34,8 @@ const lineOf = (record: ZoneRecord): string => {
     MX: ({ priority, target }) => line(`${priority} ${target}.`),
     TXT: ({ text }) => line(quoted(text)),
     SRV: ({ port, priority, target, weight }) => line(`${priority} ${weight} ${port} ${target}.`),
+    CAA: ({ isCritical, rule, value }) => line(`${flagOf(isCritical)} ${rule} ${quoted(value)}`),
+    NS: ({ target }) => line(`${target}.`),
     // Only the registrar knows these. No name server could answer with them.
     Redirect: ({ url }) => commented(`${host} -> ${url.href}`),
     Frame: ({ url }) => commented(`${host} -> ${url.href}`),
@@ -59,6 +61,9 @@ interface Entry {
 const nothing: Entry = { words: [], isIndented: false };
 
 const unquoted = (word: string): string => String.replaceAll(/\\(.)/gsu, "$1")(String.slice(1, -1)(word));
+
+/** What a word says, whether or not it stands between quotes. */
+const plain = (word: string): string => (String.startsWith('"')(word) ? unquoted(word) : word);
 
 /** The entries of a file, each of which is one line, or several within brackets. Comments are left out. */
 const entriesOf = (text: string): ReadonlyArray<Entry> => {
@@ -131,7 +136,7 @@ const recordOf = (host: string | null, ttl: number, [kind = "", ...data]: Readon
   const all = { host, ttl: Number.clamp(ttl, { minimum: 60, maximum: 604_800 }) };
   return Match.value(String.toUpperCase(kind)).pipe(
     Match.whenOr("A", "AAAA", (_tag) => decoded({ ...all, _tag, address: first })),
-    Match.when("CNAME", (_tag) => decoded({ ...all, _tag, target: absolute(first, origin) })),
+    Match.whenOr("CNAME", "NS", (_tag) => decoded({ ...all, _tag, target: absolute(first, origin) })),
     Match.when("MX", (_tag) =>
       decoded({ ...all, _tag, priority: globalThis.Number(first), target: absolute(second, origin) }),
     ),
@@ -139,12 +144,10 @@ const recordOf = (host: string | null, ttl: number, [kind = "", ...data]: Readon
       decoded({
         ...all,
         _tag,
-        text: Array.join(
-          Array.map(data, (word) => (String.startsWith('"')(word) ? unquoted(word) : word)),
-          "",
-        ),
+        text: Array.join(Array.map(data, plain), ""),
       }),
     ),
+    Match.when("CAA", (_tag) => decoded({ ...all, _tag, ...certificateRule(first, second, plain(third)) })),
     Match.when("SRV", (_tag) =>
       decoded({
         ...all,

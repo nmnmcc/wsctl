@@ -48,6 +48,8 @@ const others = {
   plans: "change",
   refund: "amount",
   refundedBy: "until",
+  refundedVia: "payMethod",
+
   sentAt: "at",
   soFar: "amount",
   takenBackUntil: "until",
@@ -213,6 +215,7 @@ export type Said =
   | "take_back"
   | "taxed"
   | "transfer_again"
+  | "transfer_stopped"
   | "transfer_code"
   | "transfer_consent"
   | "unknown"
@@ -408,13 +411,13 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   PaymentShared: [say("shared"), message, rows("invoice", "balance", "dueOn", "linkUntil"), link],
   PaymentReceipt: [rows("customer", "invoice", "total")],
   MethodRequested: [rows("account", maybe("chargedNow"), maybe("balance"), "linkUntil"), say("unseen"), link],
-  PaymentRefunded: [rows("amount", "invoice"), link],
-  PaymentCredited: [rows("amount", "invoice"), link],
+  PaymentRefunded: [rows("amount", "refundedVia", "invoice"), link],
+  PaymentCredited: [rows("amount", "invoice", "credit"), link],
   PaymentRecorded: [
     rows("amount", "dated", maybe("transaction"), maybe("invoice"), maybe("balance"), maybe("credit")),
     link,
   ],
-  PayoutRecorded: [rows("amount", "dated", maybe("transaction"), maybe("credit")), link],
+  PayoutRecorded: [rows("amount", "dated", "payMethod", maybe("transaction"), maybe("credit")), link],
   CreditChanged: [rows("changedBy", "reason", "credit"), link],
   CreditNoteIssued: [rows("note", "invoice", "total", "reason"), link],
   DebitNoteIssued: [rows("note", "invoice", "total", "reason", "balance", "dueOn"), transfer, link],
@@ -455,6 +458,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   DomainTransferBegun: [rows("domain"), say("transfer_consent"), link],
   DomainTransferred: [rows("domain", maybe("expiresOn")), link],
   DomainTransferFailed: [rows("domain", maybe("reason")), say("transfer_again"), link],
+  DomainTransferStopped: [rows("domain", "reason"), say("transfer_stopped"), link],
   DomainRenewed: [rows("domain", maybe("expiresOn")), link],
   DomainFree: [rows("domain"), say("first_come"), link],
   DomainOffered: [rows("domain", maybe("expiresOn"), "openUntil"), link],

@@ -425,6 +425,7 @@ export const vocabulary: Messages["vocabulary"] = {
     quantity: "数量",
     status: "ステータス",
     price: "料金",
+    priceGuaranteedUntil: "価格の据え置き期限",
     first: "初回のお支払い",
     cycle: "請求サイクル",
     nextDue: "次回のお支払い期限",
@@ -446,6 +447,7 @@ export const vocabulary: Messages["vocabulary"] = {
     registrar: "レジストラ",
     status: "ステータス",
     price: "料金",
+    priceGuaranteedUntil: "価格の据え置き期限",
     years: "更新ごとの年数",
     premium: "プレミアム更新料金",
     expiresOn: "有効期限",
@@ -532,6 +534,7 @@ export const vocabulary: Messages["vocabulary"] = {
     timeZone: "タイムゾーン",
     currency: "通貨",
     gateway: "優先するお支払い方法",
+    chargeDay: "毎月の決済日",
     answers: "その他の情報",
   },
   actorKind: {

@@ -23,6 +23,7 @@ export const refused = (office: BrowserContext, orderId: string) =>
     message: "",
     isMailed: false,
     endsRunning: false,
+    stopsTransfers: false,
   });
 
 /** Orders a service at a panel for the first customer who is found. The order waits for staff, and nobody has paid it. */

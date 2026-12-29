@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, HashMap, Redacted, Ref, String, Struct } from "effect";
+import { Array, Effect, HashMap, Option, Redacted, Ref, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -42,7 +42,14 @@ const ruleOf = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect
     onFailure: (error) => ("rule" in error ? error.rule : error._tag),
   });
 
-const usual: Refusal = { reason: "unavailable", money: "credit", message: "", isMailed: false, endsRunning: false };
+const usual: Refusal = {
+  reason: "unavailable",
+  money: "credit",
+  message: "",
+  isMailed: false,
+  endsRunning: false,
+  stopsTransfers: false,
+};
 const withdraw = (id: OrderId) => on(id, Withdrawals.withdraw(id, { endsRunning: false }));
 const refuse = (id: OrderId, values: Partial<Refusal> = {}) => Withdrawals.refuse(id, { ...usual, ...values });
 const reopen = (id: OrderId) => on(id, Withdrawals.reopen(id));
@@ -88,6 +95,9 @@ const mixed = (id: CustomerId) =>
 const servicesOf = (orderId: OrderId) =>
   Database.use(({ read }) => read.query.services.findMany({ where: { orderId }, orderBy: { id: "asc" } }));
 const statesOf = (orderId: OrderId) => Effect.map(servicesOf(orderId), Array.map(Struct.get("status")));
+
+const domainStatesOf = (id: OrderId) =>
+  Effect.map(orderNow(id), ({ domains }) => Array.map(domains, Struct.get("status")));
 
 const stockOf = (id: typeof tables.products.$inferSelect.id) =>
   Database.use(({ read }) =>
@@ -352,6 +362,73 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       yield* World.atRegistrar(domain.name, { status: "active" });
       yield* Registration.sync(domain);
       World.isWith(yield* World.domainNow(domain.id), { status: "active" });
+    }),
+  );
+
+  test.effect("have registrars stop the transfers in them, and give back what was paid for these", () =>
+    Effect.gen(function* () {
+      yield* operation(World.addExtension(".net", { registrar: "resellerclub" }));
+      const { id } = yield* World.addCustomer();
+      const { invoice, order } = yield* World.order(id, {
+        domains: [
+          World.cartDomain("ada.net", { kind: "transfer", authCode: "code" }),
+          World.cartDomain("ada.com", { kind: "transfer", authCode: "code" }),
+        ],
+      });
+      yield* World.pay(invoice, "first");
+      yield* World.work;
+      const { domains } = yield* orderNow(order.id);
+      const stoppable = Array.map(domains, ({ isStoppable, name }) => [name, isStoppable]);
+      // The registrar of the other one offers nothing of the kind.
+      assert.sameDeepMembers(stoppable, [
+        ["ada.net", true],
+        ["ada.com", false],
+      ]);
+      const stopping = { ...usual, stopsTransfers: true };
+      const foreseen = yield* Withdrawals.foresee([order.id], stopping);
+      assert.deepStrictEqual(
+        Array.map(Array.filter(foreseen, Consequence.guards.CreditNote), ({ of }) => of.amount),
+        [1200],
+      );
+      assert.sameMembers(
+        yield* domainStatesOf(order.id),
+        ["pending_transfer", "pending_transfer"],
+        "looking ahead stops none",
+      );
+
+      yield* refuse(order.id, { stopsTransfers: true });
+      assert.sameMembers(yield* domainStatesOf(order.id), ["cancelled", "pending_transfer"]);
+      assert.strictEqual(yield* World.creditOf(id), 1200);
+      World.isWith(yield* World.knownAt(HostName.make("ada.net")), { status: "cancelled" });
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("DomainTransferStopped"), 0);
+
+      // Who brings it back has it accepted again before the transfer begins.
+      yield* reopen(order.id);
+      const back = Array.findFirst((yield* orderNow(order.id)).domains, ({ name }) => name === "ada.net");
+      World.isWith(yield* World.domainNow(Option.getOrThrow(back).id), {
+        status: "pending",
+        transferFailure: null,
+        codeAskedAt: null,
+      });
+    }),
+  );
+
+  test.effect("stay as they are if a registrar does not stop a transfer", () =>
+    Effect.gen(function* () {
+      yield* operation(World.addExtension(".net", { registrar: "resellerclub" }));
+      const { id } = yield* World.addCustomer();
+      const { invoice, order } = yield* World.order(id, {
+        domains: [World.cartDomain("ada.net", { kind: "transfer", authCode: "code" })],
+      });
+      yield* World.pay(invoice, "first");
+      yield* World.work;
+      const { domains } = yield* World.Outside;
+      yield* Ref.set(domains, HashMap.empty());
+      const failure = yield* Effect.flip(refuse(order.id, { stopsTransfers: true }));
+      assert.strictEqual(failure._tag, "ModuleError");
+      assert.deepStrictEqual(yield* domainStatesOf(order.id), ["pending_transfer"]);
+      assert.strictEqual(yield* World.creditOf(id), 0);
     }),
   );
 

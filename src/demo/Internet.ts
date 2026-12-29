@@ -144,6 +144,10 @@ export const layer = (websites: Effect.Effect<Websites>) => {
       Effect.map(answering(names), (found) =>
         Array.isReadonlyArrayNonEmpty(found) ? Option.some(dns) : Option.none(),
       ),
+    delegatesOf: (names, host) =>
+      Effect.flatMap(answering(names), (found) =>
+        Effect.map(websiteOf(host), ({ nameservers = [] }) => Option.as(Array.head(found), nameservers)),
+      ),
     keysOf: (names) => Effect.map(answering(names), (found) => Option.map(Array.head(found), ({ keys = [] }) => keys)),
   });
   const links = Links.of({

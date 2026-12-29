@@ -30,6 +30,7 @@ import * as DomainTransfers from "../DomainTransfers.ts";
 import * as Exports from "../Exports.ts";
 import * as Findings from "../Findings.ts";
 import * as Hosted from "../Hosted.ts";
+import { mailCustomer } from "../Jobs.ts";
 import * as Management from "../Management.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
 import { inquiry, operation } from "../Operation.ts";
@@ -196,6 +197,14 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Registration.run(subject, payload.work))),
     recordWork: ({ params, payload }) =>
       operation(Domains.withOwnerOf(params.id)(Registration.recordWork(params.id, payload))),
+    recall: ({ params, payload }) =>
+      explained(
+        Effect.flatMap(subjectOf(params.id), (subject) =>
+          Management.recall(subject, payload.reason, ({ customerId, id }) =>
+            mailCustomer(customerId, { _tag: "DomainTransferStopped", domainId: id, reason: payload.reason }),
+          ),
+        ),
+      ),
     ...atRegistrar(subjectOf, explained),
     changeMany: ({ payload }) =>
       Effect.flatMap(inquiry(Domains.subjectsOf(payload.ids)), (domains) =>

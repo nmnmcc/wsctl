@@ -418,6 +418,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       hosts: `ドメイン ${format.host(domain)} のネームサーバー名の登録を変更`,
       sign: `${format.host(domain)} の DNSSEC を有効化`,
       unsign: `${format.host(domain)} の DNSSEC を無効化`,
+      recall: `${format.host(domain)} の移管を中止`,
       release: `ドメイン ${format.host(domain)} をほかのレジストラに引き渡し`,
       removal: `ドメイン ${format.host(domain)} の削除を依頼`,
     })[action],
@@ -516,6 +517,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketFieldPasswordShown: ({ field, ticket }) => `お問い合わせ ${ticket} の「${field}」のパスワードを表示`,
   TicketDeleted: ({ ticket }) => `お問い合わせ ${ticket} を削除`,
   TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} をお問い合わせ ${ticket} に統合`,
+  TicketsSeparated: ({ ticket, other }) => `お問い合わせ ${ticket} を ${other} から分離`,
   TicketSplit: ({ ticket, into }) => `お問い合わせ ${ticket} のメッセージを新しいお問い合わせ ${into} に分割`,
   TicketRedacted: ({ ticket }) => `お問い合わせ ${ticket} の文字を黒塗り`,
   TicketMessageDeleted: ({ ticket }) => `お問い合わせ ${ticket} のメッセージを削除`,
@@ -764,6 +766,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ProjectPriceBilled: ({ amount, project }) => `プロジェクト「${project}」を ${format.money(amount)} で請求`,
   TicketBilled: ({ amount, description, ticket }) =>
     `お問い合わせ ${ticket} で「${description}」を ${format.money(amount)} で請求`,
+  TicketOrdered: ({ order, ticket }) => `お問い合わせ ${ticket} から注文 ${order} を登録`,
 });
 
 export const serverFields: Messages["serverFields"] = {

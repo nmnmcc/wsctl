@@ -106,7 +106,7 @@ export const Renewing = Schema.TaggedUnion({
 });
 export type Renewing = typeof Renewing.Type;
 
-/** What is due for something on a day, with the taxes. */
+/** What is due or charged for something on a day, with the taxes. */
 export const Installment = Schema.Struct({ day: CalendarDate, price: Money });
 export type Installment = typeof Installment.Type;
 
@@ -122,6 +122,8 @@ export const OutlookEntry = Schema.Struct({
   isChangeable: Schema.Boolean,
   /** The payment method that is charged for it. Nothing if the customer pays by hand. */
   method: Schema.NullOr(KeptMethod),
+  /** What is charged to it next, and on which day. */
+  charge: Schema.NullOr(Installment),
   /** The invoice for that day, if it waits for its payment. */
   invoice: Schema.NullOr(InvoiceName),
   /** Whether it can be paid for now, before it is invoiced. */

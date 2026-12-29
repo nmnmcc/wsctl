@@ -1335,7 +1335,14 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const status = (name: string, permissions: ReadonlyArray<Permission>) =>
         Effect.gen(function* () {
           const headers = yield* staffSession(yield* makeAdmin(name, permissions));
-          const body = { reason: "wish", money: "credit", message: "", isMailed: false, endsRunning: false };
+          const body = {
+            reason: "wish",
+            money: "credit",
+            message: "",
+            isMailed: false,
+            endsRunning: false,
+            stopsTransfers: false,
+          };
           return (yield* send(`/api/staff/orders/${order.id}/refusal`, { method: "POST", headers, body })).status;
         });
       assert.strictEqual(yield* status("seller", ["orders.change"]), 403);
@@ -1387,7 +1394,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const cancel = ["POST", `/api/staff/services/${service.id}/cancellation`] as const;
       const end = { cause: "other", reason: "", isRefunded: false, stopDomain: false, isMailed: true };
       const refuse = ["POST", `/api/staff/orders/${order.id}/refusal`] as const;
-      const refusal = { reason: "wish", money: "keep", message: "", isMailed: false };
+      const refusal = { reason: "wish", money: "keep", message: "", isMailed: false, stopsTransfers: false };
       const usual = [
         [...edit, { ...record, notes: "Called today." }],
         [...cancel, { ...end, endsOn: "2025-02-15" }],

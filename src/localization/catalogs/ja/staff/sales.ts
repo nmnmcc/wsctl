@@ -176,6 +176,8 @@ export const sales: StaffTexts["sales"] = {
     endsRunning: "稼働中のサービスも削除する",
     endsRunningHint:
       "別のサービスがアカウントを使用している場合を除き、データもすべて削除されます。登録済みのドメインは残ります",
+    stopsTransfers: "進行中の移管も中止する",
+    stopsTransfersHint: "ドメインは現在のレジストラに残ります。中止しない場合は移管が完了し、料金が発生します",
     reopen: "処理待ちに戻す",
     reopenQuestion: (number: string) => `注文 ${number} を処理待ちに戻す`,
     reopenConsequence: "終了した分は開設待ちに戻り、未払いの場合は再び請求されます",
@@ -575,6 +577,7 @@ export const sales: StaffTexts["sales"] = {
     difference: "月ごとの差額",
     share: "増減",
     begins: "最初の更新",
+    guaranteed: "据え置き期間後に変更",
     unmoved: "変更なし",
     where: "理由",
     item: "サービスまたはドメイン",
@@ -721,6 +724,12 @@ export const sales: StaffTexts["sales"] = {
     mailed: "登録者にメールで送信",
     editHint: "レジストラ側の変更は追加オプションのみ",
     byHand: "なし（手動）",
+    recall: {
+      title: "移管を中止する",
+      about: "ドメインは現在のレジストラに残り、移管はやり直せます",
+      hint: "顧客へのメールに記載されます",
+      done: "移管を中止しました",
+    },
     noLanguage: "指定しない",
     registry: {
       title: "レジストリ",

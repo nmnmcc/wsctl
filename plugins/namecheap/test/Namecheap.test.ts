@@ -142,18 +142,12 @@ const hosts = {
   web: '<host HostId="12" Name="@" Type="A" Address="192.0.2.1" MXPref="10" TTL="1799" AssociatedAppTitle="" IsActive="true" />',
   mail: '<Host HostId="13" Name="@" Type="MX" Address="mx.example.net." MXPref="20" TTL="1800" />',
   authority: '<host HostId="14" Name="@" Type="CAA" Address="0 issue &quot;ca.example&quot;" MXPref="10" TTL="300" />',
+  alias: '<host HostId="16" Name="apex" Type="ALIAS" Address="web.example.net." MXPref="10" TTL="300" />',
   nameserver: '<host HostId="15" Name="sub" Type="NS" Address="ns1.example.org." MXPref="10" TTL="1800" />',
 };
 const asWeb = { HostName: "@", RecordType: "A", Address: "192.0.2.1", TTL: "1799" };
 const asMail = { HostName: "@", RecordType: "MX", Address: "mx.example.net.", MXPref: "20", TTL: "1800" };
-const asAuthority = {
-  HostName: "@",
-  RecordType: "CAA",
-  Address: '0 issue "ca.example"',
-  MXPref: "10",
-  TTL: "300",
-};
-const asNameserver = { HostName: "sub", RecordType: "NS", Address: "ns1.example.org.", MXPref: "10", TTL: "1800" };
+const asAlias = { HostName: "apex", RecordType: "ALIAS", Address: "web.example.net.", MXPref: "10", TTL: "300" };
 
 const numbered = (...all: ReadonlyArray<Readonly<Record<string, string>>>) =>
   Record.fromEntries(
@@ -169,6 +163,20 @@ const mail = Registrar.ZoneRecord.make({
   ttl: 1800,
   target: Registrar.HostName.make("mx.example.net"),
   priority: 20,
+});
+const authority = {
+  _tag: "CAA",
+  host: "@",
+  ttl: 300,
+  rule: "issue",
+  value: "ca.example",
+  isCritical: false,
+} as const;
+const nameserving = Registrar.ZoneRecord.make({
+  _tag: "NS",
+  host: "sub",
+  ttl: 1800,
+  target: Registrar.HostName.make("ns1.example.org"),
 });
 
 const hostsSet = ok('<DomainDNSSetHostsResult Domain="example.co.uk" IsSuccess="true" />');
@@ -632,7 +640,10 @@ layer(database())("Namecheap", (it) => {
           "MX",
           hosts.web,
           hosts.mail,
+          hosts.alias,
           hosts.authority,
+          hosts.nameserver,
+          '<host Name="@" Type="CAA" Address="0 iodef mailto:ada@example.org" MXPref="10" TTL="300" />',
           '<host Name="v6" Type="AAAA" Address="2001:DB8::10" TTL="300" />',
           '<host Name="blog" Type="CNAME" Address="blog.example.net." MXPref="10" TTL="300" />',
           '<host Name="_dmarc" Type="TXT" Address="v=DMARC1; p=none" MXPref="10" TTL="300" />',
@@ -648,6 +659,9 @@ layer(database())("Namecheap", (it) => {
         records: [
           web,
           mail,
+          authority,
+          nameserving,
+          { ...authority, rule: "iodef", value: "mailto:ada@example.org" },
           { _tag: "AAAA", host: "v6", ...of, address: Registrar.Ipv6.make("2001:db8::10") },
           { _tag: "CNAME", host: "blog", ...of, target: Registrar.HostName.make("blog.example.net") },
           { _tag: "TXT", host: "_dmarc", ...of, text: "v=DMARC1; p=none" },
@@ -655,7 +669,7 @@ layer(database())("Namecheap", (it) => {
           { _tag: "Redirect", host: "now", ...of, url: new URL("http://example.org/"), isPermanent: false },
           { _tag: "Frame", host: "shop", ...of, url: new URL("https://shop.example.org/") },
         ],
-        others: ['@ CAA 0 issue "ca.example"', "odd A nowhere"],
+        others: ["apex ALIAS web.example.net.", "odd A nowhere"],
       });
       assert.deepStrictEqual(yield* calls, [["dns.getHosts", inParts]]);
     }),
@@ -685,7 +699,7 @@ layer(database())("Namecheap", (it) => {
   it.effect("replaces the records and sends back those that it does not know, and where the mail goes", () =>
     Effect.gen(function* () {
       const { calls, registrar } = yield* open({
-        "dns.getHosts": zone("OX", hosts.web, hosts.authority, hosts.nameserver),
+        "dns.getHosts": zone("OX", hosts.web, hosts.alias),
         "dns.setHosts": hostsSet,
       });
       yield* extra(registrar.records).set(name, [
@@ -707,6 +721,8 @@ layer(database())("Namecheap", (it) => {
         }),
         Registrar.ZoneRecord.make({ _tag: "Frame", host: "c", ttl: 60, url: new URL("https://c.example/") }),
         Registrar.ZoneRecord.make({ _tag: "AAAA", host: "d", ttl: 60, address: Registrar.Ipv6.make("2001:db8::1") }),
+        authority,
+        nameserving,
       ]);
       assert.deepStrictEqual(yield* calls, [
         ["dns.getHosts", inParts],
@@ -723,8 +739,9 @@ layer(database())("Namecheap", (it) => {
               { HostName: "b", RecordType: "URL", Address: "https://b.example/", TTL: "60" },
               { HostName: "c", RecordType: "FRAME", Address: "https://c.example/", TTL: "60" },
               { HostName: "d", RecordType: "AAAA", Address: "2001:db8::1", TTL: "60" },
-              asAuthority,
-              asNameserver,
+              { HostName: "@", RecordType: "CAA", Address: '0 issue "ca.example"', TTL: "300" },
+              { HostName: "sub", RecordType: "NS", Address: "ns1.example.org.", TTL: "1800" },
+              asAlias,
             ),
           },
         ],
@@ -744,7 +761,7 @@ layer(database())("Namecheap", (it) => {
           '<host Name="www" Type="A" Address="192.0.2.1" MXPref="10" TTL="60000" />',
         ),
       });
-      yield* extra(registrar.records).set(name, [mail, long, web]);
+      yield* extra(registrar.records).set(name, [mail, long, authority, web]);
       assert.deepStrictEqual(yield* calls, [["dns.getHosts", inParts]]);
     }),
   );
@@ -808,7 +825,7 @@ layer(database())("Namecheap", (it) => {
   it.effect("replaces the forwards, after it has led the mail to them", () =>
     Effect.gen(function* () {
       const { calls, registrar } = yield* open({
-        "dns.getHosts": zone("NONE", hosts.web, hosts.authority),
+        "dns.getHosts": zone("NONE", hosts.web, hosts.alias),
         "dns.setHosts": hostsSet,
         "dns.getEmailForwarding": forwarding(toldToAda),
         "dns.setEmailForwarding": forwardsSet,
@@ -816,7 +833,7 @@ layer(database())("Namecheap", (it) => {
       yield* extra(registrar.forwards).set(name, [toAda, toGrace]);
       assert.deepStrictEqual(yield* calls, [
         ["dns.getHosts", inParts],
-        ["dns.setHosts", { ...inParts, EmailType: "FWD", ...numbered({ ...asWeb, MXPref: "10" }, asAuthority) }],
+        ["dns.setHosts", { ...inParts, EmailType: "FWD", ...numbered({ ...asWeb, MXPref: "10" }, asAlias) }],
         ["dns.getEmailForwarding", { DomainName: name }],
         [
           "dns.setEmailForwarding",

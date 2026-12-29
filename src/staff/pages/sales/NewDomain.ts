@@ -73,6 +73,7 @@ export const NewDomain = Html.component({
               nextDue: "",
               years: 1,
               agreed: noNumber,
+              priceGuaranteedUntil: null,
               firstAmount: 0,
               isInvoiced: false,
               gateway: null,
