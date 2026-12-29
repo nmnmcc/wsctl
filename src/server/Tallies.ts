@@ -314,6 +314,8 @@ export class Tallies extends Context.Service<
     readonly turnAway: (by: Defence, ip: string, times?: number) => Effect.Effect<void>;
     /** Writes down what was counted. */
     readonly write: Effect.Effect<void>;
+    /** Forgets what is old on a day on which nothing is counted, which whatever is written down does otherwise. */
+    readonly forget: Effect.Effect<void>;
   }
 >()("wsctl/server/Tallies") {
   static readonly layer = Layer.effect(
@@ -327,8 +329,8 @@ export class Tallies extends Context.Service<
       const asking = MutableHashMap.empty<string, Hits>();
       const refused = MutableHashMap.empty<Refused, Hits>();
       const turned = MutableHashMap.empty<Turned, number>();
-      /** The last day on which what is old was forgotten. */
-      const forgottenOn = yield* Ref.make<CalendarDate | null>(null);
+      /** The last day, as the world counts them, on which what is old was forgotten without anything being counted. */
+      const forgottenOn = yield* Ref.make("");
 
       const write = Effect.gen(function* () {
         const hits = yield* taken(blocked);
@@ -347,9 +349,7 @@ export class Tallies extends Context.Service<
           refusals,
           turnings,
         ];
-        const today = yield* dayNow;
-        // What is old is forgotten on every day, also on one on which nothing is counted.
-        if (Array.every(all, Array.isReadonlyArrayEmpty) && (yield* Ref.get(forgottenOn)) === today) return;
+        if (Array.every(all, Array.isReadonlyArrayEmpty)) return;
         const { transaction } = yield* Database;
         yield* transaction(
           Effect.all(
@@ -361,19 +361,29 @@ export class Tallies extends Context.Service<
               writeAskings(askings),
               writeRefusals(refusals),
               writeTurned(turnings),
-              forgetOld(today),
+              Effect.flatMap(dayNow, forgetOld),
             ],
             {
               discard: true,
             },
           ),
         );
-        yield* Ref.set(forgottenOn, today);
       }).pipe(
         (effect) => onItsOwn(effect, "How often somebody was turned away was not written down"),
         Effect.provideContext(services),
       );
       yield* Effect.addFinalizer(() => write);
+
+      // The database is asked once a day, whether it answers or not: whatever is counted next forgets as well.
+      const forget = Effect.gen(function* () {
+        const day = DateTime.formatIsoDateUtc(yield* DateTime.now);
+        if ((yield* Ref.getAndSet(forgottenOn, day)) === day) return;
+        const { transaction } = yield* Database;
+        yield* transaction(Effect.flatMap(dayNow, forgetOld));
+      }).pipe(
+        (effect) => onItsOwn(effect, "What is old of those who were turned away was not forgotten"),
+        Effect.provideContext(services),
+      );
 
       return Tallies.of({
         hit: (id) => oneMore(blocked, id),
@@ -397,12 +407,15 @@ export class Tallies extends Context.Service<
           return another(turned, isTold ? told : new Turned({ by, network: null }), 0, (before) => before + times);
         },
         write,
+        forget,
       });
     }),
   );
 
   /** Writes down what was counted for as long as wsctl serves. */
   static readonly writing = Layer.effectDiscard(
-    this.use(({ write }) => write.pipe(Effect.repeat(Schedule.spaced("5 seconds")), Effect.forkScoped)),
+    this.use(({ forget, write }) =>
+      Effect.andThen(write, forget).pipe(Effect.repeat(Schedule.spaced("5 seconds")), Effect.forkScoped),
+    ),
   );
 }

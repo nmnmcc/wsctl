@@ -301,7 +301,7 @@ layer(World.layer, { buildPerTest: true })("Who was turned away", (test) => {
       yield* times("2.0.0.1", 2);
       yield* write;
       yield* TestClock.adjust("91 days");
-      yield* write;
+      yield* Tallies.use((tallies) => tallies.forget);
       assert.deepStrictEqual(yield* networksIn({ from: World.begin }), [[null, "DE", 2]]);
     }),
   );
