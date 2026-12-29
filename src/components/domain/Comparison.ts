@@ -3,22 +3,20 @@ import { Array, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Button } from "#components/Button";
-import { Loaded } from "#components/Loaded";
-import { Part } from "#components/Record";
-import { Status } from "#components/Show";
-import { Table } from "#components/Table";
-import { Words } from "#components/Words";
 import { Delegation } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { isAnswered, recordKey, shortly, valueOf } from "#domain/Zone";
 
-import { outside } from "../../Client.ts";
-import { Texts } from "../../Texts.ts";
+import { Button } from "../Button.ts";
+import { Loaded } from "../Loaded.ts";
+import { Part } from "../Record.ts";
+import { asked as asking } from "../RegistrarClient.ts";
+import { Status } from "../Show.ts";
+import { Table } from "../Table.ts";
+import { Words } from "../Words.ts";
 
-class Compare extends UiHttpApi.QueryService<Compare>()("customer/CompareRecords", {
-  ...outside,
-  group: "domains",
+class Compare extends UiHttpApi.QueryService<Compare>()("registrar/CompareRecords", {
+  ...asking,
   endpoint: "comparison",
 }) {}
 
@@ -32,7 +30,7 @@ export const Comparison = Html.component({
     asked: Schema.NullOr(Delegation),
   }),
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words },
   queries: {
     comparison: {
       query: Compare,
@@ -45,8 +43,8 @@ export const Comparison = Html.component({
     init: () => ({ asked: null }),
     update: { Asked: ($) => ({ asked: $.props.nameservers }) },
     view: (h, { asked }) => {
-      const { texts, words } = h.reads;
-      const { comparison: own, dns } = texts.domains;
+      const { words } = h.reads;
+      const { comparison: own, records } = words.messages.registry;
       return Part(
         h,
         { title: own.title, more: Button(h, { label: own.check, look: "text", onPress: Message.Asked() }) },
@@ -58,7 +56,7 @@ export const Comparison = Html.component({
                 key: ({ record }) => recordKey(record),
                 empty: { add: null },
                 columns: [
-                  { name: dns.name, cell: ({ record }) => h.code(shortly(record)) },
+                  { name: records.host, cell: ({ record }) => h.code(shortly(record)) },
                   { name: own.now, cell: ({ record }) => h.code.children(valueOf(record)) },
                   {
                     name: own.planned,
@@ -72,7 +70,7 @@ export const Comparison = Html.component({
                           ),
                   },
                   {
-                    name: texts.domains.list.status,
+                    name: own.result,
                     cell: (line) =>
                       line.found === null
                         ? Status(h, "quiet", own.silent)

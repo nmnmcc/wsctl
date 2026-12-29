@@ -9,7 +9,7 @@ import * as Form from "#components/Form";
 import { Words } from "#components/Words";
 import { addYears } from "#domain/CalendarDate";
 import { answersOf, questionsOf } from "#domain/CustomFields";
-import { Delegation, StaffDomainView, WorkDone } from "#domain/Domains";
+import { StaffDomainView, WorkDone } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import type { HandWork } from "#domain/Job";
 import { Questions } from "#domain/Questions";
@@ -18,12 +18,6 @@ import { commands } from "../../Client.ts";
 import { CustomerFront } from "../../CustomerBar.ts";
 import { Texts } from "../../Texts.ts";
 import { GivingHoldings } from "./GivingHoldings.ts";
-
-class SetNameservers extends UiHttpApi.CommandService<SetNameservers>()("staff/SetNameservers", {
-  ...commands,
-  group: "staffDomains",
-  endpoint: "setNameservers",
-}) {}
 
 class AnswerRegistry extends UiHttpApi.CommandService<AnswerRegistry>()("staff/AnswerRegistry", {
   ...commands,
@@ -36,13 +30,6 @@ class RecordWork extends UiHttpApi.CommandService<RecordWork>()("staff/RecordWor
   group: "staffDomains",
   endpoint: "recordWork",
 }) {}
-
-const NameserversForm = Form.about("NameserversForm", DomainId, {
-  input: Schema.Struct({ nameservers: Delegation }),
-  command: SetNameservers,
-  needs: "services.commands",
-  args: (payload, id) => ({ params: { id }, payload }),
-});
 
 const WorkForm = Form.about("WorkForm", DomainId, {
   input: WorkDone,
@@ -65,7 +52,7 @@ export const DomainForms = Html.component({
   name: "DomainForms",
   props: Schema.Struct({
     domain: StaffDomainView,
-    form: Schema.NullOr(Schema.Literals(["done", "handover", "nameservers", "registry"])),
+    form: Schema.NullOr(Schema.Literals(["done", "handover", "registry"])),
     /** The page without the form. */
     back: Schema.String,
   }),
@@ -84,23 +71,6 @@ export const DomainForms = Html.component({
       const { back, domain, form: open } = h.props;
       const { id } = domain;
       const onEmit = { Sent: () => Message.Finished() };
-
-      const leading = () =>
-        NameserversForm(h, {
-          props: { subject: id, initial: { nameservers: domain.nameservers } },
-          onEmit,
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            return fields.form(
-              fields.lines(fields.cell("nameservers"), {
-                label: own.nameservers,
-                hint: own.nameserversHint,
-                rows: 4,
-              }),
-              fields.finish(common.save, back),
-            );
-          },
-        });
 
       const answering = () =>
         RegistryForm(h, {
@@ -150,7 +120,6 @@ export const DomainForms = Html.component({
           form: () =>
             GivingHoldings(h, { props: { begin: { _tag: "Domain", id }, back }, onEmit: { Finished: onEmit.Sent } }),
         },
-        nameservers: { title: own.nameservers, form: () => leading() },
         registry: { title: own.registry.edit, form: () => answering() },
       };
       return CustomerFront(h, domain.customer.id, {
@@ -159,4 +128,4 @@ export const DomainForms = Html.component({
       });
     },
   })
-  .pipe(Component.provide([SetNameservers.layer, AnswerRegistry.layer, RecordWork.layer]));
+  .pipe(Component.provide([AnswerRegistry.layer, RecordWork.layer]));

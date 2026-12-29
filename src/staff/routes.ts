@@ -500,7 +500,7 @@ export const StaffRoute = Route.union({
   Whois: Route.make("/admin/whois", { search: { name: Schema.optionalKey(Schema.String) } }),
   DomainPart: Route.make("/admin/domains/:id/:part", {
     params: { id: DomainId, part: StaffDomainPart },
-    search: { form: Schema.optionalKey(Schema.Literal("nameservers")) },
+    search: { form: Schema.optionalKey(Schema.Literal("import")) },
   }),
 
   Invoices: Route.make("/admin/invoices", {

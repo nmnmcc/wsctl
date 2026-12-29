@@ -1,4 +1,7 @@
+import { type Count, pluralOf } from "../../Plural.ts";
 import type { RegistryWords } from "../en/registry.ts";
+
+const plural = pluralOf("de");
 
 export const registry: RegistryWords = {
   nameLanguage: "Sprache des Namens",
@@ -76,6 +79,41 @@ export const registry: RegistryWords = {
     changing: "Änderung der Person wartet auf Zustimmung",
     resend: "Erneut senden",
     sent: "E-Mail gesendet",
+  },
+  /** The records of a domain as a file that other name servers read. */
+  zone: {
+    import: "Importieren",
+    importing: "Einträge importieren",
+    export: "Exportieren",
+    file: "Zonendatei",
+    take: (n: Count) => plural(n, { one: `${n.text} Eintrag hinzufügen`, other: `${n.text} Einträge hinzufügen` }),
+    nothingRead: "Keine neuen Einträge",
+    skipped: "Übersprungen",
+    value: "Wert",
+  },
+  /** Those that a domain is led to, and whose they are. */
+  servers: {
+    title: "Nameserver",
+    change: "Nameserver bearbeiten",
+    provider: "Nameserver von",
+    registrar: "Registrar",
+    other: "Anderer Anbieter",
+    nth: (number) => `Nameserver ${number}`,
+    recordsEnd: "Einträge beim Registrar gelten nicht mehr",
+    saved: "Nameserver gespeichert; wirksam innerhalb eines Tages",
+  },
+  /** What others would answer for the records of a domain. */
+  comparison: {
+    title: "Vergleich der Einträge",
+    check: "Prüfen",
+    notYet: "Nicht geprüft",
+    now: "Jetzt",
+    planned: "Neue Nameserver",
+    same: "Gleich",
+    differs: "Abweichend",
+    missing: "Fehlt",
+    silent: "Keine Antwort",
+    result: "Ergebnis",
   },
   ownServers: {
     missing: "Ohne Wirkung: Die Domain nutzt andere Nameserver",

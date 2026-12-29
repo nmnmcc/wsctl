@@ -3,15 +3,17 @@
  * each change says so and can be taken back.
  */
 import { Array, Option, Schema } from "effect";
-import { Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Button, IconButton } from "#components/Button";
 import { Dialog } from "#components/Dialog";
 import { OwnServers } from "#components/domain/OwnServers";
 import { blank, recordFields, type Written } from "#components/domain/RecordFields";
+import { ZoneImport } from "#components/domain/ZoneImport";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
 import { asked, told } from "#components/RegistrarClient";
@@ -33,6 +35,7 @@ import {
 } from "#domain/Zone";
 
 import { addresses } from "../../Client.ts";
+import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
@@ -67,7 +70,10 @@ const Message = UiSchema.TaggedEnum({
   /** One of them is looked at in front of the page, or a new one behind the last. */
   Opened: { at: Schema.Int },
   Closed: {},
+  Added: {},
 });
+
+const { DomainPart: address } = Router.navigable(StaffRoute);
 
 /** What a record says, with what decides which of several comes first before it, as zone files have it. */
 const sayingOf = (record: ZoneRecord): string =>
@@ -75,7 +81,12 @@ const sayingOf = (record: ZoneRecord): string =>
 
 export const DomainRecords = Html.component({
   name: "StaffDomainRecords",
-  props: Schema.Struct({ id: DomainId, name: HostName }),
+  props: Schema.Struct({
+    id: DomainId,
+    name: HostName,
+    /** Whether a zone file is read in front of the page. */
+    isImporting: Schema.Boolean,
+  }),
   model: Schema.Struct({ open: Schema.NullOr(Schema.Int) }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -83,10 +94,15 @@ export const DomainRecords = Html.component({
 })
   .make({
     init: () => ({ open: null }),
-    update: { Opened: (_, { at }) => ({ open: at }), Closed: () => ({ open: null }) },
+    update: {
+      Opened: (_, { at }) => ({ open: at }),
+      Closed: () => ({ open: null }),
+      Added: ($) => $.run(address.push({ params: { id: $.props.id, part: "records" } }).pipe(Command.asNoop)),
+    },
     view: (h, { open }) => {
       const { texts, visit, words } = h.reads;
-      const { id, name } = h.props;
+      const { id, isImporting, name } = h.props;
+      const params = { id, part: "records" } as const;
       const { format, messages } = words;
       const { common, registry } = messages;
       const { records: labels } = registry;
@@ -276,17 +292,34 @@ export const DomainRecords = Html.component({
                           look: "text",
                           onPress: Message.Opened({ at: form.whole.value.records.length }),
                         }),
+                      mayChange &&
+                        h.a
+                          .attr("href", StaffRoute.DomainPart.href({ params, search: { form: "import" } }))
+                          .children(registry.zone.import),
                       h.a
                         .attrs({
                           href: addressIn(visit.site, addresses.staffDomains.zoneFile({ params: { id } })),
                           rel: "external",
                           download: "",
                         })
-                        .children(texts.reports.exports.export),
+                        .children(registry.zone.export),
                     ),
                   },
                   editing(form, records, kinds),
                 ),
+            }),
+          records !== null &&
+            Front(h, {
+              props: { title: isImporting && mayChange ? registry.zone.importing : null, name: "form" },
+              slots: {
+                form:
+                  isImporting &&
+                  mayChange &&
+                  ZoneImport(h, {
+                    props: { id, name, records, back: StaffRoute.DomainPart.href({ params }) },
+                    onEmit: { Added: () => Message.Added() },
+                  }),
+              },
             }),
           Array.isReadonlyArrayNonEmpty(others) &&
             Part(

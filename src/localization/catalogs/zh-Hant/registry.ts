@@ -1,3 +1,4 @@
+import type { Count } from "../../Plural.ts";
 import type { RegistryWords } from "../en/registry.ts";
 
 export const registry: RegistryWords = {
@@ -76,6 +77,41 @@ export const registry: RegistryWords = {
     changing: "註冊人變更等待同意",
     resend: "重新傳送",
     sent: "郵件已傳送",
+  },
+  /** The records of a domain as a file that other name servers read. */
+  zone: {
+    import: "匯入",
+    importing: "匯入紀錄",
+    export: "匯出",
+    file: "區域檔案",
+    take: (n: Count) => `新增 ${n.text} 筆紀錄`,
+    nothingRead: "沒有新紀錄",
+    skipped: "已略過",
+    value: "值",
+  },
+  /** Those that a domain is led to, and whose they are. */
+  servers: {
+    title: "名稱伺服器",
+    change: "編輯名稱伺服器",
+    provider: "提供者",
+    registrar: "註冊商",
+    other: "其他服務商",
+    nth: (number) => `名稱伺服器 ${number}`,
+    recordsEnd: "註冊商處的紀錄停用",
+    saved: "名稱伺服器已儲存，一天內生效",
+  },
+  /** What others would answer for the records of a domain. */
+  comparison: {
+    title: "紀錄比對",
+    check: "檢查",
+    notYet: "未檢查",
+    now: "目前",
+    planned: "新名稱伺服器",
+    same: "一致",
+    differs: "不一致",
+    missing: "缺少",
+    silent: "無回應",
+    result: "結果",
   },
   ownServers: {
     missing: "不生效：網域使用其他名稱伺服器",

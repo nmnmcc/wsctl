@@ -1,3 +1,4 @@
+import type { Count } from "../../Plural.ts";
 import type { RegistryWords } from "../en/registry.ts";
 
 export const registry: RegistryWords = {
@@ -76,6 +77,41 @@ export const registry: RegistryWords = {
     changing: "登録者の変更は同意待ち",
     resend: "再送信",
     sent: "メールを送信しました",
+  },
+  /** The records of a domain as a file that other name servers read. */
+  zone: {
+    import: "インポート",
+    importing: "レコードをインポート",
+    export: "エクスポート",
+    file: "ゾーンファイル",
+    take: (n: Count) => `${n.text} 件のレコードを追加`,
+    nothingRead: "新しいレコードなし",
+    skipped: "対象外",
+    value: "値",
+  },
+  /** Those that a domain is led to, and whose they are. */
+  servers: {
+    title: "ネームサーバー",
+    change: "ネームサーバーを編集",
+    provider: "提供元",
+    registrar: "レジストラ",
+    other: "他社",
+    nth: (number) => `ネームサーバー ${number}`,
+    recordsEnd: "レジストラのレコードは使われなくなります",
+    saved: "ネームサーバーを保存しました。1 日以内に反映されます",
+  },
+  /** What others would answer for the records of a domain. */
+  comparison: {
+    title: "レコードの比較",
+    check: "確認する",
+    notYet: "未確認",
+    now: "現在",
+    planned: "新しいネームサーバー",
+    same: "一致",
+    differs: "不一致",
+    missing: "なし",
+    silent: "応答なし",
+    result: "結果",
   },
   ownServers: {
     missing: "無効：ドメインは別のネームサーバーを使用しています",
