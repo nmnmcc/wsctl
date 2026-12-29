@@ -1,11 +1,10 @@
 /** The systems that wsctl depends on, and how each has answered in the last day. */
-import { DateTime, Schema, Struct } from "effect";
+import { DateTime, Schema } from "effect";
 
 import { ConnectionState, ConnectionView } from "./Connections.ts";
 import { ServerId } from "./Ids.ts";
-import { NetworkIssueRecord } from "./IssueRecords.ts";
+import { ToldIssue } from "./IssueRecords.ts";
 import { PanelName } from "./Modules.ts";
-import { IssuePhase } from "./NetworkIssues.ts";
 import { ServerCheck } from "./Vocabulary.ts";
 
 /** The day in halves of an hour, of which the last one is not over. */
@@ -58,11 +57,6 @@ export const ServerState = Schema.Struct({
   /** How many jobs about it and its services were given up and wait for somebody. */
   failures: Schema.Int,
   /** What was wrong there and what is planned, the latest first. */
-  issues: Schema.Array(
-    Schema.Struct({
-      ...Struct.pick(NetworkIssueRecord.fields, ["id", "title", "kind", "startsAt", "endsAt"]),
-      phase: IssuePhase,
-    }),
-  ),
+  issues: Schema.Array(ToldIssue),
 });
 export type ServerState = typeof ServerState.Type;

@@ -188,6 +188,9 @@ many other tickets are open, and the [notes that are kept in sight](#notes-about
 has led to: paid work that was proposed, billable items and projects, and the invoices that the customer says are wrong. Whoever
 may help customers with signing in can also compare the [phone PIN](security.md#on-the-phone) there.
 
+Above an open ticket stands what is wrong with the [network](content.md#network-status) now or planned for the next seven days,
+if it is about a server with services of the customer or about none. With a guest, who can be anybody, all of it does.
+
 An answer can go out together with a note to your colleagues, which the customer never sees. The API takes both in one call, as
 the `note` of `POST /api/staff/tickets/{id}/replies`.
 

@@ -147,13 +147,13 @@ export const common: Common = {
   opened: "表示中",
   places: {
     name: "並び順",
-    up: (name: string) => `${name}を上へ移動`,
-    down: (name: string) => `${name}を下へ移動`,
+    up: (name: string) => `${name} を上へ移動`,
+    down: (name: string) => `${name} を下へ移動`,
     place: (name: string, place: Count, all: Count) => `${name}：${all.text} 件中 ${place.text} 番目`,
-    grip: (name: string) => `${name}を移動`,
-    lifted: (name: string) => `${name}を移動しています。矢印キーで位置を選び、Enter で確定、Esc で取り消します`,
+    grip: (name: string) => `${name} を移動`,
+    lifted: (name: string) => `${name} を移動しています。矢印キーで位置を選び、Enter で確定、Esc で取り消します`,
     back: (name: string, place: Count, all: Count) =>
-      `${name}は移動していません。${all.text} 件中 ${place.text} 番目です`,
+      `${name} は移動していません。${all.text} 件中 ${place.text} 番目です`,
   },
   total: "合計",
   /** Work on several things at once. */
@@ -248,6 +248,10 @@ export const common: Common = {
     none: "なし",
     next: "決済できないときは次の方法を使用",
     usesCredit: "新しい請求書に残高を使用",
+  },
+  issue: {
+    since: (moment: string): string => `${moment} から`,
+    planned: (moment: string): string => `${moment} 開始予定`,
   },
   priceFrom: (price: string, day: string) => `${day} から ${price}`,
   /** Which days something is about. */
@@ -374,8 +378,8 @@ export const common: Common = {
     list: "リスト",
     quote: "引用",
     preview: "プレビュー",
-    told: (names) => `${names}にメールを送信`,
-    unseen: (name) => `${name}には閲覧権限がなく、通知されません`,
+    told: (names) => `${names} にメールを送信`,
+    unseen: (name) => `${name} には閲覧権限がなく、通知されません`,
     nobody: (name) => `「${name}」という名前のスタッフはいません`,
     quoteFrom: "メッセージを引用",
     insert: "挿入",
@@ -398,7 +402,7 @@ export const common: Common = {
   },
   files: {
     add: "ファイルを添付",
-    remove: (name) => `${name}を外す`,
+    remove: (name) => `${name} を外す`,
     hint: (most, size, types) => `最大 ${most} ファイル、各 ${size} まで：${types}`,
     choose: "ファイルを選択",
     one: (size) => `${size} まで`,

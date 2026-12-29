@@ -261,6 +261,10 @@ export const common: Common = {
     next: "Depois de uma recusa, cobrar a próxima",
     usesCredit: "Usar o crédito em novas faturas",
   },
+  issue: {
+    since: (moment: string): string => `Desde ${moment}`,
+    planned: (moment: string): string => `Previsto a partir de ${moment}`,
+  },
   priceFrom: (price: string, day: string) => `${price} a partir de ${day}`,
   /** Which days something is about. */
   spans: {

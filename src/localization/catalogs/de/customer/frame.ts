@@ -15,11 +15,7 @@ export const frame: CustomerTexts["frame"] = {
     privacy === null ? [terms, " akzeptieren"] : [terms, " und ", privacy, " akzeptieren"],
   privacyChoices: "Datenschutz-Einstellungen",
   closedToOthers: "Für die Kundschaft geschlossen, für das Team offen",
-  issues: {
-    since: (moment: string): string => `Seit ${moment}`,
-    planned: (moment: string): string => `Geplant ab ${moment}`,
-    close: (issue: string): string => `Hinweis schließen: ${issue}`,
-  },
+  closeIssue: (issue: string): string => `Hinweis schließen: ${issue}`,
   unverified: "E-Mail-Adresse nicht bestätigt",
   sendAgain: "Link erneut senden",
   sent: "Link gesendet",

@@ -17,7 +17,7 @@ import { TestClock } from "effect/testing";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import type { FollowingInput } from "#domain/Following";
-import type { CustomerId, NetworkIssueId, ServerId } from "#domain/Ids";
+import type { CustomerId, NetworkIssueId, ServerId, TicketId } from "#domain/Ids";
 import {
   type IssueUpdateInput,
   type NetworkIssueEdit,
@@ -204,6 +204,39 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
       );
       assert.lengthOf((yield* inquiry(Network.pastIssues(reader()))).entries, 1);
       assert.deepStrictEqual(yield* inquiry(Network.openIssues(reader())), []);
+    }),
+  );
+
+  test.effect("is there for whoever answers a ticket, as far as it can be why somebody asks", () =>
+    Effect.gen(function* () {
+      const now = yield* DateTime.now;
+      const { id: serverId } = yield* onlyServer;
+      const root = yield* Desk.addAdmin("Root");
+      const support = yield* Desk.addDepartment("Support");
+      const { id: concerned } = yield* World.addCustomer();
+      yield* World.running(concerned, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const { id: other } = yield* World.addCustomer();
+      yield* begin(serverId);
+      yield* begin(null, { title: { en: "Maintenance" }, startsAt: DateTime.add(now, { days: 3 }) });
+      yield* begin(null, { title: { en: "Far away" }, startsAt: DateTime.add(now, { days: 30 }) });
+      yield* begin(null, { title: { en: "Over" } }, { status: "resolved" });
+      yield* operation(Network.addIssue({ ...(yield* issueOn(null, { title: { en: "Draft" } })), update: null }));
+
+      const atTicket = (id: TicketId) =>
+        Effect.map(
+          inquiry(Network.issuesAt(id)).pipe(Desk.asAdmin(root)),
+          Array.map(({ phase, title }) => `${title.en}: ${phase}`),
+        );
+      const outage = "Outage: current";
+      const work = "Maintenance: planned";
+      assert.deepStrictEqual(yield* atTicket((yield* Desk.open(concerned, support)).id), [outage, work]);
+      assert.deepStrictEqual(yield* atTicket((yield* Desk.open(other, support)).id), [work]);
+      assert.deepStrictEqual(yield* atTicket((yield* Desk.openAsGuest(support)).id), [outage, work]);
+
+      const elsewhere = yield* Desk.addAdmin("Elsewhere", [yield* Desk.addDepartment("Sales")]);
+      const { id } = yield* Desk.open(concerned, support);
+      const hidden = inquiry(Network.issuesAt(id)).pipe(Desk.asAdmin(elsewhere));
+      assert.strictEqual(yield* Desk.answerOf(hidden), "NotFound");
     }),
   );
 

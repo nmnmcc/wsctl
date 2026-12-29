@@ -10,8 +10,8 @@ import type { Activity } from "#domain/Activity";
 import { daysShown } from "#domain/Availability";
 import * as CalendarDate from "#domain/CalendarDate";
 import { daysAhead } from "#domain/Following";
-import type { AdminId, NetworkIssueId, ServerId } from "#domain/Ids";
-import type { IssueCounts, IssueStage, NetworkIssueDetail, NetworkIssueFilter } from "#domain/IssueRecords";
+import type { AdminId, NetworkIssueId, ServerId, TicketId } from "#domain/Ids";
+import type { IssueCounts, IssueStage, NetworkIssueDetail, NetworkIssueFilter, ToldIssue } from "#domain/IssueRecords";
 import type { Language } from "#domain/Language";
 import {
   type Disturbance,
@@ -43,6 +43,7 @@ import * as Receipts from "./Receipts.ts";
 import { ofService, serviceName } from "./Reference.ts";
 import { health, healthOf } from "./Servers.ts";
 import { self } from "./Staff.ts";
+import { colleague, sighted } from "./Support.ts";
 
 const log = Effect.fnUntraced(function* (change: "RecordDeleted" | "RecordSaved", title: Translated) {
   const { translate } = yield* officeWording;
@@ -327,6 +328,17 @@ export const letGo = Effect.fn("Network.letGo")(function* (leaverId: AdminId) {
     .where(and(eq(networkIssues.assigneeId, leaverId), sql`${networkIssues.status} is distinct from 'resolved'`));
 });
 
+/** Of these issues, in short, those that are told of. */
+const toldOf = (issues: ReadonlyArray<typeof networkIssues.$inferSelect>, now: DateTime.Utc) =>
+  Array.filterMap(issues, ({ status, ...issue }): Result.Result<ToldIssue, void> =>
+    Predicate.isNull(status)
+      ? Result.failVoid
+      : Result.succeed({
+          ...Struct.pick(issue, ["id", "title", "kind", "startsAt", "endsAt"]),
+          phase: phaseOf({ ...issue, status }, now),
+        }),
+  );
+
 /** So many are told of on the page of a server. */
 const latest = 10;
 
@@ -339,14 +351,7 @@ export const issuesOf = Effect.fn("Network.issuesOf")(function* (serverId: Serve
     limit: latest,
     orderBy: latestFirst,
   });
-  return Array.filterMap(found, ({ status, ...issue }) =>
-    Predicate.isNull(status)
-      ? Result.failVoid
-      : Result.succeed({
-          ...Struct.pick(issue, ["id", "title", "kind", "startsAt", "endsAt"]),
-          phase: phaseOf({ ...issue, status }, now),
-        }),
-  );
+  return toldOf(found, now);
 });
 
 const byStaff = { admin: { columns: { name: true } } } as const;
@@ -712,6 +717,34 @@ export const disturbedServers = Effect.gen(function* () {
 
 /** How many days ahead every page tells of what is planned. */
 const daysNoticed = 7;
+
+/** What of it can be why somebody asks in a ticket. A guest can be anybody. */
+export const issuesAt = Effect.fn("Network.issuesAt")(function* (id: TicketId) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const { customerId } = yield* known(
+    read.query.tickets.findFirst({
+      where: { id: yield* sighted(yield* colleague, id) },
+      columns: { customerId: true },
+    }),
+  );
+  const found = yield* read.query.networkIssues.findMany({
+    where: {
+      status: { in: [...unresolved] },
+      startsAt: { lt: DateTime.add(now, { days: daysNoticed }) },
+      ...(Predicate.isNull(customerId)
+        ? {}
+        : {
+            OR: [
+              { serverId: { isNull: true } },
+              { server: { services: { customerId, status: { in: [...LiveServiceStatus.literals] } } } },
+            ],
+          }),
+    },
+    orderBy: { startsAt: "asc", id: "asc" },
+  });
+  return Array.filter(toldOf(found, now), ({ phase }) => phase !== "over");
+});
 
 /**
  * What every page tells a reader about the network. What has no server is for all who may know the state of it, and

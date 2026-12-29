@@ -16,11 +16,7 @@ export const frame = {
     privacy === null ? ["Accept ", terms] : ["Accept ", terms, " and ", privacy],
   privacyChoices: "Privacy choices",
   closedToOthers: "Closed for customers, open for staff",
-  issues: {
-    since: (moment: string): string => `Since ${moment}`,
-    planned: (moment: string): string => `Scheduled from ${moment}`,
-    close: (issue: string): string => `Close the notice: ${issue}`,
-  },
+  closeIssue: (issue: string): string => `Close the notice: ${issue}`,
   unverified: "Email address not confirmed",
   sendAgain: "Send link again",
   sent: "Link sent",
