@@ -469,7 +469,6 @@ export const billing: StaffTexts["billing"] = {
       waits: "付款有争议，等待裁决",
     },
     refundHint: "银行也可能收回这笔款项",
-    until: (moment: string) => `截至 ${moment}`,
     payment: "付款",
     dueBy: "答复截止时间",
     submitted: "证据提交时间",

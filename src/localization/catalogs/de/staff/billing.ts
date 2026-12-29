@@ -486,7 +486,6 @@ export const billing: StaffTexts["billing"] = {
       waits: "Zahlung angefochten, Entscheidung steht aus",
     },
     refundHint: "Die Bank kann dieses Geld ebenfalls zurückholen",
-    until: (moment: string) => `bis ${moment}`,
     payment: "Zahlung",
     dueBy: "Antwort bis",
     submitted: "Nachweise eingereicht",

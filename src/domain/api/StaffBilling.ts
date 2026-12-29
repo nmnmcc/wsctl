@@ -40,7 +40,7 @@ import {
   StaffCreditEntryView,
 } from "../Credit.ts";
 import { Debtor, DebtorFilter, DebtorOrder, Reminder } from "../Debtors.ts";
-import { Answer, DisputeEntry, DisputeFilter, DisputeView } from "../Disputes.ts";
+import { Answer, DisputeEntry, DisputeFilter, DisputeOrder, DisputeView } from "../Disputes.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { HoldInput } from "../Hold.ts";
 import {
@@ -548,10 +548,10 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       params: { id: TransactionId },
       error,
     }).annotate(NeedsOfStaff, "billing.refunds"),
-    /** The payments that somebody has disputed at their bank, the newest first. */
+    /** The payments that somebody has disputed at their bank, those that have to be answered first before the others. */
     HttpApiEndpoint.get("disputes", "/disputes", {
       query: DisputeFilter,
-      success: Page(DisputeEntry),
+      success: DisputeOrder.Part(DisputeEntry),
       error,
     }).annotate(NeedsOfStaff, "billing.disputes"),
     /** A dispute, with a first draft of its evidence until staff write their own. */

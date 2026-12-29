@@ -513,7 +513,6 @@ export const billing: StaffTexts["billing"] = {
       waits: "Pagamento contestado, decisão pendente",
     },
     refundHint: "O banco também pode retomar este dinheiro",
-    until: (moment: string) => `até ${moment}`,
     payment: "Pagamento",
     dueBy: "Resposta até",
     submitted: "Provas enviadas",

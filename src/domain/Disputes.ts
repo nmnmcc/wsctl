@@ -7,6 +7,7 @@ import { Schema, Struct } from "effect";
 import { CustomerId, DisputeId, InvoiceId, TransactionId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { ordering } from "./Page.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { Notes } from "./Text.ts";
 
@@ -82,6 +83,8 @@ export const DisputeEntry = Schema.Struct({
   state: DisputeState,
   /** Until when it can be answered, if it can. */
   dueBy: Schema.NullOr(Schema.DateTimeUtc),
+  /** The invoices that the payment was for. */
+  invoices: Schema.Array(InvoiceName),
   createdAt: Schema.DateTimeUtc,
 });
 export type DisputeEntry = typeof DisputeEntry.Type;
@@ -94,7 +97,6 @@ export type OpenDispute = typeof OpenDispute.Type;
 export const DisputeView = Schema.Struct({
   ...DisputeEntry.fields,
   payment: Schema.Struct({ id: TransactionId, reference: Schema.String, amount: Money }),
-  invoices: Schema.Array(InvoiceName),
   /** What was written for the bank so far, or a draft from the records of the account. */
   evidence: Evidence,
   submittedAt: Schema.NullOr(Schema.DateTimeUtc),
@@ -107,10 +109,19 @@ export const DisputeView = Schema.Struct({
 });
 export type DisputeView = typeof DisputeView.Type;
 
+/**
+ * By the moment until which staff can answer. What they cannot answer any more comes after that: first what the bank
+ * still decides about, and then what is over, the newest before the others.
+ */
+export const DisputeOrder = ordering({
+  traits: { dueBy: "number" },
+  usual: { by: "dueBy", isDescending: false },
+});
+
 export const DisputeFilter = Schema.Struct({
   state: Schema.optionalKey(DisputeState),
   customerId: Schema.optionalKey(CustomerId),
   invoiceId: Schema.optionalKey(InvoiceId),
-  before: Schema.optionalKey(DisputeId),
+  ...DisputeOrder.fields,
 });
 export type DisputeFilter = typeof DisputeFilter.Type;

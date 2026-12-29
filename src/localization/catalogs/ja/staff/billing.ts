@@ -471,7 +471,6 @@ export const billing: StaffTexts["billing"] = {
       waits: "支払いに異議申し立て、審査中",
     },
     refundHint: "同じお金を銀行が引き戻す可能性があります",
-    until: (moment: string) => `${moment} まで`,
     payment: "支払い",
     dueBy: "回答期限",
     submitted: "証拠の提出日時",

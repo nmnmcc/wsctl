@@ -1612,7 +1612,8 @@ paid for, the plan cannot be changed again. If you give the change away with a c
 ## Disputes and payments taken back
 
 A customer can dispute a payment at their bank or at PayPal. The payment providers tell wsctl, and **Billing → Disputes** lists each
-dispute with where it stands: **Response needed**, **Waiting** for the bank or the customer, **Won** or **Lost**. Staff who get
+dispute with where it stands: **Response needed**, **Waiting** for the bank or the customer, **Won** or **Lost**. What you
+have to answer first is at the top. Staff who get
 mails about **Disputed payments** hear of each new one.
 
 - A dispute at Stripe is answered on its page with **Respond**. wsctl fills in what the account says, such as the name,

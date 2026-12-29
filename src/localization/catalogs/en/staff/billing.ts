@@ -509,7 +509,6 @@ export const billing = {
       waits: "Payment disputed, decision pending",
     },
     refundHint: "The bank may take this money back as well",
-    until: (moment: string) => `until ${moment}`,
     payment: "Payment",
     dueBy: "Respond by",
     submitted: "Evidence sent",

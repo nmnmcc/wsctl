@@ -151,11 +151,8 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
       Array.flatMap(owners, ({ money: { code, decimals }, payMethods, ...stored }) => {
         // They owe it for several invoices, each of which is charged by itself. The oldest comes first.
         const due = { payer: stored, gateway: null, amount: Amount.zero };
-        const oldest = Record.get(overdue, id).pipe(
-          Option.map(([first]) => first.id),
-          Option.getOrNull,
-        );
-        const kept = Array.filter(payMethods, (method) => pays(id, method.id, oldest));
+        const oldest = Option.getOrNull(Option.map(Record.get(overdue, id), Array.headNonEmpty));
+        const kept = Array.filter(payMethods, (method) => pays(id, method.id, oldest?.id ?? null));
         const owner = stored.id === id ? customerOf(stored) : undefined;
         return owner === undefined
           ? []
@@ -163,7 +160,8 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
               {
                 customer: { id, name: owner.name },
                 email: owner.email,
-                way: Ahead.wayOf(Payments.methodsAmong(kept, due, inUse, today)[0], null, today),
+                // Whoever pays each invoice by hand has chosen how to do so for the oldest, if at all.
+                way: Ahead.wayOf(Payments.methodsAmong(kept, due, inUse, today)[0], null, today) ?? oldest?.way ?? null,
                 count,
                 owed: { amount: owed, currency: { code, decimals } },
                 invoices: Option.getOrElse(Record.get(overdue, id), () => []),
