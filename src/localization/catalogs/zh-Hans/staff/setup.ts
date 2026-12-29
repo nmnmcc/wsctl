@@ -1155,6 +1155,10 @@ export const setup: StaffTexts["setup"] = {
     always: "始终",
     ifGiven: "有值时",
     button: "按钮",
+    inNumber: {
+      one: (name) => `${name}（仅一项时）`,
+      several: (name) => `${name}（多项时）`,
+    },
     short: {
       entries: "通知",
       cycle: "计费周期",

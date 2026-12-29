@@ -208,7 +208,7 @@ export const services: CustomerTexts["services"] = {
     kept: "保留数量",
     frequency: "频率",
     turns: { Hourly: "每小时", Daily: "每天", Weekly: "每周", Monthly: "每月" },
-    keptOf: (often, count) => `${often}: ${count}`,
+    keptOf: (often, count) => `${often}：${count}`,
     next: "下次备份",
     download: "下载",
     downloadLatest: "下载备份",

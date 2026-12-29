@@ -1,5 +1,5 @@
 /** Made-up facts, with which staff see what a template makes of them. */
-import { DateTime, Effect, Redacted } from "effect";
+import { Array, DateTime, Effect, Redacted } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { addDays } from "#domain/CalendarDate";
@@ -13,7 +13,7 @@ import { standard } from "../Currencies.ts";
 import { Office } from "../Operation.ts";
 import { signInPage } from "../Site.ts";
 import type { Wording } from "../Wording.ts";
-import { type FactsFor, itemsOf, valuesOf } from "./Facts.ts";
+import { type FactsFor, itemsOf, listed, valuesOf } from "./Facts.ts";
 
 export const ticketNumber = "ABCD2345";
 
@@ -62,7 +62,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     details: valuesOf(
       [
         { label: messages.event.customer, value: sample.customer },
-        { label: messages.event.product, value: product },
+        { label: messages.event.products(format.count(1)), value: product },
       ],
       messages,
     ),
@@ -90,10 +90,10 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     heldBack: valuesOf([{ label: messages.vocabulary.dailyTask.suspend, value: format.number(12) }], messages),
     // Fields are the operator's own, so made-up ones would not fit any template.
     fields: {},
-    holdings: format.list([product, domain]),
+    holdings: listed([product, domain], format.list),
     included: format.quantity(Quantity.make(100_000)),
     invited: "reader@example.com",
-    invoice,
+    invoice: listed([invoice], format.list),
     invoices: [{ invoice, balance, dueOn, link }],
     ip: "192.0.2.10",
     issuedOn: format.day(today),
@@ -105,7 +105,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     member: sample.customer,
     message: sample.message,
     metric: messages.vocabulary.metric.traffic,
-    nameservers: "ns1.example.net\nns2.example.net",
+    nameservers: listed(["ns1.example.net", "ns2.example.net"], Array.join("\n")),
     network: "203.0.113.10",
     note: write(settings.creditNoteNumbers ?? settings.invoiceNumbers, 1025, today),
     notice: format.number(1),
@@ -120,7 +120,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     payable: money(10),
     payment: "pi_1024",
     period: format.span({ from: addDays(today, -30), until: today }),
-    permissions: messages.vocabulary.contactPermission.billing,
+    permissions: listed([messages.vocabulary.contactPermission.billing], format.list),
     price: money(20),
     product,
     project: sample.project,

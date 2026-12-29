@@ -635,7 +635,7 @@ const payableOf = Effect.fnUntraced(function* (
 ) {
   const { settings } = yield* Office;
   const customer = yield* holder;
-  const { messages } =
+  const { format, messages } =
     link === undefined
       ? yield* accountWording
       : wordingFor({ language: link.language, region: customer.country, timeZone: null }, settings);
@@ -646,7 +646,7 @@ const payableOf = Effect.fnUntraced(function* (
     number,
     turn: yield* Payables.turnOf(invoices),
     amount: yield* accountMoney(yield* dueOf(invoices, part)),
-    description: messages.invoice.payment(number, settings.companyName),
+    description: messages.invoice.payment(number, settings.companyName, format.count(invoices.length)),
     ...(link === undefined
       ? {
           payer: customer,

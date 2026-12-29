@@ -56,6 +56,7 @@ import * as Issuing from "../Issuing.ts";
 import { type Invoice, refuse } from "../Ledger.ts";
 import * as Look from "../Look.ts";
 import { type Enclosure, Enclosures } from "../mail/Enclosures.ts";
+import { textOf } from "../mail/Facts.ts";
 import { facts } from "../mail/Samples.ts";
 import { fill } from "../mail/Template.ts";
 import * as Modules from "../Modules.ts";
@@ -516,7 +517,7 @@ export const invoicesInFile = Effect.fn("Documents.invoicesInFile")(function* (w
 
 const together = Effect.fnUntraced(function* (
   wanted: InvoicesInFile,
-  { messages }: Pick<Wording, "messages">,
+  { format, messages }: Pick<Wording, "format" | "messages">,
   customerId?: CustomerId,
 ) {
   const found = yield* chosen(wanted, customerId);
@@ -525,7 +526,8 @@ const together = Effect.fnUntraced(function* (
   if (!Array.isReadonlyArrayNonEmpty(sheets)) return yield* new NotFound();
   const last = Array.lastNonEmpty(sheets);
   // Factur-X is one invoice in one file.
-  return yield* printed(`${messages.document.invoices}-${sheets[0].number}-${last.number}`, sheets, null);
+  const called = messages.document.invoices(format.count(sheets.length));
+  return yield* printed(`${called}-${sheets[0].number}-${last.number}`, sheets, null);
 });
 
 /** Invoices of many customers in one file, for whoever files or prints them all. */
@@ -542,7 +544,7 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
   const { document } = messages;
   const { customer, product } = messages.mail.sample;
   const currency = yield* standard;
-  const { invoice: number } = yield* facts(wording);
+  const number = textOf((yield* facts(wording)).invoice);
   const total = Amount.Amount.make(20 * 10 ** currency.decimals);
   const price = format.money({ amount: total, currency });
   const title = {
@@ -1060,7 +1062,7 @@ export const ticketPdf = Effect.fn("Documents.ticketPdf")(function* (id: TicketI
           text: notation === "markdown" ? plainOf(message) : message,
           files: Array.isReadonlyArrayEmpty(attachments)
             ? ""
-            : document.files(format.list(Array.map(attachments, Struct.get("name")))),
+            : document.files(format.list(Array.map(attachments, Struct.get("name"))), format.count(attachments.length)),
         })),
       },
     ],

@@ -64,6 +64,7 @@ import {
   DraftSafeguards,
   DraftSettings,
   filled,
+  misfitIn,
   identityFields,
   SafeguardsForm,
   SaveSafeguards,
@@ -630,7 +631,11 @@ export const Settings = Html.component({
               }),
               // A line taxed at zero names no reason, as the standard forbids one there.
               (untaxedCategory === "E" || untaxedCategory === "O") &&
-                fields.translated(cell("untaxedReason"), said("untaxedReason")),
+                fields.translated(cell("untaxedReason"), {
+                  ...said("untaxedReason"),
+                  isDemanded: untaxedCategory === "E",
+                  refused: misfitIn(words, form.whole.value)("untaxedReason"),
+                }),
             ),
           ],
           security: () => [

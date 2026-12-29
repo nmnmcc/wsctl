@@ -231,7 +231,7 @@ export const services: CustomerTexts["services"] = {
       Weekly: "Toutes les semaines",
       Monthly: "Tous les mois",
     },
-    keptOf: (often, count) => `${often}: ${count}`,
+    keptOf: (often, count) => `${often} : ${count}`,
     next: "Prochaine sauvegarde",
     download: "Télécharger",
     downloadLatest: "Télécharger la sauvegarde",

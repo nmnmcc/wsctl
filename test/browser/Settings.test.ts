@@ -186,9 +186,59 @@ layer(services, {
       yield* asked(() => page.reload({ waitUntil: "networkidle" }));
       const box = page.getByRole("checkbox", { name: "Select Terminate unpaid services" });
       assert.isTrue(yield* asked(() => box.isDisabled()));
+      // It says what does not fit what.
+      const row = page.getByRole("row", { name: /Terminate unpaid services/ });
+      yield* asked(() => row.getByText("Termination before the suspension", { exact: true }).waitFor());
+      yield* asked(() => row.getByRole("link", { name: "Suspend unpaid services" }).waitFor());
       yield* asked(() => page.getByRole("link", { name: "Errors" }).click());
       yield* asked(() => page.getByRole("button", { name: "Undo: Terminate unpaid services" }).click());
       yield* asked(() => box.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("open while some that wait do not fit others, and say there what is wrong", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      const headers = { "sec-fetch-site": "same-origin" };
+      const draft = at("/api/staff/settings/draft");
+      const waiting = Effect.gen(function* () {
+        const response = yield* asked(() => office.request.get(draft));
+        const { rules } = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(SettingsDraft))(
+          yield* asked(() => response.json()),
+        );
+        return Struct.pick(rules, ["panelPasswordLength", "terminateAfter"]);
+      });
+      yield* asked(() => office.request.put(draft, { headers, data: { terminateAfter: 2 } }));
+
+      // A page about something else opens as ever, and what is changed there gets into the draft.
+      yield* asked(() => page.goto(at("/admin/setup/services"), { waitUntil: "networkidle" }));
+      yield* Effect.all([isKept(page), asked(() => page.getByLabel("Length of new passwords").fill("31"))], {
+        concurrency: 2,
+      });
+      assert.deepStrictEqual(yield* waiting, { panelPasswordLength: 31, terminateAfter: 2 });
+
+      yield* asked(() => page.goto(at("/admin/setup/flow"), { waitUntil: "networkidle" }));
+      const days = page.getByRole("textbox", { name: "Terminate unpaid services" });
+      const wrong = page.getByText("Termination before the suspension", { exact: true });
+      assert.strictEqual(yield* asked(() => days.inputValue()), "2");
+      yield* asked(() => wrong.waitFor());
+      assert.strictEqual(yield* asked(() => days.getAttribute("aria-invalid")), "true");
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      // Whoever looks for the rule reads the same beside it.
+      yield* asked(() => page.goto(at("/admin/setup?find=terminate"), { waitUntil: "networkidle" }));
+      yield* asked(() => wrong.waitFor());
+
+      yield* asked(() => page.goto(at("/admin/setup/flow"), { waitUntil: "networkidle" }));
+      yield* Effect.all([isKept(page), asked(() => days.fill("90"))], { concurrency: 2 });
+      yield* asked(() => wrong.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(yield* waiting, { panelPasswordLength: 31, terminateAfter: 90 });
+
+      for (const rule of ["panelPasswordLength", "terminateAfter"])
+        yield* asked(() => office.request.delete(`${draft}/${rule}`, { headers }));
+      assert.deepStrictEqual(yield* waiting, {});
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

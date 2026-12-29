@@ -1252,6 +1252,10 @@ export const setup: StaffTexts["setup"] = {
     always: "Sempre",
     ifGiven: "Se houver valor",
     button: "Botão",
+    inNumber: {
+      one: (name) => `${name}, se for um só`,
+      several: (name) => `${name}, se forem vários`,
+    },
     short: {
       entries: "Notificações",
       cycle: "Ciclo de cobrança",

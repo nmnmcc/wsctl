@@ -1,6 +1,6 @@
 import { naming } from "#domain/Language";
 
-import type { LetterWords } from "../../Letters.ts";
+import { alike, type LetterWords } from "../../Letters.ts";
 
 const service = "{{product}}{{#domain}}, {{domain}}{{/domain}}";
 
@@ -193,7 +193,7 @@ export const letters: LetterWords = {
     changedBy: "Änderung",
     chargeOn: "Automatische Abbuchung am",
     chargedOn: "Automatische Abbuchung am",
-    chargedNow: "Sofort abgebucht",
+    chargedNow: alike("Sofort abgebucht"),
     closing: "Saldo am Ende",
     commission: "Provision",
     commissionFor: "Gilt für",
@@ -222,13 +222,12 @@ export const letters: LetterWords = {
     formerDay: "Bisheriges Sperrdatum",
     heldBack: "Wartet auf Freigabe",
     holder: "Kontoinhaber/-in",
-    holdings: "Dienste und Domains",
+    holdings: alike("Betrifft"),
     included: "Enthalten",
     incoming: "Posteingang",
     invited: "Eingeladen",
     inviter: "Eingeladen von",
-    invoice: "Rechnung",
-    invoices: "Rechnungen",
+    invoice: { one: "Rechnung", several: "Rechnungen" },
     ip: "IP-Adresse",
     issuedOn: "Ausgestellt am",
     keptUntil: "Reserviert bis",
@@ -243,7 +242,7 @@ export const letters: LetterWords = {
     member: "Mitglied",
     metric: "Gemessen",
     name: "Name",
-    nameservers: "Nameserver",
+    nameservers: alike("Nameserver"),
     network: "Netz",
     newAddress: "Neue Adresse",
     note: "Nummer",
@@ -257,7 +256,7 @@ export const letters: LetterWords = {
     refund: "Erstattung",
     refundedBy: "Erstattung bis",
     sentAt: "Abgesendet",
-    withdrawnFrom: "Widerrufen",
+    withdrawnFrom: alike("Widerrufen"),
     paidOn: "Bezahlt am",
     paidOut: "Ausgezahlte Provision",
     password: "Passwort",
@@ -265,7 +264,7 @@ export const letters: LetterWords = {
     payable: "Zur Auszahlung bereit",
     payment: "Zahlung",
     period: "Zeitraum",
-    permissions: "Rechte",
+    permissions: { one: "Recht", several: "Rechte" },
     plans: "Tarif wechseln",
     price: "Preis",
     project: "Projekt",

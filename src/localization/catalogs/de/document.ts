@@ -8,7 +8,7 @@ const plural = pluralOf("de");
 
 export const document: Messages["document"] = {
   invoice: "Rechnung",
-  invoices: "Rechnungen",
+  invoices: (count) => plural(count, { one: "Rechnung", other: "Rechnungen" }),
   quote: "Angebot",
   proforma: "Proformarechnung",
   receipt: "Zahlungsbestätigung",
@@ -92,7 +92,7 @@ export const document: Messages["document"] = {
   ticket: "Anfrage",
   openedAt: "Eröffnet",
   closedAt: "Geschlossen",
-  files: (names) => `Anhänge: ${names}`,
+  files: (names, count) => plural(count, { one: `Anhang: ${names}`, other: `Anhänge: ${names}` }),
   numbered: (kind, number) => `${kind} ${number}`,
   ordered: {
     title: "Angaben zur Bestellung",

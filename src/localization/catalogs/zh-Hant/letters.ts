@@ -1,6 +1,6 @@
 import { naming } from "#domain/Language";
 
-import type { LetterWords } from "../../Letters.ts";
+import { alike, type LetterWords } from "../../Letters.ts";
 
 const service = "{{product}}{{#domain}}（{{domain}}）{{/domain}}";
 
@@ -193,7 +193,7 @@ export const letters: LetterWords = {
     changedBy: "變動",
     chargeOn: "自動扣款日期",
     chargedOn: "自動扣款日期",
-    chargedNow: "立即扣款的帳單",
+    chargedNow: alike("立即扣款的帳單"),
     closing: "期末應付",
     commission: "佣金",
     commissionFor: "適用於",
@@ -222,13 +222,12 @@ export const letters: LetterWords = {
     formerDay: "原暫停日期",
     heldBack: "等待核准",
     holder: "帳戶持有人",
-    holdings: "服務和網域",
+    holdings: alike("服務和網域"),
     included: "已包含",
     incoming: "收件",
     invited: "受邀人",
     inviter: "邀請人",
-    invoice: "帳單",
-    invoices: "帳單",
+    invoice: alike("帳單"),
     ip: "IP 位址",
     issuedOn: "開立日期",
     keptUntil: "保留至",
@@ -243,7 +242,7 @@ export const letters: LetterWords = {
     member: "成員",
     metric: "計量項目",
     name: "姓名",
-    nameservers: "名稱伺服器",
+    nameservers: alike("名稱伺服器"),
     network: "網路",
     newAddress: "新地址",
     note: "編號",
@@ -257,7 +256,7 @@ export const letters: LetterWords = {
     refund: "退款",
     refundedBy: "最遲退款日",
     sentAt: "提交時間",
-    withdrawnFrom: "撤回內容",
+    withdrawnFrom: alike("撤回內容"),
     paidOn: "付款日期",
     paidOut: "已發放的佣金",
     password: "密碼",
@@ -265,7 +264,7 @@ export const letters: LetterWords = {
     payable: "可支付佣金",
     payment: "付款",
     period: "期間",
-    permissions: "權限",
+    permissions: alike("權限"),
     plans: "更換方案",
     price: "價格",
     project: "專案",

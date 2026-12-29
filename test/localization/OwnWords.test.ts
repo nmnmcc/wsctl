@@ -37,6 +37,9 @@ describe("Texts in the words of the operator", () => {
     assert.strictEqual(said.years(years(2)), "2 y");
     assert.strictEqual(said.years(years(1)), "1 year");
     assert.strictEqual(said.wrong().Missing(), "Missing");
+    const inChinese = inOwnWords("zh-Hans", { "deep.by": "{{2}} 由 {{1}} 发布" }, catalog);
+    assert.strictEqual(inChinese.deep.by("陈晓", "2026年12月29日"), "2026年12月29日由陈晓发布");
+    assert.strictEqual(inChinese.deep.by("Ada", "29.12.2026"), "29.12.2026 由 Ada 发布");
     assert.strictEqual(inOwnWords("en", own, catalog, "other"), catalog);
     assert.strictEqual(inOwnWords("en", undefined, catalog), catalog);
   });

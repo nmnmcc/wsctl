@@ -1,4 +1,5 @@
 /** What the pages for customers and those for staff have in common. */
+import { closely } from "../../Closely.ts";
 import type { SharedMessages } from "../../Messages.ts";
 import { common } from "./common.ts";
 import { document } from "./document.ts";
@@ -10,7 +11,7 @@ import { denial, rule } from "./rules.ts";
 import { statement } from "./statement.ts";
 import { vocabulary } from "./vocabulary.ts";
 
-export const shared: SharedMessages = {
+export const shared: SharedMessages = closely({
   activity,
   others: {
     title: "外部サービス",
@@ -70,4 +71,4 @@ export const shared: SharedMessages = {
   statement,
   suspension,
   vocabulary,
-};
+});

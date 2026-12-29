@@ -30,7 +30,7 @@ import { ListDepartments } from "../support/Desk.ts";
 import { MovedSuspensions } from "./MovedSuspensions.ts";
 import { GetSettingsDraft, GetSetupState } from "./Parts.ts";
 import { isGuardedRule, isLook, needOf, placeOf, publishButton, publishedAs } from "./Publishing.ts";
-import { comparisonIn } from "./RuleValues.ts";
+import { comparisonIn, valueIn } from "./RuleValues.ts";
 import { SaveSafeguards, SaveSettings } from "./SectionForm.ts";
 import { TellingCustomers } from "./TellingCustomers.ts";
 
@@ -127,7 +127,6 @@ export const SettingsDraft = Html.component({
       const { common } = words.messages;
       const { count, instant, number, parseLocalTime } = words.format;
       const time = Option.getOrNull(parseLocalTime(at));
-      const problem = common.problem(words.format);
       const { view } = h.props.route.search;
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
       const needed = AsyncResult.all({ draft: h.queries.draft, state: h.queries.state });
@@ -136,10 +135,11 @@ export const SettingsDraft = Html.component({
         const next = { ...now, ...rules };
         const waits = (rule: RuleName) => Array.some(changes, (change) => change.rule === rule);
         // What is wrong is told at the rule that people would change, if it is in the draft at all.
-        const wrong = Array.flatMap(misfits(next), ({ others, rule, shape }) =>
-          Array.map(waits(rule) ? [rule] : Array.filter(others, waits), (one) => ({
-            rule: one,
-            text: problem.Misshapen({ _tag: "Misshapen", shape }),
+        const wrong = Array.flatMap(misfits(next), ({ reason, rules: among }) =>
+          Array.map(waits(among[0]) ? [among[0]] : Array.filter(among, waits), (rule) => ({
+            rule,
+            text: words.messages.rule[reason],
+            others: Array.filter(among, (one) => one !== rule),
           })),
         );
         const problemOf = (rule: RuleName) => Array.findFirst(wrong, (one) => one.rule === rule);
@@ -161,7 +161,9 @@ export const SettingsDraft = Html.component({
         const usual = publishable("valid");
         const proposed = Array.isReadonlyArrayNonEmpty(usual) ? usual : publishable("reserved");
         const ready = Array.filter(chosen ?? proposed, (rule) => waits(rule) && !isOff(rule));
-        const compare = comparisonIn(words, texts, { currencies: visit.site.currencies, departments });
+        const known = { currencies: visit.site.currencies, departments };
+        const compare = comparisonIn(words, texts, known);
+        const valueOf = valueIn(words, texts, known);
         const current = state.version.number;
         const publishing = Struct.pick(rules, ready);
         const views = Array.filter(
@@ -283,7 +285,24 @@ export const SettingsDraft = Html.component({
                           name: setup.state,
                           cell: (rule) =>
                             Option.match(problemOf(rule), {
-                              onSome: ({ text }) => Status(h, "bad", text),
+                              onSome: ({ others, text }) =>
+                                h.div.children(
+                                  Status(h, "bad", text),
+                                  // It does not fit them as they would be, whether they wait as well or hold already.
+                                  ...Array.map(others, (other) =>
+                                    h.div
+                                      .key(other)
+                                      .class("faint")
+                                      .children(
+                                        h.div.children(
+                                          h.a
+                                            .attr("href", addressOfRules(sectionOf[other]))
+                                            .children(settings.setting[other].label),
+                                        ),
+                                        ValueLines(h, `${rule} ${other}`, valueOf(other, next)),
+                                      ),
+                                  ),
+                                ),
                               onNone: () => {
                                 const due = timeOf(rule);
                                 if (due !== null && isPlanned(rule)) {

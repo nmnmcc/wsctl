@@ -1,3 +1,7 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
+
+const plural = pluralOf("en");
+
 export const entrance = {
   register: {
     closed: "Registration closed",
@@ -31,7 +35,7 @@ export const entrance = {
     change: "Change email address",
     old: "Old address",
     next: "New address",
-    account: "Account address",
+    accounts: (count: Count) => plural(count, { one: "Account address", other: "Account addresses" }),
     mail: "Email",
     returnable: "Can be undone until",
     replace: "Change",

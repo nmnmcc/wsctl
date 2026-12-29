@@ -1,10 +1,10 @@
 /** What of the rules waits, what holds, and what once did. */
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Record, Struct } from "effect";
+import { Array, DateTime, Effect, Record, Schema, Struct } from "effect";
 
 import { OwnAmount } from "#domain/OwnAmount";
-import type { SettingsPlan } from "#domain/SettingsVersions";
+import { SettingsDraft, type SettingsPlan } from "#domain/SettingsVersions";
 import { CurrencyCode } from "#domain/Text";
 import * as Currencies from "#server/Currencies";
 import { Writer } from "#server/database/Database";
@@ -129,6 +129,27 @@ layer(World.layer, { buildPerTest: true })("The draft of the rules", (test) => {
       assert.deepStrictEqual(yield* waiting, { companyName: "Aoi" });
       yield* operation(Settings.undo("companyName"));
       assert.deepStrictEqual(yield* waiting, {});
+    }),
+  );
+
+  test.effect("is there to be read with rules that do not fit others, however it came to that", () =>
+    Effect.gen(function* () {
+      const read = Effect.map(inquiry(Settings.proposed), Struct.pick(["suspendAfter", "terminateAfter"]));
+      const sent = Schema.encodeEffect(Schema.toCodecJson(SettingsDraft));
+      // Both fit until one of them is taken out.
+      yield* draft({ suspendAfter: 1, terminateAfter: 2 });
+      yield* operation(Settings.undo("suspendAfter"));
+      assert.deepStrictEqual(yield* read, { suspendAfter: 3, terminateAfter: 2 });
+      yield* sent(yield* drafted);
+      // It fits until another one holds.
+      yield* draft({ terminateAfter: 5 });
+      yield* save({ suspendAfter: 9 });
+      assert.deepStrictEqual(yield* read, { suspendAfter: 9, terminateAfter: 5 });
+      yield* sent(yield* drafted);
+      // The other amounts of the draft are said in another currency all the same.
+      yield* operation(Currencies.makeStandard(CurrencyCode.make("JPY")));
+      assert.deepStrictEqual(yield* waiting, { terminateAfter: 5 });
+      assert.strictEqual(yield* answerOf(save({ terminateAfter: 5 })), "termination_before_suspension");
     }),
   );
 

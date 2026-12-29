@@ -13,7 +13,7 @@ import { actionOf, type FootPage, type MailAction, pages, type Rendition, Templa
 import { escaped } from "../Markup.ts";
 import { companyLines } from "../Places.ts";
 import type { Wording } from "../Wording.ts";
-import { concealed, each, type Facts, isAddress, isList, textOf } from "./Facts.ts";
+import { concealed, each, type Facts, isAddress, isList, numbered, textOf } from "./Facts.ts";
 import { button, codeOf, costsOf, earlierOf, framed, lookOf, saidOf, valuesOf } from "./Frame.ts";
 import { Block, layoutOf, previewOf, type Written } from "./Layout.ts";
 import { borderOf } from "./Quoted.ts";
@@ -162,13 +162,13 @@ export const compose = (
 } => {
   const { language, messages, translate } = wording;
   const signature = translate(settings.mailSignature);
-  const all: Facts = {
+  const all = numbered({
     ...facts,
     name: reader ?? "",
     greeting: messages.mail.greeting(reader),
     company: settings.companyName,
     signature: signature === "" ? messages.mail.signature(settings.companyName) : signature,
-  };
+  });
   const isForStaff = kinds[purpose] === "staff";
   const own = titled(draft.body);
   // What wsctl says is a record with its subject above it. Who writes a letter decides on its beginning and its end.

@@ -23,7 +23,7 @@ import { ListDepartments } from "../support/Desk.ts";
 import { GetSettingsDraft } from "./Parts.ts";
 import { isGuardedRule, placeOf } from "./Publishing.ts";
 import { valueIn } from "./RuleValues.ts";
-import { DraftSafeguards, DraftSettings, filled, type Values } from "./SectionForm.ts";
+import { DraftSafeguards, DraftSettings, filled, misfitIn, type Values } from "./SectionForm.ts";
 
 const changed = (rules: SettingsForm, _: unknown, known: Values) => {
   const now = filled(rules);
@@ -90,7 +90,7 @@ export const RulesFound = Html.component({
         const before = filled(settings);
 
         /** What changes a rule, or what it is set to where that takes a form of its own. */
-        const controlOf = (fields: Fields.Fields<never, Values>, rule: RuleName) => {
+        const controlOf = (fields: Fields.Fields<never, Values>, rule: RuleName, refused: string | undefined) => {
           const { path, set, value } = fields.cell(rule);
           const label = labelOf(rule);
           const input = Option.getOrNull(Option.filter(inputOf(rule), () => visit.may("all") || !isGuardedRule(rule)));
@@ -111,7 +111,7 @@ export const RulesFound = Html.component({
             const { isOptional, unit } = input;
             const none = setup.isOff;
             if (unit !== "money") {
-              const said = { label, unit: unitOf(texts, words, unit, value ?? 0) };
+              const said = { label, refused, unit: unitOf(texts, words, unit, value ?? 0) };
               return alone.children(
                 value === null || isOptional
                   ? fields.optionalInteger({ path, value, set }, { ...said, none })
@@ -133,6 +133,7 @@ export const RulesFound = Html.component({
           view: (form) => {
             const fields = Fields.of(h, words, form, "rows");
             const { cell } = fields;
+            const misfit = misfitIn(words, form.whole.value);
             return fields.sheet(
               Part(
                 h,
@@ -146,7 +147,7 @@ export const RulesFound = Html.component({
                       name: versions.rule,
                       cell: (rule) => h.a.attr("href", addressOfRules(sectionOf[rule])).children(labelOf(rule)),
                     },
-                    { name: hub.value, cell: (rule) => controlOf(fields, rule) },
+                    { name: hub.value, cell: (rule) => controlOf(fields, rule, misfit(rule)) },
                     { name: versions.place, isBeside: true, cell: (rule) => placeOf(texts, rule) },
                     {
                       name: permissions.before,

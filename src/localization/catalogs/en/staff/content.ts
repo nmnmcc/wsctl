@@ -118,6 +118,7 @@ export const content = {
     nameHint: "Alternative text; existing texts keep theirs",
     format: "Format",
     use: "Used in",
+    usedIn: (where: string) => `Used in ${where}`,
     unused: "Unused",
     facts: (type: string, width: string, height: string, size: string) => `${type}, ${width} × ${height}, ${size}`,
     removeMany: (count: Count) =>

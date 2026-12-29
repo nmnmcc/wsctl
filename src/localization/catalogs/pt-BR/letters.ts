@@ -1,6 +1,6 @@
 import { naming } from "#domain/Language";
 
-import type { LetterWords } from "../../Letters.ts";
+import { alike, type LetterWords } from "../../Letters.ts";
 
 const service = "{{product}}{{#domain}}, {{domain}}{{/domain}}";
 
@@ -193,7 +193,7 @@ export const letters: LetterWords = {
     changedBy: "Alteração",
     chargeOn: "Cobrança automática em",
     chargedOn: "Cobrança automática em",
-    chargedNow: "Cobrança imediata",
+    chargedNow: alike("Cobrança imediata"),
     closing: "Saldo no fim",
     commission: "Comissão",
     commissionFor: "Vale para",
@@ -222,13 +222,12 @@ export const letters: LetterWords = {
     formerDay: "Data de suspensão anterior",
     heldBack: "À espera de aprovação",
     holder: "Titular da conta",
-    holdings: "Serviços e domínios",
+    holdings: alike("Referente a"),
     included: "Incluído",
     incoming: "Recebimento",
     invited: "Convite para",
     inviter: "Convidado por",
-    invoice: "Fatura",
-    invoices: "Faturas",
+    invoice: { one: "Fatura", several: "Faturas" },
     ip: "Endereço IP",
     issuedOn: "Emissão",
     keptUntil: "Reservado até",
@@ -243,7 +242,7 @@ export const letters: LetterWords = {
     member: "Membro",
     metric: "Medição",
     name: "Nome",
-    nameservers: "Servidores de nomes",
+    nameservers: { one: "Servidor de nomes", several: "Servidores de nomes" },
     network: "Rede",
     newAddress: "Novo endereço",
     note: "Número",
@@ -257,7 +256,7 @@ export const letters: LetterWords = {
     refund: "Reembolso",
     refundedBy: "Reembolso até",
     sentAt: "Enviada em",
-    withdrawnFrom: "Desistência de",
+    withdrawnFrom: alike("Desistência de"),
     paidOn: "Pagamento em",
     paidOut: "Comissão paga",
     password: "Senha",
@@ -265,7 +264,7 @@ export const letters: LetterWords = {
     payable: "Disponível para pagamento",
     payment: "Pagamento",
     period: "Período",
-    permissions: "Permissões",
+    permissions: { one: "Permissão", several: "Permissões" },
     plans: "Mudar de plano",
     price: "Preço",
     project: "Projeto",

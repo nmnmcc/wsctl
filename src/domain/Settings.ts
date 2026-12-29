@@ -2,7 +2,7 @@
  * The business rules of the operator. They are stored as one document, in
  * which whatever is missing has the value of a fresh installation.
  */
-import { Array, Effect, Predicate, Record, Schema, Struct } from "effect";
+import { Array, Effect, pipe, Predicate, Record, Schema, Struct } from "effect";
 
 import { Address } from "./Address.ts";
 import { CalendarDate } from "./CalendarDate.ts";
@@ -21,7 +21,7 @@ import { Language } from "./Language.ts";
 import { Color, Corners, LookFile, Palette, usualColor } from "./Look.ts";
 import { GatewayName, MachineAction } from "./Modules.ts";
 import { Network } from "./Network.ts";
-import { areDistinct, Series } from "./Numbering.ts";
+import { Series } from "./Numbering.ts";
 import { OwnScripts, Statistics } from "./Others.ts";
 import { OwnAmount, PositiveOwnAmount } from "./OwnAmount.ts";
 import { OwnWords } from "./OwnWords.ts";
@@ -180,48 +180,39 @@ type Numbering = Readonly<
   readonly invoiceNumbers: Pick<Series, "format">;
 };
 
-/** Two documents with the same number would be taken for one. */
-const numbersDiffer = ({ creditNoteNumbers, debitNoteNumbers, invoiceNumbers, proformaNumbers }: Numbering): boolean =>
-  areDistinct([invoiceNumbers, proformaNumbers, creditNoteNumbers, debitNoteNumbers]);
+const numberings = ["invoiceNumbers", "proformaNumbers", "creditNoteNumbers", "debitNoteNumbers"] as const;
 
-const fits = [
-  fitting<Ending>("terminateAfter", "termination_after_suspension", warnsFirst),
-  fitting<Numbering>("invoiceNumbers", "number_formats", numbersDiffer),
-  fitting<Exemption>("untaxedReason", "some_language", explainsExemption),
-] as const;
+/** The kinds of documents whose numbers look alike, as two with the same number would be taken for one. */
+const numberedAlike = (rules: Numbering) =>
+  pipe(
+    Array.flatMap(numberings, (rule) => {
+      const { [rule]: series } = rules;
+      return series === null ? [] : [{ rule, format: series.format }];
+    }),
+    Array.groupBy(Struct.get("format")),
+    Record.values,
+    Array.filter((alike) => alike.length > 1),
+    Array.map(Array.map(Struct.get("rule"))),
+  );
 
 /** The departments that the rules name. */
 export const departmentsIn = ({ handWork, objections }: Pick<Settings, "handWork" | "objections">) =>
   Array.filter([handWork, objections?.departmentId ?? null], Predicate.isNotNull);
 
 /**
- * Which rules do not fit others. A form does not send such rules, but some of those that wait in the draft may not fit
- * without the rest.
+ * Which rules do not fit each other, the one first that people would change, and why. Only what is to hold has to fit.
+ * What waits in the draft may not, as others can change meanwhile, so this is asked of rules that are there, and never in
+ * order to read or write them.
  */
-export const misfits = (rules: Ending & Exemption & Numbering) =>
-  Array.filter(
-    [
-      {
-        rule: "terminateAfter",
-        others: ["suspendAfter"],
-        shape: "termination_after_suspension",
-        isRight: warnsFirst(rules),
-      },
-      {
-        rule: "invoiceNumbers",
-        others: ["proformaNumbers", "creditNoteNumbers", "debitNoteNumbers"],
-        shape: "number_formats",
-        isRight: numbersDiffer(rules),
-      },
-      {
-        rule: "untaxedReason",
-        others: ["untaxedCategory"],
-        shape: "some_language",
-        isRight: explainsExemption(rules),
-      },
-    ] as const,
-    ({ isRight }) => !isRight,
-  );
+export const misfits = (rules: Ending & Exemption & Numbering) => [
+  ...(warnsFirst(rules)
+    ? []
+    : [{ reason: "termination_before_suspension", rules: ["terminateAfter", "suspendAfter"] } as const]),
+  ...Array.map(numberedAlike(rules), (alike) => ({ reason: "numbers_alike", rules: alike }) as const),
+  ...(explainsExemption(rules)
+    ? []
+    : [{ reason: "exemption_unexplained", rules: ["untaxedReason", "untaxedCategory"] } as const]),
+];
 
 /**
  * What decides who gets in, what of others runs on the pages, and what is deleted for good. Whoever could change that
@@ -648,7 +639,7 @@ export const Settings = Schema.Struct({
   ...rules,
   /** Otherwise all mails are only written down. This is switched by itself, so that no form that is saved later undoes it. */
   sendMails: setting(Schema.Boolean, true),
-}).check(...fits);
+});
 export type Settings = typeof Settings.Type;
 
 /** The country of the company, whose addresses are written without its name. */
@@ -677,7 +668,7 @@ const whole = Struct.lambda<WithoutDefault>(Struct.get("to"));
 const written = Struct.map(rules, whole);
 
 /** The rules in a form, where each of them has a value. The telephone may be written as it is dialled where the company is. */
-export const SettingsForm = completed(Schema.Struct(written).check(...fits), (form) => ({
+export const SettingsForm = completed(Schema.Struct(written), (form) => ({
   ...form,
   invoicePhone: form.invoicePhone === null ? null : dialledIn(form.companyAddress?.country, form.invoicePhone),
 }));

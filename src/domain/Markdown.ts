@@ -6,6 +6,7 @@ import { Array, Equal, Match, Number, Option, pipe, Schema, String } from "effec
 import type { Markdown } from "effect/ui/html";
 import { parseMarkdownLenient } from "effect/ui/html/MarkdownParser";
 
+import { inOneRow } from "./Dense.ts";
 import { unfolded } from "./Text.ts";
 
 /** The line in an article in whose place readers find the settings for their mailbox. */
@@ -316,7 +317,7 @@ export const lineOf = (text: string, longest: number): string => {
  * ```
  */
 export const beginningOf = (text: string, longest: number): string =>
-  lineOf(Array.join(Array.flatMap(read(text).blocks, textsIn), " "), longest);
+  lineOf(inOneRow(Array.flatMap(read(text).blocks, textsIn)), longest);
 
 /** What marks are made of, and what makes a link of an address that stands there by itself. */
 const marks = /[\\`*_~[\]<>|#]|(?<=^\s*)[-+](?=\s)|(?<=^\s*\d+)[.)](?=\s)|(?<=https?|ftp|mailto):|(?<=www)\.|@/gim;

@@ -6,13 +6,11 @@
  */
 import { Array, Effect, Order, Predicate, Record, Redacted, Schema, String } from "effect";
 
+import { hasParts } from "#domain/Parts";
+
 import { ModuleError, refused } from "./ModuleError.ts";
 
 const veil = "••••••••";
-
-/** Whether something only holds other things, and is not one itself, such as a moment or a file. */
-const isPlain = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  Predicate.isObject(value) && Object.getPrototypeOf(value) === Object.prototype;
 
 /** All secrets in what a driver is given, however deep. */
 const secretsIn = (value: unknown): ReadonlyArray<string> => {
@@ -21,7 +19,7 @@ const secretsIn = (value: unknown): ReadonlyArray<string> => {
     return Predicate.isString(secret) && secret !== "" ? [secret] : [];
   }
   if (Array.isArray(value)) return Array.flatMap(value, secretsIn);
-  return isPlain(value) ? Array.flatMap(Record.values(value), secretsIn) : [];
+  return hasParts(value) ? Array.flatMap(Record.values(value), secretsIn) : [];
 };
 
 const longestFirst = Order.flip(Order.mapInput(Order.Number, String.length));
@@ -68,7 +66,7 @@ export const surrounded = <Driver extends object>(
           return isCall(result) ? around(result, given) : result;
         };
       }
-      return isPlain(member) ? surrounded(member, around) : member;
+      return hasParts(member) ? surrounded(member, around) : member;
     },
   });
 
