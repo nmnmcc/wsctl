@@ -218,7 +218,7 @@ export const InvoicesActions = Html.component({
         },
         areFree && {
           name: "merge",
-          label: texts.titles.MergeInvoices,
+          label: texts.billing.merging.title,
           icon: "link",
           ...(areOfOne
             ? {

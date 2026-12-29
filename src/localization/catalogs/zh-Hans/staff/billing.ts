@@ -124,9 +124,9 @@ export const billing: StaffTexts["billing"] = {
     save: "保存草稿",
   },
   merging: {
+    title: "合并账单",
     hint: "由一张账单取代，沿用最早的到期日和已付金额",
     submit: "合并",
-    tooFew: "未付账单不足两张",
   },
   collecting: {
     title: "收款",
@@ -134,10 +134,14 @@ export const billing: StaffTexts["billing"] = {
     send: "发送链接",
   },
   gathering: {
-    announce: "将链接邮件发送给客户",
+    recipient: "收件人",
+    lasting: "有效期",
+    until: (day: string) => `至 ${day}`,
     submit: "生成链接",
     link: "付款链接",
     none: "没有未付账单",
+    made: "链接已创建",
+    sentTo: (address: string) => `已发送至 ${address}`,
   },
   ahead: {
     none: "没有可提前出账的项目",

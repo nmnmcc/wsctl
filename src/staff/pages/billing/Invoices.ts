@@ -96,16 +96,10 @@ export const Invoices = Html.component({
 
       /** What can be done with the invoices of one customer, which are chosen there. */
       const forCustomer = (id: CustomerId) =>
-        h.div.class("row").children(
-          Opening(h, {
-            key: "merge",
-            props: { label: titles.MergeInvoices, href: StaffRoute.MergeInvoices.href({ params: { id } }) },
-          }),
-          Opening(h, {
-            key: "gather",
-            props: { label: titles.GatherInvoices, href: StaffRoute.GatherInvoices.href({ params: { id } }) },
-          }),
-        );
+        Opening(h, {
+          key: "gather",
+          props: { label: titles.GatherInvoices, href: StaffRoute.GatherInvoices.href({ params: { id } }) },
+        });
 
       const shelf = (name: InvoiceShelf | undefined, label: string) => ({
         label,

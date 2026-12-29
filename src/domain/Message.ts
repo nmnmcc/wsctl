@@ -264,7 +264,7 @@ export const Message = Schema.TaggedUnion({
     isEnclosed: Schema.Boolean,
   },
   /** Asks for the payment of several invoices at once. */
-  PaymentRequested: { payableId: PayableId },
+  PaymentRequested: { payableId: PayableId, isEnclosed: Schema.Boolean },
   /** Asks somebody to pay for a customer, with a link that lets them do nothing else. */
   PaymentShared: { linkId: JointPaymentId, link: Link, isEnclosed: Schema.Boolean },
   /** The receipt for somebody who has paid with such a link. */

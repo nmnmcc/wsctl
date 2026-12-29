@@ -390,13 +390,6 @@ export const InvoiceGathering = Schema.Struct({
 });
 export type InvoiceGathering = typeof InvoiceGathering.Type;
 
-export const StaffInvoiceGathering = Schema.Struct({
-  ...InvoiceGathering.fields,
-  /** Whether the customer gets a mail with the address of the page where they pay. */
-  announce: Schema.Boolean,
-});
-export type StaffInvoiceGathering = typeof StaffInvoiceGathering.Type;
-
 /** What a movement of money is, by what it names and where the money went. */
 export const kindOf = ({
   amount,

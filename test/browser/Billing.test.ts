@@ -14,7 +14,8 @@ import { OwnAmount } from "#domain/OwnAmount";
 import { ReceivedPayment } from "#domain/Payments";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, obstacles, opened, signIn, visitor } from "./person.ts";
+import { owing } from "./owing.ts";
+import { asked, browsers, entryIn, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
 import { at, firstUnpaid, Office, services } from "./walk.ts";
 
 layer(services, {
@@ -605,6 +606,54 @@ layer(services, {
       yield* asked(() => front.locator(".button-main").click());
       yield* asked(() => page.waitForURL("**/invoices/*"));
       yield* asked(() => page.getByText("KA-2026-31").first().waitFor({ state: "attached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+});
+
+layer(services, { timeout: "2 minutes", excludeTestServices: true })("Several invoices of a customer", (it) => {
+  it.effect("are asked for with one link, which goes to whoever pays, or become one invoice", () =>
+    Effect.gen(function* () {
+      const { id, invoices, staff } = yield* owing(
+        { name: "Nadia Haddad", email: "nadia@example.com" },
+        [2000, 1500, 700],
+      );
+      const [one, two, three] = invoices;
+      assert(one !== undefined && two !== undefined && three !== undefined);
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const main = page.locator("main");
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at(`/admin/invoices/${one.id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => main.locator(".head").getByRole("button").last().click());
+      yield* asked(() => entryIn(page, "One payment with others").click());
+
+      // The one that they come from is ticked, and the sum follows the boxes.
+      const row = (number: string | null) => main.locator("tbody tr").filter({ hasText: number ?? "" });
+      const sum = (amount: string) => asked(() => main.locator("tfoot").getByText(amount, { exact: true }).waitFor());
+      yield* sum("€20.00");
+      yield* asked(() => row(two.number).getByRole("checkbox").check());
+      yield* sum("€35.00");
+      assert.strictEqual(yield* asked(() => main.getByLabel("Recipient").inputValue()), "nadia@example.com");
+      yield* asked(() => main.getByLabel("Recipient").fill("office@example.net"));
+      yield* asked(() => main.getByLabel("Valid for").selectOption({ label: "30 days" }));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => main.getByRole("button", { name: "Send link" }).click());
+      yield* asked(() => main.getByText("Sent to office@example.net").waitFor());
+
+      // What is still open becomes one invoice, on the same page.
+      yield* asked(() => page.goto(at(`/admin/customers/${id}/joint-payments`), { waitUntil: "networkidle" }));
+      yield* sum("€42.00");
+      yield* asked(() => main.getByRole("radio", { name: "Merge invoices" }).check());
+      yield* asked(() => page.waitForURL("**/joint-payments?way=merge"));
+      yield* asked(() => row(three.number).getByRole("checkbox").uncheck());
+      yield* sum("€35.00");
+      yield* asked(() => main.getByRole("button", { name: "Merge", exact: true }).click());
+      yield* asked(() => page.waitForURL("**/admin/invoices/*"));
+      yield* asked(() => main.getByText("€35.00").first().waitFor());
+      assert.strictEqual((yield* staff.staffBilling.invoice({ params: { id: one.id } })).status, "cancelled");
+      assert.strictEqual((yield* staff.staffBilling.invoice({ params: { id: three.id } })).status, "unpaid");
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

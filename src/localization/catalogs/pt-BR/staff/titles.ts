@@ -64,7 +64,6 @@ export const titles: StaffTexts["titles"] = {
   NewService: "Inserir serviço",
   NewDomain: "Inserir domínio",
   EnterHoldings: "Inserir serviços e domínios",
-  MergeInvoices: "Juntar faturas",
   GatherInvoices: "Um pagamento para várias faturas",
   Renewals: "Renovações",
   Billables: "Itens a faturar",

@@ -77,7 +77,7 @@ import { ActivityEntry } from "../Logs.ts";
 import { MethodLinkInput, MethodLinkView } from "../MethodLinks.ts";
 import { GatewayName } from "../Modules.ts";
 import { Page } from "../Page.ts";
-import { PaymentLink } from "../PaymentLinks.ts";
+import { PaymentLink, StaffPaymentLinkInput } from "../PaymentLinks.ts";
 import {
   MoneyIn,
   MoneyOut,
@@ -90,7 +90,6 @@ import {
   ReceivedPayment,
   Refund,
   RefundOutcome,
-  StaffInvoiceGathering,
   TransactionCorrection,
   TransactionEdit,
   TransactionEntry,
@@ -231,7 +230,7 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     /** Asks for one payment of several invoices, which all stay. */
     HttpApiEndpoint.post("gatherInvoices", "/customers/:id/joint-payments", {
       params: customer,
-      payload: StaffInvoiceGathering,
+      payload: StaffPaymentLinkInput,
       success: PaymentLink,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),

@@ -918,9 +918,11 @@ There they can enter another address for the receipt, such as that of their book
 with the invoices as files and no link into the account. Those of the account still get theirs, nothing about the account or its contacts changes,
 and wsctl forgets the address once the receipt is sent, when the payment fails or another one is begun, and after 60 days at the latest.
 
-Staff can ask for it as well. **One payment with others** on the page of an invoice makes a [link](#when-somebody-else-pays)
-that is good for 14 days, and asks the customer by mail to pay if you want. You can switch this off for customers under
-**Joint payment of several invoices** in the settings. Staff can always do it.
+Staff can ask for it as well. **One payment with others** on the page of an invoice lists what else the customer has not paid,
+with a sum of what is ticked, and money at your bank that is probably from them. From there staff mail a
+[link](#when-somebody-else-pays) to the customer, who finds the payment in their account as well, or to anybody else who
+pays. They say for how long it is good and whether the invoices are attached, and without a recipient they get the link to pass
+it on. You can switch this off for customers under **Joint payment of several invoices** in the settings. Staff can always do it.
 
 ### When somebody else pays
 
@@ -1869,8 +1871,8 @@ Without the setting, customers write a ticket as about anything else.
 - **Delete draft** takes a draft away as if it had never been written. It needs the permission to **Delete** in billing.
   Only a draft can be deleted: an invoice that was issued is cancelled or taken back with a credit note, and a payment
   is [taken out of the books](#refunds).
-- **Merge with others** makes one invoice of several that a customer has not paid. The others are cancelled with credit
-  notes. What was paid for them pays the new one, which is due when the first of them was, but not before today. wsctl
+- **Merge with others**, on the same page as [one payment for several](#several-invoices-at-once), makes one invoice of those that
+  are ticked. The others are cancelled with credit notes. What was paid for them pays the new one, which is due when the first of them was, but not before today. wsctl
   charges a stored card for it by itself only if it would have done so for all of them.
 
 ## E-invoices

@@ -200,7 +200,10 @@ export const InvoiceActions = Html.component({
             label: own.merge,
             icon: "link",
             group: combine,
-            href: StaffRoute.MergeInvoices.href({ params: { id: customer.id }, search: { chosen: id } }),
+            href: StaffRoute.GatherInvoices.href({
+              params: { id: customer.id },
+              search: { chosen: [id], way: "merge" },
+            }),
           },
         ways !== null && {
           label: own.gather,

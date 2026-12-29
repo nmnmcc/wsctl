@@ -183,14 +183,23 @@ layer(World.layer, { buildPerTest: true })("Several invoices", (test) => {
   test.effect("are put together by customers only if the operator wants that, and by staff at any time", () =>
     Effect.gen(function* () {
       yield* World.setRules({ jointPayments: false });
-      const { id: customerId } = yield* World.addCustomer();
+      const { email, id: customerId } = yield* World.addCustomer();
+      const told = Effect.all([World.mailsOf("PaymentRequested"), World.mailsOf("PaymentShared")]);
       const ids = yield* Effect.forEach([1000, 2000], (amount) => invoiceFor(customerId, amount));
       assert.strictEqual(yield* answerOf(gather(customerId, ids)), "joint_payments_disabled");
-      const { id, url } = yield* World.onAccount(customerId, PaymentLinks.request({ invoices: ids, announce: true }));
+      const terms = { invoices: ids, days: 30, isEnclosed: true } as const;
+      const request = (recipient: Email | null) =>
+        World.onAccount(customerId, PaymentLinks.request({ ...terms, recipient })).pipe(Effect.tap(() => World.work));
+      const { id, until, url } = yield* request(null);
       assert.include(url, "/pay/");
-      yield* World.work;
-      assert.strictEqual(yield* World.mailsOf("PaymentRequested"), 1);
+      assert.strictEqual(until, "2025-02-14");
       World.isWith(yield* viewOf(customerId, id), { balance: World.dollars(3000) });
+      assert.deepStrictEqual(yield* told, [0, 0]);
+      // The customer pays it in their account, and anybody else with the link.
+      yield* request(email);
+      assert.deepStrictEqual(yield* told, [1, 0]);
+      yield* request(Email.make("office@example.com"));
+      assert.deepStrictEqual(yield* told, [1, 1]);
     }),
   );
 

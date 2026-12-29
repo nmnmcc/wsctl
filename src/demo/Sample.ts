@@ -44,6 +44,7 @@ import { NetworkIssueInput } from "#domain/NetworkIssues";
 import { StaffNoteInput } from "#domain/Notes";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
+import { StaffPaymentLinkInput } from "#domain/PaymentLinks";
 import { PayoutWish } from "#domain/Payouts";
 import { markOf, PictureInput } from "#domain/Pictures";
 import { PriceChangeTerms } from "#domain/PriceChanges";
@@ -2616,7 +2617,12 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   // Lena is asked to pay all that is open with one payment.
   yield* office.staff.staffBilling.gatherInvoices({
     params: { id },
-    payload: { invoices: [waiting.invoice.id, advice], announce: true },
+    payload: yield* given(StaffPaymentLinkInput, {
+      invoices: [waiting.invoice.id, advice],
+      recipient: lena,
+      days: 14,
+      isEnclosed: true,
+    }),
   });
   const quote = yield* office.staff.staffQuotes.add({
     payload: yield* given(QuoteInput, {

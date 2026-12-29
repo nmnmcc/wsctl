@@ -568,15 +568,14 @@ export const StaffRoute = Route.union({
     search: { form: Schema.optionalKey(Schema.Literal("edit")) },
   }),
   Renewals: Route.make("/admin/customers/:id/renewals", { params: { id: CustomerId } }),
-  MergeInvoices: Route.make("/admin/customers/:id/merged-invoices", {
-    params: { id: CustomerId },
-    /** The invoice from which one comes. */
-    search: { chosen: Schema.optionalKey(InvoiceId) },
-  }),
   GatherInvoices: Route.make("/admin/customers/:id/joint-payments", {
     params: { id: CustomerId },
-    /** Without any, all of them are chosen at first. */
-    search: { chosen: Schema.optionalKey(Schema.Array(InvoiceId)) },
+    search: {
+      /** Without any, all of them are chosen at first. */
+      chosen: Schema.optionalKey(Schema.Array(InvoiceId)),
+      /** Whether one invoice shall take the place of all of them. */
+      way: Schema.optionalKey(Schema.Literal("merge")),
+    },
   }),
   Invoice: Route.make("/admin/invoices/:id", {
     params: { id: InvoiceId },
@@ -1375,7 +1374,6 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewBillable: "billing.change",
   Billable: "billing",
   Renewals: "billing",
-  MergeInvoices: "billing.change",
   GatherInvoices: "billing.change",
   Invoice: "billing",
   Corrections: "billing",
