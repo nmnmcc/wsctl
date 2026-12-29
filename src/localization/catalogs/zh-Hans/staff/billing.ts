@@ -301,6 +301,8 @@ export const billing: StaffTexts["billing"] = {
     details: "详细说明（仅报价单）",
     staffNotes: "内部备注",
     withDeposit: "收取预付款",
+    isOrdered: "接受后下单并开通",
+    namedLater: "留空：由员工填写后再开通",
     deposit: "预付款",
     restAfter: "接受后余款到期天数",
     send: "发送报价单",

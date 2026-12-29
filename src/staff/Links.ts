@@ -9,6 +9,7 @@ import type { DomainId } from "#domain/Ids";
 import { Matter } from "#domain/Matter";
 import type { AccountKind, ModuleKind } from "#domain/Modules";
 import type { CustomerName, GroupName, InvoiceName, OrderName, ServiceName, UserName } from "#domain/Reference";
+import type { StaffServiceView } from "#domain/Services";
 import type { HostName } from "#domain/Text";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { counted } from "#localization/Counted";
@@ -56,6 +57,16 @@ export const CustomerLink = <M>(
 /** Someone who signs in on the side of customers. */
 export const UserLink = <M>(h: Html.H<M>, { sees }: Reader, { id, name }: typeof UserName.Type) =>
   link(h, sees("User"), StaffRoute.User.href({ params: { id } }), name);
+
+/** The server of something, as staff call it. */
+export const ServerLink = <M>(
+  h: Html.H<M>,
+  { sees }: Reader,
+  { serverId, serverName }: Pick<StaffServiceView, "serverId" | "serverName">,
+) =>
+  serverId === null || serverName === null
+    ? null
+    : link(h, sees("Server"), StaffRoute.Server.href({ params: { id: serverId } }), serverName);
 
 export const OrderLink = <M>(h: Html.H<M>, { sees }: Reader, { id, number }: typeof OrderName.Type) =>
   link(h, sees("Order"), StaffRoute.Order.href({ params: { id } }), number);

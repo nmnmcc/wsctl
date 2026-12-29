@@ -145,12 +145,8 @@ export const services: CustomerTexts["services"] = {
   },
   /** What only machines have on their page. */
   machine: {
-    off: "已關機",
     changePassword: "變更",
     processor: (n: Count) => `處理器，${n.text} 核心`,
-    memory: "記憶體",
-    disk: "硬碟",
-    system: "系統",
     specs: (n: Count, memory: string, disk: string) => `${n.text} 核心，${memory} 記憶體，${disk} 硬碟`,
     reverse: "反向解析",
     /** What tells SSH keys apart. */

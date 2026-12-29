@@ -67,7 +67,7 @@ import {
 import { contentsName } from "#localization/Ordered";
 import { placesName } from "#localization/Purchases";
 
-import { Actor, asCustomer } from "./Actor.ts";
+import { Actor, byStaff } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import { changeFrom, ofChange } from "./AwaitedChanges.ts";
 import * as Blocks from "./Blocks.ts";
@@ -192,6 +192,8 @@ const addService = Effect.fnUntraced(function* (
           : daysAfter(cycle, billedFrom, product.periods - (period === undefined ? 0 : 1), anchorDay),
       }
     : {};
+  // Only staff can say then what it is set up for.
+  const isLeftToStaff = lacksName(priced, parentId);
   const { id } = yield* known(
     first(
       writer
@@ -218,6 +220,7 @@ const addService = Effect.fnUntraced(function* (
           parentId,
           productId: product.id,
           sshKey,
+          setup: isLeftToStaff ? "never" : null,
           registeredOn: today,
           ...billed,
         })
@@ -225,7 +228,12 @@ const addService = Effect.fnUntraced(function* (
     ),
   );
   yield* CustomFields.answer({ _tag: "Service", serviceId: id, productId: product.id }, answers, asking);
-  return { id, parentId, product, lines: Array.map(lines, (line): Invoices.Line => ({ ...line, serviceId: id })) };
+  return {
+    id,
+    parentId,
+    setup: isLeftToStaff ? "never" : product.setup,
+    lines: Array.map(lines, (line): Invoices.Line => ({ ...line, serviceId: id })),
+  };
 });
 
 /** Records the services that an entry of a cart comes to, each with its add-ons. */
@@ -241,14 +249,18 @@ const addItem = Effect.fnUntraced(function* (ordered: Ordered, item: Pricing.Pri
   return Array.flatten(services);
 });
 
+/** Whether something is set up under a name and has none. */
+const lacksName = (
+  { domain, product }: Pick<Pricing.PricedService, "domain" | "product">,
+  parentId: ServiceId | null,
+) => needsName(product) && Predicate.isNull(parentId) && Predicate.isNull(domain);
+
 /** Makes sure that what is set up under a name has one. No price depends on it, so a cart may lack it until now. */
-const areNamed = (items: ReadonlyArray<Pricing.PricedItem>) =>
+export const areNamed = (items: ReadonlyArray<Pricing.PricedItem>) =>
   Effect.forEach(
     items,
-    ({ domain, parentId, product }, index) =>
-      needsName(product) && Predicate.isNull(parentId) && Predicate.isNull(domain)
-        ? Ledger.refuse("domain_required").pipe(inPart(`products.${index}`))
-        : Effect.void,
+    (item, index) =>
+      lacksName(item, item.parentId) ? Ledger.refuse("domain_required").pipe(inPart(`products.${index}`)) : Effect.void,
     { discard: true },
   );
 
@@ -382,13 +394,20 @@ export const wantedIn = Effect.fnUntraced(function* (priced: OrderedCart) {
 
 /** Records what comes of a cart that is priced: services and domains that wait to be set up, and the lines for them. */
 export const book = Effect.fn("Orders.book")(function* (
-  { domains, products, promotion, renewals, renewalsForOthers, renewedServices, totals }: Renewals.PricedCart,
+  {
+    domains,
+    products,
+    promotion,
+    renewals,
+    renewalsForOthers,
+    renewedServices,
+    totals,
+  }: Omit<Renewals.PricedCart, "taxInclusive" | "taxes">,
   { asking, beginsAtOnce, gateway, isPaid, notes, ...wishes }: Booking,
 ) {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
   if (customer.status === "closed") return yield* Ledger.refuse("account_closed");
-  yield* areNamed(products);
   const waits = Array.flatMap(products, ({ waitId }) => Array.fromNullishOr(waitId));
   yield* Stock.takeKept(countedIn(products), waits);
   const order = yield* Ordering.enter({
@@ -413,7 +432,7 @@ export const book = Effect.fn("Orders.book")(function* (
   const forOthers = yield* RenewalsForOthers.order(renewalsForOthers);
   if (!(yield* WithdrawalRights.isWaiting(order.id))) {
     yield* Effect.forEach(
-      Array.filter(services, ({ product }) => product.setup === "order"),
+      Array.filter(services, ({ setup }) => setup === "order"),
       ({ id }) => provision(id, "create"),
       { discard: true },
     );
@@ -461,6 +480,7 @@ export const enter = Effect.fnUntraced(function* (
 ) {
   const { customer } = yield* Account;
   const { gateway } = said;
+  yield* areNamed(priced.products);
   const { lines, order, services } = yield* book(priced, { ...said, isPaid: false, asking: "first" });
   const affiliate = yield* Affiliates.referrerOf(referrer);
   if (affiliate !== undefined) {
@@ -494,7 +514,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const priced = yield* Renewals.cart(cart, yield* Pricing.buyerOf(customer));
   const { total } = priced.totals;
   if (placement.total !== undefined && placement.total !== total) return yield* Ledger.refuse("price_changed");
-  const isAgreed = actor._tag === "Admin" && !asCustomer(actor);
+  const isAgreed = byStaff(actor);
   // Whoever does not know of the credit chooses by the whole sum, and everybody else by what it leaves.
   const due = Amount.subtract(total, yield* Invoices.creditAtOnce(total));
   const ways = Array.flatten(

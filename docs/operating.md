@@ -254,6 +254,25 @@ The page of a to-do has its steps, which you tick one by one, and what was done 
 of the record that it is about. wsctl adds what it cannot do about a domain itself, with **System** as its source, and marks it as
 done once the domain says so.
 
+### Without a connection
+
+If the server cannot be reached, a line at the top of the page says so, and from when the data on the page is. What is on it
+stays there to be read, and wsctl asks again by itself until the server answers. A page that you have not opened before cannot be
+loaded until then, and neither can one that you reload.
+
+Some work does not need an answer, so you can go on with it: answers and notes in a ticket, without files, new to-dos and new
+notes of your own, and ticking off to-dos and their steps. wsctl keeps it on this device, in this browser, and sends it in the
+same order as soon as the server is there again. **Unsent** in **Workbench → To do** lists what waits, with its text, and
+**Delete** takes one of them back. Everything else says that there is no connection, and what you have entered stays in its form.
+
+- Nothing is done twice. If the server has done something and only its answer was lost, it knows it again when it is sent once more.
+- An answer to a ticket in which something has happened since you read it is not sent. It stays in the list with the reason, and so
+  does whatever else is refused. **Send anyway** sends it all the same.
+- What was tried once and could not be sent for 22 hours is not sent by itself any more, as the server knows a call again for a
+  day. Look whether it is there already before you press **Send anyway**.
+- What you have done is sent in your name only. If a colleague signs in with the same browser, they do not see it. If you sign
+  out, it is deleted from the device, and wsctl asks you before.
+
 ### What you are told
 
 The bell at the top of every page opens your notifications, and the number at it says how many are new. Those have a red square.

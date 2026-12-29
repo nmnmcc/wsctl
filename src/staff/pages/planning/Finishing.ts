@@ -3,7 +3,7 @@
  * around the list tells of it, and knows how to take it back.
  */
 import { Array, Option, Record, Schema } from "effect";
-import { Command, Component, UiHttpApi, UiSchema, type View } from "effect/ui";
+import { Command, Component, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
@@ -18,14 +18,13 @@ import { type Wording, Words } from "#components/Words";
 import { TodoId } from "#domain/Ids";
 import { TodosDone, type TodoView } from "#domain/Todos";
 
-import { commands } from "../../Client.ts";
+import { Give } from "../../Offline.ts";
+import { Deed } from "../../Outbox.ts";
 import { Texts } from "../../Texts.ts";
 
-export class SettleTodos extends UiHttpApi.CommandService<SettleTodos>()("staff/SettleTodos", {
-  ...commands,
-  group: "planning",
-  endpoint: "settleTodos",
-}) {}
+/** Says that some to-dos are done, or are not after all, as soon as the server is there. */
+export const settling = ({ title = null, ...settled }: TodosDone & { readonly title?: string | null }) =>
+  Give.make({ deed: Deed.cases.Settle.make({ ...settled, title }) });
 
 const Message = UiSchema.TaggedEnum({
   Settled: TodosDone.fields,
@@ -69,7 +68,7 @@ const Scope = Html.component({
         onNone: () => $.set($.model),
         onSome: ({ isDone, todos }) =>
           $.set({ settled: Record.remove($.model.settled, key) }).run(
-            SettleTodos.make({ payload: { isDone: !isDone, todos } }).pipe(
+            settling({ isDone: !isDone, todos }).pipe(
               Command.match({
                 onSuccess: () => Message.Undone(),
                 onFailure: (failure) => Message.Failed({ failure }),
@@ -111,7 +110,7 @@ export const TodoTick = Html.component({
       const change = { isDone };
       const wish = Wish.wished({ isDone: $.props.isDone }, $.model, $.reads.going, change);
       return $.set(wish).run(
-        SettleTodos.make({ payload: { isDone, todos: [$.props.id] } }).pipe(
+        settling({ isDone, todos: [$.props.id], title: $.props.title }).pipe(
           Command.match({
             onSuccess: () => Ticking.Done({ isDone }),
             onFailure: (failure) => Ticking.Failed({ change, before: wish.before, failure }),
@@ -140,9 +139,15 @@ export const TodoTick = Html.component({
 export const progressOf = ({ format }: Wording, steps: TodoView["steps"]) =>
   `${format.number(Array.countBy(steps, ({ doneAt }) => doneAt !== null))} / ${format.number(steps.length)}`;
 
-const FinishAll = Action.make("FinishAll", TodosDone.fields.todos, {
-  command: SettleTodos,
-  args: (todos) => ({ payload: { isDone: true, todos } }),
+const Chosen = Schema.Struct({
+  todos: TodosDone.fields.todos,
+  /** What it is called, if it is only one. */
+  title: Schema.NullOr(Schema.String),
+});
+
+const FinishAll = Action.make("FinishAll", Chosen, {
+  command: Give,
+  args: (chosen) => ({ deed: Deed.cases.Settle.make({ isDone: true, ...chosen }) }),
 });
 
 const Pressing = UiSchema.TaggedEnum({ Done: {} });
@@ -150,7 +155,7 @@ const Pressing = UiSchema.TaggedEnum({ Done: {} });
 /** Ticks off all that are chosen. */
 export const FinishButton = Html.component({
   name: "FinishButton",
-  props: Schema.Struct({ todos: TodosDone.fields.todos }),
+  props: Chosen,
   model: Schema.Null,
   message: Pressing,
   reads: { texts: Texts },
@@ -159,7 +164,7 @@ export const FinishButton = Html.component({
   update: { Done: ($) => $.send(Settling, Message.Settled({ isDone: true, todos: $.props.todos })) },
   view: (h) =>
     FinishAll(h, {
-      props: { subject: h.props.todos, label: h.reads.texts.overview.queue.finish, look: "text" },
+      props: { subject: h.props, label: h.reads.texts.overview.queue.finish, look: "text" },
       onEmit: { Done: () => Pressing.Done() },
     }),
 });

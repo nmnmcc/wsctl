@@ -23,21 +23,31 @@ import type { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { InvoiceId, QuoteId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
-import { QuoteAcceptance, QuoteInput, QuoteRead, type QuoteSetback, type StaffQuoteView } from "#domain/Quotes";
+import {
+  placesOrder,
+  QuoteAcceptance,
+  QuoteInput,
+  QuoteRead,
+  type QuoteSetback,
+  type StaffQuoteView,
+} from "#domain/Quotes";
 import { addressIn } from "#domain/Site";
 import { AcceptanceWay } from "#domain/Vocabulary";
+import { counted } from "#localization/Counted";
+import { firstOf } from "#localization/Purchases";
 
 import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerBeside, CustomerFront, Sticking } from "../../CustomerBar.ts";
 import { customerQueries } from "../../CustomerField.ts";
 import { History } from "../../History.ts";
-import { CustomerLink, InvoiceLink, ServiceLink } from "../../Links.ts";
+import { CustomerLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
+import { KnownUser } from "../customers/UserAccounts.ts";
 import { QuoteAnswer } from "./QuoteAnswer.ts";
 import { QuoteFields } from "./QuoteFields.ts";
 
@@ -122,9 +132,9 @@ const Message = UiSchema.TaggedEnum({
 
 const { Invoice: invoices, Quote: address } = Router.navigable(StaffRoute);
 
-/** Whether more comes of it than an invoice, as it orders something or changes a service. */
-const isOrdering = ({ lines, order }: Pick<StaffQuoteView, "lines" | "order">): boolean =>
-  order !== null || Array.some(lines, ({ isChange }) => isChange === true);
+/** Whether it changes a service. */
+const isOfChange = ({ lines }: Pick<StaffQuoteView, "lines">): boolean =>
+  Array.some(lines, ({ isChange }) => isChange === true);
 
 /** The quote as its form holds it. */
 const inputOf = ({ currency, deposit, recipient, ...quote }: StaffQuoteView): QuoteInput => ({
@@ -169,7 +179,8 @@ export const Quote = Html.component({
         // Whoever changes it saves that first.
         const isWritten = open === "edit";
         const accepting = isOpen &&
-          recipient._tag === "Customer" && {
+          // Whoever has no account gets one with that.
+          (recipient._tag === "Customer" || visit.may("customers.change")) && {
             label: own.accept,
             icon: "check" as const,
             isMain: isOut && !isWritten,
@@ -203,7 +214,7 @@ export const Quote = Html.component({
                 isFile: true,
                 href: addressIn(visit.site, addresses.staffDocuments.quote({ params: { id } })),
               },
-              !isOrdering(quote) && { name: "duplicate", label: own.duplicate, icon: "copy" },
+              order === null && !isOfChange(quote) && { name: "duplicate", label: own.duplicate, icon: "copy" },
               watchEntryOf(texts, h.queries.watched, id),
               stage === "delivered" && {
                 name: "on_hold",
@@ -244,6 +255,17 @@ export const Quote = Html.component({
         ];
       };
 
+      /** What is ordered with it, by the names of its lines. */
+      const orderOf = ({ lines, order, subject }: StaffQuoteView): ReadonlyArray<Effect> => {
+        const sold = Array.filter(lines, ({ product }) => product !== null);
+        const names = Array.map(sold, ({ description, quantity }) => counted(words, description, quantity));
+        return order !== null
+          ? [{ icon: "order", name: titles.Order, end: subject }]
+          : Array.isReadonlyArrayEmpty(names)
+            ? []
+            : [{ icon: "order", name: titles.Order, end: firstOf(words, Array.take(names, 1), names.length) }];
+      };
+
       const accepting = (quote: StaffQuoteView) =>
         AcceptanceForm(h, {
           props: {
@@ -254,7 +276,7 @@ export const Quote = Html.component({
               beginsAtOnce: false,
               told: {
                 way: "phone",
-                name: quote.recipient._tag === "Customer" ? quote.recipient.name : "",
+                name: quote.recipient._tag === "Customer" ? quote.recipient.name : quote.recipient.prospect.name,
                 on: words.today,
                 note: "",
               },
@@ -266,7 +288,15 @@ export const Quote = Html.component({
             const fields = Fields.of(h, words, form);
             const told = fields.cell("told");
             const due = fields.cell("due");
+            const known = fields.cell("isKnown");
+            const stranger = quote.recipient._tag === "Prospect" ? quote.recipient.prospect : null;
             return fields.form(
+              stranger !== null &&
+                KnownUser(
+                  h,
+                  stranger.email,
+                  fields.checkbox({ ...known, value: known.value === true }, { label: customers.add.link }),
+                ),
               h.div.class("columns columns-s").children(
                 fields.select(Form.at(told, "way"), {
                   label: own.told.way,
@@ -280,12 +310,18 @@ export const Quote = Html.component({
               fields.text(fields.cell("purchaseOrder"), { label: document.purchaseOrder }),
               fields.checkbox(fields.cell("notify"), { label: billing.refunding.notify }),
               visit.site.withdrawals &&
-                isOrdering(quote) &&
+                (placesOrder(quote) || isOfChange(quote)) &&
                 fields.checkbox(fields.cell("beginsAtOnce"), {
                   label: sales.order.withdrawal.asked,
                   hint: sales.order.withdrawal.askedHint,
                 }),
-              Effects(h, words, invoicesOn(quote, due.value)),
+              Effects(h, words, [
+                ...(stranger === null
+                  ? []
+                  : [{ icon: "customer" as const, name: titles.NewCustomer, end: stranger.email }]),
+                ...invoicesOn(quote, due.value),
+                ...orderOf(quote),
+              ]),
               fields.finish(own.accept, StaffRoute.Quote.href({ params: { id: quote.id } })),
             );
           },
@@ -362,6 +398,7 @@ export const Quote = Html.component({
                               [own.staffNotes, quote.told.note],
                             ]),
                           ),
+                        quote.placed !== null && Part(h, { title: titles.Order }, OrderLink(h, visit, quote.placed)),
                         quote.service !== null &&
                           Part(h, { title: titles.Service }, ServiceLink(h, words, visit, quote.service)),
                         Array.isReadonlyArrayNonEmpty(quote.invoices) &&

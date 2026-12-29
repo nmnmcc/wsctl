@@ -40,6 +40,12 @@ export const shared: SharedMessages = {
   invoice,
   machine: {
     title: "Máquina",
+    on: "Ligado",
+    off: "Desligado",
+    processors: "Processadores",
+    memory: "Memória",
+    disk: "Disco",
+    system: "Sistema",
     reinstallQuestion: (name) => `Reinstalar ${name}`,
     reinstallConsequence: "Apaga todos os dados dos discos; o endereço permanece",
     sshKey: "Chave SSH",

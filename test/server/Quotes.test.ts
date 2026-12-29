@@ -8,7 +8,7 @@ import type { Prospect, QuoteAcceptance, QuoteInput, QuoteLine } from "#domain/Q
 import * as Rate from "#domain/Rate";
 import { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import * as Currencies from "#server/Currencies";
-import { Writer } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
@@ -70,6 +70,8 @@ const missing = <A, E extends object, R>(effect: Effect.Effect<A, E, R>) =>
 
 /** What staff write down of a call in which a quote was accepted. */
 const told = { way: "phone", name: "Ada Lovelace", on: World.begin, note: "" } as const;
+
+const usually = { notify: true, version: 1, purchaseOrder: "", due: null } as const;
 
 const dueOf = (invoice: InvoiceId) => Effect.map(World.invoiceNow(invoice), Struct.get("dueOn"));
 
@@ -328,16 +330,59 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* operation(Quotes.send(id));
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("QuoteDelivered"), 1);
-      yield* refusal(
-        operation(Quotes.acceptFor(id, { notify: true, version: 1, purchaseOrder: "", due: null, told })),
-        "quote_without_account",
-      );
 
       const { address, language, name } = prospect;
       const { id: customerId } = yield* World.addCustomer(name, { address, language });
       yield* operation(Quotes.edit(id, input(toCustomer(customerId))));
       const invoice = yield* World.invoiceNow(yield* accept(customerId, id, 2));
       World.isWith(invoice, { total: 3713, tax1: 513 });
+    }),
+  );
+
+  test.effect("give whoever had no account one, once staff accept them", () =>
+    Effect.gen(function* () {
+      yield* taxed;
+      const id = yield* operation(Quotes.create(input({ _tag: "Prospect", prospect, currency: World.usd })));
+      const invoice = yield* World.invoiceNow(yield* operation(Quotes.acceptFor(id, { ...usually, told })));
+      World.isWith(invoice, { total: 3713, tax1: 513 });
+      const { recipient } = yield* staffView(id);
+      assert.deepStrictEqual(recipient, { _tag: "Customer", id: invoice.customerId, name: "Grace Hopper" });
+      const { read } = yield* Database;
+      const customer = yield* known(
+        read.query.customers.findFirst({ where: { id: invoice.customerId }, with: { owner: true } }),
+      );
+      const { company, email, language } = prospect;
+      World.isWith(customer, {
+        name: "Grace Hopper",
+        company,
+        email,
+        language,
+        currency: World.usd,
+        marketing: "none",
+      });
+      assert.strictEqual(customer.address?.country, "DE");
+      assert.strictEqual(customer.owner?.email, email);
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("Invitation"), 1);
+      assert.strictEqual(yield* World.mailsOf("QuoteAccepted"), 1);
+    }),
+  );
+
+  test.effect("give nobody an account by accident who has signed in with the address before", () =>
+    Effect.gen(function* () {
+      const { email, id: before } = yield* World.addCustomer();
+      const id = yield* operation(
+        Quotes.create(input({ _tag: "Prospect", prospect: { ...prospect, email }, currency: World.usd })),
+      );
+      yield* refusal(operation(Quotes.acceptFor(id, { ...usually, told })), "address_known");
+      assert.strictEqual((yield* staffView(id)).recipient._tag, "Prospect");
+      yield* refusal(operation(Quotes.acceptFor(id, { ...usually, version: 2, told, isKnown: true })), "quote_changed");
+      assert.strictEqual((yield* staffView(id)).recipient._tag, "Prospect");
+      const { customerId } = yield* World.invoiceNow(
+        yield* operation(Quotes.acceptFor(id, { ...usually, told, isKnown: true })),
+      );
+      assert.notStrictEqual(customerId, before);
+      assert.deepStrictEqual(yield* World.ownerOf(customerId), yield* World.ownerOf(before));
     }),
   );
 

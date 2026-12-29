@@ -2,6 +2,7 @@
 import { Array, Cache, Context, DateTime, Effect, Exit, Layer, Predicate, String } from "effect";
 
 import type { MachineAddress, MachineRead, ReverseName } from "#domain/Machines";
+import { LiveServiceStatus, type ServiceStatus } from "#domain/Vocabulary";
 
 import { beyond } from "./database/Changes.ts";
 import { refuse } from "./Ledger.ts";
@@ -10,6 +11,11 @@ import { inquiry, ofAccount } from "./Operation.ts";
 import * as Provisioning from "./Provisioning.ts";
 import { isOfOwnNetwork } from "./security/Reach.ts";
 import * as Services from "./Services.ts";
+
+/** A machine, and the state of its service, as it does something else once that is another one. */
+interface Seen extends Provisioning.Subject {
+  readonly status: ServiceStatus;
+}
 
 /** Some panels answer only so many questions in an hour, and wsctl has more to do there than to look. */
 const often: Limits.Limit = { limit: 1000, window: "1 hour" };
@@ -22,8 +28,8 @@ const isOutside = ({ address }: MachineAddress): boolean => !isOfOwnNetwork(Stri
  * servers can be reached is looked at elsewhere, and whoever does something to a machine learns why it was not done.
  */
 const ask = Effect.fn("Machines.ask")(
-  function* (subject: Provisioning.Subject) {
-    const { panel, serverId, service } = yield* Provisioning.running(subject, "look");
+  function* ({ customerId, id }: Seen) {
+    const { panel, serverId, service } = yield* Provisioning.live({ customerId, id }, "look");
     if (panel.machine === undefined) return yield* refuse("module_unavailable");
     if (!(yield* Limits.isWithin(["machines", serverId], often))) return null;
     const state = yield* panel.machine(Provisioning.heldOf(service));
@@ -39,7 +45,7 @@ const ask = Effect.fn("Machines.ask")(
 /** What was told of machines, for the many who look at one and for whoever comes back to it at once. */
 export class Known extends Context.Service<
   Known,
-  Cache.Cache<Provisioning.Subject, Effect.Success<ReturnType<typeof ask>>, Effect.Error<ReturnType<typeof ask>>>
+  Cache.Cache<Seen, Effect.Success<ReturnType<typeof ask>>, Effect.Error<ReturnType<typeof ask>>>
 >()("wsctl/server/Machines/Known") {
   static readonly layer = Layer.effect(
     this,
@@ -55,11 +61,17 @@ export class Known extends Context.Service<
 export const view = Effect.fn("Machines.view")(function* (subject: Provisioning.Subject) {
   yield* beyond;
   // What is known is only for whoever has it now.
-  yield* inquiry(ofAccount(subject.customerId)(Services.serviceOf(subject.id)));
-  return yield* Effect.flatMap(Known, (known) => Cache.get(known, subject));
+  const { status } = yield* inquiry(ofAccount(subject.customerId)(Services.serviceOf(subject.id)));
+  if (!(yield* Provisioning.getsTo(status))) return yield* refuse("service_not_active");
+  return yield* Effect.flatMap(Known, (known) => Cache.get(known, { ...subject, status }));
 });
 
-const forget = (subject: Provisioning.Subject) => Known.use((known) => Cache.invalidate(known, subject));
+const forget = (subject: Provisioning.Subject) =>
+  Known.use((known) =>
+    Effect.forEach(LiveServiceStatus.literals, (status) => Cache.invalidate(known, { ...subject, status }), {
+      discard: true,
+    }),
+  );
 
 /** Does something to a machine, which is not as it was before then. */
 export const act = (...asked: Parameters<typeof Provisioning.act>) =>

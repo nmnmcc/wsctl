@@ -312,6 +312,7 @@ export const Service = Html.component({
         ] as const;
         const history = History(h, { props: { kind: "Service", id } });
         const isInTrouble = isLate || isSuspended;
+        const isOwing = isLate || suspension?._tag === "Overdue";
 
         return Page(h, {
           props: { title },
@@ -403,14 +404,11 @@ export const Service = Html.component({
                 },
                 failedSetup !== null && Attempts(h, { props: { service } }),
                 // All of them, as a payment is often for more than one thing.
-                isInTrouble &&
-                  visit.sees("Invoices") &&
-                  UnpaidInvoices(h, { props: { of: { customerId: customer.id } } }),
+                isOwing && visit.sees("Invoices") && UnpaidInvoices(h, { props: { of: { customerId: customer.id } } }),
+                (abilities.machine || Array.isReadonlyArrayNonEmpty(abilities.actions)) &&
+                  Machine(h, { props: { service, abilities, title } }),
                 ServiceContents(h, h.reads, service, cost),
                 failedSetup === null && ServiceAccount(h, { props: { service, abilities } }),
-                visit.may("services.commands") &&
-                  Array.isReadonlyArrayNonEmpty(abilities.actions) &&
-                  Machine(h, { props: { id, title, actions: abilities.actions } }),
                 service.productId !== null && Metering(h, { props: { service, form: isAboutUse ? form : null } }),
                 Array.isReadonlyArrayNonEmpty(service.fields) &&
                   Part(

@@ -192,6 +192,7 @@ export const sell = Effect.fn("Selling.sell")(function* ({ cart, invoicing, isAc
     { products, domains, renewals: [], renewedServices: [], renewedNames: [], promotion },
     buyer,
   );
+  yield* Orders.areNamed(priced.products);
   const isPaid = invoicing === "none";
   const booked = yield* Orders.book(priced, { ...sale, isPaid, asking: "staff" });
   const { id, number } = booked.order;

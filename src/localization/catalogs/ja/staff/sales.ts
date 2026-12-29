@@ -424,6 +424,7 @@ export const sales: StaffTexts["sales"] = {
       counterHint: "カウンターの表示値",
       silent: (time: string) => `${time} からパネルの応答がありません`,
     },
+    machineSilent: "パネルの応答なし",
     editHint: "サーバー側は変更なし",
     cycle: "請求サイクル",
     overdueExempt: "未払いでも停止しない",

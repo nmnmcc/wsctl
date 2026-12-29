@@ -18,6 +18,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { BillableId } from "#domain/Ids";
 import { usualDays } from "#domain/Invoices";
 import type { CurrencyCode } from "#domain/Text";
+import { isSold } from "#domain/Vocabulary";
 
 import { actingAdmin } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -261,11 +262,15 @@ export const withOwnerOf =
 export const offers = Effect.fn("Billables.offers")(function* (currency: CurrencyCode) {
   const { read } = yield* Database;
   const products = yield* read.query.products.findMany({
-    columns: { id: true, name: true, description: true, taxable: true },
+    columns: { id: true, name: true, description: true, taxable: true, status: true, groupId: true },
     with: { prices: { where: { currency }, columns: { cycle: true, price: true } } },
     orderBy: { position: "asc", id: "asc" },
   });
-  return Array.flatMap(products, ({ prices, ...product }) =>
-    Array.map(prices, (price): ProductOffer => ({ ...product, ...price })),
+  return Array.flatMap(products, ({ groupId, prices, status, ...product }) =>
+    Array.map(prices, (price): ProductOffer => ({
+      ...product,
+      ...price,
+      isOrderable: isSold(status) && groupId !== null,
+    })),
   );
 });

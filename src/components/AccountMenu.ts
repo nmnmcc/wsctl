@@ -8,6 +8,7 @@ import { Mode } from "#domain/Site";
 
 import { Legend } from "./Control.ts";
 import { tell } from "./Cookie.ts";
+import { Doubt, Doubting } from "./Doubt.ts";
 import { Icon, IconName } from "./Icon.ts";
 import { Menu, MenuButton, MenuLink, MenuPart } from "./Menu.ts";
 import { End } from "./SignOut.ts";
@@ -16,6 +17,8 @@ import { Words } from "./Words.ts";
 const Message = UiSchema.TaggedEnum({
   Opened: {},
   PickedMode: { mode: Mode },
+  /** They want to sign out, and are asked whether they mean it. */
+  Asked: {},
   Left: {},
   SignedOut: {},
   Stayed: {},
@@ -55,8 +58,10 @@ export const AccountMenu = Html.component({
     mode: Mode,
     /** Staff who act for a customer leave another way. */
     hasSignOut: Schema.Boolean,
+    /** What they are asked before, if they lose something by it. */
+    doubt: Schema.optionalKey(Schema.NullOr(Doubt)),
   }),
-  model: Schema.Null,
+  model: Schema.Struct({ isAsking: Schema.Boolean }),
   message: Message,
   events: Events,
   reads: { words: Words },
@@ -64,24 +69,25 @@ export const AccountMenu = Html.component({
   slots: ["first", "more"],
 })
   .make({
-    init: () => null,
+    init: () => ({ isAsking: false }),
     update: ($, message) =>
       Message.match(message, {
         Opened: () => $.emit(Events.Opened()),
         PickedMode: ({ mode }) => $.run(KeepMode.make({ mode }).pipe(Command.asNoop)).emit(Events.ChoseMode({ mode })),
+        Asked: () => ({ isAsking: true }),
         Left: () =>
-          $.run(
+          $.set({ isAsking: false }).run(
             End.make({ realm: $.props.realm }).pipe(
               Command.match({ onSuccess: () => Message.SignedOut(), onFailure: () => Message.Stayed() }),
             ),
           ),
         SignedOut: () => $.emit(Events.SignedOut()),
-        Stayed: () => $.model,
+        Stayed: () => ({ isAsking: false }),
       }),
-    view: (h) => {
-      const { about, hasSignOut, id, links, mode, name, picture } = h.props;
+    view: (h, { isAsking }) => {
+      const { about, doubt = null, hasSignOut, id, links, mode, name, picture } = h.props;
       const { common } = h.reads.words.messages;
-      return Menu(h, {
+      const menu = Menu(h, {
         props: { id, label: common.accountOf(name) },
         onEmit: { Opened: () => Message.Opened() },
         slots: {
@@ -115,11 +121,28 @@ export const AccountMenu = Html.component({
               MenuPart(
                 h,
                 null,
-                MenuButton(h, { menu: id, label: common.signOut, icon: "logout", onPress: Message.Left() }),
+                MenuButton(h, {
+                  menu: id,
+                  label: common.signOut,
+                  icon: "logout",
+                  onPress: doubt === null ? Message.Left() : Message.Asked(),
+                }),
               ),
           ],
         },
       });
+      return h.div.class("as-is").children(
+        menu,
+        doubt !== null &&
+          Doubting(h, h.reads.words, {
+            doubt,
+            isOpen: isAsking,
+            isBad: true,
+            label: common.signOut,
+            onClosed: Message.Stayed(),
+            onConfirmed: Message.Left(),
+          }),
+      );
     },
   })
   .pipe(Component.provide(End.layer));

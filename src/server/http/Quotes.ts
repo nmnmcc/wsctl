@@ -11,7 +11,7 @@ import * as QuoteMessages from "../QuoteMessages.ts";
 import * as Quotes from "../Quotes.ts";
 import { invoiceName } from "../Reference.ts";
 import * as Store from "../Store.ts";
-import { admitted } from "./Access.ts";
+import { admitted, permitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { download, keeping } from "./Files.ts";
 import { send } from "./Sheets.ts";
@@ -67,7 +67,13 @@ export const StaffQuotesLive = HttpApiBuilder.group(Api, "staffQuotes", (handler
     remove: ({ params }) => operation(Quotes.remove(params.id)),
     duplicate: ({ params }) => operation(Quotes.duplicate(params.id)),
     send: ({ params }) => operation(Quotes.send(params.id)),
-    accept: ({ params, payload }) => operation(Quotes.acceptFor(params.id, payload)),
+    accept: ({ params: { id }, payload }) =>
+      operation(
+        Effect.gen(function* () {
+          if (yield* Quotes.isForStranger(id)) yield* permitted("customers.change");
+          return yield* Quotes.acceptFor(id, payload);
+        }),
+      ),
     answer: ({ params, payload }) => operation(QuoteMessages.answer(params.id, payload)),
     download: ({ params }) => Effect.map(inquiry(QuoteMessages.download(params.id, params.fileId)), download),
     setBack: ({ params, payload }) => operation(Quotes.setBack(params.id, payload)),

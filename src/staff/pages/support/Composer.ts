@@ -29,6 +29,8 @@ import { statusName } from "#localization/Statuses";
 import * as Answering from "../../Answering.ts";
 import { commands } from "../../Client.ts";
 import { ticketKeys } from "../../Navigation.ts";
+import { Give } from "../../Offline.ts";
+import { Deed, type Upshot } from "../../Outbox.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -60,15 +62,35 @@ class SendAnswer extends UiHttpApi.CommandService<SendAnswer>()("staff/SendAnswe
   endpoint: "answerSoon",
 }) {}
 
-/** A note stands in the ticket at once. An answer can be taken back for a moment. */
-const Give: Form.Sender<
-  { readonly params: { readonly id: TicketId }; readonly input: StaffReplyInput; readonly files: ReadonlyArray<File> },
-  Sending | void,
-  AddTicketNote | SendAnswer
+/**
+ * A note stands in the ticket at once. An answer can be taken back for a moment. Both can wait until the server is there,
+ * unless files come with them, for which a browser has no place.
+ */
+const Say: Form.Sender<
+  {
+    readonly params: { readonly id: TicketId };
+    readonly number: string;
+    readonly input: StaffReplyInput;
+    readonly files: ReadonlyArray<File>;
+  },
+  Upshot | Sending | void,
+  AddTicketNote | Give | SendAnswer
 > = {
-  success: Schema.Union([SendAnswer.success, AddTicketNote.success]),
-  make: (args) => (args.input.internal === true ? AddTicketNote.make(args) : SendAnswer.make(args)),
+  success: Schema.Union([Give.success, SendAnswer.success, AddTicketNote.success]),
+  make: ({ number, ...args }) =>
+    Array.isReadonlyArrayEmpty(args.files)
+      ? Give.make({ deed: Deed.cases.Reply.make({ ticketId: args.params.id, number, input: args.input }) })
+      : args.input.internal === true
+        ? AddTicketNote.make(args)
+        : SendAnswer.make(args),
 };
+
+/** The answer that goes out in a moment, if it is one. */
+const soonOf = (result: Upshot | Sending | void): Sending | null =>
+  result === undefined ? null : !("_tag" in result) ? result : result._tag === "Soon" ? result.sending : null;
+
+const isKept = (result: Upshot | Sending | void): boolean =>
+  result !== undefined && "_tag" in result && result._tag === "Kept";
 
 const Latest = Schema.NullOr(ActivityId);
 
@@ -79,6 +101,7 @@ const AnswerForm = Form.about(
   "AnswerForm",
   Schema.Struct({
     id: TicketId,
+    number: Schema.String,
     seen: Latest,
     /** What of the text is lost with a step: the server may have it already, or the window, or neither. */
     loses: Holding,
@@ -95,9 +118,10 @@ const AnswerForm = Form.about(
       assignee: Schema.NullOr(Schema.Union([Nobody, AdminId])),
       enclosures: Enclosures,
     }),
-    command: Give,
-    args: ({ assignee, canned, enclosures, internal, message, note, status }, { id, seen }) => ({
+    command: Say,
+    args: ({ assignee, canned, enclosures, internal, message, note, status }, { id, number, seen }) => ({
       params: { id },
+      number,
       input: {
         message,
         internal,
@@ -136,11 +160,15 @@ const Extended = Schema.Struct({ ...chosen, number: Schema.Int });
 
 /** What one does with what stands there. */
 const deeds = {
-  Sent: { result: Schema.NullOr(Sending) },
+  Sent: {
+    result: Schema.NullOr(Sending),
+    /** Whether it waits on this device, which is told already. */
+    isKept: Schema.Boolean,
+  },
   Began: { internal: Schema.Boolean },
   Discarded: {},
 };
-const Deed = UiSchema.TaggedEnum({ ...deeds, Chose: chosen });
+const Done = UiSchema.TaggedEnum({ ...deeds, Chose: chosen });
 const Message = UiSchema.TaggedEnum({
   ...deeds,
   Wrote: { draft: DraftInput },
@@ -164,6 +192,8 @@ const Sheets = Schema.Struct({
   begun: DraftInput,
   count: Schema.Int,
   isBlank: Schema.Boolean,
+  /** Whether it is a note for colleagues by now. */
+  isNote: Schema.Boolean,
   /** The last thing of the ticket that they knew of when they began to write. */
   seen: Latest,
   /** What the form is to take in. */
@@ -224,6 +254,7 @@ export const Composition = Html.component({
       begun,
       count: 0,
       isBlank: isBlank(begun),
+      isNote: begun.internal,
       seen: latestOf(ticket),
       returned: null,
       number: returned?.number ?? 0,
@@ -243,19 +274,31 @@ export const Composition = Html.component({
       begun,
       count: model.count + 1,
       isBlank: isBlank(begun),
+      isNote: begun.internal,
       seen: latestOf(ticket),
     });
     return Message.match(message, {
       Wrote: ({ draft }) =>
-        $.set({ ...model, isBlank: isBlank(draft) }).send(Answering.Answering, Answering.Wrote({ ticketId, draft })),
+        $.set({ ...model, isBlank: isBlank(draft), isNote: draft.internal }).send(
+          Answering.Answering,
+          Answering.Wrote({ ticketId, draft }),
+        ),
       Took: () => ({ ...model, returned: null }),
       WasOvertaken: () => $.emit(Events.Overtaken({ seen: model.seen })),
-      Sent: ({ result }) =>
-        result === null
-          ? $.emit(Events.Written({ isNote: true })).send(ToastProvider, told($.reads.words.messages.common.saved))
+      Sent: ({ isKept: waits, result }) => {
+        if (waits && !model.isNote) {
+          return $.set({ ...model, isOpen: false, isBlank: true })
+            .emit(Events.Written({ isNote: false }))
+            .send(Answering.Answering, Answering.Wrote({ ticketId, draft: blankDraft }));
+        }
+        const noted = $.emit(Events.Written({ isNote: true }));
+        if (waits) return noted;
+        return result === null
+          ? noted.send(ToastProvider, told($.reads.words.messages.common.saved))
           : $.set({ ...model, isOpen: false, isBlank: true })
               .emit(Events.Written({ isNote: false }))
-              .send(Answering.Answering, Answering.Sent({ ticketId, sending: result })),
+              .send(Answering.Answering, Answering.Sent({ ticketId, sending: result }));
+      },
       Began: ({ internal }) => begin({ ...blankDraft, internal }),
       Discarded: () =>
         $.set(begin(blankDraft))
@@ -331,7 +374,7 @@ export const Composer = Html.component({
   name: "Sheet",
   props,
   model: Schema.Struct({ extended: Schema.NullOr(Extended) }),
-  message: Deed,
+  message: Done,
   reads: { words: Words, texts: Texts, visit: Visit, answering: Answering.Answering, desk: Desk },
   queries: {
     statuses: { query: ListStatuses, args: () => ({}) },
@@ -378,8 +421,8 @@ export const Composer = Html.component({
           .class("row")
           .attr("aria-label", about.write)
           .children(
-            Button(h, { label: about.answer, onPress: Deed.Began({ internal: false }) }),
-            Button(h, { label: about.note, onPress: Deed.Began({ internal: true }) }),
+            Button(h, { label: about.answer, onPress: Done.Began({ internal: false }) }),
+            Button(h, { label: about.note, onPress: Done.Began({ internal: true }) }),
           );
       const writing = () =>
         AnswerForm(h, {
@@ -388,6 +431,7 @@ export const Composer = Html.component({
             success: null,
             subject: {
               id,
+              number: ticket.number,
               seen: isBehind ? latestOf(ticket) : seen,
               loses: answering.isLost ? "page" : answering.isSaved ? "nothing" : "window",
             },
@@ -399,7 +443,7 @@ export const Composer = Html.component({
               enclosures: { files: [], limits: visit.site.files.messages },
             },
           },
-          onEmit: { Sent: ({ result }) => Deed.Sent({ result: result === undefined ? null : result }) },
+          onEmit: { Sent: ({ result }) => Done.Sent({ result: soonOf(result), isKept: isKept(result) }) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             const message = fields.cell("message");
@@ -421,7 +465,7 @@ export const Composer = Html.component({
                   label: own.ready,
                   names: { replies: texts.titles.CannedReplies, articles: texts.titles.Articles },
                 },
-                onEmit: { Inserted: ({ cannedId, text }) => Deed.Chose({ text, cannedId }) },
+                onEmit: { Inserted: ({ cannedId, text }) => Done.Chose({ text, cannedId }) },
               });
             const written = { message: message.value, internal: internal.value, note: note.value };
             return h.section
@@ -557,7 +601,7 @@ export const Composer = Html.component({
                             ? [
                                 isNote ? null : Submit(h, texts.support.newTicket.send, submission),
                                 form.sends(Button(h, { label: own.asNote }), internal.set(true)),
-                                Button(h, { label: own.discard, onPress: Deed.Discarded() }),
+                                Button(h, { label: own.discard, onPress: Done.Discarded() }),
                               ]
                             : isNote
                               ? [Submit(h, common.save, submission)]

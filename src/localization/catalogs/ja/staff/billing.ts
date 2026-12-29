@@ -303,6 +303,8 @@ export const billing: StaffTexts["billing"] = {
     details: "詳細（見積書のみ）",
     staffNotes: "社内メモ",
     withDeposit: "前払い金あり",
+    isOrdered: "承諾後に注文として登録し、設定する",
+    namedLater: "空欄：スタッフが入力するまで設定を保留",
     deposit: "前払い金",
     restAfter: "承諾から残金の期限までの日数",
     send: "見積書を送信する",

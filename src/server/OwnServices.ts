@@ -1,6 +1,6 @@
 /** The services of an account in the list that its customer sees: each with its add-ons and with how it does. */
 import { and } from "drizzle-orm";
-import { Array, Effect, HashSet, Option, Order, Predicate, Result, Struct } from "effect";
+import { Array, Effect, HashSet, Option, Order, Predicate, Struct } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -289,15 +289,9 @@ export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSe
   const unpaid = yield* Services.unpaidLines(id);
   const isShared = (yield* otherHolder(service)) !== undefined;
   const plan = (yield* Services.productOf(service)) ?? null;
-  const systems = yield* PanelChoices.systemsAmong(service.choices, plan);
-  const [chosen, others] = Array.partition(service.choices, (choice) =>
-    HashSet.has(systems, choice.value) ? Result.succeed(choice) : Result.fail(choice),
-  );
-  const told = yield* Services.chosenAmong([service.choices]);
   return {
     ...own,
-    options: told(others),
-    system: Option.getOrNull(Array.head(told(chosen))),
+    ...(yield* Services.chosenOf(service, plan)),
     server: yield* PanelChoices.wayIn({ product: plan, server }),
     location: server?.publicName ?? "",
     ...Struct.pick(yield* known(Effect.succeed(entry)), ["isWebsite", "site", "prices", "paidOnce", "space"]),

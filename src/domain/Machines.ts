@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 
 import { OptionValueId } from "./Ids.ts";
+import type { MachineAction } from "./Modules.ts";
 import { NamedKey, SshKey } from "./SshKey.ts";
 import { HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -34,6 +35,10 @@ export const MachineState = Schema.Struct({
   addresses: Schema.Array(MachineAddress),
 });
 export type MachineState = typeof MachineState.Type;
+
+/** Whether something makes sense for a machine as it is now, as far as that is known. One that is off has nothing to shut down. */
+export const isUseful = (action: MachineAction, machine: Pick<MachineState, "isRunning"> | null): boolean =>
+  machine === null || action === "reinstall" || (action === "start") !== machine.isRunning;
 
 /** What a machine did when its panel was asked last. */
 export const MachineRead = Schema.Struct({ readAt: Schema.DateTimeUtc, ...MachineState.fields });

@@ -220,6 +220,8 @@ export const ProductOffer = Schema.Struct({
   cycle: Cycle.Cycle,
   price: Amount.Price,
   taxable: Schema.Boolean,
+  /** Whether an order can come of it, and not only words and a price: what is on sale and stands for itself, not an add-on. */
+  isOrderable: Schema.Boolean,
 });
 export type ProductOffer = typeof ProductOffer.Type;
 export const ProductOfferFilter = Schema.Struct({ currency: CurrencyCode });

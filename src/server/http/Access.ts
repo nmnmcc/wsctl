@@ -96,9 +96,11 @@ const staffIdentity = Layer.effect(
   ),
 );
 
-/** One and the same caller has this for all calls: the token of the session, or the ID of the key. */
-const callerOf = ({ program, token }: StaffCaller["Service"]) =>
-  program === null ? token : Redacted.make(program.keyId);
+/**
+ * One and the same caller has this for all calls: their own ID, or that of the key of a program. Whoever is signed in again
+ * is the same, as they may send once more what they had no answer to when their session ended.
+ */
+const callerOf = ({ program, session }: StaffCaller["Service"]) => Redacted.make(program?.keyId ?? session.id);
 
 const staffAccess = Layer.effect(
   StaffAccess,

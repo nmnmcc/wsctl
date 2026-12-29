@@ -4,11 +4,15 @@ import { Array, Effect, Redacted, Ref } from "effect";
 import { Refused } from "#domain/Errors";
 import type { Settings as Rules } from "#domain/Settings";
 import { Database } from "#server/database/Database";
+import * as Machines from "#server/Machines";
+import { ModuleError } from "#server/modules/ModuleError";
 import { Office, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
 import * as Services from "#server/Services";
 import * as Settings from "#server/Settings";
 
+import * as Desk from "../support/desk.ts";
+import { answerOf } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const allow = (customerActions: Rules["customerActions"]) =>
@@ -65,6 +69,58 @@ layer(World.layer, { buildPerTest: true })("A virtual machine", (test) => {
       const refused = yield* Effect.flip(Provisioning.act(subject, "start"));
       assert.deepStrictEqual(refused, new Refused({ rule: "service_not_active" }));
       assert.deepStrictEqual((yield* Provisioning.abilities(subject)).actions, []);
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("A machine whose service is suspended", (test) => {
+  const suspended = Effect.gen(function* () {
+    const subject = yield* World.runningMachine;
+    const clerk = Desk.asAdmin(yield* Desk.addAdmin("Clara"));
+    yield* clerk(Provisioning.suspend(subject, { _tag: "Staff", note: "Port scans" }));
+    return { clerk, subject };
+  });
+
+  test.effect("is reinstalled by staff alone, and is off again after that", () =>
+    Effect.gen(function* () {
+      const { clerk, subject } = yield* suspended;
+      assert.strictEqual(yield* answerOf(Machines.act(subject, "reinstall")), "service_not_active");
+      yield* allow(["reinstall"]);
+      const customer = World.asCustomer(subject.customerId);
+      assert.strictEqual(yield* answerOf(customer(Machines.act(subject, "reinstall"))), "service_not_active");
+      assert.deepStrictEqual((yield* customer(Provisioning.abilities(subject))).actions, []);
+      yield* clerk(Machines.act(subject, "reinstall"));
+      assert.deepStrictEqual(Array.takeRight(yield* calls, 2), ["reinstall example.com", "suspend example.com"]);
+      World.isWith(yield* World.serviceNow(subject.id), {
+        status: "suspended",
+        suspension: { _tag: "Staff", note: "Port scans" },
+      });
+      assert.deepStrictEqual(yield* World.waiting, []);
+    }),
+  );
+
+  test.effect("is started, restarted and shut down by nobody", () =>
+    Effect.gen(function* () {
+      const { clerk, subject } = yield* suspended;
+      const before = yield* calls;
+      const answers = yield* Effect.forEach(["start", "reboot", "shutdown"] as const, (action) =>
+        answerOf(clerk(Machines.act(subject, action))),
+      );
+      assert.deepStrictEqual(answers, Array.replicate("service_not_in_state", 3));
+      assert.deepStrictEqual(yield* calls, before);
+    }),
+  );
+
+  test.effect("is told to be off later if its panel fails while it is made anew", () =>
+    Effect.gen(function* () {
+      const { clerk, subject } = yield* suspended;
+      const { trouble } = yield* World.Outside;
+      yield* Ref.set(trouble, new ModuleError({ reason: "Unreachable", detail: "Nobody answers." }));
+      yield* Effect.flip(clerk(Machines.act(subject, "reinstall")));
+      yield* Ref.set(trouble, undefined);
+      assert.deepStrictEqual(yield* World.waiting, ["alignStatus"]);
+      yield* World.work;
+      assert.deepStrictEqual(Array.takeRight(yield* calls, 1), ["suspend example.com"]);
     }),
   );
 });

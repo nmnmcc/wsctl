@@ -1062,10 +1062,13 @@ div.empty {
   padding-block: calc(0.375 * var(--bleed));
 
   &:first-child,
-  :is(h2, .row-apart:has(> h2)) + & {
+  :is(h2, .row-apart:has(> h2)) + &,
+  /* Those beside each other begin on one line. */
+  .columns > & {
     margin-block-start: var(--edge-room);
   }
-  &:last-child {
+  &:last-child,
+  .columns > & {
     margin-block-end: var(--edge-room);
   }
 }
