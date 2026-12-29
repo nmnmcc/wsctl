@@ -12,6 +12,24 @@ export const vocabulary: Messages["vocabulary"] = {
     projects: "Projects",
     mails: "Emails",
     activity: "Activity log",
+    notes: "Internal notes",
+  },
+  dataRequestKind: {
+    access: "Information about stored data",
+    erasure: "Erasure of all data",
+  },
+  dataRequestState: {
+    waiting: "Open",
+    planned: "Scheduled",
+    told: "Answered",
+    declined: "Declined",
+    withdrawn: "Withdrawn",
+    erased: "Erased",
+  },
+  erasureGround: {
+    contract: "Services, domains or orders are still active",
+    claims: "Invoices, payouts or disputes are still open",
+    law: "Another law requires the data to be kept",
   },
   cycle: {
     free: "Free",
@@ -332,6 +350,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Domain: "Domain mismatch",
     Dispute: "Payment dispute",
     Payout: "Payout to send",
+    DataRequest: "Request about stored data",
     Quote: "Message about a quote",
     TaxReturn: "Tax return to file",
     Permission: "Permission request",

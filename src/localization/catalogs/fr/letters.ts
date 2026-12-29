@@ -35,6 +35,12 @@ export const letters: LetterWords = {
     AccountOffered: "{{owner}} transfère le compte de {{customer}}",
     OfferDeclined: "{{invited}} ne reprend pas le compte de {{customer}}",
     AccountClosed: "Compte de {{customer}} fermé",
+    DataLoaded: "Données du compte de {{customer}} téléchargées",
+    DataRequested: "Demande reçue : {{event}}",
+    DataTold: "Informations sur vos données",
+    ErasureDeclined: "Données de {{customer}} non effacées",
+    DataRequestPostponed: "Réponse à votre demande au plus tard le {{dueOn}}",
+    ErasurePlanned: "Données de {{customer}} effacées le {{until}}",
     AccountCloses: "Compte de {{customer}} fermé à partir du {{day}}",
     AccountStays: "Compte de {{customer}} gardé ouvert",
     SignatureWanted: "À signer : {{file}}",
@@ -132,6 +138,7 @@ export const letters: LetterWords = {
     StaffWork: "Vous est confié : {{task}}{{#subject}}, {{subject}}{{/subject}}",
     StaffCancellation: `Demande de résiliation : ${service}`,
     StaffContractWithdrawn: "Rétractation : commande {{order}}",
+    StaffDataRequest: "{{customer}} : {{event}}, réponse avant le {{dueOn}}",
     StaffQuoteAnswered: "Devis {{quote}} : {{event}}",
     StaffQuoteMessage: "Devis {{quote}} : {{#event}}{{event}}{{/event}}{{^event}}message de {{customer}}{{/event}}",
     StaffProfileChanged: "{{customer}} : informations modifiées",
@@ -182,6 +189,9 @@ export const letters: LetterWords = {
     account: "Compte",
     closesOn: "Fermeture le",
     erasedOn: "Données effacées le",
+    answeredBy: "Réponse au plus tard le",
+    notesUntil: "Notes internes disponibles jusqu’au",
+    request: "Demande",
     actor: "Par",
     amount: "Montant",
     answer: "Réponse",
@@ -302,6 +312,10 @@ export const letters: LetterWords = {
   },
   said: {
     account_made: "Un compte a été créé avec cette adresse.",
+    books_stay:
+      "Les factures et les paiements sont conservés aussi longtemps que la loi l’exige. Tout le reste est effacé, y compris vos demandes et vos fichiers.",
+    reviewed:
+      "Vous pouvez faire réexaminer cette décision par l’autorité de protection des données dont vous relevez, ou par un tribunal.",
     apart: "dans un e-mail à part, affiché une seule fois",
     ask_code:
       "Le code ne fonctionne que dans le navigateur où il a été demandé. Personne chez {{company}} ne le demande : ne le communiquez à personne.",

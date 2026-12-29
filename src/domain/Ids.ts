@@ -272,6 +272,9 @@ export type MethodLinkId = typeof MethodLinkId.Type;
 export const PayMethodId = id().pipe(Schema.brand("PayMethodId"));
 export type PayMethodId = typeof PayMethodId.Type;
 
+export const DataRequestId = id().pipe(Schema.brand("DataRequestId"));
+export type DataRequestId = typeof DataRequestId.Type;
+
 export const PayoutId = id().pipe(Schema.brand("PayoutId"));
 export type PayoutId = typeof PayoutId.Type;
 

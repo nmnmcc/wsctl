@@ -22,6 +22,7 @@ export const mail: Messages["mail"] = {
     add_pay_method: "新增付款方式",
     rate: "評價服務",
     see_account: "開啟帳戶",
+    see_data: "查看您的資料",
     see_issue: "查看詳情",
     see_blocks: "查看封鎖的網路",
     see_commissions: "查看佣金",

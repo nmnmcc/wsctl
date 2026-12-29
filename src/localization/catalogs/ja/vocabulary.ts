@@ -12,6 +12,24 @@ export const vocabulary: Messages["vocabulary"] = {
     projects: "プロジェクト",
     mails: "メール",
     activity: "操作ログ",
+    notes: "社内メモ",
+  },
+  dataRequestKind: {
+    access: "保存データについての開示",
+    erasure: "すべてのデータの消去",
+  },
+  dataRequestState: {
+    waiting: "回答待ち",
+    planned: "予定あり",
+    told: "回答済み",
+    declined: "拒否",
+    withdrawn: "取り下げ",
+    erased: "消去済み",
+  },
+  erasureGround: {
+    contract: "有効なサービス、ドメイン、注文が残っています",
+    claims: "未処理の請求書、出金、支払いの異議が残っています",
+    law: "ほかの法律でデータの保管が義務付けられています",
   },
   cycle: {
     free: "無料",
@@ -321,6 +339,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Domain: "相違のあるドメイン",
     Dispute: "異議申し立て",
     Payout: "送金待ちの出金",
+    DataRequest: "保存データについての請求",
     Quote: "見積書についてのメッセージ",
     TaxReturn: "未提出の税務申告",
     Permission: "権限の申請",

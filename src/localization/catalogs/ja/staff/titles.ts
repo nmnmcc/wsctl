@@ -74,6 +74,8 @@ export const titles: StaffTexts["titles"] = {
   BankEntries: "銀行入金",
   NewTransaction: "入金を登録する",
   Disputes: "異議申し立て",
+  DataRequests: "データの請求",
+  DataRequest: "データの請求",
   Credits: "顧客の残高",
   Balances: "決済サービス",
   Dispute: "異議申し立て",

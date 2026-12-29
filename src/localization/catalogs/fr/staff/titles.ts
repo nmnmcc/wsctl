@@ -74,6 +74,8 @@ export const titles: StaffTexts["titles"] = {
   BankEntries: "Encaissements",
   NewTransaction: "Enregistrer un paiement",
   Disputes: "Litiges",
+  DataRequests: "Demandes sur les données",
+  DataRequest: "Demande sur les données",
   Credits: "Crédit des clients",
   Balances: "Prestataires de paiement",
   Dispute: "Litige",

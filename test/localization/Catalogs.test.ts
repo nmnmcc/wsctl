@@ -7,6 +7,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import { CampaignStatus } from "#domain/Campaigns";
 import { CreditReason } from "#domain/Credit";
 import { PostponableTask } from "#domain/DailySchedule";
+import { DataRequestKind } from "#domain/DataRequests";
 import { DisputeState } from "#domain/Disputes";
 import { Rule } from "#domain/Errors";
 import { HoldKind } from "#domain/Hold";
@@ -127,8 +128,9 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   invoice: ["INV-2041"],
   invoices: [["INV-2041", "INV-2042"]],
   keepDays: [14],
-  kind: [...CancelKind.literals, ...PayoutSource.literals, ...QueueKind.literals],
+  kind: [...CancelKind.literals, ...DataRequestKind.literals, ...PayoutSource.literals, ...QueueKind.literals],
   isAutomatic: [true, false],
+  isGranted: [true, false],
   isRight: [true, false],
   isSubmitted: [true, false],
   label: ["Visa 4242", null],

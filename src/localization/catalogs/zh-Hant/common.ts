@@ -75,6 +75,7 @@ const shape: Readonly<Record<Shape, string>> = {
   some_action: "未選擇操作",
   some_language: "至少需要一種語言的文字",
   some_product: "未選擇產品或附加服務",
+  some_ground: "未選擇理由",
   some_recipient: "未選擇收件者",
   some_report: "未選擇報表或匯出",
   some_text: "需要填寫文字",

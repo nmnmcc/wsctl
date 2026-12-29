@@ -49,6 +49,7 @@ export const fields = {
   end_before_begin: ["endsAt"],
   end_too_early: ["endsOn"],
   erasing_too_early: ["erasesOn", "day"],
+  data_request_day: ["until"],
   exemption_unexplained: ["untaxedReason"],
   field_pattern_unreadable: ["pattern"],
   fields_key_taken: ["key"],

@@ -128,6 +128,7 @@ const home: Readonly<Record<Tag, { readonly area: Area | null; readonly of: Tag 
   Member: { area: "account", of: "Members" },
   Contacts: { area: "account", of: "Contacts" },
   Security: { area: "account", of: "Security" },
+  OwnData: { area: "account", of: "Account" },
   Mails: { area: "account", of: "Mails" },
   Files: { area: "account", of: "Mails" },
   Accounts: { area: "account", of: "Accounts" },

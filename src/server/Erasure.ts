@@ -156,6 +156,9 @@ const books = [
   tables.transactions,
 ];
 
+/** What stays besides, without a word of the customer: that they have asked for something, and by when it was done. */
+const evidence = [tables.dataRequests];
+
 /** Deletes those records of an account in one table for which something is true, and answers with their IDs. */
 const deleteOwned = Effect.fnUntraced(function* (
   table: PgTable & { readonly id: PgColumn; readonly customerId: PgColumn },
@@ -385,7 +388,17 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
     .where(eq(customers.id, customerId));
   yield* forgetPayMethods(customerId);
   yield* letGo(customerId);
-  const staying = sql.param(Array.map(books, getTableName));
+  const { dataRequests } = tables;
+  yield* writer
+    .update(dataRequests)
+    .set({
+      words: "",
+      postponedFor: sql`case when ${dataRequests.postponedFor} is not null then '' end`,
+      answer: sql`case when ${dataRequests.answer} ? 'words'
+        then jsonb_set(${dataRequests.answer}, '{words}', '""') else ${dataRequests.answer} end`,
+    })
+    .where(eq(dataRequests.customerId, customerId));
+  const staying = sql.param(Array.map([...books, ...evidence], getTableName));
   const gone = yield* writer
     .select({ id: sql<string>`gone.id` })
     .from(sql`sweep_account(${customerId}, ${staying}::text[]::regclass[]) as gone(id)`);

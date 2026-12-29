@@ -14,6 +14,7 @@ import {
   snakeCase,
   text,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
@@ -25,6 +26,7 @@ import * as Amount from "#domain/Amount";
 import { Scope } from "#domain/Applications";
 import { Closure } from "#domain/Closing";
 import { KeptRequest, PermissionGrant, Rights } from "#domain/ContactRights";
+import { DataAnswer, DataRequestKind } from "#domain/DataRequests";
 import { Receiving, receivesAsUsual } from "#domain/Electronic";
 import { NetworkNews, usualNews } from "#domain/Following";
 import type {
@@ -36,6 +38,7 @@ import type {
   CustomerGroupId,
   CustomerId,
   CustomerNoteId,
+  DataRequestId,
   EmailLogId,
   FormerPasswordId,
   ErrandId,
@@ -294,6 +297,49 @@ export const customerNotes = snakeCase.table(
     editedAt: instant(),
   },
   (t) => [index().on(t.customerId, t.id), index().on(t.adminId)],
+);
+
+/**
+ * What customers want to have done with what is kept about them. It outlives the account without a word of its customer,
+ * as it shows that the operator has done what the law wants, and by when.
+ */
+export const dataRequests = snakeCase.table(
+  "data_requests",
+  {
+    id: id<DataRequestId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id),
+    kind: text({ enum: DataRequestKind.literals }).notNull(),
+    /** What the customer wrote with it. */
+    words: text().notNull(),
+    dueOn: day().notNull(),
+    /** Why it takes longer than usual, if staff have put it off. */
+    postponedFor: text(),
+    /** Nothing as long as it waits. That an erasure is planned or done is said by the account. */
+    answer: json(DataAnswer),
+    answeredAt: instant(),
+    /** Who answered it, if that was somebody of the staff who is still there. */
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.customerId),
+    // Nobody asks twice for what they wait for.
+    uniqueIndex("data_requests_waiting")
+      .on(t.customerId, t.kind)
+      .where(sql`${t.answer} is null`),
+    check("data_requests_answered", sql`(${t.answer} is null) = (${t.answeredAt} is null)`),
+    check(
+      "data_requests_answer",
+      sql`${t.answer} ->> '_tag' <> case ${t.kind} when 'access' then 'Declined' else 'Told' end`,
+    ),
+  ],
 );
 
 /**

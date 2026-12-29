@@ -19,6 +19,7 @@ import { type Countable, numbers, type Variable } from "#domain/Templates";
 const others = {
   account: "customer",
   answer: "event",
+  answeredBy: "dueOn",
   atMost: "total",
   begin: "at",
   chargedNow: "invoice",
@@ -43,11 +44,13 @@ const others = {
   lockedUntil: "until",
   mailUser: "mailbox",
   newAddress: "email",
+  notesUntil: "until",
   openUntil: "until",
   orderNumber: "order",
   plans: "change",
   refund: "amount",
   refundedBy: "until",
+  request: "event",
   sentAt: "at",
   soFar: "amount",
   takenBackUntil: "until",
@@ -168,6 +171,7 @@ export type Said =
   | "apart"
   | "ask_code"
   | "beyond"
+  | "books_stay"
   | "new_server"
   | "blocked"
   | "closed"
@@ -203,6 +207,7 @@ export type Said =
   | "order_received"
   | "password_stays"
   | "phone_code"
+  | "reviewed"
   | "refund_booked"
   | "reopen"
   | "returned"
@@ -365,6 +370,12 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   AccountCloses: [rows("account", "closesOn", maybe("erasedOn")), say("closes"), say("unknown"), link],
   AccountStays: [rows("account"), link],
   AccountClosed: [rows("account", maybe("erasedOn")), say("closed"), say("unknown")],
+  DataLoaded: [rows("account", "at"), say("sign_out"), link],
+  DataRequested: [rows("account", "request", "answeredBy"), link],
+  DataTold: [message, rows("account", maybe("notesUntil")), link],
+  ErasureDeclined: [rows("account", "reason"), message, say("reviewed"), link],
+  DataRequestPostponed: [rows("account", "request", "answeredBy", "reason"), link],
+  ErasurePlanned: [rows("account", "erasedOn"), say("books_stay"), say("unknown")],
   SignatureWanted: [rows("file", maybe("doneBy")), link],
   OrderConfirmation: [
     say("order_received"),
@@ -512,6 +523,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   StaffQuoteAnswered: [rows("customer", "subject", "answer", "total"), link],
   StaffQuoteMessage: [rows("customer", "subject", maybe("event")), details, message, link],
   StaffProfileChanged: [plain("{{changes}}"), link],
+  StaffDataRequest: [rows("customer", "request", "answeredBy"), message, link],
   StaffFileReceived: [rows("customer", "file"), link],
   StaffReplyDue: [rows("dueBy"), by("customer"), link],
   StaffAnswerUnsent: [rows("reason"), say("draft_waits"), by("customer"), link],

@@ -531,6 +531,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `アカウントの閉鎖日を ${format.day(closesOn)} に設定`
       : `アカウントの閉鎖日を ${format.day(closesOn)}、データの消去日を ${format.day(erasesOn)} に設定`,
   ClosureWithdrawn: () => "アカウントの閉鎖予定を取消し",
+  DataRequested: ({ dueOn, kind }) => `請求：${vocabulary.dataRequestKind[kind]}（回答期限 ${format.day(dueOn)}）`,
+  DataRequestWithdrawn: ({ kind }) => `請求を取り下げ：${vocabulary.dataRequestKind[kind]}`,
+  DataRequestAnswered: ({ isGranted, kind }) =>
+    `${isGranted ? "請求に回答" : "請求を拒否"}：${vocabulary.dataRequestKind[kind]}`,
+  DataRequestPostponed: ({ kind, until }) =>
+    `請求の回答期限を ${format.day(until)} に延期：${vocabulary.dataRequestKind[kind]}`,
   ErasurePlanned: ({ day }) =>
     day === null ? "顧客情報の消去日を解除" : `顧客情報の消去日を ${format.day(day)} に設定`,
   CustomerErased: () => "顧客情報を消去（会計記録は保持）",

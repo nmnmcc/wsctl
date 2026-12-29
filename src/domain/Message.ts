@@ -22,6 +22,7 @@ import {
   CorrectionId,
   CustomerFileId,
   CustomerId,
+  DataRequestId,
   CustomerNoteId,
   DailyRunId,
   DeliveryId,
@@ -214,6 +215,18 @@ export const Message = Schema.TaggedUnion({
   AccountStays: { customerId: CustomerId },
   /** The account has closed: its owner wanted that, or its day has come. */
   AccountClosed: { customerId: CustomerId },
+  /** Somebody has loaded what is kept about the account, which its owner has to know if it was not them. */
+  DataLoaded: { customerId: CustomerId, at: Schema.DateTimeUtc },
+  /** What the owner asked to be done with the data has arrived, and is answered by a day. */
+  DataRequested: { dataRequestId: DataRequestId },
+  /** What staff tell somebody who wanted to know what is kept about them. */
+  DataTold: { dataRequestId: DataRequestId },
+  /** Nothing is erased now, and why. */
+  ErasureDeclined: { dataRequestId: DataRequestId },
+  /** The answer comes later than was said. */
+  DataRequestPostponed: { dataRequestId: DataRequestId },
+  /** The day on which everything is erased of a customer who asked for that, and whose account has closed. */
+  ErasurePlanned: { customerId: CustomerId },
   /** Staff want the customer to sign a file. */
   SignatureWanted: { fileId: CustomerFileId },
   OrderConfirmation: { orderId: OrderId },
@@ -408,6 +421,8 @@ export const Message = Schema.TaggedUnion({
     customerId: CustomerId,
     changes: Schema.Array(Schema.Struct({ field: LockableField, before: Schema.String, after: Schema.String })),
   },
+  /** A customer wants something to be done with their data. */
+  StaffDataRequest: { dataRequestId: DataRequestId },
   /** A customer has sent a file. */
   StaffFileReceived: { fileId: CustomerFileId },
   /** Somebody waits for an answer that is due soon, or was. */
@@ -506,6 +521,7 @@ export const noticeOf = {
   StaffQuoteAnswered: "orders",
   StaffQuoteMessage: "orders",
   StaffProfileChanged: "customers",
+  StaffDataRequest: "customers",
   StaffFileReceived: "customers",
   StaffHeldMail: "tickets",
   StaffReplyDue: "tickets",
@@ -570,6 +586,12 @@ const mails = {
   AccountCloses: ["general", "customers"],
   AccountStays: ["general", "customers"],
   AccountClosed: ["general", "customers"],
+  DataLoaded: ["general", "customers"],
+  DataRequested: ["general", "customers"],
+  DataTold: ["general", "customers"],
+  ErasureDeclined: ["general", "customers"],
+  DataRequestPostponed: ["general", "customers"],
+  ErasurePlanned: ["general", "customers"],
   SignatureWanted: ["general", "customers"],
   AccountOffered: ["general", "customers"],
   OfferDeclined: ["general", "customers"],
@@ -676,6 +698,7 @@ const mails = {
   StaffQuoteAnswered: ["staff", "billing"],
   StaffQuoteMessage: ["staff", "billing"],
   StaffProfileChanged: ["staff", "customers"],
+  StaffDataRequest: ["staff", "customers.close"],
   StaffFileReceived: ["staff", "customers"],
   StaffReplyDue: ["staff", "support"],
   StaffAnswerUnsent: ["staff", "support"],

@@ -16,7 +16,7 @@ import { CatalogLive } from "./Catalog.ts";
 import { ComparisonLive } from "./Comparison.ts";
 import { ConnectionsLive } from "./Connections.ts";
 import { ContentLive, StaffContentLive } from "./Content.ts";
-import { CustomerDataLive } from "./CustomerData.ts";
+import { CustomerDataLive, DataRequestsLive, OwnDataLive } from "./CustomerData.ts";
 import { CustomerFilesLive, OwnFilesLive } from "./CustomerFiles.ts";
 import { CustomerNotesLive } from "./CustomerNotes.ts";
 import { CustomersLive } from "./Customers.ts";
@@ -68,6 +68,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     ReportsLive,
     AccountLive,
     OwnershipLive,
+    OwnDataLive,
     SelfLive,
     InvitationsLive,
     StaffSelfLive,
@@ -126,6 +127,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     StatementsLive,
     StaffStatementsLive,
     CustomerDataLive,
+    DataRequestsLive,
     LookLive,
     StoresLive,
     BackupsLive,

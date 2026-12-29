@@ -1,0 +1,451 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a1f2ecf9-2a57-463d-80ea-1bd4268cf7bd",
+  "prevIds": [
+    "b27d8e29-35cc-41c1-b662-8e50071ee3f0",
+    "8d05cd6e-51ba-4829-acd6-8d98f1a5d184"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "queue_kind"
+      ],
+      "writes": [
+        "s|enum|public.queue_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "data_requests"
+      ],
+      "writes": [
+        "s|tbl|public.data_requests",
+        "n|tbl|public.data_requests",
+        "e|tbl|public.data_requests",
+        "n|rel|public.data_requests",
+        "n|type|public.data_requests",
+        "n|rel|public.data_requests_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "data_requests",
+        "data_requests_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.data_requests_customer_id_index",
+        "n|idx|public.data_requests_customer_id_index",
+        "e|idx|public.data_requests_customer_id_index",
+        "n|rel|public.data_requests_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.data_requests",
+        "n|sch|public",
+        "n|col|public.data_requests.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "data_requests",
+        "data_requests_waiting"
+      ],
+      "writes": [
+        "s|idx|public.data_requests_waiting",
+        "n|idx|public.data_requests_waiting",
+        "e|idx|public.data_requests_waiting",
+        "n|rel|public.data_requests_waiting"
+      ],
+      "reads": [
+        "n|tbl|public.data_requests",
+        "n|sch|public",
+        "n|col|public.data_requests.customer_id",
+        "n|col|public.data_requests.kind"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "data_requests"
+      ],
+      "writes": [
+        "s|fk|public.data_requests.data_requests_customer_id_customers_id_fkey",
+        "n|fk|public.data_requests.data_requests_customer_id_customers_id_fkey",
+        "e|fk|public.data_requests.data_requests_customer_id_customers_id_fkey",
+        "n|con|public.data_requests.data_requests_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.data_requests",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.data_requests.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "data_requests"
+      ],
+      "writes": [
+        "s|fk|public.data_requests.data_requests_admin_id_admins_id_fkey",
+        "n|fk|public.data_requests.data_requests_admin_id_admins_id_fkey",
+        "e|fk|public.data_requests.data_requests_admin_id_admins_id_fkey",
+        "n|con|public.data_requests.data_requests_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.data_requests",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.data_requests.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "data_requests",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "data_requests",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "data_requests",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "data_requests",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "data_requests",
+        "name": "words",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "data_requests",
+        "name": "due_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "data_requests",
+        "name": "postponed_for",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "data_requests",
+        "name": "answer",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "data_requests",
+        "name": "answered_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "data_requests",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "data_requests",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "data_requests",
+        "name": "data_requests_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "data_requests",
+        "name": "data_requests_waiting",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"answer\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "data_requests",
+        "name": "data_requests_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "data_requests",
+        "name": "data_requests_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "data_requests",
+        "name": "data_requests_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "data_requests",
+        "name": "data_requests_answered",
+        "value": "(\"answer\" is null) = (\"answered_at\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "data_requests",
+        "name": "data_requests_answer",
+        "value": "\"answer\" ->> '_tag' <> case \"kind\" when 'access' then 'Declined' else 'Told' end",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"queue_kind\"]",
+      "set": {
+        "values": [
+          "Ticket",
+          "Order",
+          "Service",
+          "Cancellation",
+          "Invoice",
+          "Domain",
+          "Dispute",
+          "Payout",
+          "DataRequest",
+          "Quote",
+          "TaxReturn",
+          "Permission",
+          "Todo",
+          "Failure"
+        ]
+      }
+    }
+  ]
+}

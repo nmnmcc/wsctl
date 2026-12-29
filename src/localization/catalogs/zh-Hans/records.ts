@@ -517,6 +517,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `定于 ${format.day(closesOn)} 关闭账户`
       : `定于 ${format.day(closesOn)} 关闭账户，${format.day(erasesOn)} 清除资料`,
   ClosureWithdrawn: () => "取消关闭账户的安排",
+  DataRequested: ({ dueOn, kind }) => `请求：${vocabulary.dataRequestKind[kind]}；答复期限 ${format.day(dueOn)}`,
+  DataRequestWithdrawn: ({ kind }) => `撤回请求：${vocabulary.dataRequestKind[kind]}`,
+  DataRequestAnswered: ({ isGranted, kind }) =>
+    `${isGranted ? "答复请求" : "拒绝请求"}：${vocabulary.dataRequestKind[kind]}`,
+  DataRequestPostponed: ({ kind, until }) => `请求延期至 ${format.day(until)}：${vocabulary.dataRequestKind[kind]}`,
   ErasurePlanned: ({ day }) => (day === null ? "取消清除客户资料的日期" : `定于 ${format.day(day)} 清除客户资料`),
   CustomerErased: () => "清除客户资料；保留账务记录",
   CustomersMerged: ({ from }) => `将账户 ${from} 合并到此账户`,

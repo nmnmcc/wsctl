@@ -82,6 +82,7 @@ const shapes = {
   slug: "letters, digits and hyphens",
   some_action: "at least one thing to do",
   some_language: "a text in at least one language",
+  some_ground: "at least one reason",
   some_product: "at least one product or add-on",
   some_recipient: "at least one recipient",
   some_report: "at least one report or export",

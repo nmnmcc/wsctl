@@ -17,6 +17,7 @@ import * as CustomerNotes from "#server/CustomerNotes";
 import * as CustomFields from "#server/CustomFields";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as DataRequests from "#server/DataRequests";
 import * as Entrance from "#server/Entrance";
 import * as Failures from "#server/Failures";
 import * as Hooks from "#server/hooks/Hooks";
@@ -133,6 +134,10 @@ export const lived = Effect.gen(function* () {
       isEnclosed: false,
     }),
   );
+
+  const wish = { kind: "access", words: "What do you know of Zenobia?" } as const;
+  const requested = yield* World.onAccount(id, DataRequests.ask(wish));
+  yield* World.onAccount(id, DataRequests.tell(requested, { words: "That Barnaby works for her.", withNotes: true }));
 
   yield* World.onAccount(id, Ledger.grant(Amount.Amount.make(200), { _tag: "Adjusted", note: "" }));
   yield* World.onAccount(

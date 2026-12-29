@@ -518,6 +518,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `定於 ${format.day(closesOn)} 關閉帳戶`
       : `定於 ${format.day(closesOn)} 關閉帳戶，${format.day(erasesOn)} 清除資料`,
   ClosureWithdrawn: () => "取消關閉帳戶的安排",
+  DataRequested: ({ dueOn, kind }) => `請求：${vocabulary.dataRequestKind[kind]}；回覆期限 ${format.day(dueOn)}`,
+  DataRequestWithdrawn: ({ kind }) => `撤回請求：${vocabulary.dataRequestKind[kind]}`,
+  DataRequestAnswered: ({ isGranted, kind }) =>
+    `${isGranted ? "回覆請求" : "拒絕請求"}：${vocabulary.dataRequestKind[kind]}`,
+  DataRequestPostponed: ({ kind, until }) => `請求延期至 ${format.day(until)}：${vocabulary.dataRequestKind[kind]}`,
   ErasurePlanned: ({ day }) => (day === null ? "取消清除客戶資料的日期" : `定於 ${format.day(day)} 清除客戶資料`),
   CustomerErased: () => "清除客戶資料；保留帳務紀錄",
   CustomersMerged: ({ from }) => `將帳戶 ${from} 合併到此帳戶`,

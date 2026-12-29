@@ -74,6 +74,8 @@ export const titles: StaffTexts["titles"] = {
   BankEntries: "銀行入帳",
   NewTransaction: "登記付款",
   Disputes: "爭議",
+  DataRequests: "資料請求",
+  DataRequest: "資料請求",
   Credits: "客戶餘額",
   Balances: "付款平台",
   Dispute: "爭議",

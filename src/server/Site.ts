@@ -16,6 +16,7 @@ import type {
   CampaignId,
   ContactId,
   CustomerId,
+  DataRequestId,
   DomainId,
   DailyRunId,
   DisputeId,
@@ -195,6 +196,8 @@ export const quotePage = (id: QuoteId) => linkWithin(() => CustomerRoute.Quote.h
 
 /** What customers say about themselves. */
 export const filesPage = linkWithin(() => CustomerRoute.Files.href());
+/** What is kept about the customer, and what they have asked to be done with it. */
+export const dataPage = linkWithin(() => CustomerRoute.OwnData.href());
 export const creditPage = linkWithin(() => CustomerRoute.Credit.href());
 export const profilePage = linkWithin(() => CustomerRoute.Account.href());
 
@@ -283,6 +286,7 @@ export const staffTodoPage = (id: TodoId) => link(() => StaffRoute.Todo.href({ p
 export const staffProjectPage = (id: ProjectId) => link(() => StaffRoute.Project.href({ params: { id } }));
 export const staffCustomerPage = (id: CustomerId) => link(() => StaffRoute.Customer.href({ params: { id } }));
 export const staffFilesPage = (id: CustomerId) => link(() => StaffRoute.CustomerFiles.href({ params: { id } }));
+export const staffDataRequestPage = (id: DataRequestId) => link(() => StaffRoute.DataRequest.href({ params: { id } }));
 export const staffNotesPage = (id: CustomerId) => link(() => StaffRoute.CustomerNotes.href({ params: { id } }));
 export const staffFindingsPage = link(() => StaffRoute.DomainFindings.href());
 export const staffFailurePage = (id: FailureId) => link(() => StaffRoute.Failure.href({ params: { id } }));

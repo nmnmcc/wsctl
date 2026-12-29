@@ -26,6 +26,7 @@ export const titles: CustomerTexts["titles"] = {
   Accounts: "账户",
   Unsubscribe: "邮件订阅",
   Account: "资料",
+  OwnData: "存储的数据",
   Security: "登录与安全",
   Consent: "授权",
   Members: "成员",

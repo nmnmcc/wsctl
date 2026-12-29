@@ -8,7 +8,7 @@ import { CampaignsApi, FollowUpsApi } from "./Campaigns.ts";
 import { CatalogApi } from "./Catalog.ts";
 import { ComparisonApi } from "./Comparison.ts";
 import { ConnectionsApi } from "./Connections.ts";
-import { CustomerDataApi } from "./CustomerData.ts";
+import { CustomerDataApi, DataRequestsApi } from "./CustomerData.ts";
 import { CustomerFilesApi } from "./CustomerFiles.ts";
 import { CustomerNotesApi } from "./CustomerNotes.ts";
 import { CustomersApi } from "./Customers.ts";
@@ -93,7 +93,16 @@ const staff = HttpApi.make("staff")
     TrialsApi,
   )
   .add(PriceChangesApi, SellingApi, HoldingsApi, ConnectionsApi)
-  .add(StaffStatementsApi, CustomerDataApi, IdentityProvidersApi, ApplicationsApi, StoresApi, BackupsApi, ReleasesApi)
+  .add(
+    StaffStatementsApi,
+    CustomerDataApi,
+    DataRequestsApi,
+    IdentityProvidersApi,
+    ApplicationsApi,
+    StoresApi,
+    BackupsApi,
+    ReleasesApi,
+  )
   .add(ProjectsApi, ProjectSetupApi)
   .add(CustomerNotesApi, CustomerFilesApi)
   .add(FieldsApi)

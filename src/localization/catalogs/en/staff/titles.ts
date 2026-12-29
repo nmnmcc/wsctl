@@ -73,6 +73,8 @@ export const titles = {
   BankEntries: "Bank payments",
   NewTransaction: "Record payment",
   Disputes: "Disputes",
+  DataRequests: "Data requests",
+  DataRequest: "Data request",
   Credits: "Customer credit",
   Balances: "Payment providers",
   Dispute: "Dispute",

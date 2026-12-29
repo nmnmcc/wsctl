@@ -609,6 +609,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `Fermeture du compte prévue le ${format.day(closesOn)}`
       : `Fermeture du compte prévue le ${format.day(closesOn)} ; effacement des données le ${format.day(erasesOn)}`,
   ClosureWithdrawn: () => "Abandon de la fermeture du compte",
+  DataRequested: ({ dueOn, kind }) =>
+    `Demande : ${vocabulary.dataRequestKind[kind]} ; réponse avant le ${format.day(dueOn)}`,
+  DataRequestWithdrawn: ({ kind }) => `Demande retirée : ${vocabulary.dataRequestKind[kind]}`,
+  DataRequestAnswered: ({ isGranted, kind }) =>
+    `${isGranted ? "Demande traitée" : "Demande refusée"} : ${vocabulary.dataRequestKind[kind]}`,
+  DataRequestPostponed: ({ kind, until }) =>
+    `Demande reportée au ${format.day(until)} : ${vocabulary.dataRequestKind[kind]}`,
   ErasurePlanned: ({ day }) =>
     day === null ? "Date d’effacement du client retirée" : `Effacement du client prévu le ${format.day(day)}`,
   CustomerErased: () => "Effacement du client ; comptabilité conservée",

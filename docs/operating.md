@@ -196,6 +196,7 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 - orders that somebody has to look at,
 - services whose order is accepted and that have to be set up by hand,
 - payouts to their bank account and cancellations that customers ask for, and disputes that the bank wants to have answered,
+- [requests of customers about their data](security.md#what-customers-can-do-themselves), for whoever may close accounts,
 - quotes about which a customer has written, as long as nobody has answered,
 - [tax returns](#tax-returns) of which a period is over and not filed yet, for whoever may see billing,
 - [permissions that a colleague asks for](security.md#asking-for-a-permission),
@@ -205,7 +206,7 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 What is due first comes first, and then what waits longest. What could not be set up is due since then, as a customer waits for
 it, and an order that is not paid on the day of its invoice. An entry comes by itself, and goes once the thing is done, so
 nobody has to put anything into the list. It leads to the page on which it is done. Above the list each kind has a view of its
-own with how many there are, and disputes, requests of colleagues, failed work and what registrars say have one only while there are some. The list
+own with how many there are, and disputes, requests about data and of colleagues, failed work and what registrars say have one only while there are some. The list
 renews itself while it is open, and the number beside **Workbench** is what waits for you. The numbers beside **Sales** and
 **Support** are the part of it that is done there.
 

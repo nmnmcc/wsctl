@@ -79,6 +79,7 @@ const shape: Readonly<Record<Shape, string>> = {
   some_action: "No action selected",
   some_language: "Text required in at least one language",
   some_product: "No product or add-on selected",
+  some_ground: "No reason selected",
   some_recipient: "No recipient selected",
   some_report: "No report and no export selected",
   some_text: "Text required",

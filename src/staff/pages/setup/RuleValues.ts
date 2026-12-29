@@ -379,6 +379,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     deleteAttachmentsAfter: days,
     deleteTicketsAfter: days,
     eraseAccountsAfter: perhaps(format.months),
+    answerDataWithin: (value) => line(format.days(value)),
     eraseLoneUsers: onOff,
   };
 };

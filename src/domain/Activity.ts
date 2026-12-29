@@ -9,6 +9,7 @@ import { CampaignStatus } from "./Campaigns.ts";
 import { DataPart } from "./CustomerData.ts";
 import { PostponableTask } from "./DailySchedule.ts";
 import { SomeTasks } from "./DailyWork.ts";
+import { DataRequestKind } from "./DataRequests.ts";
 import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
 import {
@@ -565,6 +566,12 @@ export const Activity = Schema.TaggedUnion({
   ClosureWithdrawn: {},
   /** The day on which the customer of an account that has closed is erased is another one, or there is none any more. */
   ErasurePlanned: { day: Schema.NullOr(CalendarDate) },
+  /** The customer wants to know what is kept about them, or to have it erased, and hears by a day what became of that. */
+  DataRequested: { kind: DataRequestKind, dueOn: CalendarDate },
+  DataRequestWithdrawn: { kind: DataRequestKind },
+  /** Staff have told it, or said why nothing is erased now. */
+  DataRequestAnswered: { kind: DataRequestKind, isGranted: Schema.Boolean },
+  DataRequestPostponed: { kind: DataRequestKind, until: CalendarDate },
   /** Everything that told of its customer is gone. What the books keep stays with the account, which nobody sees as a customer. */
   CustomerErased: {},
   /** Another account became part of this one, and is no more. Programs know it by its ID. */

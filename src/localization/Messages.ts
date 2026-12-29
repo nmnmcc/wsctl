@@ -18,6 +18,7 @@ import type { DataPart } from "#domain/CustomerData";
 import type { Cycle } from "#domain/Cycle";
 import type { ScheduledTask } from "#domain/DailySchedule";
 import type { DailyTask } from "#domain/DailyWork";
+import type { DataRequestKind, DataRequestState, ErasureGround } from "#domain/DataRequests";
 import type { DisputeCause, DisputeOutcome, DisputeState } from "#domain/Disputes";
 import type { Ideas } from "#domain/DomainIdeas";
 import type { Format as EinvoiceFormat } from "#domain/Electronic";
@@ -392,6 +393,9 @@ export interface Vocabulary {
   readonly answer: Names<"no" | "yes">;
   readonly cycle: Names<Cycle>;
   readonly dataPart: Names<DataPart>;
+  readonly dataRequestKind: Names<DataRequestKind>;
+  readonly dataRequestState: Names<DataRequestState>;
+  readonly erasureGround: Names<ErasureGround>;
   readonly customerStatus: Names<CustomerStatus>;
   readonly term: Names<Term>;
   readonly contactState: Names<ContactState>;

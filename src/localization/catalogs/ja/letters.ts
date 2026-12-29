@@ -35,6 +35,12 @@ export const letters: LetterWords = {
     AccountOffered: "{{owner}} 様からの {{customer}} 様のアカウントの譲渡",
     OfferDeclined: "{{invited}} 様が {{customer}} 様のアカウントの譲受を辞退されました",
     AccountClosed: "{{customer}} 様のアカウントの閉鎖",
+    DataLoaded: "{{customer}} 様のアカウントデータがダウンロードされました",
+    DataRequested: "ご請求を受け付けました：{{event}}",
+    DataTold: "お客様のデータについての回答",
+    ErasureDeclined: "{{customer}} 様のデータは消去されません",
+    DataRequestPostponed: "ご請求への回答期限：{{dueOn}}",
+    ErasurePlanned: "{{customer}} 様のデータは {{until}} に消去されます",
     AccountCloses: "{{customer}} 様のアカウントは {{day}} に閉鎖されます",
     AccountStays: "{{customer}} 様のアカウントの閉鎖は取り消されました",
     SignatureWanted: "署名待ちのファイル：{{file}}",
@@ -132,6 +138,7 @@ export const letters: LetterWords = {
     StaffWork: "あなたの担当：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
     StaffCancellation: `解約の申請：${service}`,
     StaffContractWithdrawn: "契約の撤回：注文 {{order}}",
+    StaffDataRequest: "{{customer}} 様：{{event}}、回答期限 {{dueOn}}",
     StaffQuoteAnswered: "見積書 {{quote}}：{{event}}",
     StaffQuoteMessage:
       "見積書 {{quote}}：{{#event}}{{event}}{{/event}}{{^event}}{{customer}} 様からのメッセージ{{/event}}",
@@ -183,6 +190,9 @@ export const letters: LetterWords = {
     account: "アカウント",
     closesOn: "閉鎖日",
     erasedOn: "データの消去日",
+    answeredBy: "回答期限",
+    notesUntil: "社内メモのダウンロード期限",
+    request: "ご請求の内容",
     actor: "実行者",
     amount: "金額",
     answer: "回答",
@@ -303,6 +313,9 @@ export const letters: LetterWords = {
   },
   said: {
     account_made: "このアドレスでアカウントを作成しました。",
+    books_stay:
+      "請求書と支払いの記録は、法律で定められた期間保管されます。お問い合わせやファイルを含め、それ以外はすべて消去されます。",
+    reviewed: "この決定については、お住まいの地域のデータ保護機関に申し立てるか、裁判所で争うことができます。",
     apart: "別のメールに記載（1 回だけ表示）",
     ask_code:
       "コードは、コードを申請したブラウザーでのみ使えます。{{company}} がコードをお尋ねすることはありません。誰にも教えないでください。",

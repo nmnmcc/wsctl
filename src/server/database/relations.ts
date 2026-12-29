@@ -279,6 +279,7 @@ export const relations = defineRelations(schema, (r) => ({
     transactions: r.many.transactions(),
     disputes: r.many.disputes(),
     payoutRequests: r.many.payoutRequests(),
+    dataRequests: r.many.dataRequests(),
     taxIdChecks: r.many.taxIdChecks(),
     notes: r.many.customerNotes(),
     files: r.many.customerFiles(),
@@ -649,6 +650,10 @@ export const relations = defineRelations(schema, (r) => ({
     affiliate: r.one.affiliates({ from: r.commissions.affiliateId, to: r.affiliates.id, optional: false }),
     referral: r.one.referrals({ from: r.commissions.referralId, to: r.referrals.id, optional: false }),
     invoice: r.one.invoices({ from: r.commissions.invoiceId, to: r.invoices.id, optional: false }),
+  },
+  dataRequests: {
+    customer: r.one.customers({ from: r.dataRequests.customerId, to: r.customers.id, optional: false }),
+    admin: r.one.admins({ from: r.dataRequests.adminId, to: r.admins.id }),
   },
   payoutRequests: {
     customer: r.one.customers({ from: r.payoutRequests.customerId, to: r.customers.id, optional: false }),

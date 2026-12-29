@@ -994,9 +994,10 @@ wsctl sends nothing to its makers.
 
 If a customer asks for their data or for its deletion, you have to know this:
 
+- They can do most of it [themselves](#what-customers-can-do-themselves), and you see what waits for you in the queue.
 - **Data** among the pages of a customer gives all that is stored about them as one JSON file: profile, owner and
-  contacts, the notes of staff about them, orders, services, domains, invoices with their notes, quotes and payments, tickets, mails and the activity
-  log, each part as you choose. Passwords, the secrets of two-step sign-in, sealed secrets such as the PIN for the phone,
+  contacts, orders, services, domains, invoices with their notes, quotes and payments, tickets, mails, the activity
+  log, and what staff noted for themselves, each part as you choose. Passwords, the secrets of two-step sign-in, sealed secrets such as the PIN for the phone,
   and the tokens of payment providers are never in it, nor are the files of tickets and of the account, only their names. It needs the
   permission to close accounts, and each download is in the activity log of the customer, with the parts that it had.
 - **Erase account** in the menu of a customer whose account has closed forgets them, and keeps the books. [Below](#erasing-a-customer) is what
@@ -1015,6 +1016,32 @@ If a customer asks for their data or for its deletion, you have to know this:
   many iPhones, is stored as it comes, and so is every file that staff put up for download or keep with an account.
 
 Which law applies to you, and what your privacy notice has to say, wsctl does not know.
+
+### What customers can do themselves
+
+**Stored data** in the profile of an account is for its owner, and asks them who they are before it gives anything away:
+
+- **Copy of all data** is the same JSON file that staff can load, at once and without anybody of yours. It leaves out what
+  staff noted for themselves: notes, to-dos, internal answers in tickets with their files, mails to staff, and remarks on
+  services, domains, quotes, payments and disputes. It says who of your staff did something, but not from which address.
+  Each download is in the activity log, and the owner gets a mail about it, as that is what somebody who has taken over an
+  account would want.
+- **Request information** asks you for what the file does not say: whom you gave data to, what for, how long you keep it, or
+  what was noted. You answer with a text, and can **Release internal notes**: then the customer can load them with the
+  file for 30 days. Read them before, as a note about one customer can tell of another person.
+- **Request erasure** asks you to erase everything. Whoever closes their account can ask for it with the same form, as they cannot
+  get in afterwards.
+
+Each request gets a mail that says by when it is answered, 28 days unless **Settings → Data retention** says otherwise. The
+GDPR gives you a month (article 12 (3)). Staff who may close accounts find it in the queue with that day, and under
+**Customers → Data requests**. If it takes longer, **Postpone** gives it another day, up to three times as long as
+usual, and mails the reason to the customer.
+
+An erasure has no button of its own: the request leads to closing the account, or if that is closed already, to the
+day on which it is erased. As soon as there is a day the customer gets a mail with it, and wsctl erases nobody by hand who
+asked for it and was not told. If you cannot do it yet, **Decline** names the reasons. wsctl ticks what it sees itself:
+services, domains or orders that are active, and invoices, payouts or disputes that are open. The mail also says that they can turn
+to an authority or a court, as the GDPR wants it (article 12 (4)).
 
 ### Erasing a customer
 
@@ -1043,6 +1070,7 @@ the name of the account. If you chose a day for that when the account closed, th
 | Mails that were sent or came in, notes and to-dos about them, files, quotes, orders and projects                  | Go                                                                  |                                                                |
 | Services and domains with their passwords, transfer codes and registrants                                         | Go from wsctl only                                                  | [Nothing on servers is ended](#what-erasing-does-not-do)       |
 | By which IDs [another system](moving-in.md) knew the account and what belonged to it                              | Stay for what stays, without what the file said of it               | So that an import does not bring back who was erased           |
+| That they asked for information or for this, and when it was answered                                             | Stays, without a word of what was written                           | It proves that you did what the law asks of you                |
 | Drafts, pro forma invoices without a payment, and work that was not invoiced                                      | Go                                                                  | They were never in the books                                   |
 | Payment methods                                                                                                   | Go, and a job has the payment provider forget them                  |                                                                |
 | Disputes that are decided, with their evidence                                                                    | Go                                                                  | What they took back is among the payments                      |

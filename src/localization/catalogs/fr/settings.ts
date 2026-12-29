@@ -327,6 +327,10 @@ export const settings: Messages["settings"] = {
     deleteTicketsAfter: { label: "Supprimer les demandes fermées après", help: "Au moins 30 jours" },
     eraseAccountsAfter: { label: "Effacer les comptes inactifs et fermés", help: "Les factures et paiements restent" },
     eraseLoneUsers: { label: "Effacer aussi les personnes qui n’ont pas d’autre compte" },
+    answerDataWithin: {
+      label: "Répondre aux demandes sur les données sous",
+      help: "Délai pour les demandes d’effacement ou d’information. Dans l’UE : un mois",
+    },
     keepIncomingMails: { label: "Conserver les e-mails reçus" },
     askForReleases: { label: "Interroger GitHub sur les nouvelles versions" },
     askForPlugins: { label: "Interroger npm sur les nouvelles versions des plugins" },

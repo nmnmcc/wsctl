@@ -276,6 +276,11 @@ const safeguards = {
   eraseAccountsAfter: setting(Schema.NullOr(Months), null),
   /** Whether those who can get into no other account go with it. */
   eraseLoneUsers: setting(Schema.Boolean, false),
+  /**
+   * Within how many days a customer hears what became of a request about their data. The law of the European Union gives a
+   * month, and the shortest one has 28 days.
+   */
+  answerDataWithin: setting(counting("days", 1, 90), 28),
 };
 
 const usual = {
@@ -922,6 +927,7 @@ export const sectionOf: Readonly<
   deleteTicketsAfter: "retention",
   eraseAccountsAfter: "retention",
   eraseLoneUsers: "retention",
+  answerDataWithin: "retention",
   askForReleases: "automation",
   askForPlugins: "automation",
   watchServers: "automation",

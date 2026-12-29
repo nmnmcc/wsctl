@@ -26,6 +26,7 @@ export const titles: CustomerTexts["titles"] = {
   Accounts: "Comptes",
   Unsubscribe: "Abonnements aux e-mails",
   Account: "Profil",
+  OwnData: "Données conservées",
   Security: "Connexion et sécurité",
   Consent: "Autorisation",
   Members: "Membres",

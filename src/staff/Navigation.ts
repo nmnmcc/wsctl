@@ -249,6 +249,7 @@ const all: ReadonlyArray<Section> = [
       page("CustomerGroups", StaffRoute.CustomerGroups),
       page("Mailings", StaffRoute.Mailings),
       page("Affiliates", StaffRoute.Affiliates),
+      page("DataRequests", StaffRoute.DataRequests),
     ],
   },
   {

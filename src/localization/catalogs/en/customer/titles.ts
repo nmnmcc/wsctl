@@ -25,6 +25,7 @@ export const titles = {
   Accounts: "Accounts",
   Unsubscribe: "Email subscriptions",
   Account: "Profile",
+  OwnData: "Stored data",
   Security: "Sign-in and security",
   Consent: "Permission",
   Members: "Members",

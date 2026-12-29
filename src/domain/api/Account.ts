@@ -15,14 +15,15 @@ import {
   ProfileChange,
   Recipients,
 } from "../Accounts.ts";
-import { ClosingView } from "../Closing.ts";
+import { ClosingView, ClosingWish } from "../Closing.ts";
 import { AnsweredRequest, OwnRights, PermissionRequest, Rights } from "../ContactRights.ts";
 import { EmailChange } from "../Credentials.ts";
+import { DataWish, OwnData, OwnFileQuery } from "../DataRequests.ts";
 import { OwnErrand, OwnErrands } from "../Errands.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { HistoryEntry, HistoryOfOwn, MemberDeed, MemberDeeds } from "../History.ts";
 import { HoldingsRefusals } from "../Holdings.ts";
-import { ContactId } from "../Ids.ts";
+import { ContactId, DataRequestId } from "../Ids.ts";
 import { NewsInput } from "../News.ts";
 import {
   AutomaticRenewals,
@@ -239,9 +240,9 @@ export class OwnershipApi extends HttpApiGroup.make("ownership")
     HttpApiEndpoint.get("closing", "/account/closing", { success: ClosingView, error }),
     /**
      * Closes the account. It is refused as long as something runs in it, is owed or is held for its customer. Nobody gets
-     * into it any more, and only staff can open it again.
+     * into it any more, and only staff can open it again. With `erases` they are asked to erase what is kept as well.
      */
-    HttpApiEndpoint.post("close", "/account/closing", { error }).middleware(Confirmed),
+    HttpApiEndpoint.post("close", "/account/closing", { payload: ClosingWish, error }).middleware(Confirmed),
     /**
      * Says whether the mails of a kind go to the address of the account, if the operator leaves that to customers. What
      * nobody else gets goes there all the same.
@@ -252,6 +253,33 @@ export class OwnershipApi extends HttpApiGroup.make("ownership")
       payload: Schema.Struct({ allowed: Schema.Boolean }),
       error,
     }).middleware(Confirmed),
+  )
+  .annotate(NeedsOfCustomer, "owner")
+  .middleware(CustomerInPerson)
+  .middleware(CustomerAccess) {}
+
+/** What is kept about the customer: a copy of it at once, and what they ask staff to do with it. */
+export class OwnDataApi extends HttpApiGroup.make("ownData")
+  .add(
+    /** What the owner has asked for, what became of it, and what they can ask for now. */
+    HttpApiEndpoint.get("get", "/account/data", { success: OwnData, error }),
+    /**
+     * Everything that is kept about the customer, as one JSON file, without passwords and secrets. What staff noted for
+     * themselves is only in it with `notes`, for whoever was given it.
+     */
+    HttpApiEndpoint.get("file", "/account/data/file", {
+      query: OwnFileQuery,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "application/json" }),
+      error: limited,
+    }).middleware(Confirmed),
+    /** Asks staff what else they know, or to erase all of it. Both are answered by a day, which the answer names. */
+    HttpApiEndpoint.post("ask", "/account/data/requests", {
+      payload: DataWish,
+      success: DataRequestId,
+      error: limited,
+    }).middleware(Confirmed),
+    /** Takes a request back that nobody has answered. */
+    HttpApiEndpoint.delete("withdraw", "/account/data/requests/:id", { params: { id: DataRequestId }, error }),
   )
   .annotate(NeedsOfCustomer, "owner")
   .middleware(CustomerInPerson)

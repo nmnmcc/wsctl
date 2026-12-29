@@ -38,6 +38,7 @@ import { holderOf } from "./database/Holders.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { folded, matching, searchable } from "./database/Search.ts";
+import * as DataRequests from "./DataRequests.ts";
 import { isMissed } from "./Failures.ts";
 import * as Filing from "./Filing.ts";
 import * as Givings from "./Givings.ts";
@@ -61,6 +62,7 @@ const {
   cancelRequests,
   currencies,
   customers,
+  dataRequests,
   disputes,
   domainFindings,
   domains,
@@ -227,6 +229,18 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       since: payoutRequests.createdAt,
       said: sql`'source', ${payoutRequests.source},
         'amount', jsonb_build_object('amount', ${payoutRequests.amount}, 'currency', ${currencyOfCustomer})`,
+    },
+    DataRequest: {
+      id: dataRequests.id,
+      // Whether an erasure is on its way is said by the account of its customer.
+      from: sql`${dataRequests}`,
+      where: DataRequests.isOpen,
+      about: related("Customer", dataRequests.customerId),
+      customerId: dataRequests.customerId,
+      text: folded(dataRequests.words),
+      since: dataRequests.createdAt,
+      day: dataRequests.dueOn,
+      said: sql`'request', ${dataRequests.kind}`,
     },
     Quote: {
       id: quotes.id,
@@ -411,7 +425,7 @@ const entryOf = (besides: SQL) => sql`jsonb_build_object(
 const isRelated = Schema.is(Related);
 
 /** Something that waits although the record is gone that it is about, or is not for everybody who sees it. */
-const isLoose = Waiting.isAnyOf(["Todo", "Failure", "Invoices", "Payout", "Permission", "TaxReturn"]);
+const isLoose = Waiting.isAnyOf(["Todo", "Failure", "Invoices", "Payout", "DataRequest", "Permission", "TaxReturn"]);
 
 const rowsOf = Effect.fnUntraced(function* (wanted: Wanted, part: Pick<QueueFilter, "before" | "order"> = {}) {
   const { stream } = yield* Database;

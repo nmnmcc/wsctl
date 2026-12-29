@@ -1,7 +1,7 @@
 /** What customers and visitors can do. Their browsers load only this part of the API. */
 import { HttpApi } from "effect/http-api";
 
-import { AccountApi, OwnershipApi } from "./Account.ts";
+import { AccountApi, OwnDataApi, OwnershipApi } from "./Account.ts";
 import { AffiliateApi, AffiliateLinksApi } from "./Affiliates.ts";
 import { ConsentsApi } from "./Applications.ts";
 import { BillingApi } from "./Billing.ts";
@@ -34,6 +34,7 @@ const customer = HttpApi.make("customer")
     PlacesApi,
     AccountApi,
     OwnershipApi,
+    OwnDataApi,
     SelfApi,
     InvitationsApi,
     OwnMailsApi,

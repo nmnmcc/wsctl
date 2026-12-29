@@ -23,6 +23,7 @@ import { Cycle } from "#domain/Cycle";
 import { TaskTopic } from "#domain/DailyRules";
 import { PostponableId, ScheduleFilter } from "#domain/DailySchedule";
 import { DailyEntryFilter, DailyFilter, DailyTask } from "#domain/DailyWork";
+import { DataRequestFilter } from "#domain/DataRequests";
 import { DisputeFilter } from "#domain/Disputes";
 import { InvoicesInFile } from "#domain/Documents";
 import { DomainFindingFilter, StaffDomainFilter } from "#domain/Domains";
@@ -56,6 +57,7 @@ import {
   CustomerFileId,
   CustomerGroupId,
   CustomerId,
+  DataRequestId,
   CustomerNoteId,
   DailyRunId,
   DepartmentId,
@@ -346,6 +348,11 @@ export const StaffRoute = Route.union({
     search: { edit: editing(CustomerFileId) },
   }),
   CustomerData: Route.make("/admin/customers/:id/data", { params: { id: CustomerId }, search: DataQuery.fields }),
+  DataRequests: Route.make("/admin/data-requests", { search: DataRequestFilter.fields }),
+  DataRequest: Route.make("/admin/data-requests/:id", {
+    params: { id: DataRequestId },
+    search: { form: Schema.optionalKey(Schema.Literals(["tell", "decline", "postpone"])) },
+  }),
   CustomerTaxId: Route.make("/admin/customers/:id/tax-id", {
     params: { id: CustomerId },
     search: TaxIdCheckFilter.fields,
@@ -1271,6 +1278,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   CustomerNotes: "customers",
   CustomerFiles: "customers",
   CustomerData: ["customers", "customers.close"],
+  DataRequests: "customers.close",
+  DataRequest: "customers.close",
   CustomerTaxId: "customers",
   CustomerMails: "customers",
   CustomerMail: "customers",

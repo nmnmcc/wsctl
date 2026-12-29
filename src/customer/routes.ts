@@ -10,6 +10,7 @@ import { OwnCreditFilter } from "#domain/Credit";
 import { OwnFileFilter } from "#domain/CustomerFiles";
 import { Given } from "#domain/CustomFields";
 import { Cycle } from "#domain/Cycle";
+import { DataRequestKind } from "#domain/DataRequests";
 import { MemberDeeds } from "#domain/History";
 import {
   AnnouncementId,
@@ -227,6 +228,8 @@ export const CustomerRoute = Route.union({
   }),
   /** With `edit` there is in front of it how the account gets another owner, or is closed. */
   Account: Route.make("/account", { search: { edit: Schema.optionalKey(Schema.Literals(["owner", "closing"])) } }),
+  /** What is kept about the customer. With `ask` there is in front of it what they ask staff to do with that. */
+  OwnData: Route.make("/account/data", { search: { ask: Schema.optionalKey(DataRequestKind) } }),
   Security: Route.make("/account/security", { search: { edit: Schema.optionalKey(SecurityPart) } }),
   /** Where someone allows another program of the operator to learn who they are. */
   Consent: Route.make("/consent", { search: { request: Schema.String } }),

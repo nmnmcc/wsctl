@@ -12,6 +12,24 @@ export const vocabulary: Messages["vocabulary"] = {
     projects: "项目",
     mails: "邮件",
     activity: "活动日志",
+    notes: "内部备注",
+  },
+  dataRequestKind: {
+    access: "查询所存数据",
+    erasure: "清除全部数据",
+  },
+  dataRequestState: {
+    waiting: "待答复",
+    planned: "已安排",
+    told: "已答复",
+    declined: "已拒绝",
+    withdrawn: "已撤回",
+    erased: "已清除",
+  },
+  erasureGround: {
+    contract: "服务、域名或订单仍然有效",
+    claims: "仍有未结清的账单、提取或付款争议",
+    law: "其他法律要求保留这些数据",
   },
   cycle: {
     free: "免费",
@@ -315,6 +333,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Domain: "信息不一致的域名",
     Dispute: "争议",
     Payout: "待汇款的提取",
+    DataRequest: "有关所存数据的请求",
     Quote: "报价单的消息",
     TaxReturn: "待办税务申报",
     Permission: "权限申请",
