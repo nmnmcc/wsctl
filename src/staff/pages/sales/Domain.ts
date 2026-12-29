@@ -23,7 +23,7 @@ import { moduleName } from "#localization/Cells";
 
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
-import { CustomerLink, OrderLink } from "../../Links.ts";
+import { CustomerLink, OrderLink, ServiceLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -140,6 +140,10 @@ export const Domain = Html.component({
                   ]),
                   timeline: Timeline(h, words, isLive ? vocabulary.domainStatus[domain.status] : null, [
                     [sales.orderedOn, domain.registeredOn],
+                    [own.expiryNotice, domain.noticeOn],
+                    ...(domain.coming === null
+                      ? []
+                      : [[own.invoiceOf(format.money(domain.coming.amount)), domain.coming.on] as const]),
                     [sales.nextDue, domain.nextDue],
                     [domains.expiresOn, expiresOn],
                     ...(phase === null ? [] : endsOf(words, domain.late)),
@@ -173,6 +177,7 @@ export const Domain = Html.component({
                         [sales.orderedOn, Day(h, words, domain.registeredOn)],
                         [sales.first, format.money(domain.first)],
                         [titles.Order, order === null ? null : OrderLink(h, visit, order)],
+                        [titles.Service, domain.website === null ? null : ServiceLink(h, words, visit, domain.website)],
                         [
                           messages.registry.nameLanguage,
                           domain.language === null ? null : format.language(domain.language),

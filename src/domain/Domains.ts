@@ -17,7 +17,7 @@ import { Money } from "./Money.ts";
 import { ordering } from "./Page.ts";
 import { PlannedPrice } from "./Prices.ts";
 import { expects, fitting } from "./Problem.ts";
-import { CustomerName, DomainName, OrderName } from "./Reference.ts";
+import { CustomerName, DomainName, OrderName, ServiceName } from "./Reference.ts";
 import { ContactsInput, Registrant } from "./Registrant.ts";
 import { FilledRegistryField } from "./RegistryFields.ts";
 import { some } from "./Several.ts";
@@ -433,6 +433,12 @@ export const StaffDomainView = Schema.Struct({
   left: Schema.NullOr(HandWork),
   /** What comes after the day on which it expires, the first before the others, unless it is renewed. */
   late: Schema.Array(LatePhase),
+  /** The day on which its customer is told next that it expires. */
+  noticeOn: Schema.NullOr(CalendarDate),
+  /** The next invoice for it that comes by itself, with its taxes. */
+  coming: Schema.NullOr(Schema.Struct({ on: CalendarDate, amount: Money })),
+  /** The hosting service that its customer has for it. */
+  website: Schema.NullOr(ServiceName),
 });
 export type StaffDomainView = typeof StaffDomainView.Type;
 

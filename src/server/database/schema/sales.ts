@@ -1284,6 +1284,9 @@ export const looks = snakeCase.table("looks", {
   /** Nothing if nobody could tell. The same goes for its name servers. */
   addresses: json(Schema.Array(Schema.String)),
   nameservers: json(Schema.Array(HostName)),
+  /** Those of them that answer. */
+  answering: json(Schema.Array(HostName)),
+  mailServers: json(Schema.Array(HostName)),
   certificate: json(Certificate).notNull(),
   certificateState: certificateState().notNull(),
 });
@@ -1302,6 +1305,8 @@ export const hostedLooks = snakeCase.table(
       .notNull()
       .references(() => looks.name, { onDelete: "cascade" }),
     leading: leading().notNull(),
+    /** The same of the servers that take its mail. */
+    mailLeading: leading().notNull(),
   },
   (t) => [index().on(t.domain)],
 );

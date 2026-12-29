@@ -182,6 +182,7 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
     whois: ({ params }) => Whois.record(params.name),
     get: ({ params }) => inquiry(OwnDomains.staffView(params.id)),
     look: ({ params }) => inquiry(Hosted.staffOfDomain(params.id)),
+    lookAgain: ({ params }) => Hosted.lookAtDomain(params.id),
     edit: ({ params, payload }) =>
       operation(
         Domains.withOwnerOf(params.id)(

@@ -40,6 +40,9 @@ const look: DomainLook = {
   },
   certificateState: "invalid",
   leading: null,
+  answering: [HostName.make("ns1.example.org")],
+  mailServers: [HostName.make("example.org")],
+  mailLeading: null,
 };
 
 const issuer = Locator.text("Let's Encrypt");

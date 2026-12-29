@@ -65,6 +65,34 @@ layer(World.layer, { buildPerTest: true })("A domain on the pages of its custome
     }),
   );
 
+  test.effect("says to staff which notice and which invoice come next, and which website it has", () =>
+    Effect.gen(function* () {
+      const { customer, domain } = yield* World.holding();
+      const seen = inquiry(OwnDomains.staffView(domain.id));
+      World.isWith(yield* seen, {
+        expiresOn: "2026-01-15",
+        noticeOn: "2025-12-16",
+        coming: { on: "2026-01-01", amount: World.dollars(1200) },
+        website: null,
+      });
+      yield* World.liveThrough("2025-12-16");
+      World.isWith(yield* seen, { noticeOn: "2026-01-08" });
+
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id } = yield* World.running(customer.id, product, {
+        products: [{ ...World.cartProduct(product), domain: name }],
+      });
+      World.isWith((yield* seen).website ?? undefined, { id, domain: name });
+      yield* operation(Writer.use((writer) => writer.update(tables.domains).set({ autoRenew: false })));
+      assert.isNull((yield* seen).coming);
+      yield* operation(Writer.use((writer) => writer.update(tables.domains).set({ autoRenew: true })));
+      yield* World.liveThrough("2026-01-02");
+      assert.isNull((yield* seen).coming, "its invoice is there");
+      yield* World.liveThrough("2026-01-15");
+      assert.isNull((yield* seen).noticeOn);
+    }),
+  );
+
   test.effect("names the invoice for its renewal and what is charged for it only to whoever sees the invoices", () =>
     Effect.gen(function* () {
       const { customer, domain } = yield* World.holding();

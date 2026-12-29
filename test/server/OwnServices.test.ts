@@ -185,7 +185,9 @@ layer(World.layer, { buildPerTest: true })("The services that a customer has", (
             const domain = HostName.make(name);
             yield* writer.insert(tables.looks).values(look(domain));
             yield* writer.delete(tables.hostedLooks);
-            yield* writer.insert(tables.hostedLooks).values({ serviceId: service.id, domain, leading: "here" });
+            yield* writer
+              .insert(tables.hostedLooks)
+              .values({ serviceId: service.id, domain, leading: "here", mailLeading: "here" });
           }),
         );
       yield* lookAt("example.net");

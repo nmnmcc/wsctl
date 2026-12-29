@@ -660,6 +660,16 @@ export const sales: StaffTexts["sales"] = {
     take: "Übernehmen",
   },
   domain: {
+    look: {
+      website: "Website",
+      mail: "E-Mail",
+      again: "Erneut prüfen",
+      checked: "Geprüft",
+      answering: (count, all) =>
+        plural(count, { one: `${count.text} von ${all} antwortet`, other: `${count.text} von ${all} antworten` }),
+    },
+    expiryNotice: "Ablaufhinweis",
+    invoiceOf: (amount) => `Rechnung ${amount}`,
     tabs: { dns: "DNS und E-Mail", leaving: "Transfer" },
     comparison: { field: "Angabe", here: "In wsctl", same: "Gleich" },
     costs: { title: "Kosten", term: "Zeitraum" },

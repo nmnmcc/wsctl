@@ -651,6 +651,15 @@ export const sales: StaffTexts["sales"] = {
     take: "采用",
   },
   domain: {
+    look: {
+      website: "网站",
+      mail: "邮件",
+      again: "重新检查",
+      checked: "已检查",
+      answering: (count, all) => plural(count, { other: `${all} 台中 ${count.text} 台有响应` }),
+    },
+    expiryNotice: "到期通知",
+    invoiceOf: (amount) => `账单 ${amount}`,
     tabs: { dns: "DNS 与邮件", leaving: "转移" },
     comparison: { field: "字段", here: "wsctl", same: "一致" },
     costs: { title: "费用", term: "周期" },
