@@ -2863,8 +2863,8 @@ that they have, change its recipient first.
 
 As long as **Order and set up after acceptance** is on at a line that was taken from a product, accepting the quote orders it:
 as many services as the line says. The order needs nobody to accept it once more. Its services are set up when the product
-says so, which is mostly once the invoice is paid, and the page of the quote leads to the order. Without that box the line is
-only billed, like one that you have written yourself.
+says so, which is mostly once the invoice is paid, and the page of the quote leads to the order, as the order does to the
+quote. Without that box the line is only billed, like one that you have written yourself.
 
 - The first period costs what the line says. Its discount is for that alone: each renewal costs the unit price, less what the
   [group](#customer-groups) of the customer pays less by then. The quote says so on the page and in the PDF.
