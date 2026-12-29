@@ -24,7 +24,7 @@ import { commands, queries } from "../../Client.ts";
 import { KeptStatuses } from "../../KeptStatuses.ts";
 import { StaffRoute } from "../../routes.ts";
 import * as StatusTable from "../../StatusTable.ts";
-import { effectsOf } from "../../Succession.ts";
+import { statusEffects } from "../../Succession.ts";
 import { Texts } from "../../Texts.ts";
 import { ListStatuses } from "./Desk.ts";
 
@@ -149,7 +149,7 @@ export const TicketStatuses = Html.component({
             remove: removeTicket,
             uses: Option.match(AsyncResult.value(uses), {
               onNone: Array.empty,
-              onSome: (known) => effectsOf(h.reads, known),
+              onSome: (known) => statusEffects(h.reads, known),
             }),
           },
           kind,

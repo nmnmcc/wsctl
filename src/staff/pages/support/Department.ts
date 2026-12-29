@@ -217,10 +217,11 @@ export const Department = Html.component({
                           view: (form) =>
                             Succession(h, h.reads, form, {
                               options: departmentsIn(words, others),
-                              effects: Option.match(AsyncResult.value(uses), {
-                                onNone: Array.empty,
-                                onSome: (named) => departmentEffects(h.reads, named),
-                              }),
+                              effects: (successor) =>
+                                Option.match(AsyncResult.value(uses), {
+                                  onNone: Array.empty,
+                                  onSome: (named) => departmentEffects(h.reads, named, successor),
+                                }),
                               back,
                             }),
                         }),
