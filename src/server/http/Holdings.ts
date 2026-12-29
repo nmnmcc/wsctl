@@ -2,8 +2,10 @@ import { inArray, or } from "drizzle-orm";
 import { Array, Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import type { Amount } from "#domain/Amount";
 import { CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
+import type { CalendarDate } from "#domain/CalendarDate";
 import { isRecurring } from "#domain/Cycle";
 import { agree } from "#domain/Discount";
 import { type Handover, type HoldingsOrder, type HoldingsRefusals, HoldingsWork, needOfWork } from "#domain/Holdings";
@@ -17,6 +19,7 @@ import * as Domains from "../Domains.ts";
 import * as Holdings from "../Holdings.ts";
 import { refuse } from "../Ledger.ts";
 import { inquiry, operation } from "../Operation.ts";
+import { isGuaranteed, type Priced } from "../PlannedPrices.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Registration from "../Registration.ts";
 import * as Services from "../Services.ts";
@@ -26,6 +29,10 @@ import { permitted } from "./Access.ts";
 import { explained } from "./Elsewhere.ts";
 
 const unfit = refuse("work_not_fitting");
+
+/** Refuses to make something dearer whose price is guaranteed, as nobody looks at each of many. */
+const sparing = (now: Priced, start: CalendarDate | null, amount: Amount) =>
+  start !== null && amount > now.recurringAmount && isGuaranteed(now, start) ? refuse("price_guaranteed") : Effect.void;
 
 /** Does it to a service. */
 const onService = (wanted: HoldingsWork) => (id: ServiceId) => {
@@ -47,7 +54,11 @@ const onService = (wanted: HoldingsWork) => (id: ServiceId) => {
       ServiceStatus: ({ status }) => revise(() => Effect.succeed({ status })),
       DomainStatus: () => unfit,
       Gateway: ({ gateway }) => revise(() => Effect.succeed({ gateway })),
-      Price: ({ amount }) => ofRecurring(() => Effect.succeed({ recurringAmount: agree(amount) })),
+      Price: ({ amount }) =>
+        ofRecurring((service) =>
+          Effect.as(sparing(service, service.nextInvoice, amount), { recurringAmount: agree(amount) }),
+        ),
+      GuaranteePrice: ({ until }) => ofRecurring(() => Effect.succeed({ priceGuaranteedUntil: until })),
       Cycle: ({ amount, cycle }) =>
         ofRecurring((service) =>
           amount === null
@@ -68,15 +79,26 @@ const onService = (wanted: HoldingsWork) => (id: ServiceId) => {
 /** Does it to a domain. */
 const onDomain = (wanted: HoldingsWork) => (id: DomainId) => {
   const own = Domains.withOwnerOf(id);
-  const revise = (values: Domains.Values) =>
-    operation(own(Effect.flatMap(Domains.domainOf(id), (domain) => Domains.revise(domain, values))));
+  const reviseBy = <E, R>(change: (domain: Domains.Domain) => Effect.Effect<Domains.Values, E, R>) =>
+    operation(
+      own(
+        Effect.flatMap(Domains.domainOf(id), (domain) =>
+          Effect.flatMap(change(domain), (values) => Domains.revise(domain, values)),
+        ),
+      ),
+    );
+  const revise = (values: Domains.Values) => reviseBy(() => Effect.succeed(values));
   // oxlint-disable-next-line effecttsgo/unnecessary-effect-gen -- Each kind of work fails and needs differently, and only a generator joins that.
   return Effect.gen(function* () {
     return yield* HoldingsWork.match(wanted, {
       ServiceStatus: () => unfit,
       DomainStatus: ({ status }) => revise({ status }),
       Gateway: ({ gateway }) => revise({ gateway }),
-      Price: ({ amount }) => revise({ recurringAmount: agree(amount) }),
+      Price: ({ amount }) =>
+        reviseBy((domain) =>
+          Effect.as(sparing(domain, domain.nextInvoice, amount), { recurringAmount: agree(amount) }),
+        ),
+      GuaranteePrice: ({ until }) => revise({ priceGuaranteedUntil: until }),
       Cycle: () => unfit,
       NextDue: ({ on }) => revise(Domains.dueOn(on)),
       Spare: () => unfit,

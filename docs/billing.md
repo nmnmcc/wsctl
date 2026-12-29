@@ -371,6 +371,8 @@ time you press **Schedule**, wsctl plans nothing, and you look at it again.
   The mail names what the customer pays, with the discount.
 - What is free stays free, unless you give 0 as the present price. Premium domains cost what their registry says.
 - Customers see the new price and the first day that costs it on the page of the service or domain.
+- What has a [guaranteed price](#a-guaranteed-price) gets a higher one only with the first period after that. The mail and the
+  pages name that day, and the form says how many there are.
 - A service has one planned price at most. It is dropped if the service gets another price, plan or owner before, or ends.
 
 The page of a price change shows who got the mail, who did not, and who pays the new price already. As long as its day has not come and
@@ -383,6 +385,20 @@ nobody was invoiced at a new price, it is yours to change:
 Nobody is told that a price stays as it is after all. If the mails are out, [write to these
 customers](mail.md#write-to-customers). **Schedule again** on the page of one that was withdrawn begins another one with the same terms,
 in which you put right what was wrong.
+
+### A guaranteed price
+
+**Price guaranteed until** in the form of a service or domain is the last day on which a period can begin that costs no more
+than now. Until then:
+
+- a price change that raises prices waits for the first period that begins later, while one that lowers them counts as for others,
+- a promotion goes on, even if its last renewal is over,
+- and work on [several services at once](#several-services-at-once) refuses to raise the price.
+
+The customer sees the day on the page of the service or domain. The store, another plan and another billing cycle are not
+bound by it: whoever changes the plan pays what the new one costs, and that is guaranteed until the same day. You can still set any
+price in the form of the one service. If a new price is planned already and you guarantee the present one afterwards, the new
+one moves behind that day; nobody is told that by mail.
 
 ### Services of all customers
 
@@ -472,8 +488,8 @@ items that wait for an invoice.
 Tick services in **Sales → Services**, domains in **Sales → Domains**, or both under **Products** on the page of a customer, and choose
 below the list what is to be done with all of them:
 
-- set the price for each period, the billing cycle, the next due date or the payment method, put off the suspension, or set
-  another status. This changes the records and nothing at the panel or registrar. Without a price of your own, another cycle
+- set the price for each period or guarantee it, set the billing cycle, the next due date or the payment method, put off the
+  suspension, or set another status. This changes the records and nothing at the panel or registrar. Without a price of your own, another cycle
   costs what the catalog asks for in it, options and promotion included. A due date moves no money: what was paid stays paid,
   and nothing is invoiced for the days that are skipped. A price can be set as long as all customers have the same currency.
 - have it set up, suspended, resumed or deleted at the panel, or registered, renewed or compared at the registrar.

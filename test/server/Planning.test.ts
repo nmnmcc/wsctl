@@ -83,9 +83,8 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
       assert.isEmpty((yield* inquiry(Todos.list({})).pipe(Desk.asAdmin(help))).entries);
 
       const domain = yield* World.onlyDomain;
-      const { agreed, agreedExtras, gateway, notes, registrant, registrar, years, language } = yield* inquiry(
-        Domains.staffView(domain.id),
-      );
+      const { agreed, agreedExtras, gateway, notes, priceGuaranteedUntil, registrant, registrar, years, language } =
+        yield* inquiry(Domains.staffView(domain.id));
       yield* World.onAccount(
         id,
         Domains.edit(domain.id, {
@@ -95,6 +94,7 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
           years,
           agreed,
           agreedExtras,
+          priceGuaranteedUntil,
           expiresOn: CalendarDate.CalendarDate.make("2026-01-15"),
           registrant,
           language,

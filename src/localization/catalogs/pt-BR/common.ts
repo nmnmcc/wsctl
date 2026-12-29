@@ -270,6 +270,7 @@ export const common: Common = {
     planned: (moment: string): string => `Previsto a partir de ${moment}`,
   },
   priceFrom: (price: string, day: string) => `${price} a partir de ${day}`,
+  priceGuaranteedUntil: "Preço garantido até",
   /** Which days something is about. */
   spans: {
     label: "Período",

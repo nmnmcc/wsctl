@@ -600,6 +600,7 @@ export const sales = {
     difference: "Difference per month",
     share: "Change",
     begins: "First renewal",
+    guaranteed: "Later due to price guarantee",
     unmoved: "Unchanged",
     where: "Reason",
     item: "Service or domain",

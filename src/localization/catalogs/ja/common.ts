@@ -258,6 +258,7 @@ export const common: Common = {
     planned: (moment: string): string => `${moment} 開始予定`,
   },
   priceFrom: (price: string, day: string) => `${day} から ${price}`,
+  priceGuaranteedUntil: "価格の据え置き期限",
   /** Which days something is about. */
   spans: {
     label: "期間",

@@ -761,7 +761,7 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
     const late = yield* Domains.lateTerms(domain, yield* Pricing.findExtension(prices, domain.extension));
     const { href } = yield* Site.domainPage(domain.name);
     const { whole } = payerFrom(payer, yield* Taxes.now);
-    const agreed = agreedFor(domain.recurringAmount, domain.planned, domain.nextDue);
+    const agreed = agreedFor(domain, domain.planned, domain.nextDue);
     const renewal = whole(agreed, { taxable: settings.taxDomains });
     const says = yield* saysTaxes;
     // One that is to be paid says itself what it costs.

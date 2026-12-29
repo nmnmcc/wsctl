@@ -578,6 +578,7 @@ export const sales: StaffTexts["sales"] = {
     difference: "Differenz pro Monat",
     share: "Änderung",
     begins: "Erste Verlängerung",
+    guaranteed: "Später wegen Preisgarantie",
     unmoved: "Unverändert",
     where: "Grund",
     item: "Dienst oder Domain",

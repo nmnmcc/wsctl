@@ -207,7 +207,15 @@ export const EditService = Html.component({
                     { title: frame.areas.billing },
                     h.div
                       .class("columns columns-s")
-                      .children(shared.cycle, shared.price, shared.quantity, shared.nextDue, shared.first, shared.way),
+                      .children(
+                        shared.cycle,
+                        shared.price,
+                        shared.guaranteedUntil,
+                        shared.quantity,
+                        shared.nextDue,
+                        shared.first,
+                        shared.way,
+                      ),
                     shared.subscription,
                   ),
                   Part(

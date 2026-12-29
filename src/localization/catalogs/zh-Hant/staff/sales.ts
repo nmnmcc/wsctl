@@ -569,6 +569,7 @@ export const sales: StaffTexts["sales"] = {
     difference: "每月差額",
     share: "變化",
     begins: "首次續費",
+    guaranteed: "保證期後生效",
     unmoved: "不變",
     where: "原因",
     item: "服務或網域",

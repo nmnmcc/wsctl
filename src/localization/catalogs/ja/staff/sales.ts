@@ -575,6 +575,7 @@ export const sales: StaffTexts["sales"] = {
     difference: "月ごとの差額",
     share: "増減",
     begins: "最初の更新",
+    guaranteed: "据え置き期間後に変更",
     unmoved: "変更なし",
     where: "理由",
     item: "サービスまたはドメイン",

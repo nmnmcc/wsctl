@@ -211,6 +211,7 @@ export const customers: StaffTexts["customers"] = {
     deeds: {
       Renew: "Renouveler",
       Spare: "Repousser la suspension",
+      GuaranteePrice: "Garantir le prix",
       Gateway: "Moyen de paiement",
       ServiceStatus: "État des services",
       DomainStatus: "État des domaines",

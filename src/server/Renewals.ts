@@ -64,7 +64,16 @@ import {
   withAccount,
 } from "./Operation.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
-import { agreedFor, type Planned, plannedFor, withPlanned } from "./PlannedPrices.ts";
+import {
+  agreedFor,
+  type Coming,
+  isGuaranteed,
+  lastStart,
+  type Planned,
+  plannedFor,
+  type Priced,
+  withPlanned,
+} from "./PlannedPrices.ts";
 import * as Postponements from "./Postponements.ts";
 import * as Pricing from "./Pricing.ts";
 import { namedNow } from "./Purchases.ts";
@@ -128,42 +137,26 @@ export const invoicedOn = Effect.gen(function* () {
   return (yield* invoiceDays([customer.id]))(customer.id);
 });
 
-/** The last day on which a period can begin that is billed, before any of some days on which billing stops. */
-export const lastStart = (limits: ReadonlyArray<CalendarDate.CalendarDate | null>, last: CalendarDate.CalendarDate) =>
-  Array.reduce(Array.filter(limits, Predicate.isNotNull), last, (soonest, day) =>
-    CalendarDate.min(soonest, CalendarDate.addDays(day, -1)),
-  );
-
 /** Something that is paid for again and again, as far as its periods follow from it. */
-export interface Repeated {
+export interface Repeated extends Coming {
   readonly what: Invoices.Renewable;
   readonly kind: Kind;
-  /** The first day that nobody was invoiced for yet. */
-  readonly start: CalendarDate.CalendarDate | null;
-  readonly next: (start: CalendarDate.CalendarDate) => Option.Option<CalendarDate.CalendarDate>;
-  /** Days from which on nothing is billed any more. */
-  readonly limits: ReadonlyArray<CalendarDate.CalendarDate | null>;
 }
 
-/** A service is billed until it has run its periods, or until its last day. */
 export const repeated = Effect.fnUntraced(function* (service: Upgrades.Renewed) {
-  const { anchorDay, completesOn, cycle, id, nextInvoice } = service;
+  const { cycle, id } = service;
   if (!Cycle.isRecurring(cycle)) return Option.none<Repeated>();
   return Option.some<Repeated>({
     what: { serviceId: id },
     kind: renewedAs(cycle),
-    start: nextInvoice,
-    next: (start) => Cycle.next(cycle, start, anchorDay),
-    limits: [completesOn, yield* Services.lastDayOf(service)],
+    ...(yield* Services.comingOf(service)),
   });
 });
 
-export const repeatedDomain = ({ id, nextInvoice, years }: Domains.Domain): Repeated => ({
-  what: { domainId: id },
+export const repeatedDomain = (domain: Domains.Domain): Repeated => ({
+  what: { domainId: domain.id },
   kind: "domains",
-  start: nextInvoice,
-  next: (start) => Option.some(CalendarDate.addYears(start, years)),
-  limits: [],
+  ...Domains.comingOf(domain),
 });
 
 /** The periods to invoice today. If that is the rule, there is one at a time, and none while one is unpaid. */
@@ -214,15 +207,17 @@ interface Renewing {
 /**
  * What a renewal of a service costs: what was agreed, until the day of a
  * planned change of its price or the end of its promotion. The new or the
- * regular price is agreed from then on.
+ * regular price is agreed from then on. As long as the price is guaranteed, a
+ * promotion goes on.
  */
 const agreedPrice = Effect.fnUntraced(function* (
   service: Upgrades.Renewed,
   { buyer, planned, product, renewal, start }: Renewing,
 ) {
-  const price = agreedFor(service.recurringAmount, planned, start);
+  const price = agreedFor(service, planned, start);
   const agreed = { price, isNew: price !== service.recurringAmount };
-  if (agreed.isNew || product === undefined || Predicate.isNull(service.promotionId)) return agreed;
+  if (agreed.isNew || isGuaranteed(service, start)) return agreed;
+  if (product === undefined || Predicate.isNull(service.promotionId)) return agreed;
   const listed = yield* Pricing.list(product, buyer, { ...service, has: service.choices }).pipe(
     Effect.asSome,
     // The product is not sold like this any more.
@@ -471,8 +466,8 @@ const nextLines = Effect.fnUntraced(function* (
   buyer: Pricing.Buyer,
 ) {
   const { settings } = yield* Office;
-  const { nextDue, planned, recurringAmount, years } = domain;
-  const agreed = agreedFor(recurringAmount, planned, nextDue);
+  const { nextDue, planned, years } = domain;
+  const agreed = agreedFor(domain, planned, nextDue);
   const amount = due(agreed, buyer.terms, { taxable: settings.taxDomains });
   return yield* domainLines(domain, extension, buyer, termFrom(domain, { amount, years }));
 });
@@ -953,10 +948,10 @@ const domainRenewals = Effect.fnUntraced(function* (
   periods: Array.NonEmptyReadonlyArray<Cycle.Period>,
 ) {
   const { settings } = yield* Office;
-  const { id, nextDue, recurringAmount, years } = domain;
+  const { id, nextDue, years } = domain;
   const planned = (yield* plannedFor({ domainId: id })) ?? null;
   const last = Array.lastNonEmpty(periods);
-  const priceOf = ({ start }: Cycle.Period) => agreedFor(recurringAmount, planned, start);
+  const priceOf = ({ start }: Cycle.Period) => agreedFor(domain, planned, start);
   yield* Domains.update(id, { nextInvoice: last.end, recurringAmount: priceOf(last) });
   const open = yield* Invoices.uninvoiced({ domainId: id }, nextDue, periods);
   const lines = yield* Effect.forEach(open, (period) =>
@@ -1362,9 +1357,9 @@ export const upcoming = Effect.gen(function* () {
   const next = (
     id: DomainId | ServiceId,
     begins: CalendarDate.CalendarDate,
-    { planned, recurringAmount }: { readonly planned: Planned | null; readonly recurringAmount: Agreed },
+    now: Priced & { readonly planned: Planned | null },
     what: Taxable,
-  ) => ({ begins, price: money(due(agreedFor(recurringAmount, planned, begins), terms, what)), isOwed: isOwed(id) });
+  ) => ({ begins, price: money(due(agreedFor(now, now.planned, begins), terms, what)), isOwed: isOwed(id) });
   return {
     services: Array.flatMap(services, (service) => {
       const { cycle, id, nextInvoice } = service;

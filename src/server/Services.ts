@@ -63,7 +63,7 @@ import {
 import * as PanelChoices from "./PanelChoices.ts";
 import { accountsAt } from "./PanelPackages.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
-import { plannedView, withPlanned } from "./PlannedPrices.ts";
+import { type Coming, follow, plannedView, withPlanned } from "./PlannedPrices.ts";
 import { panelOf } from "./plugins/Registry.ts";
 import * as Reach from "./Reach.ts";
 import {
@@ -223,6 +223,22 @@ export const notSuspended = {
 /** What the record of a service says of its end once it goes on, or is to be set up again. Its account is deleted no more. */
 const notEnded = { terminatedOn: null, keptUntil: null } satisfies Values;
 
+/** The periods of a service that nobody was invoiced for yet. It is billed until it has run them all, or until its last day. */
+export const comingOf = Effect.fnUntraced(function* (service: Service) {
+  const { anchorDay, completesOn, cycle, nextInvoice } = service;
+  return {
+    start: nextInvoice,
+    next: (start) => (Cycle.isRecurring(cycle) ? Cycle.next(cycle, start, anchorDay) : Option.none()),
+    limits: [completesOn, yield* lastDayOf(service)],
+  } satisfies Coming;
+});
+
+/** Has the new price that is planned for a service begin with the first period that costs it, after its days have changed. */
+const followPrice = Effect.fnUntraced(function* (id: ServiceId) {
+  const service = yield* serviceFrom(id);
+  yield* follow({ serviceId: id }, service, yield* comingOf(service));
+});
+
 /** Puts the time of a service off by the days since it stood still, until today or an earlier day. */
 const postpone = Effect.fnUntraced(function* (
   { completesOn, id, nextDue, nextInvoice, registeredOn }: Service,
@@ -250,6 +266,7 @@ const postpone = Effect.fnUntraced(function* (
       anchorDay: CalendarDate.dayOfMonth(due),
     })
     .where(eq(tables.services.id, id));
+  yield* followPrice(id);
 });
 
 /**
@@ -588,10 +605,17 @@ export const dueOn = (day: CalendarDate.CalendarDate) => ({
 
 /** How the record of a service says how it is billed. */
 export const billingColumns = Billing.match({
-  Once: ({ cycle }) => ({ cycle, nextDue: null, nextInvoice: null, completesOn: null }),
-  Recurring: ({ cycle, amount, nextDue, completesOn }) => ({
+  Once: ({ cycle }) => ({
+    cycle,
+    priceGuaranteedUntil: null,
+    nextDue: null,
+    nextInvoice: null,
+    completesOn: null,
+  }),
+  Recurring: ({ cycle, amount, guaranteedUntil, nextDue, completesOn }) => ({
     cycle,
     recurringAmount: amount,
+    priceGuaranteedUntil: guaranteedUntil,
     completesOn,
     ...dueOn(nextDue),
   }),
@@ -642,6 +666,7 @@ export const reconcile = Effect.fn("Services.reconcile")(function* (
     ...(isCut ? { anchorDay: CalendarDate.dayOfMonth(nextInvoice) } : {}),
   });
   yield* withdrawSurplus(yield* serviceFrom(id));
+  yield* followPrice(id);
 });
 
 /** Does what may move the last day of a service. Its other dates and those of its add-ons follow. */
@@ -841,12 +866,15 @@ const billingIn = ({
   completesOn,
   cycle,
   nextDue,
-  recurringAmount,
-}: Pick<Service, "completesOn" | "cycle" | "nextDue" | "recurringAmount">): Billing | undefined =>
+  priceGuaranteedUntil: guaranteedUntil,
+  recurringAmount: amount,
+}: Pick<Service, "completesOn" | "cycle" | "nextDue" | "priceGuaranteedUntil" | "recurringAmount">):
+  | Billing
+  | undefined =>
   !Cycle.isRecurring(cycle)
     ? { _tag: "Once", cycle }
     : Predicate.isNotNull(nextDue)
-      ? { _tag: "Recurring", cycle, amount: recurringAmount, nextDue, completesOn }
+      ? { _tag: "Recurring", cycle, amount, guaranteedUntil, nextDue, completesOn }
       : undefined;
 
 const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: CustomerId) {
@@ -897,6 +925,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
     ...Struct.pick(rest, [
       "productId",
       "order",
+      "priceGuaranteedUntil",
       "registeredOn",
       "completesOn",
       "keptUntil",

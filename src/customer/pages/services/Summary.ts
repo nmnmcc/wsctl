@@ -130,6 +130,11 @@ export const Summary = Html.component({
       /** The day on which it ends although nobody has asked for that, as a trial does. */
       const ownEnd = isLive && !isEnding ? endsOn : null;
       const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
+      const { priceGuaranteedUntil } = service;
+      const guarantee =
+        priceGuaranteedUntil !== null && priceGuaranteedUntil >= words.today && isLiveService(status)
+          ? dayOf(priceGuaranteedUntil)
+          : null;
       /** What it costs with its add-ons from another day on, if that is planned. */
       const newPrice =
         later === null
@@ -421,6 +426,7 @@ export const Summary = Html.component({
               ? h.a.attr("href", CustomerRoute.Order.href({ params: { id: order.id } })).children(order.number)
               : order.number,
         ],
+        [messages.common.priceGuaranteedUntil, guarantee],
       ] as const;
       const details =
         Array.some(kept, ([, value]) => value !== null && value !== "") &&

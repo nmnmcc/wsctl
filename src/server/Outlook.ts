@@ -19,7 +19,7 @@ import { given } from "./database/Search.ts";
 import { Account, accountMoney, Office } from "./Operation.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as Payments from "./Payments.ts";
-import { agreedFor, withPlanned } from "./PlannedPrices.ts";
+import { agreedFor, lastStart, withPlanned } from "./PlannedPrices.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Reach from "./Reach.ts";
 import { invoiceName, ofProduct, serviceName } from "./Reference.ts";
@@ -218,7 +218,7 @@ const priced = Effect.fnUntraced(function* (service: Service, buyer: Pricing.Buy
     Renewals.pricedPeriods(
       service,
       buyer,
-      Renewals.periodsUntil(Renewals.lastStart([service.completesOn, endsOn], last), from, next),
+      Renewals.periodsUntil(lastStart([service.completesOn, endsOn], last), from, next),
       endsOn,
     );
   // An end that was asked for can be taken back, so what the next period would cost is told until it comes.
@@ -309,11 +309,11 @@ const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: 
   return yield* Effect.forEach(
     all,
     Effect.fnUntraced(function* (domain) {
-      const { autoRenew, gateway, id, name, nextDue: day, planned, recurringAmount, status, years } = domain;
+      const { autoRenew, gateway, id, name, nextDue: day, planned, status, years } = domain;
       const extension = yield* extensionOf(domain);
       const linesFor = (period: Cycle.Period) =>
         Renewals.domainLines(domain, extension, buyer, {
-          amount: due(agreedFor(recurringAmount, planned, period.start), buyer.terms, { taxable: settings.taxDomains }),
+          amount: due(agreedFor(domain, planned, period.start), buyer.terms, { taxable: settings.taxDomains }),
           period,
           years,
         });
@@ -322,9 +322,7 @@ const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: 
       const isAutomatic = autoRenew && isChangeable;
       const { limits, next, start } = Renewals.repeatedDomain(domain);
       const periods =
-        isAutomatic && Predicate.isNotNull(start)
-          ? Renewals.periodsUntil(Renewals.lastStart(limits, last), start, next)
-          : [];
+        isAutomatic && Predicate.isNotNull(start) ? Renewals.periodsUntil(lastStart(limits, last), start, next) : [];
       const { offers } = yield* Renewals.offersFor(domain, extension, buyer, office);
       return {
         what: { _tag: "Domain", id, name, years },

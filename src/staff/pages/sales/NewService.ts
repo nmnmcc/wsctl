@@ -92,7 +92,14 @@ export const NewService = Html.component({
               registeredOn: words.today,
               firstAmount: 0,
               isInvoiced: false,
-              billing: { _tag: "Recurring", cycle: "monthly", amount: noNumber, nextDue: "", completesOn: null },
+              billing: {
+                _tag: "Recurring",
+                cycle: "monthly",
+                amount: noNumber,
+                guaranteedUntil: null,
+                nextDue: "",
+                completesOn: null,
+              },
               endsOn: null,
               overdueExempt: false,
               spareUntil: null,
@@ -156,6 +163,7 @@ export const NewService = Html.component({
                 money: [
                   shared.cycle,
                   shared.price,
+                  shared.guaranteedUntil,
                   shared.first,
                   shared.way,
                   shared.subscription,

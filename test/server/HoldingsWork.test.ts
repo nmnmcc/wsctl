@@ -102,6 +102,27 @@ layer(World.layer, { buildPerTest: true })("What a customer has", (test) => {
     }),
   );
 
+  test.effect("keeps the price that it is guaranteed, unless it becomes lower", () =>
+    Effect.gen(function* () {
+      const { domain, id, plan, service } = yield* furnished;
+      const other = yield* World.running(id, plan);
+      const both = { services: [service.id, other.id], domains: [domain.id] };
+      const until = CalendarDate.make("2030-12-31");
+      const spared = { services: [service.id], domains: [domain.id] };
+      assert.deepStrictEqual(yield* work(spared, { _tag: "GuaranteePrice", until }), []);
+      World.isWith(yield* World.domainNow(domain.id), { priceGuaranteedUntil: until });
+      const dearer = World.dollars(50_000).amount;
+      assert.deepStrictEqual(
+        yield* work(both, { _tag: "Price", amount: dearer }),
+        refusals("price_guaranteed", service.id, domain.id),
+      );
+      World.isWith(yield* World.serviceNow(other.id), { recurringAmount: dearer });
+      const { amount } = World.dollars(1);
+      assert.deepStrictEqual(yield* work(both, { _tag: "Price", amount }), []);
+      World.isWith(yield* World.serviceNow(service.id), { recurringAmount: amount });
+    }),
+  );
+
   test.effect("is changed at the panels and registrars, and what they say comes back", () =>
     Effect.gen(function* () {
       const { accounts, trouble } = yield* World.Outside;

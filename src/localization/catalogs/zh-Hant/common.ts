@@ -257,6 +257,7 @@ export const common: Common = {
     planned: (moment: string): string => `計畫自 ${moment} 起`,
   },
   priceFrom: (price: string, day: string) => `${day} 起 ${price}`,
+  priceGuaranteedUntil: "價格保證至",
   /** Which days something is about. */
   spans: {
     label: "期間",

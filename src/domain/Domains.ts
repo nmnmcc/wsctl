@@ -109,6 +109,8 @@ export const DomainEdit = Schema.Struct({
   years: Years,
   /** What each renewal costs before the discount of the customer's group. */
   agreed: Agreed,
+  /** No term that begins up to this day costs more than that because prices change. */
+  priceGuaranteedUntil: Schema.NullOr(CalendarDate),
   /** What the registrar asks for a renewal, in its own currency, if the registry wants more for this name. Left out if it shall stay. */
   premiumRenewal: Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0))),
   expiresOn: Schema.NullOr(CalendarDate),
@@ -341,6 +343,8 @@ export const DomainView = Schema.Struct({
   /** What its registry asks beside the registrant, with what it was told. */
   registryFields: Schema.Array(FilledRegistryField),
   extras: Schema.Array(DomainExtraView),
+  /** No term that begins up to this day costs more than now because prices change. */
+  priceGuaranteedUntil: Schema.NullOr(CalendarDate),
   /** What its renewal costs later, if a change of its price is planned. */
   planned: Schema.NullOr(PlannedPrice),
   /** Whether the registry wants more for this name than for others. It is renewed year by year. */
