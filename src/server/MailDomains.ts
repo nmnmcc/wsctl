@@ -166,10 +166,14 @@ export const test = Effect.fn("MailDomains.test")(function* (domain: string, rec
 
 const written = new RegExp(`<(${uuid})@`, "g");
 
-/** The mails of wsctl that a mail can be. A service that gives it another ID leaves the one in the other header. */
+/**
+ * The mails of wsctl that a mail can be. A service that gives it another ID leaves the one in the other header. A mail
+ * that answers another is none of them, whatever it names: the notice that nobody took a test mail would be judged in
+ * its place, with what a mail server found out about that of another one.
+ */
 const idsOf = (headersOf: HeadersOf) =>
   pipe(
-    Array.flatMap(["message-id", "references"], headersOf),
+    Array.isReadonlyArrayEmpty(headersOf("in-reply-to")) ? Array.flatMap(["message-id", "references"], headersOf) : [],
     Array.flatMap((header) => Array.fromIterable(String.matchAll(written)(header))),
     Array.take(20),
     Array.flatMap(([, id]) => Option.toArray(Schema.decodeUnknownOption(MailId)(id))),

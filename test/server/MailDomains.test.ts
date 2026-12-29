@@ -157,6 +157,35 @@ layer(Post.layer, { buildPerTest: true })("The domains from which mails come", (
     }),
   );
 
+  test.effect("are not judged by a mail that answers the test mail, such as the notice that nobody took it", () =>
+    Effect.gen(function* () {
+      yield* mailbox();
+      yield* MailDomains.test(domain, desk);
+      const letter = yield* Effect.fromOption(Array.last(yield* Post.letters));
+      // The mail server that sends the notice has found its own sender to be genuine.
+      const notice = Array.join(
+        [
+          `Authentication-Results: ${good}`,
+          "From: mailer-daemon@host.example",
+          `To: ${letter.from.address}`,
+          "Subject: Undeliverable",
+          "Message-ID: <notice@host.example>",
+          `In-Reply-To: <${letter.id}@example.com>`,
+          `References: <${letter.id}@example.com>`,
+          "Auto-Submitted: auto-replied",
+        ],
+        "\r\n",
+      );
+      const bytes = encoder.encode(`${notice}\r\n\r\nNobody took it.`);
+      yield* World.Outside.use((outside) =>
+        Ref.update(outside.mailbox, (content) => ({ ...content, mails: [{ uid: content.mails.length + 1, bytes }] })),
+      );
+      yield* TestClock.adjust("30 seconds");
+      yield* tick;
+      World.isWith(yield* trial, { state: "waiting", found: null });
+    }),
+  );
+
   test.effect("are doubtful in the health for what did not hold, unless the DNS lacks it anyway", () =>
     Effect.gen(function* () {
       yield* mailbox();
