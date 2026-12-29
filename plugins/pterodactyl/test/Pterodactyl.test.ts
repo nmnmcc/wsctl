@@ -264,7 +264,7 @@ layer(database())("A server of Pterodactyl", (it) => {
           creation({ status: 201, data: machine() }),
         ]);
         assert.deepStrictEqual(yield* failureOf(panel.create(unproven(account))), addressUnproven);
-        assert.deepStrictEqual(yield* panel.create(unproven(account, [{}, { userId: "8" }, { userId: "9" }])), {
+        assert.deepStrictEqual(yield* panel.create(unproven(account, ["8", "9"])), {
           username: "joshop",
           data: { userId: "9" },
           isUserKnown: true,

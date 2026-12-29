@@ -99,8 +99,13 @@ export interface Account extends Held {
    * empty.
    */
   readonly options: Readonly<Record<string, string>>;
-  /** The same of the other accounts that the customer has or had at the server, the latest first. */
-  readonly others: ReadonlyArray<Readonly<Record<string, string>>>;
+  /** Where a customer is one user: those at the server that wsctl has noted as the customer's, by what the driver named them. */
+  readonly users: ReadonlyArray<string>;
+  /**
+   * Notes a user as the customer's, and answers whether it is. It is not if it is noted as that of somebody else, to
+   * whom nothing of this customer may go then.
+   */
+  readonly claim: (user: string) => Effect.Effect<boolean>;
   /**
    * What was filled into the custom fields of the service, by the keys that the
    * operator gave them. A ticked box is `on`, and passwords are opened.

@@ -251,7 +251,8 @@ const connect = (
 
   const usersOf = ({ owner }: Panel.Account) => ({
     named: userWith(owner.email),
-    known: (data: Panel.Account["data"]) => Effect.option(Effect.map(keptOf({ data }), ({ uid }) => uid)),
+    known: (uid: string) => Effect.succeed(Schema.decodeOption(Schema.NumberFromString.check(Schema.isInt()))(uid)),
+    name: (uid: number) => `${uid}`,
   });
 
   /** What an earlier attempt made for a service. */

@@ -72,7 +72,7 @@ export { endpoint } from "#server/modules/panels/Endpoint";
 export { forwardsIn, mailboxIn, type Retargeted, retargeted, type Targets } from "#server/modules/panels/Forwards";
 export { type Limits, limitsOf } from "#server/modules/panels/Limits";
 export { once } from "#server/modules/panels/Once";
-export { notTheirs, personAt, personFor } from "#server/modules/panels/Person";
+export { notTheirs, personAt, personFor, someoneElses } from "#server/modules/panels/Person";
 export { dayIn, emailIn, hostIn } from "#server/modules/panels/Reading";
 
 /**

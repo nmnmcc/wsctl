@@ -242,7 +242,7 @@ layer(database())("A machine of Virtualizor", (it) => {
           listing([machine(7, "example.com", 9)]),
         ]);
         assert.deepStrictEqual(yield* failureOf(hypervisor.create(unproven(fresh))), addressUnproven);
-        assert.deepStrictEqual(yield* hypervisor.create(unproven(fresh, [{}, { vpsid: "4", uid: "9" }])), {
+        assert.deepStrictEqual(yield* hypervisor.create(unproven(fresh, ["9"])), {
           username: "root",
           data: { vpsid: "7", uid: "9" },
         });

@@ -16,6 +16,7 @@ import {
   DateTime,
   Duration,
   Effect,
+  Function,
   Number,
   Option,
   Predicate,
@@ -316,7 +317,8 @@ const customerOf = Effect.fn("Enhance.customerOf")(function* (connection: Connec
     Effect.succeed(Option.map(Array.findFirst(customers, wanted), ({ id }) => id));
   return yield* Panel.personFor(account, {
     named: idOf(({ ownerEmail }) => isOf(account.owner.email)(ownerEmail)),
-    known: ({ orgId }) => idOf(({ id }) => id === orgId),
+    known: (orgId) => idOf(({ id }) => id === orgId),
+    name: Function.identity,
     add: addCustomer(connection, account),
   });
 });
@@ -506,10 +508,9 @@ export const enhance = Panel.make({
       return {
         earlier: Effect.fn("Enhance.earlier")(function* (account) {
           const customers = Array.filter(yield* all(at`/orgs/${main}/customers`, Org), isActive);
-          const kept = Array.map(account.others, ({ orgId }) => orgId);
           const theirs = Array.filter(
             customers,
-            ({ id, ownerEmail }) => isOf(account.owner.email)(ownerEmail) || Array.contains(kept, id),
+            ({ id, ownerEmail }) => isOf(account.owner.email)(ownerEmail) || Array.contains(account.users, id),
           );
           const made = yield* Effect.forEach(theirs, ({ id }) =>
             Effect.map(

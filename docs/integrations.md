@@ -816,9 +816,14 @@ and Virtualmin document nothing of the kind.
 At Enhance, Pterodactyl and Virtualizor a customer is a user who gets into everything that is theirs. So wsctl makes sure
 whose user it takes for a new service:
 
-- If the customer has [shown that their address is theirs](security.md#whose-an-address-is), it is the user with this address,
-  also one that wsctl did not make.
-- Otherwise it is the user of another service that the customer has at this server. If they have none, the service waits
+- wsctl notes for which customer it made a user, or took one, and it is this user from then on, whatever address
+  the user or the customer has later.
+- A customer for whom none is noted, and who has [shown that their address is theirs](security.md#whose-an-address-is),
+  gets the user with this address, also one that wsctl did not make, or else a new one.
+- If the user with this address is noted as that of another customer, whose address it was before, nothing of this
+  customer goes there: the service waits in **Operations → Status → Health** and says so. Give that user another address
+  at the panel, and try again.
+- A customer who has not shown that the address is theirs gets no user: the service waits
   in **Operations → Status → Health** and is tried again, until the customer has opened the link in the mail with which
   wsctl asked them to confirm the address. Nobody is made with an address that may be a stranger's: they would know the
   password of a user whom the one who really has the address is taken for later. This also holds for an account
@@ -831,8 +836,8 @@ whose user it takes for a new service:
   one on the page of the service. Whoever has one already keeps the password.
 - Virtualizor cannot give a machine to another user without changing it, so a machine there stays with its customer. Sell
   the new customer one of their own, and move the content.
-- A service of an account whose address changes stays with the user that it has. Whoever shall not get in any more has to be
-  removed there.
+- A service of an account whose address changes stays with the user that it has, and so does all that the customer
+  orders there later. Whoever shall not get in any more has to be removed there.
 
 ### Options that change a setting
 

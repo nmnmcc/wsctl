@@ -198,7 +198,8 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     const { familyName, givenName } = Domain.namesOf(owner.name, owner.country ?? "");
     return yield* Panel.personFor(account, {
       named: userWith(owner.email),
-      known: ({ userId }) => (userId === undefined ? Effect.succeedNone : lookUp(userId)),
+      known: lookUp,
+      name: ({ id }) => `${id}`,
       add: Effect.map(
         ask(
           post(application("/users")).pipe(

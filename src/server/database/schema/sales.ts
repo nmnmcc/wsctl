@@ -634,6 +634,28 @@ export const services = snakeCase.table(
 );
 
 /**
+ * Whose the users are at panels where a customer is one user. wsctl notes it when it makes a user for a customer or
+ * takes one for theirs, and nobody else gets that user then. The address that a user has there says little: it stays
+ * when that of the account changes, and may be somebody else's by then.
+ */
+export const panelUsers = snakeCase.table(
+  "panel_users",
+  {
+    serverId: uuid()
+      .$type<ServerId>()
+      .notNull()
+      .references(() => servers.id, { onDelete: "cascade" }),
+    /** By what the panel knows the user, as its driver says it. */
+    user: text().notNull(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id),
+  },
+  (t) => [primaryKey({ columns: [t.serverId, t.user] }), index("panel_users_customer").on(t.customerId, t.serverId)],
+);
+
+/**
  * What a service used of its server on a day, by what is measured. The sizes
  * are in megabytes, as panels tell them. No reading is charged twice or lost,
  * as each day belongs to one meter and does not change once that is closed

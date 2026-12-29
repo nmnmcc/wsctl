@@ -358,7 +358,7 @@ layer(database())("Enhance", (it) => {
         ...answers,
         [`GET /api/orgs/${main}/customers`]: listing([org(), org({ id: "2f7c", ownerEmail: "old@example.org" })]),
       });
-      const made = yield* again.panel.create(unproven({ ...account, domain: null }, [{ orgId: "2f7c" }]));
+      const made = yield* again.panel.create(unproven({ ...account, domain: null }, ["2f7c"]));
       assert.deepStrictEqual(made.data, { orgId: "2f7c", subscriptionId: "42" });
     }),
   );

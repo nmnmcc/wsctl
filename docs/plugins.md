@@ -396,7 +396,9 @@ account can have there, and what `options` of a product may set besides. Staff w
 languages, and `create` finds the choice in `account.owner.language`. Nobody has to choose, and then it is the language of
 the customer, which can also be one that the panel does not have. If a customer is one user at the panel, who gets into all that is theirs, it says
 `oneUser: true`. Then `create` says with `isUserKnown` whether that user may have been there before and keeps their password, and
-wsctl gives a service there to another customer only if the driver has `handOver`. If it makes machines that take an SSH key, `takesKey` says
+wsctl gives a service there to another customer only if the driver has `handOver`. `Panel.personFor` finds that user for both: the one that
+wsctl has noted as the customer's, whom the driver finds by the names in `account.users`, or else whoever has the address of the customer, if that is
+known to be theirs and the user is not noted as somebody else's. Only then it makes one. The driver says by what `name` the panel knows a user for good, which is what wsctl notes. If it makes machines that take an SSH key, `takesKey` says
 with which settings: only then customers are asked for one, and `create` finds it in `account.sshKey`. `systems` names the
 settings that say which operating system a machine gets: customers who [make one anew](integrations.md#a-machine-made-anew)
 choose among the values that an option has for it, and `act.reinstall` finds the choice in `account.options`. Machines have an address of
