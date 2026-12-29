@@ -22,6 +22,16 @@ const language = (page: Page) => asked(() => page.evaluate("document.documentEle
 /** The menu at the end of the bar, which is named after the account that the page shows. */
 const menuOf = (page: Page, account: string) => page.getByRole("button", { name: `Account: ${account}`, exact: true });
 
+/** Where somebody writes a new ticket, and a way from there to another page. */
+const textOf = (page: Page) => page.locator("main form textarea").first();
+const leaving = (page: Page) =>
+  asked(() =>
+    page
+      .locator(`a[href="${at("/products")}"]`)
+      .first()
+      .click(),
+  );
+
 layer(services, {
   timeout: "2 minutes",
   excludeTestServices: true,
@@ -32,14 +42,9 @@ layer(services, {
       const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
       yield* signIn(context, url, "customer", hanako);
       const page = yield* opened(context);
-      const text = page.locator("main form textarea").first();
+      const text = textOf(page);
       const come = asked(() => page.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
-      const leave = asked(() =>
-        page
-          .locator(`a[href="${at("/products")}"]`)
-          .first()
-          .click(),
-      );
+      const leave = leaving(page);
       yield* come;
       yield* asked(() => text.fill("Half a question"));
       // It is there again afterwards, so nobody is asked.
@@ -65,6 +70,28 @@ layer(services, {
       yield* signIn(context, url, "customer", hanako);
       yield* come;
       assert.strictEqual(yield* asked(() => text.inputValue()), "");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("ask before a text is lost that somebody has written over in another window", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+      yield* signIn(context, url, "customer", hanako);
+      const come = Effect.gen(function* () {
+        const page = yield* opened(context);
+        yield* asked(() => page.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
+        return page;
+      });
+      const [first, second] = [yield* come, yield* come];
+      yield* asked(() => textOf(first).fill("Where is my invoice?"));
+      yield* asked(() => textOf(second).fill("How do I move a domain?"));
+      yield* leaving(first);
+      yield* asked(() => first.getByRole("alertdialog").getByRole("button", { name: "キャンセル" }).click());
+      assert.strictEqual(yield* asked(() => textOf(first).inputValue()), "Where is my invoice?");
+      // The browser has what was written last, so whoever leaves that is not asked.
+      yield* leaving(second);
+      yield* asked(() => second.waitForURL("**/products"));
     }).pipe(Effect.scoped),
   );
 

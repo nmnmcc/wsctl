@@ -11,6 +11,7 @@ import {
   Array,
   Clock,
   DateTime,
+  Duration,
   Effect,
   Equal,
   Function,
@@ -31,7 +32,7 @@ import {
   Struct,
 } from "effect";
 import { Command, Component, Mount, Subscription, UiSchema, type View } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Html, HtmlSubscription } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 import { FormFocusInvalid } from "effect/ui/kit";
 
@@ -334,8 +335,8 @@ export const unfinished = <Whole>(whole: Schema.Codec<Whole>): Schema.Codec<Whol
     },
   );
 
-/** So long nobody types before a form that saves itself does so. */
-const pause = "2 seconds";
+/** So long nobody types before a form that saves itself does so. Whoever turns away may not come back. */
+const pauseOf = (isVisible: boolean) => Duration.seconds(isVisible ? 2 : 0);
 
 const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>(
   name: string,
@@ -373,7 +374,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       along: Schema.NullOr(Changing),
       isOtherwise: Schema.Boolean,
     },
-    Sent: { result: command.success, values: Values },
+    Sent: { result: command.success, values: Values, about: subject },
     /** The same was done in the other way. No page has to go on from that. */
     SentOtherwise: { values: Values },
     /** What was to take the thing of the page away has not made anything old, so the page still has to look again. */
@@ -383,6 +384,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
     Rested: {},
     /** Nobody has typed for a while. */
     Paused: {},
+    Turned: { isVisible: Schema.Boolean },
     /** The same as `Sent` and `Failed` of what it has sent by itself. Whoever goes on typing is not disturbed. */
     SavedItself: { values: Values },
     FailedItself: { failure: Failure },
@@ -404,6 +406,10 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       result: command.success,
       /** What was sent, for a page that goes on from it. */
       values: Values,
+      /** What it was about at that time. */
+      about: subject,
+      /** What the form holds now, as somebody may have gone on typing in the meantime. */
+      rest: Values,
     },
   });
   const onFailure = (failure: Failure) => Message.Failed({ failure });
@@ -471,6 +477,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       submission: Submission,
       /** How often something was typed, by which a pause is known. */
       changes: Schema.Int,
+      /** Whether somebody has the page before them. */
+      isVisible: Schema.Boolean,
       /** What it has sent by itself, or could not. That is not tried again. */
       offered: Schema.NullOr(Values),
       /** Whether what comes next from the server is what it has sent by itself. */
@@ -503,6 +511,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       tried: null,
       submission: idle,
       changes: 0,
+      isVisible: true,
       offered: null,
       awaitsOwn: false,
     }),
@@ -513,7 +522,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
             values: initial,
             came: Record.filter(kept?.texts ?? {}, (text, path) => previous.kept?.texts?.[path] !== text),
           }),
-    subscriptions: ({ model: { changes, known, offered, submission, values } }) => {
+    subscriptions: ({ model: { changes, isVisible, known, offered, submission, values } }) => {
       const until = restsUntil(submission);
       const isWaiting =
         savesItself &&
@@ -522,10 +531,11 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
         !Equal.equals(values, known) &&
         !Equal.equals(values, offered);
       return [
+        savesItself && HtmlSubscription.onVisibility((is) => Message.Turned({ isVisible: is })),
         isWaiting &&
           // Whatever is typed begins the pause anew.
-          Subscription.make("pausing", changes, () =>
-            Stream.fromEffect(Effect.sleep(pause)).pipe(Stream.map(() => Message.Paused())),
+          Subscription.make("pausing", [changes, isVisible], () =>
+            Stream.fromEffect(Effect.sleep(pauseOf(isVisible))).pipe(Stream.map(() => Message.Paused())),
           ),
         until !== null &&
           Subscription.make("resting", DateTime.toEpochMillis(until), (moment) =>
@@ -536,18 +546,17 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       ];
     },
     update: ($, message) => {
-      /** What was sent is what is known from now on. */
+      /** What was sent is what is known from now on. What somebody has typed in the meantime stays. */
       const settled = (sent: Whole) => {
         const { drafts, values } = $.model;
-        const { initial } = $.props;
-        const known = isOnceOnly ? initial : forget(sent);
+        const known = isOnceOnly ? $.props.initial : forget(sent);
+        const rest = changed(sent, values, known);
         return {
           ...$.model,
-          values: isOnceOnly ? initial : forget(values),
+          values: isWhole(rest) ? rest : values,
           known,
           begun: known,
-          // Someone may have gone on typing in the meantime.
-          drafts: isOnceOnly || Equal.equals(values, sent) ? {} : drafts,
+          drafts: Equal.equals(values, sent) ? {} : drafts,
           tried: null,
           submission: done,
           awaitsOwn: false,
@@ -626,17 +635,20 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
                           .pipe(Command.match({ onSuccess: () => Message.SentOtherwise({ values }), onFailure })),
                       )
                     : next.run(
-                        command
-                          .make(given)
-                          .pipe(Command.match({ onSuccess: (result) => Message.Sent({ result, values }), onFailure })),
+                        command.make(given).pipe(
+                          Command.match({
+                            onSuccess: (result) => Message.Sent({ result, values, about }),
+                            onFailure,
+                          }),
+                        ),
                       );
                 },
               });
         },
-        Sent: ({ result, values: sent }) => {
+        Sent: ({ about, result, values: sent }) => {
           const { kept, success = $.reads.words.messages.common.saved } = $.props;
           const held = settled(sent);
-          const blank = $.set(held).emit(Events.Sent({ result, values: sent }));
+          const blank = $.set(held).emit(Events.Sent({ result, values: sent, about, rest: held.values }));
           const step = isOnceOnly ? blank.run(Untouch.make({ form: Root })) : blank;
           const next = Predicate.isNullish(kept)
             ? step
@@ -667,6 +679,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
             : { ...$.model, submission: failed(submission.failure) };
         },
         Rested: () => ({ ...$.model, submission: idle }),
+        Turned: ({ isVisible }) => ({ ...$.model, isVisible }),
         Paused: () => {
           const { known, values } = $.model;
           const { rights } = $.reads;

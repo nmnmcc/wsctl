@@ -2,7 +2,6 @@
 import { Effect, Layer, Logger, Option, Record, type Schema, Stream } from "effect";
 import { Digest } from "effect/crypto";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
-import { KeyValueStore } from "effect/persistence";
 
 import type { SiteView } from "#domain/Site";
 
@@ -58,11 +57,6 @@ export const unattended = Unattended.layer(Effect.sync(() => `${window.location.
 
 /** What goes wrong stands in the console as what it is, where browsers and tests look for it. */
 export const logging = Logger.layer([Logger.withLeveledConsole(Logger.formatSimple)]);
-
-/** What the browser keeps for this site. If it must not keep anything, that lasts as long as the page is open. */
-export const storage = KeyValueStore.layerStorage(() => window.localStorage).pipe(
-  Layer.catchCause(() => KeyValueStore.layerMemory),
-);
 
 const announce = (told: Signal) => Effect.sync(() => document.dispatchEvent(new Event(told)));
 
