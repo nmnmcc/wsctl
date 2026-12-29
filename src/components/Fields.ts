@@ -4,8 +4,10 @@ import {
   Equal,
   identity,
   Match,
+  Number,
   Option,
   pipe,
+  Result,
   Predicate,
   Redacted,
   String,
@@ -718,8 +720,19 @@ export const of = <M, Whole extends object>(
       readonly isOrdered?: boolean;
     },
     adding: D,
-  ) =>
-    grouped(
+  ) => {
+    // A list in an entry of another one says which, as each entry has one of the same name.
+    const called = pipe(
+      String.split(cell.path, "."),
+      Array.filterMap((segment) =>
+        Option.match(Number.parse(segment), {
+          onNone: () => Result.failVoid,
+          onSome: (index) => Result.succeed(numberOf(index)),
+        }),
+      ),
+      Array.reduce(options.label, (label, number) => common.about(label, number)),
+    );
+    return grouped(
       cell.path,
       options,
       form.isRequired(cell, []),
@@ -732,11 +745,7 @@ export const of = <M, Whole extends object>(
             .class("entry")
             .attrs({
               role: "group",
-              "aria-label": common.places.place(
-                options.label,
-                format.count(index + 1),
-                format.count(cell.value.length),
-              ),
+              "aria-label": common.places.place(called, format.count(index + 1), format.count(cell.value.length)),
             })
             .children(
               h.div.class("entry-fields").children(entry(each)),
@@ -756,7 +765,9 @@ export const of = <M, Whole extends object>(
             ),
       ),
       adding,
-    );
+      // Only then, as a name replaces the legend, with all that stands in it.
+    ).attrs(called === options.label ? {} : { "aria-label": called });
+  };
 
   /** Entries of which a button adds a blank one, in an order that can be changed. */
   const entries = <A, C extends View.Content<M, any>>(
