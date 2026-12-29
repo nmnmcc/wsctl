@@ -256,6 +256,7 @@ export const letters: LetterWords = {
     orderNumber: "Order",
     refund: "Refund",
     refundedBy: "Refunded by",
+    refundedVia: "Refunded via",
     sentAt: "Submitted",
     withdrawnFrom: alike("Withdrawn from"),
     paidOn: "Paid on",

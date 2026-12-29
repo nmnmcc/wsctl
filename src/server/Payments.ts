@@ -334,13 +334,14 @@ interface Returned {
 const notesOf = (returned: ReadonlyArray<Pick<Returned, "correctionId">>): ReadonlyArray<CorrectionId> =>
   Array.filter(Array.map(returned, Struct.get("correctionId")), Predicate.isNotNull);
 
-/** Tells the customer about money that goes back, with the credit note that it took. */
-const tell = Effect.fnUntraced(function* (
-  _tag: "PaymentCredited" | "PaymentRefunded",
-  { amount, ...returned }: Returned,
-) {
+/** Tells the customer about money that goes back or became credit, with the credit note that it took. */
+const tell = Effect.fnUntraced(function* ({ amount, ...returned }: Returned, refundId: TransactionId | null) {
   const { customer } = yield* Account;
-  yield* mailCustomer(customer.id, { _tag, ...returned, amount: yield* accountMoney(amount) });
+  const what = { ...returned, amount: yield* accountMoney(amount) };
+  yield* mailCustomer(
+    customer.id,
+    refundId === null ? { _tag: "PaymentCredited", ...what } : { _tag: "PaymentRefunded", ...what, refundId },
+  );
 });
 
 /** Books a refund of the locked account. Answers with its credit notes, or with nothing if it was known. */
@@ -350,7 +351,7 @@ const payBack = Effect.fnUntraced(function* (id: TransactionId, amount: Amount.A
   const made = yield* Ledger.payBack(payment, sources, refund, yield* reasonFor(terms));
   if (Option.isSome(made) && terms.notify) {
     const { parts, refundId: transactionId } = made.value;
-    yield* Effect.forEach(parts, (each) => tell("PaymentRefunded", each), { discard: true });
+    yield* Effect.forEach(parts, (each) => tell(each, transactionId), { discard: true });
     // No invoice tells of money that none had got.
     if (Array.isReadonlyArrayEmpty(parts)) {
       yield* mailCustomer(payment.customerId, { _tag: "PayoutRecorded", transactionId });
@@ -1502,7 +1503,7 @@ const turnIntoCredit = Effect.fnUntraced(function* (id: TransactionId, amount: A
       // What no invoice got is credit already, or staff have said that it shall be none.
       if (invoiceId === null) return yield* Ledger.refuse("amount_exceeds_balance");
       const credited = yield* Ledger.refundToCredit(yield* Ledger.invoiceOf(invoiceId), payment, part, reason);
-      if (terms.notify) yield* tell("PaymentCredited", { invoiceId, amount: part, ...credited });
+      if (terms.notify) yield* tell({ invoiceId, amount: part, ...credited }, null);
       return credited;
     }),
   );

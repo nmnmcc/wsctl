@@ -1590,7 +1590,8 @@ credit meanwhile, the difference is noted as written off.
 
 The form names what you can pay back at most, and before you press the button what comes of it: the credit note with its
 number, the fee that the payment provider keeps, and the credit as it is afterwards. If the refund is not possible, it says
-why. Whether the customer gets a mail about it is yours to choose, also if no invoice got the money.
+why. Whether the customer gets a mail about it is yours to choose, also if no invoice got the money. The mail says how the
+money goes back, such as to the card with its last digits, and, if it became credit, how much of that the account has now.
 
 The payment then says how much of it went back, or that it was refunded as a whole.
 

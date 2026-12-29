@@ -257,7 +257,7 @@ export const Message = Schema.TaggedUnion({
   /** Asks a customer for a payment method, with a link that lets whoever has it do nothing else. */
   MethodRequested: { linkId: MethodLinkId, link: Link },
   /** A payment went back, or became credit, with the credit note if there had to be one. */
-  PaymentRefunded: Returned.fields,
+  PaymentRefunded: { ...Returned.fields, refundId: TransactionId },
   PaymentCredited: Returned.fields,
   /** Staff have entered money that has arrived, or that was paid to the customer. */
   PaymentRecorded: { transactionId: TransactionId },

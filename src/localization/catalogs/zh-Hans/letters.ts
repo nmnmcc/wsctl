@@ -256,6 +256,7 @@ export const letters: LetterWords = {
     orderNumber: "订单",
     refund: "退款",
     refundedBy: "最迟退款日",
+    refundedVia: "退款方式",
     sentAt: "提交时间",
     withdrawnFrom: alike("撤回内容"),
     paidOn: "付款日期",

@@ -257,6 +257,7 @@ export const letters: LetterWords = {
     orderNumber: "注文",
     refund: "返金額",
     refundedBy: "返金期限",
+    refundedVia: "返金方法",
     sentAt: "送信日時",
     withdrawnFrom: alike("撤回の対象"),
     paidOn: "入金日",
