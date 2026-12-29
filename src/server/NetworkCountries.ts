@@ -3,7 +3,7 @@
  * all of it, so that it tells nobody whose network it wants to know about. The country is that of whoever was given the
  * addresses, which need not be where somebody is who comes from there.
  */
-import { eq, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { eq, isNotNull, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Number, Option, Result, Schema, Stream, String, Struct } from "effect";
 import { HttpClientRequest } from "effect/http";
 import { NetAddress } from "effect/net";
@@ -46,7 +46,7 @@ export const isDue = Effect.gen(function* () {
   if (!rules.askForCountries) return false;
   const last = yield* takenAt;
   const isOld = last === null || DateTime.isLessThan(DateTime.addDuration(last, lasting), now);
-  return isOld && (yield* read.$count(turnedAway)) > 0;
+  return isOld && (yield* read.$count(turnedAway, isNotNull(turnedAway.network))) > 0;
 });
 
 const list = new URL("/pub/stats/ripencc/nro-stats/latest/nro-delegated-stats", Outgoing.registries);

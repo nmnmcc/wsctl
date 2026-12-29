@@ -136,6 +136,9 @@ layer(World.layer, { buildPerTest: true })("Who was turned away", (test) => {
   test.effect("is told apart by country once the list of the registries is there", () =>
     Effect.gen(function* () {
       assert.isFalse(yield* inquiry(NetworkCountries.isDue), "nobody was turned away");
+      yield* times("", 5);
+      yield* write;
+      assert.isFalse(yield* inquiry(NetworkCountries.isDue), "nobody knows from where");
       yield* times("2.0.1.9", 3);
       yield* times("2.0.3.1", 2);
       yield* times("10.0.0.1", 1);
@@ -147,16 +150,17 @@ layer(World.layer, { buildPerTest: true })("Who was turned away", (test) => {
       assert.strictEqual(outcome._tag, "Success");
       assert.deepStrictEqual(asked, ["https://ftp.ripe.net/pub/stats/ripencc/nro-stats/latest/nro-delegated-stats"]);
       assert.deepStrictEqual(yield* networks, [
+        [null, null, 5],
         ["2001:200:5::/48", "JP", 4],
         ["2.0.1.0/24", "DE", 3],
         ["2.0.3.0/24", "FR", 2],
         ["10.0.0.0/24", null, 1],
       ]);
       assert.deepStrictEqual(yield* rowsOf("turned_away_countries"), [
+        [null, 1, 6, 0, 0, 6],
         ["JP", 1, 4, 0, 0, 4],
         ["DE", 1, 3, 0, 0, 3],
         ["FR", 1, 2, 0, 0, 2],
-        [null, 1, 1, 0, 0, 1],
       ]);
 
       assert.isFalse(yield* inquiry(NetworkCountries.isDue), "it is new");
