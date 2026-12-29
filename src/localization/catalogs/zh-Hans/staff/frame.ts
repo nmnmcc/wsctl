@@ -12,7 +12,7 @@ export const frame: StaffTexts["frame"] = {
     withdrawn: (number: string) => `账单 ${number} 作废`,
     reduced: (number: string) => `账单 ${number} 减少`,
     settled: (number: string) => `账单 ${number}，未付`,
-    settledOn: (number: string, day: string) => `账单 ${number}，${day}用余额支付`,
+    settledOn: (number: string, day: string) => `账单 ${number}，${day} 用余额支付`,
     owed: (number: string) => `账单 ${number}，重新变为未付`,
     uncharged: "取消自动扣款",
     splittable: "可拆分至",

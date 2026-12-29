@@ -70,10 +70,10 @@ export const domains: CustomerTexts["domains"] = {
     order: "注文する",
     end: "解約",
     endsOn: (day) => `${day} に終了`,
-    question: (name) => `${name}を追加`,
+    question: (name) => `${name} を追加`,
     consequence: (amount) => `${amount} の請求書。お支払い後に有効`,
     free: "すぐに有効、お支払い不要",
-    endQuestion: (name) => `${name}を解約`,
+    endQuestion: (name) => `${name} を解約`,
     endConsequence: {
       idProtection: "氏名と住所が公開されます",
       records: "レコードは残りますが変更できません",

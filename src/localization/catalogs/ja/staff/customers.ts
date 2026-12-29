@@ -378,7 +378,7 @@ export const customers: StaffTexts["customers"] = {
     twoStep: "2 段階認証",
     person: "ユーザーを表示する",
     saveAndInvite: "保存して招待する",
-    invitation: (days: string) => `招待（${days}有効）`,
+    invitation: (days: string) => `招待（${days} 有効）`,
     inviteAgain: "再び招待する",
     invited: "招待を送信済み",
     isPayer: "請求書の宛名",

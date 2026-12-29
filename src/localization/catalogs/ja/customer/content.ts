@@ -107,7 +107,7 @@ export const content: CustomerTexts["content"] = {
     day: "日付",
     done: "完了",
     open: "未完了",
-    silentFor: (duration) => `${duration}にわたり応答なし`,
+    silentFor: (duration) => `${duration} にわたり応答なし`,
     troubles: (outages) => `障害 ${outages.text} 件`,
   },
 };

@@ -378,7 +378,7 @@ export const billing: StaffTexts["billing"] = {
     stop: "停止",
     resume: "再開",
     stopped: "停止中",
-    stopQuestion: (name: string) => `${name}を停止`,
+    stopQuestion: (name: string) => `${name} を停止`,
     stopConsequence: "再開するまで報酬は発生せず、本人の申請による出金もできません",
     reversed: "取消",
     approve: "承認する",

@@ -61,7 +61,37 @@ const sources = Effect.gen(function* () {
   return [...Array.flatten(catalogs), ...program, ...Array.flatten(plugins)];
 });
 
+/** What is filled into a text, and what stands on both sides of it. Another one may stand in it, so each is looked at by itself. */
+const filled =
+  /(?<=(?<before>[^]))(?=(?:\$\{(?<what>(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}|\{\{\w+\}\})(?<after>[^]))/gu;
+
+/** A word of the catalog itself, which it looks up or chooses between two. It is in the letters around it. */
+const ownWord = /\]$|^[^`]* \? "[^"]*" : "[^"]*"$/u;
+
+/** Letters of Chinese and Japanese. Their signs have room of their own. */
+const dense = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u30FC]/u;
+
 layer(NodeServices.layer)("The texts", (it) => {
+  it.effect(
+    "have a space beside what is filled in between Chinese and Japanese letters, as it may be a name in Latin",
+    () =>
+      Effect.gen(function* () {
+        const read = Array.filter(yield* sources, ({ file }) => /^(?:ja|zh)/u.test(file));
+        assert.isAbove(read.length, 100);
+        const close = Array.flatMap(read, ({ file, source }) =>
+          pipe(
+            Array.fromIterable(String.matchAll(filled)(source)),
+            Array.flatMap(({ groups: { after = "", before = "", what = "" } = {} }) =>
+              !ownWord.test(what) && (dense.test(before) || dense.test(after))
+                ? [`${file}: ${before}{${what}}${after}`]
+                : [],
+            ),
+          ),
+        );
+        assert.deepStrictEqual(close, []);
+      }),
+  );
+
   it.effect("use the words of the glossary", () =>
     Effect.gen(function* () {
       const files = yield* FileSystem.FileSystem;

@@ -13,6 +13,6 @@ export const progress: CustomerTexts["progress"] = {
   underWay: "進行中",
   /** Who does it has failed at it, and knows that. */
   delayed: "遅延",
-  delayedBy: (company: string) => `遅れています。${company}に連絡済みで、対応中です`,
+  delayedBy: (company: string) => `遅れています。${company} に連絡済みで、対応中です`,
   done: "完了",
 };

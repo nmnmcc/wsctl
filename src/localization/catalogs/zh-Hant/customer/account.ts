@@ -202,7 +202,7 @@ export const account: CustomerTexts["account"] = {
     correspondence: "帳單與帳戶電子郵件",
     email: "帳戶電子郵件",
     saved: "已儲存；已通知原地址",
-    goesTo: (kind: string, name: string) => `${kind}寄給 ${name}`,
+    goesTo: (kind: string, name: string) => `${kind} 寄給 ${name}`,
     /** Why mails of a kind cannot stop going to the address of the account. */
     alone: (kind: string) => `${kind}：唯一收件人`,
     always: (kind: string) => `${kind}：一律寄往此地址`,

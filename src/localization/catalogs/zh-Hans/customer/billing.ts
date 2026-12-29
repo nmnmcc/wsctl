@@ -228,7 +228,7 @@ export const billing: CustomerTexts["billing"] = {
     number: "IBAN 或账号",
     confirmation: "确认邮件",
     waiting: "处理中的提取",
-    requested: (day: string) => `${day}申请`,
+    requested: (day: string) => `${day} 申请`,
     withdraw: "撤回",
   },
   affiliate: {
