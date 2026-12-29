@@ -2135,6 +2135,10 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     payload: yield* given(GroupInput, {
       name: "Agencies",
       discount: 10_000,
+      taxExempt: false,
+      chargeExempt: false,
+      noticeExempt: false,
+      lateFeeExempt: false,
       overdueExempt: true,
       separateInvoices: false,
       separateLines: false,

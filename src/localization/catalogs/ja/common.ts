@@ -248,6 +248,7 @@ export const common: Common = {
   charging: {
     title: "設定",
     automatic: "自動決済",
+    byHand: "請求書は、お約束のとおり自動では請求されません。",
     notice: "決済前のお知らせ",
     days: "日前",
     day: "毎月の決済日",

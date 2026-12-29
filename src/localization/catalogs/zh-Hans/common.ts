@@ -247,6 +247,7 @@ export const common: Common = {
   charging: {
     title: "设置",
     automatic: "自动扣款",
+    byHand: "按照约定，您的账单由您手动付款。",
     notice: "扣款前通知",
     days: "天",
     day: "每月扣款日",

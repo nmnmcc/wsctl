@@ -91,7 +91,12 @@ export const Charging = Schema.Struct({
 });
 export type Charging = typeof Charging.Type;
 
-export const OwnCharging = Schema.Struct({ ...Charging.fields, currency: Currency });
+export const OwnCharging = Schema.Struct({
+  ...Charging.fields,
+  currency: Currency,
+  /** Whether everything is paid by hand, as agreed for the customers of a group. Then only `usesCredit` has an effect. */
+  isByHand: Schema.Boolean,
+});
 export type OwnCharging = typeof OwnCharging.Type;
 
 /** Why a payment did not go through, as far as whoever pays can do something about it and their bank tells it. */

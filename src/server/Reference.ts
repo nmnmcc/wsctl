@@ -12,6 +12,7 @@ import type { CustomerName, InvoiceMention, InvoiceName, ProductName, ServiceNam
 import type { CustomItem } from "#domain/Services";
 import * as Tax from "#domain/Tax";
 import type { Taxation, Taxed } from "#domain/TaxRules";
+import { holds } from "#domain/Terms";
 import type { Translated } from "#domain/Translated";
 
 import type * as tables from "./database/schema/index.ts";
@@ -37,17 +38,17 @@ export const ofCustomer = {
 export const ofPayer = {
   ...ofCustomer,
   columns: { ...ofCustomer.columns, address: true, taxExempt: true, taxId: true, confirmedTaxId: true },
-  with: { ...ofCustomer.with, group: { columns: { discount: true } } },
+  with: { ...ofCustomer.with, group: { columns: { discount: true, taxExempt: true } } },
 } as const;
 
 export interface Payer extends Pick<typeof CustomerName.Type, "id" | "name">, Taxed {
   readonly money: Currency;
-  readonly group: { readonly discount: Rate.Rate } | null;
+  readonly group: (Pick<Taxed, "taxExempt"> & { readonly discount: Rate.Rate }) | null;
 }
 
 /** Who pays, and how what was agreed becomes what they pay now. */
 export const payerFrom = ({ group, id, money: currency, name, ...taxed }: Payer, taxation: Taxation) => {
-  const policy = taxation.policyFor(taxed);
+  const policy = taxation.policyFor({ ...taxed, taxExempt: holds("taxExempt", taxed, group) });
   const relief = taxation.reliefFor(policy);
   const terms: Terms = { discount: group?.discount ?? Rate.zero, relief };
   /** What an invoice for all of it comes to, with its taxes. */

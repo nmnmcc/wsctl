@@ -7,6 +7,7 @@ import type { CustomerId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
 import type { RenewalChoice } from "#domain/Renewals";
 import * as Billing from "#server/Billing";
+import * as Charging from "#server/Charging";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
@@ -34,6 +35,8 @@ const work = (amount: number): Invoices.Line => ({
   amount: Amount.Amount.make(amount),
   taxable: false,
 });
+
+const owed = (id: CustomerId) => Effect.map(World.unpaid(id), Array.map(Struct.get("payable")));
 
 const twice = (day: string) => Effect.andThen(World.liveThrough(day), World.liveThrough(day));
 
@@ -629,6 +632,39 @@ layer(World.layer, { buildPerTest: true })("A group of customers", (test) => {
       yield* World.liveThrough("2027-01-05");
       const [next] = yield* World.unpaid(id);
       World.isWith(next, { subtotal: 12_200 });
+    }),
+  );
+
+  test.effect("can pay by hand, and hear and pay nothing more when that is late", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ lateFee: { after: 2, fee: { _tag: "Fixed", amount: 250 }, minimum: null } });
+      const { id: groupId } = yield* World.addGroup("Public authorities", {
+        chargeExempt: true,
+        noticeExempt: true,
+        lateFeeExempt: true,
+      });
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id: member } = yield* World.addCustomer("Town hall", { groupId });
+      const { id: charged } = yield* World.addCustomer("Ada Lovelace");
+      const { id: late } = yield* World.addCustomer("Grace Hopper");
+      yield* Effect.forEach([member, charged], (id) => World.addPayMethod(id), { discard: true });
+      yield* Effect.forEach([member, charged, late], (id) => World.running(id, product), { discard: true });
+      World.isWith(yield* inquiry(ofAccount(member)(Charging.view)), { isByHand: true });
+      World.isWith(yield* inquiry(ofAccount(charged)(Charging.view)), { isByHand: false });
+      yield* World.liveThrough("2025-02-01");
+      yield* World.liveThrough("2025-02-15");
+      yield* World.liveThrough("2025-02-18");
+      assert.deepStrictEqual<ReadonlyArray<ReadonlyArray<number>>>(
+        yield* Effect.forEach([member, charged, late], owed),
+        [[1000], [], [1250]],
+      );
+      const notices = yield* World.Outside.use(({ mails }) =>
+        Effect.map(
+          Ref.get(mails),
+          Array.flatMap((message) => (message._tag === "InvoiceOverdue" ? [message.invoiceId] : [])),
+        ),
+      );
+      assert.deepStrictEqual(Array.dedupe(notices), Array.map(yield* World.unpaid(late), Struct.get("id")));
     }),
   );
 

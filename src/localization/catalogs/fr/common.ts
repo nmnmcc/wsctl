@@ -260,6 +260,7 @@ export const common: Common = {
   charging: {
     title: "Paramètres",
     automatic: "Prélèvement automatique",
+    byHand: "Vos factures sont payées manuellement, comme convenu.",
     notice: "Préavis avant un prélèvement",
     days: "jours",
     day: "Jour du prélèvement dans le mois",

@@ -47,6 +47,7 @@ import { QuoteView } from "#domain/Quotes";
 import { InvoiceName } from "#domain/Reference";
 import { SessionView } from "#domain/Sessions";
 import { ApiKeyInput } from "#domain/Staff";
+import { GroupTerms } from "#domain/Terms";
 import { Email, HostName } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
@@ -519,9 +520,7 @@ const password = Redacted.make("correct horse battery");
 const resellers = {
   name: "Resellers",
   discount: 0,
-  overdueExempt: false,
-  separateInvoices: false,
-  separateLines: false,
+  ...Record.map(GroupTerms.fields, () => false),
 };
 
 const posting = (body: Schema.Json): Sent => ({ method: "POST", body });

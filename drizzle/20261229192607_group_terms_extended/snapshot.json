@@ -1,0 +1,150 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a49b7f97-19ab-46e3-866b-8834ed8e0119",
+  "prevIds": [
+    "dcb8aacb-9ab5-434b-90a1-ae95e9bd809f",
+    "88d9c337-1c96-4160-994f-e68acbcf8614"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_groups",
+        "tax_exempt"
+      ],
+      "writes": [
+        "s|col|public.customer_groups.tax_exempt",
+        "n|col|public.customer_groups.tax_exempt",
+        "e|col|public.customer_groups.tax_exempt"
+      ],
+      "reads": [
+        "n|tbl|public.customer_groups",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_groups",
+        "charge_exempt"
+      ],
+      "writes": [
+        "s|col|public.customer_groups.charge_exempt",
+        "n|col|public.customer_groups.charge_exempt",
+        "e|col|public.customer_groups.charge_exempt"
+      ],
+      "reads": [
+        "n|tbl|public.customer_groups",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_groups",
+        "notice_exempt"
+      ],
+      "writes": [
+        "s|col|public.customer_groups.notice_exempt",
+        "n|col|public.customer_groups.notice_exempt",
+        "e|col|public.customer_groups.notice_exempt"
+      ],
+      "reads": [
+        "n|tbl|public.customer_groups",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_groups",
+        "late_fee_exempt"
+      ],
+      "writes": [
+        "s|col|public.customer_groups.late_fee_exempt",
+        "n|col|public.customer_groups.late_fee_exempt",
+        "e|col|public.customer_groups.late_fee_exempt"
+      ],
+      "reads": [
+        "n|tbl|public.customer_groups",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_groups",
+        "name": "tax_exempt",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_groups",
+        "name": "charge_exempt",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_groups",
+        "name": "notice_exempt",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_groups",
+        "name": "late_fee_exempt",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Invoices from "./Invoices.ts";
 import { Account, auditAccount } from "./Operation.ts";
+import { termsOf } from "./Terms.ts";
 
 const now = Effect.gen(function* () {
   const { chargeDay, chargeExempt, chargeLimit, chargeNoticeDays, chargesNext } = (yield* Account).customer;
@@ -23,8 +24,10 @@ const now = Effect.gen(function* () {
 });
 
 export const view = Effect.gen(function* () {
-  const { currency } = yield* Account;
-  const own: OwnCharging = { ...(yield* now), currency: Struct.pick(currency, ["code", "decimals"]) };
+  const { currency, customer } = yield* Account;
+  // What the group says stays so, whatever the customer chooses.
+  const { chargeExempt: isByHand } = yield* termsOf({ ...customer, chargeExempt: false });
+  const own: OwnCharging = { ...(yield* now), currency: Struct.pick(currency, ["code", "decimals"]), isByHand };
   return own;
 }).pipe(Effect.withSpan("Charging.view"));
 

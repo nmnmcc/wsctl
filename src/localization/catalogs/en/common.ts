@@ -272,6 +272,8 @@ export const common = {
   charging: {
     title: "Settings",
     automatic: "Automatic charges",
+    /** Instead of all that is about charges, for whom it was agreed. */
+    byHand: "Your invoices are paid manually, as agreed.",
     notice: "Notice before a charge",
     days: "days",
     day: "Charge on day of the month",

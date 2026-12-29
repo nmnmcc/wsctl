@@ -19,6 +19,7 @@ import type { Invoice } from "./Ledger.ts";
 import * as Numbers from "./Numbers.ts";
 import { Account, known, Office } from "./Operation.ts";
 import { companyLines, postalOf } from "./Places.ts";
+import { termsOf } from "./Terms.ts";
 
 /** The operator as a document in a language names them now. */
 export const sellerOf = (settings: Settings, language: Language): Party => ({
@@ -98,6 +99,12 @@ export const fillIn = Effect.fn("Issuing.fillIn")(function* (invoice: Invoice) {
   return { ...invoice, fields: ofCustomer, items } satisfies Invoice;
 });
 
+/** What the customer has said of when invoices are charged, and what was agreed with them. */
+const charged = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  return { ...customer, ...(yield* termsOf(customer)) };
+});
+
 /**
  * Asks for the payment of a proforma, which becomes an invoice when it is paid. An invoice that could not be described
  * for its account is refused now, and not when the money has come.
@@ -105,7 +112,6 @@ export const fillIn = Effect.fn("Issuing.fillIn")(function* (invoice: Invoice) {
 export const propose = Effect.fn("Issuing.propose")(function* (invoice: Invoice, policy: Tax.Policy) {
   const writer = yield* Writer;
   const { settings, today } = yield* Office;
-  const { customer } = yield* Account;
   const number = yield* Numbers.take("proforma");
   const dueOn = CalendarDate.max(invoice.dueOn, today);
   const paying = yield* payer;
@@ -120,7 +126,7 @@ export const propose = Effect.fn("Issuing.propose")(function* (invoice: Invoice,
       status: "unpaid",
       issuedOn: today,
       dueOn,
-      chargeOn: chargedFirst({ dueOn, issuedOn: today }, settings, customer),
+      chargeOn: chargedFirst({ dueOn, issuedOn: today }, settings, yield* charged),
     })
     .where(eq(tables.invoices.id, invoice.id));
   return number;
@@ -130,7 +136,6 @@ export const propose = Effect.fn("Issuing.propose")(function* (invoice: Invoice,
 export const issue = Effect.fn("Issuing.issue")(function* (invoice: Invoice, policy: Tax.Policy) {
   const writer = yield* Writer;
   const { settings, today } = yield* Office;
-  const { customer } = yield* Account;
   const number = yield* Numbers.take("invoice");
   const due = CalendarDate.max(invoice.dueOn, today);
   const paying = yield* payer;
@@ -148,7 +153,7 @@ export const issue = Effect.fn("Issuing.issue")(function* (invoice: Invoice, pol
       status: "unpaid",
       issuedOn: today,
       dueOn: due,
-      chargeOn: chargedFirst({ dueOn: due, issuedOn: today }, settings, customer),
+      chargeOn: chargedFirst({ dueOn: due, issuedOn: today }, settings, yield* charged),
       dueAsIssued: due,
       electronic,
       // What an earlier system has only asked for is an invoice of this one.

@@ -108,6 +108,7 @@ import { permitted } from "./Staff.ts";
 import * as Store from "./Store.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
+import { isAgreed as ofGroups } from "./Terms.ts";
 import * as Users from "./Users.ts";
 
 const { currencies, customerGroups, customers, domains, invoices, services, sessions, tldPrices } = tables;
@@ -621,12 +622,7 @@ const running = inArray(services.status, LiveServiceStatus.literals);
 const held = inArray(domains.status, LiveDomainStatus.literals);
 
 /** Whether something is agreed with a customer, for themselves or for their group. */
-const isAgreed = (term: Term) =>
-  isGroupTerm(term)
-    ? sql`(${customers[term]} or exists (
-        select from ${customerGroups} where ${customerGroups.id} = ${customers.groupId} and ${customerGroups[term]}
-      ))`
-    : sql`${customers[term]}`;
+const isAgreed = (term: Term) => (isGroupTerm(term) ? ofGroups(term, customers) : sql`${customers[term]}`);
 
 /** With how many customers each of the terms is agreed. */
 export const terms = Effect.gen(function* () {

@@ -2652,6 +2652,9 @@ them pays in a month for all that renews, now and in the other group, and which 
 are.
 
 - **Discount**, as above.
+- **Tax-exempt**, **Manual payment only**, **No overdue notices** and **No late fees**, as for
+  [one customer](#terms-for-one-customer). Whoever is in a group that pays manually reads that instead of the settings for
+  automatic charges.
 - **No suspension when overdue**: their services are neither suspended nor ended, and they still get their reminders.
 - **One invoice per service and domain**: each is renewed with an invoice of its own. Otherwise everything that is to be
   renewed on one day is on one invoice. A service keeps its add-ons on its invoice.

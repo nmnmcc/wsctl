@@ -1813,9 +1813,10 @@ const abouts = {
     const { settings } = yield* Office;
     const { domains, services, ...customer } = yield* Regrouping.regularOf(customerId);
     const taxation = yield* Taxes.now;
+    const taxExempt = customer.group?.taxExempt ?? false;
     const [now, next] = [
-      payerFrom({ ...customer, group: { discount: before } }, taxation),
-      payerFrom({ ...customer, group: { discount: after } }, taxation),
+      payerFrom({ ...customer, group: { taxExempt, discount: before } }, taxation),
+      payerFrom({ ...customer, group: { taxExempt, discount: after } }, taxation),
     ];
     const says = yield* saysTaxes;
     const { href } = yield* Site.servicesPage;
