@@ -3,7 +3,7 @@ import { Array, DateTime, Effect, Redacted } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
-import { addDays } from "#domain/CalendarDate";
+import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import { InvoiceId, ProjectId, ServerId, TransactionId } from "#domain/Ids";
 import type { Purpose } from "#domain/Message";
 import { Quantity } from "#domain/Metering";
@@ -24,6 +24,8 @@ export const ticketNumber = "ABCD2345";
 /** Whoever sends the money themselves is not charged for it, so no mail says both. */
 const sentByHand = { chargeOn: "", payMethod: "" } as const satisfies Partial<Record<Variable, string>>;
 
+const noonIn = (today: CalendarDate, days: number) => DateTime.makeUnsafe(`${addDays(today, days)}T12:00:00Z`);
+
 const serverId = ServerId.make("01941f29-7c00-7000-8000-000000000001");
 const invoiceId = InvoiceId.make("01941f29-7c00-7000-8000-000000000002");
 const transactionId = TransactionId.make("01941f29-7c00-7000-8000-000000000003");
@@ -34,7 +36,8 @@ type Usual = Effect.Success<ReturnType<typeof facts>>;
 /** What has happened, and why, where a mail is about something else than most are that say so. */
 const particular = (
   wording: Wording,
-  { invoice: { text: invoice }, project, provider: gateway, payment, server: name }: Usual,
+  today: CalendarDate,
+  { invoice: { text: invoice }, link, project, provider: gateway, payment, server: name }: Usual,
 ): { readonly [Name in Purpose]?: Partial<Usual> } => {
   const { format, messages } = wording;
   const { mail, vocabulary } = messages;
@@ -42,13 +45,19 @@ const particular = (
     activityText({ ...wording, naming: { modules: {}, translate: wording.translate } }, activity);
   const { cases } = Activity;
   const correction = { reason: vocabulary.creditCause.correction };
+  const deleted = { until: format.instantWithZone(noonIn(today, 60)) };
   return {
     // Most of them have nothing to say of that.
     VerifyEmail: { event: "" },
     OrderConfirmation: { event: "" },
     PermissionsRequested: { reason: "" },
     PricesChanged: { reason: "" },
-    ServiceEnding: { reason: "" },
+    ServiceEnding: { ...deleted, reason: "" },
+    CancellationReceived: deleted,
+    LastDayAhead: { ...deleted, change: link },
+    ServiceEnded: deleted,
+    DeletionAhead: deleted,
+    ServiceDeletedSoon: deleted,
     DomainTransferFailed: { reason: "" },
     StaffCancellation: { reason: "" },
     StaffQuoteMessage: { event: "", details: valuesOf([], messages) },
@@ -63,6 +72,9 @@ const particular = (
     StaffAnswerUnsent: { reason: messages.rule.permission_lost },
     StaffProjectNews: { event: tell(cases.ProjectAnswered.make({ projectId, project })) },
     StaffFailure: { reason: mail.fault },
+    StaffSummary: {
+      details: valuesOf([{ label: vocabulary.dailyTask.invoice, value: format.number(24) }], messages),
+    },
     StaffEvent: { event: tell(cases.InvoicePaid.make({ invoiceId, invoice })) },
     StaffDispute: { reason: vocabulary.disputeCause.unrecognized },
     StaffDisputeDecided: { event: mail.disputeOutcome.won },
@@ -139,7 +151,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     daysLate: format.days(3),
     deposit: money(8),
     description: product,
-    dueBy: format.instantWithZone(DateTime.makeUnsafe(`${addDays(today, 7)}T12:00:00Z`)),
+    dueBy: format.instantWithZone(noonIn(today, 7)),
     dueOn,
     earlier: [{ actor: sample.customer, at: format.instantWithZone(now), message: sample.subject }],
     earned: money(15),
@@ -238,7 +250,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
       messages,
     ),
     unpaid: balance,
-    until: format.instantWithZone(now),
+    until: format.instantWithZone(noonIn(today, 1)),
     used: format.quantity(Quantity.make(80_000)),
     mailbox: "info@example.com",
     username: "example",
@@ -250,10 +262,11 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
 
 /** The same for one kind of mail, with what is particular to it. */
 export const factsFor = Effect.fnUntraced(function* (purpose: Purpose, wording: Wording) {
+  const { today } = yield* Office;
   const all = yield* facts(wording);
   return {
     ...all,
     ...(Array.contains(variablesOf(purpose), "transfer") ? sentByHand : {}),
-    ...particular(wording, all)[purpose],
+    ...particular(wording, today, all)[purpose],
   };
 });
