@@ -142,7 +142,8 @@ whoever orders them. At the others customers sign in with the password.
 The page of a machine tells its customer how to sign in to it, and at Proxmox VE and Hetzner Cloud also what it does
 [at the moment](#what-a-machine-does). Of the server on which machines run customers see nothing but its **Name for customers**.
 
-At cPanel & WHM, Enhance and HestiaCP customers [restore backups](#the-backups-of-a-website) themselves.
+At cPanel & WHM, Enhance and HestiaCP customers [restore backups](#the-backups-of-a-website) themselves, and at DirectAdmin
+and Enhance they download them.
 
 Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its accounts, and takes them
 [to another server](#another-server-for-a-service).
@@ -724,18 +725,26 @@ does not document what it tells of its redirects, and the other panels document 
 
 ### The backups of a website
 
-Customers go back to a backup themselves where a website runs on cPanel & WHM, Enhance or HestiaCP. The page **Backups**
-of a service lists those that the panel has, each with its time, what it holds, and its size, if the panel tells it. Whoever
+The page **Backups** of a service lists the backups that its panel has, each with its time, what it holds, and its size, if the
+panel tells it. Customers go back to one of them themselves where a website runs on cPanel & WHM, Enhance or HestiaCP. Whoever
 restores one ticks what comes back: the files, the databases or the mail. What has changed there since is lost, so a new
 backup is made first, unless they switch that off.
 
 wsctl keeps no backups. How often they are made and how long they are kept is set up in the panel.
 
-| Panel        | Has one made on demand | Comes back in any case | Passwords of that day come back                                             | Restores                                                     |
-| ------------ | ---------------------- | ---------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| cPanel & WHM | no                     | files and mail         | those of the account and the mailboxes always, those of databases with them | daily backups on the disk of the server, not those elsewhere |
-| Enhance      | yes                    | databases              | not known: the panel does not say so                                        | every backup of the website that came to its end             |
-| HestiaCP     | yes                    | –                      | those of the mailboxes, with the mail                                       | every backup of the user                                     |
+| Panel        | Has one made on demand | Comes back in any case | Passwords of that day come back                                             | Lists                                                        | Says how often                           | Hands out                                                 |
+| ------------ | ---------------------- | ---------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------- | --------------------------------------------------------- |
+| cPanel & WHM | no                     | files and mail         | those of the account and the mailboxes always, those of databases with them | daily backups on the disk of the server, not those elsewhere | yes, with how many of each kind it keeps | no                                                        |
+| DirectAdmin  | no                     | nothing can            | –                                                                           | those that the user has made there                           | no                                       | each of these                                             |
+| Enhance      | yes                    | –                      | not known: the panel does not say so                                        | every backup of the website that came to its end             | no                                       | the website with its databases, or its mail, as it is now |
+| HestiaCP     | yes                    | –                      | those of the mailboxes, with the mail                                       | every backup of the user                                     | only how many it keeps                   | no                                                        |
+
+**Download** gives a customer a backup as a file, where the panel hands it out. It goes through wsctl piece by piece, and
+nothing of it stays there. The log of the account says who has got which file, and ten files a day are the most for each
+service. Enhance tells also what the files, the databases and the mail of each backup take.
+
+While a website is suspended, its customer still sees its mailboxes and its backups, and can download what the panel hands
+out. Nothing can be changed or restored until the website runs again.
 
 If somebody else knew a password on the day of the backup, it lets them in again once that is restored. The page says which
 passwords these are before anything is restored. After a break-in, customers have to choose new ones when it has ended: for
@@ -748,10 +757,26 @@ the control panel on the page **Access** of the service, and for each mailbox on
 - Contacts need the permission **Services: control panel, passwords, mailboxes, backups**, as whoever restores the mail or the files of a
   website changes everything in it.
 - cPanel restores an account as a whole. The token has to be that of `root`: WHM lets
-  no reseller restore the backups of the server.
+  no reseller restore the backups of the server, nor see how often they are made.
 - HestiaCP leaves the DNS records and the cron jobs as they are. Its access key needs all permissions, or besides those that
   wsctl uses already `v-list-user-backups`, `v-schedule-user-backup`, `v-schedule-user-restore`, `v-list-user-log` and
   `v-get-sys-timezone`.
+
+### What takes the space of a website
+
+The page **Usage** of a website says what takes its space, as far as its panel tells. wsctl asks the panel when somebody looks,
+and keeps nothing of it. Contacts need the permission **Services: control panel, passwords, mailboxes, backups**.
+
+| Panel        | Files, databases and mail                                    | Each database | Folders                                                             |
+| ------------ | ------------------------------------------------------------ | ------------- | ------------------------------------------------------------------- |
+| cPanel & WHM | from cPanel 140 on, if the package has the disk usage viewer | yes           | those of `public_html`, from cPanel 140 on                          |
+| DirectAdmin  | yes                                                          | yes           | the first 40 of `public_html`, with their files and the last change |
+| Enhance      | only the databases                                           | yes           | no                                                                  |
+| HestiaCP     | yes                                                          | yes           | no                                                                  |
+| Plesk        | yes                                                          | no            | no                                                                  |
+| Virtualmin   | yes, where the server has quotas                             | yes           | no                                                                  |
+
+InterWorx does not document in which unit it counts, so there the page has only the space of the whole website.
 
 ### Whose user it is
 

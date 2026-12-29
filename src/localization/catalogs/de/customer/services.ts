@@ -74,6 +74,7 @@ export const services: CustomerTexts["services"] = {
     mail: "E-Mail",
     backups: "Sicherungen",
     addon: "Zusatzleistung",
+    backupCount: (n) => plural(n, { one: `${n.text} Sicherung`, other: `${n.text} Sicherungen` }),
     plan: (plan: string, used: string) => `${plan}, ${used}`,
     mailboxes: (n: Count, used: string | null) =>
       plural(n, {
@@ -148,6 +149,13 @@ export const services: CustomerTexts["services"] = {
     refreshed: "Verbrauch aktualisiert",
     atMonthsEnd: "Am Ende jedes Monats",
     inEachMonth: "In jedem Monat",
+    kinds: "Nach Art",
+    name: "Name",
+    noDatabases: "Keine Datenbanken",
+    folders: "Größte Ordner",
+    path: "Pfad",
+    changed: "Letzte Änderung",
+    noFolders: "Keine Ordner",
   },
   /** What only machines have on their page. */
   machine: {
@@ -199,6 +207,13 @@ export const services: CustomerTexts["services"] = {
     last: "Letzte Sicherung",
     earliest: "Älteste Sicherung",
     kept: "Aufbewahrt",
+    frequency: "Häufigkeit",
+    turns: { Hourly: "Stündlich", Daily: "Täglich", Weekly: "Wöchentlich", Monthly: "Monatlich" },
+    keptOf: (often, count) => `${often}: ${count}`,
+    next: "Nächste Sicherung",
+    download: "Herunterladen",
+    downloadLatest: "Sicherung herunterladen",
+    packs: { website: "Website herunterladen", mail: "E-Mails herunterladen" },
     madeAt: "Zeitpunkt",
     contents: "Inhalt",
     part: { files: "Dateien", databases: "Datenbanken", mail: "E-Mails" },

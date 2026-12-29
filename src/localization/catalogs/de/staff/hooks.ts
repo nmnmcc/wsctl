@@ -171,6 +171,7 @@ export const hooks: StaffTexts["hooks"] = {
     SiteBackupOrdered: "Sicherung eines Dienstes angefordert",
     SiteBackupFailed: "Sicherung eines Dienstes fehlgeschlagen",
     SiteRestoreOrdered: "Wiederherstellung eines Dienstes angefordert",
+    SiteBackupDownloaded: "Sicherung eines Dienstes heruntergeladen",
     SiteRestored: "Dienst aus einer Sicherung wiederhergestellt",
     SiteRestoreFailed: "Wiederherstellung eines Dienstes fehlgeschlagen",
     RelocationOrdered: "Umzug eines Dienstes auf einen anderen Server angeordnet",

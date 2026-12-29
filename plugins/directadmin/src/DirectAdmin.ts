@@ -8,11 +8,26 @@
  * A reseller is suspended and deleted with all users that it made.
  */
 import { Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, DateTime, Effect, Option, pipe, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Effect,
+  Option,
+  pipe,
+  Predicate,
+  Record,
+  Redacted,
+  Result,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
+import { backupsOf } from "./Backups.ts";
 import { mailOf } from "./Mail.ts";
 import { redirectsOf } from "./Redirects.ts";
+import { spaceOf } from "./Space.ts";
 
 /** The domain of a reseller is at the main address of the server, so a product cannot say another. */
 const unaddressedReseller = Schema.makeFilter(
@@ -248,14 +263,39 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
 
   const namesFrom = (command: string) => Effect.map(read(command, {}, Names), ({ list = [] }) => list);
 
-  /** What the newer interface answers at a path. It answers an account that it does not know with 404. */
-  const ask = <S extends Schema.Constraint>(path: string, schema: S) =>
+  /** What the newer interface answers at a path. It answers with 404 where it knows of nothing. */
+  const asked = <S extends Schema.Constraint>(
+    path: string,
+    schema: S,
+    missing: Effect.Effect<S["Type"], Failure.ModuleError>,
+  ) =>
     Effect.flatMap(answer(HttpClientRequest.get(`${base}${path}`)), (answered) => {
-      if (answered.status === 404) return Failure.refused("DirectAdmin does not know this account.");
+      if (answered.status === 404) return missing;
       return Http.isSuccess(answered)
         ? Http.json(schema)(answered)
         : Failure.unreachable(`DirectAdmin answered with status ${answered.status}.`);
     });
+  const ask = <S extends Schema.Constraint>(path: string, schema: S) =>
+    asked(path, schema, Failure.refused("DirectAdmin does not know this account."));
+  const askOr = <S extends Schema.Constraint>(path: string, schema: S, missing: S["Type"]) =>
+    asked(path, schema, Effect.succeed(missing));
+
+  /** What is in a file of the user, at a path in their home directory. */
+  const open = (path: string) =>
+    Effect.flatMap(
+      Http.opened(
+        client,
+        HttpClientRequest.basicAuth(
+          HttpClientRequest.get(`${base}/api/filemanager/download`, { urlParams: { path } }),
+          server.username,
+          server.secret,
+        ),
+      ),
+      (opened) =>
+        Result.isSuccess(opened)
+          ? Effect.succeed(opened.success)
+          : Failure.refused(`DirectAdmin does not hand out this file (status ${opened.failure.status}).`),
+    );
 
   /** A login URL for the user who asks, which DirectAdmin keeps as one of their login keys. */
   const loginUrl = Effect.fn("DirectAdmin.loginUrl")(function* () {
@@ -279,7 +319,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     return yield* answered.status >= 500 ? Failure.unreachable(detail) : Failure.refused(detail);
   });
 
-  return { ask, loginUrl, namesFrom, read, run };
+  return { ask, askOr, loginUrl, namesFrom, open, read, run };
 };
 
 /** The day in a moment such as `Thu Oct 12 15:18:50 2023`. */
@@ -440,6 +480,7 @@ export const directadmin = Panel.make({
       return {
         mail: mailOf(as),
         redirects: redirectsOf(as),
+        ...(!reseller && { backups: backupsOf(as), space: spaceOf(as) }),
         earlier: Effect.fn("DirectAdmin.earlier")(function* (account) {
           const isThere = Array.contains(yield* namesFrom(command.list), account.username) && (yield* isOf(account));
           return isThere ? Option.some({ username: account.username, data: {} }) : Option.none();

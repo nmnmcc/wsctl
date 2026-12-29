@@ -320,6 +320,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteBackupOrdered: ({ service }) => `开始备份服务 ${service}`,
   SiteBackupFailed: ({ service }) => `服务 ${service} 备份失败`,
   SiteRestoreOrdered: ({ madeAt, service }) => `开始从 ${format.moment(madeAt)}的备份恢复服务 ${service}`,
+  SiteBackupDownloaded: ({ file, service }) => `下载服务 ${service} 的 ${file}`,
   SiteRestored: ({ madeAt, service }) => `已从 ${format.moment(madeAt)}的备份恢复服务 ${service}`,
   SiteRestoreFailed: ({ madeAt, service }) => `从 ${format.moment(madeAt)}的备份恢复服务 ${service} 失败`,
   RelocationOrdered: ({ from, service, startsAt, to }) =>

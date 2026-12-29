@@ -116,10 +116,21 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     redirects: ({ params: { id } }) => wished((customerId) => SiteRedirects.view({ customerId, id })),
     changeRedirects: ({ params: { id }, payload }) =>
       wished((customerId) => SiteRedirects.change({ customerId, id }, payload)),
+    space: ({ params: { id } }) => wished((customerId) => Provisioning.space({ customerId, id })),
     backups: ({ params: { id } }) => wished((customerId) => SiteBackups.view({ customerId, id })),
     makeBackup: ({ params: { id } }) => wished((customerId) => SiteBackups.make({ customerId, id })),
     restoreBackup: ({ params: { backup, id }, payload }) =>
       wished((customerId) => SiteBackups.restore({ customerId, id }, backup, payload)),
+    downloadBackup: ({ params: { backup, id } }) =>
+      Effect.map(
+        wished((customerId) => SiteBackups.download({ customerId, id }, backup)),
+        send,
+      ),
+    packBackup: ({ params: { content, id } }) =>
+      Effect.map(
+        wished((customerId) => SiteBackups.pack({ customerId, id }, content)),
+        send,
+      ),
     signIn: ({ params: { id }, query }) =>
       wished((customerId) => Provisioning.login({ customerId, id }, query.to ?? null)),
     passes: ({ params }) => readOwn(Passes.list(params.id)),

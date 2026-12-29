@@ -3,7 +3,7 @@
  * When something is done, whether it is tried again and what it means for
  * the records is decided elsewhere.
  */
-import type { Array, DateTime, Effect, Option, Redacted, Schema } from "effect";
+import type { Array, DateTime, Effect, Option, Redacted, Schema, Stream } from "effect";
 
 import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
@@ -14,7 +14,7 @@ import type { PanelPackage } from "#domain/Packages";
 import type { ArrivalCheck } from "#domain/Relocations";
 import type { Fingerprint } from "#domain/Servers";
 import type { Usage } from "#domain/Services";
-import type { BackupPart, SiteBackup } from "#domain/SiteBackups";
+import type { BackupPart, BackupTurn, PackContent, SiteBackup } from "#domain/SiteBackups";
 import type {
   Fate,
   Mailbox,
@@ -25,6 +25,7 @@ import type {
   Unmatched,
 } from "#domain/SiteMail";
 import type { SiteRedirect } from "#domain/SiteRedirects";
+import type { SpaceUse } from "#domain/Space";
 import type { SshKey } from "#domain/SshKey";
 import type { CountryCode, Email, HostName } from "#domain/Text";
 
@@ -170,8 +171,8 @@ export interface PanelRedirects {
   readonly remove: (account: Mailed, redirect: SiteRedirect) => Effect.Effect<void, ModuleError>;
 }
 
-/** The backups of accounts, those that the panel makes by itself among them. */
-export interface PanelBackups {
+/** How a panel brings back what is in a backup. */
+export interface PanelRestoring {
   /** What comes back with every restoration, as the panel does not bring back the rest without it. */
   readonly always: ReadonlyArray<BackupPart>;
   /**
@@ -179,10 +180,27 @@ export interface PanelBackups {
    * users, and with the mail those of the mailboxes. The customer is told before, as others may know them.
    */
   readonly passwords: ReadonlyArray<BackupPart>;
-  /** Those that something can be brought back from, in any order, and how many the panel keeps, as far as it tells. */
+  /** Has the panel bring back parts of one. That may take a while as well. */
+  readonly restore: (account: Held, id: string, parts: ReadonlyArray<BackupPart>) => Effect.Effect<void, ModuleError>;
+  /** What has become of it, if it was asked for at some time. */
+  readonly restored: (account: Held, id: string, since: DateTime.Utc) => Effect.Effect<RestoreState, ModuleError>;
+}
+
+/** An archive that a panel hands out. It can be larger than any memory, so it is passed on piece by piece. */
+export interface Archive {
+  /** What it is called, as `backup-2026-12-29.tar.gz`. */
+  readonly name: string;
+  readonly content: Stream.Stream<Uint8Array, ModuleError>;
+}
+
+/** The backups of accounts, those that the panel makes by itself among them. */
+export interface PanelBackups {
+  /** Those that there are, in any order, and how many the panel keeps, as far as it tells. */
   readonly all: (
     account: Held,
   ) => Effect.Effect<{ readonly backups: ReadonlyArray<SiteBackup>; readonly most: number | null }, ModuleError>;
+  /** When the panel makes some by itself, and how many of these it keeps. Nothing if it makes none. */
+  readonly schedule?: (account: Held) => Effect.Effect<ReadonlyArray<BackupTurn>, ModuleError>;
   /**
    * Has the panel make one. It may be among the others only after a while. If one is being made already, that is the
    * one.
@@ -198,10 +216,12 @@ export interface PanelBackups {
     /** Deletes one. One that does not exist any more is deleted. */
     readonly remove: (account: Held, id: string) => Effect.Effect<void, ModuleError>;
   };
-  /** Has the panel bring back parts of one. That may take a while as well. */
-  readonly restore: (account: Held, id: string, parts: ReadonlyArray<BackupPart>) => Effect.Effect<void, ModuleError>;
-  /** What has become of it, if it was asked for at some time. */
-  readonly restored: (account: Held, id: string, since: DateTime.Utc) => Effect.Effect<RestoreState, ModuleError>;
+  /** Brings back what is in one of them. */
+  readonly restoring?: PanelRestoring;
+  /** Hands out one of them. */
+  readonly download?: (account: Held, id: string) => Effect.Effect<Archive, ModuleError>;
+  /** Packs what the account has now and hands it out, for a panel that does that, and gives out none of its backups. */
+  readonly pack?: (account: Held, content: PackContent) => Effect.Effect<Archive, ModuleError>;
 }
 
 /** The server that has an account which another one is to get. */
@@ -294,7 +314,7 @@ export interface Panel {
   readonly mail?: PanelMail;
   /** Where the addresses of the website of an account lead on to. */
   readonly redirects?: PanelRedirects;
-  /** The backups of the account, if it can go back to one here. */
+  /** The backups of the account, if it can go back to one here or get one. */
   readonly backups?: PanelBackups;
   /** Takes the account to another server of the panel, if the panel can do that. */
   readonly relocation?: PanelRelocation;
@@ -304,6 +324,8 @@ export interface Panel {
    * anew, and never what came since the last call.
    */
   readonly usage?: (account: Held) => Effect.Effect<Usage, ModuleError>;
+  /** What takes the space that the account uses. This is asked only when somebody wants to know it. */
+  readonly space?: (account: Held) => Effect.Effect<SpaceUse, ModuleError>;
   /** What the machine of the account does now. This is asked every minute for as long as somebody looks at it. */
   readonly machine?: (account: Held) => Effect.Effect<MachineState, ModuleError>;
   /** Has an address of a machine lead back to a name, or without one to that which it had at first. */

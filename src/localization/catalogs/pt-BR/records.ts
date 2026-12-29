@@ -356,6 +356,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteBackupFailed: ({ service }) => `Falha no backup do serviço ${service}`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
     `Restauração do serviço ${service} a partir do backup de ${format.moment(madeAt)} solicitada`,
+  SiteBackupDownloaded: ({ file, service }) => `${file} do serviço ${service} baixado`,
   SiteRestored: ({ madeAt, service }) => `Serviço ${service} restaurado a partir do backup de ${format.moment(madeAt)}`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `Falha ao restaurar o serviço ${service} a partir do backup de ${format.moment(madeAt)}`,

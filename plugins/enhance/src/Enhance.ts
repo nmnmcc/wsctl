@@ -11,7 +11,20 @@
  * website for its domain.
  */
 import { type Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted, Schema, String, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Duration,
+  Effect,
+  Number,
+  Option,
+  Predicate,
+  Redacted,
+  Result,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import { HttpClientRequest } from "effect/http";
 
 const Settings = Schema.Struct({ plan: Setting.Line });
@@ -77,11 +90,18 @@ const Backups = Schema.Struct({
       id: Schema.Int,
       startedAt: Schema.DateTimeUtcFromString,
       finishedAt: Schema.optional(Schema.String),
-      /** In bytes. */
+      /** All of it and what its parts take, in bytes. */
       size: Schema.optional(Schema.Finite),
+      filesSize: Schema.optional(Schema.Finite),
+      mysqlDbsSize: Schema.optional(Schema.Finite),
+      emailsSize: Schema.optional(Schema.Finite),
       ...statuses,
     }),
   ),
+});
+/** The databases of a website, with what each takes in bytes. */
+const Databases = Schema.Struct({
+  items: Schema.Array(Schema.Struct({ name: Schema.String, size: Schema.optional(Schema.Finite) })),
 });
 const Mailboxes = Schema.Struct({ emails: Schema.optional(Schema.Array(Schema.String)) });
 const Restored = Schema.Struct({
@@ -91,6 +111,8 @@ const Restored = Schema.Struct({
 });
 /** What goes on there now: a `backup` or a `restore`. */
 const Going = Schema.Struct({ action: Schema.String });
+
+const megabytesOf = (bytes: number): number => bytes / 1024 / 1024;
 
 /** How far the clock of Enhance may be behind. */
 const behind = Duration.minutes(2);
@@ -166,21 +188,25 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   const { base, client } = Panel.endpoint(http, server);
   const main = server.username;
 
+  const signed = (request: HttpClientRequest.HttpClientRequest) =>
+    request.pipe(HttpClientRequest.prependUrl(`${base}/api`), HttpClientRequest.bearerToken(server.secret));
+
   /** Sends a request, and gives back an answer of success, or with a status that the caller expects. */
   const send = Effect.fn("Enhance.send")(function* (
     request: HttpClientRequest.HttpClientRequest,
     expected: ReadonlyArray<number> = [],
   ) {
-    const answer = yield* Http.exchange(
-      client,
-      request.pipe(
-        HttpClientRequest.prependUrl(`${base}/api`),
-        HttpClientRequest.bearerToken(server.secret),
-        HttpClientRequest.acceptJson,
-      ),
-    );
+    const answer = yield* Http.exchange(client, HttpClientRequest.acceptJson(signed(request)));
     return Http.isSuccess(answer) || Array.contains(expected, answer.status) ? answer : yield* failureOf(answer);
   });
+
+  /** What a file has in it that Enhance hands out. */
+  const open = (request: HttpClientRequest.HttpClientRequest) =>
+    Effect.flatMap(Http.opened(client, signed(request)), (opened) =>
+      Result.isSuccess(opened)
+        ? Effect.succeed(opened.success)
+        : Failure.refused(`Enhance handed out no archive (status ${opened.failure.status}).`),
+    );
 
   const ask = <A>(request: HttpClientRequest.HttpClientRequest, data: Schema.Codec<A, unknown>) =>
     Effect.flatMap(send(request), Http.json(data));
@@ -203,7 +229,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
 
   const org = (id: string) => ask(get(at`/orgs/${id}`), Org);
 
-  return { all, ask, main, order, org, send };
+  return { all, ask, main, open, order, org, send };
 };
 
 type Connection = ReturnType<typeof connect>;
@@ -367,7 +393,7 @@ export const enhance = Panel.make({
       Effect.map(connect(http, server).all(at`/orgs/${server.username}/plans`, Plan), Array.map(packageOf)),
     open: (server, settings) => {
       const connection = connect(http, server);
-      const { all, ask, main, order, org, send } = connection;
+      const { all, ask, main, open, order, org, send } = connection;
 
       const planIdOf = Effect.fn("Enhance.planIdOf")(function* ({ options }: Panel.Account) {
         const name = options["plan"] || settings.plan;
@@ -391,8 +417,14 @@ export const enhance = Panel.make({
           () => Array.head(own),
         );
         if (Option.isNone(website)) return yield* Failure.refused("The subscription has no website in Enhance.");
-        const path = at`/orgs/${orgId}/websites/${website.value.id}`;
-        return { path: `${path}/backups`, status: `${path}/status/backup` };
+        const { id } = website.value;
+        const path = at`/orgs/${orgId}/websites/${id}`;
+        return {
+          path: `${path}/backups`,
+          status: `${path}/status/backup`,
+          packed: at`/websites/${id}/backup/download`,
+          databases: `${path}/mysql-dbs`,
+        };
       });
 
       /**
@@ -497,17 +529,27 @@ export const enhance = Panel.make({
             ),
           );
         }),
+        // It tells only the databases by themselves, and all else in one number.
+        space: Effect.fn("Enhance.space")(function* (account) {
+          const { databases: path } = yield* backupsOf(account);
+          const { items } = yield* ask(get(path), Databases);
+          const eachDatabase = Array.map(items, ({ name, size = 0 }) => ({ name, megabytes: megabytesOf(size) }));
+          return {
+            files: null,
+            mail: null,
+            databases: Number.sumAll(Array.map(eachDatabase, Struct.get("megabytes"))),
+            eachDatabase,
+            folders: null,
+          };
+        }),
         backups: {
-          // Enhance brings the databases back with every backup.
-          always: ["databases"],
-          // The description of its API does not say that any comes back.
-          passwords: [],
           all: Effect.fn("Enhance.backups")(function* (account) {
             const { path } = yield* backupsOf(account);
             const { items } = yield* ask(get(path), Backups);
             return {
               backups: Array.flatMap(items, ({ finishedAt, id, size, startedAt, ...item }) => {
                 const parts = wholeIn(item);
+                const { emailsSize, filesSize, mysqlDbsSize } = item;
                 return finishedAt === undefined || Array.isReadonlyArrayEmpty(parts)
                   ? []
                   : [
@@ -515,7 +557,12 @@ export const enhance = Panel.make({
                         id: `${id}`,
                         madeAt: startedAt,
                         parts,
-                        megabytes: size === undefined ? null : size / 1024 / 1024,
+                        megabytes: size === undefined ? null : megabytesOf(size),
+                        partMegabytes: {
+                          ...(filesSize !== undefined && { files: megabytesOf(filesSize) }),
+                          ...(mysqlDbsSize !== undefined && { databases: megabytesOf(mysqlDbsSize) }),
+                          ...(emailsSize !== undefined && { mail: megabytesOf(emailsSize) }),
+                        },
                       } satisfies Panel.SiteBackup,
                     ];
               }),
@@ -530,25 +577,47 @@ export const enhance = Panel.make({
               "backup",
             );
           }),
-          restore: Effect.fn("Enhance.restore")(function* (account, id, parts) {
-            const { path, status } = yield* backupsOf(account);
-            const one = `${path}/${encodeURIComponent(id)}`;
-            const { emails = [] } = Array.contains(parts, "mail") ? yield* ask(get(one), Mailboxes) : {};
-            const chosen = { restoreFiles: Array.contains(parts, "files"), restoreEmails: emails };
-            yield* begin(put(one).pipe(bodyJsonUnsafe(chosen)), status, "restore");
+          // It streams the website as it is now, and gives out none of the backups that it keeps.
+          pack: Effect.fn("Enhance.pack")(function* (account, content) {
+            const { packed } = yield* backupsOf(account);
+            const kind = { website: "website", mail: "email" }[content];
+            return {
+              name: `${account.domain ?? account.username}-${kind}.tar.gz`,
+              content: yield* open(get(packed, { urlParams: { backupDownloadKind: kind } })),
+            };
           }),
-          restored: Effect.fn("Enhance.restored")(function* (account, id, since) {
-            const { path } = yield* backupsOf(account);
-            const answer = yield* send(get(`${path}/${encodeURIComponent(id)}/restore_status`), [404]);
-            if (answer.status === 404) return "running";
-            const { finishedAt, startedAt, ...item } = yield* Http.json(Restored)(answer);
-            if (finishedAt === undefined || DateTime.isLessThan(startedAt, DateTime.subtractDuration(since, behind))) {
-              return "running";
-            }
-            return Array.contains([item.homeDirStatus, item.mysqlDbsStatus, item.emailsStatus], "failed")
-              ? "failed"
-              : "done";
-          }),
+          restoring: {
+            always: [],
+            // The description of its API does not say that any comes back.
+            passwords: [],
+            restore: Effect.fn("Enhance.restore")(function* (account, id, parts) {
+              const { path, status } = yield* backupsOf(account);
+              const one = `${path}/${encodeURIComponent(id)}`;
+              const { emails = [] } = Array.contains(parts, "mail") ? yield* ask(get(one), Mailboxes) : {};
+              const chosen = {
+                restoreFiles: Array.contains(parts, "files"),
+                restoreEmails: emails,
+                // Without a word about them all databases come back, and with an empty list none.
+                ...(!Array.contains(parts, "databases") && { restoreDatabases: [], restorePostgresqlDatabases: [] }),
+              };
+              yield* begin(put(one).pipe(bodyJsonUnsafe(chosen)), status, "restore");
+            }),
+            restored: Effect.fn("Enhance.restored")(function* (account, id, since) {
+              const { path } = yield* backupsOf(account);
+              const answer = yield* send(get(`${path}/${encodeURIComponent(id)}/restore_status`), [404]);
+              if (answer.status === 404) return "running";
+              const { finishedAt, startedAt, ...item } = yield* Http.json(Restored)(answer);
+              if (
+                finishedAt === undefined ||
+                DateTime.isLessThan(startedAt, DateTime.subtractDuration(since, behind))
+              ) {
+                return "running";
+              }
+              return Array.contains([item.homeDirStatus, item.mysqlDbsStatus, item.emailsStatus], "failed")
+                ? "failed"
+                : "done";
+            }),
+          },
         },
         login: Effect.fn("Enhance.login")(function* (account) {
           const { member, orgId } = yield* ownedBy(account);

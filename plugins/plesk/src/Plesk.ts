@@ -8,7 +8,7 @@
  * counts, so they are written here in that order.
  */
 import { type Domain, Xml as Elements, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, Effect, Option, pipe, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
+import { Array, Effect, Number, Option, pipe, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
 import { Base64, type Xml } from "effect/encoding";
 import { HttpClientRequest } from "effect/http";
 
@@ -375,6 +375,20 @@ const addonsOf = ({ options }: Panel.Account): Option.Option<ReadonlyArray<strin
  * The subscription of a service, if there is one. One that wsctl did not create is known by its domain and its user,
  * as that of the domain alone may be someone else's.
  */
+/** What Plesk counts by itself that is neither mail nor a database. */
+const files = [
+  "httpdocs",
+  "httpsdocs",
+  "subdomains",
+  "web_users",
+  "anonftp",
+  "logs",
+  "domaindumps",
+  "configs",
+  "chroot",
+];
+const bytesIn = Schema.decodeUnknownOption(Schema.FiniteFromString);
+
 const webspaceFor = Effect.fn("Plesk.webspaceFor")(function* (
   { list }: Connection,
   { data: { webspaceId }, domain, username }: Panel.Held,
@@ -556,6 +570,25 @@ export const plesk = Panel.make({
       const setStatus = (account: Panel.Account, status: string) =>
         change(account, Elements.element("gen_setup", ...texts({ status })));
 
+      /** What a subscription uses, by the names that Plesk has for its kinds, in bytes. */
+      const space = Effect.fn("Plesk.space")(function* (account: Panel.Held) {
+        const webspace = yield* webspaceOf(account);
+        const wanted = Elements.element("dataset", Elements.element("disk_usage"));
+        const [found] = yield* read("webspace", Elements.element("get", webspace, wanted));
+        if (found === undefined) return yield* Failure.refused("Plesk does not know this subscription.");
+        const told = textsAt(found, "data", "disk_usage");
+        const sumOf = (...kinds: ReadonlyArray<string>) =>
+          Number.sumAll(Array.map(kinds, (kind) => Option.getOrElse(bytesIn(told[kind]), () => 0))) / 2 ** 20;
+        return {
+          files: sumOf(...files),
+          mail: sumOf("mailboxes", "maillists"),
+          // Those of Windows stand by themselves.
+          databases: sumOf("dbases", "mysql_dbases", "mssql_dbases"),
+          eachDatabase: null,
+          folders: null,
+        };
+      });
+
       /** Gives a subscription the add-on plans that the options name, and takes away the others. */
       const addOns = Effect.fn("Plesk.addOns")(function* (account: Panel.Account, webspace: Xml.Element) {
         const named = addonsOf(account);
@@ -602,6 +635,7 @@ export const plesk = Panel.make({
 
       return {
         mail: mailOf({ one, read }, siteOf),
+        space,
         // The customer may be there without the subscription.
         earlier: Effect.fn("Plesk.earlier")(function* ({ id, username }) {
           const customerId = Option.getOrUndefined(yield* find("customer", id));

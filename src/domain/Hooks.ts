@@ -180,6 +180,7 @@ export const needsOfEvent = {
   SiteBackupOrdered: "services",
   SiteBackupFailed: "services",
   SiteRestoreOrdered: "services",
+  SiteBackupDownloaded: "services",
   SiteRestored: "services",
   SiteRestoreFailed: "services",
   RelocationOrdered: "services",

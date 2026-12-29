@@ -4,7 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LinkButton } from "#components/Button";
+import { DownloadButton, LinkButton } from "#components/Button";
 import { keptFacts } from "#components/CustomFields";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
@@ -23,6 +23,7 @@ import { isLiveService, isOpenService } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 import { choiceText } from "#localization/Measures";
 
+import { addresses } from "../../Client.ts";
 import { History } from "../../History.ts";
 import { CustomerRoute, ServiceDeeds } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -43,7 +44,7 @@ import { LeadHome, RecordChanges } from "./LeadHome.ts";
 import * as Machine from "./Machine.ts";
 import { OpenPanel } from "./OpenPanel.ts";
 import { Pieces } from "./Pieces.ts";
-import { GetMachine, GetMetering, GetUsage } from "./Queries.ts";
+import { GetBackups, GetMachine, GetMetering, GetUsage } from "./Queries.ts";
 import { ReinstallForm } from "./ReinstallForm.ts";
 import { ReverseForm } from "./ReverseForm.ts";
 import { partsOf, rightsOf } from "./Rights.ts";
@@ -72,6 +73,12 @@ export const Summary = Html.component({
     metering: {
       query: GetMetering,
       args: ({ props: { service } }) => (service.isMetered ? { params: { id: service.id } } : undefined),
+    },
+    /** What its customer can still have of it while it is suspended. */
+    backups: {
+      query: GetBackups,
+      args: ({ props: { service }, reads: { visit } }) =>
+        service.status === "suspended" && rightsOf(visit, service).backups ? { params: { id: service.id } } : undefined,
     },
     owed: {
       query: GetOwed,
@@ -105,6 +112,17 @@ export const Summary = Html.component({
         rights.names ? (machine?.addresses ?? []) : [],
         ({ address }) => address === deeds.reverse,
       );
+      /** The last backup, or what the panel packs now, while it is suspended. */
+      const shelf = Option.getOrNull(AsyncResult.value(h.queries.backups));
+      const [newest] = shelf?.backups ?? [];
+      const saved =
+        shelf === null
+          ? null
+          : newest !== undefined && shelf.downloads
+            ? addresses.services.downloadBackup({ params: { id, backup: newest.id } })
+            : Array.contains(shelf.packs, "website")
+              ? addresses.services.packBackup({ params: { id, content: "website" } })
+              : null;
       const isEnding = isLive && cancellation !== null;
       /** The day of its end, unless that is under way already. */
       const lastDay = cancellation !== null && cancellation.endsOn > words.today ? cancellation.endsOn : null;
@@ -417,6 +435,8 @@ export const Summary = Html.component({
               state,
               actions: [
                 first,
+                saved !== null &&
+                  DownloadButton(h, visit.site, { label: texts.services.backups.downloadLatest, path: saved }),
                 ownEnd !== null &&
                   has("plan") &&
                   LinkButton(h, { label: pieces.changePlan, href: hrefOf(service, "plan") }),
@@ -497,4 +517,13 @@ export const Summary = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetUsage.layer, GetMachine.layer, GetMetering.layer, GetOwed.layer, ShowPassword.layer]));
+  .pipe(
+    Component.provide([
+      GetBackups.layer,
+      GetUsage.layer,
+      GetMachine.layer,
+      GetMetering.layer,
+      GetOwed.layer,
+      ShowPassword.layer,
+    ]),
+  );

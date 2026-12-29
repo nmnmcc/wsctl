@@ -1,7 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Domain, type Panel } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Panels, type Received, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, DateTime, Effect, Option, Predicate, Schema, String } from "effect";
+import { Array, DateTime, Effect, Option, Predicate, Schema, Stream, String } from "effect";
 
 import { enhance } from "../src/Enhance.ts";
 
@@ -123,6 +123,12 @@ const page = "offset=0&limit=100";
 
 const backupsOf = ({ backups }: Panel.Panel) =>
   backups === undefined ? Effect.die("There are no backups.") : Effect.succeed(backups);
+
+/** How it brings back what is in them. */
+const restoringOf = (panel: Panel.Panel) =>
+  Effect.flatMap(backupsOf(panel), ({ restoring }) =>
+    restoring === undefined ? Effect.die("Nothing can be brought back.") : Effect.succeed(restoring),
+  );
 
 /** The website of the subscription, beside that of another one, and where its backups are. */
 const sites = {
@@ -514,7 +520,14 @@ layer(database())("Enhance", (it) => {
         ...sites,
         [`GET ${shelf}`]: json({
           items: [
-            { ...one, homeDirStatus: "successful", mysqlDbsStatus: "successful", emailsStatus: "failed" },
+            {
+              ...one,
+              homeDirStatus: "successful",
+              mysqlDbsStatus: "successful",
+              emailsStatus: "failed",
+              filesSize: 262_144_000,
+              mysqlDbsSize: 52_428_800,
+            },
             { ...one, id: 8, homeDirStatus: "failed" },
             { ...one, id: 9, finishedAt: undefined, homeDirStatus: "started" },
           ],
@@ -527,6 +540,7 @@ layer(database())("Enhance", (it) => {
             madeAt: DateTime.makeUnsafe("2025-01-14T02:00:00Z"),
             parts: ["files", "databases"],
             megabytes: 300,
+            partMegabytes: { files: 250, databases: 50 },
           },
         ],
         most: null,
@@ -535,6 +549,44 @@ layer(database())("Enhance", (it) => {
       const empty = yield* open({ [`GET /api/orgs/${customer}/websites`]: listing([]) });
       const failure = yield* failureOf((yield* backupsOf(empty.panel)).all(placed));
       assert.strictEqual(failure.reason, "Refused");
+    }),
+  );
+
+  it.effect("tells how much each database takes", () =>
+    Effect.gen(function* () {
+      const { panel } = yield* open({
+        ...sites,
+        [`GET /api/orgs/${customer}/websites/${website}/mysql-dbs`]: json({
+          items: [{ name: "shop", size: 5_242_880 }],
+        }),
+      });
+      assert.deepStrictEqual(yield* panel.space?.(placed) ?? Effect.die("Nothing is told."), {
+        files: null,
+        mail: null,
+        databases: 5,
+        eachDatabase: [{ name: "shop", megabytes: 5 }],
+        folders: null,
+      });
+    }),
+  );
+
+  it.effect("hands out the website or its mail as it is now, and says so if it does not", () =>
+    Effect.gen(function* () {
+      const packed = `GET /api/websites/${website}/backup/download`;
+      const { panel, requests } = yield* open({ ...sites, [packed]: { body: "archive" } });
+      const { pack } = yield* backupsOf(panel);
+      assert(pack !== undefined);
+      const { content, name } = yield* pack(placed, "website");
+      assert.strictEqual(name, "example.com-website.tar.gz");
+      assert.strictEqual(yield* Stream.mkString(Stream.decodeText(content)), "archive");
+      yield* pack(placed, "mail");
+      assert.deepStrictEqual(
+        Array.filter(yield* requests, ([line = ""]) => String.startsWith(packed)(line)),
+        [[`${packed}?backupDownloadKind=website`], [`${packed}?backupDownloadKind=email`]],
+      );
+      const other = yield* open({ ...sites, [packed]: none(403) });
+      const refused = (yield* backupsOf(other.panel)).pack?.(placed, "mail") ?? Effect.void;
+      assert.strictEqual((yield* failureOf(refused)).reason, "Refused");
     }),
   );
 
@@ -560,21 +612,27 @@ layer(database())("Enhance", (it) => {
         [`PUT ${shelf}/7`]: none(204),
       };
       const { panel, requests } = yield* open(answers);
-      const backups = yield* backupsOf(panel);
-      yield* backups.restore(placed, "7", ["files", "databases"]);
-      yield* backups.restore(placed, "7", ["databases", "mail"]);
+      const { restore } = yield* restoringOf(panel);
+      yield* restore(placed, "7", ["files", "databases"]);
+      yield* restore(placed, "7", ["databases", "mail"]);
+      // What has changed in the databases since is not lost with the files.
+      yield* restore(placed, "7", ["files"]);
       assert.deepStrictEqual(
         Array.filter(yield* requests, ([line = ""]) => String.startsWith("PUT")(line)),
         [
           [`PUT ${shelf}/7`, '{"restoreFiles":true,"restoreEmails":[]}'],
           [`PUT ${shelf}/7`, '{"restoreFiles":false,"restoreEmails":["info@example.com","jo@example.com"]}'],
+          [
+            `PUT ${shelf}/7`,
+            '{"restoreFiles":true,"restoreEmails":[],"restoreDatabases":[],"restorePostgresqlDatabases":[]}',
+          ],
         ],
       );
       const since = DateTime.makeUnsafe("2025-01-15T12:00:00Z");
       const outcome = (answer: Reply) =>
         Effect.gen(function* () {
           const asked = yield* open({ ...answers, [`GET ${shelf}/7/restore_status`]: answer });
-          return yield* (yield* backupsOf(asked.panel)).restored(placed, "7", since);
+          return yield* (yield* restoringOf(asked.panel)).restored(placed, "7", since);
         });
       const ran = {
         startedAt: "2025-01-15T12:00:05Z",

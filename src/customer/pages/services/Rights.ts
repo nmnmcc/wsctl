@@ -39,6 +39,9 @@ export const rightsOf = (
     givesPasses: opens && abilities.passes && !isStaff,
     mail: opens && abilities.mail,
     backups: opens && abilities.backups,
+    space: opens && abilities.space,
+    /** Whether the mail and the backups can be changed. While it is suspended they can only be looked at. */
+    edits: opens && isRunningService(status),
     shortcuts: opens ? abilities.shortcuts : [],
     password: opens ? abilities.password : null,
     seesPassword: opens && hasPassword,

@@ -267,6 +267,8 @@ export const PanelAbilities = Schema.Struct({
   /** The parts of the panel that it can sign in to directly. */
   shortcuts: Schema.Array(Shortcut),
   usage: Schema.Boolean,
+  /** Whether its panel tells what takes its space. */
+  space: Schema.Boolean,
   /** Whether it is a machine of which the panel tells what it does at the moment. */
   machine: Schema.Boolean,
   /** Whether the names can be changed to which the addresses of a machine lead back. */

@@ -166,6 +166,7 @@ export const hooks: StaffTexts["hooks"] = {
     SiteBackupOrdered: "サービスのバックアップの指示",
     SiteBackupFailed: "サービスのバックアップの失敗",
     SiteRestoreOrdered: "サービスの復元の指示",
+    SiteBackupDownloaded: "サービスのバックアップのダウンロード",
     SiteRestored: "バックアップからのサービスの復元",
     SiteRestoreFailed: "サービスの復元の失敗",
     RelocationOrdered: "サービスの別サーバーへの移行の予約",

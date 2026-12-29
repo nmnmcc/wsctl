@@ -10,6 +10,7 @@
 import { and, asc, count, eq, inArray } from "drizzle-orm";
 import {
   Array,
+  DateTime,
   Effect,
   Function,
   HashSet,
@@ -41,6 +42,7 @@ import {
   type SetupInput,
   type StaffSuspension,
 } from "#domain/Services";
+import { inOrder, type SpaceRead } from "#domain/Space";
 import { Suspension } from "#domain/Suspension";
 import type { HostName } from "#domain/Text";
 import {
@@ -823,6 +825,10 @@ const placed = (fits: (status: ServiceStatus) => boolean) =>
 export const running = placed(isRunningService);
 const live = placed(isLiveService);
 
+/** A service with its panel, for what is kept for it there. While it is suspended that can be looked at, and not changed. */
+export const atPanel = (subject: Subject, errand: Errand) =>
+  errand === "look" ? live(subject, errand) : running(subject, errand);
+
 /** Why the account of a service is deleted. */
 type End = "asked" | "kept" | "onDay" | "overdue" | "requested" | "withParent" | "withdrawn";
 
@@ -1089,6 +1095,7 @@ const none: PanelAbilities = {
   backups: false,
   shortcuts: [],
   usage: false,
+  space: false,
   machine: false,
   naming: false,
   console: false,
@@ -1111,16 +1118,19 @@ export const password = Effect.fn("Provisioning.password")(function* (id: Servic
   return (yield* tellsPassword(service)) ? yield* Services.password(id) : yield* new NotFound();
 });
 
-/** What can be done with the panel of a service, by whoever asks. Of one that does not run, nothing. */
+/**
+ * What can be done with the panel of a service, by whoever asks. Of one that is suspended, only what is kept there for it
+ * can be looked at, and of one that is not there, nothing.
+ */
 export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (service: Services.Service) {
-  if (!isRunningService(service.status)) return none;
+  if (!isLiveService(service.status)) return none;
   return yield* panelOf(service).pipe(
     Effect.flatMap(({ place }) =>
       Effect.gen(function* () {
         if (place === undefined) return none;
         const { module, panel } = place;
         const { nature } = yield* Registry.panelOf(module);
-        return {
+        const all = {
           login: panel.login !== undefined,
           passes:
             panel.login !== undefined &&
@@ -1133,12 +1143,16 @@ export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (serv
           backups: panel.backups !== undefined,
           shortcuts: panel.login === undefined ? [] : nature.shortcuts,
           usage: panel.usage !== undefined,
+          space: panel.space !== undefined,
           machine: panel.machine !== undefined,
           naming: panel.nameAddress !== undefined,
           console: panel.console !== undefined,
           password: panel.newPassword !== undefined ? "panel" : panel.setPassword === undefined ? null : "reader",
           actions: yield* Effect.filter(Struct.keys(panel.act ?? {}), mayDo),
         } satisfies PanelAbilities;
+        return isRunningService(service.status)
+          ? all
+          : { ...none, ...Struct.pick(all, ["backups", "mail", "space", "usage"]) };
       }),
     ),
     Effect.catchTag("ModuleError", () => Effect.succeed(none)),
@@ -1284,6 +1298,20 @@ export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject
   return yield* panel
     .usage(heldOf(service))
     .pipe(logged(module, "usage", service.username, about(subject.customerId, subject.id, serverId)));
+});
+
+/** So often a panel adds up what takes the space of a service, which is work for its server. */
+const sums: Limits.Limit = { limit: 30, window: "1 hour" };
+
+/** What takes the space of a service at this moment, for somebody who looks at it. */
+export const space = Effect.fn("Provisioning.space")(function* (subject: Subject) {
+  const { module, panel, serverId, service } = yield* atPanel(subject, "look");
+  if (panel.space === undefined) return yield* refuse("module_unavailable");
+  yield* Limits.allow(["space", subject.id], sums);
+  const told = yield* panel
+    .space(heldOf(service))
+    .pipe(logged(module, "space", service.username, about(subject.customerId, subject.id, serverId)));
+  return { readAt: yield* DateTime.now, ...inOrder(told) } satisfies SpaceRead;
 });
 
 /** A server with its driver. */

@@ -15,6 +15,7 @@ import {
   Redacted,
   Result,
   Schema,
+  SchemaGetter,
   SchemaTransformation,
   String,
   Struct,
@@ -249,6 +250,59 @@ const Sets = Schema.Struct({
 });
 const dayOf = (text: string) => Panel.dayIn(String.slice(0, 10)(text));
 
+/** How the server makes backups. A list of days is written like `0,2,4,6`, where 0 is Sunday. */
+const Days = Schema.String.pipe(
+  Schema.decodeTo(Schema.Array(Schema.Int), {
+    decode: SchemaGetter.transform((text: string) =>
+      Array.map(Array.filter(String.split(",")(text), String.isNonEmpty), (day) => globalThis.Number(day)),
+    ),
+    encode: SchemaGetter.transform((days: ReadonlyArray<number>) =>
+      Array.join(Array.map(days, globalThis.String), ","),
+    ),
+  }),
+);
+/** A number, which WHM writes with or without quotes. */
+const Count = Schema.Union([Schema.Int, Schema.FiniteFromString]);
+const Flag = Schema.Union([Schema.Boolean, Count]);
+const isOn = (flag: typeof Flag.Type): boolean => flag === true || flag === 1;
+
+const BackupConfig = Schema.Struct({
+  data: Schema.Struct({
+    backup_config: Schema.Struct({
+      backupenable: Flag,
+      backup_daily_enable: Flag,
+      backupdays: Days,
+      backup_daily_retention: Count,
+      backup_weekly_enable: Flag,
+      backup_weekly_day: Days,
+      backup_weekly_retention: Count,
+      backup_monthly_enable: Flag,
+      backup_monthly_dates: Days,
+      backup_monthly_retention: Count,
+    }),
+  }),
+});
+
+/** What an account uses, in bytes. */
+const Bytes = Schema.optional(Schema.NullOr(Count));
+const Extras = telling(
+  Schema.Array(
+    Schema.Struct({
+      homedir: Schema.Struct({ contained_usage: Count }),
+      mailaccounts: Bytes,
+      mailarchives: Bytes,
+      mysql: Bytes,
+      pgsql: Bytes,
+    }),
+  ),
+);
+const Folders = telling(
+  Schema.Array(
+    Schema.Struct({ contents: Schema.Array(Schema.Struct({ name: Schema.String, contained_usage: Count })) }),
+  ),
+);
+const Databases = telling(Schema.Array(Schema.Struct({ database: Schema.String, disk_usage: Count })));
+
 /** An account that goes back to a day. What a script on the server has brought back names neither. */
 const Waiting = Schema.Struct({ user: Schema.optional(Schema.String), restore_point: Schema.optional(Schema.String) });
 const isTask =
@@ -391,7 +445,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     username: string,
     name: string,
     parameters: Readonly<Record<string, string | number | undefined>>,
-    module: "Email" | "Mime" = "Email",
+    module: "DiskUsage" | "Email" | "Mime" | "Mysql" = "Email",
   ) {
     const answer = yield* run("uapi_cpanel", {
       "cpanel.user": username,
@@ -742,12 +796,60 @@ export const cpanel = Panel.make({
               trafficLimit: null,
             };
           }),
+        // Older versions of cPanel do not know the first two, and every feature can be off in a package.
+        space: ({ username }) => {
+          const told = <S extends Schema.Constraint>(
+            name: string,
+            module: "DiskUsage" | "Mysql",
+            schema: S,
+            values = {},
+          ) =>
+            change(username, name, values, module).pipe(
+              Effect.flatMap(Http.json(schema)),
+              Effect.asSome,
+              Effect.catchIf(Failure.isRefusal, () => Effect.succeedNone),
+            );
+          return Effect.map(
+            Effect.all(
+              [
+                told("fetchdiskusagewithextras", "DiskUsage", Extras),
+                told("fetchdiskusage", "DiskUsage", Folders, { path: "public_html" }),
+                told("list_databases", "Mysql", Databases),
+              ],
+              { concurrency: "unbounded" },
+            ),
+            ([extras, folders, databases]): Panel.SpaceUse => {
+              const [all] = Option.getOrUndefined(extras)?.data.uapi.data ?? [];
+              const mail = all === undefined ? null : (all.mailaccounts ?? 0) + (all.mailarchives ?? 0);
+              return {
+                // The mail lies among the files of the account.
+                files: all === undefined || mail === null ? null : (all.homedir.contained_usage - mail) / 2 ** 20,
+                mail: mail === null ? null : mail / 2 ** 20,
+                databases: all === undefined ? null : ((all.mysql ?? 0) + (all.pgsql ?? 0)) / 2 ** 20,
+                eachDatabase: Option.getOrNull(
+                  Option.map(databases, ({ data: { uapi } }) =>
+                    Array.map(uapi.data, ({ database, disk_usage }) => ({
+                      name: database,
+                      megabytes: disk_usage / 2 ** 20,
+                    })),
+                  ),
+                ),
+                folders: Option.getOrNull(
+                  Option.map(folders, ({ data: { uapi } }) =>
+                    Array.map(uapi.data[0]?.contents ?? [], ({ contained_usage, name }) => ({
+                      path: `/${name}`,
+                      megabytes: contained_usage / 2 ** 20,
+                      files: null,
+                      changedAt: null,
+                    })),
+                  ),
+                ),
+              };
+            },
+          );
+        },
         // Only the server makes them, on the days that the operator has set up in WHM.
         backups: {
-          // The mail of an account is among its files.
-          always: ["files", "mail"],
-          // It restores the account itself, and not only what is in it.
-          passwords: ["files", "databases", "mail"],
           all: ({ username }) =>
             Effect.map(ask("backup_set_list", {}, Sets), ({ data }) => {
               const dates = Array.flatMap(data.backup_set, (set) => (set.user === username ? set.backup_date : []));
@@ -764,33 +866,71 @@ export const cpanel = Panel.make({
                 most: null,
               };
             }),
-          restore: Effect.fn("CPanel.restore")(function* ({ username }, day, parts) {
-            // What is asked for again after an answer was lost is not put into the queue twice.
-            if (!(yield* isWaiting(username, day))) {
-              yield* run("restore_queue_add_task", {
-                user: username,
-                restore_point: day,
-                mysql: Array.contains(parts, "databases") ? 1 : 0,
-                mail_config: 1,
-                subdomains: 1,
-                give_ip: settings.dedicatedIp ? 1 : 0,
-              });
-            }
-            yield* run("restore_queue_activate", {});
-          }),
-          restored: Effect.fn("CPanel.restored")(function* ({ username }, day, since) {
-            if (yield* isWaiting(username, day)) return "running";
-            const { data: finished } = yield* ask("restore_queue_list_completed", {}, Finished);
-            return Option.match(
-              Array.findFirst(
-                finished.restore_job,
-                ({ restore_job, status_info }) =>
-                  isTask(username, day)(restore_job) &&
-                  status_info.finished * 1000 >= DateTime.toEpochMillis(since) - behind,
-              ),
-              { onNone: () => "running", onSome: ({ status_info }) => (status_info.result === 0 ? "failed" : "done") },
-            );
-          }),
+          // It is the same for the whole server, whose token has to be that of root for this as for a restoration.
+          schedule: () =>
+            Effect.map(ask("backup_config_get", {}, BackupConfig), ({ data: { backup_config: how } }) =>
+              isOn(how.backupenable)
+                ? [
+                    ...(isOn(how.backup_daily_enable)
+                      ? [{ _tag: "Daily" as const, weekdays: how.backupdays, kept: how.backup_daily_retention }]
+                      : []),
+                    ...(isOn(how.backup_weekly_enable)
+                      ? [
+                          {
+                            _tag: "Weekly" as const,
+                            weekdays: how.backup_weekly_day,
+                            kept: how.backup_weekly_retention,
+                          },
+                        ]
+                      : []),
+                    ...(isOn(how.backup_monthly_enable)
+                      ? [
+                          {
+                            _tag: "Monthly" as const,
+                            dates: how.backup_monthly_dates,
+                            kept: how.backup_monthly_retention,
+                          },
+                        ]
+                      : []),
+                  ]
+                : [],
+            ),
+          restoring: {
+            // The mail of an account is among its files.
+            always: ["files", "mail"],
+            // It restores the account itself, and not only what is in it.
+            passwords: ["files", "databases", "mail"],
+            restore: Effect.fn("CPanel.restore")(function* ({ username }, day, parts) {
+              // What is asked for again after an answer was lost is not put into the queue twice.
+              if (!(yield* isWaiting(username, day))) {
+                yield* run("restore_queue_add_task", {
+                  user: username,
+                  restore_point: day,
+                  mysql: Array.contains(parts, "databases") ? 1 : 0,
+                  mail_config: 1,
+                  subdomains: 1,
+                  give_ip: settings.dedicatedIp ? 1 : 0,
+                });
+              }
+              yield* run("restore_queue_activate", {});
+            }),
+            restored: Effect.fn("CPanel.restored")(function* ({ username }, day, since) {
+              if (yield* isWaiting(username, day)) return "running";
+              const { data: finished } = yield* ask("restore_queue_list_completed", {}, Finished);
+              return Option.match(
+                Array.findFirst(
+                  finished.restore_job,
+                  ({ restore_job, status_info }) =>
+                    isTask(username, day)(restore_job) &&
+                    status_info.finished * 1000 >= DateTime.toEpochMillis(since) - behind,
+                ),
+                {
+                  onNone: () => "running",
+                  onSome: ({ status_info }) => (status_info.result === 0 ? "failed" : "done"),
+                },
+              );
+            }),
+          },
         },
         // The accounts that a reseller has made would stay behind.
         ...(!settings.reseller && {

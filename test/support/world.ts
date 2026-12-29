@@ -28,6 +28,7 @@ import {
   Result,
   Schema,
   String,
+  Stream,
   Struct,
 } from "effect";
 import { Kdf } from "effect/crypto";
@@ -431,9 +432,18 @@ const changeMail = (outside: Outer, call: string, account: Panel.Held, how: (mai
 
 /** What an account of the panel goes back to. It makes backups and brings them back only when a test says so. */
 const backupsAt = (outside: Outer): Panel.PanelBackups => ({
-  always: ["databases"],
-  passwords: ["mail"],
   all: () => Effect.andThen(asked(outside, "backups"), Ref.get(outside.backups)),
+  schedule: () => Effect.as(asked(outside, "schedule"), [{ _tag: "Daily", weekdays: [1, 3, 5], kept: 5 }]),
+  download: ({ domain }, id) =>
+    Effect.as(called(outside, `download ${domain} ${id}`), {
+      name: `../${id} of ${domain}.tar.gz`,
+      content: Stream.make(new TextEncoder().encode(`${id} of ${domain}`)),
+    }),
+  pack: ({ domain }, content) =>
+    Effect.as(called(outside, `pack ${domain} ${content}`), {
+      name: `${content}.tar.gz`,
+      content: Stream.make(new TextEncoder().encode(`${content} of ${domain}`)),
+    }),
   make: ({ domain }) => called(outside, `backup ${domain}`),
   snapshots: {
     make: ({ domain }) => called(outside, `snapshot ${domain}`),
@@ -443,9 +453,13 @@ const backupsAt = (outside: Outer): Panel.PanelBackups => ({
         Ref.update(outside.backups, (all) => ({ ...all, backups: Array.filter(all.backups, (one) => one.id !== id) })),
       ),
   },
-  restore: ({ domain }, id, parts) => called(outside, `restore ${domain} ${id} ${Array.join(parts, ",")}`),
-  restored: () =>
-    Effect.map(Effect.andThen(asked(outside, "restored"), Ref.get(outside.backups)), Struct.get("restored")),
+  restoring: {
+    always: ["databases"],
+    passwords: ["mail"],
+    restore: ({ domain }, id, parts) => called(outside, `restore ${domain} ${id} ${Array.join(parts, ",")}`),
+    restored: () =>
+      Effect.map(Effect.andThen(asked(outside, "restored"), Ref.get(outside.backups)), Struct.get("restored")),
+  },
 });
 
 /** A panel that keeps its accounts outside, with the plan of the product unless an option chooses another. */
@@ -482,6 +496,17 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
   change: (account) => changeAccount(outside, "change", account, limitsOf(account, plan)),
   setPassword: (account) => changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
   backups: backupsAt(outside),
+  space: () =>
+    Effect.as(asked(outside, "space"), {
+      files: 900,
+      databases: 60,
+      mail: 40,
+      eachDatabase: [
+        { name: "blog", megabytes: 10 },
+        { name: "shop", megabytes: 50 },
+      ],
+      folders: null,
+    }),
   redirects: {
     all: () => Effect.andThen(asked(outside, "redirects"), Ref.get(outside.redirects)),
     canBeAlone: true,

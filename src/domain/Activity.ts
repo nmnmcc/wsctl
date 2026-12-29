@@ -375,6 +375,8 @@ export const Activity = Schema.TaggedUnion({
   SiteBackupOrdered: Service,
   SiteBackupFailed: Service,
   SiteRestoreOrdered: { ...Service, madeAt: BackupTime },
+  /** Somebody has got all that is in the website as a file. */
+  SiteBackupDownloaded: { ...Service, file: Text },
   SiteRestored: { ...Service, madeAt: BackupTime },
   SiteRestoreFailed: { ...Service, madeAt: BackupTime },
   /** Its account goes to another server of its panel. The servers have the names that staff gave them. */

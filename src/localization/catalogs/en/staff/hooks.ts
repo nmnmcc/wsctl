@@ -173,6 +173,7 @@ export const hooks = {
     SiteBackupOrdered: "Backup of a service requested",
     SiteBackupFailed: "Backup of a service failed",
     SiteRestoreOrdered: "Restore of a service from a backup requested",
+    SiteBackupDownloaded: "Backup of a service downloaded",
     SiteRestored: "Service restored from a backup",
     SiteRestoreFailed: "Service not restored from a backup",
     RelocationOrdered: "Move of a service to another server ordered",

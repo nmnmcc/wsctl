@@ -166,6 +166,7 @@ export const hooks: StaffTexts["hooks"] = {
     SiteBackupOrdered: "已开始备份服务",
     SiteBackupFailed: "服务备份失败",
     SiteRestoreOrdered: "已开始从备份恢复服务",
+    SiteBackupDownloaded: "服务备份已下载",
     SiteRestored: "已从备份恢复服务",
     SiteRestoreFailed: "从备份恢复服务失败",
     RelocationOrdered: "已安排将服务迁至其他服务器",

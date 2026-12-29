@@ -72,6 +72,7 @@ export const needsOfHistory = {
   SiteBackupOrdered: "services",
   SiteBackupFailed: "services",
   SiteRestoreOrdered: "services",
+  SiteBackupDownloaded: "services",
   SiteRestored: "services",
   SiteRestoreFailed: "services",
   UnmatchedMailChanged: "services",

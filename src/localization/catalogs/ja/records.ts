@@ -328,6 +328,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteBackupFailed: ({ service }) => `サービス ${service} のバックアップに失敗`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
     `サービス ${service} を ${format.moment(madeAt)} のバックアップから復元するよう指示`,
+  SiteBackupDownloaded: ({ file, service }) => `サービス ${service} の ${file} をダウンロード`,
   SiteRestored: ({ madeAt, service }) => `サービス ${service} を ${format.moment(madeAt)} のバックアップから復元`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `サービス ${service} の ${format.moment(madeAt)} のバックアップからの復元に失敗`,
