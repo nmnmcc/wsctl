@@ -14,7 +14,6 @@ import {
   type MoneyShare,
   type MoneyWay,
   nameOfWay,
-  type PaymentView,
   type ReceivedPayment,
   sharedOut,
   type TransactionCorrection,
@@ -44,13 +43,6 @@ const isNew = <A>(made: Option.Option<A>) =>
     onNone: () => Ledger.refuse("transactions_reference_taken"),
     onSome: Effect.succeed,
   });
-
-/** Money that moved, or the part of it that an invoice got. */
-export const movementFrom = (transaction: Ledger.Transaction, amount: Amount.Amount): PaymentView => ({
-  ...Struct.pick(transaction, ["id", "gateway", "method", "reference", "paidOn"]),
-  kind: kindOf(transaction),
-  amount,
-});
 
 /** An invoice that waits for money, with what is left to pay of it. */
 const awaiting = Effect.fnUntraced(function* ({ amount, id }: MoneyShare) {
@@ -503,7 +495,7 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
       [found.refunded, found.struck, found.restored, ...refunds, ...strikes, ...restores],
       Array.filter(Predicate.isNotNull),
       Array.sortBy(Order.mapInput(Order.String, Struct.get("id"))),
-      Array.map((other) => movementFrom(other, other.amount)),
+      Array.map((other) => Ledger.movementFrom(other, other.amount)),
     ),
     taken:
       takenAmount === null || takenIn === null || rate === null

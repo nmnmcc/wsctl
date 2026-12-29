@@ -1322,7 +1322,7 @@ fieldset:has([value="sharp"]) > .radios {
   }
 }
 /* The fields of a part, two side by side where there is room, whatever they were put together from. */
-.order-fields {
+.halves {
   display: grid;
   gap: var(--gap-m) 1.5rem;
 

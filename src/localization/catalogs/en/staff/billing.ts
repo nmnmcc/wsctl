@@ -513,9 +513,19 @@ export const billing = {
     payment: "Payment",
     dueBy: "Respond by",
     submitted: "Evidence sent",
-    answer: "Respond",
     submit: "Send to the bank",
     submitHint: "Final once sent",
+    /** How much of what the bank asks for is there. */
+    filled: (count: string, of: string) => `${count} / ${of}`,
+    /** What has filled in a field at first. */
+    from: {
+      invoice: "From the invoice",
+      held: "From the services and domains",
+      log: "From the activity log",
+      customer: "From the customer account",
+      before: "From the evidence sent last",
+    },
+    money: "Money",
     atProvider: "Respond at the payment provider",
     accept: "Give up",
     acceptQuestion: (amount: string) => `Give up dispute of ${amount}`,

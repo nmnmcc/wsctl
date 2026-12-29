@@ -19,7 +19,7 @@ import type { CreditCause, CreditReason } from "#domain/Credit";
 import { Refused, type Rule } from "#domain/Errors";
 import type { CorrectionId, InvoiceId, TransactionId } from "#domain/Ids";
 import { inDecimals, type Money } from "#domain/Money";
-import type { PaymentStarter } from "#domain/Payments";
+import { kindOf, type PaymentStarter, type PaymentView } from "#domain/Payments";
 import * as Tax from "#domain/Tax";
 import type { CountryCode, CurrencyCode } from "#domain/Text";
 
@@ -867,6 +867,13 @@ export const restore = Effect.fn("Ledger.restore")(function* (payment: Transacti
   }
   const rest = Amount.sum(amount, Amount.sumAll(Array.map(struck.allocations, Struct.get("amount"))));
   if (rest > 0) yield* keepRest(back, rest, Array.isReadonlyArrayNonEmpty(struck.credit));
+});
+
+/** Money that moved, or the part of it that an invoice got. */
+export const movementFrom = (transaction: Transaction, amount: Amount.Amount): PaymentView => ({
+  ...Struct.pick(transaction, ["id", "gateway", "method", "reference", "paidOn"]),
+  kind: kindOf(transaction),
+  amount,
 });
 
 /** Money of the account that moved by itself. */

@@ -9,18 +9,18 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Struct } from "effect";
 
-import type * as Amount from "#domain/Amount";
+import * as Amount from "#domain/Amount";
 import {
   type DisputeEntry,
   type DisputeFilter,
   DisputeOrder,
   type DisputeOutcome,
   type DisputeState,
-  type DisputeView,
   type Evidence,
   type OpenDispute,
 } from "#domain/Disputes";
-import type { CustomerId, DisputeId } from "#domain/Ids";
+import type { DisputedMovement, DisputeView } from "#domain/DisputeView";
+import type { CustomerId, DisputeId, InvoiceId, TransactionId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { size } from "#domain/Page";
@@ -317,6 +317,51 @@ const accessBy = Effect.fnUntraced(function* (customerId: CustomerId) {
   });
 });
 
+/** What the operator has told a bank of its rules the last time, as they are the same for every customer. */
+const rulesTold = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const last = yield* read.query.disputes.findFirst({
+    where: { submittedAt: { isNotNull: true } },
+    columns: { evidence: true },
+    orderBy: { submittedAt: "desc" },
+  });
+  return Struct.pick(last?.evidence ?? empty, ["cancellationPolicyDisclosure", "refundPolicyDisclosure"]);
+});
+
+/** The payment, what took it back or brought it again, and what its invoices got since. */
+const movementsOf = Effect.fnUntraced(function* (id: TransactionId, invoiceIds: ReadonlyArray<InvoiceId>) {
+  const { read } = yield* Database;
+  const found = yield* read.query.transactions.findMany({
+    where: {
+      OR: [
+        { id },
+        { refundOf: id },
+        { strikeOf: id },
+        { restoreOf: id },
+        { id: { gt: id }, allocations: { invoiceId: { in: [...invoiceIds] } } },
+      ],
+    },
+    with: { allocations: { with: { invoice: ofInvoice }, orderBy: { invoiceId: "asc" } } },
+    orderBy: { id: "asc" },
+  });
+  return Array.map(found, ({ allocations, ...transaction }) => {
+    const isOfIt = Array.contains(
+      [transaction.id, transaction.refundOf, transaction.strikeOf, transaction.restoreOf],
+      id,
+    );
+    const theirs = Array.filter(allocations, ({ invoiceId }) => isOfIt || Array.contains(invoiceIds, invoiceId));
+    return {
+      // Another payment may have been for more than these invoices.
+      ...Ledger.movementFrom(
+        transaction,
+        isOfIt ? transaction.amount : Amount.sumAll(Array.map(theirs, Struct.get("amount"))),
+      ),
+      fee: transaction.fee,
+      invoices: Array.map(theirs, ({ invoice }) => Struct.pick(invoice, Struct.keys(InvoiceName.fields))),
+    } satisfies DisputedMovement;
+  });
+});
+
 /** A dispute with a first draft of its evidence from the records of the account, until staff write their own. */
 export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
   const found = yield* find(id);
@@ -332,6 +377,7 @@ export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
   const opened = yield* Effect.option(Modules.formerGateway(found.gateway));
   const draft: Evidence = {
     ...empty,
+    ...(yield* rulesTold),
     productDescription: Array.join(Array.map(items, Struct.get("description")), "\n"),
     customerName: name,
     customerEmailAddress: email ?? "",
@@ -346,12 +392,17 @@ export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
   };
   return {
     ...entryOf(found),
-    payment: { ...Struct.pick(payment, ["id", "reference"]), amount: { amount: payment.amount, currency } },
+    payment: {
+      ...Struct.pick(payment, ["id", "reference", "method", "paidOn"]),
+      amount: { amount: payment.amount, currency },
+    },
     evidence: found.evidence ?? draft,
+    isDraft: found.evidence === null,
     submittedAt: found.submittedAt,
     isAnsweredHere: Option.exists(opened, (gateway) => gateway.answer !== undefined),
     link: Option.getOrNull(Option.flatMapNullishOr(opened, (gateway) => gateway.disputesPage?.href)),
     outcome: outcomeOf(found.state, payment),
+    movements: yield* movementsOf(payment.id, Array.map(invoices, Struct.get("id"))),
   } satisfies DisputeView;
 });
 

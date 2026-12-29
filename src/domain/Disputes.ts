@@ -2,9 +2,9 @@
  * Payments that a customer has questioned at their bank or at the payment
  * provider, and what the operator answers.
  */
-import { Schema, Struct } from "effect";
+import { Array, Schema, SchemaIssue, String, Struct } from "effect";
 
-import { CustomerId, DisputeId, InvoiceId, TransactionId } from "./Ids.ts";
+import { CustomerId, DisputeId, InvoiceId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { ordering } from "./Page.ts";
@@ -64,8 +64,33 @@ export const Evidence = Schema.Struct({
 });
 export type Evidence = typeof Evidence.Type;
 
-/** What staff answer: the evidence, and whether it goes to the bank now, after which it can change no more. */
-export const Answer = Schema.Struct({ evidence: Evidence, submit: Schema.Boolean });
+/** What a bank asks for whatever the dispute is about. The rest is sent if there is something to say. */
+export const neededEvidence = [
+  "productDescription",
+  "serviceDate",
+  "accessActivityLog",
+  "customerName",
+  "cancellationPolicyDisclosure",
+  "refundPolicyDisclosure",
+] as const satisfies ReadonlyArray<keyof Evidence>;
+
+/** What is still missing before the evidence can go to the bank. */
+export const missingIn = (evidence: Evidence): ReadonlyArray<(typeof neededEvidence)[number]> =>
+  Array.filter(neededEvidence, (key) => String.isEmpty(String.trim(evidence[key])));
+
+/**
+ * What staff answer: the evidence, and whether it goes to the bank now, after which it can change no more. The bank reads
+ * it only once, so nothing that it asks for may be missing then.
+ */
+export const Answer = Schema.Struct({ evidence: Evidence, submit: Schema.Boolean }).check(
+  Schema.makeFilter(
+    ({ evidence, submit }) => {
+      const [first] = submit ? missingIn(evidence) : [];
+      return first === undefined || { path: ["evidence", first], issue: new SchemaIssue.MissingKey(undefined) };
+    },
+    { expected: "evidence for all that the bank asks for", problem: { _tag: "Missing" } },
+  ),
+);
 export type Answer = typeof Answer.Type;
 
 /** A line in the list of disputes. */
@@ -92,22 +117,6 @@ export type DisputeEntry = typeof DisputeEntry.Type;
 /** One that is not over, as it is told of the payment or the customer that it is about. */
 export const OpenDispute = Schema.Struct(Struct.pick(DisputeEntry.fields, ["id", "amount", "state", "dueBy"]));
 export type OpenDispute = typeof OpenDispute.Type;
-
-/** A dispute with the payment that it is about. */
-export const DisputeView = Schema.Struct({
-  ...DisputeEntry.fields,
-  payment: Schema.Struct({ id: TransactionId, reference: Schema.String, amount: Money }),
-  /** What was written for the bank so far, or a draft from the records of the account. */
-  evidence: Evidence,
-  submittedAt: Schema.NullOr(Schema.DateTimeUtc),
-  /** Whether staff answer it here. Otherwise they do so at the provider. */
-  isAnsweredHere: Schema.Boolean,
-  /** Where staff answer it at the provider, if they do so there. */
-  link: Schema.NullOr(Schema.String),
-  /** What it means for the payment, once it is over. */
-  outcome: Schema.NullOr(DisputeOutcome),
-});
-export type DisputeView = typeof DisputeView.Type;
 
 /**
  * By the moment until which staff can answer. What they cannot answer any more comes after that: first what the bank

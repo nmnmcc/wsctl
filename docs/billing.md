@@ -1657,6 +1657,13 @@ customer, since when, and until when, they had what the invoices are for, and th
 account, each with its time and the address that it came from. Orders, tickets and sign-ins are among them. Read it before you send it,
 as the bank shows it to the customer.
 
+What the records do not have is your rules for cancelling and for refunds. You write them the first time, and later drafts take
+them from the evidence that you sent last. The page says how much of what a bank asks for is there, and **Send to the bank** works
+only once nothing of it is missing, as evidence goes there once and cannot change after that. **Save** keeps a draft until then.
+
+Once a dispute is over, its page has what moved for it: the payment, what took it back, what the provider kept, and what the same
+invoices got since.
+
 Who sees disputes, who answers them and who gives them up are three permissions of their own: **See disputed payments**,
 **Answer disputes with evidence** and **Give up disputes**.
 

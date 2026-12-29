@@ -593,10 +593,7 @@ export const StaffRoute = Route.union({
     search: { ...CreditHoldingFilter.fields, changesBefore: CreditMoveFilter.fields.before, edit: asked },
   }),
   Balances: Route.make("/admin/balances/providers"),
-  Dispute: Route.make("/admin/disputes/:id", {
-    params: { id: DisputeId },
-    search: { form: Schema.optionalKey(Schema.Literals(["answer"])) },
-  }),
+  Dispute: Route.make("/admin/disputes/:id", { params: { id: DisputeId } }),
   PayoutRequest: Route.make("/admin/payout-requests/:id", {
     params: { id: PayoutRequestId },
     search: { form: Schema.optionalKey(Schema.Literals(["pay", "decline"])) },

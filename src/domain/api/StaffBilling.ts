@@ -40,7 +40,8 @@ import {
   StaffCreditEntryView,
 } from "../Credit.ts";
 import { Debtor, DebtorFilter, DebtorOrder, Reminder } from "../Debtors.ts";
-import { Answer, DisputeEntry, DisputeFilter, DisputeOrder, DisputeView } from "../Disputes.ts";
+import { Answer, DisputeEntry, DisputeFilter, DisputeOrder } from "../Disputes.ts";
+import { DisputeView } from "../DisputeView.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { HoldInput } from "../Hold.ts";
 import {
