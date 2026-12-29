@@ -13,7 +13,7 @@ import {
 import { NotFound, Refused } from "../Errors.ts";
 import { CustomerId, DataRequestId } from "../Ids.ts";
 import { Page } from "../Page.ts";
-import { AreaOfStaff, Confirmed, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 export class CustomerDataApi extends HttpApiGroup.make("customerData")
   .add(
@@ -52,11 +52,19 @@ export class DataRequestsApi extends HttpApiGroup.make("dataRequests")
      * Answers somebody who wants to know what is kept about them. With `withNotes` they can load for 30 days what staff
      * noted about them as well.
      */
-    HttpApiEndpoint.post("tell", "/data-requests/:id/tell", { params, payload: Telling, error }).middleware(Confirmed),
+    HttpApiEndpoint.post("tell", "/data-requests/:id/tell", { params, payload: Telling, error })
+      .annotate(NeedsOfStaff, "customers.close")
+      .middleware(Confirmed),
     /** Says to a customer why nothing is erased now. They get a mail with the reasons. */
-    HttpApiEndpoint.post("decline", "/data-requests/:id/decline", { params, payload: ErasureRefusal, error }),
+    HttpApiEndpoint.post("decline", "/data-requests/:id/decline", { params, payload: ErasureRefusal, error }).annotate(
+      NeedsOfStaff,
+      "customers.close",
+    ),
     /** Takes longer for the answer, at most three times as long as usual, and tells the customer why. */
-    HttpApiEndpoint.post("postpone", "/data-requests/:id/postpone", { params, payload: Postponement, error }),
+    HttpApiEndpoint.post("postpone", "/data-requests/:id/postpone", { params, payload: Postponement, error }).annotate(
+      NeedsOfStaff,
+      "customers.close",
+    ),
   )
   .annotate(AreaOfStaff, "customers.close")
   .middleware(StaffAccess)

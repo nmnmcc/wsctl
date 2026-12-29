@@ -115,7 +115,10 @@ export const OwnData = Schema.Struct({
 export type OwnData = typeof OwnData.Type;
 
 /** Whether the file has what staff noted, for whoever was given it. */
-export const OwnFileQuery = Schema.Struct({ notes: Schema.optionalKey(Schema.Literal("yes")) });
+export const OwnFileQuery = Schema.Struct({
+  /** Whether what staff noted for themselves is in it as well, which only they allow, and for 30 days. */
+  notes: Schema.optionalKey(Schema.Literal("yes")),
+});
 export type OwnFileQuery = typeof OwnFileQuery.Type;
 
 export const DataRequestView = Schema.Struct({

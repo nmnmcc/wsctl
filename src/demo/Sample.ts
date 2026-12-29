@@ -2287,6 +2287,10 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     { discard: true },
   );
   yield* visitor.customer.affiliate.join({ payload: { code: "lena" } });
+  // She wants to know more than the copy of her data tells, which she can load herself.
+  yield* visitor.customer.ownData.ask({
+    payload: { kind: "access", words: "Which other companies have received our address?" },
+  });
 
   yield* office.staff.fields.addField({
     payload: yield* given(NewField, {

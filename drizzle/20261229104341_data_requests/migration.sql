@@ -17,4 +17,5 @@ CREATE TABLE "data_requests" (
 CREATE INDEX "data_requests_customer_id_index" ON "data_requests" ("customer_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "data_requests_waiting" ON "data_requests" ("customer_id","kind") WHERE "answer" is null;--> statement-breakpoint
 ALTER TABLE "data_requests" ADD CONSTRAINT "data_requests_customer_id_customers_id_fkey" FOREIGN KEY ("customer_id") REFERENCES "customers"("id");--> statement-breakpoint
-ALTER TABLE "data_requests" ADD CONSTRAINT "data_requests_admin_id_admins_id_fkey" FOREIGN KEY ("admin_id") REFERENCES "admins"("id") ON DELETE SET NULL;
+ALTER TABLE "data_requests" ADD CONSTRAINT "data_requests_admin_id_admins_id_fkey" FOREIGN KEY ("admin_id") REFERENCES "admins"("id") ON DELETE SET NULL;--> statement-breakpoint
+CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON "data_requests" FOR EACH STATEMENT EXECUTE FUNCTION note_change();
