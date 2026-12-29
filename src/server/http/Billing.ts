@@ -273,6 +273,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     foreseeRefund: ({ params, payload }) => CorrectionPreviews.ofRefund(params.id, payload),
     strikePayment: ({ params }) => explained(Payments.strike(params.id)),
     disputes: ({ query }) => inquiry(Disputes.list(query)),
+    disputeCounts: ({ query }) => inquiry(Disputes.counts(query)),
     dispute: ({ params }) => inquiry(Disputes.view(params.id)),
     answerDispute: ({ params, payload }) => explained(Disputes.answer(params.id, payload.evidence, payload.submit)),
     acceptDispute: ({ params }) => explained(Disputes.accept(params.id)),

@@ -39,6 +39,7 @@ import * as Campaigns from "./Campaigns.ts";
 import * as CorrectionList from "./CorrectionList.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Disputes from "./Disputes.ts";
 import * as DomainList from "./DomainList.ts";
 import * as FollowUps from "./FollowUps.ts";
 import * as InvoiceList from "./InvoiceList.ts";
@@ -130,6 +131,10 @@ const matches = (conditions: ViewConditions, most: number) =>
       ),
     Transactions: ({ filter }) =>
       Effect.map(Transactions.newest(filter, most), (found) =>
+        Array.map(found, ({ id, reference }) => ({ id, about: null, title: reference })),
+      ),
+    Disputes: ({ filter }) =>
+      Effect.map(Disputes.newest(filter, most), (found) =>
         Array.map(found, ({ id, reference }) => ({ id, about: null, title: reference })),
       ),
     Tickets: ({ filter }) => Effect.map(Support.idsOf(filter, most), being("Ticket")),

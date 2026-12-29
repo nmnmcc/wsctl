@@ -1623,10 +1623,11 @@ paid for, the plan cannot be changed again. If you give the change away with a c
 
 A customer can dispute a payment at their bank or at PayPal. The payment providers tell wsctl, and **Billing → Disputes** lists each
 dispute with where it stands: **Response needed**, **Waiting** for the bank or the customer, **Won** or **Lost**. What you
-have to answer first is at the top. Staff who get
-mails about **Disputed payments** hear of each new one.
+have to answer first is at the top. The list can be narrowed down to a reason, a payment provider and the days on which
+the disputes were opened, searched for a reference, a customer or the number of an invoice, and
+[kept as a view](operating.md#saved-views). Staff who get mails about **Disputed payments** hear of each new one.
 
-- A dispute at Stripe is answered on its page with **Respond**. wsctl fills in what the account says, such as the name,
+- A dispute at Stripe is answered on its page. wsctl fills in what the account says, such as the name,
   the address and what the invoices were for, and staff add the rest: when the service was given, that it was used, and
   your terms for cancelling and refunds. **Save** keeps it at Stripe as a draft. With **Send to the bank** it goes to
   the bank, after which it can change no more. Files cannot be attached here; add them at Stripe if you need them.

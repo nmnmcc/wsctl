@@ -3,7 +3,8 @@ import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Deferred, Effect, Fiber, Redacted, Ref, Schema, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import { Answer, missingIn } from "#domain/Disputes";
+import { CalendarDate } from "#domain/CalendarDate";
+import { Answer, type DisputeSelection, missingIn } from "#domain/Disputes";
 import { type CustomerId, InvoiceId, TransactionId } from "#domain/Ids";
 import { catalogs } from "#localization/Catalogs";
 import { disputeReason } from "#localization/Disputed";
@@ -57,10 +58,15 @@ const disputed = (changes: Partial<Extract<Event, { _tag: "Disputed" }>> = {}) =
 const disputeOf = (customerId: CustomerId) =>
   Database.use(({ read }) => known(read.query.disputes.findFirst({ where: { customerId } })));
 
+const longAgo = CalendarDate.make("2000-01-01");
 const until = (day: string) => DateTime.makeUnsafe(`${day}T12:00:00Z`);
 
 /** The disputes in the order of the list. */
 const inTurn = Effect.map(inquiry(Disputes.list({})), ({ entries }) => Array.map(entries, Struct.get("reference")));
+
+/** The disputes that are meant, the latest first. */
+const sought = (selection: DisputeSelection) =>
+  Effect.map(inquiry(Disputes.newest(selection, 10)), Array.map(Struct.get("reference")));
 
 const invoiceState = (id: InvoiceId) =>
   Effect.map(World.invoiceNow(id), ({ paid: got, status }) => ({ paid: got, status }));
@@ -82,6 +88,18 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
         ...Array.map(invoices, Struct.get("number")),
       ]);
       assert.deepStrictEqual(found, [["over", "INV-1"]]);
+      assert.deepStrictEqual(yield* inquiry(Disputes.counts({ invoiceId })), {
+        all: 5,
+        answer: 3,
+        waits: 1,
+        won: 1,
+        lost: 0,
+      });
+      assert.deepStrictEqual(yield* sought({ search: "wait" }), ["waits"]);
+      assert.lengthOf(yield* sought({ search: "inv-1" }), 5);
+      assert.lengthOf(yield* sought({ search: "inv-1", cause: "duplicate" }), 0);
+      assert.lengthOf(yield* sought({ from: longAgo }), 5);
+      assert.lengthOf(yield* sought({ until: longAgo }), 0);
     }),
   );
 

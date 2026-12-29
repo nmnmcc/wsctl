@@ -588,7 +588,7 @@ export const StaffRoute = Route.union({
     params: { id: TransactionId },
     search: { form: Schema.optionalKey(Schema.Literals(["edit", "refund"])) },
   }),
-  Disputes: Route.make("/admin/disputes", { search: DisputeFilter.fields }),
+  Disputes: Route.make("/admin/disputes", { search: { ...DisputeFilter.fields, saving } }),
   Credits: Route.make("/admin/balances", {
     /** `edit` asks whose credit is to be adjusted, and `changesBefore` is where the changes below the list go on. */
     search: { ...CreditHoldingFilter.fields, changesBefore: CreditMoveFilter.fields.before, edit: asked },

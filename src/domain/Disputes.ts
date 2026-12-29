@@ -4,12 +4,13 @@
  */
 import { Array, Schema, SchemaIssue, String, Struct } from "effect";
 
+import { CalendarDate } from "./CalendarDate.ts";
 import { CustomerId, DisputeId, InvoiceId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { ordering } from "./Page.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
-import { Notes } from "./Text.ts";
+import { Notes, OptionalLine } from "./Text.ts";
 
 /**
  * Where a dispute stands: the operator can still `answer` it, it `waits` for
@@ -106,6 +107,8 @@ export const DisputeEntry = Schema.Struct({
   /** The same in ours, if they say one of these. */
   cause: Schema.NullOr(DisputeCause),
   state: DisputeState,
+  /** What the provider has kept for it, once the payment has left the books. */
+  fee: Schema.NullOr(Money),
   /** Until when it can be answered, if it can. */
   dueBy: Schema.NullOr(Schema.DateTimeUtc),
   /** The invoices that the payment was for. */
@@ -127,10 +130,35 @@ export const DisputeOrder = ordering({
   usual: { by: "dueBy", isDescending: false },
 });
 
-export const DisputeFilter = Schema.Struct({
+/** Which disputes are meant. */
+export const DisputeSelection = Schema.Struct({
+  /** Part of what the provider calls it, of the number of an invoice, or of what the customer is called. */
+  search: Schema.optionalKey(OptionalLine),
   state: Schema.optionalKey(DisputeState),
+  /** Only those with this reason. */
+  cause: Schema.optionalKey(DisputeCause),
+  /** Only those at this payment provider. */
+  gateway: Schema.optionalKey(GatewayName),
+  /** The days on which they were opened, both included. */
+  from: Schema.optionalKey(CalendarDate),
+  until: Schema.optionalKey(CalendarDate),
   customerId: Schema.optionalKey(CustomerId),
   invoiceId: Schema.optionalKey(InvoiceId),
-  ...DisputeOrder.fields,
 });
+export type DisputeSelection = typeof DisputeSelection.Type;
+
+export const DisputeFilter = Schema.Struct({ ...DisputeSelection.fields, ...DisputeOrder.fields });
 export type DisputeFilter = typeof DisputeFilter.Type;
+
+export const DisputeCountsFilter = Schema.Struct(Struct.pick(DisputeSelection.fields, ["customerId", "invoiceId"]));
+export type DisputeCountsFilter = typeof DisputeCountsFilter.Type;
+
+/** How many disputes there are at all, and how many in each state. */
+export const DisputeCounts = Schema.Struct({
+  all: Schema.Int,
+  answer: Schema.Int,
+  waits: Schema.Int,
+  won: Schema.Int,
+  lost: Schema.Int,
+});
+export type DisputeCounts = typeof DisputeCounts.Type;
