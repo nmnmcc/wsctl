@@ -148,7 +148,7 @@ export const Credit = Html.component({
               SettingLines(h, [
                 {
                   key: "automatic",
-                  name: own.automatic,
+                  name: messages.common.charging.usesCredit,
                   end: CreditSwitch(h, { props: charging }),
                 },
               ]),

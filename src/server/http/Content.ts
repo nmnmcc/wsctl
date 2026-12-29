@@ -45,12 +45,16 @@ export const forReader = <A, E, R>(language: Language, run: (reader: Reader) => 
 const forAnyone = <A, E, R>(run: (reader: Reader) => Effect.Effect<A, E, R>) =>
   Effect.flatMap(office, ({ settings }) => forReader(settings.language, run));
 
+/** The same for a program that may not say a language. */
+const forProgram = <A, E, R>(language: Language | undefined, run: (reader: Reader) => Effect.Effect<A, E, R>) =>
+  language === undefined ? forAnyone(run) : forReader(language, run);
+
 export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
   handlers.handleAll({
     start: ({ query }) => inquiry(Front.start(query.language)),
     announcements: ({ query }) => forReader(query.language, (reader) => inquiry(Announcements.shown(reader, query))),
     announcementMonths: () => forAnyone((reader) => inquiry(Announcements.months(reader))),
-    newsFeed: ({ query }) => inquiry(Feeds.news(query.language)),
+    newsFeed: ({ query }) => forProgram(query.language, ({ language }) => inquiry(Feeds.news(language))),
     announcement: ({ params, query }) =>
       forReader(query.language, (reader) => inquiry(Announcements.page(params.id, reader))),
     countAnnouncementView: ({ params }) => forAnyone((reader) => Announcements.countView(params.id, reader)),
@@ -81,9 +85,9 @@ export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
       forReader(query.language, (reader) => inquiry(Network.issue(params.id, reader))),
     issueNotices: ({ query }) => forReader(query.language, (reader) => inquiry(Network.notices(reader))),
     networkServers: () => forAnyone((reader) => inquiry(Network.serverList(reader))),
-    networkFeed: ({ query }) => forReader(query.language, (reader) => inquiry(Feeds.network(reader))),
+    networkFeed: ({ query }) => forProgram(query.language, (reader) => inquiry(Feeds.network(reader))),
     maintenanceCalendar: ({ query }) =>
-      forReader(query.language, (reader) => inquiry(Feeds.maintenance(reader, query.issue))),
+      forProgram(query.language, (reader) => inquiry(Feeds.maintenance(reader, query.issue))),
   }),
 );
 

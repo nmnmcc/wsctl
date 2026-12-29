@@ -202,7 +202,7 @@ export const account: CustomerTexts["account"] = {
     correspondence: "账单与账户邮箱",
     email: "账户邮箱",
     saved: "已保存；已通知原地址",
-    goesTo: (kind: string, name: string) => `${kind}发给 ${name}`,
+    goesTo: (kind: string, name: string) => `${kind} 发给 ${name}`,
     /** Why mails of a kind cannot stop going to the address of the account. */
     alone: (kind: string) => `${kind}：唯一收件人`,
     always: (kind: string) => `${kind}：始终发往此地址`,

@@ -462,15 +462,21 @@ export const ofStaff = Effect.fnUntraced(function* (
   ];
 });
 
-/** Whoever gets some reports: those of the staff who may still see them, and the others who were named. */
 const ofSubscribers = Effect.fnUntraced(function* (id: DispatchId) {
   const { settings } = yield* Office;
-  const { addresses, colleagues } = yield* Dispatches.subscribersOf(id);
+  return Array.map(yield* Dispatches.subscribersOf(id), (admin) => adminOf(admin, settings));
+});
+
+const ofOutsiders = Effect.fnUntraced(function* (id: DispatchId) {
+  const { settings } = yield* Office;
   const reads = { language: settings.language, region: companyCountry(settings), timeZone: null };
-  return [
-    ...Array.map(colleagues, (admin) => adminOf(admin, settings)),
-    ...Array.map(addresses, (address): Reader => ({ address, name: null, reads, customerId: null, getsIn: false })),
-  ];
+  return Array.map(yield* Dispatches.outsidersOf(id), (address): Reader => ({
+    address,
+    name: null,
+    reads,
+    customerId: null,
+    getsIn: false,
+  }));
 });
 
 /** Those among whom nobody gets a mail that is meant for somebody else. */
@@ -533,6 +539,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
     Prospect: ({ quoteId }) => ofProspect(quoteId),
     Follower: ({ email }) => ofFollower(email, message),
     Subscribers: ({ dispatchId }) => ofSubscribers(dispatchId),
+    Outsiders: ({ dispatchId }) => ofOutsiders(dispatchId),
     Colleague: ({ id, notice }) => ofColleague(id, notice, message),
     Staff: ({ also = [], notice }) => ofStaff(notice, message, subject.ticket, also),
   });

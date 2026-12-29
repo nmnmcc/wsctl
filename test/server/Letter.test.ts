@@ -69,10 +69,12 @@ layer(Post.layer)("Letters", (test) => {
       const [, href = "", label] = button.exec(html) ?? [];
       assert.strictEqual(label, "Jetzt bezahlen");
       assert.include(text, `\n\nJetzt bezahlen: ${href}\n`);
-      // Within a sentence it is a link as any other, and so are those of the entries of a list.
+      // Within a sentence it is a link as any other. That of an entry of a list has a name in a line of its own.
       const own = yield* written("Customer", "See {{link}} for all.", "{{#invoices}}", "{{link}}", "{{/invoices}}");
       assert.notMatch(own.html, button);
-      assert.lengthOf([...String.matchAll(/<a href="https:\/\/my\.example\/login"/g)(own.html)], 2);
+      const page = "https://my.example/login";
+      assert.match(own.html, /<p[^>]*>See <a href="([^"]*)"[^>]*>\1<\/a> for all\.<br><a href="\1"[^>]*>Open<\/a>/u);
+      assert.include(own.text, `See ${page} for all.\nOpen: ${page}\n`);
     }),
   );
 

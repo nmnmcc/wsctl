@@ -803,6 +803,10 @@ export const dispatches = snakeCase.table("dispatches", {
   rhythm: json(Rhythm).notNull(),
   /** The hour of the day where the operator is. */
   hour: integer().notNull(),
+  /** Whoever said last what goes to whom. It leaves the house only as long as they may see all of it. */
+  authorId: uuid()
+    .$type<AdminId>()
+    .references(() => admins.id, { onDelete: "set null" }),
   period: text().$type<Period>().notNull(),
   withFiles: boolean().notNull(),
   /** Those who get it and do not work here. */

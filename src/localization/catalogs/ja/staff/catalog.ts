@@ -65,7 +65,7 @@ export const catalog: StaffTexts["catalog"] = {
     traits: "比較表",
     addTrait: "比較項目を追加",
     trait: "比較項目",
-    addMeasure: (name: string) => `${name}を追加`,
+    addMeasure: (name: string) => `${name} を追加`,
     amount: "内容",
     included: "あり",
   },

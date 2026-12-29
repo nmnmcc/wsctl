@@ -13,6 +13,7 @@ import type { ContactId, CustomerId, UserId } from "#domain/Ids";
 import { Email } from "#domain/Text";
 import { Actor } from "#server/Actor";
 import * as Contacts from "#server/Contacts";
+import * as Credentials from "#server/Credentials";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Handovers from "#server/Handovers";
@@ -332,6 +333,38 @@ layer(services, { buildPerTest: true })("An account that is offered to a member"
       assert.deepStrictEqual(others, []);
       World.isWith(former, { id: place.id, email: ada.email, name: "Ada Lovelace", state: "member" });
       assert.deepStrictEqual(former?.copies, ["invoice", "product"]);
+    }),
+  );
+
+  test.effect("has its owner until then in it with an address at which its next owner was reached there", () =>
+    Effect.gen(function* () {
+      const ada = yield* World.addCustomer();
+      const next = yield* addMember(ada.id, { email: charles });
+      // A contact keeps its address if somebody else there has the new one.
+      yield* addContact(ada.id, { email: joan });
+      yield* operation(Credentials.moveUser(next.userId, joan));
+      yield* operation(Credentials.moveUser(ada.ownerId, charles));
+      assert.strictEqual(yield* outcome(World.onAccount(ada.id, Handovers.giveNow(next.id))), "done");
+      assert.strictEqual((yield* customer(ada.id)).ownerId, next.userId);
+      const former = Array.filter(yield* membersOf(ada.id), ({ state }) => state === "member");
+      assert.deepStrictEqual(Array.map(former, Struct.pick(["name", "email"])), [
+        { name: "Ada Lovelace", email: charles },
+      ]);
+    }),
+  );
+
+  test.effect("stays with its owner if their address is that of another member", () =>
+    Effect.gen(function* () {
+      const ada = yield* World.addCustomer();
+      const next = yield* addMember(ada.id, { email: charles });
+      const other = yield* addMember(ada.id, { email: joan });
+      const grace = Email.make("grace@example.org");
+      yield* addContact(ada.id, { email: grace });
+      yield* operation(Credentials.moveUser(other.userId, grace));
+      yield* operation(Credentials.moveUser(ada.ownerId, joan));
+      const given = yield* outcome(World.onAccount(ada.id, Handovers.giveNow(next.id)));
+      assert.strictEqual(given, "contacts_email_taken");
+      assert.strictEqual((yield* customer(ada.id)).ownerId, ada.ownerId);
     }),
   );
 

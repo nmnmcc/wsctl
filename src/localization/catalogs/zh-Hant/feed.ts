@@ -7,6 +7,6 @@ export const feed: Messages["feed"] = {
   calendar: (company) => `${company} 行事曆`,
   due: (what, name) => `${what}：${name}`,
   issue: (title, status) => `${title}（${status}）`,
-  outage: (parts) => `${parts}無法存取`,
+  outage: (parts) => `${parts} 無法存取`,
   begins: (moment) => `開始時間：${moment}`,
 };

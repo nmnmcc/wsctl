@@ -36,9 +36,19 @@ export const running = (browser: BrowserType) =>
 
 export const browsers = running(chromium);
 
+const visitors = MutableRef.make(0);
+
+/**
+ * A browser of somebody who was never there. They come from an address of their own, as people do: from one address wsctl
+ * lets only so many register, or try something else, within an hour, and a file has more of them than that.
+ */
 export const visitor = (browser: Browser, options: BrowserContextOptions) =>
   Effect.acquireRelease(
-    asked(() => browser.newContext(options)),
+    Effect.suspend(() => {
+      const number = MutableRef.incrementAndGet(visitors);
+      const address = `198.18.${Math.floor(number / 256)}.${number % 256}`;
+      return asked(() => browser.newContext({ ...options, extraHTTPHeaders: { "x-forwarded-for": address } }));
+    }),
     (context) => asked(() => context.close()),
   );
 

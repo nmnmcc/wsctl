@@ -379,7 +379,7 @@ export const customers: StaffTexts["customers"] = {
     twoStep: "兩步驟驗證",
     person: "查看使用者",
     saveAndInvite: "儲存並邀請",
-    invitation: (days: string) => `邀請，${days}內有效`,
+    invitation: (days: string) => `邀請，${days} 內有效`,
     inviteAgain: "重新邀請",
     invited: "邀請已寄出",
     isPayer: "帳單抬頭",

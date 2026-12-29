@@ -29,6 +29,8 @@ const Feed = Schema.String.pipe(HttpApiSchema.asText({ contentType: "application
 /** Some of it is only for whoever is signed in. */
 const guarded = [...error, Unauthorized];
 const query = { language: Language };
+/** What programs of readers ask for, without saying a language if whoever set them up left it out. */
+const asked = { language: Schema.optionalKey(Language) };
 const article = { slug: Slug };
 
 export class ContentApi extends HttpApiGroup.make("content")
@@ -46,8 +48,8 @@ export class ContentApi extends HttpApiGroup.make("content")
       success: Schema.Array(AnnouncementMonth),
       error,
     }),
-    /** The latest news for feed readers, as Atom. */
-    HttpApiEndpoint.get("newsFeed", "/feeds/news", { query, success: Feed, error }),
+    /** The latest news for feed readers, as Atom, in the language of the operator if none is asked for. */
+    HttpApiEndpoint.get("newsFeed", "/feeds/news", { query: asked, success: Feed, error }),
     /** An announcement, who has written it, and those around it. */
     HttpApiEndpoint.get("announcement", "/announcements/:id", {
       params: { id: AnnouncementId },
@@ -137,11 +139,14 @@ export class ContentApi extends HttpApiGroup.make("content")
       success: Schema.Array(NetworkServer),
       error: guarded,
     }),
-    /** The latest outages and maintenance for feed readers, as Atom. */
-    HttpApiEndpoint.get("networkFeed", "/feeds/network", { query, success: Feed, error: guarded }),
-    /** The planned work for calendar programs, as iCalendar: all of it, or only the one that is named. */
+    /** The latest outages and maintenance for feed readers, as Atom, in the language of the operator if none is asked for. */
+    HttpApiEndpoint.get("networkFeed", "/feeds/network", { query: asked, success: Feed, error: guarded }),
+    /**
+     * The planned work for calendar programs, as iCalendar: all of it, or only the one that is named. It is in the
+     * language of the operator if none is asked for.
+     */
     HttpApiEndpoint.get("maintenanceCalendar", "/calendars/maintenance", {
-      query: { ...query, issue: Schema.optionalKey(NetworkIssueId) },
+      query: { ...asked, issue: Schema.optionalKey(NetworkIssueId) },
       success: Calendar,
       error: guarded,
     }),

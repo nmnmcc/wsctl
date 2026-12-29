@@ -684,7 +684,8 @@ wsctl did not run goes out once.
 
 Whoever sets it up needs **Change** of the settings, and must be allowed to see every report and every record that goes out. The same
 is true of each colleague who gets it. Whose role no longer has one of them gets no more of these mails, which the list says beside
-their name. **Operations → Logs → Sent emails** has each of them without its figures and files. An export that goes out regularly cannot be deleted.
+their name. Other addresses and the server get no more either once whoever saved it last has left or may no longer see all of it:
+the list says so, the sending is among the [failed jobs](#work-in-the-background), and it goes on once somebody saves it who may. **Operations → Logs → Sent emails** has each of them without its figures and files. An export that goes out regularly cannot be deleted.
 
 ## Books for your accountant
 

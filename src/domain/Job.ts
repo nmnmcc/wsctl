@@ -122,8 +122,10 @@ export const Recipient = Schema.TaggedUnion({
   Payer: { customerId: CustomerId, to: Email, language: Language },
   /** Whoever a quote is for, without being a customer. */
   Prospect: { quoteId: QuoteId },
-  /** Whoever gets some reports, as long as they may see them. */
+  /** Those of the staff who get some reports, as long as they may see them. */
   Subscribers: { dispatchId: DispatchId },
+  /** Others who get them, as long as whoever has said so may see them. */
+  Outsiders: { dispatchId: DispatchId },
   /** Somebody without an account who follows the network, or is asked whether they want to. */
   Follower: { email: Email },
   /** An administrator, as far as they want to be told of such things. */

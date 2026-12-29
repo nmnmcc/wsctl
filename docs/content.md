@@ -179,7 +179,8 @@ beside the news. The log keeps when they did so.
 The list says under **Views** how often each piece was read. Each reader counts once a day.
 
 Programs can follow the news, too. Each language has a **feed** in the Atom format, which every feed reader knows. Browsers and
-readers find it by themselves on the page with the news, where there is also a link to it.
+readers find it by themselves on the page with the news, where there is also a link to it. An address without a language gives
+the feed in that of your settings.
 
 Under **Settings → Help, news and network** you choose the networks on which readers can **share** news. Below each
 piece of news there is a plain link to them then. No script of these networks is in your pages, and they learn nothing

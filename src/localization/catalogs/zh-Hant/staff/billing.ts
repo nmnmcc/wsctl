@@ -313,7 +313,7 @@ export const billing: StaffTexts["billing"] = {
     sendAgain: "重新寄送",
     sent: "已寄出",
     accept: "代客戶接受",
-    dueInvoice: (day: string) => `帳單，${day}到期`,
+    dueInvoice: (day: string) => `帳單，${day} 到期`,
     told: {
       title: "接受情況",
       way: "接受方式",

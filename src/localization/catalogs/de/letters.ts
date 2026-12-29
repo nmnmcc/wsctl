@@ -201,7 +201,7 @@ export const letters: LetterWords = {
     customer: "Kundenkonto",
     dated: "Datum",
     deletedOn: "Löschen der Daten am",
-    daysLate: "Überfällig seit",
+    daysLate: "Überfällig",
     deposit: "Anzahlung",
     device: "Gerät",
     domain: "Domain",

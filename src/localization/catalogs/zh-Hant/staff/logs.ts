@@ -20,7 +20,7 @@ const marks: Readonly<Record<TaskMark, string>> = {
 
 export const logs: StaffTexts["logs"] = {
   when: "時間",
-  mailTo: (address) => `寄給${address}的郵件`,
+  mailTo: (address) => `寄給 ${address} 的郵件`,
   mailToSeveral: (count) => `寄給 ${count.text} 個地址的郵件`,
   entry: "內容",
   kind: "類型",
@@ -247,7 +247,7 @@ export const logs: StaffTexts["logs"] = {
       about: (task: string, object: string) => `${task}：${object}`,
       /** What an invoice renews, and from which day. */
       from: (names: string, day: string) => `${names}，${day} 起`,
-      more: (names: string, count: Count) => `${names}等，另有 ${count.text} 項`,
+      more: (names: string, count: Count) => `${names} 等，另有 ${count.text} 項`,
       others: "其他項目",
       invoice: (number: string) => `帳單 ${number}`,
       order: (number: string) => `訂單 ${number}`,

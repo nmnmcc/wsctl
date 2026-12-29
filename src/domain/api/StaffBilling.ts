@@ -82,6 +82,7 @@ import {
   MoneyOut,
   Keepers,
   Keeping,
+  OwnCharging,
   PayMethodEdit,
   PayMethodOrder,
   PayMethodView,
@@ -642,6 +643,8 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Schema.Array(PayMethodView),
       error,
     }),
+    /** How the invoices of a customer are paid by themselves, which the customer decides. */
+    HttpApiEndpoint.get("charging", "/customers/:id/charging", { params: customer, success: OwnCharging, error }),
     /** The ways to pay that are in use, in the order in which customers see them, with what keeps any from a customer. */
     HttpApiEndpoint.get("waysToPay", "/customers/:id/ways-to-pay", { params: customer, success: WaysTried, error }),
     /** The payment providers with which a payment method can be kept for a customer. */

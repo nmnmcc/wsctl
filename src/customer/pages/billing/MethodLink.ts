@@ -124,7 +124,7 @@ export const MethodLink = Html.component({
                   [share.customer, customer],
                   payee,
                   [document.validUntil, Day(h, words, until)],
-                  [own.automatic, isAutomatic ? common.yes : common.no],
+                  [common.charging.automatic, isAutomatic ? common.yes : common.no],
                 ]),
                 aside: [
                   Array.isReadonlyArrayNonEmpty(invoices) &&

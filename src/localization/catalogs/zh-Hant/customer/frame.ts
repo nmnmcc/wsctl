@@ -15,11 +15,7 @@ export const frame: CustomerTexts["frame"] = {
     privacy === null ? ["接受", terms] : ["接受", terms, "和", privacy],
   privacyChoices: "隱私選項",
   closedToOthers: "對客戶關閉，內部仍可存取",
-  issues: {
-    since: (moment: string): string => `自 ${moment} 起`,
-    planned: (moment: string): string => `計畫自 ${moment} 起`,
-    close: (issue: string): string => `關閉通知：${issue}`,
-  },
+  closeIssue: (issue: string): string => `關閉通知：${issue}`,
   unverified: "電子郵件地址未驗證",
   sendAgain: "重新傳送連結",
   sent: "連結已傳送",

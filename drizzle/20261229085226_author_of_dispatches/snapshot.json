@@ -1,0 +1,90 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b27d8e29-35cc-41c1-b662-8e50071ee3f0",
+  "prevIds": [
+    "0c6ed779-6434-4833-8351-933c4037b914"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "dispatches",
+        "author_id"
+      ],
+      "writes": [
+        "s|col|public.dispatches.author_id",
+        "n|col|public.dispatches.author_id",
+        "e|col|public.dispatches.author_id"
+      ],
+      "reads": [
+        "n|tbl|public.dispatches",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "dispatches"
+      ],
+      "writes": [
+        "s|fk|public.dispatches.dispatches_author_id_admins_id_fkey",
+        "n|fk|public.dispatches.dispatches_author_id_admins_id_fkey",
+        "e|fk|public.dispatches.dispatches_author_id_admins_id_fkey",
+        "n|con|public.dispatches.dispatches_author_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.dispatches",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.dispatches.author_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatches",
+        "name": "author_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatches",
+        "name": "dispatches_author_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "author_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

@@ -54,7 +54,7 @@ export const document: Messages["document"] = {
   net: "小計（未稅）",
   tax: (name, rate, base) => `${name}（${rate}，應稅金額 ${base}）`,
   gross: "合計（含稅）",
-  taxIncluded: (name, rate, base) => `其中${name}（${rate}，應稅金額 ${base}）`,
+  taxIncluded: (name, rate, base) => `其中 ${name}（${rate}，應稅金額 ${base}）`,
   times: (count, what) => `${what} ×\u00a0${count}`,
   others: (count) => `另外 ${count.text} 項`,
   valueAddedTax: "增值稅",

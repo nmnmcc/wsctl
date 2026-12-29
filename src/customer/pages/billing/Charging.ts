@@ -33,7 +33,7 @@ export const CreditSwitch = Html.component({
   props: OwnCharging,
   model: Schema.Null,
   message: Schema.Never,
-  reads: { texts: Texts },
+  reads: { words: Words, texts: Texts },
 }).make({
   init: () => null,
   update: ($) => $.model,
@@ -45,7 +45,7 @@ export const CreditSwitch = Html.component({
         id: "automatic-credit",
         isOn: h.props.usesCredit,
         isOff: false,
-        label: own.automatic,
+        label: h.reads.words.messages.common.charging.usesCredit,
         isBare: true,
         told: { on: own.turnedOn, off: own.turnedOff },
       },
@@ -65,27 +65,27 @@ export const ChargingRules = Html.component({
   props: OwnCharging,
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
-      const { credit, payMethods: own } = texts.billing;
+      const { words } = h.reads;
+      const { charging: own, saved } = words.messages.common;
       const { currency } = h.props;
       return ChargingForm(h, {
         props: {
           subject: null,
           initial: filled(Struct.omit(h.props, ["currency"])),
-          success: words.messages.common.saved,
+          success: saved,
         },
         view: (form) => {
           const fields = Fields.of(h, words, form, "rows");
           return fields.sheet(
             fields.group(
               "charging",
-              { label: own.settings },
+              { label: own.title },
               fields.checkbox(fields.cell("isAutomatic"), { label: own.automatic }),
               fields.optionalInteger(fields.cell("noticeDays"), {
                 label: own.notice,
@@ -93,7 +93,7 @@ export const ChargingRules = Html.component({
                 none: own.none,
               }),
               fields.optionalAmount(fields.cell("limit"), currency, { label: own.limit, none: own.none }),
-              fields.checkbox(fields.cell("usesCredit"), { label: credit.automatic }),
+              fields.checkbox(fields.cell("usesCredit"), { label: own.usesCredit }),
               fields.checkbox(fields.cell("chargesNext"), { label: own.next }),
             ),
             fields.save("side"),

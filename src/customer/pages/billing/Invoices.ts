@@ -101,7 +101,7 @@ export const Invoices = Html.component({
                 [own.late, h.span.class("late").children(format.number(late))],
                 [open.suspension, suspension === null ? null : Day(h, words, suspension)],
                 [method, kept],
-                [texts.billing.payMethods.automatic, automatic],
+                [common.charging.automatic, automatic],
                 [document.credit, credit],
               ])
             : Figures(h, [
@@ -112,7 +112,7 @@ export const Invoices = Html.component({
                   next === null ? null : Day(h, words, next.day),
                 ],
                 [method, kept],
-                [texts.billing.payMethods.automatic, automatic],
+                [common.charging.automatic, automatic],
                 [document.credit, credit],
                 [own.paidIn(String.slice(0, 4)(today)), format.money(known.paidThisYear)],
               ]);

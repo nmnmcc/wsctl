@@ -25,6 +25,7 @@ import { covers, grants, type Permission } from "#domain/Permission";
 import type { SessionView } from "#domain/Sessions";
 import { type AdminDetail, AdminInput, type ApiKeyView, type RoleView, WorkKind } from "#domain/Staff";
 import type { DepartmentView } from "#domain/Support";
+import { placeName } from "#entrance/Security";
 
 import { commands, queries } from "../../Client.ts";
 import { KeyState } from "../../Keys.ts";
@@ -220,13 +221,13 @@ export const Admin = Html.component({
               {
                 name: null,
                 isShort: true,
-                cell: ({ createdAt, device, id: sessionId }) =>
+                cell: (session) =>
                   SignOut(h, {
-                    key: sessionId,
+                    key: session.id,
                     props: {
-                      subject: { id, sessionId },
+                      subject: { id, sessionId: session.id },
                       label: common.signOut,
-                      object: common.about(messages.device(device), format.instant(createdAt)),
+                      object: placeName(words, session),
                       look: "text",
                     },
                   }),
