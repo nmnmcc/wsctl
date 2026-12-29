@@ -90,7 +90,7 @@ export const support: StaffTexts["support"] = {
     removeTag: (tag: string): string => `移除標籤「${tag}」`,
     describe: "編輯主旨",
     about: "詳細資訊",
-    ofMessage: (name: string, number: string): string => `${name}的第 ${number} 則訊息`,
+    ofMessage: (name: string, number: string): string => `${name} 的第 ${number} 則訊息`,
     give: {
       question: "轉交工單",
       consequence: "之後無法再檢視此工單；未傳送的內容會遺失",
@@ -163,7 +163,7 @@ export const support: StaffTexts["support"] = {
   composer: {
     ready: "回覆與文章",
     sendAndClose: "傳送並關閉",
-    goesOut: (delay) => `${delay}後寄出`,
+    goesOut: (delay) => `${delay} 後寄出`,
     draft: "草稿",
     draftAt: (at: string): string => `草稿 ${at}`,
     lost: "未儲存",
@@ -316,7 +316,7 @@ export const support: StaffTexts["support"] = {
       workMinutes: "工作分鐘",
       workHours: "工作小時",
     },
-    working: (time) => `${time}工作時間`,
+    working: (time) => `${time} 工作時間`,
     does: "操作",
     addAction: "新增操作",
     tells: "郵件通知對象",

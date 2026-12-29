@@ -46,7 +46,12 @@ const RemoveButton = Action.make("RemoveHostButton", Schema.Struct({ id: DomainI
 
 export const Hosts = Html.component({
   name: "DomainHosts",
-  props: Schema.Struct({ id: DomainId, name: HostName }),
+  props: Schema.Struct({
+    id: DomainId,
+    name: HostName,
+    /** Whether they are what the page is there for, or stand below something else. */
+    isMain: Schema.Boolean,
+  }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words },
@@ -57,7 +62,8 @@ export const Hosts = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { words } = h.reads;
-      const { id, name } = h.props;
+      const { id, isMain, name } = h.props;
+      const look = isMain ? "main" : "side";
       const { common, registry } = words.messages;
       const own = registry.hosts;
       const domain = words.format.host(name);
@@ -75,7 +81,7 @@ export const Hosts = Html.component({
                     return fields.form(
                       h.p(own.noList),
                       fields.text(fields.cell("label"), { label: own.name, unit: `.${domain}` }),
-                      fields.submit(common.remove),
+                      fields.submit(common.remove, look),
                     );
                   },
                 }),
@@ -126,7 +132,7 @@ export const Hosts = Html.component({
               return fields.form(
                 fields.text(fields.cell("label"), { label: own.name, hint: own.labelHint, unit: `.${domain}` }),
                 fields.lines(fields.cell("addresses"), { label: own.addressLines, hint: own.addressHint }),
-                fields.submit(common.save),
+                fields.submit(common.add, look),
               );
             },
           }),

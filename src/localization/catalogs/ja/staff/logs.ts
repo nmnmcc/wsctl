@@ -20,7 +20,7 @@ const marks: Readonly<Record<TaskMark, string>> = {
 
 export const logs: StaffTexts["logs"] = {
   when: "日時",
-  mailTo: (address) => `${address}へのメール`,
+  mailTo: (address) => `${address} へのメール`,
   mailToSeveral: (count) => `${count.text} 件のアドレスへのメール`,
   entry: "内容",
   kind: "種類",
@@ -198,9 +198,9 @@ export const logs: StaffTexts["logs"] = {
       ownDay: "各項目に設定された日",
       monthDay: (day: string) => `毎月 ${day} 日`,
       months: (months: Count) => plural(months, { other: `最後の支払いの ${months.text} か月後` }),
-      before: (days: string, mark: TaskMark) => `${marks[mark]}の ${days}前`,
+      before: (days: string, mark: TaskMark) => `${marks[mark]}の ${days} 前`,
       on: (mark: TaskMark) => `${marks[mark]}当日`,
-      after: (days: string, mark: TaskMark) => `${marks[mark]}の ${days}後`,
+      after: (days: string, mark: TaskMark) => `${marks[mark]}の ${days} 後`,
     },
     lastCount: "前回の件数",
     nextCount: "次回の件数",

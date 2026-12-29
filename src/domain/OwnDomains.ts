@@ -1,12 +1,9 @@
 /** A domain as the pages about it show it to the customer whose it is. */
 import { Schema, Struct } from "effect";
 
-import { CalendarDate } from "./CalendarDate.ts";
 import { DomainOffer } from "./DomainOffers.ts";
-import { DomainView } from "./Domains.ts";
-import { LateStage } from "./Extensions.ts";
+import { DomainView, LatePhase } from "./Domains.ts";
 import { ServiceId } from "./Ids.ts";
-import { Money } from "./Money.ts";
 import { OutlookEntry } from "./Renewals.ts";
 import { OwnServiceEntry } from "./Services.ts";
 import { SiteLead } from "./SiteLeads.ts";
@@ -15,20 +12,6 @@ import { HostName } from "./Text.ts";
 /** The pages about a domain beside its first one. */
 export const OwnDomainPart = Schema.Literals(["dns", "forwarding", "contacts", "security", "transfer"]);
 export type OwnDomainPart = typeof OwnDomainPart.Type;
-
-/** What a domain goes through after its expiry, as long as it can be renewed, with what that costs then, taxes included. */
-export const LatePhase = Schema.Struct({
-  stage: LateStage,
-  from: CalendarDate,
-  /** The last day of it. */
-  until: CalendarDate,
-  /** The usual price of a renewal with the extras of the domain. */
-  renewal: Money,
-  /** What is charged beside that because it is late. */
-  fee: Money,
-  total: Money,
-});
-export type LatePhase = typeof LatePhase.Type;
 
 export const OwnDomainView = Schema.Struct({
   ...DomainView.fields,

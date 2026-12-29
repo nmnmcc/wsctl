@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Redacted, Result, Schema, String } from "effect";
+import { Array, DateTime, Effect, Option, Redacted, Result, Schema, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { AccountOpening, ContactInput } from "#domain/Accounts";
@@ -168,7 +168,8 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
   test.effect("show on the phone who they are, with a PIN that staff can only compare", () =>
     Effect.gen(function* () {
       const { id } = yield* World.ownerOf((yield* World.addCustomer()).id);
-      const compare = (heard: string) => operation(PhonePins.compare(id, Redacted.make(heard)));
+      const compare = (heard: string) =>
+        Effect.map(operation(PhonePins.compare(id, Redacted.make(heard))), Struct.get("shown"));
       assert.strictEqual(yield* outcome(operation(PhonePins.renew(id))), "phone_pin_off");
       yield* World.setRules({ phonePin: true });
       assert.isTrue(Option.isNone(yield* inquiry(PhonePins.of(id))));
@@ -179,21 +180,22 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       assert.match(pin, /^\d{6}$/);
       assert.strictEqual(yield* compare(`${String.slice(0, 3)(pin)} ${String.slice(3)(pin)}`), "pin");
       assert.isNull(yield* compare(String.slice(1)(pin)));
-      yield* Effect.ignore(compare(pin));
+      yield* World.setRules({ phonePin: false });
+      assert.isNull(yield* compare(pin), "one from before counts for nothing while there are none");
+      yield* World.setRules({ phonePin: true });
       yield* Effect.ignore(compare(pin));
       // Not even the right one is confirmed any more, so that nobody finds it by trying.
       assert.strictEqual(yield* outcome(compare(pin)), "TooMany");
     }),
   );
 
-  test.effect("show the same with a code from a mail, once and within ten minutes", () =>
+  test.effect("show the same with a code from a mail, once and within ten minutes, even if there are no PINs", () =>
     Effect.gen(function* () {
       const { id } = yield* World.ownerOf((yield* World.addCustomer()).id);
       const { id: another } = yield* World.ownerOf((yield* World.addCustomer("Mary Shelley")).id);
-      const compare = (heard: Redacted.Redacted, whose = id) => operation(PhonePins.compare(whose, heard));
+      const compare = (heard: Redacted.Redacted, whose = id) =>
+        Effect.map(operation(PhonePins.compare(whose, heard)), Struct.get("shown"));
       const send = operation(PhonePins.sendCode(id));
-      assert.strictEqual(yield* outcome(send), "phone_pin_off");
-      yield* World.setRules({ phonePin: true });
 
       yield* send;
       const first = yield* World.lastCode;
@@ -211,18 +213,20 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       const { read } = yield* Database;
       const log = yield* read.query.activities.findMany({ where: { userId: id }, orderBy: { id: "asc" } });
       const said = Array.filterMap(log, ({ activity }) =>
-        activity._tag === "PhoneCodeSent" || activity._tag === "PhoneCodeHeard" || activity._tag === "PhonePinCompared"
-          ? Result.succeed(activity._tag)
+        activity._tag === "PhoneCodeSent" ||
+        activity._tag === "PhoneCodeCompared" ||
+        activity._tag === "PhonePinCompared"
+          ? Result.succeed(activity)
           : Result.failVoid,
       );
       assert.deepStrictEqual(said, [
-        "PhoneCodeSent",
-        "PhoneCodeSent",
-        "PhonePinCompared",
-        "PhoneCodeHeard",
-        "PhonePinCompared",
-        "PhoneCodeSent",
-        "PhonePinCompared",
+        { _tag: "PhoneCodeSent" },
+        { _tag: "PhoneCodeSent" },
+        { _tag: "PhoneCodeCompared", isRight: false },
+        { _tag: "PhoneCodeCompared", isRight: true },
+        { _tag: "PhoneCodeCompared", isRight: false },
+        { _tag: "PhoneCodeSent" },
+        { _tag: "PhoneCodeCompared", isRight: false },
       ]);
       yield* Effect.ignore(Effect.replicateEffect(send, 5));
       assert.strictEqual(yield* outcome(send), "TooMany");

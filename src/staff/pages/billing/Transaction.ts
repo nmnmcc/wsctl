@@ -325,7 +325,18 @@ export const Transaction = Html.component({
                       })
                     : isRefunding
                       ? RefundForm(h, {
-                          props: { id, gateway, refundable, currency, invoiceId: null, isPaid: false, dispute, back },
+                          props: {
+                            id,
+                            customerId: customer.id,
+                            gateway,
+                            refundable,
+                            fee: fee.amount,
+                            currency,
+                            invoiceId: null,
+                            isPaid: false,
+                            dispute,
+                            back,
+                          },
                           onEmit: { Sent: () => Message.Refunded() },
                         })
                       : null,

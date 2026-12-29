@@ -75,6 +75,11 @@ export const Consequences = <M>(
     Copies: ({ count }): Effect => ({ icon: "mail", name: own.copies, end: format.number(count) }),
     Files: ({ count }): Effect => ({ icon: "file", name: own.files, end: format.number(count) }),
     Proposals: ({ count }): Effect => ({ icon: "handshake", name: own.proposals, end: format.number(count) }),
+    Order: ({ order }): Effect => ({
+      icon: "order",
+      name: texts.sales.order.title(order.number),
+      end: words.messages.vocabulary.orderStatus.cancelled,
+    }),
     Customer: ({ email, name }): Effect => ({ icon: "customer", name: own.customer(name), end: email }),
     Renewal: ({ day, of, service }): Effect => ({
       icon: "invoice",

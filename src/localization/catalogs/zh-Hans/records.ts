@@ -490,7 +490,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketEdited: ({ ticket, changes }) =>
     `修改工单 ${ticket}：${Array.join(Array.map(changes, changed(inWords)), "；")}`,
   TicketFieldsChanged: ({ fields, ticket }) =>
-    `修改工单 ${ticket} 的${format.list(Array.map(fields, (name) => `“${name}”`))}`,
+    `修改工单 ${ticket} 的 ${format.list(Array.map(fields, (name) => `“${name}”`))}`,
   TicketFieldPasswordShown: ({ field, ticket }) => `查看工单 ${ticket} 的“${field}”中的密码`,
   TicketDeleted: ({ ticket }) => `删除工单 ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `将工单 ${format.list(merged)} 合并到工单 ${ticket}`,
@@ -601,14 +601,14 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteClosingDropped: ({ startsAt }) => `取消原定 ${format.instant(startsAt)} 的页面关闭`,
   SiteOpened: () => "向客户开放页面",
   ColleagueLeaving: ({ at, name }) => `计划于 ${format.instant(at)} 禁用管理员 ${name}`,
-  ColleagueStays: ({ name }) => `取消禁用管理员 ${name}的计划`,
+  ColleagueStays: ({ name }) => `取消禁用管理员 ${name} 的计划`,
   ColleagueReturned: ({ name }) => `启用管理员 ${name}`,
   AccessRequested: () => "申请更多权限",
-  AccessDeclined: ({ name }) => `拒绝管理员 ${name}的权限申请`,
-  LookedAsRole: ({ name }) => `以角色 ${name}查看后台`,
+  AccessDeclined: ({ name }) => `拒绝管理员 ${name} 的权限申请`,
+  LookedAsRole: ({ name }) => `以角色 ${name} 查看后台`,
   PhonePinCompared: ({ isRight }) => (isRight ? "电话 PIN 码正确" : "电话 PIN 码错误"),
   PhoneCodeSent: () => "已发送通话验证码",
-  PhoneCodeHeard: () => "通话验证码正确",
+  PhoneCodeCompared: ({ isRight }) => (isRight ? "通话验证码正确" : "通话验证码错误"),
   EntryLinksAllowed: ({ on }) => (on ? "允许登录链接" : "不再允许登录链接"),
   SignInServiceSwitched: ({ on, service }) => (on ? `启用 ${service} 登录` : `停用 ${service} 登录`),
   MailsSwitched: ({ on }) => (on ? "恢复邮件发送" : "停止邮件发送"),
@@ -669,7 +669,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `采用欧洲中央银行 ${format.day(day)} 的汇率；价格随之调整`
       : `采用欧洲中央银行 ${format.day(day)} 的汇率`,
   TaxRateChanged: ({ before, country, rate }) =>
-    `${format.country(country)}的税率由 ${format.rate(before)} 变为 ${format.rate(rate)}`,
+    `${format.country(country)} 的税率由 ${format.rate(before)} 变为 ${format.rate(rate)}`,
   JobFailed: ({ task, subject }) => `任务失败：${vocabulary.task[task]}${subject === "" ? "" : `（${subject}）`}`,
   JobRetried: ({ task, subject }) => `重试失败的任务：${vocabulary.task[task]}（${subject}）`,
   WorkAssigned: ({ from, kind, subject, to }) => {
@@ -691,8 +691,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   HookTested: ({ hook }) => `通过通知 ${hook} 发送测试`,
   ExportDownloaded: ({ name }) => `下载导出“${name}”`,
   ReportsSent: ({ reports }) => `已发送报表：${reports}`,
-  BooksHandedOver: ({ entries, month }) => `已交出${format.month(month)}的账簿：${format.number(entries)} 条分录`,
-  BooksTakenBack: ({ month }) => `已撤销交出${format.month(month)}的账簿`,
+  BooksHandedOver: ({ entries, month }) => `已交出 ${format.month(month)} 的账簿：${format.number(entries)} 条分录`,
+  BooksTakenBack: ({ month }) => `已撤销交出 ${format.month(month)} 的账簿`,
   TaxReturnFiled: ({ name, span }) => `已标记为已申报：${name}，${format.span(span)}`,
   TaxFilingTakenBack: ({ name, span }) => `已取消申报标记：${name}，${format.span(span)}`,
   DailyWorkDone: ({ failures, tasks }) => {

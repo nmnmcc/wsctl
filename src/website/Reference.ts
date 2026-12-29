@@ -34,7 +34,7 @@ interface Endpoint {
   readonly blocks: ReadonlyArray<Markdown.Block>;
   /** By what the search finds it. */
   readonly names: ReadonlyArray<string>;
-  readonly said: ReadonlyArray<string>;
+  readonly said: string;
 }
 
 /** Calls whose names say what is done and leave it to their group to what. */
@@ -200,7 +200,15 @@ const endpoints = Effect.gen(function* () {
             ...refusals(rulesOf(`${group.identifier}.${identifier}`)),
           ];
           const words = [summaryOf(about), `${group.identifier}.${identifier}`, `${method} ${path}`];
-          return { group: group.identifier, method, path, title, blocks, names: otherwise(method, title), said: words };
+          return {
+            group: group.identifier,
+            method,
+            path,
+            title,
+            blocks,
+            names: otherwise(method, title),
+            said: Array.join(words, " · "),
+          };
         }),
       );
     },
@@ -322,8 +330,8 @@ const events = Effect.map(dictionary, (known): ReadonlyArray<Page> => {
         title: event,
         id: String.toLowerCase(event),
         within: "Events",
-        names: [hooks.name[event]],
-        said: ["event"],
+        names: [],
+        said: hooks.name[event],
       })),
     })),
   ];

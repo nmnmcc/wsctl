@@ -9,15 +9,14 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Notice } from "#components/Show";
+import { Notice, Recent } from "#components/Show";
 import { Words } from "#components/Words";
 import { UserId } from "#domain/Ids";
-import type { Need } from "#domain/Permission";
-import type { StaffVisit } from "#domain/Site";
 import { HeardPin, PinVerdict } from "#domain/Users";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 
 class ComparePin extends UiHttpApi.CommandService<ComparePin>()("staff/ComparePin", {
   ...commands,
@@ -44,15 +43,6 @@ const CodeButton = Action.make("PhoneCodeButton", UserId, {
   args: (id) => ({ params: { id } }),
 });
 
-/** Whether there are PINs at all, and whoever looks may help with them. */
-export const mayCheckCallers = ({
-  may,
-  site,
-}: {
-  readonly may: (needed: Need) => boolean;
-  readonly site: Pick<typeof StaffVisit.Type.site, "phonePin">;
-}): boolean => site.phonePin && may("customers.access");
-
 const Message = UiSchema.TaggedEnum({ Compared: PinVerdict.fields });
 
 export const PinCheck = Html.component({
@@ -60,23 +50,25 @@ export const PinCheck = Html.component({
   props: Schema.Struct({ userId: UserId }),
   model: Schema.Struct({ verdict: Schema.NullOr(PinVerdict) }),
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => ({ verdict: null }),
-    update: { Compared: (_, { shown }) => ({ verdict: { shown } }) },
+    update: { Compared: (_, { at, shown }) => ({ verdict: { at, shown } }) },
     view: (h, { verdict }) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { pin: own } = texts.customers.people;
+      const { phonePin: hasPins } = visit.site;
       const { userId } = h.props;
       return h.div.class("stack").children(
         PinForm(h, {
-          props: { subject: userId, initial: { pin: Redacted.make("") } },
+          // What came out stands below, and nothing is saved.
+          props: { success: null, subject: userId, initial: { pin: Redacted.make("") } },
           onEmit: { Sent: ({ result }) => Message.Compared(result) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
-              fields.password(fields.cell("pin"), { label: own.heard, autocomplete: "off" }),
+              fields.password(fields.cell("pin"), { label: hasPins ? own.heard : own.heardCode, autocomplete: "off" }),
               h.div
                 .class("row")
                 .children(
@@ -90,7 +82,16 @@ export const PinCheck = Html.component({
           Notice(
             h,
             verdict.shown === null ? "bad" : "good",
-            verdict.shown === null ? own.wrong : { pin: own.right, code: own.codeRight }[verdict.shown],
+            h.div
+              .class("row")
+              .children(
+                verdict.shown === null
+                  ? hasPins
+                    ? own.wrong
+                    : own.wrongCode
+                  : { pin: own.right, code: own.codeRight }[verdict.shown],
+                h.span.class("faint small").children(Recent(h, words, verdict.at)),
+              ),
           ).attr("role", "status"),
       );
     },

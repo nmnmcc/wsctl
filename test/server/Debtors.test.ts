@@ -77,6 +77,16 @@ const traces = Effect.gen(function* () {
 });
 
 layer(Post.layer, { buildPerTest: true })("Customers who are late", (test) => {
+  test.effect("are listed with how they pay, which can be by hand", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* late;
+      const wayOf = Effect.map(listed, ({ entries }) => Array.map(entries, Struct.get("way")));
+      assert.deepStrictEqual(yield* wayOf, [null]);
+      yield* World.onAccount(customerId, Invoices.chooseWay(id, "banktransfer"));
+      assert.deepStrictEqual(yield* wayOf, [{ gateway: "banktransfer", method: null }]);
+    }),
+  );
+
   test.effect("are listed with what is overdue, beginning with whoever has been late for longest", () =>
     Effect.gen(function* () {
       const { id: ada } = yield* World.addCustomer("Ada Lovelace");

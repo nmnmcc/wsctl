@@ -71,6 +71,7 @@ export const billing = {
     time: "Billed period",
     rebilled: "Invoice again",
     waivedTime: "Free of charge",
+    keepOrder: "Keep order",
     cancelReason: "Reason on the credit note",
     defer: "Extend due date",
     deferHint: "Reminders start again from the new date",
@@ -196,6 +197,10 @@ export const billing = {
   refunding: {
     title: "Refund",
     way: "Refund to",
+    most: (amount: string) => `At most ${amount}`,
+    /** The button says what goes back, once there is an amount. */
+    pay: (amount: string) => `Refund ${amount}`,
+    feeKept: "Provider fee, not refunded",
     gatewayHint: "The payment provider sends it immediately; cannot be undone",
     externalHint: "Recorded only; no money moves",
     reason: "Reason on the credit note",
@@ -504,7 +509,6 @@ export const billing = {
       waits: "Payment disputed, decision pending",
     },
     refundHint: "The bank may take this money back as well",
-    until: (moment: string) => `until ${moment}`,
     payment: "Payment",
     dueBy: "Respond by",
     submitted: "Evidence sent",

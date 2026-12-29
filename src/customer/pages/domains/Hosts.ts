@@ -35,7 +35,7 @@ export const Hosts = Html.component({
           .children(
             Head(h, { title: page.title(h.h1) }),
             Tabs(h, words, texts, rightsOf(visit, domain), domain, "dns"),
-            OwnHosts(h, { props: { id, name } }),
+            OwnHosts(h, { props: { id, name, isMain: true } }),
           ),
     });
   },

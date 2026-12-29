@@ -1,12 +1,16 @@
 /** Made-up facts, with which staff see what a template makes of them. */
 import { Array, DateTime, Effect, Redacted } from "effect";
 
+import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
-import { addDays } from "#domain/CalendarDate";
+import { addDays, type CalendarDate } from "#domain/CalendarDate";
+import { InvoiceId, ProjectId, ServerId, TransactionId } from "#domain/Ids";
+import type { Purpose } from "#domain/Message";
 import { Quantity } from "#domain/Metering";
 import { write } from "#domain/Numbering";
 import * as Rate from "#domain/Rate";
-import type { common, Variable } from "#domain/Templates";
+import { type common, type Variable, variablesOf } from "#domain/Templates";
+import { activityText } from "#localization/ActivityText";
 
 import * as BankTransfers from "../BankTransfers.ts";
 import { standard } from "../Currencies.ts";
@@ -18,7 +22,82 @@ import { type FactsFor, itemsOf, listed, valuesOf } from "./Facts.ts";
 export const ticketNumber = "ABCD2345";
 
 /** Whoever sends the money themselves is not charged for it, so no mail says both. */
-export const sentByHand = { chargeOn: "", payMethod: "" } as const satisfies Partial<Record<Variable, string>>;
+const sentByHand = { chargeOn: "", payMethod: "" } as const satisfies Partial<Record<Variable, string>>;
+
+const noonIn = (today: CalendarDate, days: number) => DateTime.makeUnsafe(`${addDays(today, days)}T12:00:00Z`);
+
+const serverId = ServerId.make("01941f29-7c00-7000-8000-000000000001");
+const invoiceId = InvoiceId.make("01941f29-7c00-7000-8000-000000000002");
+const transactionId = TransactionId.make("01941f29-7c00-7000-8000-000000000003");
+const projectId = ProjectId.make("01941f29-7c00-7000-8000-000000000004");
+
+type Usual = Effect.Success<ReturnType<typeof facts>>;
+
+/** What has happened, and why, where a mail is about something else than most are that say so. */
+const particular = (
+  wording: Wording,
+  today: CalendarDate,
+  { invoice: { text: invoice }, link, project, provider: gateway, payment, server: name }: Usual,
+): { readonly [Name in Purpose]?: Partial<Usual> } => {
+  const { format, messages } = wording;
+  const { mail, vocabulary } = messages;
+  const tell = (activity: Activity) =>
+    activityText({ ...wording, naming: { modules: {}, translate: wording.translate } }, activity);
+  const { cases } = Activity;
+  const correction = { reason: vocabulary.creditCause.correction };
+  const deleted = { until: format.instantWithZone(noonIn(today, 60)) };
+  return {
+    // Most of them have nothing to say of that.
+    VerifyEmail: { event: "" },
+    OrderConfirmation: { event: "" },
+    PermissionsRequested: { reason: "" },
+    PricesChanged: { reason: "" },
+    ServiceEnding: { ...deleted, reason: "" },
+    CancellationReceived: deleted,
+    LastDayAhead: { ...deleted, change: link },
+    ServiceEnded: deleted,
+    DeletionAhead: deleted,
+    ServiceDeletedSoon: deleted,
+    DomainTransferFailed: { reason: "" },
+    StaffCancellation: { reason: "" },
+    StaffQuoteMessage: { event: "", details: valuesOf([], messages) },
+    PaymentFailed: { reason: vocabulary.failureCause.funds },
+    CreditChanged: { reason: vocabulary.creditCause.goodwill },
+    CreditNoteIssued: correction,
+    DebitNoteIssued: correction,
+    PayoutDeclined: correction,
+    MailRefused: { reason: mail.refusal.empty },
+    TaskAnswered: { event: vocabulary.taskAnswer.confirmed },
+    StaffQuoteAnswered: { event: vocabulary.quoteStage.accepted },
+    StaffAnswerUnsent: { reason: messages.rule.permission_lost },
+    StaffProjectNews: { event: tell(cases.ProjectAnswered.make({ projectId, project })) },
+    StaffFailure: { reason: mail.fault },
+    StaffSummary: {
+      details: valuesOf([{ label: vocabulary.dailyTask.invoice, value: format.number(24) }], messages),
+    },
+    StaffEvent: { event: tell(cases.InvoicePaid.make({ invoiceId, invoice })) },
+    StaffDispute: { reason: vocabulary.disputeCause.unrecognized },
+    StaffDisputeDecided: { event: mail.disputeOutcome.won },
+    StaffRefundFailed: {
+      event: tell(
+        cases.RefundFailed.make({
+          transactionId,
+          gateway,
+          payment,
+          refund: "re_1024",
+          reason: vocabulary.failureCause.closed,
+        }),
+      ),
+    },
+    StaffDelivery: {
+      event: tell(cases.DeliveryChanged.make({ invoiceId, invoice, correction: null, state: "failed" })),
+      reason: "",
+    },
+    StaffMailReturned: { reason: "550 5.1.1 User unknown" },
+    StaffCampaignHalted: { event: project, reason: mail.undelivered(format.number(12), format.number(40)) },
+    StaffServer: { event: tell(cases.ServerSilent.make({ serverId, name, checks: ["web"] })) },
+  };
+};
 
 /** A fact for every variable but those that every message has. */
 export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording) {
@@ -72,14 +151,14 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     daysLate: format.days(3),
     deposit: money(8),
     description: product,
-    dueBy: format.instantWithZone(DateTime.makeUnsafe(`${addDays(today, 7)}T12:00:00Z`)),
+    dueBy: format.instantWithZone(noonIn(today, 7)),
     dueOn,
     earlier: [{ actor: sample.customer, at: format.instantWithZone(now), message: sample.subject }],
     earned: money(15),
     email: "reader@example.com",
     ending: "4321",
     other: sample.customer,
-    entries: [{ at: format.instantWithZone(now), subject: sample.event, link }],
+    entries: [{ at: format.instantWithZone(now), subject: sample.subject, link }],
     holder: sample.customer,
     reference: "2026-1024",
     endsOn: format.day(addDays(today, 30)),
@@ -171,7 +250,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
       messages,
     ),
     unpaid: balance,
-    until: format.instantWithZone(now),
+    until: format.instantWithZone(noonIn(today, 1)),
     used: format.quantity(Quantity.make(80_000)),
     mailbox: "info@example.com",
     username: "example",
@@ -179,4 +258,15 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     view: messages.vocabulary.invoiceStatus.unpaid,
     withdrawal: messages.document.withdrawal.confirmed(messages.document.withdrawal.request),
   } satisfies FactsFor<Exclude<Variable, (typeof common)[number]>>;
+});
+
+/** The same for one kind of mail, with what is particular to it. */
+export const factsFor = Effect.fnUntraced(function* (purpose: Purpose, wording: Wording) {
+  const { today } = yield* Office;
+  const all = yield* facts(wording);
+  return {
+    ...all,
+    ...(Array.contains(variablesOf(purpose), "transfer") ? sentByHand : {}),
+    ...particular(wording, today, all)[purpose],
+  };
 });

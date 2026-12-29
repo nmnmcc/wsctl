@@ -97,7 +97,7 @@ export const NewCustomer = Html.component({
                     ),
                     ContactInputs(h, h.reads, fields, all),
                     AddressInputs(h, h.reads, fields, all),
-                    BillingInputs(h, h.reads, fields, all, all.value.address?.country),
+                    BillingInputs(h, h.reads, fields, all, { country: all.value.address?.country }),
                     CommunicationInputs(h, h.reads, fields, all),
                     ...QuestionFields(h, words, fields, fields.cell("questions"), asked),
                     fields.finish(add.save, StaffRoute.Customers.href()),

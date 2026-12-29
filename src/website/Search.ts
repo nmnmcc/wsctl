@@ -36,12 +36,12 @@ const sectionsOf = ({ description, document, title }: Page): ReadonlyArray<Entry
   const chapters = chaptersOf(document);
   return Array.reduce(
     document.blocks,
-    Array.of<Entry>({ title, id: "", within: title, names: [], said: [description] }),
+    Array.of<Entry>({ title, id: "", within: title, names: [], said: description }),
     (sections, block): Array.NonEmptyArray<Entry> => {
       const chapter = block._tag === "Heading" ? chapters.get(block) : undefined;
       if (chapter !== undefined)
-        return [...sections, { title: chapter.text, id: chapter.id, within: title, names: [], said: [] }];
-      return Array.modifyLastNonEmpty(sections, (last) => ({ ...last, said: [...last.said, plainIn([block], " ")] }));
+        return [...sections, { title: chapter.text, id: chapter.id, within: title, names: [], said: "" }];
+      return Array.modifyLastNonEmpty(sections, (last) => ({ ...last, said: `${last.said} ${plainIn([block], " ")}` }));
     },
   );
 };
@@ -67,21 +67,19 @@ export const index = Effect.fn("Search.index")(
           Array.flatMap(pages, (page) =>
             Array.map(page.part === "guides" ? sectionsOf(page) : (page.entries ?? []), (entry) => ({ entry, page })),
           ),
-          ({ entry, page }) => {
-            const called = [entry.title, ...entry.names];
-            return asked(() =>
+          ({ entry, page }) =>
+            asked(() =>
               all.addCustomRecord({
                 url: `/${page.path}${entry.id === "" ? "" : `#${entry.id}`}`,
                 language: "en",
-                // What it is called says most of what it is, so that stands there twice.
-                content: Array.join([...called, ...called, ...entry.said], ". "),
+                content: entry.said,
+                // It is found by these as well. How much they count is in `weigh.ts`.
                 meta: {
                   title: entry.id === "" ? entry.title : `${entry.title} · ${entry.within}`,
                   names: Array.join(entry.names, ", "),
                 },
               }),
-            );
-          },
+            ),
           { discard: true },
         ),
       ),

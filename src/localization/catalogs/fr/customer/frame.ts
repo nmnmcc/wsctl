@@ -15,11 +15,7 @@ export const frame: CustomerTexts["frame"] = {
     privacy === null ? ["Accepter les ", terms] : ["Accepter les ", terms, " et la ", privacy],
   privacyChoices: "Choix de confidentialité",
   closedToOthers: "Fermé aux clients, ouvert à l’équipe",
-  issues: {
-    since: (moment: string): string => `Depuis le ${moment}`,
-    planned: (moment: string): string => `Prévu à partir du ${moment}`,
-    close: (issue: string): string => `Fermer l’avis : ${issue}`,
-  },
+  closeIssue: (issue: string): string => `Fermer l’avis : ${issue}`,
   unverified: "Adresse e-mail non confirmée",
   sendAgain: "Renvoyer le lien",
   sent: "Lien envoyé",

@@ -6,29 +6,30 @@
  * it paid are owed again, and what they were for is due again. If it is won
  * after that, the payment is back.
  */
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Struct } from "effect";
 
 import type * as Amount from "#domain/Amount";
-import type {
-  DisputeEntry,
-  DisputeFilter,
-  DisputeOutcome,
-  DisputeState,
-  DisputeView,
-  Evidence,
-  OpenDispute,
+import {
+  type DisputeEntry,
+  type DisputeFilter,
+  DisputeOrder,
+  type DisputeOutcome,
+  type DisputeState,
+  type DisputeView,
+  type Evidence,
+  type OpenDispute,
 } from "#domain/Disputes";
 import type { CustomerId, DisputeId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
-import { pageOf, size } from "#domain/Page";
-import type { CustomerName } from "#domain/Reference";
+import { size } from "#domain/Page";
+import { type CustomerName, InvoiceName } from "#domain/Reference";
 import { activityText } from "#localization/ActivityText";
 
 import { Database, Writer } from "./database/Database.ts";
+import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given } from "./database/Search.ts";
 import { mailStaff } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
@@ -170,28 +171,68 @@ export const record = Effect.fn("Disputes.record")(function* (
   );
 });
 
-type Named = Dispute & { readonly customer: typeof CustomerName.Type & { readonly money: Money["currency"] } };
+interface Named extends Dispute {
+  readonly customer: typeof CustomerName.Type & { readonly money: Money["currency"] };
+  readonly payment: { readonly allocations: ReadonlyArray<{ readonly invoice: typeof InvoiceName.Type }> };
+}
 
-const entryOf = ({ customer: { money: currency, ...customer }, ...dispute }: Named): DisputeEntry => ({
+const entryOf = ({ customer: { money: currency, ...customer }, payment, ...dispute }: Named): DisputeEntry => ({
   ...Struct.pick(dispute, ["id", "gateway", "reference", "reason", "cause", "state", "dueBy", "createdAt"]),
   amount: { amount: dispute.amount, currency },
+  invoices: Array.map(payment.allocations, ({ invoice }) => Struct.pick(invoice, Struct.keys(InvoiceName.fields))),
   customer,
 });
 
-export const list = Effect.fn("Disputes.list")(function* ({ before, customerId, invoiceId, state }: DisputeFilter) {
+/** When a dispute has its turn in the list. Whatever has no end to wait for is far behind all that have one. */
+const turnOf = ({ createdAt, dueBy, state }: typeof tables.disputes) => sql`case
+  when ${state} = 'answer' then coalesce(extract(epoch from ${dueBy}), 1e11)
+  when ${state} = 'waits' then 3e11 - extract(epoch from ${createdAt})
+  else 5e11 - extract(epoch from ${createdAt}) end`;
+
+export const list = Effect.fn("Disputes.list")(function* (filter: DisputeFilter) {
   const { read } = yield* Database;
+  const { customerId, invoiceId, state } = filter;
+  const { allocations, disputes } = tables;
+  const order = ordered(DisputeOrder, filter, disputes.id, { dueBy: turnOf(disputes) });
+  const { entries, next } = order.partOf(
+    yield* read
+      .select({ id: disputes.id, place: order.place })
+      .from(disputes)
+      .where(
+        and(
+          customerId === undefined ? undefined : eq(disputes.customerId, customerId),
+          state === undefined ? undefined : eq(disputes.state, state),
+          invoiceId === undefined
+            ? undefined
+            : inArray(
+                disputes.transactionId,
+                read
+                  .select({ id: allocations.transactionId })
+                  .from(allocations)
+                  .where(eq(allocations.invoiceId, invoiceId)),
+              ),
+          order.where,
+        ),
+      )
+      .orderBy(...order.orderBy)
+      .limit(size + 1),
+  );
   const found = yield* read.query.disputes.findMany({
-    where: {
-      id: after(before),
-      customerId: given(customerId),
-      state: given(state),
-      payment: given(invoiceId === undefined ? undefined : { allocations: { invoiceId } }),
+    where: { id: { in: Array.map(entries, Struct.get("id")) } },
+    with: {
+      customer: ofCustomer,
+      payment: { with: { allocations: { with: { invoice: ofInvoice }, orderBy: { invoiceId: "asc" } } } },
     },
-    with: { customer: ofCustomer },
-    orderBy: { id: "desc" },
-    limit: size + 1,
   });
-  return pageOf(Array.map(found, entryOf));
+  return {
+    entries: Array.flatMap(entries, ({ id }) =>
+      Array.map(
+        Array.filter(found, (dispute) => dispute.id === id),
+        entryOf,
+      ),
+    ),
+    next,
+  };
 });
 
 /** The disputes of the account that are not over, the one that has to be answered first before the others. */
@@ -306,7 +347,6 @@ export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
   return {
     ...entryOf(found),
     payment: { ...Struct.pick(payment, ["id", "reference"]), amount: { amount: payment.amount, currency } },
-    invoices: Array.map(invoices, Struct.omit(["items"])),
     evidence: found.evidence ?? draft,
     submittedAt: found.submittedAt,
     isAnsweredHere: Option.exists(opened, (gateway) => gateway.answer !== undefined),

@@ -60,7 +60,7 @@ export const CurrentIssues = Html.component({
     },
     view: (h, { closed }) => {
       const { texts, words } = h.reads;
-      const { issues: own } = texts.frame;
+      const { issue: own } = words.messages.common;
       const notices = Option.getOrElse(AsyncResult.value(h.queries.notices), Array.empty);
       const current = Array.map(notices, ({ id }) => id);
 
@@ -87,7 +87,7 @@ export const CurrentIssues = Html.component({
                   ),
                   IconButton(h, {
                     icon: "close",
-                    label: own.close(title.text),
+                    label: texts.frame.closeIssue(title.text),
                     onPress: Message.Closed({ id, current }),
                   }),
                 );

@@ -589,7 +589,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   LookedAsRole: ({ name }) => `Viewed the pages as the role ${name}`,
   PhonePinCompared: ({ isRight }) => (isRight ? "Phone PIN correct" : "Phone PIN wrong"),
   PhoneCodeSent: () => "Sent a code for a phone call",
-  PhoneCodeHeard: () => "Code for a phone call correct",
+  PhoneCodeCompared: ({ isRight }) => (isRight ? "Code for a phone call correct" : "Code for a phone call wrong"),
   EntryLinksAllowed: ({ on }) => (on ? "Allowed sign-in links" : "Disallowed sign-in links"),
   SignInServiceSwitched: ({ on, service }) =>
     on ? `Offered sign-in with ${service}` : `Stopped offering sign-in with ${service}`,

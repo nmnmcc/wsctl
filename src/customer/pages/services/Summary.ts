@@ -146,7 +146,7 @@ export const Summary = Html.component({
                 })
               : isAstray && registration !== null && may("domains.change")
                 ? LinkButton(h, {
-                    label: texts.domains.servers.change,
+                    label: words.messages.registry.servers.change,
                     href: CustomerRoute.DomainServers.href({ params: { name: registration.name } }),
                     look: "main",
                   })

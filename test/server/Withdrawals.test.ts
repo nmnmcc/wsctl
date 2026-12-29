@@ -6,12 +6,14 @@ import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { Consequence } from "#domain/Consequences";
 import type { Refused } from "#domain/Errors";
-import type { CustomerId, OrderId } from "#domain/Ids";
+import type { CustomerId, InvoiceId, OrderId } from "#domain/Ids";
+import type { Withdrawal } from "#domain/Invoices";
 import type { Acceptance as Choices, Refusal } from "#domain/Orders";
 import * as Rate from "#domain/Rate";
 import { HostName } from "#domain/Text";
 import * as Acceptance from "#server/Acceptance";
 import * as Affiliates from "#server/Affiliates";
+import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
@@ -46,6 +48,9 @@ const refuse = (id: OrderId, values: Partial<Refusal> = {}) => Withdrawals.refus
 const reopen = (id: OrderId) => on(id, Withdrawals.reopen(id));
 const remove = (id: OrderId) => on(id, Withdrawals.remove(id));
 const accept = (id: OrderId, choices?: Choices) => on(id, Acceptance.accept(id, choices));
+
+const cancel = (id: InvoiceId, time: Withdrawal["time"]) =>
+  operation(Billing.withOwnerOf(id)(Withdrawals.cancelInvoice(id, { time, reason: "" })));
 
 const orderNow = (id: OrderId) => inquiry(Orders.staffView(id));
 
@@ -88,6 +93,68 @@ const stockOf = (id: typeof tables.products.$inferSelect.id) =>
   Database.use(({ read }) =>
     Effect.map(known(read.query.products.findFirst({ where: { id }, columns: { stock: true } })), Struct.get("stock")),
   );
+
+layer(World.layer, { buildPerTest: true })("An unpaid invoice that staff cancel", (test) => {
+  test.effect("takes the order along that waits for it if nobody wants that any more, and says so before", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, values: { stock: 5 } });
+      const { invoice, order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+      const [pending] = (yield* inquiry(Billing.staffView(invoice.id))).orders;
+      assert.deepStrictEqual(pending, { id: order.id, number: order.number, isPending: true });
+
+      const foreseen = yield* Withdrawals.foreseeCancelling(invoice.id, { time: "dropped", reason: "" });
+      World.isWith(foreseen[0], { _tag: "Order", order: { id: order.id, number: order.number } });
+      World.isWith(foreseen[1], { _tag: "Relief", isWhole: true });
+      World.isWith(yield* orderNow(order.id), { status: "pending" });
+
+      yield* cancel(invoice.id, "dropped");
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "cancelled" });
+      World.isWith(yield* orderNow(order.id), { status: "cancelled" });
+      assert.deepStrictEqual(yield* statesOf(order.id), ["cancelled"]);
+      assert.strictEqual(yield* stockOf(plan), 5);
+      const [shown] = (yield* inquiry(Billing.staffView(invoice.id))).orders;
+      World.isWith(shown, { isPending: false });
+    }),
+  );
+
+  test.effect("leaves the order waiting if it is to be invoiced again", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice, order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+      const foreseen = yield* Withdrawals.foreseeCancelling(invoice.id, { time: "rebilled", reason: "" });
+      assert.isFalse(Array.some(foreseen, Consequence.guards.Order));
+      yield* cancel(invoice.id, "rebilled");
+      World.isWith(yield* orderNow(order.id), { status: "pending" });
+      assert.deepStrictEqual(yield* statesOf(order.id), ["pending"]);
+    }),
+  );
+
+  test.effect("invoices again what runs already of an order that goes with it", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const order = yield* mixed(customerId);
+      yield* accept(order.id);
+      yield* World.work;
+      // One of the two waits for the payment, though the order was accepted.
+      assert.deepStrictEqual(yield* statesOf(order.id), ["pending", "active"]);
+      yield* cancel(order.invoice.id, "dropped");
+      assert.deepStrictEqual(yield* statesOf(order.id), ["cancelled", "active"]);
+      World.isWith(yield* orderNow(order.id), { status: "cancelled" });
+      yield* World.dailyWork;
+      const { read } = yield* Database;
+      const next = yield* read.query.invoices.findMany({
+        where: { customerId, status: "unpaid" },
+        with: { items: true },
+      });
+      assert.deepStrictEqual(
+        Array.map(next, ({ items }) => Array.map(items, Struct.get("amount"))),
+        [[333]],
+      );
+    }),
+  );
+});
 
 layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test) => {
   test.effect("are accepted as staff choose it for everything in them", () =>

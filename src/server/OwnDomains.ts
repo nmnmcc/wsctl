@@ -1,7 +1,8 @@
-/** A domain of an account with all that its pages tell its customer. */
+/** A domain of an account with all that its pages tell its customer, and the staff. */
 import { Effect, Struct } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
+import type { StaffDomainView } from "#domain/Domains";
 import type { DomainId } from "#domain/Ids";
 import type { OwnDomainView } from "#domain/OwnDomains";
 import type { HostName } from "#domain/Text";
@@ -10,7 +11,7 @@ import { isLiveDomain, OpenDomainStatus } from "#domain/Vocabulary";
 import { Database } from "./database/Database.ts";
 import * as DomainOffers from "./DomainOffers.ts";
 import * as Domains from "./Domains.ts";
-import { Account, asked } from "./Operation.ts";
+import { Account, asked, ofAccount } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import * as OwnServices from "./OwnServices.ts";
 import * as Provisioning from "./Provisioning.ts";
@@ -39,6 +40,12 @@ export const view = Effect.fn("OwnDomains.view")(function* (session: CustomerSes
         ? { offer: yield* DomainOffers.ofDomain(id) }
         : null,
   } satisfies OwnDomainView;
+});
+
+/** The same for staff. */
+export const staffView = Effect.fn("OwnDomains.staffView")(function* (id: DomainId) {
+  const domain = yield* Domains.staffView(id);
+  return { ...domain, late: yield* ofAccount(domain.customer.id)(Renewals.phases(id)) } satisfies StaffDomainView;
 });
 
 /**

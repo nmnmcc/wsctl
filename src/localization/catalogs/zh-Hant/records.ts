@@ -491,7 +491,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketEdited: ({ ticket, changes }) =>
     `修改工單 ${ticket}：${Array.join(Array.map(changes, changed(inWords)), "；")}`,
   TicketFieldsChanged: ({ fields, ticket }) =>
-    `修改工單 ${ticket} 的${format.list(Array.map(fields, (name) => `「${name}」`))}`,
+    `修改工單 ${ticket} 的 ${format.list(Array.map(fields, (name) => `「${name}」`))}`,
   TicketFieldPasswordShown: ({ field, ticket }) => `查看工單 ${ticket} 的「${field}」中的密碼`,
   TicketDeleted: ({ ticket }) => `刪除工單 ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `將工單 ${format.list(merged)} 合併到工單 ${ticket}`,
@@ -602,14 +602,14 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteClosingDropped: ({ startsAt }) => `取消原定 ${format.instant(startsAt)} 的頁面關閉`,
   SiteOpened: () => "向客戶開放頁面",
   ColleagueLeaving: ({ at, name }) => `計畫於 ${format.instant(at)} 停用管理員 ${name}`,
-  ColleagueStays: ({ name }) => `取消停用管理員 ${name}的計畫`,
+  ColleagueStays: ({ name }) => `取消停用管理員 ${name} 的計畫`,
   ColleagueReturned: ({ name }) => `啟用管理員 ${name}`,
   AccessRequested: () => "申請更多權限",
-  AccessDeclined: ({ name }) => `拒絕管理員 ${name}的權限申請`,
-  LookedAsRole: ({ name }) => `以角色 ${name}檢視後台`,
+  AccessDeclined: ({ name }) => `拒絕管理員 ${name} 的權限申請`,
+  LookedAsRole: ({ name }) => `以角色 ${name} 檢視後台`,
   PhonePinCompared: ({ isRight }) => (isRight ? "電話 PIN 碼正確" : "電話 PIN 碼錯誤"),
   PhoneCodeSent: () => "已寄出通話驗證碼",
-  PhoneCodeHeard: () => "通話驗證碼正確",
+  PhoneCodeCompared: ({ isRight }) => (isRight ? "通話驗證碼正確" : "通話驗證碼錯誤"),
   EntryLinksAllowed: ({ on }) => (on ? "允許登入連結" : "不再允許登入連結"),
   SignInServiceSwitched: ({ on, service }) => (on ? `啟用 ${service} 登入` : `停用 ${service} 登入`),
   MailsSwitched: ({ on }) => (on ? "恢復郵件寄送" : "停止郵件寄送"),
@@ -671,7 +671,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `採用歐洲中央銀行 ${format.day(day)} 的匯率；價格隨之調整`
       : `採用歐洲中央銀行 ${format.day(day)} 的匯率`,
   TaxRateChanged: ({ before, country, rate }) =>
-    `${format.country(country)}的稅率由 ${format.rate(before)} 變為 ${format.rate(rate)}`,
+    `${format.country(country)} 的稅率由 ${format.rate(before)} 變為 ${format.rate(rate)}`,
   JobFailed: ({ task, subject }) => `工作失敗：${vocabulary.task[task]}${subject === "" ? "" : `（${subject}）`}`,
   JobRetried: ({ task, subject }) => `重試失敗的工作：${vocabulary.task[task]}（${subject}）`,
   WorkAssigned: ({ from, kind, subject, to }) => {
@@ -693,8 +693,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   HookTested: ({ hook }) => `透過通知 ${hook} 傳送測試`,
   ExportDownloaded: ({ name }) => `下載匯出「${name}」`,
   ReportsSent: ({ reports }) => `已寄送報表：${reports}`,
-  BooksHandedOver: ({ entries, month }) => `已交出${format.month(month)}的帳簿：${format.number(entries)} 筆分錄`,
-  BooksTakenBack: ({ month }) => `已撤銷交出${format.month(month)}的帳簿`,
+  BooksHandedOver: ({ entries, month }) => `已交出 ${format.month(month)} 的帳簿：${format.number(entries)} 筆分錄`,
+  BooksTakenBack: ({ month }) => `已撤銷交出 ${format.month(month)} 的帳簿`,
   TaxReturnFiled: ({ name, span }) => `已標記為已申報：${name}，${format.span(span)}`,
   TaxFilingTakenBack: ({ name, span }) => `已取消申報標記：${name}，${format.span(span)}`,
   DailyWorkDone: ({ failures, tasks }) => {

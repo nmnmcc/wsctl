@@ -1,4 +1,4 @@
-/** Payments that customers dispute at their bank or at the payment provider, the newest first. */
+/** Payments that customers dispute at their bank or at the payment provider, those that have to be answered first before the others. */
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -16,7 +16,7 @@ import { moduleName } from "#localization/Cells";
 import { disputeReason } from "#localization/Disputed";
 
 import { queries } from "../../Client.ts";
-import { CustomerLink } from "../../Links.ts";
+import { CustomerLink, InvoiceNumber } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
 import { Texts } from "../../Texts.ts";
@@ -75,25 +75,30 @@ export const Disputes = Html.component({
                   empty: { text: own.none, add: null },
                   columns: [
                     {
-                      name: own.opened,
-                      cell: ({ createdAt, id }) =>
-                        h.a
-                          .attr("href", StaffRoute.Dispute.href({ params: { id } }))
-                          .children(Recent(h, words, createdAt)),
+                      name: billing.quote.number,
+                      cell: ({ gateway, id, reference }) =>
+                        h.div.children(
+                          h.a.attr("href", StaffRoute.Dispute.href({ params: { id } })).children(reference),
+                          h.div.class("faint small").children(moduleName(gateway, words.naming)),
+                        ),
                     },
                     { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
-                    { name: billing.money.processor, cell: ({ gateway }) => moduleName(gateway, words.naming) },
-                    { name: own.reason, cell: (dispute) => disputeReason(words.messages, dispute) },
                     {
-                      name: own.state,
-                      cell: ({ dueBy, state }) =>
-                        h.div
-                          .class("row")
-                          .children(
-                            DisputeBadge(h, words, state),
-                            dueBy !== null && h.span.class("faint small").children(own.until(format.instant(dueBy))),
+                      name: titles.Invoice,
+                      cell: ({ invoices }) =>
+                        h.div.children(
+                          Array.map(invoices, (invoice) =>
+                            h.div.key(invoice.id).children(InvoiceNumber(h, words, visit, invoice)),
                           ),
+                        ),
                     },
+                    { name: own.reason, cell: (dispute) => disputeReason(words.messages, dispute) },
+                    { name: own.opened, cell: ({ createdAt }) => Recent(h, words, createdAt) },
+                    {
+                      name: own.dueBy,
+                      cell: ({ dueBy, state }) => (dueBy === null || state !== "answer" ? null : format.instant(dueBy)),
+                    },
+                    { name: own.state, cell: ({ state }) => DisputeBadge(h, words, state) },
                     { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
                   ],
                 }),

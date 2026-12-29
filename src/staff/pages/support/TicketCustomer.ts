@@ -21,7 +21,7 @@ import { SetupBadge } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetCustomer } from "../customers/Frame.ts";
-import { mayCheckCallers, PinCheck } from "../customers/PinCheck.ts";
+import { PinCheck } from "../customers/PinCheck.ts";
 import * as Records from "../customers/Records.ts";
 import { ListProjects } from "../projects/Queries.ts";
 
@@ -219,8 +219,8 @@ export const TicketCustomer = Html.component({
           ),
         !isBrief &&
           Predicate.isNotNull(userId) &&
-          mayCheckCallers(visit) &&
-          Part(h, { title: texts.customers.people.pin.title }, PinCheck(h, { key: userId, props: { userId } })),
+          visit.may("customers.access") &&
+          Part(h, { title: texts.customers.call.open }, PinCheck(h, { key: userId, props: { userId } })),
       );
     },
   })

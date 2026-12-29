@@ -7,7 +7,7 @@ import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Pager } from "#components/Pager";
-import { Recent } from "#components/Show";
+import { Facts, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CreditReason } from "#domain/Credit";
@@ -19,6 +19,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { PayoutsOf } from "../billing/PayoutsOf.ts";
 import { CreditForm } from "./CreditForm.ts";
+import { GetCharging } from "./CustomerPayMethods.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
 
 class ListCredit extends UiHttpApi.QueryService<ListCredit>()("staff/ListCustomerCredit", {
@@ -35,6 +36,7 @@ export const CustomerCredit = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) },
+    charging: { query: GetCharging, args: ({ props }) => ({ params: props.route.params }) },
     changes: {
       query: ListCredit,
       args: ({
@@ -83,6 +85,9 @@ export const CustomerCredit = Html.component({
                   : null,
             },
           }),
+          Loaded(h, words, h.queries.charging, ({ usesCredit }) =>
+            Facts(h, [[messages.common.charging.usesCredit, usesCredit ? messages.common.yes : messages.common.no]]),
+          ),
           PayoutsOf(h, { props: { customerId: id, source: "credit" } }),
           Loaded(h, words, h.queries.changes, (changes) =>
             h.div.class("stack").children(
@@ -112,4 +117,4 @@ export const CustomerCredit = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetCustomer.layer, ListCredit.layer]));
+  .pipe(Component.provide([GetCustomer.layer, GetCharging.layer, ListCredit.layer]));

@@ -11,7 +11,7 @@ import { password } from "#demo/Browser";
 import { lena, staffEmail } from "#demo/Sample";
 
 import { Installation, path } from "./installation.ts";
-import { adrift, asked, browsers, obstacles, opened, ready, visitor } from "./person.ts";
+import { adrift, asked, browsers, obstacles, opened, ready, thereAre, visitor } from "./person.ts";
 
 /** All scripts but the one that stands in for them. */
 const scripts = /\/assets\/(?!Early-)[^/]*\.js$/;
@@ -211,8 +211,8 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
       yield* asked(() => urgent.check());
       yield* isKept(known, '"high"');
       yield* asked(() => known.reload({ waitUntil: "networkidle" }));
-      yield* ready(known);
-      assert.isTrue(yield* asked(() => urgent.isChecked()));
+      // The page puts back what was chosen once its scripts run.
+      yield* thereAre(known.locator('main input[type=radio][value="high"]:checked'), 1);
     }).pipe(Effect.scoped),
   );
 

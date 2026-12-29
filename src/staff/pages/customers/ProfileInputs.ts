@@ -6,7 +6,8 @@ import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { dialled } from "#components/Phone";
 import { currencies, languages, newsChoices, ReadingField, ZoneField } from "#components/Profile";
-import { NewCustomer } from "#domain/Accounts";
+import { Settled } from "#components/Settled";
+import { type CustomerView, NewCustomer } from "#domain/Accounts";
 import { reachable } from "#domain/Phone";
 import { withQuestions } from "#domain/Questions";
 import type { Reading, SiteView } from "#domain/Site";
@@ -70,17 +71,36 @@ export const BillingInputs = <M, Whole extends object>(
   { texts, visit, words }: Reads,
   fields: Fields.Fields<M, Whole>,
   part: Part<Whole, "currency" | "taxId">,
-  /** Where the customer is, which decides what the tax number is called. */
-  country: string | undefined,
+  {
+    country,
+    known,
+  }: {
+    /** Where the customer is, which decides what the tax number is called. */
+    readonly country: string | undefined;
+    /** What is settled about an account that is there already. */
+    readonly known?: Pick<typeof CustomerView.Type, "isCurrencyFinal" | "taxId" | "taxIdState">;
+  },
 ) => {
-  const own = texts.customers.fields;
+  const { fields: own, taxIds } = texts.customers;
+  // What an authority has said holds for the number that is kept, and for no other that somebody enters.
+  const state = known !== undefined && part.value.taxId === known.taxId ? known.taxIdState : null;
   return h.div.class("stack").children(
-    fields.text(Form.at(part, "taxId"), taxIdField(country, { label: own.taxId, hint: own.taxIdHint })),
-    fields.select(Form.at(part, "currency"), {
-      label: own.currency,
-      hint: own.currencyHint,
-      options: currencies(words, visit.site.currencies),
+    fields.text(Form.at(part, "taxId"), {
+      ...taxIdField(country, { label: own.taxId, hint: own.taxIdHint }),
+      ...(state === null ? {} : { unit: taxIds.state[state] }),
     }),
+    known?.isCurrencyFinal === true
+      ? Settled(h, words, {
+          name: "currency",
+          label: own.currency,
+          value: part.value.currency,
+          unit: own.currencyLocked,
+        })
+      : fields.select(Form.at(part, "currency"), {
+          label: own.currency,
+          hint: own.currencyHint,
+          options: currencies(words, visit.site.currencies),
+        }),
   );
 };
 

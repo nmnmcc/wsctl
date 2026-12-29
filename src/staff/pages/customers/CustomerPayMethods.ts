@@ -12,7 +12,8 @@ import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import * as Order from "#components/Order";
 import { PayMethodInputs, PayMethodTable } from "#components/PayMethods";
-import { Empty, Notice } from "#components/Show";
+import { Part } from "#components/Record";
+import { Empty, Facts, Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerId, PayMethodId } from "#domain/Ids";
 import { PayMethodEdit } from "#domain/Payments";
@@ -28,6 +29,11 @@ export class ListPayMethods extends UiHttpApi.QueryService<ListPayMethods>()("st
   ...queries,
   group: "staffBilling",
   endpoint: "payMethods",
+}) {}
+export class GetCharging extends UiHttpApi.QueryService<GetCharging>()("staff/GetCharging", {
+  ...queries,
+  group: "staffBilling",
+  endpoint: "charging",
 }) {}
 class ListKeepers extends UiHttpApi.QueryService<ListKeepers>()("staff/ListKeepers", {
   ...queries,
@@ -92,6 +98,7 @@ export const CustomerPayMethods = Html.component({
   queries: {
     customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) },
     methods: { query: ListPayMethods, args: ({ props }) => ({ params: props.route.params }) },
+    charging: { query: GetCharging, args: ({ props }) => ({ params: props.route.params }) },
     keepers: { query: ListKeepers, args: ({ props }) => ({ params: props.route.params }) },
     asked: { query: GetMethodLink, args: ({ props }) => ({ params: props.route.params }) },
   },
@@ -206,6 +213,36 @@ export const CustomerPayMethods = Html.component({
                 : Empty(h, { text: staffs.empty }),
             );
           }),
+          Loaded(
+            h,
+            words,
+            h.queries.charging,
+            ({ chargesNext, currency, isAutomatic, limit, noticeDays, usesCredit }) => {
+              const said = (isSo: boolean) => (isSo ? common.yes : common.no);
+              const { charging } = common;
+              return Part(
+                h,
+                { title: charging.title },
+                Facts(h, [
+                  [charging.automatic, said(isAutomatic)],
+                  [
+                    charging.notice,
+                    isAutomatic ? (noticeDays === null ? charging.none : words.format.days(noticeDays)) : null,
+                  ],
+                  [
+                    charging.limit,
+                    isAutomatic
+                      ? limit === null
+                        ? charging.none
+                        : words.format.money({ amount: limit, currency })
+                      : null,
+                  ],
+                  [charging.usesCredit, said(usesCredit)],
+                  [charging.next, isAutomatic ? said(chargesNext) : null],
+                ]),
+              );
+            },
+          ),
         ),
       );
     },
@@ -214,6 +251,7 @@ export const CustomerPayMethods = Html.component({
     Component.provide([
       GetCustomer.layer,
       ListPayMethods.layer,
+      GetCharging.layer,
       ListKeepers.layer,
       GetMethodLink.layer,
       WithdrawMethodLink.layer,

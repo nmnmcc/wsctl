@@ -1,15 +1,15 @@
 /** One part of what a registrar does for a domain, on a page of its own. */
 import { Array, Schema } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
 import { Contacts } from "#components/domain/Contacts";
+import { Delegating } from "#components/domain/Delegating";
 import { Forwards } from "#components/domain/Forwards";
 import { Hosts } from "#components/domain/Hosts";
 import { Leaving } from "#components/domain/Leaving";
 import { LoadedPage } from "#components/Loaded";
-import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
 import * as Revealed from "#components/Revealed";
@@ -23,7 +23,6 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { DomainForms } from "./DomainForms.ts";
 import { headOf, HostLines } from "./DomainFrame.ts";
 import { DomainRecords } from "./DomainRecords.ts";
 import { DomainSettings } from "./DomainRegistry.ts";
@@ -43,50 +42,48 @@ const TransferCode = Revealed.make("TransferCode", DomainId, {
   secretOf: ({ code }) => code,
 });
 
-const Message = UiSchema.TaggedEnum({ Finished: {} });
-const { DomainPart: address } = Router.navigable(StaffRoute);
-
 export const DomainPart = Html.component({
   name: "DomainPart",
   props: Schema.Struct({ route: StaffRoute.subset(["DomainPart"]) }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { domain: { query: GetDomain, args: ({ props }) => ({ params: { id: props.route.params.id } }) } },
 })
   .make({
     init: () => null,
-    update: { Finished: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { domain: own, handover } = texts.sales;
       const { registry } = words.messages;
-      const { params, search } = h.props.route;
-      const { part } = params;
+      const {
+        params: { part },
+        search,
+      } = h.props.route;
 
       /** The name servers that the domain has, and those below its own name. */
-      const servers = ({ actions, id, name, nameservers }: StaffDomainView) =>
+      const servers = ({ actions, hostNameservers, id, name, nameservers }: StaffDomainView) =>
         h.div.class("stack stack-l").children(
-          Part(
-            h,
-            {
-              title: own.nameservers,
-              more:
-                Array.contains(actions, "nameservers") &&
-                Opening(h, {
-                  props: {
-                    label: words.messages.common.edit,
-                    look: "text",
-                    needs: "services.commands",
-                    href: StaffRoute.DomainPart.href({ params, search: { form: "nameservers" } }),
-                  },
-                }),
-            },
-            Array.isReadonlyArrayNonEmpty(nameservers)
-              ? HostLines(h, nameservers)
-              : h.p.class("faint").children(words.messages.common.nothing),
-          ),
-          Array.contains(actions, "hosts") && Hosts(h, { props: { id, name } }),
+          Array.contains(actions, "nameservers") && visit.may("services.commands")
+            ? Delegating(h, {
+                props: {
+                  id,
+                  nameservers,
+                  hostNameservers,
+                  host: visit.site.companyName,
+                  keepsRecords: Array.contains(actions, "records"),
+                  back: StaffRoute.Domain.href({ params: { id } }),
+                },
+              })
+            : Part(
+                h,
+                { title: own.nameservers },
+                Array.isReadonlyArrayNonEmpty(nameservers)
+                  ? HostLines(h, nameservers)
+                  : h.p.class("faint").children(words.messages.common.nothing),
+              ),
+          Array.contains(actions, "hosts") && Hosts(h, { props: { id, name, isMain: false } }),
         );
 
       const leaving = (domain: StaffDomainView) => {
@@ -133,15 +130,12 @@ export const DomainPart = Html.component({
               ...notices,
               {
                 contacts: () => Contacts(h, { key: part, props: { id, beside: [] } }),
-                records: () => DomainRecords(h, { key: part, props: { id, name } }),
+                records: () =>
+                  DomainRecords(h, { key: part, props: { id, name, isImporting: search.form === "import" } }),
                 forwards: () => Forwards(h, { key: part, props: { id, name } }),
                 servers: () => servers(domain),
                 leaving: () => leaving(domain),
               }[part](),
-              DomainForms(h, {
-                props: { domain, form: search.form ?? null, back: StaffRoute.DomainPart.href({ params }) },
-                onEmit: { Finished: () => Message.Finished() },
-              }),
             ),
         });
       });

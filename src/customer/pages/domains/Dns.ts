@@ -1,11 +1,12 @@
 /** All DNS records of a domain, how they came to be, and which name servers answer for them. */
 import { Array, Option, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component } from "effect/ui";
+import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { DownloadButton, LinkButton } from "#components/Button";
 import { OwnServers } from "#components/domain/OwnServers";
+import { ZoneImport } from "#components/domain/ZoneImport";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Front } from "#components/Front";
 import { SettingLines } from "#components/Lines";
@@ -25,13 +26,12 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { hrefOf as hrefOfService } from "../services/Address.ts";
 import { ListServices } from "../services/Queries.ts";
-import { hrefOf } from "./Address.ts";
+import { hrefOf, visit as going } from "./Address.ts";
 import { Tabs } from "./Frame.ts";
 import { GetRecords } from "./Queries.ts";
 import { RecordForm } from "./RecordForm.ts";
 import { rightsOf } from "./Rights.ts";
 import { Versions } from "./Versions.ts";
-import { ZoneImport } from "./ZoneImport.ts";
 
 const says = (record: ZoneRecord, text: string): boolean =>
   Array.some([record.host, valueOf(record)], (each) =>
@@ -43,11 +43,13 @@ const isLedHere = ({ hostNameservers, nameservers }: OwnDomainView): boolean =>
   Array.isReadonlyArrayNonEmpty(nameservers) &&
   Array.every(nameservers, (server) => Array.contains(hostNameservers, server));
 
+const Message = UiSchema.TaggedEnum({ Added: {} });
+
 export const Dns = Html.component({
   name: "Dns",
   props: Schema.Struct({ domain: OwnDomainView, search: CustomerRoute.cases.DomainPart.fields.search }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     zone: {
@@ -76,7 +78,7 @@ export const Dns = Html.component({
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: { Added: ($) => $.run(going($.props.domain.name, "dns").pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
@@ -154,10 +156,14 @@ export const Dns = Html.component({
                     look: "main",
                   }),
                 records !== null &&
-                  LinkButton(h, { label: own.import, icon: "upload", href: hrefOf(name, "dns", { form: "import" }) }),
+                  LinkButton(h, {
+                    label: registry.zone.import,
+                    icon: "upload",
+                    href: hrefOf(name, "dns", { form: "import" }),
+                  }),
                 records !== null &&
                   DownloadButton(h, visit.site, {
-                    label: own.export,
+                    label: registry.zone.export,
                     path: addresses.domains.zoneFile({ params: { id } }),
                   }),
               ],
@@ -274,7 +280,7 @@ export const Dns = Html.component({
                 Front(h, {
                   key: "form",
                   props: {
-                    title: search.form === "new" ? own.new : search.form === "import" ? own.importing : null,
+                    title: search.form === "new" ? own.new : search.form === "import" ? registry.zone.importing : null,
                     name: "form",
                   },
                   slots: {
@@ -283,7 +289,11 @@ export const Dns = Html.component({
                         RecordForm(h, {
                           props: { id, name, kinds: zone.kinds, records, replaced: null, part: "dns" },
                         }),
-                      search.form === "import" && ZoneImport(h, { props: { id, name, records } }),
+                      search.form === "import" &&
+                        ZoneImport(h, {
+                          props: { id, name, records, back: hrefOf(name, "dns") },
+                          onEmit: { Added: () => Message.Added() },
+                        }),
                     ),
                   },
                 }),

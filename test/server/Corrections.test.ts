@@ -334,7 +334,11 @@ layer(World.layer, { buildPerTest: true })("A credit note", (test) => {
       assert.deepInclude(sheet.facts, { label: "For invoice", value: "INV-1" });
       assert.deepStrictEqual(
         Array.map(sheet.sums, ({ value }) => value),
-        ["US$5.00", "US$0.95", "US$5.95"],
+        ["−US$5.00", "−US$0.95", "−US$5.95"],
+      );
+      assert.deepStrictEqual(
+        Array.map(sheet.items?.rows ?? [], ([, amount]) => amount),
+        ["−US$5.00"],
       );
       const own = (who: CustomerId) => inquiry(ofAccount(who)(ownCorrectionPdf(correctionId)));
       assert.strictEqual(yield* answerOf(own(customerId)), "done");

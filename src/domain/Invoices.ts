@@ -3,7 +3,7 @@ import { Schema, Struct } from "effect";
 
 import { Amount } from "./Amount.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
-import { CorrectionView, TimeLeft } from "./Corrections.ts";
+import { CorrectionView } from "./Corrections.ts";
 import { Printed } from "./CustomFields.ts";
 import { Period } from "./Cycle.ts";
 import { Format } from "./Electronic.ts";
@@ -277,7 +277,13 @@ export const StaffInvoiceView = Schema.Struct({
   /** The language in which the customer reads it. */
   language: Language,
   /** The orders that it is the first payment of. */
-  orders: Schema.Array(OrderName),
+  orders: Schema.Array(
+    Schema.Struct({
+      ...OrderName.fields,
+      /** Whether something of it still has to be accepted or set up. */
+      isPending: Schema.Boolean,
+    }),
+  ),
   /** The ticket in which the customer says that it is wrong. */
   objection: Schema.NullOr(Schema.Struct({ id: TicketId, number: TicketNumber })),
   lines: Schema.Array(
@@ -494,7 +500,11 @@ export type InvoiceSplit = typeof InvoiceSplit.Type;
 
 /** How an invoice is withdrawn. */
 export const Withdrawal = Schema.Struct({
-  time: TimeLeft,
+  /**
+   * What becomes of the time that it is for, as with a credit note. If that is dropped, the orders that wait for the
+   * invoice are cancelled with it, and only what is for anything else is invoiced again.
+   */
+  time: Schema.NullOr(Schema.Literals(["waived", "rebilled", "dropped"])),
   /** Is printed on the credit note. Without one, the note says only that the invoice is cancelled. */
   reason: OptionalLine,
 });

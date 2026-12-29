@@ -11,6 +11,7 @@ import { Rate } from "#domain/Rate";
 import { CurrencyCode } from "#domain/Text";
 import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
+import * as CorrectionPreviews from "#server/CorrectionPreviews";
 import * as Credits from "#server/Credits";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -576,6 +577,33 @@ layer(World.layer, { buildPerTest: true })("Money goes back", (test) => {
       assert.isTrue((yield* refund(id, 800, { _tag: "Gateway" })).isBooked);
       World.isWith(yield* staffView(id), { status: "refunded", paid: 0, credit: 0 });
       assert.strictEqual(yield* World.creditOf(customerId), 0);
+    }),
+  );
+
+  test.effect("with the credit note and the new credit named before, and nothing done", () =>
+    Effect.gen(function* () {
+      const { calls } = yield* World.Outside;
+      const { customerId, id } = yield* paidByCard;
+      const payment = yield* known(Effect.succeed((yield* staffView(id)).payments[0]));
+      const foresee = (amount: number, way: Way) =>
+        CorrectionPreviews.ofRefund(payment.id, {
+          amount: positive(amount),
+          way,
+          invoiceId: id,
+          reason: "",
+          notify: false,
+        });
+      const before = (yield* Ref.get(calls)).length;
+      const creditNote = { _tag: "CreditNote", number: "CN-1", of: World.dollars(300) } as const;
+      assert.deepStrictEqual(yield* foresee(300, { _tag: "Gateway" }), [creditNote]);
+      assert.deepStrictEqual(yield* foresee(300, { _tag: "Credit" }), [
+        creditNote,
+        { _tag: "Credit", from: World.dollars(0), to: World.dollars(300) },
+      ]);
+      assert.strictEqual(yield* answerOf(foresee(1001, { _tag: "Gateway" })), "transactions_refund_limit");
+      assert.strictEqual((yield* Ref.get(calls)).length, before);
+      assert.strictEqual(yield* World.creditOf(customerId), 0);
+      World.isWith(yield* staffView(id), { status: "paid", paid: 1000 });
     }),
   );
 

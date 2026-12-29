@@ -15,11 +15,7 @@ export const frame: CustomerTexts["frame"] = {
     privacy === null ? [terms, "に同意します"] : [terms, "と", privacy, "に同意します"],
   privacyChoices: "プライバシー設定",
   closedToOthers: "スタッフのみに表示",
-  issues: {
-    since: (moment: string): string => `${moment} から`,
-    planned: (moment: string): string => `${moment} 開始予定`,
-    close: (issue: string): string => `お知らせを閉じる：${issue}`,
-  },
+  closeIssue: (issue: string): string => `お知らせを閉じる：${issue}`,
   unverified: "メールアドレスは未確認です",
   sendAgain: "リンクを再送信",
   sent: "リンクを送信しました",

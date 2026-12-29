@@ -40,8 +40,8 @@ import {
   StaffCreditEntryView,
 } from "../Credit.ts";
 import { Debtor, DebtorFilter, DebtorOrder, Reminder } from "../Debtors.ts";
-import { Answer, DisputeEntry, DisputeFilter, DisputeView } from "../Disputes.ts";
-import { NotFound, Refused, TooMany } from "../Errors.ts";
+import { Answer, DisputeEntry, DisputeFilter, DisputeOrder, DisputeView } from "../Disputes.ts";
+import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { HoldInput } from "../Hold.ts";
 import {
   ActivityId,
@@ -82,6 +82,7 @@ import {
   MoneyOut,
   Keepers,
   Keeping,
+  OwnCharging,
   PayMethodEdit,
   PayMethodOrder,
   PayMethodView,
@@ -315,7 +316,17 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     HttpApiEndpoint.post("cancelInvoice", "/invoices/:id/cancellation", {
       params: invoice,
       payload: Withdrawal,
-      error,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /**
+     * Says what it would bring with it to cancel an invoice: which orders would go with it, and what would become credit.
+     * It changes nothing.
+     */
+    HttpApiEndpoint.post("foreseeCancellation", "/invoices/:id/cancellation/consequences", {
+      params: invoice,
+      payload: Withdrawal,
+      success: Consequences,
+      error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "billing.change"),
     /** Takes back chosen lines of an invoice that was issued, or parts of them. */
     HttpApiEndpoint.post("addCreditNote", "/invoices/:id/credit-notes", {
@@ -523,15 +534,25 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: RefundOutcome,
       error,
     }).annotate(NeedsOfStaff, "billing.refunds"),
+    /**
+     * Says what it would bring with it to pay something back: the credit note, what is owed again, and what becomes credit.
+     * It changes nothing, and no payment provider is asked.
+     */
+    HttpApiEndpoint.post("foreseeRefund", "/transactions/:id/refunds/consequences", {
+      params: { id: TransactionId },
+      payload: Refund,
+      success: Consequences,
+      error,
+    }).annotate(NeedsOfStaff, "billing.refunds"),
     /** Takes money out of the books that never moved. The invoices that it paid are owed again. */
     HttpApiEndpoint.post("strikePayment", "/transactions/:id/strikes", {
       params: { id: TransactionId },
       error,
     }).annotate(NeedsOfStaff, "billing.refunds"),
-    /** The payments that somebody has disputed at their bank, the newest first. */
+    /** The payments that somebody has disputed at their bank, those that have to be answered first before the others. */
     HttpApiEndpoint.get("disputes", "/disputes", {
       query: DisputeFilter,
-      success: Page(DisputeEntry),
+      success: DisputeOrder.Part(DisputeEntry),
       error,
     }).annotate(NeedsOfStaff, "billing.disputes"),
     /** A dispute, with a first draft of its evidence until staff write their own. */
@@ -622,6 +643,8 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Schema.Array(PayMethodView),
       error,
     }),
+    /** How the invoices of a customer are paid by themselves, which the customer decides. */
+    HttpApiEndpoint.get("charging", "/customers/:id/charging", { params: customer, success: OwnCharging, error }),
     /** The ways to pay that are in use, in the order in which customers see them, with what keeps any from a customer. */
     HttpApiEndpoint.get("waysToPay", "/customers/:id/ways-to-pay", { params: customer, success: WaysTried, error }),
     /** The payment providers with which a payment method can be kept for a customer. */

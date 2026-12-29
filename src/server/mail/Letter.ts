@@ -20,25 +20,33 @@ import { borderOf } from "./Quoted.ts";
 import { fillBoth, fillLine, type Texts } from "./Template.ts";
 
 /** The addresses to which the facts lead. What customers filled in never becomes a link. */
-const linksIn = (texts: Texts): ReadonlyArray<string> => [
-  ...Array.filter(
+const linksIn = (texts: Texts): ReadonlyArray<string> =>
+  Array.filter(
     Array.filter(
       Array.map(pages, (name) => texts[name]),
       Predicate.isString,
     ),
     isAddress,
-  ),
-  ...Array.flatMap(Record.values(texts), (told) =>
+  );
+
+/** Those to which the entries of lists lead. */
+const linksInLists = (texts: Texts): ReadonlyArray<string> =>
+  Array.flatMap(Record.values(texts), (told) =>
     !Predicate.isString(told) && isList(told) ? Array.flatMap(told, (entry) => linksIn(entry)) : [],
-  ),
-];
+  );
+
+/** Addresses of pages with what a line says that has nothing but one of them, as that alone does not say where it leads. */
+interface Ways {
+  readonly label: string;
+  readonly addresses: ReadonlyArray<string>;
+}
 
 /**
  * Makes paragraphs of a text in which nothing is markup. Only the given
  * addresses become links, so that nobody gets one of their own into a mail by
  * the name of an account.
  */
-const toHtml = (text: string, addresses: ReadonlyArray<string>): string => {
+const toHtml = (text: string, addresses: ReadonlyArray<string>, ways?: Ways): string => {
   const longestFirst = Array.sort(
     Array.map(addresses, escaped),
     Order.mapInput(Order.flip(Order.Number), (address: string) => address.length),
@@ -55,11 +63,15 @@ const toHtml = (text: string, addresses: ReadonlyArray<string>): string => {
         '<a href="$&">$&</a>',
       )
     : Function.identity<string>;
+  const lineOf = (line: string) =>
+    ways !== undefined && Array.contains(ways.addresses, line)
+      ? `<a href="${escaped(line)}">${escaped(ways.label)}</a>`
+      : linked(escaped(line));
   return pipe(
     String.replaceAll(/\r\n?/g, "\n")(text),
     String.split(/\n{2,}/),
     Array.filter(String.isNonEmpty),
-    Array.map((paragraph) => `<p>${String.replaceAll("\n", "<br>")(linked(escaped(paragraph)))}</p>`),
+    Array.map((paragraph) => `<p>${Array.join(Array.map(String.split(paragraph, "\n"), lineOf), "<br>")}</p>`),
     Array.join("\n"),
   );
 };
@@ -204,15 +216,23 @@ export const compose = (
   const subject = withTag(fillLine(draft.subject, texts), ticket);
   const header = isForStaff ? "" : translate(settings.mailHeader);
   const footer = isForStaff ? { text: "", html: "" } : footerOf(settings, wording, foot, { url: url.href });
-  const links = [...addressesIn(inText.body), ...addressesIn(signature), ...linksIn(texts)];
+  const ways = { label: messages.mail.action.open, addresses: linksInLists(texts) };
+  const links = [...addressesIn(inText.body), ...addressesIn(signature), ...linksIn(texts), ...ways.addresses];
+  const named = (words: string) =>
+    Array.join(
+      Array.map(String.split(words, "\n"), (line) =>
+        Array.contains(ways.addresses, line) ? messages.mail.item(ways.label, line) : line,
+      ),
+      "\n",
+    );
   const border = isAnswerable ? borderOf(messages.mail.border) : "";
-  const text = Array.join(Array.filter([border, header, title, body], String.isNonEmpty), "\n\n");
+  const text = Array.join(Array.filter([border, header, title, named(body)], String.isNonEmpty), "\n\n");
   // On the screen of a locked telephone, everyone reads the preview.
   const preview = previewOf(template, open, logged.subject);
   const look = lookOf(settings, url);
   const written = ({ html, text: words }: Written) => html ?? toHtml(words, links);
   const drawn = Block.$match({
-    Words: ({ text: words }) => toHtml(words, links),
+    Words: ({ text: words }) => toHtml(words, links, ways),
     Passage: written,
     Said: ({ by, isListed, message }) =>
       isListed ? earlierOf(by, written(message)) : saidOf(by, written(message), look),
@@ -239,7 +259,7 @@ export const compose = (
     record: {
       subject: withTag(fillLine(draft.subject, openTexts), ticket),
       // The log has the subject beside the text.
-      text: own.title === null ? logged.body : `${logged.subject}\n\n${logged.body}`,
+      text: own.title === null ? named(logged.body) : `${logged.subject}\n\n${named(logged.body)}`,
     },
     rendition: {
       subject,

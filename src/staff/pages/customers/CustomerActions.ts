@@ -13,7 +13,6 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
-import { mayCheckCallers } from "./PinCheck.ts";
 import { resetting, SendReset } from "./Reset.ts";
 import { MarkCustomer, ReturnButton } from "./Standing.ts";
 
@@ -136,7 +135,7 @@ export const CustomerActions = Html.component({
           icon: "board",
           group: support,
         }),
-        mayCheckCallers(visit) && {
+        visit.may("customers.access") && {
           href: StaffRoute.Customer.href({ params, search: { form: "call" } }),
           label: call.open,
           icon: "phone",

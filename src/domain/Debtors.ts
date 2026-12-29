@@ -30,7 +30,7 @@ export const mostOverdue = 20;
 export const Debtor = Schema.Struct({
   customer: CustomerName,
   email: Email,
-  /** How the customer pays what has no way of its own. */
+  /** What the customer is charged with for what has no way of its own, or else how they chose to pay the oldest of these. */
   way: Schema.NullOr(InvoiceWay),
   /** How many invoices are overdue, and what is to be paid for them. */
   count: Schema.Int,

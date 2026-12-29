@@ -19,6 +19,7 @@ import { Words } from "#components/Words";
 import { SessionId, UserId } from "#domain/Ids";
 import type { SessionView, SignInEvent } from "#domain/Sessions";
 import { UserEdit, type UserView } from "#domain/Users";
+import { placeName } from "#entrance/Security";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -209,10 +210,15 @@ export const User = Html.component({
               {
                 name: null,
                 isShort: true,
-                cell: ({ id: sessionId }) =>
+                cell: (session) =>
                   SignOut(h, {
-                    key: sessionId,
-                    props: { subject: { id: params.id, sessionId }, label: common.signOut, look: "text" },
+                    key: session.id,
+                    props: {
+                      subject: { id: params.id, sessionId: session.id },
+                      label: common.signOut,
+                      object: placeName(words, session),
+                      look: "text",
+                    },
                   }),
               },
             ],

@@ -73,7 +73,7 @@ export const support: CustomerTexts["support"] = {
     comment: "評語",
     steps: {
       opened: "建立",
-      moved: (department) => `轉至${department}`,
+      moved: (department) => `轉至 ${department}`,
       assigned: (name) => `負責人設為 ${name}`,
       merged: (numbers) => `合併 ${numbers}`,
       split: (number) => `部分訊息移至 ${number}`,

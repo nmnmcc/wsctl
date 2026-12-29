@@ -336,6 +336,7 @@ layer(Post.layer, { buildPerTest: true })("A handover", (test) => {
           Files: ({ count }) => `files: ${count}`,
           Mails: ({ count }) => `mails: ${count}`,
           Suspension: ({ from, to }) => `suspended: ${from}, ${to}`,
+          Order: ({ order }) => `order: ${order.number}`,
           Customer: ({ name }) => `customer: ${name}`,
           Renewal: ({ day }) => `renewal: ${day}`,
         }),

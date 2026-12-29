@@ -55,6 +55,7 @@ layer(World.layer, { buildPerTest: true })("A domain on the pages of its custome
       yield* World.liveThrough("2026-01-02");
       yield* World.liveThrough("2026-01-25");
       World.isWith(yield* page(domain), { status: "grace", late });
+      World.isWith(yield* inquiry(OwnDomains.staffView(domain.id)), { status: "grace", late });
       yield* World.liveThrough("2026-01-26");
       const now = yield* page(domain);
       World.isWith(now, { status: "redemption", late });

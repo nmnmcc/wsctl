@@ -21,7 +21,7 @@ export const store: CustomerTexts["store"] = {
     over: "取り置き期限切れ",
   },
   order: "注文",
-  orderOne: (name: string): string => `${name}を注文`,
+  orderOne: (name: string): string => `${name} を注文`,
   all: "すべて",
   name: "名前",
   category: "カテゴリー",

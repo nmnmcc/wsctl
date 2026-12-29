@@ -428,7 +428,7 @@ export const hooks: StaffTexts["hooks"] = {
     PhonePinMade: "PIN für das Telefon erzeugt",
     PhonePinCompared: "PIN für das Telefon vom Team geprüft",
     PhoneCodeSent: "Code für ein Telefonat vom Team gesendet",
-    PhoneCodeHeard: "Code für ein Telefonat vom Team bestätigt",
+    PhoneCodeCompared: "Code für ein Telefonat vom Team geprüft",
     MailReturned: "E-Mail zurückgekommen",
     VisitorBlocked: "Netz nach fehlgeschlagenen Anmeldungen gesperrt",
     ProductTried: "Einrichtung eines Produkts getestet",

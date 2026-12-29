@@ -2,7 +2,7 @@
  * How an account gets another owner. Its owner offers it to a member, and nothing changes before that one accepts. Staff
  * give it at once.
  */
-import { and, eq, gte, isNull, ne } from "drizzle-orm";
+import { and, eq, gte, isNull } from "drizzle-orm";
 import { Array, Effect, Predicate, Struct } from "effect";
 
 import { contactName, type HandoverOffer, type HandoverView, longestOffer } from "#domain/Accounts";
@@ -10,6 +10,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { allRights, isCopied, isOver, sets } from "#domain/ContactRights";
 import { NotFound } from "#domain/Errors";
 import type { ContactId, UserId } from "#domain/Ids";
+import { Email } from "#domain/Text";
 import type { OwnInvitation } from "#domain/Users";
 import type { NamedSet } from "#domain/Vocabulary";
 
@@ -148,8 +149,15 @@ const give = Effect.fnUntraced(function* (next: typeof contacts.$inferSelect, ro
   if (Predicate.isNull(next.userId)) return yield* refuse("contact_not_member");
   const before = yield* known(read.query.users.findFirst({ where: { id: customer.ownerId } }));
   const after = yield* known(read.query.users.findFirst({ where: { id: next.userId } }));
-  // Nobody is an owner and a member at once, and an owner has nothing to ask for.
-  const outside = { userId: null, joinedAt: null, grants: [], request: null };
+  // Nobody is an owner and a member at once, and an owner has nothing to ask for. The contact is there until what they have
+  // said is told from what the owner has, who may need its address: they can have it now that the member signs in otherwise.
+  const outside = {
+    userId: null,
+    joinedAt: null,
+    grants: [],
+    request: null,
+    email: Email.make(`${next.id}@gone.invalid`),
+  };
   yield* writer.update(contacts).set(outside).where(eq(contacts.id, next.id));
   yield* Accounts.update({ ownerId: after.id });
   const rights = { ...allRights, permissions: sets[role] };
@@ -159,12 +167,13 @@ const give = Effect.fnUntraced(function* (next: typeof contacts.$inferSelect, ro
     ...Struct.pick(before, ["language", "lastLoginAt", "name"]),
     rights,
   };
-  // Their address may stand among the contacts already, for copies of mails or an invitation. That place is theirs.
+  // Their address may stand among the contacts already, for copies of mails or an invitation. That place is theirs, but
+  // not one of another member.
   const place = yield* first(
     writer
       .select()
       .from(contacts)
-      .where(and(eq(contacts.customerId, customerId), eq(contacts.email, before.email), ne(contacts.id, next.id))),
+      .where(and(eq(contacts.customerId, customerId), eq(contacts.email, before.email), isNull(contacts.userId))),
   );
   if (place !== undefined) yield* Invitations.withdraw(place.id);
   const former = yield* known(
@@ -177,7 +186,7 @@ const give = Effect.fnUntraced(function* (next: typeof contacts.$inferSelect, ro
         : writer
             .update(contacts)
             .set({ ...member, copies: Array.filter(place.copies, isCopied(rights)) })
-            .where(and(eq(contacts.id, place.id), isNull(contacts.userId)))
+            .where(eq(contacts.id, place.id))
             .returning({ id: contacts.id }),
     ),
   );
