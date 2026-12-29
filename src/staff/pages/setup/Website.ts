@@ -96,12 +96,13 @@ export const Website = Html.component({
           .class("card stack")
           .key(title)
           .children(
-            h.div
-              .class("row-apart")
-              .children(
-                h.h2(title),
-                Copyable(h, { key: text, props: { text, label: words.messages.common.copy, look: "side" } }),
-              ),
+            h.div.class("row-apart").children(
+              h.h2(title),
+              Copyable(h, {
+                key: text,
+                props: { text, label: words.messages.common.copy, look: "side", about: title },
+              }),
+            ),
             h.pre.attrs({ tabindex: "0", translate: "no" }).children(text),
           );
 

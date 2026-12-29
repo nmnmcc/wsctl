@@ -228,12 +228,13 @@ export const CustomerFiles = Html.component({
                           label: common.edit,
                           look: "text",
                           href: StaffRoute.CustomerFiles.href({ params, search: { edit: id } }),
-                        }),
+                        }).attr("aria-label", common.about(common.edit, title)),
                       RemoveButton(h, {
                         key: id,
                         props: {
                           subject: { id: customer.id, fileId: id },
                           label: common.remove,
+                          object: title,
                           look: "text",
                           doubt: { question: own.question(title), consequence: own.consequence },
                         },

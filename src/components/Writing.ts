@@ -298,7 +298,9 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>,
           .class(look)
           .attr("for", form.id(cell.path))
           .children(...nameOf(h, words, about));
-      const group = h.div.class("marks").attrs({ role: "group", "aria-label": own.marks });
+      const group = h.div
+        .class("marks")
+        .attrs({ role: "group", "aria-label": words.messages.common.about(own.marks, about.label) });
       const list = ({ texts, title }: Ready) =>
         h.div
           .key(title)

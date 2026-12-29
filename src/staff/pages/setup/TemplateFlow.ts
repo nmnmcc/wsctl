@@ -2,7 +2,7 @@
 import { Array, Option, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { Part } from "#components/Record";
+import { Part, PartLink } from "#components/Record";
 import type { Wording } from "#components/Words";
 import { announcedAfter } from "#domain/Pursuit";
 import type { Settings } from "#domain/Settings";
@@ -159,7 +159,11 @@ export const TemplateFlow = <M>(
               title: name,
               more:
                 section !== undefined &&
-                h.a.attr("href", StaffRoute.Settings.href({ params: { section } })).children(own.dates),
+                PartLink(h, words, {
+                  href: StaffRoute.Settings.href({ params: { section } }),
+                  label: own.dates,
+                  of: name,
+                }),
             },
             h.ol
               .class("timeline timeline-wraps")

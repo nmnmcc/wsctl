@@ -81,7 +81,7 @@ export const DeliveryServerForm = Html.component({
               }),
             ),
             h.p.class("faint small").children(publicKey === null ? backups.noKey : backups.keyHint),
-            publicKey !== null && Copyable(h, { props: { text: publicKey } }),
+            publicKey !== null && Copyable(h, { props: { text: publicKey, about: backups.publicKey } }),
           ),
           publicKey !== null &&
             ServerForm(h, {

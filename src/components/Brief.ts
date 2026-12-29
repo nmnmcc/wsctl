@@ -7,6 +7,7 @@ import type { Html } from "effect/ui/html";
 import type { Failure } from "./Failure.ts";
 import { Loaded } from "./Loaded.ts";
 import { Opening } from "./Opening.ts";
+import { PartLink } from "./Record.ts";
 import type { Nothing } from "./Show.ts";
 import type { Wording } from "./Words.ts";
 
@@ -37,7 +38,7 @@ export const Brief = <
   },
 ) =>
   h.section.class("stack").children(
-    h.div.class("row-apart").children(h.h2(title), h.a.attr("href", all.href).children(all.label)),
+    h.div.class("row-apart").children(h.h2(title), PartLink(h, words, { ...all, of: title })),
     Loaded(h, words, found, ({ entries }) =>
       Array.isReadonlyArrayEmpty(entries)
         ? h.div

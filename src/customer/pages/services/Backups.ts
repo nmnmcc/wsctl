@@ -128,81 +128,74 @@ export const Backups = Html.component({
                 [own.earliest, madeAt(Array.last(found.backups))],
                 [own.kept, found.most === null ? format.list(kept) : format.number(found.most)],
               ]),
-            h.div
-              .class("stack")
-              .attr("aria-live", "polite")
-              .children(
-                AsyncResult.isFailure(h.queries.backups)
-                  ? h.p.class("faint").children(own.unknown)
-                  : Loaded(h, words, h.queries.backups, ({ backups, downloads, keptFor, restores }) =>
-                      Table(h, words, {
-                        rows: backups,
-                        key: (backup) => backup.id,
-                        empty: { text: own.none, add: null },
-                        columns: [
-                          { name: own.madeAt, cell: (backup) => format.moment(backup.madeAt) },
-                          ...(Array.some(backups, ({ parts: held }) => Array.isReadonlyArrayNonEmpty(held))
-                            ? [
-                                {
-                                  name: own.contents,
-                                  cell: (backup: SiteBackup) =>
-                                    format.list(Array.map(backup.parts, (part) => own.part[part])),
-                                },
-                              ]
-                            : []),
-                          {
-                            name: own.size,
-                            isNumber: true,
-                            cell: ({ megabytes }) => (megabytes === null ? null : sizeOf(words, megabytes)),
-                          },
-                          ...(keptFor === null
-                            ? []
-                            : [
-                                {
-                                  name: own.keptUntil,
-                                  cell: ({ madeAt: from }: SiteBackup) =>
-                                    Day(
-                                      h,
-                                      words,
-                                      addDays(Predicate.isString(from) ? from : format.dayOf(from), keptFor),
-                                    ),
-                                },
-                              ]),
-                          ...(restores
-                            ? [
-                                {
-                                  name: null,
-                                  cell: (backup: SiteBackup) =>
-                                    !isGoingOn &&
-                                    h.a
-                                      .attrs({
-                                        href: hrefOf(service, "backups", { backup: backup.id }),
-                                        "aria-label": messages.common.about(own.restore, format.moment(backup.madeAt)),
-                                      })
-                                      .children(own.restore),
-                                },
-                              ]
-                            : []),
-                          ...(downloads
-                            ? [
-                                {
-                                  name: null,
-                                  cell: (backup: SiteBackup) =>
-                                    h.a
-                                      .attrs({
-                                        href: addressIn(visit.site, file(backup.id)),
-                                        rel: "external",
-                                        download: "",
-                                        "aria-label": messages.common.about(own.download, format.moment(backup.madeAt)),
-                                      })
-                                      .children(own.download),
-                                },
-                              ]
-                            : []),
-                        ],
-                      }),
-                    ),
-              ),
+            h.div.class("stack").children(
+              AsyncResult.isFailure(h.queries.backups)
+                ? h.p.class("faint").children(own.unknown)
+                : Loaded(h, words, h.queries.backups, ({ backups, downloads, keptFor, restores }) =>
+                    Table(h, words, {
+                      rows: backups,
+                      key: (backup) => backup.id,
+                      empty: { text: own.none, add: null },
+                      columns: [
+                        { name: own.madeAt, cell: (backup) => format.moment(backup.madeAt) },
+                        ...(Array.some(backups, ({ parts: held }) => Array.isReadonlyArrayNonEmpty(held))
+                          ? [
+                              {
+                                name: own.contents,
+                                cell: (backup: SiteBackup) =>
+                                  format.list(Array.map(backup.parts, (part) => own.part[part])),
+                              },
+                            ]
+                          : []),
+                        {
+                          name: own.size,
+                          isNumber: true,
+                          cell: ({ megabytes }) => (megabytes === null ? null : sizeOf(words, megabytes)),
+                        },
+                        ...(keptFor === null
+                          ? []
+                          : [
+                              {
+                                name: own.keptUntil,
+                                cell: ({ madeAt: from }: SiteBackup) =>
+                                  Day(h, words, addDays(Predicate.isString(from) ? from : format.dayOf(from), keptFor)),
+                              },
+                            ]),
+                        ...(restores
+                          ? [
+                              {
+                                name: null,
+                                cell: (backup: SiteBackup) =>
+                                  !isGoingOn &&
+                                  h.a
+                                    .attrs({
+                                      href: hrefOf(service, "backups", { backup: backup.id }),
+                                      "aria-label": messages.common.about(own.restore, format.moment(backup.madeAt)),
+                                    })
+                                    .children(own.restore),
+                              },
+                            ]
+                          : []),
+                        ...(downloads
+                          ? [
+                              {
+                                name: null,
+                                cell: (backup: SiteBackup) =>
+                                  h.a
+                                    .attrs({
+                                      href: addressIn(visit.site, file(backup.id)),
+                                      rel: "external",
+                                      download: "",
+                                      "aria-label": messages.common.about(own.download, format.moment(backup.madeAt)),
+                                    })
+                                    .children(own.download),
+                              },
+                            ]
+                          : []),
+                      ],
+                    }),
+                  ),
+            ),
             Front(h, {
               props: {
                 title:

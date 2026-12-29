@@ -40,93 +40,93 @@ export const Space = Html.component({
       const { shortcuts } = rightsOf(visit, service);
       // A panel that is silent now has nothing to do with what is shown above.
       if (AsyncResult.isFailure(h.queries.space)) return h.div();
-      const opening = (to: "databases" | "files") =>
+      const opening = (to: "databases" | "files", object: string) =>
         Array.contains(shortcuts, to) &&
-        OpenPanel(h, { key: to, props: { entrance: { id: service.id }, to, label: pieces.open, look: "text" } });
-      return h.div
-        .class("stack stack-l")
-        .attr("aria-live", "polite")
-        .children(
-          Loaded(h, words, h.queries.space, (space) => {
-            const { eachDatabase, folders } = space;
-            const told = Array.flatMap(kinds, (kind) => {
-              const megabytes = space[kind];
-              return megabytes === null ? [] : [{ kind, megabytes }];
-            });
-            const all = Array.reduce(told, 0, (sum, { megabytes }) => sum + megabytes);
-            const rest = limit === null ? null : Math.max(limit - all, 0);
-            const most = Math.max(...Array.map(told, ({ megabytes }) => megabytes), rest ?? 0);
-            return h.div.class("stack stack-l").children(
-              h.div.class("columns columns-l").children(
-                Array.isReadonlyArrayNonEmpty(told) &&
-                  Part(
-                    h,
-                    { title: own.kinds },
-                    h.div.class("stack").children(
-                      ...Array.map(told, ({ kind, megabytes }) =>
-                        Meter(h, {
-                          label: backups.part[kind],
-                          end: sizeOf(words, megabytes),
-                          value: megabytes,
-                          most,
-                          isBad: false,
-                        }),
-                      ),
-                      rest !== null &&
-                        Meter(h, { label: ofMail.free, end: sizeOf(words, rest), value: rest, most, isBad: false }),
-                    ),
-                  ),
-                eachDatabase !== null &&
-                  Part(
-                    h,
-                    { title: backups.part.databases, more: opening("databases") },
-                    Table(h, words, {
-                      rows: eachDatabase,
-                      key: ({ name }) => name,
-                      empty: { text: own.noDatabases, add: null },
-                      columns: [
-                        { name: own.name, cell: ({ name }) => h.code(Breaking(h, name)) },
-                        { name: backups.size, cell: ({ megabytes }) => sizeOf(words, megabytes), isNumber: true },
-                      ],
-                    }),
-                  ),
-              ),
-              folders !== null &&
+        OpenPanel(h, {
+          key: to,
+          props: { entrance: { id: service.id }, to, label: pieces.open, look: "text", object },
+        });
+      return h.div.class("stack stack-l").children(
+        Loaded(h, words, h.queries.space, (space) => {
+          const { eachDatabase, folders } = space;
+          const told = Array.flatMap(kinds, (kind) => {
+            const megabytes = space[kind];
+            return megabytes === null ? [] : [{ kind, megabytes }];
+          });
+          const all = Array.reduce(told, 0, (sum, { megabytes }) => sum + megabytes);
+          const rest = limit === null ? null : Math.max(limit - all, 0);
+          const most = Math.max(...Array.map(told, ({ megabytes }) => megabytes), rest ?? 0);
+          return h.div.class("stack stack-l").children(
+            h.div.class("columns columns-l").children(
+              Array.isReadonlyArrayNonEmpty(told) &&
                 Part(
                   h,
-                  { title: own.folders, more: opening("files") },
+                  { title: own.kinds },
+                  h.div.class("stack").children(
+                    ...Array.map(told, ({ kind, megabytes }) =>
+                      Meter(h, {
+                        label: backups.part[kind],
+                        end: sizeOf(words, megabytes),
+                        value: megabytes,
+                        most,
+                        isBad: false,
+                      }),
+                    ),
+                    rest !== null &&
+                      Meter(h, { label: ofMail.free, end: sizeOf(words, rest), value: rest, most, isBad: false }),
+                  ),
+                ),
+              eachDatabase !== null &&
+                Part(
+                  h,
+                  { title: backups.part.databases, more: opening("databases", backups.part.databases) },
                   Table(h, words, {
-                    rows: folders,
-                    key: ({ path }) => path,
-                    empty: { text: own.noFolders, add: null },
+                    rows: eachDatabase,
+                    key: ({ name }) => name,
+                    empty: { text: own.noDatabases, add: null },
                     columns: [
-                      { name: own.path, cell: ({ path }) => h.code(Breaking(h, path)) },
-                      ...(Array.some(folders, ({ files }) => files !== null)
-                        ? [
-                            {
-                              name: panel.shortcut.files,
-                              cell: ({ files }: (typeof folders)[number]) =>
-                                files === null ? null : format.number(files),
-                              isNumber: true,
-                            },
-                          ]
-                        : []),
-                      ...(Array.some(folders, ({ changedAt }) => changedAt !== null)
-                        ? [
-                            {
-                              name: own.changed,
-                              cell: ({ changedAt }: (typeof folders)[number]) =>
-                                changedAt !== null && Day(h, words, format.dayOf(changedAt)),
-                            },
-                          ]
-                        : []),
+                      { name: own.name, cell: ({ name }) => h.code(Breaking(h, name)) },
                       { name: backups.size, cell: ({ megabytes }) => sizeOf(words, megabytes), isNumber: true },
                     ],
                   }),
                 ),
-            );
-          }),
-        );
+            ),
+            folders !== null &&
+              Part(
+                h,
+                { title: own.folders, more: opening("files", own.folders) },
+                Table(h, words, {
+                  rows: folders,
+                  key: ({ path }) => path,
+                  empty: { text: own.noFolders, add: null },
+                  columns: [
+                    { name: own.path, cell: ({ path }) => h.code(Breaking(h, path)) },
+                    ...(Array.some(folders, ({ files }) => files !== null)
+                      ? [
+                          {
+                            name: panel.shortcut.files,
+                            cell: ({ files }: (typeof folders)[number]) =>
+                              files === null ? null : format.number(files),
+                            isNumber: true,
+                          },
+                        ]
+                      : []),
+                    ...(Array.some(folders, ({ changedAt }) => changedAt !== null)
+                      ? [
+                          {
+                            name: own.changed,
+                            cell: ({ changedAt }: (typeof folders)[number]) =>
+                              changedAt !== null && Day(h, words, format.dayOf(changedAt)),
+                          },
+                        ]
+                      : []),
+                    { name: backups.size, cell: ({ megabytes }) => sizeOf(words, megabytes), isNumber: true },
+                  ],
+                }),
+              ),
+          );
+        }),
+      );
     },
   })
   .pipe(Component.provide(GetSpace.layer));

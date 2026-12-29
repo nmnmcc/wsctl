@@ -95,7 +95,7 @@ export const KeptStatuses = <
 
   return Part(
     h,
-    { title, more: Opening(h, { props: { label: own.add, href: editing("new"), look: "text" } }) },
+    { title, more: Opening(h, { props: { label: own.add, about: title, href: editing("new"), look: "text" } }) },
     table,
     Editing(h, edit, statuses, {
       name: named.edit,

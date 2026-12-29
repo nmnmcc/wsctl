@@ -7,7 +7,7 @@ import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
 import { Close, Front } from "#components/Front";
-import { Part } from "#components/Record";
+import { Part, PartLink } from "#components/Record";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { Delivery, DeliveryInput, TemplateFile, TemplateKey } from "#domain/Templates";
@@ -66,7 +66,10 @@ export const DeliveryPart = Html.component({
       return h.div.children(
         Part(
           h,
-          { title: own.title, more: mayChange && h.a.attr("href", edit).children(common.edit) },
+          {
+            title: own.title,
+            more: mayChange && PartLink(h, words, { href: edit, label: common.edit, of: own.title }),
+          },
           Facts(h, [
             [own.senderName, delivery.senderName ?? visit.site.companyName],
             [own.senderAddress, delivery.senderAddress ?? own.usualAddress],

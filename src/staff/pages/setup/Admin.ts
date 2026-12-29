@@ -14,7 +14,7 @@ import { Log } from "#components/Log";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { languages, ZoneField } from "#components/Profile";
-import { Detail, Figures, Part } from "#components/Record";
+import { Detail, Figures, Part, PartLink } from "#components/Record";
 import { Day, Facts, Moment, Notice, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -220,10 +220,15 @@ export const Admin = Html.component({
               {
                 name: null,
                 isShort: true,
-                cell: ({ id: sessionId }) =>
+                cell: ({ createdAt, device, id: sessionId }) =>
                   SignOut(h, {
                     key: sessionId,
-                    props: { subject: { id, sessionId }, label: common.signOut, look: "text" },
+                    props: {
+                      subject: { id, sessionId },
+                      label: common.signOut,
+                      object: common.about(messages.device(device), format.instant(createdAt)),
+                      look: "text",
+                    },
                   }),
               },
             ],
@@ -402,9 +407,11 @@ export const Admin = Html.component({
                   h,
                   {
                     title: logs.views.Activity,
-                    more: h.a
-                      .attr("href", StaffRoute.Log.href({ search: { kind: "Activity", adminId: id } }))
-                      .children(common.all),
+                    more: PartLink(h, words, {
+                      href: StaffRoute.Log.href({ search: { kind: "Activity", adminId: id } }),
+                      label: common.all,
+                      of: logs.views.Activity,
+                    }),
                   },
                   Loaded(h, words, h.queries.activities, ({ entries }) =>
                     Log(

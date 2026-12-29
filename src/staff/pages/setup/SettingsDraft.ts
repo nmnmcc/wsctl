@@ -311,7 +311,12 @@ export const SettingsDraft = Html.component({
                           cell: (rule) =>
                             Undo(h, {
                               key: rule,
-                              props: { subject: rule, label: common.undo, look: "text" },
+                              props: {
+                                subject: rule,
+                                label: common.undo,
+                                look: "text",
+                                object: settings.setting[rule].label,
+                              },
                             }),
                         },
                       ],

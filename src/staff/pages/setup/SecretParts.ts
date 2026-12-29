@@ -101,7 +101,7 @@ export const FreshSecret = <M, C extends View.Content<M, any>>(
           h.dl.children(
             ...Array.flatMap([...beside, [name, Redacted.value(secret)] as const], ([label, text]) => [
               h.dt.key(`${label} name`).children(label),
-              h.dd.key(label).children(h.code(Copyable(h, { key: label, props: { text } }))),
+              h.dd.key(label).children(h.code(Copyable(h, { key: label, props: { text, about: label } }))),
             ]),
           ),
           h.p.class("faint").children(shared.onlyOnce),

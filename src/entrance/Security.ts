@@ -299,9 +299,17 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose>(
               name: null,
               isShort: true,
               room: 5,
-              cell: ({ id, isHere }) =>
+              cell: ({ createdAt, device, id, isHere }) =>
                 !isHere &&
-                EndSession(h, { key: id, props: { subject: id, label: messages.common.signOut, look: "text" } }),
+                EndSession(h, {
+                  key: id,
+                  props: {
+                    subject: id,
+                    object: messages.common.about(messages.device(device), words.format.instant(createdAt)),
+                    label: messages.common.signOut,
+                    look: "text",
+                  },
+                }),
             },
           ],
         }),

@@ -325,18 +325,21 @@ export const NewProject = Html.component({
                                                 fields.changesBeside(
                                                   "up",
                                                   common.moveUp,
+                                                  fields.numberOf(index),
                                                   Form.moved(tasks, index, -1),
                                                   index > 0,
                                                 ),
                                                 fields.changesBeside(
                                                   "down",
                                                   common.moveDown,
+                                                  fields.numberOf(index),
                                                   Form.moved(tasks, index, 1),
                                                   index < tasks.value.length - 1,
                                                 ),
                                                 fields.changesBeside(
                                                   "delete",
                                                   common.takeOut,
+                                                  fields.numberOf(index),
                                                   Form.removed(tasks, index),
                                                 ),
                                               ),

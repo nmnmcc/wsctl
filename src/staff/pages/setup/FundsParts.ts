@@ -2,7 +2,7 @@
 import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { Part } from "#components/Record";
+import { Part, PartLink } from "#components/Record";
 import { Breaking, Day, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
@@ -58,12 +58,11 @@ export const FundsParts = <M>(
         h,
         {
           title: own.renewals,
-          more: h.a
-            .attr(
-              "href",
-              StaffRoute.Domains.href({ search: { registrar: RegistrarName.make(name), status: "expiring" } }),
-            )
-            .children(common.all),
+          more: PartLink(h, words, {
+            href: StaffRoute.Domains.href({ search: { registrar: RegistrarName.make(name), status: "expiring" } }),
+            label: common.all,
+            of: own.renewals,
+          }),
         },
         Table(h, words, {
           rows: domains.first,
@@ -91,7 +90,7 @@ export const FundsParts = <M>(
         h,
         {
           title: titles.Extensions,
-          more: h.a.attr("href", StaffRoute.Extensions.href()).children(common.all),
+          more: PartLink(h, words, { href: StaffRoute.Extensions.href(), label: common.all, of: titles.Extensions }),
         },
         Table(h, words, {
           rows: extensions.first,

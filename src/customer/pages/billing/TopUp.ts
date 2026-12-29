@@ -191,7 +191,7 @@ export const TopUp = Html.component({
                 })
               : h.p(invoice.noWay),
             h.div
-              .attr("aria-live", "polite")
+              .attrs({ "aria-live": "polite", "aria-atomic": "true" })
               .children(
                 h.ul
                   .class("brief")

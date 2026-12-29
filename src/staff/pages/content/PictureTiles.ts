@@ -98,18 +98,19 @@ export const PictureTiles = Html.component({
                   label: common.edit,
                   look: "text",
                   href: StaffRoute.Pictures.href({ search: { ...search, edit: id } }),
-                }),
+                }).attr("aria-label", common.about(common.edit, name)),
               mayChange &&
                 LinkButton(h, {
                   label: own.replace,
                   look: "text",
                   href: StaffRoute.Pictures.href({ search: { ...search, edit: id, part: "file" } }),
-                }),
+                }).attr("aria-label", common.about(own.replace, name)),
               RemoveButton(h, {
                 key: id,
                 props: {
                   subject: id,
                   label: common.remove,
+                  object: name,
                   look: "text",
                   doubt: {
                     question: texts.catalog.question(name),

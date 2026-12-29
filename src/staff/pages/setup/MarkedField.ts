@@ -240,7 +240,12 @@ export const MarkedField = Html.component({
     // Who may not change the text inserts nothing.
     const button =
       Array.isReadonlyArrayNonEmpty(insertable) &&
-      IconButton(h, { icon: "add", label: insert, isBare: true, onPress: Message.Asked() });
+      IconButton(h, {
+        icon: "add",
+        label: h.reads.words.messages.common.about(insert, told.label),
+        isBare: true,
+        onPress: Message.Asked(),
+      });
     return h.div.class("field marked").children(
       h.label
         .class("field-label", isNamedElsewhere && "unseen")

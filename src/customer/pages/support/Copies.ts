@@ -78,6 +78,7 @@ export const Copies = Html.component({
               Opening(h, {
                 props: {
                   label: common.edit,
+                  about: own.title,
                   look: "text",
                   href: CustomerRoute.Ticket.href({ params: { number }, search: { edit: "copies" } }),
                 },

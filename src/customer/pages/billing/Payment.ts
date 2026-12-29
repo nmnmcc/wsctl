@@ -350,7 +350,7 @@ export const Payment = Html.component({
             onToggle: (isOn) => Message.SwitchedCredit({ isOn }),
           }),
         h.div
-          .attr("aria-live", "polite")
+          .attrs({ "aria-live": "polite", "aria-atomic": "true" })
           .children(
             fromCredit > 0 &&
               h.ul

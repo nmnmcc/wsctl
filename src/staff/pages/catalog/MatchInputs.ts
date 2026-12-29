@@ -151,13 +151,21 @@ export const MatchInputs = <M>(
         Option.match({ onNone: () => "–", onSome: format.money }),
       ),
   });
-  const takesOut = <Entry>(list: Form.Cell<ReadonlyArray<Entry>, Values>) => ({
+  /** There are several such lists, so what is taken out is said with the name of its own. */
+  const takesOut = <Entry>(list: Form.Cell<ReadonlyArray<Entry>, Values>, title: string) => ({
     name: null,
     cell: ({ index }: { readonly index: number }) =>
       form.maySend
         ? h.div
             .class("entry-changes")
-            .children(fields.changesBeside("delete", messages.common.takeOut, Form.removed(list, index)))
+            .children(
+              fields.changesBeside(
+                "delete",
+                messages.common.takeOut,
+                messages.common.about(title, fields.numberOf(index)),
+                Form.removed(list, index),
+              ),
+            )
         : null,
   });
 
@@ -226,7 +234,7 @@ export const MatchInputs = <M>(
                 }),
               ),
           },
-          takesOut(list),
+          takesOut(list, own.upgrades),
         ],
       }),
       marks(["upgrades"]),
@@ -238,10 +246,11 @@ export const MatchInputs = <M>(
     const list = fields.cell(part);
     const rows = rowsOf(list);
     const isOfProduct = part === "addons";
+    const title = isOfProduct ? own.addons : common.forProducts;
     return Part(
       h,
       {
-        title: isOfProduct ? own.addons : common.forProducts,
+        title,
         more: addingTo(
           part,
           isOfProduct ? own.addAddon : own.addProduct,
@@ -293,7 +302,7 @@ export const MatchInputs = <M>(
                 },
               ),
           },
-          takesOut(list),
+          takesOut(list, title),
         ],
       }),
       marks([part]),
@@ -350,7 +359,7 @@ export const MatchInputs = <M>(
             cell: ({ group }) =>
               Option.getOrNull(Option.map(group, (one) => format.list(Array.map(one.options, translate)))),
           },
-          takesOut(list),
+          takesOut(list, titles.OptionGroups),
         ],
       }),
       marks(["optionGroups"]),

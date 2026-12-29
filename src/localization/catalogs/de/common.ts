@@ -149,6 +149,7 @@ export const common: Common = {
   late: (days: Count): string =>
     plural(days, { one: `${days.text} Tag überfällig`, other: `${days.text} Tage überfällig` }),
   about: (what, name) => `${what}: ${name}`,
+  opened: "Geöffnet",
   places: {
     name: "Reihenfolge",
     up: (name: string) => `${name} nach oben`,

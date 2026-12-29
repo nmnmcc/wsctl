@@ -213,7 +213,7 @@ export const NewTicket = Html.component({
                         Array.map(askedBy(departments, id), (field) => questionOf(field));
                       return QuestionForm(h, {
                         props: {
-                          success: null,
+                          success: texts.support.ticket.sent,
                           subject: null,
                           kept,
                           initial: {

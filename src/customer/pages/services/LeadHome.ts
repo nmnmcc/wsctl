@@ -99,13 +99,11 @@ export const RecordChanges = Html.component({
     view: (h) => {
       const records = Option.getOrNull(AsyncResult.value(h.queries.zone))?.records ?? null;
       const entries = Option.getOrNull(AsyncResult.value(h.queries.history))?.entries ?? [];
-      return h.div
-        .attr("aria-live", "polite")
-        .children(
-          records !== null &&
-            Array.isReadonlyArrayNonEmpty(entries) &&
-            Versions(h, { props: { id: h.props.id, records, entries } }),
-        );
+      return h.div.children(
+        records !== null &&
+          Array.isReadonlyArrayNonEmpty(entries) &&
+          Versions(h, { props: { id: h.props.id, records, entries } }),
+      );
     },
   })
   .pipe(Component.provide([GetRecords.layer, ReadHistory.layer]));

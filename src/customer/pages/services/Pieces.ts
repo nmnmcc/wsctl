@@ -29,7 +29,7 @@ import { GetBackups, GetMail } from "./Queries.ts";
 import { partsOf, rightsOf } from "./Rights.ts";
 import { sizeOf, usedTogether } from "./Used.ts";
 
-/** How many mailboxes and forwards there are, as soon as the panel has said that. */
+/** How many mailboxes and forwards there are, as soon as the panel has said that. It is no news: alone, nobody knew what it is about. */
 const MailboxCount = Html.component({
   name: "MailboxCount",
   props: Schema.Struct({ id: ServiceId }),
@@ -43,7 +43,7 @@ const MailboxCount = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      return h.span.attr("aria-live", "polite").children(
+      return h.span(
         Option.match(AsyncResult.value(h.queries.mail), {
           onNone: () => "–",
           onSome: ({ forwards, mailboxes }) => {
@@ -84,10 +84,17 @@ const BackupFact = Html.component({
       const { about, id } = h.props;
       const found = Option.getOrNull(AsyncResult.value(h.queries.backups));
       const [last] = found?.backups ?? [];
-      const download = (href: string, label: string) =>
-        h.a.attrs({ href: addressIn(visit.site, href), rel: "external", download: "" }).children(label);
+      const download = (href: string) =>
+        h.a
+          .attrs({
+            href: addressIn(visit.site, href),
+            rel: "external",
+            download: "",
+            "aria-label": words.messages.common.about(own.download, pieces.backups),
+          })
+          .children(own.download);
       const often = Array.map(found?.turns ?? [], ({ _tag }) => own.turns[_tag]);
-      return h.span.attr("aria-live", "polite").children(
+      return h.span.children(
         {
           often: () =>
             format.list(often) || (found === null ? "–" : pieces.backupCount(format.count(found.backups.length))),
@@ -96,9 +103,9 @@ const BackupFact = Html.component({
             found === null
               ? null
               : last !== undefined && found.downloads
-                ? download(addresses.services.downloadBackup({ params: { id, backup: last.id } }), own.download)
+                ? download(addresses.services.downloadBackup({ params: { id, backup: last.id } }))
                 : Array.contains(found.packs, "website") &&
-                  download(addresses.services.packBackup({ params: { id, content: "website" } }), own.download),
+                  download(addresses.services.packBackup({ params: { id, content: "website" } })),
         }[about](),
       );
     },
@@ -265,7 +272,7 @@ export const Pieces = Html.component({
           may("services.change") &&
           LookButton(h, {
             key: keyOf(piece),
-            props: { subject: id, label: own.check, look: "text", success: own.checked },
+            props: { subject: id, label: own.check, look: "text", success: own.checked, object: name(piece) },
           }),
         Mail: () => !isHalted && link(own.show, hrefOf(service, "mail"), piece),
         Backups: () =>
@@ -275,7 +282,7 @@ export const Pieces = Html.component({
               ? link(own.show, hrefOf(service, "backups"), piece)
               : OpenPanel(h, {
                   key: keyOf(piece),
-                  props: { entrance: { id }, to: "backups", label: own.open, look: "text" },
+                  props: { entrance: { id }, to: "backups", label: own.open, look: "text", object: name(piece) },
                 }),
         Addon: () => null,
       });

@@ -152,18 +152,21 @@ export const FollowUp = Html.component({
               .children(badge);
       };
       /** What can be done about a mail whose day has not passed. */
-      const actionOf = (row: Row) =>
-        row._tag === "Planned"
+      const actionOf = (row: Row) => {
+        const { customer, on } = row.mail;
+        const object = words.messages.common.about(customer.name, format.day(on));
+        return row._tag === "Planned"
           ? SkipButton(h, {
               key: row.mail.event,
-              props: { subject: { id, event: row.mail.event }, label: own.skip, look: "text" },
+              props: { subject: { id, event: row.mail.event }, label: own.skip, look: "text", object },
             })
           : row.mail.passedOver === "staff" && row.mail.on >= today
             ? RestoreButton(h, {
                 key: row.mail.id,
-                props: { subject: { id, mail: row.mail.id }, label: campaigns.takeIn, look: "text" },
+                props: { subject: { id, mail: row.mail.id }, label: campaigns.takeIn, look: "text", object },
               })
             : null;
+      };
 
       return LoadedPage(
         h,

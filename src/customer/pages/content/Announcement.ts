@@ -9,7 +9,7 @@ import { Lines } from "#components/Lines";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { beginningOf, foreign, Prose } from "#components/Prose";
-import { Beside, Head, Part } from "#components/Record";
+import { Beside, Head, Part, PartLink } from "#components/Record";
 import { Day, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { nameOfNetwork } from "#domain/Networks";
@@ -86,7 +86,10 @@ export const Announcement = Html.component({
                   Array.isReadonlyArrayNonEmpty(others) &&
                     Part(
                       h,
-                      { title: own.others, more: h.a.attr("href", CustomerRoute.News.href()).children(own.all) },
+                      {
+                        title: own.others,
+                        more: PartLink(h, words, { href: CustomerRoute.News.href(), label: own.all, of: own.others }),
+                      },
                       Lines(
                         h,
                         own.others,

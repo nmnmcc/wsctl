@@ -20,7 +20,12 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       yield* asked(() => page.setViewportSize(wide));
       yield* go(page, "/admin/connections");
       const row = (name: string) => page.getByRole("row").filter({ hasText: name });
-      const test = (name: string) => asked(() => row(name).getByRole("button", { name: "Test", exact: true }).click());
+      const test = (name: string) =>
+        asked(() =>
+          row(name)
+            .getByRole("button", { name: `Test: ${name}` })
+            .click(),
+        );
 
       yield* test("Orders and tickets");
       yield* seen(page, "Test sent");

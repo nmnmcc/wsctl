@@ -152,7 +152,8 @@ export const TranslationText = <M>(
         cell: Form.Cell<Counterpart, typeof form.whole.value>,
         before: Counterpart,
         number: string,
-        control: (text: Form.Cell<string, typeof form.whole.value>) => ReturnType<typeof fields.area>,
+        label: string,
+        control: (text: Form.Cell<string, typeof form.whole.value>, label: string) => ReturnType<typeof fields.area>,
       ) => {
         const { value } = cell;
         const isChanged = value.text !== before.text || value.source !== before.source;
@@ -175,11 +176,14 @@ export const TranslationText = <M>(
               ),
             h.div.class("counterpart-text").children(
               // Whoever writes has seen what the original says now.
-              control({
-                path: `${cell.path}.text`,
-                value: value.text,
-                set: (text) => cell.set({ ...value, text, source: value.original ?? value.source }),
-              }),
+              control(
+                {
+                  path: `${cell.path}.text`,
+                  value: value.text,
+                  set: (text) => cell.set({ ...value, text, source: value.original ?? value.source }),
+                },
+                label,
+              ),
               (isOutdated(value) || isChanged) &&
                 h.div
                   .class("row")
@@ -187,7 +191,7 @@ export const TranslationText = <M>(
                     isOutdated(value) &&
                       value.original !== null &&
                       fields.changes(own.keep, cell.set({ ...value, source: value.original })),
-                    isChanged && fields.changes(common.undo, cell.set(before)),
+                    isChanged && fields.undo(label, cell.set(before)),
                   ),
             ),
           );
@@ -202,11 +206,15 @@ export const TranslationText = <M>(
               .class("counterpart counterpart-heads")
               .attr("aria-hidden", "true")
               .children(h.span(), h.span(own.original(endonyms[original])), h.span(own.translated(endonyms[language]))),
-            row(title, saved.title, "", (text) => fields.text(text, { label: announcements.title })),
+            row(title, saved.title, "", announcements.title, (text, label) => fields.text(text, { label })),
             ...Array.map(Form.entriesOf(paragraphs), (cell, index) => {
               const number = words.format.number(index + 1);
-              return row(cell, saved.paragraphs[index] ?? cell.value, number, (text) =>
-                fields.area(text, { label: common.about(own.paragraph, number), rows: 2 }),
+              return row(
+                cell,
+                saved.paragraphs[index] ?? cell.value,
+                number,
+                common.about(own.paragraph, number),
+                (text, label) => fields.area(text, { label, rows: 2 }),
               );
             }),
             fields.save(look),

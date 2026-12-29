@@ -170,19 +170,19 @@ export const PayMethods = Html.component({
                       methods,
                       place: ({ id, label }) =>
                         MethodOrder(h, { key: id, props: { id, about: null, all: ids, label } }),
-                      actions: ({ id }) =>
+                      actions: ({ id, label }) =>
                         h.div.class("row row-end").children(
                           LinkButton(h, {
                             label: common.edit,
                             look: "text",
                             href: CustomerRoute.PayMethods.href({ search: { edit: id } }),
-                          }),
+                          }).attr("aria-label", common.about(common.edit, label)),
                           canRemove &&
                             LinkButton(h, {
                               label: common.remove,
                               look: "text",
                               href: CustomerRoute.PayMethods.href({ search: { remove: id } }),
-                            }),
+                            }).attr("aria-label", common.about(common.remove, label)),
                         ),
                     })
                   : Empty(

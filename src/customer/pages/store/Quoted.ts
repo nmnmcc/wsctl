@@ -79,7 +79,8 @@ export const Additions = <M>(h: Html.H<M>, words: Wording, quote: Summed) => {
 /** What there is to pay, as far as it is known while it is asked for anew. */
 export const Total = <M>(h: Html.H<M>, words: Wording, quote: Summed, { waiting }: { readonly waiting: boolean }) =>
   h.div
-    .attrs({ "aria-live": "polite", "aria-busy": waiting ? "true" : undefined })
+    // An amount is heard with what it is, also where only the amount is another one.
+    .attrs({ "aria-live": "polite", "aria-atomic": "true", "aria-busy": waiting ? "true" : undefined })
     .children(
       ...Array.map(Array.filter(sumsOf(quote, words), Struct.get("isTotal")), ({ label, value }) =>
         h.p.key(label).class("sum-total").children(h.span(label), h.strong.class("figure").children(value)),

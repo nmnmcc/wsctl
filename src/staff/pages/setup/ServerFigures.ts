@@ -4,7 +4,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
-import { Part } from "#components/Record";
+import { Part, PartLink } from "#components/Record";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
@@ -49,7 +49,11 @@ export const ServerIncome = Html.component({
           title: texts.titles.Services,
           more:
             visit.sees("Services") &&
-            h.a.attr("href", StaffRoute.Services.href({ search: { serverId: h.props.id } })).children(own.all),
+            PartLink(h, words, {
+              href: StaffRoute.Services.href({ search: { serverId: h.props.id } }),
+              label: own.all,
+              of: texts.titles.Services,
+            }),
         },
         Loaded(h, words, h.queries.services, ({ income, products }) =>
           Table(h, words, {
@@ -97,7 +101,11 @@ export const ServerStorage = Html.component({
         h,
         {
           title: own.storageUse,
-          more: h.a.attr("href", StaffRoute.Report.href({ params: { name: "usage" } })).children(own.all),
+          more: PartLink(h, words, {
+            href: StaffRoute.Report.href({ params: { name: "usage" } }),
+            label: own.all,
+            of: own.storageUse,
+          }),
         },
         Loaded(h, words, h.queries.fullest, (fullest) =>
           Table(h, words, {

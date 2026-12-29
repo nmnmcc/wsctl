@@ -199,7 +199,11 @@ export const HandedOnPart = <M>(
     h,
     {
       title: nameOfWay(texts, _tag),
-      link: { label: common.edit, href: CustomerRoute.Checkout.href({ search: { form: "handOn" } }) },
+      link: {
+        label: common.edit,
+        heard: common.about(common.edit, nameOfWay(texts, _tag)),
+        href: CustomerRoute.Checkout.href({ search: { form: "handOn" } }),
+      },
     },
     h.div.class("stack").children(
       Facts(h, [

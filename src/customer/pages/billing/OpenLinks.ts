@@ -43,12 +43,17 @@ export const OpenLinks = Html.component({
         { title: own.open },
         SettingLines(
           h,
-          Array.map(h.props.links, ({ id, recipient, until }) => ({
-            key: id,
-            name: recipient ?? own.anyone,
-            about: own.until(format.day(until)),
-            end: Withdraw(h, { key: id, props: { subject: id, label: own.withdraw, look: "text" } }),
-          })),
+          Array.map(h.props.links, ({ id, recipient, until }) => {
+            const name = recipient ?? own.anyone;
+            const about = own.until(format.day(until));
+            const object = words.messages.common.about(name, about);
+            return {
+              key: id,
+              name,
+              about,
+              end: Withdraw(h, { key: id, props: { subject: id, label: own.withdraw, look: "text", object } }),
+            };
+          }),
         ),
       );
     },

@@ -41,6 +41,8 @@ import {
   asked,
   browsers,
   cutOff,
+  heardOn,
+  hears,
   listenTo,
   lost,
   narrow,
@@ -144,6 +146,38 @@ const deadEnds = Effect.fn("deadEnds")(function* (page: Page) {
   return [];
 });
 
+/** Where there is nothing, which is a page as any other, and asks for nothing. */
+const nowhere = (address: string) => at(String.startsWith(at("/admin"))(address) ? "/admin/nowhere" : "/nowhere");
+
+/**
+ * What whoever comes to a page by a link hears of it, if that is not its name. A page that is loaded as a whole, such as one of
+ * the other side, is told by the browser.
+ */
+const unnamed = Effect.fn("unnamed")(function* (context: BrowserContext, address: string) {
+  const page = yield* opened(context);
+  yield* asked(() => page.goto(nowhere(address), { waitUntil: "networkidle" }));
+  yield* hears(page);
+  yield* asked(() =>
+    page.locator("main").evaluate((main, href) => {
+      const link = document.createElement("a");
+      link.href = href;
+      main.append(link);
+      link.click();
+    }, address),
+  );
+  yield* asked(() => page.waitForURL(({ pathname }) => !String.endsWith("/nowhere")(pathname)));
+  // Whoever has to sign in for a page is led on from it, and the page for that is loaded as a whole.
+  yield* asked(() => page.locator(heading).first().waitFor({ state: "attached" }));
+  const isLoaded = yield* asked(() => page.evaluate("window.wsctlHeard === undefined"));
+  if (isLoaded === true) return [];
+  const name = yield* asked(() => page.title());
+  const heard = yield* heardOn(page);
+  // Spaces of all kinds are heard alike, such as the narrow one in a time of the day.
+  return Array.contains(heard, String.replaceAll(/\s+/gu, " ")(name))
+    ? []
+    : [`is not told by its name: ${Array.join(heard, " | ")}`];
+}, Effect.scoped);
+
 /** Looks at a page for everything that is wrong with it. */
 export const look = Effect.fn("look")(function* (context: BrowserContext, address: string) {
   const page = yield* opened(context);
@@ -170,6 +204,8 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
   const offers = (yield* asked(() => page.locator(changing).count())) > 0;
   const cut = yield* cutOff(page);
   const strayed = yield* astray(page);
+  // What stands behind the question mark makes no other page.
+  const untold = String.includes("?")(address) ? [] : yield* unnamed(context, address);
   const closed = hasFront ? yield* deadEnds(page) : [];
   // From here on the page complains, as nothing that it sends arrives.
   const problems = [
@@ -181,6 +217,7 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
     ...missing,
     ...cut,
     ...strayed,
+    ...untold,
     ...faint,
     ...closed,
   ];

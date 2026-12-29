@@ -79,8 +79,8 @@
       display: none;
     }
     & > tbody > tr {
-      display: grid;
-      grid-template-columns: repeat(3, auto) 1fr;
+      display: flex;
+      flex-wrap: wrap;
       padding-block: 0.75rem;
     }
     & > tbody > tr > :is(th, td) {
@@ -91,7 +91,7 @@
       }
     }
     & > tbody > tr > :is(th, td:last-child) {
-      grid-column: 1 / -1;
+      flex: 0 0 100%;
     }
     & [data-name] {
       display: flex;

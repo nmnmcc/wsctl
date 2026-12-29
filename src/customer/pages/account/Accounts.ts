@@ -192,17 +192,17 @@ export const Accounts = Html.component({
               { name: own.expires, cell: ({ until }) => Day(h, words, until) },
               {
                 name: null,
-                cell: ({ id, rights }) =>
+                cell: ({ account, id, rights }) =>
                   h.div.class("row row-end").children(
                     // Without rights it is the whole account that they are offered.
                     (rights === null ? TakeOverButton : AcceptButton)(h, {
                       key: id,
-                      props: { subject: id, label: texts.entrance.invitation.accept, look: "text" },
+                      props: { subject: id, label: texts.entrance.invitation.accept, look: "text", object: account },
                       onEmit: { Done: ({ result }) => Message.Entered({ id: result }) },
                     }),
                     DeclineButton(h, {
                       key: id,
-                      props: { subject: id, label: texts.entrance.invitation.decline, look: "text" },
+                      props: { subject: id, label: texts.entrance.invitation.decline, look: "text", object: account },
                       onEmit: { Done: () => Message.Stayed() },
                     }),
                   ),

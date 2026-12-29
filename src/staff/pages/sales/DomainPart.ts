@@ -99,7 +99,12 @@ export const DomainPart = Html.component({
                 { title: own.tabs.leaving },
                 Array.contains(actions, "authCode") &&
                   Facts(h, [
-                    [own.authCode, TransferCode(h, { props: { id, label: own.showAuthCode, nothing: own.mailed } })],
+                    [
+                      own.authCode,
+                      TransferCode(h, {
+                        props: { id, label: own.showAuthCode, object: own.authCode, nothing: own.mailed },
+                      }),
+                    ],
                   ]),
                 visit.may("services.passwords") &&
                   LinkButton(h, {

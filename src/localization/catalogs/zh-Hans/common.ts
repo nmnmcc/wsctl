@@ -146,6 +146,7 @@ export const common: Common = {
   moreEffects: (count) => `还有 ${count} 项`,
   late: (days: Count): string => `逾期 ${days.text} 天`,
   about: (what, name) => `${what}：${name}`,
+  opened: "已打开",
   places: {
     name: "顺序",
     up: (name: string) => `上移${name}`,

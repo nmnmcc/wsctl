@@ -275,22 +275,28 @@ export const OptionInputs = <M>(
   const optionOf = (cell: Form.Cell<Choice, Values>, index: number) => {
     const { below, more } = particulars(cell);
     const { kind, name } = cell.value;
-    return Part(
-      h,
-      {
-        title: messages.common.about(messages.vocabulary.optionKind[kind], translate(name) || own.unnamed),
-        more: form.maySend && fields.placing(options, index, true),
-      },
-      h.div
-        .class("stack")
-        .children(
-          fields.translated(Form.at(cell, "name"), { label: catalog.name }),
-          fields.select(Form.at(cell, "moduleKey"), { label: own.key, options: names(cell.value.moduleKey) }),
-          more,
-          fields.checkbox(Form.at(cell, "hidden"), { label: catalog.status.unlisted }),
-        ),
-      below,
-    ).key(cell.value.id ?? `new ${index}`);
+    const title = messages.common.about(messages.vocabulary.optionKind[kind], translate(name) || own.unnamed);
+    return (
+      Part(
+        h,
+        {
+          title,
+          more: form.maySend && fields.placing(options, index, true),
+        },
+        h.div
+          .class("stack")
+          .children(
+            fields.translated(Form.at(cell, "name"), { label: catalog.name }),
+            fields.select(Form.at(cell, "moduleKey"), { label: own.key, options: names(cell.value.moduleKey) }),
+            more,
+            fields.checkbox(Form.at(cell, "hidden"), { label: catalog.status.unlisted }),
+          ),
+        below,
+      )
+        .key(cell.value.id ?? `new ${index}`)
+        // All of them have the same fields.
+        .attrs({ role: "group", "aria-label": title })
+    );
   };
 
   return fields.sheet(

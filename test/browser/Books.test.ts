@@ -63,7 +63,7 @@ layer(services, {
       const text = yield* asked(() => answer.text());
       assert.include(text, "transfer-two");
       assert.notInclude(text, "transfer-one");
-      yield* asked(() => page.getByRole("link", { name: "Not handed over" }).click());
+      yield* asked(() => page.getByRole("link", { name: /^Not handed over/u }).click());
       yield* asked(() => page.getByText("transfer-one").waitFor({ state: "detached" }));
       yield* asked(() => page.getByText("transfer-two").waitFor());
 
