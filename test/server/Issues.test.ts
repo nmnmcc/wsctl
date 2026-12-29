@@ -208,8 +208,9 @@ layer(World.layer, { buildPerTest: true })("The issues that staff see", (test) =
           const found = yield* inquiry(Network.issueRecord(id)).pipe(Desk.asAdmin(admin));
           return [found.failures.length, found.tickets.length];
         });
-      assert.deepStrictEqual(yield* beside(["all"]), [1, 1]);
-      assert.deepStrictEqual(yield* beside(["content", "support"]), [0, 1]);
+      // The ticket that names no service may be about it as well.
+      assert.deepStrictEqual(yield* beside(["all"]), [1, 2]);
+      assert.deepStrictEqual(yield* beside(["content", "support"]), [0, 2]);
       assert.deepStrictEqual(yield* beside(["content", "logs"]), [1, 0]);
       assert.deepStrictEqual(yield* beside(["content"]), [0, 0]);
     }),
