@@ -88,7 +88,7 @@ import {
 } from "#domain/Vocabulary";
 
 import type { Placed } from "../../Places.ts";
-import { bytes, day, id, instant, json, occasion } from "../columns.ts";
+import { bytes, day, id, instant, json, occasion, sealed } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups } from "./catalog.ts";
 import { gateways } from "./drivers.ts";
@@ -117,7 +117,7 @@ export const users = snakeCase.table(
     /** Without one they have still to choose it, or do without. */
     passwordHash: text(),
     passwordSince: instant(),
-    totpSecret: bytes(),
+    totpSecret: sealed("totp"),
     totpSince: instant(),
     /** Whether they get in with a code from a mail. Who has nothing else does in any case. */
     mailCodes: boolean().notNull().default(true),
@@ -131,7 +131,7 @@ export const users = snakeCase.table(
     /** When they showed that the address is theirs. */
     verifiedAt: instant(),
     /** What they say on the phone to show who they are. It is sealed, as they see it in their account. */
-    phonePin: bytes(),
+    phonePin: sealed("phonePin"),
     /**
      * Since when a browser has to have been used to count as theirs. Whoever was signed out everywhere is a stranger
      * to every browser from then on, as somebody else may have been in one of them.
@@ -599,8 +599,8 @@ export const payMethods = snakeCase.table(
     userId: uuid()
       .$type<UserId>()
       .references(() => users.id, { onDelete: "set null" }),
-    /** Sealed for `payment`; the digest alone finds the method without revealing its token. */
-    token: bytes().notNull(),
+    /** The digest alone finds the method without revealing its token. */
+    token: sealed("payment").notNull(),
     digest: bytes().notNull(),
     /** What the gateway tells about it, such as the brand and the last digits of a card. */
     label: text().notNull(),
@@ -636,7 +636,7 @@ export const identityProviders = snakeCase.table(
     slug: text().$type<Slug>().notNull(),
     issuer: text(),
     clientId: text().notNull(),
-    secret: bytes().notNull(),
+    secret: sealed("provider").notNull(),
     enabled: boolean().notNull(),
     registers: boolean().notNull().default(true),
     realm: realm().notNull(),

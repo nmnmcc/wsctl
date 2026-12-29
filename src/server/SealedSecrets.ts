@@ -1,119 +1,180 @@
 /**
- * What wsctl has sealed, as it has to read it again, and how much of that no key in `WSCTL_SECRET_KEY` opens any more: the
- * key was lost, or a backup was restored beside another one. Whatever is sealed says by its first bytes which key it was.
+ * What wsctl has sealed, as it has to read it again. Whatever is sealed says by its first bytes which key it was. So it is
+ * known how much of it no key in `WSCTL_SECRET_KEY` opens any more, as the key was lost or a backup was restored beside
+ * another one, and how much an old key has sealed, which has to stay there until all of that is sealed anew.
  */
-import { and, isNotNull, type SQL, sql } from "drizzle-orm";
-import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
-import { Array, Effect, Number, Record } from "effect";
+import { getColumns, type SQL, sql } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
+import { Array, Effect, Number, Option, Record, Schema, Stream } from "effect";
+import { SqlClient } from "effect/sql";
 
-import { type LostSecrets, SecretPlace } from "#domain/Health";
+import { type Resealing, type SecretCount, SecretPlace } from "#domain/Health";
 
+import { purposeOf } from "./database/columns.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Tables from "./database/Tables.ts";
+import * as JobStore from "./JobStore.ts";
+import { audit, operation } from "./Operation.ts";
+import { type Kept, placeOf } from "./security/Sealed.ts";
 import { Vault } from "./security/Vault.ts";
 
-interface Place {
-  readonly of: SecretPlace;
-  readonly table: PgTable;
-  readonly sealed: AnyPgColumn;
-  /** Which of its rows have something sealed there, if others have a digest. */
-  readonly where?: SQL;
+/** Where something sealed is kept: in a column of its own, or as text within a document. */
+export interface Place {
+  readonly purpose: Kept;
+  readonly table: SQL;
+  /** The bytes that a row has there, if any. */
+  readonly sealed: SQL;
+  /** Has a row keep others. */
+  readonly keeping: (sealed: SQL) => SQL;
 }
 
-const {
-  admins,
-  backupPlan,
-  deliveryServer,
-  domains,
-  failures,
-  fieldValues,
-  formerSettings,
-  hooks,
-  identityProviders,
-  keptCalls,
-  mailAccounts,
-  payMethods,
-  productTrials,
-  pushBrowsers,
-  pushKeys,
-  quoteOrders,
-  servers,
-  services,
-  settings,
-  sharedSecrets,
-  signingKeys,
-  stores,
-  ticketAliases,
-  tickets,
-  users,
-} = tables;
+const inColumns = Array.flatMap(Tables.every, (table) =>
+  Array.getSomes(
+    Array.map(Record.values(getColumns(table)), (column) =>
+      Option.map(purposeOf(column), (purpose): Place => ({
+        purpose,
+        table: sql`${table}`,
+        sealed: sql`${column}`,
+        keeping: (sealed) => sql`${sql.identifier(column.name)} = ${sealed}`,
+      })),
+    ),
+  ),
+);
 
-/** Every column with something sealed. A test sees to it that none is missing. */
+const { settings } = tables;
+
+/** Bytes as the documents have them, without the lines into which PostgreSQL breaks them. */
+const base64 = (sealed: SQL) => sql`translate(encode(${sealed}, 'base64'), E'\n', '')`;
+
+/** The settings that have a document with something sealed in it. */
+const inSettings = (purpose: Kept, which: SQL): Place => ({
+  purpose,
+  table: sql`${settings}`,
+  sealed: sql`case when ${which} then decode(${settings.value} ->> 'sealed', 'base64') end`,
+  keeping: (sealed) => sql`value = jsonb_set(${settings.value}, '{sealed}', to_jsonb(${base64(sealed)}))`,
+});
+
+/**
+ * The jobs that are still to be done. What one says is Base64 for addresses, which PostgreSQL does not know. Of those that
+ * are done only the names count that stand beside it.
+ */
+const inJobs: Place = {
+  purpose: "job",
+  table: sql`jobs`,
+  sealed: sql`case when jobs.state = 'pending' then (
+    select decode(rpad(said, (length(said) + 3) / 4 * 4, '='), 'base64')
+    from translate(jobs.element::jsonb ->> 'job', '-_', '+/') as said
+  ) end`,
+  keeping: (sealed) =>
+    sql`element = jsonb_set(jobs.element::jsonb, '{job}', to_jsonb(translate(${base64(sealed)}, '+/=', '-_')))::text`,
+};
+
 export const places: ReadonlyArray<Place> = [
-  { of: "connections", table: servers, sealed: servers.secret },
-  { of: "connections", table: mailAccounts, sealed: mailAccounts.secret },
-  { of: "connections", table: mailAccounts, sealed: mailAccounts.grant },
-  { of: "connections", table: identityProviders, sealed: identityProviders.secret },
-  { of: "connections", table: stores, sealed: stores.secretKey },
-  { of: "connections", table: backupPlan, sealed: backupPlan.privateKey },
-  { of: "connections", table: deliveryServer, sealed: deliveryServer.privateKey },
-  { of: "connections", table: hooks, sealed: hooks.destination },
-  { of: "connections", table: sharedSecrets, sealed: sharedSecrets.kept, where: isNotNull(sharedSecrets.hookId) },
-  { of: "services", table: services, sealed: services.password },
-  { of: "people", table: users, sealed: users.totpSecret },
-  { of: "people", table: users, sealed: users.phonePin },
-  { of: "people", table: admins, sealed: admins.totpSecret },
-  { of: "others", table: domains, sealed: domains.authCode },
-  { of: "others", table: payMethods, sealed: payMethods.token },
-  { of: "others", table: fieldValues, sealed: fieldValues.secret },
-  { of: "others", table: quoteOrders, sealed: quoteOrders.held },
-  { of: "others", table: tickets, sealed: tickets.accessKey },
-  { of: "others", table: tickets, sealed: tickets.openerKey },
-  { of: "others", table: ticketAliases, sealed: ticketAliases.accessKey },
-  { of: "others", table: signingKeys, sealed: signingKeys.sealed },
-  { of: "others", table: failures, sealed: failures.job },
-  { of: "others", table: formerSettings, sealed: formerSettings.sealed },
-  { of: "others", table: keptCalls, sealed: keptCalls.answer },
-  { of: "others", table: productTrials, sealed: productTrials.password },
-  { of: "others", table: pushKeys, sealed: pushKeys.sealed },
-  { of: "others", table: pushBrowsers, sealed: pushBrowsers.secret },
+  ...inColumns,
+  inSettings("captcha", sql`${settings.key} = 'captcha'`),
+  inSettings("plugin", sql`${settings.key} <> 'captcha'`),
+  inJobs,
 ];
 
-/** How much is lost, by where it was. Nothing is opened for that. */
-export const lost = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const { names } = yield* Vault;
-  const isLost = (beginning: SQL) =>
-    sql`encode(substring(${beginning} from 1 for 4), 'hex') not in (${sql.join(
-      Array.map(names, (name) => sql`${name}`),
-      sql`, `,
-    )})`;
-  const found = yield* Effect.forEach(places, ({ of, sealed, table, where }) =>
-    Effect.map(read.$count(table, and(isNotNull(sealed), where, isLost(sql`${sealed}`))), (count) => ({ of, count })),
-  );
-  // The accounts at modules are among the settings, each as a document with what is sealed of it.
-  const inSettings = sql`${settings.value} ->> 'sealed'`;
-  const modules = yield* read.$count(
-    settings,
-    and(sql`jsonb_typeof(${settings.value} -> 'sealed') = 'string'`, isLost(sql`decode(${inSettings}, 'base64')`)),
-  );
-  const all = [...found, { of: "connections" as const, count: modules }];
-  return Array.flatMap(SecretPlace.literals, (of): ReadonlyArray<LostSecrets> => {
+/** By which key something was sealed, as `Vault` names it. */
+const nameOf = (sealed: SQL) => sql`encode(substring(${sealed} from 1 for 4), 'hex')`;
+
+const summed = (found: ReadonlyArray<{ readonly purpose: Kept; readonly count: number }>): ReadonlyArray<SecretCount> =>
+  Array.flatMap(SecretPlace.literals, (of) => {
     const count = Number.sumAll(
       Array.map(
-        Array.filter(all, (one) => one.of === of),
+        Array.filter(found, ({ purpose }) => placeOf[purpose] === of),
         (one) => one.count,
       ),
     );
     return count === 0 ? [] : [{ of, count }];
   });
-}).pipe(Effect.orDie, Effect.withSpan("SealedSecrets.lost"));
+
+/** What no key opens any more, and what hangs on another key than the first. Nothing is opened for that. */
+export const hanging = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { names } = yield* Vault;
+  const each = Array.map(
+    places,
+    ({ purpose, sealed, table }) =>
+      sql`select ${purpose}::text as purpose, ${nameOf(sealed)} as name from ${table} where ${sealed} is not null`,
+  );
+  const found = yield* read
+    .select({ purpose: sql<Kept>`purpose`, name: sql<string>`name`, count: sql<number>`count(*)::int` })
+    .from(sql`(${sql.join(each, sql` union all `)}) as kept`)
+    .groupBy(sql`purpose`, sql`name`);
+  const [first, ...others] = names;
+  return {
+    lost: summed(Array.filter(found, ({ name }) => name !== first && !Array.contains(others, name))),
+    old: summed(Array.filter(found, ({ name }) => Array.contains(others, name))),
+  };
+}).pipe(Effect.orDie, Effect.withSpan("SealedSecrets.hanging"));
 
 /** Says it in the log, for whoever has restored a backup and looks there first. */
-export const told = Effect.flatMap(lost, (secrets) =>
-  Array.isReadonlyArrayEmpty(secrets)
+export const told = Effect.flatMap(hanging, ({ lost }) =>
+  Array.isReadonlyArrayEmpty(lost)
     ? Effect.void
     : Effect.logError(
         "Some of what is stored cannot be read, as the key that has sealed it is not in WSCTL_SECRET_KEY. Put that key behind the present one, or enter it again: `wsctl doctor` says what is lost",
-      ).pipe(Effect.annotateLogs(Record.fromEntries(Array.map(secrets, ({ count, of }) => [of, count] as const)))),
+      ).pipe(Effect.annotateLogs(Record.fromEntries(Array.map(lost, ({ count, of }) => [of, count] as const)))),
 );
+
+const Row = Schema.Struct({ at: Schema.String, sealed: Schema.Uint8Array });
+
+/** So many are written at once. */
+const together = 500;
+
+/** The same with the first key, if there is a key that opens it. */
+const renewed = Effect.fnUntraced(function* (purpose: Kept, was: Uint8Array) {
+  if (purpose === "job") return yield* JobStore.reseal(was);
+  const vault = yield* Vault;
+  return yield* vault.seal(purpose, yield* Effect.flatMap(vault.tryOpen(purpose, was), Effect.fromOption));
+});
+
+/** Seals with the first key what others have sealed in one place, and tells how much that was. */
+const resealed = Effect.fnUntraced(function* ({ keeping, purpose, sealed, table }: Place) {
+  const { stream } = yield* Database;
+  const client = yield* SqlClient.SqlClient;
+  const { names } = yield* Vault;
+  const others = Array.map(Array.drop(names, 1), (name) => sql`${name}`);
+  if (Array.isReadonlyArrayEmpty(others)) return 0;
+  /** Whoever has changed a row since has sealed it with the first key. So only what is still as it was is replaced. */
+  const write = Effect.fnUntraced(function* (rows: ReadonlyArray<SQL>) {
+    const { params, sql: text } = new PgDialect().sqlToQuery(sql`
+      update ${table} set ${keeping(sql`fresh.sealed`)}
+      from (values ${sql.join([...rows], sql`, `)}) as fresh (at, was, sealed)
+      where ${table}.ctid = fresh.at and ${sealed} = fresh.was
+      returning 1
+    `);
+    return (yield* client.unsafe(text, params)).length;
+  });
+  return yield* stream(sql`
+    select ${table}.ctid::text as at, ${sealed} as sealed from ${table}
+    where ${nameOf(sealed)} in (${sql.join(others, sql`, `)})
+  `).pipe(
+    Stream.mapEffect((row) => Schema.decodeUnknownEffect(Row)(row)),
+    Stream.filterMapEffect(({ at, sealed: was }) =>
+      renewed(purpose, was).pipe(
+        Effect.map((next) => sql`(${at}::tid, ${was}::bytea, ${next}::bytea)`),
+        Effect.result,
+      ),
+    ),
+    Stream.grouped(together),
+    Stream.mapEffect(write),
+    Stream.runSum,
+  );
+});
+
+/**
+ * Seals all anew that hangs on another key than the first, so that the others can go. It can be ended and run again at any
+ * time, as it only takes what is left. What cannot be opened stays as it is.
+ */
+export const reseal = Effect.gen(function* () {
+  const done = yield* Effect.forEach(places, (place) =>
+    Effect.map(resealed(place), (count) => ({ purpose: place.purpose, count })),
+  );
+  const count = Number.sumAll(Array.map(done, (one) => one.count));
+  if (count > 0) yield* operation(audit({ _tag: "SecretsResealed", secrets: count }));
+  return { sealed: summed(done), ...(yield* hanging) } satisfies Resealing;
+}).pipe(Effect.withSpan("SealedSecrets.reseal"));

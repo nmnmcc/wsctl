@@ -484,6 +484,7 @@ export const hooks: StaffTexts["hooks"] = {
     TextReworded: "Texto próprio salvo",
     FileHomeChanged: "Local dos arquivos alterado",
     FilesMoved: "Arquivos movidos",
+    SecretsResealed: "Segredos guardados criptografados com a nova chave",
     FileHeld: "Arquivo bloqueado pela verificação de vírus",
     FileReleased: "Arquivo bloqueado liberado",
     BackupsPlanned: "Backups configurados",

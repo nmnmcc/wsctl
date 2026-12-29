@@ -722,6 +722,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FileHomeChanged: ({ fileKind, store }) =>
     `更改文件的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本服务器"}`,
   FilesMoved: ({ fileKind, files }) => `移动 ${format.number(files)} 个文件：${vocabulary.fileKind[fileKind]}`,
+  SecretsResealed: ({ secrets }) => `用新密钥重新加密 ${format.number(secrets)} 项已保存的机密`,
   FileHeld: ({ name, what }) => (what === null ? `病毒扫描拦截文件 ${name}` : `病毒扫描拦截文件 ${name}：${what}`),
   FileReleased: ({ name }) => `放行被拦截的文件 ${name}`,
   BackupsPlanned: ({ keepDays, where }) =>

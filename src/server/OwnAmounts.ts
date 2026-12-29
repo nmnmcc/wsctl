@@ -1,6 +1,6 @@
 /** Amounts in the default currency, wherever they are kept, when another one becomes the default. */
-import { getColumns, getTableName, is, isNotNull, or, sql } from "drizzle-orm";
-import { type PgColumn, PgTable } from "drizzle-orm/pg-core";
+import { getColumns, getTableName, isNotNull, or, sql } from "drizzle-orm";
+import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { Array, Effect, Option, pipe, Predicate, Record, Schema, type SchemaAST, Struct } from "effect";
 
 import { type OwnAmountCounts, OwnAmountPlace } from "#domain/Currencies";
@@ -9,7 +9,7 @@ import { converting, hasOwn, holds, inAnother } from "#domain/OwnAmount";
 
 import { kindOf } from "./database/columns.ts";
 import { Database, Writer } from "./database/Database.ts";
-import * as schema from "./database/schema/index.ts";
+import * as Tables from "./database/Tables.ts";
 
 /** A table that has any, with the columns that do. */
 export interface Place {
@@ -25,8 +25,7 @@ export interface Place {
 
 /** The tables that have any, found by the types of their columns. */
 export const places: ReadonlyArray<Place> = pipe(
-  Record.values(schema),
-  Array.filter((each): each is typeof each & PgTable => is(each, PgTable)),
+  Tables.every,
   Array.map((table) => ({
     table,
     columns: Array.getSomes(

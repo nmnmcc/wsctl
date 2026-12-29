@@ -34,6 +34,7 @@ import * as MailSending from "./MailSending.ts";
 import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
 import * as SealedSecrets from "./SealedSecrets.ts";
+import { Vault } from "./security/Vault.ts";
 import * as SenderProofs from "./SenderProofs.ts";
 import * as Scans from "./stores/Scans.ts";
 import * as Stores from "./stores/Stores.ts";
@@ -185,10 +186,16 @@ const looked = Effect.gen(function* () {
   const disk = yield* footing.disk;
   const lead = Math.round(Math.abs(yield* footing.clockLead));
   const { senders, server } = yield* post;
-  const secrets = yield* SealedSecrets.lost;
+  const { names } = yield* Vault;
+  const { lost, old } = yield* SealedSecrets.hanging;
   const funds = yield* Funds.short;
   const found: Looked = {
-    SecretsLost: Array.isReadonlyArrayNonEmpty(secrets) ? [{ _tag: "SecretsLost", secrets }] : [],
+    SecretsLost: Array.isReadonlyArrayNonEmpty(lost) ? [{ _tag: "SecretsLost", secrets: lost }] : [],
+    KeyReplaced: Array.isReadonlyArrayNonEmpty(old)
+      ? [{ _tag: "KeyReplaced", secrets: old }]
+      : names.length === 1
+        ? null
+        : [],
     BackupLate:
       backups === null
         ? null

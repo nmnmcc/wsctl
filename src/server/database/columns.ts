@@ -12,6 +12,8 @@ import type { CalendarDate } from "#domain/CalendarDate";
 import type { OccasionId } from "#domain/Ids";
 import { OwnAmount } from "#domain/OwnAmount";
 
+import type { Kept, Sealed } from "../security/Sealed.ts";
+
 /** The identity of a record, which the database gives it. */
 export const id = <Id extends string>() =>
   uuid()
@@ -89,9 +91,25 @@ export const json = <S extends Schema.ConstraintCodec<unknown, unknown>>(schema:
   })();
 };
 
-/** Bytes, such as a digest or a sealed secret. */
+/** Bytes, such as a digest. */
 export const bytes = (name = "") =>
   customType<{ data: Uint8Array; driverData: Uint8Array }>({
     dataType: () => "bytea",
     codec: "bytea",
   })(name);
+
+/** For what the bytes of a column were sealed, by how it reads them. So what is sealed is found wherever it is. */
+const purposes = new WeakMap<WeakKey, Kept>();
+export const purposeOf = ({ mapFromDriverValue }: Column): Option.Option<Kept> =>
+  Option.fromNullishOr(purposes.get(mapFromDriverValue));
+
+/** A secret that is to be read again, as the `Vault` has sealed it. */
+export const sealed = <P extends Kept>(purpose: P) => {
+  const read = (found: Sealed<P>) => found;
+  purposes.set(read, purpose);
+  return customType<{ data: Sealed<P>; driverData: Sealed<P> }>({
+    dataType: () => "bytea",
+    codec: "bytea",
+    fromDriver: read,
+  })();
+};

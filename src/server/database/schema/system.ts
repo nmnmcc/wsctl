@@ -76,7 +76,7 @@ import {
   SignInNotice,
 } from "#domain/Vocabulary";
 
-import { address, bytes, day, id, instant, json, network, occasion } from "../columns.ts";
+import { address, bytes, day, id, instant, json, network, occasion, sealed } from "../columns.ts";
 
 export const deliveryStatus = pgEnum("delivery_status", DeliveryStatus.literals);
 
@@ -197,7 +197,7 @@ export const keptCalls = snakeCase.table(
     /** The one of several calls at the same time that does it. */
     holder: uuid().notNull(),
     /** Sealed, as it can have a secret. There is none before the call ends, or if wsctl did not live to see that. */
-    answer: bytes(),
+    answer: sealed("call"),
     begunAt: instant().notNull(),
   },
   (t) => [primaryKey({ columns: [t.caller, t.key] }), index().on(t.begunAt)],
@@ -252,7 +252,7 @@ export const admins = snakeCase.table(
     /** Without one the administrator has still to choose it, or does without. */
     passwordHash: text(),
     passwordSince: instant(),
-    totpSecret: bytes(),
+    totpSecret: sealed("totp"),
     totpSince: instant(),
     language: text().$type<Language>().notNull(),
     timeZone: text(),
@@ -366,8 +366,8 @@ export const signingKeys = snakeCase.table("signing_keys", {
   /** By this name, programs know which key has signed. */
   kid: text().primaryKey(),
   publicKey: json(Jwk.PublicJwk).notNull(),
-  /** The private half, sealed for `signing`. */
-  sealed: bytes().notNull(),
+  /** The private half. */
+  sealed: sealed("signing").notNull(),
   createdAt: instant().notNull(),
 });
 
@@ -559,8 +559,7 @@ export const stores = snakeCase.table(
     prefix: text().notNull(),
     pathStyle: boolean().notNull(),
     accessKey: text().notNull(),
-    /** Sealed for `store`. */
-    secretKey: bytes().notNull(),
+    secretKey: sealed("store").notNull(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -673,8 +672,8 @@ export const backupPlan = snakeCase.table(
     /** The hour of the day at which one is made, unless that is done after the daily work. */
     hour: integer(),
     keepDays: integer().notNull(),
-    /** Sealed for `backup`. With it, wsctl signs in to an SFTP server. */
-    privateKey: bytes(),
+    /** With it, wsctl signs in to an SFTP server. */
+    privateKey: sealed("backup"),
     publicKey: text(),
     /** When somebody last said how they are made. */
     savedAt: instant()
@@ -756,8 +755,8 @@ export const templateFiles = snakeCase.table(
 /** A job that was given up. Staff have it done again, or do without. */
 export const failures = snakeCase.table("failures", {
   id: id<FailureId>(),
-  /** Sealed for `job`, since a mail job can hold a one-time link. */
-  job: bytes().notNull(),
+  /** Sealed, since a mail job can hold a one-time link. */
+  job: sealed("job").notNull(),
   /** What staff read without opening the sealed job. */
   task: json(Task).notNull(),
   matter: json(Matter),
@@ -838,8 +837,8 @@ export const deliveryServer = snakeCase.table(
     /** There is only one. */
     id: boolean().primaryKey().default(true),
     server: json(SftpTarget),
-    /** Sealed for `delivery`. With it, wsctl signs in there. */
-    privateKey: bytes(),
+    /** With it, wsctl signs in there. */
+    privateKey: sealed("delivery"),
     publicKey: text(),
   },
   (t) => [
@@ -892,7 +891,7 @@ export const hooks = snakeCase.table(
     withContact: boolean().notNull(),
     language: text().$type<Language>().notNull(),
     /** Sealed as a whole, for the address of a channel is a secret too. */
-    destination: bytes().notNull(),
+    destination: sealed("hook").notNull(),
     failingSince: instant(),
   },
   (t) => [unique("hooks_name_taken").on(t.name)],

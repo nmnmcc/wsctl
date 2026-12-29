@@ -841,6 +841,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Ablageort von Dateien geändert: ${vocabulary.fileKind[fileKind]} → ${store ?? "dieser Server"}`,
   FilesMoved: ({ fileKind, files }) =>
     `${plural(format.count(files), { one: `${format.number(files)} Datei`, other: `${format.number(files)} Dateien` })} verschoben: ${vocabulary.fileKind[fileKind]}`,
+  SecretsResealed: ({ secrets }) =>
+    `${plural(format.count(secrets), { one: `${format.number(secrets)} hinterlegtes Geheimnis`, other: `${format.number(secrets)} hinterlegte Geheimnisse` })} mit dem neuen Schlüssel verschlüsselt`,
   FileHeld: ({ name, what }) =>
     what === null
       ? `Datei ${name} durch die Virenprüfung gesperrt`

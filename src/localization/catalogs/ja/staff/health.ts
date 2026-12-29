@@ -9,6 +9,7 @@ export const health: StaffTexts["health"] = {
     fine: "正常",
     check: {
       SecretsLost: "保存された秘密情報の鍵",
+      KeyReplaced: "保存された秘密情報の古い鍵",
       ServerSilent: "サーバー",
       DailyWorkLate: "日次処理",
       JobsWaiting: "処理の待ち時間",
@@ -36,6 +37,8 @@ export const health: StaffTexts["health"] = {
       OneStepOnly: "フルアクセスの 2 段階認証",
       TaskHeldBack: "日次処理の上限",
     },
+    KeyReplaced: (what: string) =>
+      `WSCTL_SECRET_KEY の古い鍵で暗号化されたままです：${what}。wsctl reseal で新しい鍵に切り替えられます`,
     SecretsLost: {
       text: (what: string) => `WSCTL_SECRET_KEY に鍵がないため読めません：${what}。鍵を戻すか、再入力が必要です`,
       connections: (count: Count) => plural(count, { other: `接続 ${count.text} 件` }),

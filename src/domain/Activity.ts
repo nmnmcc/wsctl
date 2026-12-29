@@ -860,6 +860,8 @@ export const Activity = Schema.TaggedUnion({
   FileHomeChanged: { fileKind: FileKind, store: Schema.NullOr(Text) },
   /** Files that lay elsewhere were moved where their kind goes. */
   FilesMoved: { fileKind: FileKind, files: Schema.Int },
+  /** What other keys in `WSCTL_SECRET_KEY` had sealed was sealed anew with the first, and how much that was. */
+  SecretsResealed: { secrets: Schema.Int },
   /** The scanner has found something in a file, and what, if it says so. Nobody can load it. */
   FileHeld: { name: Schema.String, what: Schema.NullOr(Schema.String) },
   /** Staff have let a file through that the scanner had kept from everyone. */

@@ -1,0 +1,136 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "adb08738-2fd0-4ce6-99d6-96f1a551817f",
+  "prevIds": [
+    "bd14b0d4-b347-4de7-a8d3-49924bd7863f",
+    "4dab1432-39b0-4853-ae5f-3ce0f101dfb5"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "shared_secrets",
+        "digest"
+      ],
+      "writes": [
+        "s|col|public.shared_secrets.digest",
+        "n|col|public.shared_secrets.digest",
+        "e|col|public.shared_secrets.digest"
+      ],
+      "reads": [
+        "n|tbl|public.shared_secrets",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "shared_secrets",
+        "sealed"
+      ],
+      "writes": [
+        "s|col|public.shared_secrets.sealed",
+        "n|col|public.shared_secrets.sealed",
+        "e|col|public.shared_secrets.sealed"
+      ],
+      "reads": [
+        "n|tbl|public.shared_secrets",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "shared_secrets",
+        "kept"
+      ],
+      "writes": [
+        "s|col|public.shared_secrets.kept",
+        "n|col|public.shared_secrets.kept",
+        "e|col|public.shared_secrets.kept"
+      ],
+      "reads": [
+        "n|tbl|public.shared_secrets",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "shared_secrets"
+      ],
+      "writes": [
+        "s|ck|public.shared_secrets.shared_secrets_as_owner_needs",
+        "n|ck|public.shared_secrets.shared_secrets_as_owner_needs",
+        "e|ck|public.shared_secrets.shared_secrets_as_owner_needs",
+        "n|con|public.shared_secrets.shared_secrets_as_owner_needs"
+      ],
+      "reads": [
+        "n|tbl|public.shared_secrets",
+        "n|sch|public",
+        "n|col|public.shared_secrets.application_id",
+        "n|col|public.shared_secrets.digest",
+        "n|col|public.shared_secrets.hook_id",
+        "n|col|public.shared_secrets.sealed"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "digest",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "sealed",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "shared_secrets_as_owner_needs",
+        "value": "num_nonnulls(\"application_id\", \"digest\") <> 1 and num_nonnulls(\"hook_id\", \"sealed\") <> 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"shared_secrets\",\"kept\"]"
+    }
+  ]
+}

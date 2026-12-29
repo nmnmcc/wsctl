@@ -180,6 +180,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   rule: ["Left alone"],
   rules: [1, 31],
   secret: ["API key"],
+  secrets: [1, 250],
   sender: ["bo@example.net"],
   server: ["One"],
   sessions: [1, 3],

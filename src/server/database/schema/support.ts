@@ -91,7 +91,7 @@ import {
 } from "#domain/Vocabulary";
 import { RestDays, WorkWeek } from "#domain/WorkTime";
 
-import { address, bytes, day, id, instant, json } from "../columns.ts";
+import { address, bytes, day, id, instant, json, sealed } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { products, servers } from "./catalog.ts";
 import { contacts, customers, users } from "./customers.ts";
@@ -209,13 +209,13 @@ export const tickets = snakeCase.table(
     id: id<TicketId>(),
     /** The number people see. */
     number: text().$type<TicketNumber>().notNull(),
-    /** Lets a guest read the ticket, sealed for `ticket`, and reaches them by mail alone. Customers sign in instead. */
-    accessKey: bytes(),
+    /** Lets a guest read the ticket, and reaches them by mail alone. Customers sign in instead. */
+    accessKey: sealed("ticket"),
     /**
      * The key that the form gave whoever opened it without an account, sealed like the other. It proves no more than
      * that, as the address that they typed may be somebody else's: it ends once anything else becomes part of the ticket.
      */
-    openerKey: bytes(),
+    openerKey: sealed("ticket"),
     /** Until when it does. It ends only if whoever has the ticket has asked for a new one. */
     accessEndsAt: instant(),
     departmentId: uuid()
@@ -296,7 +296,7 @@ export const ticketAliases = snakeCase.table(
     id: uuid().$type<TicketId>().primaryKey(),
     number: text().$type<TicketNumber>().notNull(),
     /** Only of the guest who has the other ticket now. */
-    accessKey: bytes(),
+    accessKey: sealed("ticket"),
     ticketId: uuid()
       .$type<TicketId>()
       .notNull()
@@ -1298,8 +1298,8 @@ export const pushKeys = snakeCase.table(
     id: boolean().primaryKey().default(true),
     /** A point on the curve P-256. */
     publicKey: bytes().notNull(),
-    /** The private half, sealed for `push`. */
-    sealed: bytes().notNull(),
+    /** The private half. */
+    sealed: sealed("push").notNull(),
   },
   (t) => [check("push_keys_one", sql`${t.id}`)],
 );
@@ -1321,8 +1321,8 @@ export const pushBrowsers = snakeCase.table(
     /** Where the maker of the browser takes notices for it. */
     endpoint: text().notNull(),
     publicKey: bytes().notNull(),
-    /** What only the browser and wsctl know, sealed for `push`. */
-    secret: bytes().notNull(),
+    /** What only the browser and wsctl know. */
+    secret: sealed("push").notNull(),
     agreedAt: instant().notNull(),
   },
   (t) => [unique().on(t.customerId, t.endpoint), index().on(t.userId)],

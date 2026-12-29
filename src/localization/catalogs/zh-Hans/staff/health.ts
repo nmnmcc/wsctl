@@ -9,6 +9,7 @@ export const health: StaffTexts["health"] = {
     fine: "正常",
     check: {
       SecretsLost: "已保存机密的密钥",
+      KeyReplaced: "已保存机密的旧密钥",
       ServerSilent: "服务器",
       DailyWorkLate: "每日任务",
       JobsWaiting: "任务等待时间",
@@ -36,6 +37,7 @@ export const health: StaffTexts["health"] = {
       OneStepOnly: "完全访问权限的两步验证",
       TaskHeldBack: "每日任务的单次上限",
     },
+    KeyReplaced: (what: string) => `仍使用 WSCTL_SECRET_KEY 中的旧密钥加密：${what}。运行 wsctl reseal 可改用新密钥`,
     SecretsLost: {
       text: (what: string) => `WSCTL_SECRET_KEY 中缺少密钥，无法读取：${what}。需放回密钥或重新输入`,
       connections: (count: Count) => plural(count, { other: `${count.text} 个连接` }),

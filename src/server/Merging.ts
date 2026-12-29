@@ -755,16 +755,16 @@ const rename = Effect.fnUntraced(function* (
     .set({ event: json(hookDeliveries.event) })
     .where(isMeant(hookDeliveries.id, hookDeliveries.event));
   const failed = yield* writer
-    .select({ id: failures.id, job: failures.job })
+    .select({ id: failures.id, job: failures.job, names: failures.names })
     .from(failures)
     .where(isMeant(failures.id, failures.names));
   yield* Effect.forEach(
     failed,
-    Effect.fnUntraced(function* ({ id, job }) {
+    Effect.fnUntraced(function* ({ id, ...entry }) {
       yield* writer
         .update(failures)
         .set({
-          ...(yield* JobStore.redirect(job, from, to)),
+          ...(yield* JobStore.redirect(entry, from, to)),
           matter: json(failures.matter),
         })
         .where(eq(failures.id, id));

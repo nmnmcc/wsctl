@@ -13,13 +13,23 @@ import { ServerCheck } from "./Vocabulary.ts";
 export const SecretPlace = Schema.Literals(["connections", "services", "people", "others"]);
 export type SecretPlace = typeof SecretPlace.Type;
 
-const LostSecrets = Schema.Struct({ of: SecretPlace, count: Schema.Int });
-export type LostSecrets = typeof LostSecrets.Type;
+const SecretCount = Schema.Struct({ of: SecretPlace, count: Schema.Int });
+export type SecretCount = typeof SecretCount.Type;
+
+/** What `wsctl reseal` has sealed anew, what still hangs on an old key, and what no key opens any more. */
+export const Resealing = Schema.Struct({
+  sealed: Schema.Array(SecretCount),
+  old: Schema.Array(SecretCount),
+  lost: Schema.Array(SecretCount),
+});
+export type Resealing = typeof Resealing.Type;
 
 /** Something that the staff should look at. */
 export const Finding = Schema.TaggedUnion({
   /** What cannot be read any more, as the key that has sealed it is not in `WSCTL_SECRET_KEY`. */
-  SecretsLost: { secrets: Schema.NonEmptyArray(LostSecrets) },
+  SecretsLost: { secrets: Schema.NonEmptyArray(SecretCount) },
+  /** What an old key in `WSCTL_SECRET_KEY` has sealed, which has to stay there until the first one seals it anew. */
+  KeyReplaced: { secrets: Schema.NonEmptyArray(SecretCount) },
   /**
    * There is no backup of the last day, on which all invoices and customers hang. Either wsctl was to make one, or nobody
    * has said where they go.

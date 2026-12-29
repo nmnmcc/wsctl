@@ -2,6 +2,7 @@
 import { Array, Effect, Option, Predicate, type Redacted } from "effect";
 
 import { isSame } from "./security/Sameness.ts";
+import type { Sealed } from "./security/Sealed.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 
@@ -11,10 +12,13 @@ export const make = Effect.gen(function* () {
   return yield* Vault.use((vault) => vault.seal("ticket", token));
 });
 
-export const open = (key: Uint8Array) => Vault.use((vault) => vault.open("ticket", key));
+export const open = (key: Sealed<"ticket">) => Vault.use((vault) => vault.open("ticket", key));
 
 /** Whether what somebody shows is one of these keys. One that no key of wsctl opens any more is nobody's. */
-export const isAmong = Effect.fnUntraced(function* (keys: ReadonlyArray<Uint8Array | null>, shown: Redacted.Redacted) {
+export const isAmong = Effect.fnUntraced(function* (
+  keys: ReadonlyArray<Sealed<"ticket"> | null>,
+  shown: Redacted.Redacted,
+) {
   const opened = yield* Effect.forEach(Array.filter(keys, Predicate.isNotNull), (key) =>
     Vault.use((vault) => vault.tryOpen("ticket", key)),
   );

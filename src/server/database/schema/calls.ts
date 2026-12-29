@@ -25,7 +25,7 @@ import { Names } from "#domain/Job";
 import { Matter } from "#domain/Matter";
 import { Device } from "#domain/Sessions";
 
-import { bytes, day, id, instant, json, occasion } from "../columns.ts";
+import { bytes, day, id, instant, json, occasion, sealed } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { applications, customers, identityProviders } from "./customers.ts";
 import { mailAccounts } from "./post.ts";
@@ -116,8 +116,7 @@ export const connectionSecrets = snakeCase.table(
 /** The settings of a module before one of its secrets was replaced, for what was signed with that one. */
 export const formerSettings = snakeCase.table("former_settings", {
   account: account().primaryKey(),
-  /** Sealed for `plugin`, as those in use. */
-  sealed: bytes().notNull(),
+  sealed: sealed("plugin").notNull(),
   until: instant().notNull(),
 });
 
@@ -135,8 +134,10 @@ export const sharedSecrets = snakeCase.table(
     hookId: uuid()
       .$type<HookId>()
       .references(() => hooks.id, { onDelete: "cascade" }),
-    /** Of an application only the digest, as it shows the secret itself. Of a hook the secret, sealed. */
-    kept: bytes().notNull(),
+    /** Of an application only the digest is there, as it shows the secret itself. */
+    digest: bytes(),
+    /** The secret of a hook, with which wsctl signs. */
+    sealed: sealed("hook"),
     adminId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
@@ -148,6 +149,10 @@ export const sharedSecrets = snakeCase.table(
   },
   (t) => [
     check("shared_secrets_one_owner", sql`num_nonnulls(${t.applicationId}, ${t.hookId}) = 1`),
+    check(
+      "shared_secrets_as_owner_needs",
+      sql`num_nonnulls(${t.applicationId}, ${t.digest}) <> 1 and num_nonnulls(${t.hookId}, ${t.sealed}) <> 1`,
+    ),
     uniqueIndex("shared_secrets_one_of_application")
       .on(t.applicationId)
       .where(sql`${t.endsAt} is null`),

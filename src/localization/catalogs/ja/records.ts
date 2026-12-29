@@ -744,6 +744,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FileHomeChanged: ({ fileKind, store }) =>
     `ファイルの保存先を変更：${vocabulary.fileKind[fileKind]} → ${store ?? "このサーバー"}`,
   FilesMoved: ({ fileKind, files }) => `${format.number(files)} 件のファイルを移動：${vocabulary.fileKind[fileKind]}`,
+  SecretsResealed: ({ secrets }) => `保存された秘密情報 ${format.number(secrets)} 件を新しい鍵で再暗号化`,
   FileHeld: ({ name, what }) =>
     what === null ? `ウイルス検査でファイル ${name} をブロック` : `ウイルス検査でファイル ${name} をブロック：${what}`,
   FileReleased: ({ name }) => `ブロックされたファイル ${name} を許可`,

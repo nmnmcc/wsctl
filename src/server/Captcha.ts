@@ -62,7 +62,7 @@ const Stored = Schema.toCodecJson(
     who: CaptchaWho,
     siteKey: OptionalLine,
     /** The secret of the service, sealed. */
-    sealed: Schema.NullOr(Schema.Uint8ArrayFromBase64),
+    sealed: Schema.NullOr(Schema.Uint8ArrayFromBase64.pipe(Schema.brand("captcha"))),
   }),
 );
 type Stored = typeof Stored.Type;

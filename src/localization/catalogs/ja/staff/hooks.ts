@@ -468,6 +468,7 @@ export const hooks: StaffTexts["hooks"] = {
     TextReworded: "独自の文言の保存",
     FileHomeChanged: "ファイルの保存先の変更",
     FilesMoved: "ファイルの移動",
+    SecretsResealed: "保存された秘密情報の再暗号化",
     FileHeld: "ウイルス検査によるファイルのブロック",
     FileReleased: "ブロックされたファイルの許可",
     BackupsPlanned: "バックアップの設定",

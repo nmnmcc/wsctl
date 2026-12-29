@@ -37,6 +37,7 @@ import type { StaffNotice } from "#domain/Vocabulary";
 
 import * as JobStore from "./JobStore.ts";
 import { Occasion } from "./Occasion.ts";
+import type { Sealed } from "./security/Sealed.ts";
 import { Vault } from "./security/Vault.ts";
 
 /**
@@ -151,8 +152,8 @@ const redirecting = Effect.map(SqlClient.SqlClient, (sql) =>
       `;
     yield* Effect.forEach(found, ({ element, sequence }) =>
       Schema.decodeEffect(Element)(element).pipe(
-        Effect.flatMap(({ job, occasion }) =>
-          Effect.map(JobStore.redirect(job, from, to), (sealed) => ({ ...sealed, occasion })),
+        Effect.flatMap(({ occasion, ...entry }) =>
+          Effect.map(JobStore.redirect(entry, from, to), (redirected) => ({ ...redirected, occasion })),
         ),
         Effect.flatMap(Schema.encodeEffect(Element)),
         Effect.flatMap((redirected) => sql`update jobs set element = ${redirected} where sequence = ${sequence}`),
@@ -361,7 +362,7 @@ export const charge = (invoiceId: InvoiceId, declined: ReadonlyArray<PayMethodId
 /** Has the processor of a payment method that was removed here forget it too. The token goes along as it was sealed. */
 export const forget = (method: {
   readonly gateway: GatewayName;
-  readonly token: Uint8Array;
+  readonly token: Sealed<"payment">;
   readonly digest: Uint8Array;
 }) =>
   Jobs.use((jobs) =>

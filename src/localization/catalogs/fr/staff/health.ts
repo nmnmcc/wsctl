@@ -9,6 +9,7 @@ export const health: StaffTexts["health"] = {
     fine: "En ordre",
     check: {
       SecretsLost: "Clé des secrets enregistrés",
+      KeyReplaced: "Ancienne clé des secrets enregistrés",
       ServerSilent: "Serveurs",
       DailyWorkLate: "Tâches quotidiennes",
       JobsWaiting: "Délai d’attente des tâches",
@@ -36,6 +37,8 @@ export const health: StaffTexts["health"] = {
       OneStepOnly: "Connexion en deux étapes avec accès complet",
       TaskHeldBack: "Limites des tâches quotidiennes",
     },
+    KeyReplaced: (what: string) =>
+      `Encore chiffrés avec l’ancienne clé de WSCTL_SECRET_KEY : ${what}. Passer à la nouvelle avec wsctl reseal`,
     SecretsLost: {
       text: (what: string) =>
         `Illisibles, car la clé manque dans WSCTL_SECRET_KEY : ${what}. Remettre la clé ou les saisir de nouveau`,

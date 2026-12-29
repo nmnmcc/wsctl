@@ -863,6 +863,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Emplacement des fichiers modifié : ${vocabulary.fileKind[fileKind]} → ${store ?? "ce serveur"}`,
   FilesMoved: ({ fileKind, files }) =>
     `${plural(format.count(files), { one: `${format.number(files)} fichier déplacé`, many: `${format.number(files)} de fichiers déplacés`, other: `${format.number(files)} fichiers déplacés` })} : ${vocabulary.fileKind[fileKind]}`,
+  SecretsResealed: ({ secrets }) =>
+    `${plural(format.count(secrets), { one: `${format.number(secrets)} secret enregistré chiffré`, many: `${format.number(secrets)} de secrets enregistrés chiffrés`, other: `${format.number(secrets)} secrets enregistrés chiffrés` })} avec la nouvelle clé`,
   FileHeld: ({ name, what }) =>
     what === null
       ? `Fichier ${name} bloqué par l’analyse antivirus`

@@ -154,7 +154,7 @@ export const Job = Schema.TaggedUnion({
   /** Books money that has moved, of which a provider told at a time and which could not be booked then. */
   Book: { gateway: GatewayName, event: MoneyMoved, toldAt: Schema.DateTimeUtcFromString },
   /** Has a processor forget a payment method that is no longer kept here. */
-  Forget: { gateway: GatewayName, token: Schema.Uint8ArrayFromBase64Url },
+  Forget: { gateway: GatewayName, token: Schema.Uint8ArrayFromBase64Url.pipe(Schema.brand("payment")) },
   /** By its ID a repeated attempt knows who has got the mail already. */
   Mail: { id: MailId, recipient: Recipient, message: Message },
   /** Sends what happened to where a hook leads. */

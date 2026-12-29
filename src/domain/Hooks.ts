@@ -460,6 +460,7 @@ export const needsOfEvent = {
   TextReworded: "settings",
   FileHomeChanged: "settings",
   FilesMoved: "settings",
+  SecretsResealed: "settings",
   FileHeld: "settings",
   FileReleased: "settings",
   BackupsPlanned: "settings",

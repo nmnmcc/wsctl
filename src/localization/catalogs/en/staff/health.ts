@@ -9,6 +9,7 @@ export const health = {
     fine: "OK",
     check: {
       SecretsLost: "Key of the stored secrets",
+      KeyReplaced: "Old key of the stored secrets",
       ServerSilent: "Servers",
       DailyWorkLate: "Daily work",
       JobsWaiting: "Job queue",
@@ -36,6 +37,8 @@ export const health = {
       OneStepOnly: "Two-step sign-in with full access",
       TaskHeldBack: "Limits of the daily work",
     },
+    KeyReplaced: (what: string) =>
+      `Still encrypted with the old key in WSCTL_SECRET_KEY: ${what}. Run wsctl reseal to encrypt them with the new one`,
     SecretsLost: {
       text: (what: string) =>
         `Unreadable, as the key is missing in WSCTL_SECRET_KEY: ${what}. Put the key back, or enter them again`,

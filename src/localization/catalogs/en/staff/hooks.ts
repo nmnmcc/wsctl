@@ -475,6 +475,7 @@ export const hooks = {
     TextReworded: "Custom page text saved",
     FileHomeChanged: "Storage location of files changed",
     FilesMoved: "Files moved",
+    SecretsResealed: "Stored secrets encrypted with the new key",
     FileHeld: "File blocked by the virus check",
     FileReleased: "Blocked file released",
     BackupsPlanned: "Backups set up",

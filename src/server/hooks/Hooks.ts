@@ -87,7 +87,7 @@ export const newSecret = Effect.gen(function* () {
 /** The secrets with which events are signed, the present one first. */
 export const secretsOf = Effect.fnUntraced(function* (hookId: HookId) {
   const vault = yield* Vault;
-  return yield* Effect.forEach(yield* Secrets.keptFor({ hookId }), ({ kept }) => vault.open("hook", kept));
+  return yield* Effect.forEach(yield* Secrets.sealedOf(hookId), (sealed) => vault.open("hook", sealed));
 });
 
 /** Of a destination that nobody can read any more. The list still has the others, and staff lead this one elsewhere. */
@@ -140,7 +140,7 @@ export const add = Effect.fn("Hooks.add")(function* ({ destination, ...input }: 
         .returning({ id: hooks.id }),
     ),
   );
-  yield* Secrets.keep({ hookId: id }, sealed);
+  yield* Secrets.keep({ hookId: id, sealed });
   yield* saved(id, input.name);
   return { id, secret: destination._tag === "Program" ? secret : null };
 });
@@ -227,7 +227,7 @@ export const copy = Effect.fn("Hooks.copy")(function* (id: HookId) {
         .returning({ id: hooks.id }),
     ),
   );
-  yield* Secrets.keep({ hookId: made.id }, sealed);
+  yield* Secrets.keep({ hookId: made.id, sealed });
   yield* saved(made.id, name);
   return made.id;
 });
@@ -236,7 +236,7 @@ export const copy = Effect.fn("Hooks.copy")(function* (id: HookId) {
 export const replaceSecret = Effect.fn("Hooks.replaceSecret")(function* (id: HookId, replacement: Replacement) {
   const { name } = yield* handled(id);
   const { sealed, secret } = yield* newSecret;
-  yield* Secrets.replace({ hookId: id }, sealed, replacement);
+  yield* Secrets.replace({ hookId: id, sealed }, replacement);
   yield* saved(id, name);
   return { secret };
 });

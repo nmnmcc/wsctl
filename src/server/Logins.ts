@@ -24,6 +24,7 @@ import { Actor } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { first, Office } from "./Operation.ts";
+import type { Sealed } from "./security/Sealed.ts";
 import * as Tokens from "./security/Tokens.ts";
 
 const { admins, sessions, tokens, users } = tables;
@@ -36,7 +37,7 @@ export interface Login {
   readonly language: Language;
   readonly passwordHash: string | null;
   readonly passwordSince: DateTime.Utc | null;
-  readonly totpSecret: Uint8Array | null;
+  readonly totpSecret: Sealed<"totp"> | null;
   readonly totpSince: DateTime.Utc | null;
   /** The names that their devices know their passkeys by, and whether each is known to be enough alone. */
   readonly passkeys: ReadonlyArray<{ readonly credential: Uint8Array; readonly isAlone: boolean }>;
@@ -290,7 +291,7 @@ type Change =
   | { readonly passwordHash: string }
   | { readonly passwordHash: string; readonly passwordSince: DateTime.Utc }
   | typeof withoutPassword
-  | { readonly totpSecret: Uint8Array; readonly totpSince: DateTime.Utc }
+  | { readonly totpSecret: Sealed<"totp">; readonly totpSince: DateTime.Utc }
   | typeof withoutTotp;
 
 /** For who signs in without a password, or has to choose another. */
