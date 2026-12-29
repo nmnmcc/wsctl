@@ -63,6 +63,7 @@ export const Strangers = Html.component({
                 {
                   title: strangers.length > 1 ? sender : own.sender,
                   more: BlockButton(h, {
+                    key: `block ${id}`,
                     props: {
                       subject: sender,
                       label: block.brief,

@@ -33,7 +33,11 @@ const DismissButton = Action.make("DismissButton", Held, {
 });
 export const HeldMail = Html.component({
   name: "HeldMail",
-  props: Schema.Struct({ mail: Held }),
+  props: Schema.Struct({
+    mail: Held,
+    /** Whether it is the first that waits, which is what is to be done next. */
+    isNext: Schema.Boolean,
+  }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { texts: Texts },
@@ -43,11 +47,11 @@ export const HeldMail = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { held } = h.reads.texts.support.ticket;
-      const { mail } = h.props;
+      const { isNext, mail } = h.props;
       return h.div.class("row").children(
         AdmitButton(h, {
           key: "admit",
-          props: { subject: { mail, admission: { copies: false } }, label: held.admit, look: "main" },
+          props: { subject: { mail, admission: { copies: false } }, label: held.admit, look: isNext ? "main" : "side" },
         }),
         AdmitButton(h, {
           key: "copies",

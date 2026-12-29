@@ -717,8 +717,17 @@ layer(services, {
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
-      yield* asked(() => page.goto(at("/admin/tickets?search=Umlaute&as=table"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.getByRole("link", { name: "Umlaute im Domainnamen" }).first().click());
+      const { id } = yield* firstOf(yield* Office, "tickets?search=Umlaute");
+      // What is written later folds up earlier messages, though never one that waits.
+      yield* Effect.forEach(Array.range(1, 6), (count) =>
+        asked(() =>
+          page.request.post(at(`/api/staff/tickets/${id}/replies`), {
+            headers: { "sec-fetch-site": "same-origin" },
+            multipart: { input: `{ "message": "Note ${count}", "internal": true }` },
+          }),
+        ),
+      );
+      yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
       const head = page.locator("main .head");
       const waiting = page.locator("main article").filter({ hasText: "Und toechter.at bitte!" });
       const sender = page.locator("aside section", { has: page.getByRole("heading", { name: "Sender" }) });

@@ -249,6 +249,7 @@ export const Talk = Html.component({
       const { drafts, isStale, search, ticket } = h.props;
       const { colleagues, departments, placeholders, statuses } = h.queries;
       const { id, requester } = ticket;
+      const unadmitted = Array.filter(ticket.replies, Struct.get("held"));
       const seen = latestOf(ticket);
       const sent = answering.sent?.ticketId === id ? answering.sent.sending : null;
       // Once the server tells of the same answer, it also knows how the ticket was filed since then.
@@ -289,14 +290,16 @@ export const Talk = Html.component({
       );
 
       const below = (reply: StaffReplyView) =>
-        h.div
-          .class("stack")
-          .children(
-            reply.isUseful !== null && h.p.class("small").children(reply.isUseful ? own.useful : own.useless),
-            reply.editedAt !== null &&
-              h.p.class("faint small").children(common.conversation.edited, " ", Moment(h, words, reply.editedAt)),
-            reply.held && HeldMail(h, { key: reply.id, props: { mail: { id, reply: reply.id } } }),
-          );
+        h.div.class("stack").children(
+          reply.isUseful !== null && h.p.class("small").children(reply.isUseful ? own.useful : own.useless),
+          reply.editedAt !== null &&
+            h.p.class("faint small").children(common.conversation.edited, " ", Moment(h, words, reply.editedAt)),
+          reply.held &&
+            HeldMail(h, {
+              key: reply.id,
+              props: { mail: { id, reply: reply.id }, isNext: reply.id === unadmitted[0]?.id },
+            }),
+        );
 
       const change = (label: string, next: TicketEdit) =>
         rights.may() && Button(h, { label, onPress: Message.Changed({ filing: next }) });
@@ -406,7 +409,7 @@ export const Talk = Html.component({
           ]),
           Unlinked(h, ticket.opinion.comment),
         );
-      const waiting = Array.countBy(ticket.replies, Struct.get("held"));
+      const waiting = unadmitted.length;
       const aside = [
         Online(h, { props: { ticketId: id, others: drafts.others } }),
         waiting > 0 &&
@@ -464,6 +467,7 @@ export const Talk = Html.component({
       const conversation = (replies: ReadonlyArray<StaffReplyView>) =>
         Conversation(h, words, replies, {
           voice: voiceOf,
+          isWaiting: ({ held }) => held,
           href: (file) => addressIn(visit.site, addresses.staffTickets.download({ params: { id: file } })),
           actions: (reply) =>
             MessageMenu(h, {
