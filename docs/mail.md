@@ -35,7 +35,10 @@ has found out. So **Send test email** there sends one from that domain, and show
   **Enter headers**. Mail programs call them the original, the source or the message headers.
 
 **Not in the inbox** says that a mailbox has not had the mail after two hours. wsctl reads only the inbox, so look for it among
-the spam there. **Not checked** says that the mail server has noted nothing about that proof.
+the spam there. **Not checked** says that the mail server has noted nothing about that proof for your domain. What counts is
+the mail server that had the mail last, and what it says of your domain: a signature of the service that sends for you does not
+prove that a mail is from you. If mails that nobody took go back to that service, SPF was checked for the domain of the service,
+and so stays **Not checked** for yours.
 
 While wsctl reads a mailbox, it tests each domain once a week by itself, with the [daily work](operating.md#the-daily-work).
 **Operations → Status → Health** says when a domain has no record for one of the three, when one did not hold in the last test

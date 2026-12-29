@@ -39,25 +39,84 @@ const together = (results: ReadonlyArray<string>): Finding =>
       ? "fail"
       : "none";
 
-/** What a note says of each method that it names. */
-const resultsIn = (note: string) =>
+/** What a server says of one method: what has come of it and, if it says so, of which domain. */
+interface Result {
+  readonly method: string;
+  readonly result: string;
+  readonly domain: string | null;
+}
+
+/** One note of a mail server, and how that calls itself, if it does. */
+interface Note {
+  readonly server: string | null;
+  readonly results: ReadonlyArray<Result>;
+}
+
+const silent: Note = { server: null, results: [] };
+
+/** A name with what stands behind it, which can be in quotation marks. */
+const property = /([a-z][a-z.-]*)\s*=\s*(?:"([^"]*)"|([^\s";]*))/gu;
+
+/** The domain in the first of some properties that a server names. An address has it at its end. */
+const domainIn = (text: string, names: ReadonlyArray<string>): string | null =>
   pipe(
-    ownWords(note),
-    String.split(";"),
-    Array.flatMap((part) => {
-      const [, method, result] = /^\s*(dkim|dmarc|spf)\s*(?:\/\s*\d+\s*)?=\s*([a-z]+)/u.exec(part) ?? [];
-      return method === undefined || result === undefined ? [] : [{ method, result }];
-    }),
+    Array.fromIterable(String.matchAll(property)(text)),
+    Array.findFirst(([, name = "", quoted, plain = ""]) =>
+      Array.contains(names, name)
+        ? Option.fromNullishOr(/(?:^|@)([a-z0-9.-]+)$/u.exec(quoted ?? plain)?.[1])
+        : Option.none(),
+    ),
+    Option.getOrNull,
   );
 
+/** Where a server says of which domain a method has held. */
+const subjects = new Map([
+  ["dkim", ["header.d", "header.i"]],
+  ["dmarc", ["header.from"]],
+  ["spf", ["smtp.mailfrom"]],
+]);
+
 /** What stands in one note, in small letters. One that the sender may have added something to says nothing. */
-export const findingsIn = (whole: string): Findings => {
+const noteIn = (whole: string): Note => {
   const note = String.takeLeft(longest)(whole);
-  if (!isPlain(note)) return { spf: "none", dkim: "none", dmarc: "none" };
-  const results = resultsIn(note);
+  if (!isPlain(note)) return silent;
+  const own = ownWords(note);
+  const results = pipe(
+    String.split(own, ";"),
+    Array.flatMap((part): ReadonlyArray<Result> => {
+      const [, method, result] = /^\s*(dkim|dmarc|spf)\s*(?:\/\s*\d+\s*)?=\s*([a-z]+)/u.exec(part) ?? [];
+      if (method === undefined || result === undefined) return [];
+      return [{ method, result, domain: domainIn(part, subjects.get(method) ?? []) }];
+    }),
+  );
+  return {
+    // Some begin with what they have found instead.
+    server: /^\s*([^\s;=]+)(?=[\s;]|$)/u.exec(own)?.[1] ?? null,
+    results: namesDmarcTwice(note) ? Array.filter(results, ({ method }) => method !== "dmarc") : results,
+  };
+};
+
+/** What the server of the operator has found out about the sender of a mail that anyone can have sent. */
+export const findingsIn = (whole: string): Findings => {
+  const { results } = noteIn(whole);
   const of = (name: keyof Findings) =>
     together(Array.flatMap(results, ({ method, result }) => (method === name ? [result] : [])));
-  return { spf: of("spf"), dkim: of("dkim"), dmarc: namesDmarcTwice(note) ? "none" : of("dmarc") };
+  return { spf: of("spf"), dkim: of("dkim"), dmarc: of("dmarc") };
+};
+
+/** The same in a header that is there for SPF alone (RFC 7208). It ends with who has looked, unless they do not say it. */
+const receivedIn = (whole: string): Note => {
+  const note = String.takeLeft(longest)(whole);
+  if (!isPlain(note)) return silent;
+  const own = ownWords(note);
+  const [result] = /^\s*[a-z]+/u.exec(own) ?? [];
+  return {
+    server: domainIn(own, ["receiver"]),
+    results:
+      result === undefined
+        ? []
+        : [{ method: "spf", result: String.trim(result), domain: domainIn(own, ["envelope-from"]) }],
+  };
 };
 
 /** Nobody signs a mail more often. */
@@ -70,37 +129,57 @@ const signatureIn = (header: string): ReadonlyArray<Signature> => {
   return domain === undefined || selector === undefined ? [] : [{ domain, selector }];
 };
 
+const isBelow = (name: string, above: string) => name === above || String.endsWith(`.${above}`)(name);
+
+/** Whether what holds for one domain can prove the other: one is the other, or a part of it. */
+export const isAligned = (one: string, other: string): boolean => isBelow(one, other) || isBelow(other, one);
+
+/**
+ * What a result says of a domain, if it says anything. That a signature of somebody else holds, such as the service that
+ * sends, says that there is none of the domain. The envelope can be somebody else's as well, and then nobody has looked at
+ * the domain. DMARC is about nothing but the domain, and a server need not name it.
+ */
+const saidOf =
+  (domain: string) =>
+  ({ domain: of, method, result }: Result): ReadonlyArray<string> => {
+    if (of === null) return method !== "dmarc" && result === "pass" ? [] : [result];
+    if (isAligned(of, domain)) return [result];
+    return method === "dkim" ? ["none"] : [];
+  };
+
 /** Whether a method has held by what was said of it, or nothing if nothing was. */
 const held = (results: ReadonlyArray<string>) => {
   if (Array.contains(results, "pass")) return true;
   // A server that could not ask for the record says nothing of what is in it.
-  return Array.every(results, (result) => result === "temperror") ? null : false;
+  return Array.isReadonlyArrayEmpty(results) || Array.contains(results, "temperror") ? null : false;
 };
 
 /**
- * What mail servers have found out about a mail of wsctl. Nobody but them has added something to it on its way, so each of
- * their notes counts, the last one first: some write one for each method, and some have a header of its own for SPF.
+ * What the mail server that had it last has found out about a mail of wsctl from a domain. It can write a note for each
+ * method, and have a header of its own for SPF. What another one noted on the way does not count, as the mail may have
+ * been changed since.
  */
-export const examinationIn = (headersOf: (name: string) => ReadonlyArray<string>): Examination => {
-  const notes = Array.map(headersOf("authentication-results"), (note) => ({
-    server: /^[^\s;]*/u.exec(String.trim(ownWords(note)))?.[0] ?? "",
-    results: resultsIn(note),
-  }));
-  const noted = (name: string) =>
-    Option.map(
-      Array.findFirst(notes, ({ results }) => Array.some(results, ({ method }) => method === name)),
-      ({ results }) => Array.flatMap(results, ({ method, result }) => (method === name ? [result] : [])),
+export const examinationIn = (domain: string, headersOf: (name: string) => ReadonlyArray<string>): Examination => {
+  const notes = [
+    ...Array.map(headersOf("authentication-results"), noteIn),
+    ...Array.map(Array.take(headersOf("received-spf"), 1), receivedIn),
+  ];
+  const { server } = Option.getOrElse(
+    Array.findFirst(notes, ({ results }) => Array.isReadonlyArrayNonEmpty(results)),
+    () => silent,
+  );
+  const own = Array.filter(notes, (note) => note.server === server);
+  const of = (name: string) =>
+    pipe(
+      Array.map(own, ({ results }) => Array.filter(results, ({ method }) => method === name)),
+      Array.findFirst(Array.isReadonlyArrayNonEmpty),
+      Option.getOrElse((): ReadonlyArray<Result> => []),
+      Array.flatMap(saidOf(domain)),
+      held,
     );
-  const received = Array.flatMap(Array.take(headersOf("received-spf"), 1), (note) => /^[a-z]+/u.exec(note) ?? []);
-  const of = (name: string, besides: ReadonlyArray<string> = []) => held(Option.getOrElse(noted(name), () => besides));
   return {
-    server: Option.getOrNull(
-      Option.map(
-        Array.findFirst(notes, ({ results, server }) => server !== "" && Array.isReadonlyArrayNonEmpty(results)),
-        ({ server }) => server,
-      ),
-    ),
-    SPF: of("spf", received),
+    server,
+    SPF: of("spf"),
     DKIM: of("dkim"),
     DMARC: of("dmarc"),
     signatures: Array.dedupeWith(
