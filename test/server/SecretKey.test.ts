@@ -117,6 +117,8 @@ layer(services, { buildPerTest: true })("Without the key of its secrets", (test)
         Array.filter(names, (name) => !Array.contains(listed, name) && !/digest|fingerprint/.test(name)),
         // Digests as well, a name that a device knows, and the public halves of keys.
         [
+          "authorizations.code",
+          "authorizations.renewal",
           "kept_calls.caller",
           "let_ins.sign_in",
           "passkeys.credential",
