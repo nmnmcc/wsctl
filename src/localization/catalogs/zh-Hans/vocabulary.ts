@@ -12,6 +12,24 @@ export const vocabulary: Messages["vocabulary"] = {
     projects: "项目",
     mails: "邮件",
     activity: "活动日志",
+    notes: "内部备注",
+  },
+  dataRequestKind: {
+    access: "查询所存数据",
+    erasure: "清除全部数据",
+  },
+  dataRequestState: {
+    waiting: "待答复",
+    planned: "已安排",
+    told: "已答复",
+    declined: "已拒绝",
+    withdrawn: "已撤回",
+    erased: "已清除",
+  },
+  erasureGround: {
+    contract: "服务、域名或订单仍然有效",
+    claims: "仍有未结清的账单、提取或付款争议",
+    law: "其他法律要求保留这些数据",
   },
   cycle: {
     free: "免费",
@@ -122,6 +140,8 @@ export const vocabulary: Messages["vocabulary"] = {
     openid: "身份",
     profile: "姓名和语言",
     email: "电子邮箱及其确认状态",
+    groups: "群组",
+    offline_access: "随时访问",
   },
   captchaPlace: {
     checkout: "提交订单",
@@ -258,6 +278,11 @@ export const vocabulary: Messages["vocabulary"] = {
     to_sign: "未签署",
     signed: "已签署",
   },
+  fileScan: {
+    Waiting: "等待病毒扫描",
+    Found: "已拦截：恶意软件",
+    TooLarge: "已拦截：文件过大，无法扫描病毒",
+  },
   newsChoice: { all: "全部", quarterly: "每季度一封", none: "不接收" },
   failureCause: {
     funds: "余额或额度不足",
@@ -315,6 +340,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Domain: "信息不一致的域名",
     Dispute: "争议",
     Payout: "待汇款的提取",
+    DataRequest: "有关所存数据的请求",
     Quote: "报价单的消息",
     TaxReturn: "待办税务申报",
     Permission: "权限申请",

@@ -12,6 +12,24 @@ export const vocabulary: Messages["vocabulary"] = {
     projects: "Projects",
     mails: "Emails",
     activity: "Activity log",
+    notes: "Internal notes",
+  },
+  dataRequestKind: {
+    access: "Information about stored data",
+    erasure: "Erasure of all data",
+  },
+  dataRequestState: {
+    waiting: "Open",
+    planned: "Scheduled",
+    told: "Answered",
+    declined: "Declined",
+    withdrawn: "Withdrawn",
+    erased: "Erased",
+  },
+  erasureGround: {
+    contract: "Services, domains or orders are still active",
+    claims: "Invoices, payouts or disputes are still open",
+    law: "Another law requires the data to be kept",
   },
   cycle: {
     free: "Free",
@@ -122,6 +140,8 @@ export const vocabulary: Messages["vocabulary"] = {
     openid: "Identity",
     profile: "Name and language",
     email: "Email address and whether it is confirmed",
+    groups: "Groups",
+    offline_access: "Access at any time",
   },
   captchaPlace: {
     checkout: "Order",
@@ -275,6 +295,11 @@ export const vocabulary: Messages["vocabulary"] = {
     to_sign: "To be signed",
     signed: "Signed",
   },
+  fileScan: {
+    Waiting: "Virus check pending",
+    Found: "Blocked: malware",
+    TooLarge: "Blocked: too large for the virus check",
+  },
   newsChoice: { all: "All", quarterly: "One per quarter", none: "None" },
   failureCause: {
     funds: "Insufficient funds or no credit left",
@@ -332,6 +357,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Domain: "Domain mismatch",
     Dispute: "Payment dispute",
     Payout: "Payout to send",
+    DataRequest: "Request about stored data",
     Quote: "Message about a quote",
     TaxReturn: "Tax return to file",
     Permission: "Permission request",

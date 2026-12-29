@@ -25,4 +25,5 @@ export const entrance: StaffTexts["entrance"] = {
     withAuthenticator: "Passwort und Authenticator-App",
     accept: "Annehmen",
   },
+  demanded: "Weiter nur mit dem Firmenkonto",
 };

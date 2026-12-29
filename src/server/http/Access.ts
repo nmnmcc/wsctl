@@ -109,11 +109,12 @@ const staffAccess = Layer.effect(
     (onlyOnce) => (httpEffect, called) =>
       Effect.gen(function* () {
         const call = yield* StaffCaller;
-        const { id, looksAs, needsSecondStep, permissions } = call.session;
+        const { id, looksAs, needsSecondStep, needsService, permissions } = call.session;
         const annotations = annotationsOf(called);
         const onlyReads = Array.contains(changesNothing, called.endpoint.method);
         const need = Option.getOrElse(needOfStaff(called.endpoint.method, annotations), () => []);
-        // Who has to set up a second step does nothing else before.
+        // Who has to come from the service of the company, or to set up a second step, does nothing else before.
+        if (need !== "self" && needsService) return yield* new Forbidden({ why: "service" });
         if (need !== "self" && needsSecondStep) return yield* new Forbidden({ why: "second_step" });
         if (need !== "self" && need !== "any" && !Array.some(need, (each) => grants(permissions, each)))
           return yield* new Forbidden({ why: "permission", needs: need });

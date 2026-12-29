@@ -1,5 +1,5 @@
 /** A program in which people sign in with their sign-in here: how that goes, what the program is told, and its secrets. */
-import { Array, Schema } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -24,7 +24,14 @@ import { UserLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ApplicationInputs, discoveryIn, type Values } from "./ApplicationParts.ts";
+import {
+  ApplicationInputs,
+  discoveryIn,
+  membersLayers,
+  membersOf,
+  membersQueries,
+  type Values,
+} from "./ApplicationParts.ts";
 import { LastDays, LastTest, State } from "./ConnectionParts.ts";
 import { ConnectionTest } from "./ConnectionTest.ts";
 import { replacing, SecretList } from "./SecretParts.ts";
@@ -63,8 +70,8 @@ const EditForm = Form.about("EditForm", ApplicationId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 const encoded = Form.filled(ApplicationInput);
-const filled = ({ address, name, returnAddresses }: ApplicationView): Values =>
-  encoded({ address, name, returnAddresses });
+const filled = (application: ApplicationView): Values =>
+  encoded(Struct.pick(application, Struct.keys(ApplicationInput.fields)));
 
 const Replacing = replacing(ApplicationId, ReplaceSecret);
 const EndButton = Action.make("EndButton", Schema.Struct({ id: ApplicationId, secret: SecretId }), {
@@ -81,6 +88,12 @@ const Menu = More.make("Menu", ApplicationId, {
   }),
 });
 
+/** One below the other, or nothing if there is none. */
+const listed = <M>(h: Html.H<M>, all: ReadonlyArray<string>) =>
+  Array.isReadonlyArrayNonEmpty(all)
+    ? h.ul.children(...Array.map(all, (each) => h.li.key(each).children(Breaking(h, each))))
+    : null;
+
 const Message = UiSchema.TaggedEnum({ Saved: {} });
 
 const { Application: address } = Router.navigable(StaffRoute);
@@ -91,7 +104,10 @@ export const Application = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { application: { query: GetApplication, args: ({ props: { route } }) => ({ params: route.params }) } },
+  queries: {
+    application: { query: GetApplication, args: ({ props: { route } }) => ({ params: route.params }) },
+    ...membersQueries,
+  },
 })
   .make({
     init: () => null,
@@ -104,6 +120,8 @@ export const Application = Html.component({
       const { params, search } = h.props.route;
       const { id } = params;
       const here = StaffRoute.Application.href({ params });
+      const { choices, groups, products } = h.queries;
+      const members = membersOf({ choices, groups, products });
 
       return LoadedPage(h, words, h.queries.application, ({ application, signIns, standing }) => {
         const { failures, lately, secrets, today } = signIns;
@@ -161,32 +179,29 @@ export const Application = Html.component({
                     Facts(h, [
                       [own.discovery, Copyable(h, { key: "discovery", props: { text: discoveryIn(visit.site) } })],
                       [own.clientId, Copyable(h, { key: "client", props: { text: id } })],
-                      [
-                        own.returnAddresses,
-                        h.ul.children(
-                          ...Array.map(application.returnAddresses, (each) =>
-                            h.li.key(each).children(Breaking(h, each)),
-                          ),
-                        ),
-                      ],
+                      [own.returnAddresses, listed(h, application.returnAddresses)],
+                      [own.signOutAddresses, listed(h, application.signOutAddresses)],
+                      [own.runs, own.places[application.keepsSecret ? "server" : "device"]],
+                      [own.groups, listed(h, Array.map(application.groups, Struct.get("name")))],
                     ]),
                   ),
                 ),
-                SecretList(h, words, texts, {
-                  secrets,
-                  name: connections.shared.client,
-                  replacing: StaffRoute.Application.href({ params, search: { do: "secret" } }),
-                  ending: (former) =>
-                    EndButton(h, {
-                      key: former.id,
-                      props: {
-                        subject: { id, secret: former.id },
-                        label: connections.shared.end,
-                        look: "text",
-                        doubt: { question: connections.shared.ending, consequence: profile.keys.consequence },
-                      },
-                    }),
-                }),
+                application.keepsSecret &&
+                  SecretList(h, words, texts, {
+                    secrets,
+                    name: connections.shared.client,
+                    replacing: StaffRoute.Application.href({ params, search: { do: "secret" } }),
+                    ending: (former) =>
+                      EndButton(h, {
+                        key: former.id,
+                        props: {
+                          subject: { id, secret: former.id },
+                          label: connections.shared.end,
+                          look: "text",
+                          doubt: { question: connections.shared.ending, consequence: profile.keys.consequence },
+                        },
+                      }),
+                  }),
                 Array.isReadonlyArrayNonEmpty(failures) &&
                   Part(
                     h,
@@ -235,7 +250,7 @@ export const Application = Html.component({
                           : EditForm(h, {
                               props: { subject: id, initial: filled(application) },
                               onEmit: { Sent: () => Message.Saved() },
-                              view: (form) => ApplicationInputs(h, words, texts, form, here),
+                              view: (form) => ApplicationInputs(h, words, texts, form, members, here),
                             }),
                   },
                 }),
@@ -251,5 +266,6 @@ export const Application = Html.component({
       RemoveApplication.layer,
       ReplaceSecret.layer,
       EndSecret.layer,
+      ...membersLayers,
     ]),
   );

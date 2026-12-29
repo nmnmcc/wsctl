@@ -92,6 +92,17 @@ Whoever may edit notifications chooses where they go. Without this variable they
 as `10.0.5.17/32`: whatever answers there can be asked by everybody who may edit notifications. The
 [plugins](plugins.md#what-a-plugin-may-use) go to the same places, and no further.
 
+## A virus scanner
+
+| Variable        | Without it | Meaning                                                                                                                                              |
+| --------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WSCTL_SCANNER` | none       | The [scanner that looks at files](operating.md#a-virus-scanner): `/run/clamav/clamd.ctl`, `clamd://127.0.0.1:3310` or `icap://127.0.0.1:1344/avscan` |
+
+A path is the socket of ClamAV on the same machine, and `clamd://` leads to ClamAV on another one. `icap://` is for any other
+scanner that speaks ICAP, whose manual says what stands after the port. Files go there as they are, without encryption
+and without a password, so the scanner belongs on the same machine or into a network that is yours alone. This
+address is in no page of wsctl, so nobody who signs in can send files anywhere else.
+
 ## Documents and the source
 
 | Variable           | Without it              | Meaning                                                                                      |

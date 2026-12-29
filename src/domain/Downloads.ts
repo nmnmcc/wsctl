@@ -3,6 +3,7 @@ import { Array, Option, Schema, String, Struct } from "effect";
 
 import { CategoryId, DownloadId, FormerFileId, ProductId } from "./Ids.ts";
 import { fitting } from "./Problem.ts";
+import { Scan } from "./StoredFile.ts";
 import { OptionalLine, WebAddress } from "./Text.ts";
 import { FoundText, TranslatedLine, TranslatedNotes } from "./Translated.ts";
 
@@ -39,6 +40,8 @@ export type DownloadInput = typeof DownloadInput.Type;
 
 /** A file that is here. */
 const StoredHere = Schema.Struct({ name: Schema.String, size: Schema.Int });
+/** The same for staff. Nobody else sees one that cannot be loaded. */
+const Scanned = Schema.Struct({ ...StoredHere.fields, scan: Scan });
 
 /** Why a file cannot be downloaded. */
 export const DownloadProblem = Schema.TaggedUnion({
@@ -54,7 +57,7 @@ export type DownloadProblem = typeof DownloadProblem.Type;
 export const DownloadRecord = Schema.Struct({
   ...DownloadInput.fields,
   id: DownloadId,
-  file: Schema.NullOr(StoredHere),
+  file: Schema.NullOr(Scanned),
   /** What was found when wsctl last looked whether it can be downloaded, which is once a day. Nothing before the first time. */
   checked: Schema.NullOr(Schema.Struct({ at: Schema.DateTimeUtc, problem: Schema.NullOr(DownloadProblem) })),
   /**
@@ -74,7 +77,7 @@ export const formerFor = 30;
 /** A file that another one took the place of. */
 export const FormerFile = Schema.Struct({
   id: FormerFileId,
-  ...StoredHere.fields,
+  ...Scanned.fields,
   keptUntil: Schema.DateTimeUtc,
 });
 export type FormerFile = typeof FormerFile.Type;

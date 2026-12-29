@@ -24,6 +24,7 @@ import * as Accounts from "./Accounts.ts";
 import * as Backups from "./Backups.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as DataRequests from "./DataRequests.ts";
 import * as Disputes from "./Disputes.ts";
 import * as Domains from "./Domains.ts";
 import * as Endings from "./Endings.ts";
@@ -146,6 +147,14 @@ export const view = Effect.gen(function* () {
   } satisfies ClosureView;
 }).pipe(Effect.withSpan("Closure.view"));
 
+/** Whoever has asked to be erased hears on which day that happens, as nobody can tell them afterwards. */
+const tellOfErasure = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  if (yield* DataRequests.isErasureAsked) {
+    yield* mailCustomer(customer.id, { _tag: "ErasurePlanned", customerId: customer.id });
+  }
+});
+
 /**
  * Has the account close on a day, or at once if nothing runs in it and that day is today. Whatever would go on by itself
  * ends when what is paid for it ends. Who decides that anew only changes the days.
@@ -162,6 +171,8 @@ export const plan = Effect.fn("Closure.plan")(function* (closure: Closure) {
   if (closure.erasesOn !== null && closure.erasesOn !== customer.closing?.erasesOn) {
     yield* requireOwn(["customers.delete"]);
   }
+  // The mail about the closing tells of the erasure as well.
+  if (closure.erasesOn !== null && !closure.isMailed) yield* tellOfErasure;
   if (firstDay === today && closure.closesOn === today) return yield* Erasure.close(closure);
   const endless = Array.filter(found.services, ({ isEnding, status }) => !isEnding && isLiveService(status));
   const renewing = Array.filter(found.domains, ({ isEnding }) => !isEnding);
@@ -246,6 +257,7 @@ export const eraseOn = Effect.fn("Closure.eraseOn")(function* ({ day }: ErasureD
     .update(customers)
     .set({ closing: { ...customer.closing, erasesOn: day } })
     .where(eq(customers.id, customer.id));
+  if (day !== null) yield* tellOfErasure;
   return yield* auditAccount({ _tag: "ErasurePlanned", day });
 });
 
@@ -287,5 +299,7 @@ export const erase = Effect.fn("Closure.erase")(function* ({ name, withUsers }: 
   const { customer } = yield* Account;
   if (customer.status !== "closed") return yield* refuse("account_open");
   if (name !== customer.name) return yield* refuse("name_differs");
+  if (customer.closing?.erasesOn == null && (yield* DataRequests.isErasureAsked))
+    return yield* refuse("erasure_untold");
   return yield* Erasure.erase(withUsers);
 });

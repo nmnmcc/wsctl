@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import {
+  AddedApplication,
   AllowedApplication,
   ApplicationInput,
   ApplicationSecret,
@@ -10,6 +11,7 @@ import {
   ConsentView,
   Onward,
   Question,
+  SignOutAsked,
 } from "../Applications.ts";
 import { ApplicationConnection } from "../Connections.ts";
 import { NotFound, Refused } from "../Errors.ts";
@@ -23,6 +25,7 @@ import {
   StaffAccess,
   StaffIdentity,
   UserAccess,
+  VisitorAccess,
 } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -45,26 +48,37 @@ export class ConsentsApi extends HttpApiGroup.make("consents")
   .annotate(NeedsOfCustomer, "self")
   .middleware(UserAccess) {}
 
+/** How somebody signs out here because an application asks for it. */
+export class PartingsApi extends HttpApiGroup.make("partings")
+  .add(
+    /** Which application asks for it, whom it means, and where the browser goes on. */
+    HttpApiEndpoint.get("view", "/sign-out", { query: Question, success: SignOutAsked, error }),
+  )
+  .middleware(VisitorAccess) {}
+
 /** The programs in which people sign in with their account here, as staff set them up. */
 export class ApplicationsApi extends HttpApiGroup.make("applications")
   .add(
     /** The applications at which people sign in with their account here. */
     HttpApiEndpoint.get("list", "/applications", { success: Schema.Array(ApplicationView), error }),
-    /** Answers the secret of the program, which is not seen again. */
+    /** Answers the secret of the program, which is not seen again. One that cannot keep any has none. */
     HttpApiEndpoint.post("add", "/applications", {
       payload: ApplicationInput,
-      success: ApplicationSecret,
+      success: AddedApplication,
       error,
     })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
     /** An application: whether it can be reached, how sign-ins there went, and which secrets it can show. */
     HttpApiEndpoint.get("get", "/applications/:id", { params, success: ApplicationConnection, error }),
-    /** Changes an application. Its secret stays. */
+    /** Changes an application. Its secret stays, unless it is to have none. */
     HttpApiEndpoint.put("edit", "/applications/:id", { params, payload: ApplicationInput, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
-    /** Makes a new secret, which is not seen again. The one before works on for as many days as you say. */
+    /**
+     * Makes a new secret, which is not seen again. The one before works on for as many days as you say. An application that
+     * can keep no secret gets none.
+     */
     HttpApiEndpoint.post("replaceSecret", "/applications/:id/secrets", {
       params,
       payload: Replacement,

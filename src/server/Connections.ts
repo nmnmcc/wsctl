@@ -22,6 +22,7 @@ import {
   keyOf,
   needsSomebody,
 } from "#domain/Connections";
+import { realmOf } from "#domain/Identities";
 import type { ApplicationId, HookId, IdentityProviderId, MailAccountId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { isByConsent, selectorsOf } from "#domain/MailAccounts";
@@ -640,12 +641,13 @@ export const signIn = Effect.fn("Connections.signIn")(function* (id: IdentityPro
     where: { providerId: id, day: today },
     columns: { worked: true, failed: true },
   });
+  const provider = yield* Identities.providerOf(id);
   return {
-    provider: yield* Identities.providerOf(id),
+    provider,
     standing: yield* onPage(connection, signIns),
     secrets: yield* secretsOf(connection, ["secret"]),
     today: answers ?? { worked: 0, failed: 0 },
-    alone: yield* SignInServices.alone(id),
+    alone: yield* SignInServices.alone(id, realmOf(provider)),
   } satisfies SignInConnection;
 });
 

@@ -3,16 +3,20 @@ import { Effect } from "effect";
 
 import { CurrentPerson } from "#domain/api/Access";
 import type { CodesRenewal, NoticeChoice, PasswordChange, TotpActivation } from "#domain/Credentials";
+import type { Departure } from "#domain/Identities";
 import type { PasskeyId, SessionId } from "#domain/Ids";
 import type { NewPasskey } from "#domain/Passkeys";
 import type { Person } from "#domain/Person";
+import type { Slug } from "#domain/Text";
 import type { SignInNotice } from "#domain/Vocabulary";
 
 import * as Credentials from "../Credentials.ts";
+import * as Identities from "../Identities.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as SecondSteps from "../SecondSteps.ts";
 import * as Sessions from "../Sessions.ts";
 import * as SignInLog from "../SignInLog.ts";
+import { keep, note } from "./Notes.ts";
 
 /** Changes how whoever is signed in does that. */
 const own = <A, E, R>(change: (person: Person) => Effect.Effect<A, E, R>) =>
@@ -49,4 +53,27 @@ export const signIn = {
   proposeCodes: () => Effect.flatMap(CurrentPerson, ({ person }) => inquiry(SecondSteps.proposeCodes(person))),
   renewCodes: ({ payload }: { readonly payload: CodesRenewal }) =>
     own((person) => SecondSteps.renewCodes(person, payload)),
+  services: () => Effect.flatMap(CurrentPerson, ({ person }) => inquiry(Identities.own(person))),
+  connectService: ({
+    params,
+    payload,
+  }: {
+    readonly params: { readonly slug: Slug };
+    readonly payload: typeof Departure.Type;
+  }) =>
+    Effect.gen(function* () {
+      const { person } = yield* CurrentPerson;
+      const { note: text, url } = yield* Identities.setOutToConnect(person, params.slug, payload.next);
+      yield* keep(text);
+      return { url };
+    }),
+  joinService: () =>
+    Effect.gen(function* () {
+      const here = yield* CurrentPerson;
+      const answer = yield* operation(Identities.join(here, yield* note));
+      yield* keep(null);
+      return answer;
+    }),
+  disconnectService: ({ params }: { readonly params: { readonly slug: Slug } }) =>
+    own((person) => Identities.disconnect(person, params.slug)),
 };

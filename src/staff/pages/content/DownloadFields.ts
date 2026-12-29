@@ -8,6 +8,7 @@ import * as Fields from "#components/Fields";
 import { Enclosures } from "#components/Files";
 import * as Form from "#components/Form";
 import { Breaking, Day } from "#components/Show";
+import { ScanBadge } from "#components/Status";
 import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { CategoryRecord } from "#domain/Content";
@@ -51,7 +52,10 @@ const Versions = <M>(
 ) => {
   const { downloads: own, pictures } = texts.content;
   const { format } = words;
-  const rows: Array.NonEmptyReadonlyArray<Pick<FormerFile, "name" | "size"> & Partial<FormerFile>> = [file, ...former];
+  const rows: Array.NonEmptyReadonlyArray<Pick<FormerFile, "name" | "scan" | "size"> & Partial<FormerFile>> = [
+    file,
+    ...former,
+  ];
   return h.div.class("stack stack-s").children(
     h.h3(own.versions),
     Rows(h, words, {
@@ -60,20 +64,22 @@ const Versions = <M>(
       columns: [
         {
           name: own.file,
-          cell: ({ id: version, name }) =>
-            h.a
-              .attrs({
-                href: addressIn(
-                  visit.site,
-                  addresses.staffContent.downloadFile({
-                    params: { id },
-                    query: version === undefined ? {} : { former: version },
-                  }),
-                ),
-                rel: "external",
-                download: "",
-              })
-              .children(Breaking(h, name)),
+          cell: ({ id: version, name, scan }) =>
+            scan._tag === "Passed"
+              ? h.a
+                  .attrs({
+                    href: addressIn(
+                      visit.site,
+                      addresses.staffContent.downloadFile({
+                        params: { id },
+                        query: version === undefined ? {} : { former: version },
+                      }),
+                    ),
+                    rel: "external",
+                    download: "",
+                  })
+                  .children(Breaking(h, name))
+              : h.div.children(Breaking(h, name), ScanBadge(h, words, scan._tag)),
         },
         { name: pictures.size, isNumber: true, cell: ({ size }) => format.fileSize(size) },
         {

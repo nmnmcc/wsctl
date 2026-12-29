@@ -15,6 +15,7 @@ import {
   fillCart,
   look,
   newsOf,
+  partingOf,
   serverOf,
   services,
   paymentOf,
@@ -66,6 +67,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           `${shared}/transfer/banktransfer`,
           at("/pay/token"),
           at("/payment-method/token"),
+          at("/consent/stopped?why=address"),
         ]);
         const context = yield* visitor(browser, { baseURL: url, locale: "de" });
         yield* signIn(context, url, "customer", lena);
@@ -81,6 +83,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           at("/"),
           at("/verify/token"),
           consent,
+          // They have them sign out as well.
+          yield* partingOf(context, url),
           yield* transferOf(context),
           yield* paymentOf(context),
           // Nothing leads there while no way to pay keeps payment methods.

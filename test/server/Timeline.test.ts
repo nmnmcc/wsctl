@@ -1,14 +1,15 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Ref, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Record, Ref, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import { type CustomerId, type ServiceId, TransactionId } from "#domain/Ids";
+import { type AdminId, CustomerId, type ServiceId, TransactionId } from "#domain/Ids";
 import { type HistoryFilter, TimelineEntry, type TimelineFilter } from "#domain/Logs";
 import { RecordId, type RelatedKind } from "#domain/Matter";
 import { Network } from "#domain/Network";
 import { Email } from "#domain/Text";
+import * as CustomerNotes from "#server/CustomerNotes";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
@@ -197,6 +198,63 @@ layer(World.layer, { buildPerTest: true })("What happened", (test) => {
       World.isWith(
         yield* Effect.flip(
           history("Payment", TransactionId.make("0194a5b0-0000-7000-8000-000000000001")).pipe(Desk.asAdmin(all)),
+        ),
+        { _tag: "NotFound" },
+      );
+    }),
+  );
+
+  test.effect("to a customer is read in parts, of which each says how much it has for whoever asks", () =>
+    Effect.gen(function* () {
+      const grete = yield* Desk.addAdmin("Grete");
+      const [sales, support] = [yield* Desk.addDepartment("Sales"), yield* Desk.addDepartment("Support")];
+      const clara = yield* Desk.addColleague("Clara", ["customers", "support"], [support]);
+      const { id } = yield* World.addCustomer();
+      const { id: other } = yield* World.addCustomer("Somebody Else");
+      const theirs = yield* Desk.open(id, support);
+      yield* Desk.answer(grete, theirs.id);
+      yield* Desk.answer(grete, (yield* Desk.open(id, sales)).id);
+      yield* Desk.answer(grete, (yield* Desk.open(other, support)).id);
+      yield* World.onAccount(id, auditAccount({ _tag: "ProfileChanged" }));
+      yield* World.onAccount(
+        id,
+        auditAccount({ _tag: "InvoicesGathered", invoices: ["1", "2"], amount: World.dollars(2) }),
+      );
+      yield* World.onAccount(id, CustomerNotes.add({ text: "Calls often.", sticky: true })).pipe(Desk.asAdmin(grete));
+
+      const parts = (admin: AdminId) =>
+        Effect.all({
+          tickets: history("Customer", id, { part: "tickets" }),
+          billing: history("Customer", id, { part: "billing" }),
+          access: history("Customer", id, { part: "access" }),
+        }).pipe(Desk.asAdmin(admin));
+      const counts = (admin: AdminId) => inquiry(Timeline.counts(id)).pipe(Desk.asAdmin(admin));
+
+      const all = yield* parts(grete);
+      assert.lengthOf(
+        Array.filter(all.tickets, (word) => word === "TicketReplied"),
+        2,
+      );
+      assert.deepStrictEqual(all.billing, ["InvoicesGathered"]);
+      assert.include(all.access, "ProfileChanged");
+      assert.notInclude(all.access, "InvoicesGathered");
+      // It stands with the notes.
+      assert.notInclude(all.access, "NoteAdded");
+      const whole = yield* history("Customer", id, { only: "deeds" }).pipe(Desk.asAdmin(grete));
+      assert.includeMembers(whole, [...all.tickets, ...all.billing, ...all.access]);
+      World.isWith(yield* counts(grete), { ...Record.map(all, Array.length), notes: 1, files: 0 });
+
+      // Neither the tickets of other departments nor what is paid is theirs to know.
+      const some = yield* parts(clara);
+      assert.lengthOf(
+        Array.filter(some.tickets, (word) => word === "TicketReplied"),
+        1,
+      );
+      assert.deepStrictEqual(some.billing, []);
+      World.isWith(yield* counts(clara), { ...Record.map(some, Array.length), notes: 1, files: 0 });
+      World.isWith(
+        yield* Effect.flip(
+          inquiry(Timeline.counts(CustomerId.make("0194a5b0-0000-7000-8000-000000000001"))).pipe(Desk.asAdmin(grete)),
         ),
         { _tag: "NotFound" },
       );

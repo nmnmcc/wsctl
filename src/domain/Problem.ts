@@ -72,7 +72,8 @@ const shapes = {
   promotion_code: "letters, digits, hyphens and underscores",
   readable: "well-formed text",
   recovery_code: "a recovery code",
-  return_address: "an https address without #, or one with http on the same computer",
+  return_address:
+    "an https address without #, one with http on the same computer, or one of an app such as com.example.app:/back",
   rising_steps: "steps of which the first begins at 0 and each other one beyond the one before",
   same_length: "account numbers that all have the same length",
   script: "code without <script> around it",
@@ -86,6 +87,8 @@ const shapes = {
   slug: "letters, digits and hyphens",
   some_action: "at least one thing to do",
   some_language: "a text in at least one language",
+  some_member: "at least one product or customer group",
+  some_ground: "at least one reason",
   some_product: "at least one product or add-on",
   some_recipient: "at least one recipient",
   some_report: "at least one report or export",

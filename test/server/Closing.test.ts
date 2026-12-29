@@ -20,7 +20,7 @@ const exact = { onExcessProperty: "error" } as const;
 
 const viewOf = (id: CustomerId) =>
   inquiry(ofAccount(id)(Closing.view)).pipe(Effect.tap(Schema.decodeEffect(Schema.toType(ClosingView), exact)));
-const close = (id: CustomerId) => answerOf(World.onAccount(id, Closing.close));
+const close = (id: CustomerId, erases = false) => answerOf(World.onAccount(id, Closing.close({ erases })));
 const statusOf = (id: CustomerId) =>
   Database.use(({ read }) =>
     Effect.map(known(read.query.customers.findFirst({ where: { id } })), Struct.get("status")),

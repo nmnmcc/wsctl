@@ -304,6 +304,7 @@ export const settings: Messages["settings"] = {
     deleteTicketsAfter: { label: "已关闭工单删除期限", help: "至少 30 天" },
     eraseAccountsAfter: { label: "清除未使用和已关闭的账户", help: "保留账单和付款记录" },
     eraseLoneUsers: { label: "一并清除没有其他账户的用户" },
+    answerDataWithin: { label: "答复数据请求的期限", help: "答复清除数据或查询数据的请求的天数。欧盟为一个月" },
     domainContact: { label: "所有域名的联系人" },
     lateRenewals: {
       label: "过期域名续费",

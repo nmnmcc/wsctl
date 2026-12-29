@@ -3,7 +3,7 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import { Array, type DateTime, Effect, Option, Predicate, Record, Redacted, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Predicate, Record, Redacted, String, Struct } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
@@ -11,6 +11,7 @@ import { addDays, CalendarDate, daysUntil, startOfMonth } from "#domain/Calendar
 import type { ServiceConditions } from "#domain/Conditions";
 import { refundDays } from "#domain/ContractWithdrawals";
 import type { DailyCount } from "#domain/DailyWork";
+import { releasedFor } from "#domain/DataRequests";
 import type { Taxable } from "#domain/Discount";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
@@ -20,6 +21,7 @@ import type {
   ContractWithdrawalId,
   CorrectionId,
   CustomerId,
+  DataRequestId,
   DisputeId,
   DomainId,
   InvoiceId,
@@ -1158,6 +1160,29 @@ const closingOf = Effect.fnUntraced(function* (id: CustomerId) {
   return { customer, ...(yield* asked(Effect.succeed(closing ?? undefined))) };
 });
 
+/** What a customer asked to be done with their data, and by when they hear of it. */
+const aboutDataRequest = Effect.fnUntraced(function* ({
+  dataRequestId: id,
+}: {
+  readonly dataRequestId: DataRequestId;
+}) {
+  const { read } = yield* Database;
+  const { customer, ...request } = yield* asked(
+    read.query.dataRequests.findFirst({ where: { id }, with: { customer: { columns: { id: true, name: true } } } }),
+  );
+  const { href: link } = yield* Effect.provideService(Site.dataPage, Site.Within, customer.id);
+  return {
+    request,
+    facts: ({ format, messages }: Wording) => ({
+      customer: customer.name,
+      event: messages.vocabulary.dataRequestKind[request.kind],
+      dueOn: format.day(request.dueOn),
+      reason: request.postponedFor ?? "",
+      link,
+    }),
+  };
+});
+
 /** A code with which somebody goes on in the browser that has asked for it. */
 const aboutCode = ({
   code,
@@ -1344,6 +1369,46 @@ const abouts = {
   AccountClosed: Effect.fnUntraced(function* ({ customerId }) {
     const { customer, erasesOn } = yield* closingOf(customerId);
     return { facts: ({ format }) => ({ customer, until: erasesOn === null ? "" : format.day(erasesOn) }) };
+  }),
+  DataLoaded: Effect.fnUntraced(function* ({ at, customerId }) {
+    const customer = yield* nameOfAccount(customerId);
+    const { href: link } = yield* Site.securityPage("customer");
+    return { facts: ({ format }) => ({ customer, at: format.instantWithZone(at), link }) };
+  }),
+  DataRequested: aboutDataRequest,
+  DataTold: Effect.fnUntraced(function* (message) {
+    const { facts, request } = yield* aboutDataRequest(message);
+    const { answer, answeredAt } = request;
+    const told = yield* asked(Effect.succeed(answer?._tag === "Told" ? answer : undefined));
+    const words = yield* drawn(told.words, { isOwn: true });
+    const until = told.withNotes && answeredAt !== null ? DateTime.add(answeredAt, { days: releasedFor }) : null;
+    return {
+      facts: (wording) => ({
+        ...facts(wording),
+        message: words,
+        until: until === null ? "" : wording.format.instantWithZone(until),
+      }),
+    };
+  }),
+  ErasureDeclined: Effect.fnUntraced(function* (message) {
+    const { facts, request } = yield* aboutDataRequest(message);
+    const { answer } = request;
+    const { grounds, words } = yield* asked(Effect.succeed(answer?._tag === "Declined" ? answer : undefined));
+    const said = yield* drawn(words, { isOwn: true });
+    return {
+      facts: (wording) => ({
+        ...facts(wording),
+        reason: wording.format.list(Array.map(grounds, (ground) => wording.messages.vocabulary.erasureGround[ground])),
+        message: said,
+      }),
+    };
+  }),
+  DataRequestPostponed: aboutDataRequest,
+  ErasurePlanned: Effect.fnUntraced(function* ({ customerId }) {
+    // Staff may have thought better of it before the mail is written.
+    const { customer, erasesOn } = yield* closingOf(customerId);
+    const day = yield* asked(Effect.succeed(erasesOn ?? undefined));
+    return { facts: ({ format }) => ({ customer, until: format.day(day) }) };
   }),
   SignatureWanted: Effect.fnUntraced(function* ({ fileId: id }) {
     const { read } = yield* Database;
@@ -2325,6 +2390,12 @@ const abouts = {
       }),
     };
   }),
+  StaffDataRequest: Effect.fnUntraced(function* (message) {
+    const { facts, request } = yield* aboutDataRequest(message);
+    const { href: link } = yield* Site.staffDataRequestPage(request.id);
+    const words = yield* drawn(request.words, { isOwn: false });
+    return { facts: (wording) => ({ ...facts(wording), message: words, link }) };
+  }),
   StaffFileReceived: Effect.fnUntraced(function* ({ fileId: id }) {
     const { read } = yield* Database;
     const { customer, title } = yield* asked(
@@ -2670,6 +2741,31 @@ const abouts = {
   StaffVisitorBlocked: Effect.fnUntraced(function* ({ email, network, until }) {
     const { href: link } = yield* Site.staffBlocksPage;
     return { facts: ({ format }) => ({ network, email, until: format.instantWithZone(until), link }) };
+  }),
+  StaffFilesHeld: Effect.fnUntraced(function* ({ files }) {
+    const { href: link } = yield* Site.staffStoresPage;
+    const found = Array.dedupe(Array.flatMap(files, ({ what }) => (what === null ? [] : [what])));
+    return {
+      facts: ({ format }) => ({
+        file: format.list(Array.map(files, Struct.get("name"))),
+        reason: format.list(found),
+        link,
+      }),
+    };
+  }),
+  StaffEmergencySignIn: Effect.fnUntraced(function* ({ adminId: id, at, device, ip }) {
+    const { read } = yield* Database;
+    const { name } = yield* asked(read.query.admins.findFirst({ where: { id }, columns: { name: true } }));
+    const { href: link } = yield* Site.staffAdminPage(id);
+    return {
+      facts: ({ format, messages }) => ({
+        actor: name,
+        at: format.instantWithZone(at),
+        device: messages.device(device),
+        origin: ip,
+        link,
+      }),
+    };
   }),
 } satisfies {
   readonly [Name in WordedName]: (message: Extract<Message, { readonly _tag: Name }>) => Uses<Name>;

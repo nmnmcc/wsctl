@@ -21,7 +21,7 @@ import { Words } from "#components/Words";
 import { LinkToken, SignInAnswer, type StaffLink } from "#domain/Credentials";
 import { Language } from "#domain/Language";
 import { NewPassword as Password, RecoveryCodes } from "#domain/Password";
-import { Line } from "#domain/Text";
+import { Line, Slug } from "#domain/Text";
 import { FreshCodes } from "#entrance/FreshCodes";
 import { NewPassword } from "#entrance/NewPassword";
 import { makePasskey } from "#entrance/Passkeys";
@@ -39,35 +39,53 @@ class GetLink extends UiHttpApi.QueryService<GetLink>()("staff/StaffLink", {
   staleTime: "Infinity",
 }) {}
 
-/** Accepts the account. Who chooses no password has their device make a passkey for it. */
+/** With what somebody new signs in: a password, a passkey that their device makes, or the service of the company. */
+const Way = Schema.TaggedUnion({ Password: { password: Password }, Passkey: {}, Service: { slug: Slug } });
+
+/** Accepts the account, or answers where the browser goes to do that with the account at the service. */
 class Join extends Command.Service<Join>()("staff/Join", {
-  args: { token: LinkToken, name: Line, language: Language, password: Schema.toType(Schema.NullOr(Password)) },
-  success: RecoveryCodes,
+  args: { token: LinkToken, name: Line, language: Language, way: Schema.toType(Way) },
+  success: Schema.TaggedUnion({ Joined: { codes: RecoveryCodes }, Away: { url: Schema.String } }),
   error: Failure,
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
-      const { entrance } = yield* SharedClient;
-      return ({ password, token, ...said }) =>
+      const { elsewhere, entrance } = yield* SharedClient;
+      return ({ token, way, ...said }) =>
         Effect.gen(function* () {
+          if (way._tag === "Service") {
+            const params = { realm: "staff", slug: way.slug } as const;
+            const { url } = yield* elsewhere.setOutToJoin({ params, payload: { ...said, token } });
+            return { _tag: "Away", url } as const;
+          }
           const key =
-            password === null
-              ? { passkey: yield* makePasskey(yield* entrance.proposeColleaguePasskey({ payload: { token } })) }
-              : { password };
-          return yield* entrance.join({ payload: { ...said, token, key } });
+            way._tag === "Password"
+              ? { password: way.password }
+              : { passkey: yield* makePasskey(yield* entrance.proposeColleaguePasskey({ payload: { token } })) };
+          return { _tag: "Joined", codes: yield* entrance.join({ payload: { ...said, token, key } }) } as const;
         }).pipe(HttpApiClientError.wrap);
     }),
   );
 }
 
+type WayCode = typeof Way.Encoded;
+/** The services stand beside what everybody has. Their names in addresses have no capitals. */
+const wayOf = (picked: string): WayCode =>
+  picked === "Passkey"
+    ? { _tag: "Passkey" }
+    : picked === "Password"
+      ? { _tag: "Password", password: Redacted.make("") }
+      : { _tag: "Service", slug: picked };
+
 const JoinForm = Form.about("JoinForm", LinkToken, {
-  input: Schema.Struct({ name: Line, language: Language, password: Schema.NullOr(Password) }),
+  input: Schema.Struct({ name: Line, language: Language, way: Way }),
   command: Join,
   args: (input, token) => ({ ...input, token }),
 });
 
 const Message = UiSchema.TaggedEnum({
   Joined: { codes: RecoveryCodes, email: Schema.String },
+  Away: { url: Schema.String },
   Chosen: { answer: Schema.toType(SignInAnswer) },
   Kept: {},
 });
@@ -96,6 +114,7 @@ export const ChoosePassword = Html.component({
       return Message.match(message, {
         Joined: ({ codes, email }) =>
           Array.isReadonlyArrayNonEmpty(codes) ? { fresh: { codes, email } } : leaveTo("Queue"),
+        Away: ({ url }) => $.run(Leave.make({ to: url }).pipe(Command.asNoop)),
         // They are in, or go on with the second step.
         Chosen: ({ answer }) => leaveTo(answer._tag === "Entered" ? "Queue" : "SignIn"),
         Kept: () => leaveTo("Queue"),
@@ -108,6 +127,9 @@ export const ChoosePassword = Html.component({
       const { companyName } = visit.site;
       const token = Redacted.make(h.props.route.params.token);
       const { link } = h.queries;
+      // Whoever has to come from the service of the company in the end begins there.
+      const demanded = Array.findFirst(visit.services, (service) => service.demanded);
+      const first = wayOf(Option.match(demanded, { onNone: () => "Passkey", onSome: ({ slug }) => slug }));
       const isNew = Option.exists(AsyncResult.value(link), (found) => found?._tag === "Invitation");
 
       const accepting = ({
@@ -130,29 +152,42 @@ export const ChoosePassword = Html.component({
               success: null,
               subject: token,
               // Until somebody says what they are called, they are listed by their address.
-              initial: { name: name === email ? "" : name, language: words.language, password: null },
+              initial: { name: name === email ? "" : name, language: words.language, way: first },
             },
-            onEmit: { Sent: ({ result }) => Message.Joined({ codes: result, email }) },
+            onEmit: {
+              Sent: ({ result }) =>
+                result._tag === "Away" ? Message.Away(result) : Message.Joined({ codes: result.codes, email }),
+            },
             view: (form) => {
               const fields = Fields.of(h, words, form, "rows");
-              const password = fields.cell("password");
+              const way = fields.cell("way");
+              const chosen = way.value;
               return fields.form(
                 fields.text(fields.cell("name"), { label: texts.profile.own.name, autocomplete: "name" }),
                 fields.segments(
                   {
-                    path: "way",
-                    value: password.value === null ? "passkey" : "password",
-                    set: (way) => password.set(way === "passkey" ? null : Redacted.make("")),
+                    path: way.path,
+                    value: chosen._tag === "Service" ? chosen.slug : chosen._tag,
+                    set: (next) => way.set(wayOf(next)),
                   },
                   {
                     label: security.ways.title,
                     options: [
-                      { value: "passkey", label: signIn.passkey },
-                      { value: "password", label: needsSecondStep ? own.withAuthenticator : signIn.password },
+                      ...Array.map(visit.services, (service) => ({ value: service.slug, label: service.name })),
+                      { value: "Passkey", label: signIn.passkey },
+                      { value: "Password", label: needsSecondStep ? own.withAuthenticator : signIn.password },
                     ],
                   },
                 ),
-                password.value !== null && fields.newPassword({ ...password, value: password.value }, signIn.password),
+                chosen._tag === "Password" &&
+                  fields.newPassword(
+                    {
+                      path: `${way.path}.password`,
+                      value: chosen.password,
+                      set: (password) => way.set({ ...chosen, password }),
+                    },
+                    signIn.password,
+                  ),
                 fields.submit(own.accept),
               );
             },

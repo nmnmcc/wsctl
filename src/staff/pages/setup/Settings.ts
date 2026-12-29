@@ -846,7 +846,11 @@ export const Settings = Html.component({
                     RetentionTable(h, words, texts, fields, retention),
                   ),
             }),
-            group("deleting", fields.checkbox(cell("eraseLoneUsers"), said("eraseLoneUsers"))),
+            group(
+              "deleting",
+              counted(cell("answerDataWithin"), "days", said("answerDataWithin")),
+              fields.checkbox(cell("eraseLoneUsers"), said("eraseLoneUsers")),
+            ),
           ],
           books: () => {
             const ownBooks = own.books;

@@ -32,6 +32,15 @@ export const entrance: Entrance = {
     authenticator: "Application d’authentification",
     recoveryCode: "Code de récupération",
   },
+  /** Signing in with an account at another service. */
+  elsewhere: {
+    working: "Connexion en cours…",
+    connect: (provider: string) => `Associer ${provider}`,
+    account: "Compte",
+    existing: "Compte existant",
+    show: (provider: string) => `Confirmer avec ${provider}`,
+    confirmed: "Identité confirmée ; cette fenêtre peut être fermée",
+  },
   recover: {
     title: "Récupérer la connexion",
     byDevice: "Autre appareil",
@@ -135,6 +144,7 @@ export const entrance: Entrance = {
     passkeys: {
       title: "Clés d’accès",
       none: "Aucune clé d’accès",
+      untried: "Pas encore utilisée sans mot de passe",
       add: "Nouvelle clé d’accès",
       place: "Emplacement",
       places: { here: "Cet appareil", elsewhere: "Téléphone ou tablette", key: "Clé de sécurité" },
@@ -156,6 +166,12 @@ export const entrance: Entrance = {
       print: "Imprimer",
       kept: "Enregistrés",
       done: "Terminer",
+    },
+    services: {
+      disconnect: "Dissocier",
+      question: (name: string) => `Dissocier ${name}`,
+      consequence: "Ce service ne permettra plus de se connecter",
+      connect: "Associer",
     },
     devices: {
       title: "Appareils",

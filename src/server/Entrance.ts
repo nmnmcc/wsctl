@@ -25,6 +25,7 @@ import {
   type StaffLink,
 } from "#domain/Credentials";
 import { Refused, Unauthorized } from "#domain/Errors";
+import type { IdentityProviderId } from "#domain/Ids";
 import type { Recovery } from "#domain/LettingIn";
 import type { Message } from "#domain/Message";
 import type { PasskeyCreated, PasskeyProof } from "#domain/Passkeys";
@@ -64,7 +65,7 @@ const { sessions } = tables;
 const visits: Limits.Limit = { limit: 100, window: "15 minutes" };
 
 /** Refuses whoever is not where they may sign in, before anything that they show is looked at. Answers where they are. */
-const placeOf = Effect.fnUntraced(function* (realm: Realm) {
+export const placeOf = Effect.fnUntraced(function* (realm: Realm) {
   const { ip } = columns(yield* Actor);
   yield* Blocks.admit(realm === "customer" ? "customers" : "staff");
   return realm === "customer" || (yield* Blocks.isStaffPlace(ip)) ? ip : yield* refuse("sign_in_elsewhere");
@@ -80,9 +81,15 @@ const welcome = Effect.fnUntraced(function* (realm: Realm, what: "passkey" | "si
 /**
  * Where somebody stands who has shown the first thing: they are in, or have to
  * show another. If the first was something from a mail, `readAt` is the address
- * where they read it, which is theirs once they have shown the other as well.
+ * where they read it, which is theirs once they have shown the other as well. If
+ * it was an account elsewhere, `providerId` is the service.
  */
-export const pass = Effect.fn("Entrance.pass")(function* (login: Held, shown: SignInWay, readAt: Email | null) {
+export const pass = Effect.fn("Entrance.pass")(function* (
+  login: Held,
+  shown: SignInWay,
+  readAt: Email | null,
+  providerId: IdentityProviderId | null = null,
+) {
   const { email, isOpen, person } = login;
   if (!isOpen) return yield* refuse("account_closed");
   const isAsked = Logins.isTwoStep(login);
@@ -92,8 +99,8 @@ export const pass = Effect.fn("Entrance.pass")(function* (login: Held, shown: Si
       : ({ _tag: "Entered" } as const),
     /** For the browser: that of the session, or that with which it goes on. */
     token: yield* isAsked
-      ? SignIns.goOn(person, { stage: "second_step", shown }, readAt)
-      : Sessions.begin(person, [shown]),
+      ? SignIns.goOn(person, { stage: "second_step", shown, providerId }, readAt)
+      : Sessions.begin(person, [shown], providerId),
   };
 });
 
@@ -312,8 +319,9 @@ const holderOf = Effect.fnUntraced(function* (
   return {
     login: yield* Logins.byPerson(person),
     email: attempt.email,
-    /** What they have shown before the second step. */
+    /** What they have shown before the second step, and at which service if it was that. */
     shown: Option.toArray(Option.fromNullOr(attempt.shown)),
+    providerId: attempt.providerId,
   };
 });
 
@@ -334,7 +342,7 @@ export const showSecondStep = Effect.fn("Entrance.showSecondStep")(function* (
   shown: SecondStep,
 ) {
   const ip = yield* welcome(realm);
-  const { email, login, shown: before } = yield* inquiry(holderOf(realm, token, "second_step"));
+  const { email, login, providerId, shown: before } = yield* inquiry(holderOf(realm, token, "second_step"));
   const { person } = login;
   const { settle, way } = yield* SecondSteps.prove(login, shown).pipe(asThemselves(person, ip));
   const enter = Effect.gen(function* () {
@@ -342,7 +350,7 @@ export const showSecondStep = Effect.fn("Entrance.showSecondStep")(function* (
     yield* SignIns.take(token, "second_step");
     yield* settle;
     yield* Guesses.giveBack(yield* Guesses.of("password", realm, login.email, Option.some(login)));
-    const session = yield* Sessions.begin(person, Array.append(before, way));
+    const session = yield* Sessions.begin(person, Array.append(before, way), providerId);
     if (email !== null) yield* Credentials.prove(person, email, session);
     return session;
   });
@@ -383,7 +391,7 @@ export const askToBeLetIn = Effect.fn("Entrance.askToBeLetIn")(function* (realm:
  */
 export const enterLetIn = Effect.fn("Entrance.enterLetIn")(function* (realm: Realm, token: Redacted.Redacted) {
   const ip = yield* welcome(realm);
-  const { login, shown } = yield* inquiry(holderOf(realm, token, "second_step"));
+  const { login, providerId, shown } = yield* inquiry(holderOf(realm, token, "second_step"));
   const { person } = login;
   const ways = Array.append(shown, "let_in" as const);
   const enter = Effect.gen(function* () {
@@ -391,11 +399,11 @@ export const enterLetIn = Effect.fn("Entrance.enterLetIn")(function* (realm: Rea
     yield* Guesses.giveBack(yield* Guesses.of("password", realm, login.email, Option.some(login)));
     if (person._tag === "User") {
       yield* SecondSteps.tell(person, "let_in");
-      return yield* Sessions.begin(person, ways);
+      return yield* Sessions.begin(person, ways, providerId);
     }
     yield* SecondSteps.removeAll(person);
     yield* Sessions.endAll(person);
-    return yield* Sessions.begin(person, ways);
+    return yield* Sessions.begin(person, ways, providerId);
   });
   return yield* letIn(person, ip, enter);
 });
@@ -645,7 +653,13 @@ export const confirm = Effect.fn("Entrance.confirm")(function* (
     const login = yield* inquiry(Logins.byPerson(person));
     const proven = Effect.gen(function* () {
       if (!Logins.isTwoStep(login)) {
-        if (Predicate.isNull(login.passwordHash)) return ConfirmationAnswer.cases.Nothing.make({});
+        if (Predicate.isNull(login.passwordHash)) {
+          // Whoever has nothing here shows it where they have shown it before.
+          return Option.match(Array.head(login.identities), {
+            onNone: () => ConfirmationAnswer.cases.Nothing.make({}),
+            onSome: ({ provider: { name, slug } }) => ConfirmationAnswer.cases.Elsewhere.make({ name, slug }),
+          });
+        }
         if (password === undefined) return ConfirmationAnswer.cases.Password.make({});
         const guess = yield* checkPassword(
           { realm, email: login.email, password },

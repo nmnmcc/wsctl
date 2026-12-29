@@ -2,15 +2,17 @@
  * Everything that is kept about a customer, as one JSON file. Each part is
  * some tables with all of their columns but secrets: what is sealed, and
  * whatever is named a password, a secret or a token, so that a column that is
- * added later is in the file unless it is one of those.
+ * added later is in the file unless it is one of those. What staff noted for
+ * themselves is a part of its own, wherever they wrote it.
  */
 import { type AnyColumn, getTableColumns, type SQL, sql, type Table } from "drizzle-orm";
-import { Array, DateTime, Effect, Record, Result, Schema, Stream, String } from "effect";
+import { Array, DateTime, Effect, Number, Record, Result, Schema, Stream, String } from "effect";
 
-import { type DataPart, type DataQuery, partsOf } from "#domain/CustomerData";
+import type { DataPart } from "#domain/CustomerData";
 import type { CustomerId } from "#domain/Ids";
 
 import { Database } from "./database/Database.ts";
+import { holderOf } from "./database/Holders.ts";
 import * as tables from "./database/schema/index.ts";
 import { Account, auditAccount, Office } from "./Operation.ts";
 
@@ -29,6 +31,7 @@ const {
   customerFiles,
   customerNotes,
   customers,
+  dataRequests,
   disputes,
   domains,
   errands,
@@ -58,10 +61,13 @@ const {
   quoteMessages,
   quotes,
   services,
+  staffNotes,
+  staffNoteVersions,
   stockWaits,
   taxIdChecks,
   ticketReplies,
   tickets,
+  todos,
   transactions,
   users,
   watchedNames,
@@ -71,19 +77,47 @@ const {
 interface Source {
   readonly table: Table;
   readonly mine: SQL;
+  /** The names of its columns that are told. Without that it is all but secrets and what staff noted there. */
+  readonly told?: ReadonlyArray<string>;
+  /** A row of it as an object, if not all that it says is about the customer. */
+  readonly row?: SQL;
 }
+
+/** What staff write for themselves on records that their customer sees otherwise. */
+const remarks: ReadonlyArray<AnyColumn> = [
+  services.notes,
+  services.suspensionRemark,
+  domains.notes,
+  quotes.staffNotes,
+  billables.note,
+  transactions.note,
+  creditEntries.cause,
+  disputes.evidence,
+];
+const isRemark = (column: AnyColumn) => Array.contains(remarks, column);
 
 const isSecret = (key: string, column: AnyColumn) =>
   column.getSQLType() === "bytea" || /password|secret|token/i.test(key);
 
-/** The names of the columns of a table that never leave it. */
-const secretsOf = (table: Table) =>
+/** The names of the columns of a table that are told of it, where nothing else is said. */
+const plainOf = (table: Table) =>
   Array.filterMap(Record.toEntries(getTableColumns(table)), ([key, column]) =>
-    isSecret(key, column) ? Result.succeed(column.name) : Result.failVoid,
+    isSecret(key, column) || isRemark(column) ? Result.failVoid : Result.succeed(column.name),
   );
 
 /** The rows of a table that belong to some rows of another. */
 const of = (table: Table, parent: AnyColumn, rows: SQL) => ({ table, mine: sql`${parent} in (${rows})` });
+
+/** What staff noted on some records: which it is, and what they wrote. Those without a word are left out. */
+const remarksOn = (table: Table, customer: AnyColumn, id: CustomerId): Source => {
+  const columns = Array.filter(Record.values(getTableColumns(table)), isRemark);
+  const written = Array.map(columns, (column) => sql`coalesce(to_jsonb(${column}) <> '""'::jsonb, false)`);
+  return {
+    table,
+    mine: sql`${customer} = ${id} and (${sql.join(written, sql` or `)})`,
+    told: ["id", ...Array.map(columns, ({ name }) => name)],
+  };
+};
 
 const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<string, Source>>>> => {
   const own = (table: Table, customer: AnyColumn) => ({ table, mine: sql`${customer} = ${id}` });
@@ -94,6 +128,10 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
   const projectsOf = sql`select ${projects.id} from ${projects} where ${projects.customerId} = ${id}`;
   const servicesOf = sql`select ${services.id} from ${services} where ${services.customerId} = ${id}`;
   const ticketsOf = sql`select ${tickets.id} from ${tickets} where ${tickets.customerId} = ${id}`;
+  const isInternal = sql`${ticketReplies.internal}`;
+  const isForStaff = sql`${customerFiles.standing} = 'internal'`;
+  const isToStaff = sql`${emailLogs.kind} = 'staff'`;
+  const isAbout = (about: AnyColumn) => sql`${holderOf(sql`(${about} ->> 'id')::uuid`)} = ${id}`;
   return {
     profile: {
       customer: own(customers, customers.id),
@@ -102,15 +140,14 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       contacts: own(contacts, contacts.customerId),
       payMethods: own(payMethods, payMethods.customerId),
       taxIdChecks: own(taxIdChecks, taxIdChecks.customerId),
-      // What staff noted about the customer is kept about the customer too.
-      notes: own(customerNotes, customerNotes.customerId),
       // What files are called and how large they are, as with tickets.
-      files: own(customerFiles, customerFiles.customerId),
+      files: { table: customerFiles, mine: sql`${customerFiles.customerId} = ${id} and not ${isForStaff}` },
       // What is filled into custom fields. Passwords are sealed, and stay out.
       fields: own(fieldValues, fieldValues.customerId),
       // What another account said that has become part of this one, as long as it can be had back.
       mergers: own(mergers, mergers.customerId),
       formerAccounts: own(formerAccounts, formerAccounts.customerId),
+      dataRequests: own(dataRequests, dataRequests.customerId),
     },
     orders: {
       orders: own(orders, orders.customerId),
@@ -169,7 +206,7 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
     },
     support: {
       tickets: own(tickets, tickets.customerId),
-      replies: of(ticketReplies, ticketReplies.ticketId, ticketsOf),
+      replies: { table: ticketReplies, mine: sql`${ticketReplies.ticketId} in (${ticketsOf}) and not ${isInternal}` },
       fields: of(fieldValues, fieldValues.ticketId, ticketsOf),
       // What files are called and how large they are. The files themselves are not in it.
       attachments: of(attachments, attachments.replyId, repliesOf),
@@ -180,11 +217,36 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       messages: of(projectMessages, projectMessages.projectId, projectsOf),
       files: of(projectFiles, projectFiles.projectId, projectsOf),
     },
-    mails: { mails: own(emailLogs, emailLogs.customerId) },
+    mails: { mails: { table: emailLogs, mine: sql`${emailLogs.customerId} = ${id} and not ${isToStaff}` } },
     activity: {
-      activities: own(activities, activities.customerId),
+      activities: {
+        ...own(activities, activities.customerId),
+        // From where staff did something is about them, and not about the customer.
+        row: sql`to_jsonb(${activities}) - case when ${activities.actor} = 'admin' then 'ip' else '' end`,
+      },
       // When staff were in the account in the place of its customer.
       errands: own(errands, errands.customerId),
+    },
+    notes: {
+      customerNotes: own(customerNotes, customerNotes.customerId),
+      // What a note about one of their records has said, too.
+      staffNotes: of(
+        staffNoteVersions,
+        staffNoteVersions.noteId,
+        sql`select ${staffNotes.id} from ${staffNotes} where ${isAbout(staffNotes.about)}`,
+      ),
+      todos: { table: todos, mine: isAbout(todos.about) },
+      replies: { table: ticketReplies, mine: sql`${ticketReplies.ticketId} in (${ticketsOf}) and ${isInternal}` },
+      files: { table: customerFiles, mine: sql`${customerFiles.customerId} = ${id} and ${isForStaff}` },
+      // Those that staff got about the customer.
+      mails: { table: emailLogs, mine: sql`${emailLogs.customerId} = ${id} and ${isToStaff}` },
+      services: remarksOn(services, services.customerId, id),
+      domains: remarksOn(domains, domains.customerId, id),
+      quotes: remarksOn(quotes, quotes.customerId, id),
+      billables: remarksOn(billables, billables.customerId, id),
+      transactions: remarksOn(transactions, transactions.customerId, id),
+      creditEntries: remarksOn(creditEntries, creditEntries.customerId, id),
+      disputes: remarksOn(disputes, disputes.customerId, id),
     },
   };
 };
@@ -194,21 +256,30 @@ const Rows = Schema.Struct({ rows: Schema.Array(Schema.Unknown) });
 const decodeRows = Schema.decodeUnknownEffect(Rows);
 
 /** The rows of a table that are the customer's, each as an object of its columns. */
-const rowsOf = Effect.fnUntraced(function* ({ mine, table }: Source) {
+const rowsOf = Effect.fnUntraced(function* ({ mine, row, table, told = plainOf(table) }: Source) {
   const { stream } = yield* Database;
-  const secrets = secretsOf(table);
   const [found] = yield* Stream.runCollect(
-    stream(sql`select coalesce(jsonb_agg(to_jsonb(${table}) - ${sql.param(secrets)}::text[]), '[]'::jsonb) as rows
+    stream(sql`select coalesce(jsonb_agg((select jsonb_object_agg(key, value) from jsonb_each(${row ?? sql`to_jsonb(${table})`})
+      where key = any(${sql.param([...told])}::text[]))), '[]'::jsonb) as rows
       from ${table} where ${mine}`),
   );
   return (yield* Effect.orDie(decodeRows(found))).rows;
 });
 
-/** The parts of what is kept about the customer as a file. Who asked for it is in the log. */
-export const file = Effect.fn("CustomerData.file")(function* (query: DataQuery) {
+/** How much staff noted about the customer for themselves. */
+export const noted = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const counts = yield* Effect.forEach(Record.values(sourcesOf(customer.id).notes), ({ mine, table }) =>
+    read.$count(sql`${table}`, mine),
+  );
+  return Number.sumAll(counts);
+}).pipe(Effect.withSpan("CustomerData.noted"));
+
+/** Some parts of what is kept about the customer as a file. Who asked for it is in the log. */
+export const file = Effect.fn("CustomerData.file")(function* (parts: ReadonlyArray<DataPart>) {
   const { customer } = yield* Account;
   const { now, today } = yield* Office;
-  const parts = partsOf(query);
   yield* auditAccount({ _tag: "CustomerDataExported", parts });
   const sources = sourcesOf(customer.id);
   const written = yield* Effect.forEach(parts, (part) =>

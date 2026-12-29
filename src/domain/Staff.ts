@@ -112,6 +112,17 @@ export const AdminView = Schema.Struct({
   hasJoined: Schema.Boolean,
   /** What they have set up to show beside the password when they sign in. With none the password is enough. */
   secondSteps: Schema.Array(SignInWay.pick(["passkey", "totp"])),
+  /** Whether they get in without the service of the company as well while everybody else needs it. */
+  isEmergency: Schema.Boolean,
+  /** The services with which they sign in, with the account that they have there. */
+  services: Schema.Array(
+    Schema.Struct({
+      name: Schema.String,
+      email: Schema.NullOr(Email),
+      /** Whether it says which role they have, each time that they sign in with it. */
+      givesRole: Schema.Boolean,
+    }),
+  ),
   createdAt: Schema.DateTimeUtc,
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
   picture: Schema.NullOr(PortraitId),
@@ -135,6 +146,9 @@ export const AdminDetail = Schema.Struct({
   departure: Schema.NullOr(Departure),
 });
 export type AdminDetail = typeof AdminDetail.Type;
+
+/** Whether somebody gets in without the service of the company as well while everybody else needs it. */
+export const EmergencyChoice = Schema.Struct({ isEmergency: Schema.Boolean });
 
 /** As which role somebody wants to look at everything. */
 export const RoleLook = Schema.Struct({ roleId: RoleId });

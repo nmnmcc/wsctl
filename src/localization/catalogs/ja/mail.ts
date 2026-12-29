@@ -22,6 +22,7 @@ export const mail: Messages["mail"] = {
     add_pay_method: "お支払い方法を追加",
     rate: "対応を評価",
     see_account: "アカウントを開く",
+    see_data: "データの設定を見る",
     see_issue: "詳細を見る",
     see_blocks: "ブロックしたネットワークを表示",
     see_commissions: "報酬を表示",

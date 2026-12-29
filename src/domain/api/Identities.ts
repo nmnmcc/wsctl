@@ -2,14 +2,16 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { Realm } from "../Access.ts";
 import { RegistrationElsewhere } from "../Accounts.ts";
 import { SignInConnection } from "../Connections.ts";
-import { NotFound, Refused, TooMany } from "../Errors.ts";
+import { NotFound, Refused, TooMany, Unauthorized } from "../Errors.ts";
 import {
   Departure,
   Destination,
-  IdentityView,
+  JoiningElsewhere,
   Newcomer,
+  ProviderColleague,
   ProviderEdit,
   ProviderEnding,
   ProviderInput,
@@ -27,19 +29,18 @@ import {
   AreaOfStaff,
   Confirmed,
   HumanCheck,
-  NeedsOfCustomer,
   NeedsOfStaff,
   ProvenHuman,
   StaffAccess,
   StaffIdentity,
-  UserAccess,
   VisitorAccess,
   WhileLooking,
 } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
-const service = { slug: Slug };
+const service = { realm: Realm, slug: Slug };
+const customers = { realm: Schema.Literal("customer") };
 
 /**
  * Signing in with an account at another service: the way there and back. The browser keeps a sealed note meanwhile,
@@ -48,26 +49,47 @@ const service = { slug: Slug };
 export class ElsewhereApi extends HttpApiGroup.make("elsewhere")
   .add(
     /** Answers where the browser goes to sign in there, or to make an account with it. */
-    HttpApiEndpoint.post("setOut", "/elsewhere/:slug", {
+    HttpApiEndpoint.post("setOut", "/elsewhere/:realm/services/:slug", {
       params: service,
       payload: Departure,
       success: Destination,
       error: limited,
     }),
+    /**
+     * Answers where the browser goes for somebody new among the staff, who accepts their account with the one that they
+     * have there. It takes the link from the mail with which they were invited.
+     */
+    HttpApiEndpoint.post("setOutToJoin", "/elsewhere/:realm/services/:slug/joining", {
+      params: { realm: Schema.Literal("staff"), slug: Slug },
+      payload: JoiningElsewhere,
+      success: Destination,
+      error: limited,
+    }),
+    /** Answers where the browser goes for whoever is signed in and shows there again that it is them. */
+    HttpApiEndpoint.post("setOutToConfirm", "/elsewhere/:realm/services/:slug/confirmation", {
+      params: service,
+      success: Destination,
+      error: [...limited, Unauthorized],
+    }),
     /** Takes what the browser came back with. It connects the account there, if that is what it went for. */
-    HttpApiEndpoint.post("arrive", "/elsewhere/:slug/return", {
+    HttpApiEndpoint.post("arrive", "/elsewhere/:realm/services/:slug/return", {
       params: service,
       payload: Return,
       success: ReturnAnswer,
       error: limited,
     }),
     /** What the service has told of someone who is new here. */
-    HttpApiEndpoint.get("newcomer", "/elsewhere/newcomer", { success: Newcomer, error }),
+    HttpApiEndpoint.get("newcomer", "/elsewhere/:realm/newcomer", {
+      params: { realm: Realm },
+      success: Newcomer,
+      error,
+    }),
     /**
      * Makes an account for somebody new who has signed in at another service. The address has to be known to be theirs:
      * the service has made sure of it, or they have entered a code that `entrance.requestAccountCode` has sent.
      */
-    HttpApiEndpoint.post("register", "/elsewhere/newcomer", {
+    HttpApiEndpoint.post("register", "/elsewhere/:realm/newcomer", {
+      params: customers,
       payload: RegistrationElsewhere,
       success: Schema.Struct({ next: Schema.String }),
       error: limited,
@@ -75,7 +97,8 @@ export class ElsewhereApi extends HttpApiGroup.make("elsewhere")
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["registration"]),
     /** Places the first order of somebody new who has signed in at another service, and makes the account for it. */
-    HttpApiEndpoint.post("order", "/elsewhere/newcomer/order", {
+    HttpApiEndpoint.post("order", "/elsewhere/:realm/newcomer/order", {
+      params: customers,
       payload: FirstOrder,
       success: Placed,
       error: limited,
@@ -85,31 +108,6 @@ export class ElsewhereApi extends HttpApiGroup.make("elsewhere")
   )
   .annotate(WhileLooking, true)
   .middleware(VisitorAccess) {}
-
-/** The accounts at other services with which somebody signs in here. */
-export class OwnIdentitiesApi extends HttpApiGroup.make("identities")
-  .add(
-    /** The accounts at other services with which somebody can sign in here. */
-    HttpApiEndpoint.get("list", "/self/identities", { success: Schema.Array(IdentityView), error }),
-    /** Answers where the browser goes to connect an account there. */
-    HttpApiEndpoint.post("connect", "/self/identities/:slug", {
-      params: service,
-      success: Destination,
-      error: limited,
-    }).middleware(Confirmed),
-    /**
-     * Connects the account of the service from which the browser has just come back, once somebody has shown who they
-     * are here. Answers where they wanted to go.
-     */
-    HttpApiEndpoint.post("join", "/self/identities", {
-      success: Schema.Struct({ next: Schema.String }),
-      error,
-    }).middleware(Confirmed),
-    /** Disconnects a service, so that somebody does not sign in with it any more. */
-    HttpApiEndpoint.delete("disconnect", "/self/identities/:slug", { params: service, error }),
-  )
-  .annotate(NeedsOfCustomer, "self")
-  .middleware(UserAccess) {}
 
 const params = { id: IdentityProviderId };
 
@@ -127,6 +125,12 @@ export class IdentityProvidersApi extends HttpApiGroup.make("identityProviders")
       success: Page(ProviderPerson),
       error,
     }).annotate(NeedsOfStaff, "customers"),
+    /** The staff, with what each of them gets in, for a service that is for them. */
+    HttpApiEndpoint.get("colleagues", "/identity-providers/:id/colleagues", {
+      params,
+      success: Schema.Array(ProviderColleague),
+      error,
+    }).annotate(NeedsOfStaff, "admins"),
     /** Makes sure first that the service is where it is said to be. */
     HttpApiEndpoint.post("add", "/identity-providers", {
       payload: ProviderInput,
@@ -150,7 +154,7 @@ export class IdentityProvidersApi extends HttpApiGroup.make("identityProviders")
     HttpApiEndpoint.post("withdraw", "/identity-providers/:id/withdraw", {
       params,
       payload: ProviderEnding,
-      error,
+      error: limited,
     }).annotate(NeedsOfStaff, "settings.change"),
     /** Deletes a service for signing in. Whoever signed in with it signs in otherwise from then on. */
     HttpApiEndpoint.delete("remove", "/identity-providers/:id", { params, error }).annotate(

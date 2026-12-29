@@ -7,6 +7,7 @@ import * as Action from "#components/Action";
 import { Lines } from "#components/Lines";
 import { Opening } from "#components/Opening";
 import { Part } from "#components/Record";
+import { ScanBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { ProjectFileId, ProjectId } from "#domain/Ids";
 import { ProjectView } from "#domain/Projects";
@@ -66,7 +67,10 @@ export const ProjectFiles = Html.component({
               Array.map(files, (file) => ({
                 key: file.id,
                 name: file.name,
-                href: addressIn(visit.site, addresses.projects.download({ params: { id, fileId: file.id } })),
+                href:
+                  file.scan._tag === "Passed"
+                    ? addressIn(visit.site, addresses.projects.download({ params: { id, fileId: file.id } }))
+                    : undefined,
                 link: h.a.attrs({ rel: "external", download: file.name }),
                 about: Array.join(" · ")([
                   ...Array.fromNullishOr(file.by.name),
@@ -75,6 +79,7 @@ export const ProjectFiles = Html.component({
                   ...(file.isNote ? [talk.note] : []),
                 ]),
                 end: h.div.class("row row-end").children(
+                  file.scan._tag !== "Passed" && ScanBadge(h, words, file.scan._tag),
                   h.span.class("faint small").children(format.fileSize(file.size)),
                   mayRemove(file) &&
                     RemoveButton(h, {

@@ -333,6 +333,10 @@ export const settings: Messages["settings"] = {
       help: "Rechnungen und Zahlungen bleiben",
     },
     eraseLoneUsers: { label: "Auch Personen löschen, die in keinem anderen Konto sind" },
+    answerDataWithin: {
+      label: "Anfragen zu Daten beantworten innerhalb von",
+      help: "Frist für Anfragen, Daten zu löschen oder Auskunft zu geben. In der EU: ein Monat",
+    },
     keepIncomingMails: { label: "Empfangene E-Mails aufbewahren" },
     askForReleases: { label: "Bei GitHub nach neuen Versionen fragen" },
     askForPlugins: { label: "Bei npm nach neuen Versionen der Plugins fragen" },

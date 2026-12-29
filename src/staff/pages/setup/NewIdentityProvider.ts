@@ -1,5 +1,6 @@
-/** One more service with which customers can sign in. */
-import { Schema } from "effect";
+/** One more service with which customers can sign in, or the staff. */
+import { Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -17,6 +18,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { IdentityProviderInputs, type Values } from "./IdentityProviderForm.ts";
+import { ListRoles } from "./Parts.ts";
 
 class AddProvider extends UiHttpApi.CommandService<AddProvider>()("staff/AddProvider", {
   ...commands,
@@ -39,6 +41,7 @@ const blank = (kind: ProviderKind, name: string): Values => ({
   clientId: "",
   registers: true,
   secretEndsOn: null,
+  staff: null,
 });
 
 const Message = UiSchema.TaggedEnum({ Added: { id: IdentityProviderId } });
@@ -51,6 +54,9 @@ export const NewIdentityProvider = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    roles: { query: ListRoles, args: ({ reads: { visit } }) => (visit.may("admins.change") ? {} : undefined) },
+  },
 })
   .make({
     init: () => null,
@@ -59,6 +65,7 @@ export const NewIdentityProvider = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { kind } = h.props.route.params;
+      const { session } = visit;
       const service = words.messages.vocabulary.providerKind[kind];
       return Page(h, {
         props: { title: texts.titles.NewIdentityProvider },
@@ -74,10 +81,12 @@ export const NewIdentityProvider = Html.component({
                   back: StaffRoute.NewConnection.href(),
                   isStored: false,
                   site: visit.site,
+                  roles: Option.getOrNull(AsyncResult.value(h.queries.roles)),
+                  own: session === null ? [] : session.permissions,
                 }),
             }),
           ),
       });
     },
   })
-  .pipe(Component.provide(AddProvider.layer));
+  .pipe(Component.provide([AddProvider.layer, ListRoles.layer]));

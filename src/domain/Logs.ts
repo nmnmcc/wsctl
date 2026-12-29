@@ -1,8 +1,8 @@
 /** What happened, for the staff: who did what, what other systems were asked, and which work was given up. */
-import { Schema, String, Struct } from "effect";
+import { Array, Schema, String, Struct } from "effect";
 
 import { Activity } from "./Activity.ts";
-import { EventArea, EventName } from "./Hooks.ts";
+import { type Doings, doingsIn, EventArea, EventName } from "./Hooks.ts";
 import { ActivityId, AdminId, FailureId, MailAccountId, MistakeId, ModuleLogId, OccasionId, ServerId } from "./Ids.ts";
 import { IncomingEntry, IncomingView } from "./Incoming.ts";
 import { Task } from "./Job.ts";
@@ -252,8 +252,58 @@ export const TimelineRecord = Schema.Struct({
 });
 export type TimelineRecord = typeof TimelineRecord.Type;
 
+/**
+ * Where something is on record about a customer: with their tickets, with what is billed and paid, with signing in and the
+ * details of the account, or with the mails, the notes and the files.
+ */
+export const RecordPart = Schema.Literals(["tickets", "billing", "access", "mails", "notes", "files"]);
+export type RecordPart = typeof RecordPart.Type;
+
+/** Of these there is only the history. The others are lists of their own. */
+export const HistoryPart = RecordPart.pick(["tickets", "billing", "access"]);
+export type HistoryPart = typeof HistoryPart.Type;
+
+const partOfArea: Readonly<Partial<Record<EventArea, RecordPart>>> = {
+  support: "tickets",
+  billing: "billing",
+  customers: "access",
+  logs: "access",
+};
+/** The events of an area that are on record elsewhere than its others. */
+const partOfEvent: Readonly<Partial<Record<EventName, RecordPart>>> = {
+  MessageSent: "mails",
+  NoteAdded: "notes",
+  NoteEdited: "notes",
+  NoteRemoved: "notes",
+  AccountFileAdded: "files",
+  AccountFileChanged: "files",
+  AccountFileRemoved: "files",
+};
+
+/** What is done in a part of the records. */
+export const doingsOf = (part: RecordPart): Doings => {
+  const inAreas = Array.map(
+    Array.filter(EventArea.literals, (area) => partOfArea[area] === part),
+    doingsIn,
+  );
+  const elsewhere = Struct.keys(partOfEvent);
+  return {
+    events: [
+      ...Array.filter(elsewhere, (event) => partOfEvent[event] === part),
+      ...Array.difference(Array.flatMap(inAreas, Struct.get("events")), elsewhere),
+    ],
+    records: Array.flatMap(inAreas, Struct.get("records")),
+  };
+};
+
+/** How much staff have on record about a customer, as far as whoever asks may see it. */
+export const RecordCounts = Schema.Record(RecordPart, Schema.Int);
+export type RecordCounts = typeof RecordCounts.Type;
+
 /** What happened to one record. */
 export const HistoryFilter = Schema.Struct({
+  /** Only what was done in one part. */
+  part: Schema.optionalKey(HistoryPart),
   /** With `deeds` it leaves out what other systems were asked, as what was done says that in fewer words. */
   only: Schema.optionalKey(Schema.Literal("deeds")),
   before: Schema.optionalKey(RecordId),

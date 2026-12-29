@@ -14,11 +14,14 @@ import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
+import { Breaking } from "#components/Show";
+import { ScanBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { gathered } from "#domain/Completed";
 import { StoreId } from "#domain/Ids";
-import { type FilesView, Homes, StoreEdit, StoreInput, type StoreView } from "#domain/Stores";
+import { StoredAs } from "#domain/StoredFile";
+import { FilePlace, type FilesView, Homes, ScannerState, StoreEdit, StoreInput, type StoreView } from "#domain/Stores";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
@@ -31,9 +34,11 @@ class GetFiles extends UiHttpApi.QueryService<GetFiles>()("staff/GetFiles", {
   ...queries,
   group,
   endpoint: "files",
-  // Files that move get fewer without anybody doing something here.
+  // Files that move or wait for the scanner get fewer without anybody doing something here.
   refetchInterval: (result) =>
-    AsyncResult.isSuccess(result) && Array.some(result.value.kinds, ({ elsewhere }) => elsewhere > 0)
+    AsyncResult.isSuccess(result) &&
+    (Array.some(result.value.kinds, ({ elsewhere }) => elsewhere > 0) ||
+      Array.some(result.value.closed, ({ scan }) => scan._tag === "Waiting"))
       ? "10 seconds"
       : undefined,
 }) {}
@@ -61,6 +66,17 @@ class MoveFiles extends UiHttpApi.CommandService<MoveFiles>()("staff/MoveFiles",
   ...commands,
   group,
   endpoint: "moveFiles",
+}) {}
+
+class ScanFile extends UiHttpApi.CommandService<ScanFile>()("staff/ScanFile", {
+  ...commands,
+  group,
+  endpoint: "scanFile",
+}) {}
+class ReleaseFile extends UiHttpApi.CommandService<ReleaseFile>()("staff/ReleaseFile", {
+  ...commands,
+  group,
+  endpoint: "releaseFile",
 }) {}
 
 /** Both forms hold the same. A bucket and where in it the files lie are chosen once, and a secret is only sent to change it. */
@@ -138,6 +154,23 @@ const StoreInputs = <M>(
 const Menu = More.make("Menu", StoreId, {
   remove: More.doing({ command: RemoveStore, needs: "settings.delete", args: (id: StoreId) => ({ params: { id } }) }),
 });
+const args = (storedAs: string) => ({ params: { storedAs } });
+const ClosedMenu = More.make("ClosedMenu", StoredAs, {
+  scan: More.doing({ command: ScanFile, needs: "settings.change", args }),
+  release: More.doing({ command: ReleaseFile, needs: "settings.change", args }),
+});
+/** Where staff find what a file belongs to. */
+const whereIs = FilePlace.match({
+  Ticket: ({ id }) => StaffRoute.Ticket.href({ params: { id } }),
+  Project: ({ id }) => StaffRoute.Project.href({ params: { id } }),
+  Quote: ({ id }) => StaffRoute.Quote.href({ params: { id } }),
+  Customer: ({ id }) => StaffRoute.CustomerFiles.href({ params: { id } }),
+  Download: ({ id }) => StaffRoute.Downloads.href({ search: { edit: id } }),
+  Template: ({ id, message }) =>
+    message === null
+      ? StaffRoute.OwnTemplate.href({ params: { id } })
+      : StaffRoute.MailTemplate.href({ params: { message } }),
+});
 const MoveButton = Action.make("MoveButton", Schema.Null, { command: MoveFiles, args: () => ({}) });
 
 const { Files: address } = Router.navigable(StaffRoute);
@@ -168,7 +201,7 @@ export const Files = Html.component({
           h.section.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.files, (files) => {
-              const { kinds, stores } = files;
+              const { closed, kinds, scanner, stores } = files;
               const moving = Array.filter(kinds, ({ elsewhere }) => elsewhere > 0);
               const sumOf = (what: "bytes" | "elsewhere" | "files") =>
                 Number.sumAll(Array.map(kinds, Struct.get(what)));
@@ -203,6 +236,14 @@ export const Files = Html.component({
                   [own.files, format.number(sumOf("files"))],
                   [own.size, format.fileSize(sumOf("bytes"))],
                   [own.toMove, moving.length === 0 ? null : format.number(sumOf("elsewhere"))],
+                  [
+                    own.scanner,
+                    ScannerState.match(scanner, {
+                      None: () => own.noScanner,
+                      Answering: Struct.get("about"),
+                      Silent: () => own.scannerSilent,
+                    }),
+                  ],
                 ]),
                 moving.length > 0 &&
                   h.section
@@ -224,6 +265,61 @@ export const Files = Html.component({
                         MoveButton(h, { props: { subject: null, label: own.moveAgain, success: own.movingAgain } }),
                       ),
                     ),
+                closed.length > 0 &&
+                  Part(
+                    h,
+                    { title: own.closed },
+                    Table(h, words, {
+                      rows: closed,
+                      key: ({ storedAs }) => storedAs,
+                      empty: { add: null },
+                      columns: [
+                        {
+                          name: setup.name,
+                          cell: ({ name, place }) => h.a.attr("href", whereIs(place)).children(Breaking(h, name)),
+                        },
+                        { name: own.kind, cell: ({ kind }) => messages.vocabulary.fileKind[kind] },
+                        { name: own.size, isNumber: true, cell: ({ size }) => format.fileSize(size) },
+                        {
+                          name: setup.state,
+                          cell: ({ scan }) =>
+                            h.div(
+                              scan._tag !== "Passed" && ScanBadge(h, words, scan._tag),
+                              scan._tag === "Found" &&
+                                scan.what !== null &&
+                                h.div.class("faint small").children(scan.what),
+                            ),
+                        },
+                        {
+                          name: null,
+                          cell: ({ name, scan, storedAs }) =>
+                            ClosedMenu(h, {
+                              key: storedAs,
+                              props: {
+                                subject: storedAs,
+                                about: name,
+                                entries: [
+                                  // One that waits is looked at by itself.
+                                  scan._tag !== "Waiting" && {
+                                    name: "scan",
+                                    label: own.scanAgain,
+                                    icon: "renew",
+                                    success: own.scanned,
+                                  },
+                                  {
+                                    name: "release",
+                                    label: own.release,
+                                    icon: "check",
+                                    isBad: true,
+                                    doubt: { question: own.releaseQuestion(name), consequence: own.releaseConsequence },
+                                  },
+                                ],
+                              },
+                            }),
+                        },
+                      ],
+                    }),
+                  ),
                 HomesForm(h, {
                   props: { subject: null, initial: homesOf(files), success: own.saved },
                   view: (form) => {
@@ -328,5 +424,7 @@ export const Files = Html.component({
       RemoveStore.layer,
       SaveHomes.layer,
       MoveFiles.layer,
+      ScanFile.layer,
+      ReleaseFile.layer,
     ]),
   );

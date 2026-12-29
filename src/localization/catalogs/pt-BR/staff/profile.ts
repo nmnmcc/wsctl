@@ -32,7 +32,7 @@ export const profile: StaffTexts["profile"] = {
       servers: "Servidores fora do ar ou de volta",
       disputes: "Pagamentos contestados",
       einvoices: "Faturas eletrônicas pelo Peppol",
-      security: "Muitas falhas de acesso da equipe",
+      security: "Alertas de segurança",
       domains: "Diferenças nos registradores",
     },
   },

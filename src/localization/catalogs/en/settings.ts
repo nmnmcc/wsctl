@@ -292,6 +292,10 @@ export const settings: Messages["settings"] = {
     deleteTicketsAfter: { label: "Delete closed tickets after", help: "At least 30 days" },
     eraseAccountsAfter: { label: "Erase inactive and closed accounts", help: "Invoices and payments stay" },
     eraseLoneUsers: { label: "Erase people without another account" },
+    answerDataWithin: {
+      label: "Answer requests about data within",
+      help: "Days until a request to erase or explain data must be answered. In the EU: one month",
+    },
     domainContact: { label: "Contact for all domains" },
     lateRenewals: {
       label: "Renewal of expired domains",

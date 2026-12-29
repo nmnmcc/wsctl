@@ -88,6 +88,7 @@ const addPasskey = (userId: UserId, name: string) =>
         publicKey: credential,
         algorithm: -7,
         isVerified: true,
+        isKept: true,
         counter: 0,
         createdAt,
       });

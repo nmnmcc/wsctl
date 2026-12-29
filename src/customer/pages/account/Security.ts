@@ -21,10 +21,8 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { AllowedApplication } from "#domain/Applications";
 import { EmailChange, SignInPart, type SignInView } from "#domain/Credentials";
-import type { IdentityView } from "#domain/Identities";
 import { ApplicationId } from "#domain/Ids";
 import { hereAmong } from "#domain/Sessions";
-import { Slug } from "#domain/Text";
 import { UserProfile } from "#domain/Users";
 import { adding, addition } from "#entrance/Passkeys";
 import * as Entrance from "#entrance/Security";
@@ -66,31 +64,23 @@ class RenewPhonePin extends UiHttpApi.CommandService<RenewPhonePin>()("customer/
 }) {}
 const RenewPinButton = Action.make("RenewPinButton", Schema.Null, { command: RenewPhonePin, args: () => ({}) });
 
-class ListIdentities extends UiHttpApi.QueryService<ListIdentities>()("customer/ListIdentities", {
+class ListSignInServices extends UiHttpApi.QueryService<ListSignInServices>()("customer/ListSignInServices", {
   ...queries,
-  group: "identities",
-  endpoint: "list",
+  group,
+  endpoint: "services",
 }) {}
-class Connect extends UiHttpApi.CommandService<Connect>()("customer/Connect", {
+class ConnectService extends UiHttpApi.CommandService<ConnectService>()("customer/ConnectService", {
   ...commands,
-  group: "identities",
-  endpoint: "connect",
+  group,
+  endpoint: "connectService",
   // The browser goes to the service.
   invalidates: () => [],
 }) {}
-class Disconnect extends UiHttpApi.CommandService<Disconnect>()("customer/Disconnect", {
+class DisconnectService extends UiHttpApi.CommandService<DisconnectService>()("customer/DisconnectService", {
   ...commands,
-  group: "identities",
-  endpoint: "disconnect",
+  group,
+  endpoint: "disconnectService",
 }) {}
-const ConnectButton = Action.make("ConnectButton", Slug, {
-  command: Connect,
-  args: (slug) => ({ params: { slug } }),
-});
-const DisconnectButton = Action.make("DisconnectButton", Slug, {
-  command: Disconnect,
-  args: (slug) => ({ params: { slug } }),
-});
 
 class ListAllowed extends UiHttpApi.QueryService<ListAllowed>()("customer/ListAllowed", {
   ...queries,
@@ -220,6 +210,8 @@ const Own = Entrance.make({
   endSession: EndSession,
   endOtherSessions: EndOtherSessions,
   chooseNotice: ChooseNotice,
+  connectService: ConnectService,
+  disconnectService: DisconnectService,
 });
 /** What it stands for is what shall be. */
 const MailCodesSwitch = Action.make("MailCodesSwitch", Schema.Boolean, {
@@ -273,7 +265,7 @@ export const Security = Html.component({
     sessions: { query: ListOwnSessions, args: () => ({}) },
     log: { query: GetSignInLog, args: () => ({}) },
     phonePin: { query: GetPhonePin, args: ({ reads: { visit } }) => (visit.site.phonePin ? {} : undefined) },
-    identities: { query: ListIdentities, args: () => ({}) },
+    services: { query: ListSignInServices, args: () => ({}) },
     allowed: { query: ListAllowed, args: () => ({}) },
   },
 })
@@ -290,7 +282,7 @@ export const Security = Html.component({
     },
     view: (h, { pins }) => {
       const { texts, visit, words } = h.reads;
-      const { applications: programs, email, identities, person: own, phonePin } = texts.account;
+      const { applications: programs, email, person: own, phonePin } = texts.account;
       const { format, messages } = words;
       const { edit } = h.props.route.search;
       const { mail, ways } = messages.entrance.security;
@@ -389,53 +381,6 @@ export const Security = Html.component({
         change: Entrance.ChangeLink(h, words, email.title, linkTo("email")),
       });
 
-      const connectedTo = (onlyWay: SignInView["onlyWay"], { email: theirs, lastUsedAt, name, slug }: IdentityView) => {
-        const props = {
-          subject: slug,
-          doubt: { question: identities.question(name), consequence: identities.consequence },
-        };
-        return {
-          key: slug,
-          name,
-          details: theirs ?? "",
-          lastUsedAt,
-          toggle: DisconnectButton(h, {
-            key: `${slug} switch`,
-            props: { ...props, label: name, isOn: true, isOff: onlyWay === "service" },
-          }),
-          change: DisconnectButton(h, {
-            key: slug,
-            props: {
-              ...props,
-              label: identities.disconnect,
-              look: "text",
-              object: name,
-              isOff: onlyWay === "service",
-            },
-          }),
-        };
-      };
-
-      const connectable = ({ name, slug }: { readonly name: string; readonly slug: Slug }) => {
-        const onEmit = { Done: ({ result }: { readonly result: { readonly url: string } }) => Message.Away(result) };
-        return {
-          key: slug,
-          name,
-          details: "",
-          lastUsedAt: null,
-          toggle: ConnectButton(h, {
-            key: `${slug} switch`,
-            props: { subject: slug, label: name, isOn: false },
-            onEmit,
-          }),
-          change: ConnectButton(h, {
-            key: slug,
-            props: { subject: slug, object: name, label: identities.connect, look: "text" },
-            onEmit,
-          }),
-        };
-      };
-
       const programsOf = (allowed: Array.NonEmptyReadonlyArray<AllowedApplication>) =>
         Part(
           h,
@@ -477,7 +422,7 @@ export const Security = Html.component({
         signIn: h.queries.signIn,
         sessions: h.queries.sessions,
         log: h.queries.log,
-        identities: h.queries.identities,
+        services: h.queries.services,
         allowed: h.queries.allowed,
         phonePin: visit.site.phonePin ? h.queries.phonePin : AsyncResult.success(null),
       });
@@ -487,12 +432,8 @@ export const Security = Html.component({
         view: (page) =>
           h.section.class("stack stack-l").children(
             page.title(h.h1),
-            Loaded(h, words, all, ({ allowed, identities: known, log, phonePin: pin, self, sessions, signIn }) => {
-              const open = Array.filter(
-                visit.site.signInWith,
-                ({ slug }) => !Array.some(known, (identity) => identity.slug === slug),
-              );
-              return h.div.class("stack stack-l").children(
+            Loaded(h, words, all, ({ allowed, log, phonePin: pin, self, services, sessions, signIn }) =>
+              h.div.class("stack stack-l").children(
                 Entrance.Demand(
                   h,
                   words,
@@ -523,8 +464,12 @@ export const Security = Html.component({
                   Entrance.Ways(h, words, [
                     ...Own.ways(h, words, signIn, linkTo, (part) => Message.Opened({ part })),
                     byMail(signIn),
-                    ...Array.map(known, (identity) => connectedTo(signIn.onlyWay, identity)),
-                    ...Array.map(open, connectable),
+                    ...Own.services(
+                      h,
+                      words,
+                      { connected: services, offered: visit.site.signInWith, onlyWay: signIn.onlyWay, next: back },
+                      (url) => Message.Away({ url }),
+                    ),
                   ]),
                   Own.Devices(h, words, sessions),
                   // Who has allowed none has nothing to see here, and learns of them where a program asks.
@@ -534,8 +479,8 @@ export const Security = Html.component({
                   props: { title: edit === "email" ? email.title : null, name: "edit" },
                   slots: { form: edit === "email" ? changeEmail(signIn.email) : null },
                 }),
-              );
-            }),
+              ),
+            ),
           ),
       });
     },
@@ -545,9 +490,9 @@ export const Security = Html.component({
       GetSelf.layer,
       EditSelf.layer,
       GetPhonePin.layer,
-      ListIdentities.layer,
-      Connect.layer,
-      Disconnect.layer,
+      ListSignInServices.layer,
+      ConnectService.layer,
+      DisconnectService.layer,
       ListAllowed.layer,
       Withdraw.layer,
       ShowPhonePin.layer,

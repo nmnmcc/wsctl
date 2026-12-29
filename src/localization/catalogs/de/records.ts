@@ -604,6 +604,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `Schließen des Kontos am ${format.day(closesOn)} festgelegt`
       : `Schließen des Kontos am ${format.day(closesOn)} festgelegt; Löschen der Daten am ${format.day(erasesOn)}`,
   ClosureWithdrawn: () => "Schließen des Kontos zurückgenommen",
+  DataRequested: ({ dueOn, kind }) =>
+    `Angefragt: ${vocabulary.dataRequestKind[kind]}; Antwort bis ${format.day(dueOn)}`,
+  DataRequestWithdrawn: ({ kind }) => `Anfrage zurückgezogen: ${vocabulary.dataRequestKind[kind]}`,
+  DataRequestAnswered: ({ isGranted, kind }) =>
+    `${isGranted ? "Anfrage beantwortet" : "Anfrage abgelehnt"}: ${vocabulary.dataRequestKind[kind]}`,
+  DataRequestPostponed: ({ kind, until }) =>
+    `Anfrage auf ${format.day(until)} verschoben: ${vocabulary.dataRequestKind[kind]}`,
   ErasurePlanned: ({ day }) =>
     day === null
       ? "Tag für das Löschen der Kundendaten aufgehoben"
@@ -705,6 +712,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ColleagueLeaving: ({ at, name }) => `Sperrung des Administrationskontos ${name} für ${format.instant(at)} geplant`,
   ColleagueStays: ({ name }) => `Geplante Sperrung des Administrationskontos ${name} aufgehoben`,
   ColleagueReturned: ({ name }) => `Administrationskonto ${name} entsperrt`,
+  ColleagueArrived: ({ role, service }) => `Erste Anmeldung über ${service}, mit der Rolle ${role}`,
+  RoleGivenByService: ({ role, service }) => `Rolle ${role} durch ${service} erhalten`,
+  EmergencyAccountSet: ({ name, on }) =>
+    on
+      ? `Administrationskonto ${name} zum Notfallkonto gemacht`
+      : `Administrationskonto ${name} ist kein Notfallkonto mehr`,
   AccessRequested: () => "Weitere Rechte angefragt",
   AccessDeclined: ({ name }) => `Anfrage von Rechten des Administrationskontos ${name} abgelehnt`,
   LookedAsRole: ({ name }) => `Verwaltung als Rolle ${name} angesehen`,
@@ -830,6 +843,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Ablageort von Dateien geändert: ${vocabulary.fileKind[fileKind]} → ${store ?? "dieser Server"}`,
   FilesMoved: ({ fileKind, files }) =>
     `${plural(format.count(files), { one: `${format.number(files)} Datei`, other: `${format.number(files)} Dateien` })} verschoben: ${vocabulary.fileKind[fileKind]}`,
+  FileHeld: ({ name, what }) =>
+    what === null
+      ? `Datei ${name} durch die Virenprüfung gesperrt`
+      : `Datei ${name} durch die Virenprüfung gesperrt: ${what}`,
+  FileReleased: ({ name }) => `Gesperrte Datei ${name} freigegeben`,
   BackupsPlanned: ({ keepDays, where }) =>
     where === null
       ? "Tägliche Sicherungen ausgeschaltet"

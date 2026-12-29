@@ -4,11 +4,12 @@
  */
 import { Array, Effect, Predicate } from "effect";
 
-import { type ClosingView, obstacleOf } from "#domain/Closing";
+import { type ClosingView, type ClosingWish, obstacleOf } from "#domain/Closing";
 import { OpenDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
 import { Database } from "./database/Database.ts";
+import * as DataRequests from "./DataRequests.ts";
 import * as Erasure from "./Erasure.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import { requireProvenActor } from "./Logins.ts";
@@ -72,10 +73,14 @@ export const view = Effect.gen(function* () {
   } satisfies ClosingView;
 }).pipe(Effect.withSpan("Closing.view"));
 
-/** Closes the account, and tells whoever owns it. */
-export const close = Effect.gen(function* () {
+/**
+ * Closes the account, and tells whoever owns it. They cannot get in to ask for anything after that, so they say now
+ * whether staff are to erase what is kept.
+ */
+export const close = Effect.fn("Closing.close")(function* ({ erases }: ClosingWish) {
   yield* requireProvenActor;
   const obstacle = obstacleOf(yield* view);
   if (Predicate.isNotNull(obstacle)) return yield* refuse(obstacle);
+  if (erases) yield* DataRequests.askOnce({ kind: "erasure", words: "" });
   return yield* Erasure.close(Erasure.wished);
-}).pipe(Effect.withSpan("Closing.close"));
+});

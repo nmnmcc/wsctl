@@ -19,9 +19,8 @@ import { audit, known, Office } from "./Operation.ts";
 import * as SignIns from "./SignIns.ts";
 
 const {
-  accessTokens,
   admins,
-  authorizationCodes,
+  authorizations,
   customers,
   domainOffers,
   handovers,
@@ -88,8 +87,7 @@ const ofCustomer = Effect.fnUntraced(function* (userId: UserId) {
   const { now, today } = yield* Office;
   yield* writer.delete(pushBrowsers).where(eq(pushBrowsers.userId, userId));
   // Another application may be where somebody else has gone in their name. What they allowed it stays.
-  yield* writer.delete(authorizationCodes).where(eq(authorizationCodes.userId, userId));
-  yield* writer.delete(accessTokens).where(eq(accessTokens.userId, userId));
+  yield* writer.delete(authorizations).where(eq(authorizations.userId, userId));
   yield* writer
     .update(invitations)
     .set({ expiresAt: now })

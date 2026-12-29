@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { DataRequestKind } from "./DataRequests.ts";
 import { DisputeCause } from "./Disputes.ts";
 import { DueBy } from "./DueBy.ts";
 import { AdminId, CustomerGroupId } from "./Ids.ts";
@@ -56,6 +57,8 @@ export const Waiting = Schema.TaggedUnion({
   Dispute: { reason: Schema.String, cause: Schema.NullOr(DisputeCause) },
   /** A customer wants to have money on a bank account. */
   Payout: { source: PayoutSource, amount: Money },
+  /** A customer wants to know what is kept about them, or to have it erased. */
+  DataRequest: { request: DataRequestKind },
   /** A customer has written about a quote, and nobody has answered. */
   Quote: { wish: Schema.NullOr(Schema.Literals(["Change", "Again"])) },
   /** The oldest period of a tax return that is over and not filed yet. */
@@ -96,6 +99,7 @@ export const needsOfWaiting: Readonly<Record<QueueKind, Permission | "any">> = {
   Domain: "services",
   Dispute: "billing.disputes",
   Payout: "billing",
+  DataRequest: "customers.close",
   Quote: "billing",
   TaxReturn: "billing",
   Permission: "admins",
@@ -113,6 +117,7 @@ export const needsOfHanding: typeof needsOfWaiting = {
   Domain: "services.change",
   Dispute: "billing.disputes.answer",
   Payout: "billing.change",
+  DataRequest: "customers.close",
   Quote: "billing.change",
   TaxReturn: "billing.change",
   Permission: "admins.change",
@@ -134,6 +139,7 @@ export const ListedKind = QueueKind.pick([
   "Domain",
   "Dispute",
   "Payout",
+  "DataRequest",
   "Quote",
   "TaxReturn",
   "Permission",

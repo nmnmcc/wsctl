@@ -50,6 +50,8 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | authenticator (an app)               | Authenticator-App                       | application d’authentification | aplicativo autenticador   | 認証アプリ         | 身份验证器  | 驗證器        |
 | passkey                              | Passkey                                 | clé d’accès                    | chave de acesso           | パスキー           | 通行密钥    | 通行金鑰      |
 | recovery code                        | Wiederherstellungscode                  | code de récupération           | código de recuperação     | リカバリーコード   | 恢复码      | 復原碼        |
+| work account (of staff, elsewhere)   | Firmenkonto                             | compte professionnel           | conta corporativa         | 職場アカウント     | 工作账户    | 公司帳戶      |
+| emergency account (of staff)         | Notfallkonto                            | compte de secours              | conta de emergência       | 緊急用アカウント   | 应急账户    | 緊急帳戶      |
 | approve (a sign-in elsewhere)        | freigeben                               | autoriser                      | autorizar                 | 許可する           | 批准        | 核准          |
 | IP address                           | IP-Adresse                              | adresse IP                     | endereço IP               | IP アドレス        | IP 地址     | IP 位址       |
 | due                                  | fällig                                  | à payer                        | com vencimento            | お支払い期限       | 到期付款    | 到期付款      |
@@ -153,6 +155,8 @@ Not the same as cancelling: the law gives this right, and what was paid goes bac
 | import (records of another system)               | übernehmen                                    | reprendre                           | trazer                     | 引き継ぐ                    | 导入                      | 匯入                      |
 | import (as a whole)                              | Datenübernahme                                | reprise de données                  | importação                 | データの引き継ぎ            | 导入                      | 匯入                      |
 | earlier system                                   | früheres System                               | ancien système                      | sistema anterior           | 以前のシステム              | 原有系统                  | 原有系統                  |
+| virus scanner                                    | Virenscanner                                  | antivirus                           | antivírus                  | ウイルススキャナー          | 病毒扫描程序              | 病毒掃描程式              |
+| virus check                                      | Virenprüfung                                  | analyse antivirus                   | verificação de vírus       | ウイルス検査                | 病毒扫描                  | 病毒掃描                  |
 
 ## What happens to a service
 

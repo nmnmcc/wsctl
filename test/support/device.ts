@@ -25,12 +25,14 @@ export interface Options {
   readonly algorithm?: PasskeyAlgorithm;
   /** Whether it makes sure who holds it. */
   readonly verifies?: boolean;
+  /** Whether it keeps the name of its owner, or nothing if the browser does not say. */
+  readonly keeps?: boolean | null;
   /** Whether it counts how often it has signed. */
   readonly counts?: boolean;
 }
 
 /** One passkey on a device. What it says can be changed into what it would say to another site. */
-export const make = (name: string, { algorithm = -7, counts = false, verifies = true }: Options = {}) => {
+export const make = (name: string, { algorithm = -7, counts = false, keeps = true, verifies = true }: Options = {}) => {
   const { privateKey, publicKey } = keysOf(algorithm);
   const credential = bytesOf(name);
   let present = verifies ? 0x05 : 0x01;
@@ -61,6 +63,7 @@ export const make = (name: string, { algorithm = -7, counts = false, verifies = 
         publicKey: new Uint8Array(publicKey.export({ type: "spki", format: "der" })),
         publicKeyAlgorithm: algorithm,
       },
+      clientExtensionResults: keeps === null ? {} : { credProps: { rk: keeps } },
     }),
     show: ({ challenge, rpId }: PasskeyRequest, changes: object = {}): PasskeyProof => {
       const clientDataJSON = said("webauthn.get", challenge, changes);

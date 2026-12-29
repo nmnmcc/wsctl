@@ -1,0 +1,259 @@
+import { assert, layer } from "@effect/vitest";
+import { getTableColumns, getTableName, is } from "drizzle-orm";
+import { PgTable } from "drizzle-orm/pg-core";
+import { Array, Effect, Record, Ref, Stream, String, Struct } from "effect";
+
+import { usualDelivery } from "#domain/Templates";
+import { Email } from "#domain/Text";
+import { enclosed, sending, withFiles } from "#server/Attachments";
+import * as Categories from "#server/Categories";
+import * as CustomerFiles from "#server/CustomerFiles";
+import { Database } from "#server/database/Database";
+import * as schema from "#server/database/schema/index";
+import * as Downloads from "#server/Downloads";
+import * as Health from "#server/Health";
+import * as Look from "#server/Look";
+import { unreachable } from "#server/modules/ModuleError";
+import { Scanner, type Scanning } from "#server/modules/Scanner";
+import { inquiry, operation } from "#server/Operation";
+import * as Pictures from "#server/Pictures";
+import * as Scans from "#server/stores/Scans";
+import * as Support from "#server/Support";
+import * as Templates from "#server/Templates";
+
+import { addDepartment, answerOf, stored, upload } from "../../support/desk.ts";
+import * as World from "../../support/world.ts";
+
+/** A scanner that takes files of so many letters, and knows by one word what is harmful. */
+const playing = Effect.gen(function* () {
+  const isAway = yield* Ref.make(false);
+  const most = yield* Ref.make(30);
+  const there = Effect.flatMap(Ref.get(isAway), (away) => (away ? unreachable("ECONNREFUSED") : Effect.void));
+  const scanning: Scanning = {
+    scan: (content) =>
+      Effect.gen(function* () {
+        yield* there;
+        const text = yield* Stream.mkString(Stream.decodeText(content));
+        if (text.length > (yield* Ref.get(most))) return { _tag: "TooLarge" };
+        return String.includes("harmful")(text) ? { _tag: "Found", what: "Win.Test.Harmful-1" } : { _tag: "Passed" };
+      }),
+    about: Effect.as(there, "Played 1.0"),
+  };
+  return { isAway, most, by: Effect.provideService(Scanner, scanning) };
+});
+
+/** Opens a ticket as a guest, with a file for each of the texts. */
+const ask = Effect.fnUntraced(function* (...texts: ReadonlyArray<string>) {
+  const departmentId = yield* addDepartment(`Support for ${Array.join(texts, ", ")}`);
+  const guest = { name: "Ada", email: Email.make("ada@example.com"), language: "en" } as const;
+  const question = { subject: "Help", message: "Please", answers: {} };
+  return yield* Support.openAsGuest(
+    { ...guest, ...question, departmentId },
+    Array.map(texts, (text) => upload(`${text}.txt`, text)),
+  );
+});
+
+const attached = Database.use(({ read }) => read.query.attachments.findMany({ orderBy: { id: "asc" } }));
+/** What somebody is told who wants to have each of the files. */
+const loaded = Effect.flatMap(
+  attached,
+  Effect.forEach((file) => Effect.map(answerOf(sending(file)), (answer): [string, string] => [file.name, answer])),
+);
+/** How many mails about it have gone to staff. */
+const told = Effect.andThen(World.work, World.mailsOf("StaffFilesHeld"));
+const logged = Effect.map(
+  Database.use(({ read }) => read.query.activities.findMany({ orderBy: { id: "asc" } })),
+  Array.flatMap(({ activity }) => (activity._tag === "FileHeld" || activity._tag === "FileReleased" ? [activity] : [])),
+);
+
+const logo = (text: string) =>
+  Look.take("logo", {
+    name: "logo.svg",
+    content: Stream.make(
+      new TextEncoder().encode(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"><!--${text}--></svg>`),
+    ),
+  });
+
+layer(World.layer, { buildPerTest: true })("What a scanner says of files", (test) => {
+  test.effect("holds what is harmful, tells staff of it, and lets it through once they say so", () =>
+    Effect.gen(function* () {
+      const { by } = yield* playing;
+      const { id } = yield* by(ask("fine", "harmful"));
+      assert.deepStrictEqual(yield* loaded, [
+        ["fine.txt", "done"],
+        ["harmful.txt", "file_held"],
+      ]);
+      assert.strictEqual(yield* told, 1);
+      const held = { name: "harmful.txt", what: "Win.Test.Harmful-1" };
+      assert.deepStrictEqual(yield* logged, [{ _tag: "FileHeld", ...held }]);
+
+      const [closed, ...more] = yield* inquiry(Scans.listed);
+      assert.isEmpty(more);
+      assert.isDefined(closed);
+      assert.deepStrictEqual(Struct.omit(closed, ["storedAs"]), {
+        name: held.name,
+        size: "harmful".length,
+        scan: { _tag: "Found", what: held.what },
+        kind: "attachments",
+        place: { _tag: "Ticket", id },
+      });
+      // It is still the same, and still closed.
+      assert.deepStrictEqual(yield* by(Scans.again(closed.storedAs)), closed.scan);
+      assert.strictEqual(yield* told, 1);
+
+      yield* operation(Scans.release(closed.storedAs));
+      assert.deepStrictEqual(yield* loaded, [
+        ["fine.txt", "done"],
+        ["harmful.txt", "done"],
+      ]);
+      assert.deepStrictEqual(yield* logged, [
+        { _tag: "FileHeld", ...held },
+        { _tag: "FileReleased", name: held.name },
+      ]);
+      assert.isEmpty(yield* inquiry(Scans.listed));
+      // Nobody opens a file that is open, or one that is not there.
+      assert.strictEqual(yield* answerOf(operation(Scans.release(closed.storedAs))), "NotFound");
+      assert.strictEqual(yield* answerOf(by(Scans.again(closed.storedAs))), "NotFound");
+    }),
+  );
+
+  test.effect("has files wait while the scanner is away, and looks at them once it is there", () =>
+    Effect.gen(function* () {
+      const { by, isAway } = yield* playing;
+      yield* Ref.set(isAway, true);
+      yield* by(ask("fine", "harmful"));
+      const waiting: Array<[string, string]> = [
+        ["fine.txt", "file_waiting"],
+        ["harmful.txt", "file_waiting"],
+      ];
+      assert.deepEqual(yield* loaded, waiting);
+      yield* by(Scans.run);
+      assert.deepEqual(yield* loaded, waiting);
+      const silent = { _tag: "Silent", detail: "ECONNREFUSED" } as const;
+      assert.deepStrictEqual(yield* by(Scans.state), silent);
+      const { findings } = yield* by(inquiry(Health.state));
+      assert.deepInclude(findings, { _tag: "ScannerSilent", detail: silent.detail });
+
+      yield* Ref.set(isAway, false);
+      yield* by(Scans.run);
+      yield* by(Scans.run);
+      assert.deepStrictEqual(yield* loaded, [
+        ["fine.txt", "done"],
+        ["harmful.txt", "file_held"],
+      ]);
+      assert.strictEqual(yield* told, 1);
+      assert.lengthOf(yield* logged, 1);
+      const { fine } = yield* by(inquiry(Health.state));
+      assert.include(fine, "ScannerSilent");
+    }),
+  );
+
+  test.effect(
+    "lets go of what waits once there is no scanner any more, and of nothing in which something was found",
+    () =>
+      Effect.gen(function* () {
+        const { by, isAway } = yield* playing;
+        yield* by(ask("harmful"));
+        yield* Ref.set(isAway, true);
+        yield* by(ask("late"));
+        yield* Scans.run;
+        assert.deepStrictEqual(yield* loaded, [
+          ["harmful.txt", "file_held"],
+          ["late.txt", "done"],
+        ]);
+        const { findings, fine } = yield* inquiry(Health.state);
+        assert.isFalse(Array.some(findings, ({ _tag }) => _tag === "ScannerSilent"));
+        assert.notInclude(fine, "ScannerSilent");
+      }),
+  );
+
+  test.effect("holds what is too large for the scanner until it takes larger ones", () =>
+    Effect.gen(function* () {
+      const { by, most } = yield* playing;
+      yield* by(ask(String.repeat(10)("long")));
+      const [file] = yield* inquiry(Scans.listed);
+      assert.isDefined(file);
+      assert.deepStrictEqual(file.scan, { _tag: "TooLarge" });
+      // Nothing was found in it, so nobody is woken.
+      assert.strictEqual(yield* told, 0);
+      yield* Ref.set(most, 100);
+      assert.deepStrictEqual(yield* by(Scans.again(file.storedAs)), { _tag: "Passed" });
+      assert.isEmpty(yield* inquiry(Scans.listed));
+    }),
+  );
+
+  test.effect("refuses what pages show at once, and keeps nothing of it", () =>
+    Effect.gen(function* () {
+      const { by, isAway } = yield* playing;
+      const picture = by(
+        withFiles([upload("a.png", "harmful")], (files) => operation(Effect.forEach(files, Pictures.add)), "pictures"),
+      );
+      const refused = yield* Effect.flip(picture);
+      assert.deepInclude(refused, { rule: "file_held", detail: "Win.Test.Harmful-1" });
+      assert.strictEqual(yield* answerOf(by(logo("large"))), "file_held");
+      yield* Ref.set(isAway, true);
+      assert.strictEqual(yield* answerOf(picture), "file_unscanned");
+      assert.strictEqual(yield* answerOf(by(logo(""))), "file_unscanned");
+      assert.isEmpty(yield* stored);
+    }),
+  );
+
+  test.effect("keeps a closed file from readers of the help, from customers and from mails", () =>
+    Effect.gen(function* () {
+      const { by } = yield* playing;
+      const categoryId = yield* operation(
+        Categories.add({ parentId: null, name: { en: "Files" }, readers: "everyone", position: 0 }),
+      );
+      const download = { categoryId, title: { en: "Tool" }, body: {}, position: 0, url: null } as const;
+      const downloadId = yield* by(
+        withFiles(
+          [upload("tool.zip", "harmful")],
+          ([file]) => operation(Downloads.add({ ...download, access: { _tag: "Everyone" } }, file)),
+          "downloads",
+        ),
+      );
+      const reader = { language: "en", customer: null } as const;
+      assert.strictEqual(yield* answerOf(inquiry(Downloads.find(downloadId, reader))), "NotFound");
+      assert.isEmpty(yield* inquiry(Downloads.listIn(reader, [categoryId])));
+      const { file } = yield* inquiry(Downloads.record(downloadId));
+      assert.deepStrictEqual(file?.scan, { _tag: "Found", what: "Win.Test.Harmful-1" });
+      assert.strictEqual(yield* answerOf(inquiry(Downloads.sendingOwn(downloadId))), "file_held");
+
+      const { id: customerId } = yield* World.addCustomer();
+      const contract = { title: "Contract", standing: "shared", signBy: null, serviceId: null } as const;
+      yield* by(
+        withFiles(
+          [upload("contract.pdf", "harmful")],
+          (files) => World.onAccount(customerId, CustomerFiles.add(contract, files)),
+          "accounts",
+        ),
+      );
+      const [own] = yield* inquiry(CustomerFiles.list(customerId));
+      assert.isDefined(own);
+      assert.strictEqual(own.scan._tag, "Found");
+      assert.strictEqual(yield* answerOf(inquiry(CustomerFiles.download(customerId, own.id))), "file_held");
+
+      const terms = [upload("terms.pdf", "harmful"), upload("prices.pdf", "fine")];
+      const kept = yield* by(
+        withFiles(
+          terms,
+          (files) =>
+            Effect.as(operation(Templates.deliver("InvoiceCreated", { ...usualDelivery, files: [] }, files)), files),
+          "mails",
+        ),
+      );
+      const along = Array.getSomes(yield* Effect.forEach(kept, enclosed));
+      assert.deepStrictEqual(Array.map(along, Struct.get("name")), ["prices.pdf"]);
+
+      const places = Array.map(yield* inquiry(Scans.listed), ({ place }) => place._tag);
+      assert.sameMembers(places, ["Download", "Customer", "Template"]);
+    }),
+  );
+
+  test("knows of every table that says it of its files", () => {
+    const saying = Array.flatMap(Record.values(schema), (table) =>
+      is(table, PgTable) && "scan" in getTableColumns(table) ? [getTableName(table)] : [],
+    );
+    assert.sameMembers(Array.map(Scans.scanned, getTableName), saying);
+  });
+});

@@ -37,7 +37,7 @@ import { MoneyMoved } from "./MoneyMoved.ts";
 import { Person } from "./Person.ts";
 import { ProductPart } from "./Products.ts";
 import { Departure, Heirs } from "./Staff.ts";
-import { FileKind } from "./Stores.ts";
+import { FileKind } from "./StoredFile.ts";
 import { Email, HostName, ZoneName } from "./Text.ts";
 import { StaffNotice } from "./Vocabulary.ts";
 

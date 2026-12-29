@@ -17,10 +17,6 @@ export const entrance: CustomerTexts["entrance"] = {
     companyName: "会社名",
   },
   elsewhere: {
-    working: "ログイン中…",
-    connect: (provider: string) => `${provider} と連携`,
-    account: "アカウント",
-    existing: "既存のアカウント",
     new: "新しいアカウント",
     email: "アカウントのメールアドレス",
     proof: "確認方法",
@@ -91,6 +87,11 @@ export const entrance: CustomerTexts["entrance"] = {
     decline: "拒否する",
     agreed: "同意しました。今後はメールが届きます",
     declined: "拒否しました。メールは転送されません",
+  },
+  parting: {
+    asks: (name, host) => `${name}（${host}）からの要求`,
+    going: "ログアウト中…",
+    stay: "ログインしたままにする",
   },
   unsubscribe: {
     others: "その他のメール",

@@ -13,14 +13,24 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.departments.id.through(r.adminDepartments.departmentId),
     }),
     passkeys: r.many.passkeys(),
+    identities: r.many.identities(),
     keys: r.many.apiKeys(),
     links: r.many.tokens({ from: r.admins.id, to: r.tokens.adminId }),
   },
   roles: { admins: r.many.admins() },
-  identityProviders: { identities: r.many.identities() },
+  identityProviders: { identities: r.many.identities(), rules: r.many.identityProviderRules() },
+  identityProviderRules: {
+    provider: r.one.identityProviders({
+      from: r.identityProviderRules.providerId,
+      to: r.identityProviders.id,
+      optional: false,
+    }),
+    role: r.one.roles({ from: r.identityProviderRules.roleId, to: r.roles.id, optional: false }),
+  },
   identities: {
     provider: r.one.identityProviders({ from: r.identities.providerId, to: r.identityProviders.id, optional: false }),
-    user: r.one.users({ from: r.identities.userId, to: r.users.id, optional: false }),
+    user: r.one.users({ from: r.identities.userId, to: r.users.id }),
+    admin: r.one.admins({ from: r.identities.adminId, to: r.admins.id }),
   },
   passkeys: {
     admin: r.one.admins({ from: r.passkeys.adminId, to: r.admins.id }),
@@ -279,6 +289,7 @@ export const relations = defineRelations(schema, (r) => ({
     transactions: r.many.transactions(),
     disputes: r.many.disputes(),
     payoutRequests: r.many.payoutRequests(),
+    dataRequests: r.many.dataRequests(),
     taxIdChecks: r.many.taxIdChecks(),
     notes: r.many.customerNotes(),
     files: r.many.customerFiles(),
@@ -661,6 +672,10 @@ export const relations = defineRelations(schema, (r) => ({
     affiliate: r.one.affiliates({ from: r.commissions.affiliateId, to: r.affiliates.id, optional: false }),
     referral: r.one.referrals({ from: r.commissions.referralId, to: r.referrals.id, optional: false }),
     invoice: r.one.invoices({ from: r.commissions.invoiceId, to: r.invoices.id, optional: false }),
+  },
+  dataRequests: {
+    customer: r.one.customers({ from: r.dataRequests.customerId, to: r.customers.id, optional: false }),
+    admin: r.one.admins({ from: r.dataRequests.adminId, to: r.admins.id }),
   },
   payoutRequests: {
     customer: r.one.customers({ from: r.payoutRequests.customerId, to: r.customers.id, optional: false }),

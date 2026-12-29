@@ -35,6 +35,9 @@ const pages = {
   PayoutRequest: Component.lazy("PayoutRequest", () =>
     import("../billing/PayoutRequest.ts").then((file) => file.PayoutRequest),
   ),
+  DataRequest: Component.lazy("DataRequest", () =>
+    import("../customers/DataRequest.ts").then((file) => file.DataRequest),
+  ),
   Quote: Component.lazy("Quote", () => import("../billing/Quote.ts").then((file) => file.Quote)),
   Todo: Component.lazy("Todo", () => import("../planning/Todo.ts").then((file) => file.Todo)),
   Admin: Component.lazy("Admin", () => import("../setup/Admin.ts").then((file) => file.Admin)),
@@ -49,6 +52,7 @@ const Previewed = StaffRoute.subset([
   "Invoice",
   "Dispute",
   "PayoutRequest",
+  "DataRequest",
   "Quote",
   "Todo",
   "Admin",
@@ -132,6 +136,7 @@ export const Preview = Html.component({
               Invoice: (one) => pages.Invoice(h, of(one)),
               Dispute: (one) => pages.Dispute(h, of(one)),
               PayoutRequest: (one) => pages.PayoutRequest(h, of(one)),
+              DataRequest: (one) => pages.DataRequest(h, of(one)),
               Quote: (one) => pages.Quote(h, of(one)),
               Todo: (one) => pages.Todo(h, of(one)),
               Admin: (one) => pages.Admin(h, of(one)),

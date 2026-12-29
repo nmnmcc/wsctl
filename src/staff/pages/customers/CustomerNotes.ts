@@ -17,27 +17,17 @@ import { Opening } from "#components/Opening";
 import { Prose } from "#components/Prose";
 import { Empty, Moment, Tag } from "#components/Show";
 import { Words } from "#components/Words";
-import { peopleIn } from "#components/Writing";
 import { NoteInput } from "#domain/CustomerNotes";
 import { CustomerId, CustomerNoteId } from "#domain/Ids";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
+import { AddForm, AddNote, ListNoteColleagues, noteField } from "./NoteWriting.ts";
 import { ListNotes } from "./StickyNotes.ts";
 
-class ListNoteColleagues extends UiHttpApi.QueryService<ListNoteColleagues>()("staff/ListNoteColleagues", {
-  ...queries,
-  group: "customerNotes",
-  endpoint: "colleagues",
-}) {}
-class AddNote extends UiHttpApi.CommandService<AddNote>()("staff/AddNote", {
-  ...commands,
-  group: "customerNotes",
-  endpoint: "add",
-}) {}
 class EditNote extends UiHttpApi.CommandService<EditNote>()("staff/EditNote", {
   ...commands,
   group: "customerNotes",
@@ -51,11 +41,6 @@ class RemoveNote extends UiHttpApi.CommandService<RemoveNote>()("staff/RemoveNot
 
 const Place = Schema.Struct({ id: CustomerId, noteId: CustomerNoteId });
 
-const AddForm = Form.about("AddNoteForm", CustomerId, {
-  input: NoteInput,
-  command: AddNote,
-  args: (payload, id) => ({ params: { id }, payload }),
-});
 const EditForm = Form.about("EditNoteForm", Place, {
   input: NoteInput,
   command: EditNote,
@@ -98,14 +83,7 @@ export const CustomerNotes = Html.component({
 
       const inputs = (fields: Fields.Fields<typeof Message.Type, typeof NoteInput.Encoded>) =>
         fields.form(
-          Loaded(h, words, h.queries.colleagues, (colleagues) =>
-            fields.writing(fields.cell("text"), {
-              label: own.text,
-              rows: 5,
-              isOwn: true,
-              ready: [peopleIn(own.mention, colleagues, visit.session)],
-            }),
-          ),
+          noteField(h, h.reads, fields, h.queries.colleagues, 5),
           fields.checkbox(fields.cell("sticky"), { label: own.stick }),
           fields.finish(common.save, StaffRoute.CustomerNotes.href({ params })),
         );

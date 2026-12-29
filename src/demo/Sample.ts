@@ -464,6 +464,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       name: "Community",
       address: "https://community.example/",
       returnAddresses: ["http://localhost:4000/session/callback"],
+      signOutAddresses: ["http://localhost:4000/"],
+      keepsSecret: true,
+      groups: [],
     }),
   });
   // With it, the website says what everything costs.
@@ -2299,6 +2302,10 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     { discard: true },
   );
   yield* visitor.customer.affiliate.join({ payload: { code: "lena" } });
+  // She wants to know more than the copy of her data tells, which she can load herself.
+  yield* visitor.customer.ownData.ask({
+    payload: { kind: "access", words: "Which other companies have received our address?" },
+  });
 
   yield* office.staff.fields.addField({
     payload: yield* given(NewField, {

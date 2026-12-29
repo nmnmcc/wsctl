@@ -1005,7 +1005,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
         name: Authors.nameOf({ ...said, isStaff }, buyer),
         wish,
         message,
-        files: Array.map(files, Struct.pick(["id", "name", "size"])),
+        files: Array.map(files, Struct.pick(["id", "name", "size", "scan"])),
         createdAt: writtenAt,
       }),
     ),
