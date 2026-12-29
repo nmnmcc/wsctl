@@ -111,7 +111,7 @@ finished, with a number that is in no sequence, and from then on guard it like a
 Which registrars and payment providers there are, an import reads from the tables that records [refer to](#drivers). So a name that the
 database would refuse is a fault of its line, and a trial finds it.
 
-A reader for another system, such as `imports/Whmcs.ts`, only writes such files. So whatever it gets wrong can be seen and
+A reader for another system, `imports/Whmcs.ts` or `imports/FossBilling.ts`, only writes such files. So whatever it gets wrong can be seen and
 corrected before anything is taken over.
 
 ## Accounts that are erased or merged

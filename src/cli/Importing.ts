@@ -27,11 +27,14 @@ import { importFaultText, importRemarkText } from "#localization/ImportReports";
 import * as Csv from "#server/Csv";
 import { explained } from "#server/http/Elsewhere";
 import * as Imports from "#server/Imports";
+import type { taken, Told } from "#server/imports/Answers";
+import * as FossBilling from "#server/imports/FossBilling";
 import { type Files, refusedIn } from "#server/imports/Reading";
 import * as Sample from "#server/imports/Sample";
 import * as Whmcs from "#server/imports/Whmcs";
 import * as Installations from "#server/Installations";
-import { isRefusal } from "#server/modules/ModuleError";
+import type { Http } from "#server/modules/Http";
+import { isRefusal, type ModuleError } from "#server/modules/ModuleError";
 
 import { answer, format, json, table } from "./Answering.ts";
 import { codes, Ended } from "./Ending.ts";
@@ -348,7 +351,7 @@ const variables = {
 };
 
 /** What gets in there is never an option, which everyone on the machine could read in the list of programs. */
-const credentials = Effect.gen(function* () {
+const pair = Effect.gen(function* () {
   const identifier = yield* Config.option(Config.String(variables.identifier));
   const secret = yield* Config.option(Config.Redacted(variables.secret));
   const accessKey = yield* Config.option(Config.Redacted(variables.accessKey));
@@ -361,6 +364,18 @@ const credentials = Effect.gen(function* () {
   });
 });
 
+const key = Effect.flatMap(
+  Config.option(Config.Redacted(variables.secret)),
+  Option.match({
+    onNone: () =>
+      new Ended({
+        code: codes.configuration,
+        says: `Set ${variables.secret} to the API key of an administrator there.`,
+      }),
+    onSome: Effect.succeed,
+  }),
+);
+
 /** The secret goes with every question, so nothing between may read along. */
 const SafeAddress = Schema.URLFromString.check(
   Schema.makeFilter(({ hash, password, protocol, search, username }) =>
@@ -370,54 +385,78 @@ const SafeAddress = Schema.URLFromString.check(
   ),
 );
 
-const toldText: Readonly<Record<Whmcs.Told, string>> = {
+const toldText: Readonly<Record<Told, string>> = {
   drafts: "drafts of invoices, left there",
+  returns: "invoices that reverse another one, which comes as refunded",
   attachments: "files of tickets, left there",
   fields: "values of custom fields, left there",
   options: "configurable options of services, left there",
   extras: "extras of domains, such as the protection of their owner, left there",
   people: "people who sign in beside the owner of an account, left there",
   passwords: "accounts of which no password came, whose owners have to choose a new one",
+  uninvoiced: "services that are not invoiced there, and will be here",
+  ending: "services that end there with what is paid, and go on here until you cancel them",
   marked: "texts that were written as HTML, now plain ones",
 };
 
-export const whmcs = Command.make(
-  "whmcs",
-  {
-    folder: Argument.String("folder").pipe(Argument.withDescription("A new folder for the files")),
-    address: Flag.String("address").pipe(
-      Flag.withDescription("Where it is, such as https://billing.example.com"),
-      Flag.withSchema(SafeAddress),
+type Read = Effect.Success<ReturnType<typeof taken>>;
+
+const source = {
+  folder: Argument.String("folder").pipe(Argument.withDescription("A new folder for the files")),
+  address: Flag.String("address").pipe(
+    Flag.withDescription("Where it is, such as https://billing.example.com"),
+    Flag.withSchema(SafeAddress),
+  ),
+};
+
+/** Reads another system into a new folder, and says what somebody has to know of besides. */
+const readInto = Effect.fnUntraced(function* (into: string, why: string, read: Effect.Effect<Read, ModuleError, Http>) {
+  yield* Console.log(`Reading all of it takes a while, as ${why}.`);
+  const { files, plan, told } = yield* read.pipe(
+    Effect.catchTag("ModuleError", (error) =>
+      Effect.fail(new Ended({ code: isRefusal(error) ? codes.refused : codes.unavailable, says: error.detail })),
     ),
-  },
-  ({ address, folder: into }) =>
-    Effect.gen(function* () {
-      const access = { address, ...(yield* credentials) };
-      yield* Console.log(
-        "Reading all of it takes a while, as each account, invoice and ticket is a question of its own.",
-      );
-      const { files, plan, told } = yield* Whmcs.read(access).pipe(
-        Effect.catchTag("ModuleError", (error) =>
-          Effect.fail(new Ended({ code: isRefusal(error) ? codes.refused : codes.unavailable, says: error.detail })),
-        ),
-      );
-      yield* writeInto(into, plan, files);
-      const words = yield* format;
-      const counted = some(
-        Array.map(Record.toEntries(told), ([what, count]) => [count, toldText[what]] as const),
-        words,
-        "\n",
-      );
-      yield* Console.log(
-        Array.join(
-          [
-            ...(counted === "" ? [] : [counted]),
-            `${into} has what was read. See what would come of it with \`wsctl import try ${into}\`.`,
-          ],
-          "\n",
-        ),
-      );
-    }),
+  );
+  yield* writeInto(into, plan, files);
+  const words = yield* format;
+  const counted = some(
+    Array.map(Struct.keys(toldText), (what) => [told[what] ?? 0, toldText[what]] as const),
+    words,
+    "\n",
+  );
+  yield* Console.log(
+    Array.join(
+      [
+        ...(counted === "" ? [] : [counted]),
+        `${into} has what was read. See what would come of it with \`wsctl import try ${into}\`.`,
+      ],
+      "\n",
+    ),
+  );
+});
+
+export const whmcs = Command.make("whmcs", source, ({ address, folder: into }) =>
+  Effect.flatMap(pair, (credentials) =>
+    readInto(
+      into,
+      "each account, invoice and ticket is a question of its own",
+      Whmcs.read({ address, ...credentials }),
+    ),
+  ),
 ).pipe(
   Command.withDescription("Read everything from a WHMCS through its API into such files, and change nothing there"),
+);
+
+export const fossbilling = Command.make("fossbilling", source, ({ address, folder: into }) =>
+  Effect.flatMap(key, (secret) =>
+    readInto(
+      into,
+      "each domain and ticket is a question of its own, and a FOSSBilling usually answers 1,000 of them in an hour",
+      FossBilling.read({ address, key: secret }),
+    ),
+  ),
+).pipe(
+  Command.withDescription(
+    "Read everything from a FOSSBilling through its API into such files, and change nothing there",
+  ),
 );
