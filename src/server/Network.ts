@@ -38,6 +38,7 @@ import * as Failures from "./Failures.ts";
 import * as Following from "./Following.ts";
 import { refuse } from "./Ledger.ts";
 import { Account, asked, audit, first, known, Office, officeWording } from "./Operation.ts";
+import * as Reach from "./Reach.ts";
 import { admission, type Reader, reading } from "./Readers.ts";
 import * as Receipts from "./Receipts.ts";
 import { ofService, serviceName } from "./Reference.ts";
@@ -454,10 +455,15 @@ const publicNameOf = (server: Named) =>
 /** The services of a reader on a server. Whoever is not signed in has none, and whoever may not know them does not learn of them. */
 const ownServices = Effect.fnUntraced(function* ({ customer }: Reader) {
   const { read } = yield* Database;
+  const isReached = yield* Reach.ofServices;
   const found =
     customer?.seesServices === true
       ? yield* read.query.services.findMany({
-          where: { customerId: customer.id, status: { in: [...LiveServiceStatus.literals] } },
+          where: {
+            customerId: customer.id,
+            status: { in: [...LiveServiceStatus.literals] },
+            RAW: (service) => given(isReached(service)),
+          },
           columns: { ...ofService.columns, serverId: true },
           with: ofService.with,
           orderBy: { id: "asc" },

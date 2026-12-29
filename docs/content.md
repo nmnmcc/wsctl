@@ -127,8 +127,9 @@ link in its place. Pictures at other sites become links too, as those sites woul
 ## Files to download
 
 A file lies at your installation, or you enter the **address** where it is. Besides the readers above, it can be for **customers with
-one of certain products** or add-ons. They have it for as long as such a service is active, and find it both in the help and on the
-page of the service. Others do not learn that it exists. Contacts need access to the services of their customer.
+one of certain products** or add-ons. They have it for as long as such a service is active, for an add-on also the one that it belongs
+to, and find it both in the help and on the page of the service. Others do not learn that it exists. Contacts need access to the
+services of their customer, and whoever is limited to one website has the files of its services.
 
 **Support → Files** lists them all, with a view for each kind of readers. For a file of certain products it says how many
 running services give it to their customers, to staff who may see services. wsctl counts how often each file was downloaded, once

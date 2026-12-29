@@ -1,8 +1,8 @@
 /**
  * How often somebody was turned away by a block, how often people were asked to show that they are there, how it ended
  * that other programs sent them here to sign in, how other services did with which they sign in, and how often own
- * websites asked the store, why codes of promotions did not count, and from which networks somebody was turned away by
- * whatever keeps programs out. Programs bring this about by the thousand, so it is counted here and written down together
+ * websites asked the store, why codes of promotions did not count, which files were downloaded, and from which networks
+ * somebody was turned away by whatever keeps programs out. Programs bring this about by the thousand, so it is counted here and written down together
  * every few seconds: being refused makes the database work for nobody.
  */
 import { and, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
@@ -13,7 +13,7 @@ import type { SignInEnd } from "#domain/Applications";
 import { type Defence, toldDays } from "#domain/Blocks";
 import { addDays, type CalendarDate, ofInstant } from "#domain/CalendarDate";
 import type { CaptchaPlace } from "#domain/Captcha";
-import type { ApplicationId, BlockId, IdentityProviderId, PromotionId } from "#domain/Ids";
+import type { ApplicationId, BlockId, DownloadVersionId, IdentityProviderId, PromotionId } from "#domain/Ids";
 import { networkOfStranger } from "#domain/Network";
 import type { PromotionRefusal } from "#domain/Promotions";
 
@@ -24,7 +24,7 @@ import { office, onItsOwn } from "./Operation.ts";
 
 const { applicationDays, applications, blockDays, blocks, captchaDays, identityProviderDays, identityProviders } =
   tables;
-const { promotionRefusals, promotions, turnedAway, websiteDays } = tables;
+const { downloads, downloadVersions, promotionRefusals, promotions, turnedAway, websiteDays } = tables;
 
 interface Hits {
   readonly hits: number;
@@ -226,6 +226,31 @@ const writeRefusals = Effect.fnUntraced(function* (counted: ReadonlyArray<readon
     });
 });
 
+/** What was deleted meanwhile takes its number along. A file has been downloaded as often as all of its versions together. */
+const writeLoads = Effect.fnUntraced(function* (counted: ReadonlyArray<readonly [DownloadVersionId, Hits]>) {
+  if (!Array.isReadonlyArrayNonEmpty(counted)) return;
+  const writer = yield* Writer;
+  const loads = sql`unnest(
+    ${sql.param(Array.map(counted, ([id]) => id))}::uuid[],
+    ${sql.param(Array.map(counted, ([, { hits }]) => hits))}::int[]
+  ) as loads (id, times)`;
+  yield* writer
+    .update(downloads)
+    .set({ downloads: sql`${downloads.downloads} + given.times` })
+    .from(
+      sql`(
+        select ${downloadVersions.downloadId} as id, sum(times) as times
+        from ${downloadVersions} join ${loads} on ${downloadVersions.id} = loads.id group by 1
+      ) as given`,
+    )
+    .where(eq(downloads.id, sql`given.id`));
+  yield* writer
+    .update(downloadVersions)
+    .set({ downloads: sql`${downloadVersions.downloads} + loads.times` })
+    .from(loads)
+    .where(eq(downloadVersions.id, sql`loads.id`));
+});
+
 /** What was counted before and what comes to it are one number. */
 const more = {
   target: [turnedAway.day, turnedAway.by, turnedAway.network, turnedAway.country],
@@ -308,6 +333,8 @@ export class Tallies extends Context.Service<
     readonly answer: (providerId: IdentityProviderId, trouble: string | null) => Effect.Effect<void>;
     /** Counts that a page of an own website has asked the store for something. */
     readonly ask: (website: string) => Effect.Effect<void>;
+    /** Counts that somebody has downloaded a version of a file. */
+    readonly load: (version: DownloadVersionId) => Effect.Effect<void>;
     /** Counts that the code of a promotion did not count. */
     readonly refuse: (promotionId: PromotionId, rule: PromotionRefusal) => Effect.Effect<void>;
     /** Counts that something has turned away somebody from an address, or with a number below zero that it did not after all. */
@@ -327,6 +354,7 @@ export class Tallies extends Context.Service<
       const sent = MutableHashMap.empty<SignIns, Hits>();
       const answered = MutableHashMap.empty<IdentityProviderId, Answers>();
       const asking = MutableHashMap.empty<string, Hits>();
+      const loaded = MutableHashMap.empty<DownloadVersionId, Hits>();
       const refused = MutableHashMap.empty<Refused, Hits>();
       const turned = MutableHashMap.empty<Turned, number>();
       /** The last day, as the world counts them, on which what is old was forgotten without anything being counted. */
@@ -338,6 +366,7 @@ export class Tallies extends Context.Service<
         const signIns = yield* taken(sent);
         const answers = yield* taken(answered);
         const askings = yield* taken(asking);
+        const loads = yield* taken(loaded);
         const refusals = yield* taken(refused);
         const turnings = yield* taken(turned);
         const all: ReadonlyArray<ReadonlyArray<unknown>> = [
@@ -346,6 +375,7 @@ export class Tallies extends Context.Service<
           signIns,
           answers,
           askings,
+          loads,
           refusals,
           turnings,
         ];
@@ -359,6 +389,7 @@ export class Tallies extends Context.Service<
               writeSignIns(signIns),
               writeAnswers(answers),
               writeAskings(askings),
+              writeLoads(loads),
               writeRefusals(refusals),
               writeTurned(turnings),
               Effect.flatMap(dayNow, forgetOld),
@@ -388,6 +419,7 @@ export class Tallies extends Context.Service<
       return Tallies.of({
         hit: (id) => oneMore(blocked, id),
         ask: (website) => oneMore(asking, website),
+        load: (version) => oneMore(loaded, version),
         signIn: (applicationId, end) => oneMore(sent, new SignIns({ applicationId, end })),
         refuse: (promotionId, rule) => oneMore(refused, new Refused({ promotionId, rule })),
         check: (place, how) =>

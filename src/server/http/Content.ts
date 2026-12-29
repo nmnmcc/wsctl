@@ -35,8 +35,7 @@ export const forReader = <A, E, R>(language: Language, run: (reader: Reader) => 
         ? null
         : {
             id: customer.id,
-            // What is published says of all services of an account at once what they have to do with it.
-            seesServices: mayAccess(customer, "services") && customer.website === null,
+            seesServices: mayAccess(customer, "services"),
             seesMoney: mayAccess(customer, "billing"),
           },
     }),
@@ -78,7 +77,7 @@ export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
       forAnyone((reader) =>
         Effect.gen(function* () {
           const found = yield* inquiry(Downloads.find(params.id, reader, query.version));
-          yield* Downloads.count(params.id, found.id);
+          yield* Downloads.count(found.id);
           return found._tag === "Here"
             ? download(found.file)
             : HttpServerResponse.redirect(found.url, { status: 303, headers: { "cache-control": "no-store" } });

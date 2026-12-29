@@ -1,5 +1,5 @@
 /** Files that customers can have. They stand in the sections of the help, and some are only for who has a product. */
-import { and, countDistinct, eq, exists, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, countDistinct, eq, exists, inArray, isNull, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Array, Effect, Option, Predicate, Record, Struct } from "effect";
 
@@ -30,8 +30,10 @@ import * as Versions from "./DownloadVersions.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Limits from "./Limits.ts";
 import { asked, audit, first, inquiry, known, officeWording, operation } from "./Operation.ts";
+import * as Reach from "./Reach.ts";
 import { admitted, type Reader, reading, sections, shownSections } from "./Readers.ts";
 import { permitted } from "./Staff.ts";
+import { Tallies } from "./Tallies.ts";
 
 const { customers, downloadProducts, downloads, downloadVersions: versions, services } = tables;
 
@@ -127,8 +129,29 @@ export const remove = Effect.fn("Downloads.remove")(function* (id: DownloadId) {
   yield* log("RecordDeleted", title);
 });
 
-/** The running services of which a file is, by their product or by one of their running add-ons. */
-const ownersOf = Effect.map(Database, ({ read }) => {
+const isRunning = ({ status }: { readonly status: SQLWrapper }) => inArray(status, RunningServiceStatus.literals);
+
+/** Whether a service gives the files of its product. An add-on gives nothing as long as what it belongs to does not run. */
+const isGiving = Effect.map(Database, ({ read }) =>
+  and(
+    isRunning(services),
+    or(
+      isNull(services.parentId),
+      exists(
+        read
+          .select({ id: parents.id })
+          .from(parents)
+          .where(and(eq(parents.id, services.parentId), isRunning(parents))),
+      ),
+    ),
+  ),
+);
+
+/** The services that give a file, by their product or by one of their add-ons, as far as whoever asks gets to them. */
+const ownersOf = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const isReached = yield* Reach.ofServices;
+  const gives = yield* isGiving;
   const ofProduct = exists(
     read
       .select({ id: downloadProducts.productId })
@@ -141,20 +164,14 @@ const ownersOf = Effect.map(Database, ({ read }) => {
       .select({ id: addons.id })
       .from(addons)
       .innerJoin(downloadProducts, eq(downloadProducts.productId, addons.productId))
-      .where(
-        and(
-          eq(downloadProducts.downloadId, downloads.id),
-          eq(addons.parentId, services.id),
-          inArray(addons.status, RunningServiceStatus.literals),
-        ),
-      ),
+      .where(and(eq(downloadProducts.downloadId, downloads.id), eq(addons.parentId, services.id), isRunning(addons))),
   );
   return (which: SQL | undefined) =>
     exists(
       read
         .select({ id: services.id })
         .from(services)
-        .where(and(which, inArray(services.status, RunningServiceStatus.literals), or(ofProduct, ofAddon))),
+        .where(and(which, isReached(services), gives, or(ofProduct, ofAddon))),
     );
 });
 
@@ -169,15 +186,7 @@ const servicesOf = Effect.fnUntraced(function* (ids: ReadonlyArray<DownloadId>) 
       .select({ id: downloadId, many: countDistinct(sql`coalesce(${services.parentId}, ${services.id})`) })
       .from(downloadProducts)
       .innerJoin(services, eq(services.productId, productId))
-      .leftJoin(parents, eq(parents.id, services.parentId))
-      .where(
-        and(
-          inArray(downloadId, ids),
-          inArray(services.status, RunningServiceStatus.literals),
-          // An add-on gives nothing as long as what it belongs to does not run.
-          or(isNull(services.parentId), inArray(parents.status, RunningServiceStatus.literals)),
-        ),
-      )
+      .where(and(inArray(downloadId, ids), yield* isGiving))
       .groupBy(downloadId)
   );
   return (id: DownloadId) =>
@@ -492,22 +501,10 @@ export const find = Effect.fn("Downloads.find")(function* (
 });
 
 /** Counts that a version was downloaded. Somebody who does so several times a day counts once. */
-export const count = Effect.fn("Downloads.count")(function* (id: DownloadId, version: DownloadVersionId) {
+export const count = Effect.fn("Downloads.count")(function* (version: DownloadVersionId) {
   const { ip } = columns(yield* Actor);
   if (!(yield* Limits.isFirst(["download", version, Limits.visitorOf(ip)], "1 day"))) return;
-  yield* operation(
-    Effect.gen(function* () {
-      const writer = yield* Writer;
-      yield* writer
-        .update(downloads)
-        .set({ downloads: sql`${downloads.downloads} + 1` })
-        .where(eq(downloads.id, id));
-      yield* writer
-        .update(versions)
-        .set({ downloads: sql`${versions.downloads} + 1` })
-        .where(eq(versions.id, version));
-    }),
-  );
+  yield* Tallies.use(({ load }) => load(version));
 });
 
 /** The versions of which customers are to be told and can be: who has their products can load them by now. */
