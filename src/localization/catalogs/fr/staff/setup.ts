@@ -15,6 +15,7 @@ const ended = {
   accessPoint: "Les factures électroniques ne seront plus remises",
   rateSource: "Pas de nouveaux taux de change par cette source",
   connector: "Les autres systèmes ne recevront plus de messages",
+  report: "Ses rapports ne seront plus disponibles",
   listener: "Les événements ne déclencheront plus de réaction",
 };
 
@@ -1053,6 +1054,7 @@ export const setup: StaffTexts["setup"] = {
       accessPoint: "Point d’accès",
       rateSource: "Source de taux de change",
       connector: "Connecteur",
+      report: "Rapports",
       listener: "Réaction aux événements",
     },
     offQuestion: (name: string) => `Désactiver ${name}`,

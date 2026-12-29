@@ -15,6 +15,7 @@ const ended = {
   accessPoint: "Keine Zustellung von E-Rechnungen mehr",
   rateSource: "Keine Wechselkurse mehr daraus",
   connector: "Keine Meldungen mehr an andere Systeme",
+  report: "Keine Berichte mehr daraus",
   listener: "Keine Reaktion auf Ereignisse mehr",
 };
 
@@ -978,6 +979,7 @@ export const setup: StaffTexts["setup"] = {
       accessPoint: "Zugangspunkt",
       rateSource: "Quelle für Wechselkurse",
       connector: "Anbindung",
+      report: "Berichte",
       listener: "Reaktion auf Ereignisse",
     },
     offQuestion: (name: string) => `${name} ausschalten`,

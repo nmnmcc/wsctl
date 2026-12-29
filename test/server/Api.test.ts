@@ -41,7 +41,7 @@ import type { AdminId, CustomerId, DomainId, OrderId, RoleId, ServiceId, UserId 
 import { consentPath } from "#domain/MailAccounts";
 import { OrderToQuote, Placement } from "#domain/Orders";
 import { PayoutAccount } from "#domain/Payouts";
-import { grants, includes, Permission } from "#domain/Permission";
+import { grants, includes, OwnPermission, type Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import { QuoteView } from "#domain/Quotes";
 import { InvoiceName } from "#domain/Reference";
@@ -641,7 +641,10 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       yield* Effect.forEach(needs, (need) =>
         Effect.gen(function* () {
           const enough = need === "any" || need === "self" ? [] : need;
-          const others = Array.filter(Permission.literals, (each) => !Array.some(enough, (one) => grants([each], one)));
+          const others = Array.filter(
+            OwnPermission.literals,
+            (each) => !Array.some(enough, (one) => grants([each], one)),
+          );
           const without = yield* staffSession(
             yield* makeAdmin(`without-${Array.join(Array.ensure(need), "-")}`, others),
           );

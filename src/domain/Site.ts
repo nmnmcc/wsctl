@@ -14,6 +14,7 @@ import { NamedModules } from "./Modules.ts";
 import { Currency } from "./Money.ts";
 import { OthersView } from "./Others.ts";
 import { WordsInUse } from "./OwnWords.ts";
+import { PluginReport } from "./PluginReports.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { SiteClosedNotice, SiteClosingNotice } from "./SiteClosings.ts";
 import { PricesListed } from "./Store.ts";
@@ -123,6 +124,8 @@ export const SiteView = Schema.Struct({
    * name. Those of panels, registrars and access points reach the staff alone.
    */
   modules: NamedModules,
+  /** The reports that plugins bring, as far as whoever looks may see them. Customers hear of none. */
+  reports: Schema.Array(PluginReport),
   /** What accounts receive of their documents unless they choose, and what they can choose. */
   einvoices: Schema.Struct({ usual: Format, offered: Schema.Array(Format) }),
 });

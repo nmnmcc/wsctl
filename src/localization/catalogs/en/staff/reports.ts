@@ -7,6 +7,7 @@ export const reports = {
     money: "Money",
     customers: "Customers and sales",
     operations: "Operations and support",
+    plugins: "From plugins",
   },
   find: "Find report",
   table: { name: "Report", value: "Value" },

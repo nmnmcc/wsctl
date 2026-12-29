@@ -15,6 +15,7 @@ const ended = {
   accessPoint: "Sem entrega de faturas eletrônicas",
   rateSource: "Sem mais taxas de câmbio desta fonte",
   connector: "Sem avisos a outros sistemas",
+  report: "Sem os relatórios dele",
   listener: "Sem reação a eventos",
 };
 
@@ -1045,6 +1046,7 @@ export const setup: StaffTexts["setup"] = {
       accessPoint: "Ponto de acesso",
       rateSource: "Fonte de taxas de câmbio",
       connector: "Conector",
+      report: "Relatórios",
       listener: "Reação a eventos",
     },
     offQuestion: (name: string) => `Desativar ${name}`,

@@ -125,7 +125,7 @@ import { StaffNoteFilter } from "#domain/Notes";
 import { OrderState, StaffOrderFilter } from "#domain/Orders";
 import { TextArea, TextView } from "#domain/OwnWords";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
-import { type Need, neededTo, Permission, PermissionArea } from "#domain/Permission";
+import { type Need, neededTo, OwnPermission, type Permission, PermissionArea } from "#domain/Permission";
 import { PictureFilter } from "#domain/Pictures";
 import { PriceChangeState, RepricedState } from "#domain/PriceChanges";
 import { ProductFilter } from "#domain/Products";
@@ -134,7 +134,7 @@ import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
 import { Rate } from "#domain/Rate";
 import { ReceiptFilter } from "#domain/Receipts";
-import { ReportName } from "#domain/Reports";
+import { AnyReport } from "#domain/Reports";
 import { SearchFilter } from "#domain/Search";
 import { LinkSecret } from "#domain/SecretAddress";
 import { StaffServiceFilter } from "#domain/Services";
@@ -1137,7 +1137,7 @@ export const StaffRoute = Route.union({
 
   Reports: Route.make("/admin/reports", { search: { form: editing(DispatchId) } }),
   Report: Route.make("/admin/reports/:name", {
-    params: { name: ReportName },
+    params: { name: AnyReport },
     search: { ...SpanFilter.fields, ...dispatching },
   }),
   Exports: Route.make("/admin/exports", {
@@ -1485,7 +1485,7 @@ export const usualOn = (route: StaffRoute): Need | null => {
   const needed = needs[route._tag];
   if (needed === "any" || needed === "self") return null;
   return Array.reduce<Need, Need | null>(Array.ensure(needed), null, (_, area) =>
-    neededTo<Need>(Permission.literals, "POST", area),
+    neededTo<Need>(OwnPermission.literals, "POST", area),
   );
 };
 

@@ -79,6 +79,7 @@ import { counted, named as namedFor } from "#localization/Counted";
 import { disputeReason } from "#localization/Disputed";
 import { purchaseName } from "#localization/Purchases";
 import { haltText, troubleText } from "#localization/Refusals";
+import { describing, labelOf } from "#localization/Reports";
 import { projectStatusName } from "#localization/Statuses";
 import { shown } from "#localization/Sums";
 
@@ -113,6 +114,7 @@ import { wayIn } from "../PanelChoices.ts";
 import * as Payables from "../Payables.ts";
 import * as Payments from "../Payments.ts";
 import { agreedFor, withPlanned } from "../PlannedPrices.ts";
+import * as PluginReports from "../PluginReports.ts";
 import * as PriceChanges from "../PriceChanges.ts";
 import * as Pricing from "../Pricing.ts";
 import { ofPurchase, purchaseOf } from "../Purchases.ts";
@@ -2495,27 +2497,30 @@ const abouts = {
   StaffReports: Effect.fnUntraced(function* ({ day, dispatchId }) {
     const { comeIn, parts, span } = yield* Dispatches.contentOf(dispatchId, day);
     const modules = yield* Modules.named;
+    const brought = yield* PluginReports.views;
     return {
       enclosures: Array.filter(Array.map(parts, Struct.get("file")), Predicate.isNotNull),
       facts: (wording, { address }) => {
         const { format, messages } = wording;
-        const { entries, tooLarge } = messages.mail.reports;
+        const { entries, gone, tooLarge } = messages.mail.reports;
+        const described = describing(messages.report, brought, wording.translate);
         return {
           period: span === null ? format.day(day) : format.span(span),
-          reports: Array.map(parts, ({ isTooLarge, link, name, sums }) => ({
-            report: name._tag === "Report" ? messages.report.report[name.name].title : name.name,
+          reports: Array.map(parts, ({ isGone, isTooLarge, link, name, sums }) => ({
+            report: name._tag === "Report" ? described(name.name).title : name.name,
             // Who reads the log may not see the figures.
             details: Redacted.make(
               valuesOf(
                 Array.map(sums, ({ cells, column }) => ({
-                  label: column === null ? entries : messages.report.column[column],
+                  label:
+                    column === null ? entries : name._tag === "Report" ? labelOf(described(name.name), column) : column,
                   value: format.list(Array.map(cells, (cell) => cellText(cell, wording, modules))),
                 })),
                 messages,
               ),
             ),
-            reason: isTooLarge ? tooLarge : "",
-            link: Array.contains(comeIn, address) ? link.href : "",
+            reason: isGone ? gone : isTooLarge ? tooLarge : "",
+            link: link !== null && Array.contains(comeIn, address) ? link.href : "",
           })),
         };
       },

@@ -19,6 +19,7 @@ import {
   Record,
   Result,
   Schema,
+  Stream,
   String,
   Struct,
 } from "effect";
@@ -37,8 +38,11 @@ import {
   type SettingsSchema,
   type Words,
 } from "#domain/Modules";
+import type { PluginReport } from "#domain/PluginReports";
 import type { PluginSource } from "#domain/Plugins";
 import { RegistryField } from "#domain/RegistryFields";
+import { Cell, CellKind } from "#domain/Reports";
+import { SpanName } from "#domain/Spans";
 import { Extension } from "#domain/Text";
 import { type Heard, type Listens, tell } from "#plugin/Activity";
 import type { Holds } from "#plugin/Customers";
@@ -107,6 +111,19 @@ export class Listeners extends Context.Service<Listeners, ReadonlyMap<ModuleName
   "wsctl/server/plugins/Listeners",
 ) {}
 
+/** A report that a plugin brings, with what gives its rows. */
+export interface BroughtReport {
+  readonly plugin: ModuleName;
+  readonly view: PluginReport;
+  /** Cells in the order of the columns. */
+  readonly rows: (asked: Kinds.Asked) => Stream.Stream<ReadonlyArray<Cell>, Failure, Database>;
+}
+
+/** The reports of the plugins, in the order in which these were loaded. */
+export class BroughtReports extends Context.Service<BroughtReports, ReadonlyArray<BroughtReport>>()(
+  "wsctl/server/plugins/BroughtReports",
+) {}
+
 const Text = Schema.NonEmptyString;
 
 const SettingWords = Schema.Struct({
@@ -133,6 +150,8 @@ const PanelWords = Schema.Struct({
   }),
 });
 
+const ReportWords = Schema.Struct({ label: Text, about: Text, columns: Schema.Record(Schema.String, Text) });
+
 const wordsOf = <S extends Schema.Constraint>(words: S) => Schema.optionalKey(Schema.Record(Schema.String, words));
 
 /** The words that wsctl itself reads of a plugin, which it has in English. */
@@ -145,6 +164,7 @@ const Needed = Schema.Struct({
   accessPoints: wordsOf(ModuleWords),
   rateSources: wordsOf(ModuleWords),
   connectors: wordsOf(ModuleWords),
+  reports: wordsOf(ReportWords),
 });
 
 /** A text of the plugin in a language, if the words of that language have it where English does. */
@@ -171,7 +191,7 @@ type Described = Omit<Module, "nature">;
 /** A kind of modules, and how one of it is loaded. */
 interface Family<Kind, Said, M> {
   /** Where its modules are among what a plugin provides, and among its words. */
-  readonly shelf: keyof Kinds.Provides;
+  readonly shelf: Exclude<keyof Kinds.Provides, "reports">;
   /** What it is called in problems. */
   readonly called: string;
   /** What is wrong with a module of the kind, or with its words, beside what may be with any. */
@@ -442,12 +462,88 @@ const describe = <Kind extends { readonly settings: SettingsSchema }, Said exten
   return Array.isReadonlyArrayNonEmpty(problems) ? Result.fail(problems) : Result.succeed(Array.getSuccesses(found));
 };
 
+/** Kinds that are added up and drawn. */
+const addable: ReadonlyArray<unknown> = ["Count", "Decimal", "Money"];
+
+const decodeCells = Schema.decodeUnknownEffect(Schema.toType(Schema.Array(Cell)));
+
+/** Describes the reports with their words, or says what is wrong with them. */
+const describeReports = (
+  { name: plugin, provides: { reports = {} }, texts }: Plugin,
+  english: Readonly<Record<string, typeof ReportWords.Type>> = {},
+): Result.Result<ReadonlyArray<BroughtReport>, ReadonlyArray<string>> => {
+  const found = Array.map(Record.toEntries(reports), ([name, { columns, picture, rows, span, totals }]) => {
+    const said = Record.get(english, name);
+    if (Option.isNone(said)) return Result.fail([`The English words of the report ${name} are missing.`]);
+    const { about, columns: labels, label } = said.value;
+    const kinds = Record.toEntries(columns);
+    const problems = [
+      ...(Schema.is(ModuleName)(name) ? [] : ["It has a name that cannot be used."]),
+      ...(Schema.is(Schema.NullOr(SpanName))(span)
+        ? []
+        : [`It is about ${globalThis.String(span)}, which is no time that wsctl knows.`]),
+      ...(Array.isReadonlyArrayEmpty(kinds) ? ["It has no columns."] : []),
+      ...Array.flatMap(kinds, ([column, kind]) => [
+        ...(Schema.is(CellKind)(kind)
+          ? []
+          : [`${column} holds ${globalThis.String(kind)}, which is no kind of value.`]),
+        ...(Record.has(labels, column) ? [] : [`The English word of ${column} is missing.`]),
+      ]),
+      ...Array.map(
+        Array.filter([...totals, ...(picture?.values ?? [])], (column) => !Array.contains(addable, columns[column])),
+        (column) => `It adds up or draws ${column}, which is no column with numbers.`,
+      ),
+      ...(picture === null || Record.has(columns, picture.by)
+        ? []
+        : [`Its picture is by ${picture.by}, which is no column.`]),
+    ];
+    if (Array.isReadonlyArrayNonEmpty(problems)) {
+      return Result.fail(Array.map(problems, (problem) => `The report ${name}: ${problem}`));
+    }
+    const say: Say = (text, ...path) => inEvery(texts, text, ["reports", name, ...path]);
+    return Result.succeed<BroughtReport>({
+      plugin,
+      view: {
+        name: `${plugin}:${name}`,
+        title: say(label, "label"),
+        about: say(about, "about"),
+        span,
+        columns: Array.map(kinds, ([column, kind]) => ({
+          name: column,
+          kind,
+          label: say(labels[column] ?? column, "columns", column),
+        })),
+        totals,
+        picture,
+      },
+      // What a plugin throws before it gives rows is a defect as any other, and so is a value of another kind.
+      rows: (asked) =>
+        Stream.suspend(() => rows(asked)).pipe(
+          Stream.mapEffect((row) =>
+            Effect.orDie(
+              decodeCells(
+                Array.map(kinds, ([column, _tag]) => {
+                  const value = row[column];
+                  return Predicate.isNullish(value) ? { _tag: "Nothing" } : { _tag, value };
+                }),
+              ),
+            ),
+          ),
+          Stream.withSpan("Plugin.report", { attributes: { plugin, report: name } }),
+        ),
+    });
+  });
+  const problems = Array.flatten(Array.getFailures(found));
+  return Array.isReadonlyArrayNonEmpty(problems) ? Result.fail(problems) : Result.succeed(Array.getSuccesses(found));
+};
+
 export interface Checked {
   readonly plugin: Plugin;
   /** Where it comes from. */
   readonly candidate: Omit<Candidate, "exported">;
   readonly about: Words;
   readonly modules: { readonly [Kind in ModuleKind]: ReadonlyArray<Loadable<ModuleOf[Kind]>> };
+  readonly reports: ReadonlyArray<BroughtReport>;
 }
 
 /** What a plugin brings, of every kind. */
@@ -481,6 +577,7 @@ const check = (
       rateSource: describe(rateSources, exported, provides.rateSources, words.rateSources),
       connector: describe(connectors, exported, provides.connectors, words.connectors),
     };
+    const reports = describeReports(exported, words.reports);
     const { holds } = exported;
     const holding =
       holds === undefined || (Predicate.isFunction(holds.erase) && Predicate.isFunction(holds.merge))
@@ -502,17 +599,17 @@ const check = (
       ),
     ];
     const problems = [
-      ...Array.flatten(Array.getFailures(Record.values(modules))),
+      ...Array.flatten(Array.getFailures([...Record.values(modules), reports])),
       ...wrongEars(exported.listens ?? {}),
       ...holding,
       ...clashes,
     ];
     return Array.isReadonlyArrayNonEmpty(problems)
       ? Result.fail(problems)
-      : Result.map(Result.all(modules), (all) => ({
+      : Result.map(Result.all({ modules: Result.all(modules), reports }), (all) => ({
           plugin: exported,
           about: inEvery(exported.texts, words.about, ["about"]),
-          modules: all,
+          ...all,
         }));
   });
 };
@@ -668,6 +765,7 @@ export const playing = <E, R, E2, R2>(
           connector: opened(modules.connector, connector),
           panel: over(modules.panel, (module) => ({ ...module, driver: panel(module) })),
         }),
+        Context.add(BroughtReports, yield* BroughtReports),
         Context.add(Listeners, yield* Listeners),
         Context.add(Holders, yield* Holders),
       );
@@ -764,6 +862,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
       );
       return Context.make(Plugins, loaded).pipe(
         Context.add(Registry, registry),
+        Context.add(BroughtReports, Array.flatMap(checked, Struct.get("reports"))),
         Context.add(Listeners, listeners),
         Context.add(Holders, holders),
       );

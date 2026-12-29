@@ -15,6 +15,7 @@ const ended = {
   accessPoint: "不再送达电子账单",
   rateSource: "不再从中获取汇率",
   connector: "不再通知其他系统",
+  report: "不再提供其报表",
   listener: "不再响应事件",
 };
 
@@ -959,6 +960,7 @@ export const setup: StaffTexts["setup"] = {
       accessPoint: "接入点",
       rateSource: "汇率来源",
       connector: "连接器",
+      report: "报表",
       listener: "响应事件",
     },
     offQuestion: (name: string) => `停用 ${name}`,

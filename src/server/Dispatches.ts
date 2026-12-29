@@ -12,7 +12,7 @@ import { type DispatchInput, type DispatchView, lastTime, needsOf, nextTime, spa
 import type { DispatchId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 import { covers, grants } from "#domain/Permission";
-import { reports } from "#domain/Reports";
+import type { AnyReport } from "#domain/Reports";
 import { companyCountry } from "#domain/Settings";
 
 import { actingAdmin, Actor, system } from "./Actor.ts";
@@ -123,9 +123,10 @@ export const recipients = Effect.gen(function* () {
 /** What it is called in the log: what goes out, in the language of the operator. */
 const titleOf = Effect.fnUntraced(function* ({ exports, reports: names }: Pick<Stored, "exports" | "reports">) {
   const { settings } = yield* Office;
-  const { format, messages } = wordingFor(yield* readsOfOffice, settings);
-  return format.list([
-    ...Array.map(names, (name) => messages.report.report[name].title),
+  const wording = wordingFor(yield* readsOfOffice, settings);
+  const described = yield* Reports.describedIn(wording);
+  return wording.format.list([
+    ...Array.map(names, (name) => described(name).title),
     ...Array.map(exports, ({ name }) => name),
   ]);
 });
@@ -280,6 +281,13 @@ export const nameOf = Effect.fn("Dispatches.nameOf")(function* (id: DispatchId) 
   return yield* titleOf(yield* one(id));
 });
 
+/** What is known of a report, unless it is one of a plugin that is off or gone. */
+const layoutIfThere = (name: AnyReport) =>
+  Reports.layoutOf(name).pipe(
+    Effect.asSome,
+    Effect.catchTag("NotFound", () => Effect.succeedNone),
+  );
+
 /** What a file of an export is called on the server. Whatever is no letter and no number is a hyphen, so that no name leads elsewhere. */
 const plainly = (name: string): string =>
   pipe(name, String.replace(/[^\p{L}\p{M}\p{N}]+/gu, "-"), String.replace(/^-|-$/gu, ""));
@@ -303,24 +311,34 @@ export const deliver = Effect.fn("Dispatches.deliver")(function* ({
   dispatchId,
 }: Extract<Job, { readonly _tag: "DeliverReports" }>) {
   const place = yield* DeliveryServer.place;
-  const { exports: sent, period, reports: names } = yield* inquiry(Effect.flatMap(one(dispatchId), requireFree));
+  const {
+    exports: sent,
+    names,
+    period,
+  } = yield* inquiry(
+    Effect.gen(function* () {
+      const dispatch = yield* requireFree(yield* one(dispatchId));
+      const there = yield* Effect.filter(dispatch.reports, (name) => Effect.map(layoutIfThere(name), Option.isSome));
+      return { ...dispatch, names: there };
+    }),
+  );
   const span = spanFor(period, day);
   const files = [
     ...Array.map(names, (name) => ({
-      name: `${name}-${day}.csv`,
+      name: Reports.fileNameOf(name),
       made: Effect.flatMap(readsOfOffice, (reads) => Reports.file(name, span, reads)),
     })),
-    ...Array.zipWith(sent, numbered(Array.map(sent, ({ name }) => plainly(name))), ({ id }, name) => ({
-      name: `${name}-${day}.csv`,
+    ...Array.map(sent, ({ id, name }) => ({
+      name: plainly(name),
       made: Effect.flatMap(readsOfOffice, (reads) => Exports.file(id, reads)),
     })),
   ];
   yield* Effect.forEach(
-    files,
-    ({ made, name }) =>
+    Array.zip(files, numbered(Array.map(files, Struct.get("name")))),
+    ([{ made }, name]) =>
       // The database does not wait for the server.
       Effect.flatMap(inquiry(Effect.flatMap(made, ({ content }) => Stream.mkUint8Array(content))), (content) =>
-        place.write(name, Stream.succeed(content)),
+        place.write(`${name}-${day}.csv`, Stream.succeed(content)),
       ),
     { discard: true },
   );
@@ -358,13 +376,27 @@ export const contentOf = Effect.fn("Dispatches.contentOf")(function* (id: Dispat
   const ofReports = yield* Effect.forEach(
     dispatch.reports,
     Effect.fnUntraced(function* (name) {
+      const layout = yield* layoutIfThere(name);
+      if (Option.isNone(layout)) {
+        return {
+          name: { _tag: "Report", name } as const,
+          isAboutDays: false,
+          isGone: true,
+          isTooLarge: false,
+          sums: Array.empty<Reports.Sum>(),
+          file: null,
+          link: null,
+        };
+      }
       return {
         name: { _tag: "Report", name } as const,
+        isAboutDays: layout.value.span !== null,
+        isGone: false,
         sums: yield* Reports.totalsOf(name, span),
         ...(dispatch.withFiles
           ? yield* enclosed(yield* Reports.file(name, span, reads))
           : { isTooLarge: false, file: null }),
-        link: yield* Site.staffReportPage(name, reports[name].span === null ? null : span),
+        link: yield* Site.staffReportPage(name, layout.value.span === null ? null : span),
       };
     }),
   );
@@ -374,7 +406,8 @@ export const contentOf = Effect.fn("Dispatches.contentOf")(function* (id: Dispat
       const count = yield* Exports.count(exportId);
       return {
         name: { _tag: "Export", name } as const,
-        sums: [{ column: null, cells: [{ _tag: "Count", value: count } as const] }],
+        isGone: false,
+        sums: [Reports.sumIn(null, [{ _tag: "Count", value: count }])],
         ...(yield* enclosed(yield* Exports.file(exportId, reads))),
         link: yield* Site.staffExportPage(exportId),
       };
@@ -382,7 +415,7 @@ export const contentOf = Effect.fn("Dispatches.contentOf")(function* (id: Dispat
   );
   return {
     /** None of what goes out is about some days if there are none. */
-    span: Array.some(dispatch.reports, (name) => reports[name].span !== null) ? span : null,
+    span: Array.some(ofReports, ({ isAboutDays }) => isAboutDays) ? span : null,
     parts: [...ofReports, ...ofExports],
     /** Whoever does not work here comes to no page of the staff. */
     comeIn: Array.map(colleaguesOf(dispatch), ({ email }) => email),

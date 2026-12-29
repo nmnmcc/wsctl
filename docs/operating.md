@@ -680,12 +680,13 @@ another one than that for the [backups](#backups-by-wsctl), and shows the line t
 wsctl saves the server, it writes a file there, reads it back, lists the folder and removes the file. All of this needs a role
 with **Everything**. From then on **Send regularly** has a box for the server. Each report and each export becomes a CSV file of any
 size, called like it with the day behind it, such as `income-2026-12-01.csv`; of the name of an export only letters and digits stay, with
-hyphens between them. A file that is there already under that name is replaced. If the server does not answer, wsctl tries again,
+hyphens between them, and a report of a plugin has the name of that plugin before its own. A file that is there already under that name is replaced. If the server does not answer, wsctl tries again,
 and then the job is among the [failed ones](#work-in-the-background).
 
 Below the reports, **Regular reports** lists all of it, with when it goes out next and when it did last. There you change it,
 send it now, or pause it. What would have gone out in a pause is not sent afterwards, and what was due several times while
-wsctl did not run goes out once.
+wsctl did not run goes out once. While the plugin of a report is off or removed, the mail says that the report is not available, and the
+server gets no file of it.
 
 Whoever sets it up needs **Change** of the settings, and must be allowed to see every report and every record that goes out. The same
 is true of each colleague who gets it. Whose role no longer has one of them gets no more of these mails, which the list says beside

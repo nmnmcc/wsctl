@@ -2718,7 +2718,8 @@ What a report is made of stands below its figures, for the same period: below **
 taxes by country, the companies that owe the tax themselves, and the invoices, below **Unpaid amounts by age** who owes how much,
 each unpaid invoice with the day of its last reminder, and what was overdue at the end of each month. Above it stand what is unpaid and overdue in your default currency, how many customers are late, and who is the longest. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
 customers, services, invoices and tickets lead to them. Any of them can go [out by itself](operating.md#regular-reports) every
-month.
+month. A [plugin](plugins.md#a-report) can bring reports of your own. They stand under **From plugins**, with the
+same periods, sums, pictures and files.
 
 Amounts in several currencies are never added up in a table. Above **Income** stands what all of them come to in your default
 currency, beside the time before, and the list of payments says it of each payment in another one. That goes by the rate that

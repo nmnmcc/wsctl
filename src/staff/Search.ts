@@ -22,6 +22,7 @@ import { going } from "./Going.ts";
 import { HitBadge, iconOfHit, kindNames, shown, summaryOf } from "./Hits.ts";
 import * as Navigation from "./Navigation.ts";
 import { reportsFor } from "./pages/reports/Listed.ts";
+import { describedIn } from "./Reports.ts";
 import { StaffRoute } from "./routes.ts";
 import { withCommand } from "./Shortcuts.ts";
 import { Texts } from "./Texts.ts";
@@ -123,7 +124,7 @@ export const SearchField = Html.component({
               ...Array.map(reportsFor(visit), (name) => ({
                 href: () => StaffRoute.Report.href({ params: { name } }),
                 icon: "report" as const,
-                label: texts.report.report[name].title,
+                label: describedIn(texts, words)(name).title,
                 about: titles.Reports,
               })),
               ...(visit.sees("Log")

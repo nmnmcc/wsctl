@@ -15,7 +15,7 @@ import { ExportKind, needsOfExport } from "./Exports.ts";
 import { AdminId, DispatchId, ExportId } from "./Ids.ts";
 import type { Permission } from "./Permission.ts";
 import { fitting } from "./Problem.ts";
-import { ReportName } from "./Reports.ts";
+import { AnyReport } from "./Reports.ts";
 import { type Span, SpanName, usualSpans } from "./Spans.ts";
 import { Email } from "./Text.ts";
 
@@ -120,7 +120,7 @@ export type DeliveryServer = typeof DeliveryServer.Type;
 export const mostAddresses = 20;
 
 export const DispatchInput = Schema.Struct({
-  reports: Schema.Array(ReportName).check(Schema.isUnique()),
+  reports: Schema.Array(AnyReport).check(Schema.isUnique()),
   exports: Schema.Array(ExportId).check(Schema.isUnique()),
   ...Timing.fields,
   period: Period,
@@ -181,7 +181,7 @@ export const needsOf = ({
   exports,
   reports,
 }: {
-  readonly reports: ReadonlyArray<ReportName>;
+  readonly reports: ReadonlyArray<AnyReport>;
   readonly exports: ReadonlyArray<Parameters<typeof needsOfExport>[0]>;
 }): ReadonlyArray<Permission> => [
   ...Array.map(reports, (name): Permission => `reports.${name}`),

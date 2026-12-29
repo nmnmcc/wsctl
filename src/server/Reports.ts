@@ -1,6 +1,6 @@
 /** Reports about the business as tables and as files, and the numbers that the staff see first. */
 import { and, between, eq, lt, lte, notExists, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
-import { Array, DateTime, Effect, HashMap, Match, Option, Record, Schema, Stream, Struct } from "effect";
+import { Array, DateTime, Effect, HashMap, Match, Option, Record, Schema, Stream, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -9,11 +9,16 @@ import { convert, type Money, type Quoted } from "#domain/Money";
 import {
   Cell,
   type CellKind,
+  type AnyReport,
   type ColumnName,
   type Earned,
   type Income,
+  isOwn,
+  type Layout,
+  layoutOf as ownLayoutOf,
   mostRows,
   type Overview,
+  type PluginReportName,
   type ReportName,
   reports,
   type ReportView,
@@ -24,6 +29,7 @@ import {
 } from "#domain/Reports";
 import { companyCountry } from "#domain/Settings";
 import { type SpanFilter, spanOf } from "#domain/Spans";
+import { describing } from "#localization/Reports";
 
 import * as Ahead from "./Ahead.ts";
 import { encode } from "./Csv.ts";
@@ -34,10 +40,11 @@ import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
 import { isToCheck } from "./OrderStates.ts";
+import * as PluginReports from "./PluginReports.ts";
 import { queries, type Question } from "./ReportQueries.ts";
 import { permitted } from "./Staff.ts";
 import * as Taxes from "./Taxes.ts";
-import { type Reads, wordingFor } from "./Wording.ts";
+import { type Reads, type Wording, wordingFor } from "./Wording.ts";
 import { converted as convertedThen, worths } from "./Worths.ts";
 
 /** Reports that say what customers pay again and again. */
@@ -131,39 +138,62 @@ const withNext = Effect.fnUntraced(function* <E, R>(rows: Stream.Stream<Readonly
   );
 });
 
-const rowsOf = Effect.fnUntraced(function* (name: ReportName, question: Question) {
-  const { columns, from, given } = queries[name](question);
+const ownRows = Effect.fnUntraced(function* (name: ReportName, filter: SpanFilter) {
+  const { columns, from, given } = queries[name](yield* questionOf(name, filter));
   const kinds: Readonly<Record<string, CellKind>> = reports[name].columns;
   const rows = yield* tableOf(Record.toEntries(kinds), columns, from, given);
   return name === "unpaid_invoices" ? yield* withNext(rows) : rows;
 });
 
+/** What is known of a report before somebody asks for it. One of a plugin is there as long as that is on. */
+export const layoutOf = (name: AnyReport) =>
+  isOwn(name) ? Effect.succeed(ownLayoutOf(name)) : Effect.map(PluginReports.layoutOf(name), (view): Layout => view);
+
+/** The days that a report is about, and its rows. */
+const opened = Effect.fnUntraced(function* (name: AnyReport, filter: SpanFilter) {
+  const { span } = yield* layoutOf(name);
+  const { today } = yield* Office;
+  const days = spanOf(filter, today, span ?? undefined);
+  return {
+    days,
+    period: span === null ? null : days,
+    rows: isOwn(name) ? yield* ownRows(name, filter) : yield* PluginReports.rowsOf(name, days),
+  };
+});
+
+/** How reports are described in some words. */
+export const describedIn = ({ messages, translate }: Wording) =>
+  Effect.map(PluginReports.views, (brought) => describing(messages.report, brought, translate));
+
 /** A report with as many rows as a page can show. */
-export const view = Effect.fn("Reports.view")(function* (name: ReportName, filter: SpanFilter) {
-  const question = yield* questionOf(name, filter);
-  const rows = yield* Stream.runCollect(Stream.take(yield* rowsOf(name, question), mostRows + 1));
+export const view = Effect.fn("Reports.view")(function* (name: AnyReport, filter: SpanFilter) {
+  const { period, rows: all } = yield* opened(name, filter);
+  const rows = yield* Stream.runCollect(Stream.take(all, mostRows + 1));
   return {
     name,
-    period: reports[name].span === null ? null : Struct.pick(question, ["from", "until"]),
+    period,
     rows: Array.take(rows, mostRows),
     isComplete: rows.length <= mostRows,
   } satisfies ReportView;
 });
 
+/** What the file of a report is called. No system of files takes every sign that a name may have. */
+export const fileNameOf = (name: AnyReport): string => String.replace(":", "-")(name);
+
 /** A report as a file for the spreadsheet of its reader, with all rows. Staff write numbers like the country they work in. */
 export const file = Effect.fn("Reports.file")(function* (
-  name: ReportName,
+  name: AnyReport,
   filter: SpanFilter,
   { language, timeZone }: Omit<Reads, "region">,
 ) {
   const { settings } = yield* Office;
-  const question = yield* questionOf(name, filter);
+  const { days, rows } = yield* opened(name, filter);
   const wording = wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
-  const titles = Array.map(Struct.keys(reports[name].columns), (column) => wording.messages.report.column[column]);
+  const { columns } = (yield* describedIn(wording))(name);
   return {
-    name: `${name}-${question.until}.csv`,
+    name: `${fileNameOf(name)}-${days.until}.csv`,
     type: "text/csv; charset=utf-8",
-    content: encode(titles, yield* rowsOf(name, question), wording, yield* Modules.named),
+    content: encode(Array.map(columns, Struct.get("label")), rows, wording, yield* Modules.named),
   };
 });
 
@@ -267,25 +297,97 @@ export const figures = Effect.fn("Reports.figures")(function* (names: ReadonlyAr
   });
 });
 
+/** What a column adds up to, in each currency if it holds money. Without a column it is the number of rows. */
+export interface Sum {
+  readonly column: string | null;
+  readonly cells: ReadonlyArray<Cell>;
+}
+
+export const sumIn = (column: string | null, cells: ReadonlyArray<Cell>): Sum => ({ column, cells });
+
+/** Nothing yet of what can be added up, in the currency of the operator if it is money. */
+const noneOf = (kind: CellKind | undefined) =>
+  kind === "Money"
+    ? Effect.map(Currencies.standard, (own) =>
+        Cell.make({ _tag: "Money", value: { amount: Amount.zero, currency: Struct.pick(own, ["code", "decimals"]) } }),
+      )
+    : Effect.succeed(Cell.make({ _tag: kind === "Decimal" ? "Decimal" : "Count", value: 0 }));
+
+/** Both together, if they are of one kind and one currency. */
+const plus = (one: Cell, other: Cell): Option.Option<Cell> => {
+  if (one._tag === "Count" && other._tag === "Count") {
+    return Option.some({ _tag: "Count", value: one.value + other.value });
+  }
+  if (one._tag === "Decimal" && other._tag === "Decimal") {
+    return Option.some({ _tag: "Decimal", value: one.value + other.value });
+  }
+  if (one._tag !== "Money" || other._tag !== "Money") return Option.none();
+  const { amount, currency } = one.value;
+  return currency.code === other.value.currency.code
+    ? Option.some({ _tag: "Money", value: { amount: Amount.sum(amount, other.value.amount), currency } })
+    : Option.none();
+};
+
+/** Sums with one more value. */
+const withOne = (sums: ReadonlyArray<Cell>, cell: Cell): ReadonlyArray<Cell> => {
+  if (cell._tag === "Nothing") return sums;
+  return Array.some(sums, (sum) => Option.isSome(plus(sum, cell)))
+    ? Array.map(sums, (sum) => Option.getOrElse(plus(sum, cell), () => sum))
+    : [...sums, cell];
+};
+
+/** What a report of a plugin adds up to, one row after the other, as only the plugin knows where they come from. */
+const sumsOf = Effect.fnUntraced(function* (name: PluginReportName, filter: SpanFilter) {
+  const { columns, span, totals: summed } = yield* PluginReports.layoutOf(name);
+  const { today } = yield* Office;
+  const rows = yield* PluginReports.rowsOf(name, spanOf(filter, today, span ?? undefined));
+  const places = Array.map(summed, (column) => Array.findFirstIndex(columns, (one) => one.name === column));
+  const { count, sums } = yield* Stream.runFold(
+    rows,
+    () => ({ count: 0, sums: Array.map(places, (): ReadonlyArray<Cell> => []) }),
+    (all, row) => ({
+      count: all.count + 1,
+      sums: Array.zipWith(all.sums, places, (some, place) =>
+        Option.match(
+          Option.flatMap(place, (index) => Array.get(row, index)),
+          { onNone: () => some, onSome: (cell) => withOne(some, cell) },
+        ),
+      ),
+    }),
+  );
+  if (!Array.isReadonlyArrayNonEmpty(summed)) {
+    return [sumIn(null, [{ _tag: "Count", value: count }])];
+  }
+  return yield* Effect.forEach(
+    Array.zip(summed, sums),
+    Effect.fnUntraced(function* ([column, cells]: readonly [string, ReadonlyArray<Cell>]) {
+      if (Array.isReadonlyArrayNonEmpty(cells)) return sumIn(column, cells);
+      const kind = Option.map(
+        Array.findFirst(columns, (one) => one.name === column),
+        Struct.get("kind"),
+      );
+      return sumIn(column, [yield* noneOf(Option.getOrUndefined(kind))]);
+    }),
+  );
+});
+
 const nothing = Effect.succeed({});
 
 /**
  * What the columns of a report add up to that say the most, in every currency that it has. A report that nothing can
  * be added up of says how many rows it has.
  */
-export const totalsOf = Effect.fn("Reports.totalsOf")(function* (name: ReportName, filter: SpanFilter) {
+export const totalsOf = Effect.fn("Reports.totalsOf")(function* (name: AnyReport, filter: SpanFilter) {
+  if (!isOwn(name)) return yield* sumsOf(name, filter);
   if (!Array.isReadonlyArrayNonEmpty(totals[name])) {
     const { cells } = yield* tallied(name, { by: "rows" }, filter);
-    return [{ column: null, cells }];
+    return [sumIn(null, cells)];
   }
-  const none = Effect.map(Currencies.standard, (own) => [
-    Cell.make({ _tag: "Money", value: { amount: Amount.zero, currency: Struct.pick(own, ["code", "decimals"]) } }),
-  ]);
   return yield* Effect.forEach(
     totals[name],
     Effect.fnUntraced(function* (column) {
       const { cells, isMoney } = yield* tallied(name, { by: "sum", of: [column] }, filter);
-      return { column, cells: isMoney && cells.length === 0 ? yield* none : cells };
+      return sumIn(column, isMoney && cells.length === 0 ? [yield* noneOf("Money")] : cells);
     }),
   );
 });

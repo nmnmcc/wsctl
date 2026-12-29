@@ -15,6 +15,7 @@ const ended = {
   accessPoint: "電子請求書を配信しなくなります",
   rateSource: "このプラグインからの為替レートの取得を停止",
   connector: "他のシステムに通知しなくなります",
+  report: "レポートを表示できなくなります",
   listener: "イベントに反応しなくなります",
 };
 
@@ -959,6 +960,7 @@ export const setup: StaffTexts["setup"] = {
       accessPoint: "アクセスポイント",
       rateSource: "為替レートの提供元",
       connector: "外部連携",
+      report: "レポート",
       listener: "イベント処理",
     },
     offQuestion: (name: string) => `${name} を無効にする`,

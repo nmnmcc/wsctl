@@ -8,7 +8,7 @@ import { titles } from "../customer/titles.ts";
 const plural = pluralOf("en");
 
 /** What a plugin can bring. */
-type Brought = ModuleKind | "listener";
+type Brought = ModuleKind | "listener" | "report";
 
 /** What ends when a plugin is switched off, by what it brings. */
 const ended: Record<Brought, string> = {
@@ -19,6 +19,7 @@ const ended: Record<Brought, string> = {
   accessPoint: "No more delivery of e-invoices",
   rateSource: "No more exchange rates from it",
   connector: "No more messages to other systems",
+  report: "No more of its reports",
   listener: "No more reactions to events",
 };
 
@@ -1022,6 +1023,7 @@ export const setup = {
       accessPoint: "Access point",
       rateSource: "Source of exchange rates",
       connector: "Connector",
+      report: "Reports",
       listener: "Reaction to events",
     },
     offQuestion: (name: string) => `Turn off ${name}`,

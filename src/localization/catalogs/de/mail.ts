@@ -95,6 +95,7 @@ export const mail: Messages["mail"] = {
   },
   reports: {
     entries: "Einträge",
+    gone: "Nicht verfügbar, da die Erweiterung ausgeschaltet oder entfernt ist",
     tooLarge: "Keine Datei, da sie für eine E-Mail zu groß wäre",
   },
   signInChange: {

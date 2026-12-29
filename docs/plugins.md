@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point or exchange rates to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates or a report to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point) and [exchange rates](#a-source-of-exchange-rates) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates) and [reports](#a-report) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -101,11 +101,12 @@ stands with what it said.
 - **Off**: a plugin that is switched off is loaded but asked for nothing new. Customers cannot pay through its
   providers, its authorities are not asked, its registrars are not reached, and its panels take no new server. What began
   with it goes on: a payment under way is booked when its notification arrives, a payment can be refunded, and an account
-  that a panel has is suspended, changed and deleted as before. It no longer hears of what happens. Its settings and
-  tables stay.
+  that a panel has is suspended, changed and deleted as before. It no longer hears of what happens, and its reports are not
+  there. Its settings and tables stay.
 - **Gone**: a plugin that is no longer installed leaves its settings and tables behind. They are listed under **Data of
   removed plugins**, where **Delete** drops them. What wsctl has booked stays as it is: a payment keeps the name of its
-  provider for ever.
+  provider for ever. Whoever may see a report of it still may once it is back, and what [goes out
+  regularly](operating.md#regular-reports) with it says that it is not available.
 
 A plugin cannot go while something needs it, as a server without its panel or a domain without its registrar could only
 fail. `wsctl migrate` then changes nothing, names what is in the way, and `wsctl serve` does not start: servers and
@@ -234,7 +235,7 @@ A plugin says everything in English, and in each other language of wsctl as much
 said in English, so a language that wsctl adds stops no plugin. English gives the shape: `Plugin.texts` does not compile
 when another language has a text that English does not, or one of another kind. Each module has a `label`, one line
 `about` it, and the words of each setting. Pages name things and advise nobody, so keep these texts short, without a
-full stop. A payment provider has besides the button `pay` with which customers pay through it, and a panel the words of
+full stop. A report has the words of its columns in place of settings. A payment provider has besides the button `pay` with which customers pay through it, and a panel the words of
 its `access`, with which staff let wsctl in.
 Translate what is meant, as a native technical writer would, with the [words that wsctl
 uses](https://github.com/nmnmcc/wsctl/blob/main/GLOSSARY.md).
@@ -548,6 +549,72 @@ and the same amount is in each currency, such as one dollar. wsctl asks for them
 day](billing.md#several-currencies) if they want that. A currency gets the rate of the first source that is on and knows it, in the
 order in which the plugins are loaded, and the European Central Bank comes last. Sources go together by a currency that both know, so tell
 the euro or the dollar with yours.
+
+## A report
+
+`Report.make` takes the columns of a report with what each holds, the time that it is about, and `rows`, which reads them. It stands
+under **From plugins** among the reports, and has what those of wsctl have: periods, a table with sums and links, a CSV file in the language
+of whoever takes it, [mails and files that go out by themselves](operating.md#regular-reports), and the
+[API](api.md), where it is called `our-bank:charges` after its plugin and itself.
+
+```ts
+import { Money, Report, Tables } from "@nmnmcc/wsctl/plugin";
+import { and, asc, eq, gte, lte } from "drizzle-orm";
+import { Stream } from "effect";
+
+const { currencies, customers, invoices } = Tables.records;
+
+/** What the bank takes of each paid invoice, which is a hundredth. */
+export const charges = Report.make({
+  span: "this_month",
+  columns: { day: "Day", customer: "Record", charge: "Money", currency: "Text" },
+  totals: ["charge"],
+  picture: { by: "customer", values: ["charge"] },
+  rows: ({ from, until }) =>
+    Stream.fromIterableEffect(
+      Tables.Database.use(({ read }) =>
+        read
+          .select({
+            day: invoices.paidOn,
+            id: customers.id,
+            name: customers.name,
+            total: invoices.total,
+            code: currencies.code,
+            decimals: currencies.decimals,
+          })
+          .from(invoices)
+          .innerJoin(customers, eq(customers.id, invoices.customerId))
+          .innerJoin(currencies, eq(currencies.code, customers.currency))
+          .where(and(gte(invoices.paidOn, from), lte(invoices.paidOn, until)))
+          .orderBy(asc(invoices.paidOn)),
+      ),
+    ).pipe(
+      Stream.map(({ code, day, decimals, id, name, total }) => ({
+        day,
+        customer: { name, about: { _tag: "Customer", id } },
+        charge: { amount: Money.Amount.scale(total, 1, 100), currency: { code, decimals } },
+        currency: code,
+      })),
+    ),
+});
+```
+
+- `columns` have a kind each, which says how a value is written: a `Day` as the reader writes days, `Money` with its currency, a
+  `Record` as a link to a customer, an invoice or anything else that has a page, a `ServiceStatus` in the words of wsctl. `Report.Cell`
+  in the [reference](#reference) has them all. Where nothing is known, the value is null.
+- `span` is the time that it is about unless somebody asks for another, such as `this_month`, and null if it is about the
+  present. `rows` is told the first and the last day, today, and your time zone.
+- `totals` are the columns that are added up, `Count`, `Decimal` and `Money` alone, and money for each currency by itself. `picture`
+  draws some of them by another column: months in their order, and of anything else the ten that have the most.
+- Amounts say their currency on a page and in a mail. In a file each is a number, so give a report with money a column of the name
+  `currency`: only the file shows it.
+
+`Tables.records` has all tables of wsctl, to read them. They may be others with the next version, as no other part of the plugin API
+is, so test a report with the version that you run. The rows are a stream, so a
+report that reads its rows in parts is never in memory as a whole.
+
+Each report has a permission of its own, which [roles](security.md#roles) grant one by one or with all reports. So it says no more than whoever
+sees it is meant to know: what it reads is not narrowed down to what they may see elsewhere.
 
 ## A connector
 

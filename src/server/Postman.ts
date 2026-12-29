@@ -53,6 +53,7 @@ import type { Http } from "./modules/Http.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { Occasion } from "./Occasion.ts";
 import { asked, first, type Herald, inquiry, Office } from "./Operation.ts";
+import type { BroughtReports } from "./plugins/Loader.ts";
 import type { Registry } from "./plugins/Registry.ts";
 import type { Vault } from "./security/Vault.ts";
 import { followingPage, Site, unsubscribeCall, unsubscribePage, Within } from "./Site.ts";
@@ -516,7 +517,9 @@ export class Postman extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const context = yield* Effect.context<Database | Herald | Http | Mailer | Registry | Site | Storage | Vault>();
+      const context = yield* Effect.context<
+        BroughtReports | Database | Herald | Http | Mailer | Registry | Site | Storage | Vault
+      >();
       return Postman.of({
         deliver: (mail) =>
           inquiry(deliver(mail)).pipe(

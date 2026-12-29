@@ -6,7 +6,7 @@ import type { BrowserContext } from "playwright-core";
 import { given, open, password, signIn as enter } from "#demo/Browser";
 import { lena, staffEmail } from "#demo/Sample";
 import { PasswordReset } from "#domain/Credentials";
-import { looking } from "#domain/Permission";
+import { looks, OwnPermission } from "#domain/Permission";
 import { Invitations, RoleInput } from "#domain/Staff";
 import { needs, StaffRoute } from "#staff/routes";
 
@@ -154,7 +154,11 @@ export const auditor = Effect.fn("auditor")(function* () {
   yield* enter(office, "staff", staffEmail);
   const { admins } = office.staff;
   const roleId = yield* admins.addRole({
-    payload: yield* given(RoleInput, { name: "Auditors", permissions: looking, leavesOut: [] }),
+    payload: yield* given(RoleInput, {
+      name: "Auditors",
+      permissions: Array.filter(OwnPermission.literals, looks),
+      leavesOut: [],
+    }),
   });
   const email = "nia@example.com";
   yield* admins.invite({

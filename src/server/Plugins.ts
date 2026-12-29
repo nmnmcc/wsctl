@@ -19,7 +19,7 @@ import * as Modules from "./Modules.ts";
 import { audit, inquiry, Office, operation } from "./Operation.ts";
 import { newerOf, PluginReleases } from "./PluginReleases.ts";
 import { deeds } from "./plugins/Listening.ts";
-import { Listeners, Plugins } from "./plugins/Loader.ts";
+import { BroughtReports, Listeners, Plugins } from "./plugins/Loader.ts";
 import { Registry } from "./plugins/Registry.ts";
 import { recordOf, recordsSchema } from "./plugins/Tables.ts";
 
@@ -51,6 +51,7 @@ export const list = Effect.gen(function* () {
   const found = yield* Plugins;
   const registry = yield* Registry;
   const listeners = yield* Listeners;
+  const reports = yield* BroughtReports;
   const newest = yield* PluginReleases.use((releases) => releases.newest);
   const names = Array.flatMap(found, ({ modules, name }) => [name, ...Array.map(modules, Struct.get("name"))]);
   // A plugin and a module of it can have one name. What was done says whose call it was.
@@ -84,6 +85,10 @@ export const list = Effect.gen(function* () {
       ...plugin,
       enabled,
       newer: newerOf(newest, plugin),
+      reports: Array.map(
+        Array.filter(reports, (report) => report.plugin === plugin.name),
+        ({ view }) => Struct.pick(view, ["name", "title"]),
+      ),
       hears: listeners.get(plugin.name)?.hears ?? [],
       hearing: failedOf(plugin.name, "plugin"),
       modules: Array.map(plugin.modules, (module) => ({

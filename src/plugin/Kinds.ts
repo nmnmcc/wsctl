@@ -4,11 +4,14 @@
  *
  * @since 0.1.0
  */
-import { Effect, type Schema } from "effect";
+import { Effect, type Schema, type Stream } from "effect";
 import type { Aead, Digest, Mac, SecureRandom, Signature } from "effect/crypto";
 
+import type { CalendarDate } from "#domain/CalendarDate";
 import type { SettingsSchema } from "#domain/Modules";
-import type { Database } from "#server/database/Database";
+import type { CellKind } from "#domain/Reports";
+import type { SpanName } from "#domain/Spans";
+import type { Database, Failure } from "#server/database/Database";
 import type { AccessPoint } from "#server/modules/AccessPoint";
 import type { Authority, Nature as AuthorityNature } from "#server/modules/Authority";
 import type { Connector } from "#server/modules/Connector";
@@ -122,6 +125,35 @@ export interface PanelKind<S extends Settings = Settings, Access extends Way = W
 }
 
 /**
+ * What a report is asked: the days that it is about, both included, and what
+ * day it is where the operator is. A report about the present is asked for
+ * days as well, which mean nothing to it.
+ *
+ * @since 0.1.0
+ */
+export interface Asked {
+  readonly from: CalendarDate;
+  readonly until: CalendarDate;
+  readonly today: CalendarDate;
+  /** The time zone of the operator, such as `Europe/Berlin`. */
+  readonly timeZone: string;
+}
+
+/**
+ * A report about the business.
+ *
+ * @since 0.1.0
+ */
+export interface ReportKind {
+  readonly span: SpanName | null;
+  /** What is in each column, in their order. */
+  readonly columns: Readonly<Record<string, CellKind>>;
+  readonly totals: ReadonlyArray<string>;
+  readonly picture: { readonly by: string; readonly values: ReadonlyArray<string> } | null;
+  readonly rows: (asked: Asked) => Stream.Stream<Readonly<Record<string, unknown>>, Failure, Database>;
+}
+
+/**
  * Everything that a plugin brings, by kind and by the names of its modules.
  *
  * @since 0.1.0
@@ -134,6 +166,7 @@ export interface Provides {
   readonly accessPoints?: Readonly<Record<string, AccessPointKind>>;
   readonly rateSources?: Readonly<Record<string, RateSourceKind>>;
   readonly connectors?: Readonly<Record<string, ConnectorKind>>;
+  readonly reports?: Readonly<Record<string, ReportKind>>;
 }
 
 /**
