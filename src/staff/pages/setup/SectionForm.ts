@@ -1,5 +1,5 @@
 /** The form for the rules of one section, and those of its fields that the first steps ask for as well. */
-import { Array, Equal, Schema, SchemaIssue, Struct } from "effect";
+import { Array, Equal, Option, Schema, SchemaIssue, Struct } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -8,7 +8,8 @@ import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
 import type { Lacking } from "#domain/Health";
-import { Section, sectionOf, SettingsForm } from "#domain/Settings";
+import { misfits, Section, sectionOf, SettingsForm } from "#domain/Settings";
+import type { RuleName } from "#domain/SettingsVersions";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
@@ -41,6 +42,8 @@ const keysOf = (section: Section) => Array.filter(Struct.keys(sectionOf), (key) 
 
 export const filled = Form.filled(SettingsForm);
 export type Values = typeof SettingsForm.Encoded;
+/** The rules that a form holds, unless something in it is no value yet. */
+export const read = Schema.decodeOption(SettingsForm);
 
 const About = Schema.Struct({ section: Section });
 const all = (rules: SettingsForm, { section }: typeof About.Type) => ({
@@ -90,6 +93,18 @@ export const BeginForm = Form.about("BeginForm", About, { input: SettingsForm, c
 export const saying =
   ({ settings }: Pick<StaffTexts, "settings">) =>
   (name: keyof Values) => ({ label: settings.setting[name].label, hint: settings.setting[name].help });
+
+/** Why a rule that a form holds could not be published, as it does not fit another one. */
+export const misfitIn = ({ messages }: Pick<Wording, "messages">, values: Values) => {
+  const found = Option.match(read(values), { onNone: () => [], onSome: misfits });
+  return (name: RuleName): string | undefined =>
+    Option.getOrUndefined(
+      Option.map(
+        Array.findFirst(found, ({ rules }) => rules[0] === name),
+        ({ reason }) => messages.rule[reason],
+      ),
+    );
+};
 
 /** Whose name stands on every invoice and in every mail. */
 export const identityFields = <M>(

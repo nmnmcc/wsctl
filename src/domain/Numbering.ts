@@ -1,5 +1,5 @@
 /** How documents are numbered. */
-import { Array, Option, pipe, Predicate, Schema, String } from "effect";
+import { Array, Option, pipe, Schema, String } from "effect";
 
 import { addDays, addYears, CalendarDate, startOfYear } from "./CalendarDate.ts";
 import { expects, fitting } from "./Problem.ts";
@@ -70,12 +70,6 @@ const common = { never: 0, yearly: "YYYY".length, monthly: "YYYY-MM".length } sa
 /** Whether numbers begin anew between two days. */
 export const isAnew = ({ restarts }: Pick<Series, "restarts">, last: CalendarDate, day: CalendarDate): boolean =>
   String.takeLeft(last, common[restarts]) !== String.takeLeft(day, common[restarts]);
-
-/** Whether no two of some sequences are written alike. */
-export const areDistinct = (series: ReadonlyArray<Pick<Series, "format"> | null>): boolean => {
-  const formats = Array.map(Array.filter(series, Predicate.isNotNull), ({ format }) => format);
-  return Array.dedupe(formats).length === formats.length;
-};
 
 /** The number that the next document of a kind gets. */
 export const NextNumber = Schema.Struct({

@@ -2,7 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, Option, Schema } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
-import { areDistinct, isAnew, preview, Series, write } from "#domain/Numbering";
+import { isAnew, preview, Series, write } from "#domain/Numbering";
 
 const day = CalendarDate.make("2026-03-09");
 const series = (format: string, restarts: Series["restarts"] = "never") => ({ format, restarts });
@@ -57,10 +57,5 @@ describe("Numbers of documents", () => {
       ["2027-01-01", "1", false],
       ["2028-01-01", "1", true],
     ]);
-  });
-
-  it("tell the kinds of documents apart", () => {
-    assert.isTrue(areDistinct([series("A{NUMBER}"), series("B{NUMBER}"), null, null]));
-    assert.isFalse(areDistinct([series("A{NUMBER}"), null, series("A{NUMBER}", "never")]));
   });
 });

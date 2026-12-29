@@ -56,10 +56,11 @@ export const stepFields = (
   const undo = (next: Values) => fields.changes(words.messages.common.undo, next);
   return {
     undo,
-    dayField: (day: Form.Cell<number, Values>, side: Side, label: string) =>
+    dayField: (day: Form.Cell<number, Values>, side: Side, label: string, refused?: string) =>
       h.div.class("cell-field").children(
         fields.integer(day, {
           label,
+          refused,
           unit: (side === "before" ? own.daysBefore : own.daysAfter)(count(day.value)),
         }),
       ),

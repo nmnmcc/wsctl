@@ -335,8 +335,9 @@ each rule: where it is set, what it is **Before** and **After**, who wanted it s
 **Discard** all of them. Beside some rules stands how much there is of what they are about, such as how many customers have credit or a
 saved payment method. The rules with a tick are published together:
 
-- A rule that does not fit another, such as services that would be terminated before they are suspended, is an error. It cannot
-  be published until one of both is changed, and the others can.
+- A rule that does not fit another, such as services that would be terminated before they are suspended, is an error. Beside it
+  stands the other one with its value, and on its page the field says the same. It cannot be published until one of both is
+  changed, and the others can.
 - The rules of **Sign-in and security**, **Search, statistics, scripts** and **Data retention** have no tick at first, unless
   nothing else waits. Whoever publishes them needs full access and [shows again who they are](security.md#before-what-weighs-much).
 
