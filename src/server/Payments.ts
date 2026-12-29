@@ -1501,7 +1501,7 @@ export const bookBack = Effect.fn("Payments.bookBack")(function* (
   return Option.isSome(notes) ? notes.value : yield* Ledger.refuse("transactions_reference_taken");
 });
 
-/** The credit notes as people call them. */
+/** The credit notes as people call them, with what each comes to. */
 export const called = Effect.fn("Payments.called")(function* (ids: ReadonlyArray<CorrectionId>) {
   const { read } = yield* Database;
   return yield* read.query.corrections.findMany({
@@ -1511,16 +1511,19 @@ export const called = Effect.fn("Payments.called")(function* (ids: ReadonlyArray
   });
 });
 
+const numbersOf = (ids: ReadonlyArray<CorrectionId>) =>
+  Effect.map(inquiry(called(ids)), Array.map(Struct.pick(["id", "number"])));
+
 /** Pays back a payment or a part of it. Answers whether that is booked; if not, the processor will tell. */
 export const refund = Effect.fn("Payments.refund")(
   function* (id: TransactionId, { amount, way, ...terms }: Refund) {
     const customerId = yield* ownerOf(id);
     if (way._tag === "Gateway") {
       const { corrections, isBooked } = yield* refundThroughGateway(customerId, id, amount, terms);
-      return { isBooked, corrections: yield* inquiry(called(corrections)) };
+      return { isBooked, corrections: yield* numbersOf(corrections) };
     }
     const made = yield* operation(withAccount(customerId)(bookBack(id, { amount, way, ...terms })));
-    return { isBooked: true, corrections: yield* inquiry(called(made)) };
+    return { isBooked: true, corrections: yield* numbersOf(made) };
   },
   (effect, id) => exclusively(`payment:${id}`)(effect),
 );
