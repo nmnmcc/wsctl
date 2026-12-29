@@ -1,10 +1,12 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Schema, Struct } from "effect";
 
+import { Amount } from "#domain/Amount";
 import type { Recurring } from "#domain/Cycle";
+import { NotFound } from "#domain/Errors";
 import type { CustomerId, ProductId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import { Assortment, Choosable, type Sale, SoldCart, type SoldProduct } from "#domain/Selling";
+import { Assortment, Choosable, type Sale, type Sold, SoldCart, type SoldProduct } from "#domain/Selling";
 import { CartQuote } from "#domain/Store";
 import { Slug } from "#domain/Text";
 import { Writer } from "#server/database/Database";
@@ -33,19 +35,16 @@ const cartWith = (wanted: Wanted) =>
 const sell = (id: CustomerId, wanted: Wanted, values: Partial<Sale> = {}) =>
   Effect.gen(function* () {
     const cart = yield* cartWith(wanted);
-    return yield* World.onAccount(
-      id,
-      Selling.sell({
-        cart,
-        registrant: World.registrant,
-        gateway: null,
-        notes: "",
-        isAccepted: false,
-        isConfirmed: true,
-        invoicing: "sent",
-        ...values,
-      }),
-    );
+    return yield* Selling.sell(id, {
+      cart,
+      registrant: World.registrant,
+      gateway: null,
+      notes: "",
+      isAccepted: false,
+      isConfirmed: true,
+      invoicing: { _tag: "Sent" },
+      ...values,
+    });
   });
 
 const sold = (productId: ProductId, cycle?: Recurring, values: Partial<typeof SoldProduct.Encoded> = {}) => ({
@@ -54,6 +53,10 @@ const sold = (productId: ProductId, cycle?: Recurring, values: Partial<typeof So
   fees: null,
   ...values,
 });
+
+/** Where the invoice of an order stands now. */
+const statusOf = ({ invoice }: Pick<Sold, "invoice">) =>
+  invoice === null ? Effect.succeed(null) : Effect.map(World.invoiceNow(invoice.id), Struct.get("status"));
 
 const servicesOf = (customerId: CustomerId) =>
   Effect.map(inquiry(ServiceList.list({ customerId })), Struct.get("entries"));
@@ -223,7 +226,7 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
       const { id } = yield* World.addCustomer();
       const plan = yield* World.addProduct({ prices: { monthly: 1000 }, setup: "accept" });
       const products = [sold(plan)];
-      yield* sell(id, { products }, { isAccepted: true, isConfirmed: false, invoicing: "silent" });
+      yield* sell(id, { products }, { isAccepted: true, isConfirmed: false, invoicing: { _tag: "Silent" } });
       const [unpaid] = yield* World.unpaid(id);
       assert.strictEqual(unpaid?.total, 1000);
       yield* World.work;
@@ -240,6 +243,48 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
     }),
   );
 
+  test.effect("is paid at once with a kept card, and stands all the same if that is declined", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const chargedTo = Effect.fnUntraced(function* (token: string) {
+        yield* World.addPayMethod(id, token);
+        const { payMethods } = yield* reading(id, Selling.assortment);
+        const payMethodId = yield* Effect.fromOption(Array.last(payMethods));
+        return yield* sell(
+          id,
+          { products: [sold(plan)] },
+          { invoicing: { _tag: "Charged", payMethodId: payMethodId.id } },
+        );
+      });
+      const paid = yield* chargedTo("card");
+      assert.isNull(paid.refusal);
+      const declined = yield* chargedTo("empty");
+      assert.strictEqual(declined.refusal?.rule, "module_refused");
+      assert.deepStrictEqual([yield* statusOf(paid), yield* statusOf(declined)], ["paid", "unpaid"]);
+      assert.strictEqual((yield* reading(id, Selling.assortment)).owed?.amount, Amount.make(1000));
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("InvoiceCreated"), 0);
+    }),
+  );
+
+  test.effect("is placed only if what is to be charged is the customer's", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const bob = yield* World.addCustomer("Bob");
+      yield* World.addPayMethod(bob.id);
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { payMethods } = yield* reading(bob.id, Selling.assortment);
+      const [method] = payMethods;
+      const invoicing = {
+        _tag: "Charged" as const,
+        payMethodId: yield* Effect.map(Effect.fromNullishOr(method), Struct.get("id")),
+      };
+      assert.instanceOf(yield* Effect.flip(sell(id, { products: [sold(plan)] }, { invoicing })), NotFound);
+      assert.lengthOf(yield* servicesOf(id), 0);
+    }),
+  );
+
   test.effect("is delivered without an invoice, and paid for from the next period on", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -250,7 +295,7 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
           products: [sold(plan)],
           domains: [{ ...World.cartDomain("ada.com"), fees: null }],
         },
-        { invoicing: "none" },
+        { invoicing: { _tag: "None" } },
       );
       assert.isNull(invoice);
       yield* World.work;

@@ -1,12 +1,15 @@
 /** What staff sell to a customer: what there is to choose from, what it costs, and the order for it. */
 import { Array, Effect, HashMap, Option, pipe, Predicate, Struct } from "effect";
 
+import * as Amount from "#domain/Amount";
 import * as Cycle from "#domain/Cycle";
 import { isIn } from "#domain/Discount";
-import type { ProductId } from "#domain/Ids";
+import { reasonOf } from "#domain/Errors";
+import type { CustomerId, InvoiceId, PayMethodId, ProductId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import { KeptMethod } from "#domain/Payments";
 import { PromotionCode } from "#domain/Promotions";
-import type { Assortment, Choosable, Reduction, Sale, SellableProduct, SoldCart } from "#domain/Selling";
+import type { Assortment, Choosable, Reduction, Sale, SellableProduct, Sold, SoldCart } from "#domain/Selling";
 import { needsName } from "#domain/TemporaryAddress";
 import { SoldProductStatus } from "#domain/Vocabulary";
 
@@ -16,15 +19,18 @@ import { Database } from "./database/Database.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
-import { refuse } from "./Ledger.ts";
-import { Account, asked, Office } from "./Operation.ts";
+import { balanceOf, refuse } from "./Ledger.ts";
+import { refusalOf } from "./modules/ModuleError.ts";
+import { Account, asked, Office, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
+import * as Payments from "./Payments.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Promotions from "./Promotions.ts";
 import { invoiceName } from "./Reference.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
+import { permitted } from "./Staff.ts";
 import * as Store from "./Store.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
 import * as TimeToPay from "./TimeToPay.ts";
@@ -39,11 +45,22 @@ const sellingTo = Effect.gen(function* () {
   return { buyer: { ...buyer, seesHidden: true }, currency: Struct.pick(currency, ["code", "decimals"]) };
 });
 
+/** What is left to pay of the invoices of a customer. */
+const owedBy = Effect.fnUntraced(function* (customerId: CustomerId) {
+  const { read } = yield* Database;
+  const unpaid = yield* read.query.invoices.findMany({
+    columns: { credit: true, paid: true, payable: true },
+    where: { customerId, status: "unpaid" },
+  });
+  return Amount.sumAll(Array.map(unpaid, balanceOf));
+});
+
 /** Everything that staff can sell to the customer. */
 export const assortment = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { buyer, currency } = yield* sellingTo;
+  const may = yield* permitted;
   const products = yield* read.query.products.findMany({
     columns: {
       id: true,
@@ -99,6 +116,13 @@ export const assortment = Effect.gen(function* () {
       ...Struct.pick(customer, ["name", "company", "email", "address"]),
       phone: customer.phone ?? "",
     },
+    payMethods: may("billing.change")
+      ? Array.map(
+          Array.filter(yield* Payments.methodsOf(customer), Struct.get("isUsable")),
+          Struct.pick(Struct.keys(KeptMethod.fields)),
+        )
+      : [],
+    ...(may("billing") ? { owed: money(yield* owedBy(customer.id)) } : {}),
   } satisfies Assortment;
 }).pipe(Effect.withSpan("Selling.assortment"));
 
@@ -182,7 +206,7 @@ const codeOf = Effect.fnUntraced(function* (reduction: Reduction | null) {
 });
 
 /** Orders something for the customer, as staff have agreed it with them. */
-export const sell = Effect.fn("Selling.sell")(function* ({ cart, invoicing, isAccepted, isConfirmed, ...sale }: Sale) {
+const order = Effect.fn("Selling.sell")(function* ({ cart, invoicing, isAccepted, isConfirmed, ...sale }: Sale) {
   const { customer } = yield* Account;
   const { buyer } = yield* sellingTo;
   const { domains, products, reduction } = cart;
@@ -193,7 +217,8 @@ export const sell = Effect.fn("Selling.sell")(function* ({ cart, invoicing, isAc
     buyer,
   );
   yield* Orders.areNamed(priced.products);
-  const isPaid = invoicing === "none";
+  const isPaid = invoicing._tag === "None";
+  if (invoicing._tag === "Charged") yield* asked(Payments.methodOf(customer.id, invoicing.payMethodId));
   const booked = yield* Orders.book(priced, { ...sale, isPaid, asking: "staff" });
   const { id, number } = booked.order;
   if (isConfirmed) yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: id });
@@ -204,7 +229,7 @@ export const sell = Effect.fn("Selling.sell")(function* ({ cart, invoicing, isAc
         due: yield* TimeToPay.forOrder(sale.gateway),
         orderId: id,
         gateway: sale.gateway ?? undefined,
-        announce: invoicing === "sent",
+        announce: invoicing._tag === "Sent",
         isConfirmed,
       });
   if (isPaid) {
@@ -214,4 +239,26 @@ export const sell = Effect.fn("Selling.sell")(function* ({ cart, invoicing, isAc
   }
   if (isAccepted) yield* Acceptance.acceptOwn(id);
   return { id, number, invoice: invoice && invoiceName(invoice) };
+});
+
+/** Charges what is left of the invoice. The order is placed by then, and is not taken back if that fails. */
+const charge = (id: InvoiceId, methodId: PayMethodId) =>
+  Payments.collect(id, methodId).pipe(
+    Effect.as(null),
+    Effect.catchTags({
+      ModuleError: (error) => Effect.succeed(reasonOf(refusalOf(error))),
+      Refused: (error) => Effect.succeed(reasonOf(error)),
+    }),
+  );
+
+/** Places the order, and has it paid if that is to be done at once. */
+export const sell = Effect.fn("Selling.sell")(function* (id: CustomerId, sale: Sale) {
+  const placed = yield* operation(withAccount(id)(order(sale)));
+  const { invoice } = placed;
+  // The credit of the customer may have paid all of it.
+  const isCharged = sale.invoicing._tag === "Charged" && invoice?.status === "unpaid";
+  return {
+    ...placed,
+    refusal: isCharged ? yield* charge(invoice.id, sale.invoicing.payMethodId) : null,
+  } satisfies Sold;
 });

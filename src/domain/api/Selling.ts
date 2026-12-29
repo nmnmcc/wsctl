@@ -41,12 +41,15 @@ export class SellingApi extends HttpApiGroup.make("selling")
       success: CartQuote,
       error,
     }).annotate(NeedsOfStaff, "orders.change"),
-    /** Places an order for a customer, as staff do on the phone and a shop of your own does. */
+    /**
+     * Places an order for a customer, as staff do on the phone and a shop of your own does. A payment method that is kept for
+     * the customer can be charged at once, for which `billing.change` is needed too.
+     */
     HttpApiEndpoint.post("placeOrder", "/customers/:id/orders", {
       params,
       payload: Sale,
       success: Sold,
-      error,
+      error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "orders.change"),
 
     /**

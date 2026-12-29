@@ -208,7 +208,7 @@ layer(services, { buildPerTest: true })("The client", (test) => {
             cart: { products: [{ productId, cycle: "monthly" }] },
             isAccepted: true,
             isConfirmed: false,
-            invoicing: "silent",
+            invoicing: { _tag: "Silent" },
           },
         })
         .pipe(reach);

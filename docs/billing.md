@@ -307,10 +307,12 @@ something new and above the list of orders, where you first choose the customer.
 - The discount can be a promotion code, or one for this order alone: a percentage, an amount or the setup fee, for the first
   payment only or for renewals as well. It is listed with the promotions afterwards, as used up.
 - The order is accepted at once, or waits like any other.
-- The customer gets the confirmation and the invoice by mail, or not.
+- A payment method that is kept for the customer can be charged at once, by whoever may change billing. If its bank declines
+  that, the order stands all the same, and its invoice is there to be paid.
+- Otherwise the customer gets the invoice by mail, or not, and so it is with the confirmation of the order.
 - With **No invoice** everything counts as paid until its first renewal, and is set up, registered or transferred at once.
 
-Beside the form you see what the order comes to by now, taxes included, and what is still missing, such as the domain of
+Above the form is what the customer has to pay already. Beside it you see what the order comes to by now, taxes included, and what is still missing, such as the domain of
 a product that needs one. Under **Renewals** is what the customer pays after that: how often, from which day on and how
 much. You read all of it in your language, and it says in which one the invoice is written. What the stock or the limit
 of a product forbids is refused for staff as well. For somebody who is no customer yet, add the customer first.

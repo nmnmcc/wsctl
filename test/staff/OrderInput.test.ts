@@ -39,7 +39,7 @@ const nothing: Written = {
   isAccepted: true,
   isConfirmed: true,
   beginsAtOnce: false,
-  invoicing: "sent",
+  invoicing: { _tag: "Sent" },
 };
 const read = (written: Partial<Written>) => soFar({ ...nothing, ...written });
 
