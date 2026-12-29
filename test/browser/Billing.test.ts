@@ -505,7 +505,7 @@ layer(services, {
       const account = yield* open(url);
       yield* enter(account, "customer", joao);
       const { billing } = account.customer;
-      const charging = Struct.omit(yield* billing.charging(), ["currency"]);
+      const charging = Struct.omit(yield* billing.charging(), ["currency", "isByHand"]);
       yield* billing.chooseCharging({ payload: { ...charging, usesCredit: false } });
       yield* staffBilling.adjustCredit({
         params,
