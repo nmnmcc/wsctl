@@ -79,6 +79,12 @@ export const Download = Html.component({
                     ? null
                     : h.span.class("written").attr("lang", foreign(words, body)).children(body.text),
                 actions: [
+                  LinkButton(h, {
+                    href: fileAt(),
+                    icon: "download",
+                    label: own.download,
+                    look: "main",
+                  }).attr("rel", "external"),
                   hasFeed &&
                     Feed(h, {
                       props: {
@@ -89,12 +95,6 @@ export const Download = Html.component({
                         label: own.versionFeed,
                       },
                     }),
-                  LinkButton(h, {
-                    href: fileAt(),
-                    icon: "download",
-                    label: own.download,
-                    look: "main",
-                  }).attr("rel", "external"),
                 ],
               }),
               Part(
