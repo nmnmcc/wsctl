@@ -274,11 +274,11 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       const ahead = (choice: Partial<RenewalChoice>) =>
         World.onAccount(id, Renewals.invoiceAhead({ ...none, ...choice }));
       assert.deepStrictEqual<unknown>(
-        Array.map([...services, ...domains], ({ begins, isOwed, price }) => [begins, price.amount, isOwed]),
+        Array.map([...services, ...domains], ({ begins, price, unpaid }) => [begins, price.amount, unpaid]),
         [
-          ["2026-01-15", 10_000, false],
-          ["2026-01-15", 1000, false],
-          ["2026-01-15", 1200, false],
+          ["2026-01-15", 10_000, null],
+          ["2026-01-15", 1000, null],
+          ["2026-01-15", 1200, null],
         ],
       );
 
@@ -293,7 +293,10 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       assert.deepInclude(yield* Effect.flip(ahead({ services: [foreign.id] })), { _tag: "NotFound" });
       const after = yield* upcoming;
       // The add-on is a service of its own, which nobody chose.
-      assert.deepStrictEqual(Array.map(after.services, Struct.get("isOwed")), [true, false]);
+      assert.deepStrictEqual(
+        Array.map(after.services, ({ unpaid }) => unpaid?.id ?? null),
+        [invoice.id, null],
+      );
 
       // The daily work goes on from there, and so can staff once it is paid.
       yield* World.pay(invoice, "early");

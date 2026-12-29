@@ -152,7 +152,7 @@ export const billing: StaffTexts["billing"] = {
   },
   ahead: {
     none: "Nichts im Voraus zu berechnen",
-    owed: "Ohne Posten mit unbezahlter Rechnung",
+    owed: "Auf einer unbezahlten Rechnung",
     submit: "Jetzt in Rechnung stellen",
     due: "Fälliges in Rechnung stellen",
     dueNotify: "Rechnungen per E-Mail zusenden",

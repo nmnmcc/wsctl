@@ -145,7 +145,7 @@ export const billing: StaffTexts["billing"] = {
   },
   ahead: {
     none: "沒有可提前出帳的項目",
-    owed: "不含已有未付帳單的項目",
+    owed: "已在未付帳單上",
     submit: "立即出帳",
     due: "為到期項目出帳",
     dueNotify: "將帳單以郵件寄給客戶",

@@ -80,7 +80,7 @@ import * as Postponements from "./Postponements.ts";
 import * as Pricing from "./Pricing.ts";
 import { namedNow } from "./Purchases.ts";
 import * as Reach from "./Reach.ts";
-import { itemName, itemTaxable, ofProduct, ofService, serviceName } from "./Reference.ts";
+import { itemName, itemTaxable, ofInvoice, ofProduct, ofService, serviceName } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Several from "./Several.ts";
 import { termsOf } from "./Terms.ts";
@@ -1389,19 +1389,26 @@ export const upcoming = Effect.gen(function* () {
   const owed = yield* read.query.invoiceItems.findMany({
     where: { ...Invoices.unpaid, invoice: { ...Invoices.unpaid.invoice, customerId: customer.id } },
     columns: { serviceId: true, domainId: true },
+    with: { invoice: ofInvoice },
+    orderBy: { invoiceId: "desc" },
   });
   const billables = yield* read.query.billables.findMany({
     where: { customerId: customer.id, plan: { isNotNull: true } },
     orderBy: { id: "asc" },
   });
-  const isOwed = (id: DomainId | ServiceId) =>
-    Array.some(owed, ({ domainId, serviceId }) => domainId === id || serviceId === id);
+  const unpaidFor = (id: DomainId | ServiceId) =>
+    Option.getOrNull(
+      Option.map(
+        Array.findFirst(owed, ({ domainId, serviceId }) => domainId === id || serviceId === id),
+        Struct.get("invoice"),
+      ),
+    );
   const next = (
     id: DomainId | ServiceId,
     begins: CalendarDate.CalendarDate,
     now: Priced & { readonly planned: Planned | null },
     what: Taxable,
-  ) => ({ begins, price: money(due(agreedFor(now, now.planned, begins), terms, what)), isOwed: isOwed(id) });
+  ) => ({ begins, price: money(due(agreedFor(now, now.planned, begins), terms, what)), unpaid: unpaidFor(id) });
   return {
     services: Array.flatMap(services, (service) => {
       const { cycle, id, nextInvoice } = service;

@@ -16,8 +16,8 @@ const next = {
   /** The first day that was not invoiced yet. */
   begins: CalendarDate,
   price: Money,
-  /** Whether an invoice for it waits for its payment. */
-  isOwed: Schema.Boolean,
+  /** The latest invoice for it that waits for its payment. What has one is not invoiced again before that. */
+  unpaid: Schema.NullOr(InvoiceName),
 };
 
 /** What will be invoiced again. Add-ons are services of their own. */
