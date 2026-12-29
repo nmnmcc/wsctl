@@ -89,6 +89,7 @@ export const letters: LetterWords = {
     DomainTransferBegun: "{{domain}} の移管の開始",
     DomainTransferred: "{{domain}} の移管の完了",
     DomainTransferFailed: "{{domain}} の移管の失敗",
+    DomainTransferStopped: "{{domain}} の移管の中止",
     DomainRenewed: "{{domain}} の更新完了{{#expiresOn}}（{{expiresOn}} まで）{{/expiresOn}}",
     DomainFree: "{{domain}} は登録可能です",
     DomainOffered: "{{customer}} 様からのドメイン {{domain}} の譲渡",
@@ -368,6 +369,7 @@ export const letters: LetterWords = {
     taxed: "番号が確認されるまで、番号がない場合と同じ税金がかかります。",
     transfer_again:
       "多くの場合、現在のレジストラでドメインがロックされているか、認証コードの有効期限が切れています。新しいコードで移管をやり直せます。",
+    transfer_stopped: "ドメインは現在のレジストラに残ります。移管はいつでもやり直せます。",
     transfer_code:
       "認証コード（Auth コード、EPP コードとも呼ばれます）は、現在のレジストラから取得できます。ドメインのロックは解除しておく必要があります。",
     transfer_consent:

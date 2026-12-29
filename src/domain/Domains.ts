@@ -243,10 +243,14 @@ export const PlannedTransfer = Schema.Struct({
   lacksCode: Schema.Boolean,
   /** Whether it begins as soon as that is said. Before, its order still has to be paid or accepted. */
   isDue: Schema.Boolean,
-  /** Why it came to nothing before, in the words of the registrar, which may have none. */
+  /** Why it came to nothing before, in the words of the registrar, which may have none, or of staff who stopped it. */
   failure: Schema.NullOr(Schema.String),
 });
 export type PlannedTransfer = typeof PlannedTransfer.Type;
+
+/** Why staff stop a transfer. The customer reads it. */
+export const TransferStop = Schema.Struct({ reason: Line });
+export type TransferStop = typeof TransferStop.Type;
 
 /** What the present registrar of a domain gives, so that it can leave. It is also called auth code or EPP code. */
 export const TransferCode = Schema.Struct({ authCode: Schema.NullOr(Schema.Redacted(Line)) });

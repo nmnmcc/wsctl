@@ -81,7 +81,7 @@ export const domains: CustomerTexts["domains"] = {
       transfer: (domain) => `轉入 ${domain}`,
     },
     begin: "開始轉入",
-    failed: "轉入失敗",
+    failed: "轉入未完成",
     codeSaved: "轉移碼已儲存",
   },
   dns: {

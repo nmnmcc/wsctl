@@ -176,6 +176,9 @@ export const sales: StaffTexts["sales"] = {
     byServer: "Wie am Server eingestellt",
     endsRunning: "Auch laufende Dienste löschen",
     endsRunningHint: "Mit allen Daten, sofern kein anderer Dienst das Konto nutzt; registrierte Domains bleiben",
+    stopsTransfers: "Auch laufende Transfers stoppen",
+    stopsTransfersHint:
+      "Die Domains bleiben bei ihren bisherigen Registraren; sonst kommen sie an und sind zu bezahlen",
     reopen: "Auf „Ausstehend“ zurücksetzen",
     reopenQuestion: (number: string) => `Bestellung ${number} auf „Ausstehend“ zurücksetzen`,
     reopenConsequence: "Beendetes wartet wieder auf die Einrichtung und wird, falls unbezahlt, erneut berechnet",
@@ -717,6 +720,12 @@ export const sales: StaffTexts["sales"] = {
     mailed: "Per E-Mail an die Adresse der Inhaberdaten gesendet",
     editHint: "Beim Registrar ändern sich nur die Zusatzleistungen",
     byHand: "Keiner, von Hand",
+    recall: {
+      title: "Transfer stoppen",
+      about: "Die Domain bleibt beim bisherigen Registrar; der Transfer kann neu beginnen",
+      hint: "Steht in der E-Mail an das Kundenkonto",
+      done: "Transfer gestoppt",
+    },
     noLanguage: "Keine Angabe",
     registry: {
       title: "Registrierungsstelle",

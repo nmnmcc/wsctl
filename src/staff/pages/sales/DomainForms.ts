@@ -9,7 +9,7 @@ import * as Form from "#components/Form";
 import { Words } from "#components/Words";
 import { addYears } from "#domain/CalendarDate";
 import { answersOf, questionsOf } from "#domain/CustomFields";
-import { StaffDomainView, WorkDone } from "#domain/Domains";
+import { StaffDomainView, TransferStop, WorkDone } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import type { HandWork } from "#domain/Job";
 import { Questions } from "#domain/Questions";
@@ -30,6 +30,19 @@ class RecordWork extends UiHttpApi.CommandService<RecordWork>()("staff/RecordWor
   group: "staffDomains",
   endpoint: "recordWork",
 }) {}
+
+class RecallDomain extends UiHttpApi.CommandService<RecallDomain>()("staff/RecallDomain", {
+  ...commands,
+  group: "staffDomains",
+  endpoint: "recall",
+}) {}
+
+const RecallForm = Form.about("RecallForm", DomainId, {
+  input: TransferStop,
+  command: RecallDomain,
+  needs: "services.commands",
+  args: (payload, id) => ({ params: { id }, payload }),
+});
 
 const WorkForm = Form.about("WorkForm", DomainId, {
   input: WorkDone,
@@ -52,7 +65,7 @@ export const DomainForms = Html.component({
   name: "DomainForms",
   props: Schema.Struct({
     domain: StaffDomainView,
-    form: Schema.NullOr(Schema.Literals(["done", "handover", "registry"])),
+    form: Schema.NullOr(Schema.Literals(["done", "handover", "recall", "registry"])),
     /** The page without the form. */
     back: Schema.String,
   }),
@@ -120,6 +133,22 @@ export const DomainForms = Html.component({
           form: () =>
             GivingHoldings(h, { props: { begin: { _tag: "Domain", id }, back }, onEmit: { Finished: onEmit.Sent } }),
         },
+        recall: {
+          title: own.recall.title,
+          form: () =>
+            RecallForm(h, {
+              props: { subject: id, initial: { reason: "" }, success: own.recall.done },
+              onEmit,
+              view: (form) => {
+                const fields = Fields.of(h, words, form);
+                return fields.form(
+                  h.p(own.recall.about),
+                  fields.text(fields.cell("reason"), { label: sales.order.reason, hint: own.recall.hint }),
+                  fields.finish(own.recall.title, back, "bad"),
+                );
+              },
+            }),
+        },
         registry: { title: own.registry.edit, form: () => answering() },
       };
       return CustomerFront(h, domain.customer.id, {
@@ -128,4 +157,4 @@ export const DomainForms = Html.component({
       });
     },
   })
-  .pipe(Component.provide([AnswerRegistry.layer, RecordWork.layer]));
+  .pipe(Component.provide([AnswerRegistry.layer, RecallDomain.layer, RecordWork.layer]));

@@ -403,6 +403,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       hosts: `更改域名 ${format.host(domain)} 下的域名服务器`,
       sign: `开启 ${format.host(domain)} 的 DNSSEC`,
       unsign: `关闭 ${format.host(domain)} 的 DNSSEC`,
+      recall: `停止 ${format.host(domain)} 的转入`,
       release: `将域名 ${format.host(domain)} 移交给其他注册商`,
       removal: `申请删除域名 ${format.host(domain)}`,
     })[action],

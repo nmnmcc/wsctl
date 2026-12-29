@@ -986,6 +986,7 @@ export const resellerclub = Registrar.make({
     "verification",
     "idProtection",
     "hosts",
+    "recall",
     "release",
     "removal",
     "restore",
@@ -1251,6 +1252,10 @@ export const resellerclub = Registrar.make({
           const { orderid } = yield* details(name);
           // ResellerClub wants this sign before a tag of two characters.
           yield* act("domains/uk/release.json", { "order-id": orderid, "new-tag": tag.length === 2 ? `#${tag}` : tag });
+        }),
+        recall: Effect.fn("ResellerClub.recall")(function* (name) {
+          const { orderid } = yield* details(name);
+          yield* post("domains/cancel-transfer.json", { "order-id": orderid }, Schema.Unknown);
         }),
         removal: Effect.fn("ResellerClub.removal")(function* (name) {
           const known = yield* details(name);

@@ -415,6 +415,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       hosts: `ドメイン ${format.host(domain)} のネームサーバー名の登録を変更`,
       sign: `${format.host(domain)} の DNSSEC を有効化`,
       unsign: `${format.host(domain)} の DNSSEC を無効化`,
+      recall: `${format.host(domain)} の移管を中止`,
       release: `ドメイン ${format.host(domain)} をほかのレジストラに引き渡し`,
       removal: `ドメイン ${format.host(domain)} の削除を依頼`,
     })[action],

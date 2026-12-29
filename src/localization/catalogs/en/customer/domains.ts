@@ -83,7 +83,7 @@ export const domains = {
       transfer: (domain: string) => `Transfer of ${domain}`,
     },
     begin: "Start transfer",
-    failed: "Transfer failed",
+    failed: "Transfer not completed",
     codeSaved: "Transfer code saved",
   },
   dns: {

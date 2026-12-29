@@ -716,6 +716,12 @@ const aboutDomain = Effect.fnUntraced(function* ({ domainId: id }: { readonly do
   };
 });
 
+/** A transfer that came to nothing. */
+const aboutTransfer = ({ domainId, reason }: { readonly domainId: DomainId; readonly reason: string }) =>
+  Effect.map(aboutDomain({ domainId }), ({ facts }) => ({
+    facts: (wording: Wording) => ({ ...facts(wording), reason }),
+  }));
+
 /** What becomes of a domain that expires, unless someone does something. */
 const prospectOf = (
   domain: Pick<typeof tables.domains.$inferSelect, "autoRenew" | "expiresOn" | "nextDue" | "status">,
@@ -1824,8 +1830,8 @@ const abouts = {
   TransferCodeMissing: aboutDomain,
   DomainTransferBegun: aboutDomain,
   DomainTransferred: aboutDomain,
-  DomainTransferFailed: ({ domainId, reason }) =>
-    Effect.map(aboutDomain({ domainId }), ({ facts }) => ({ facts: (wording) => ({ ...facts(wording), reason }) })),
+  DomainTransferFailed: aboutTransfer,
+  DomainTransferStopped: aboutTransfer,
   DomainRenewed: aboutDomain,
   DomainOffered: Effect.fnUntraced(function* ({ domainId: id, until }) {
     const { read } = yield* Database;

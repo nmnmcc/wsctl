@@ -86,6 +86,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     DomainTransferBegun: "Transferência de domínio iniciada",
     DomainTransferred: "Domínio transferido",
     DomainTransferFailed: "Falha na transferência de domínio",
+    DomainTransferStopped: "Transferência de domínio parada",
     DomainRenewed: "Domínio renovado",
     DomainFree: "Domínio monitorado disponível",
     DomainOffered: "Domínio oferecido a outro cliente",

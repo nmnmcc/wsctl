@@ -308,6 +308,8 @@ export const Message = Schema.TaggedUnion({
   DomainTransferred: { domainId: DomainId },
   /** It did not come, for a reason in the words of the registrar. */
   DomainTransferFailed: { domainId: DomainId, reason: Schema.String },
+  /** Staff have stopped it, for a reason in their words. */
+  DomainTransferStopped: { domainId: DomainId, reason: Schema.String },
   DomainRenewed: { domainId: DomainId },
   /** Somebody else had it, and the customer wanted to know of this day. */
   DomainFree: { name: HostName },
@@ -624,6 +626,7 @@ const mails = {
   DomainTransferBegun: ["domain", "services"],
   DomainTransferred: ["domain", "services"],
   DomainTransferFailed: ["domain", "services"],
+  DomainTransferStopped: ["domain", "services"],
   DomainRenewed: ["domain", "services"],
   DomainFree: ["domain", "services"],
   DomainOffered: ["domain", "services"],

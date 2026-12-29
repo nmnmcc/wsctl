@@ -180,6 +180,8 @@ export const sales = {
     byServer: "Server default",
     endsRunning: "Delete running services too",
     endsRunningHint: "With all their data, unless another service uses the account; registered domains stay",
+    stopsTransfers: "Stop transfers in progress too",
+    stopsTransfersHint: "The domains stay at their current registrars; otherwise they arrive and are owed for",
     reopen: "Set back to pending",
     reopenQuestion: (number: string) => `Set order ${number} back to pending`,
     reopenConsequence: "Ended items wait for setup and are invoiced again unless paid",
@@ -737,6 +739,12 @@ export const sales = {
     mailed: "Emailed to the registrant",
     editHint: "At the registrar, only the extras change",
     byHand: "None (manual)",
+    recall: {
+      title: "Stop transfer",
+      about: "The domain stays at its current registrar; the transfer can be started again",
+      hint: "In the email to the customer",
+      done: "Transfer stopped",
+    },
     noLanguage: "Not given",
     registry: {
       title: "Registry",

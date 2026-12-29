@@ -108,6 +108,7 @@ export const DomainAction = Schema.Literals([
   "hosts",
   "sign",
   "unsign",
+  "recall",
   "release",
   "removal",
 ]);

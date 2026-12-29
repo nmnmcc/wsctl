@@ -189,6 +189,8 @@ export const sales: StaffTexts["sales"] = {
     byServer: "A definida no servidor",
     endsRunning: "Excluir também os serviços ativos",
     endsRunningHint: "Com todos os dados, a menos que outro serviço use a conta; domínios registrados permanecem",
+    stopsTransfers: "Parar também as transferências em andamento",
+    stopsTransfersHint: "Os domínios permanecem nos registradores atuais; caso contrário, chegam e são devidos",
     reopen: "Voltar para pendente",
     reopenQuestion: (number: string) => `Voltar pedido ${number} para pendente`,
     reopenConsequence: "O que terminou volta a aguardar instalação e, se não pago, é faturado de novo",
@@ -748,6 +750,12 @@ export const sales: StaffTexts["sales"] = {
     mailed: "Enviado ao titular por e-mail",
     editHint: "No registrador, só os adicionais mudam",
     byHand: "Nenhum, gestão manual",
+    recall: {
+      title: "Parar transferência",
+      about: "O domínio permanece no registrador atual; a transferência pode recomeçar",
+      hint: "No e-mail ao cliente",
+      done: "Transferência parada",
+    },
     noLanguage: "Não informado",
     registry: {
       title: "Registro",

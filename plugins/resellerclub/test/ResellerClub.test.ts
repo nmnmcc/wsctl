@@ -1081,6 +1081,15 @@ layer(database())("ResellerClub", (it) => {
 
   it.effect("gives a domain up and gets it back, each once", () =>
     Effect.gen(function* () {
+      const coming = yield* open({ "domains/details-by-name": details(), "domains/cancel-transfer": told("Success") });
+      yield* extra(coming.registrar.recall)(name);
+      assert.deepStrictEqual(yield* coming.calls, [lookup, ["domains/cancel-transfer", { "order-id": "62000001" }]]);
+      const late = yield* open({
+        "domains/details-by-name": details(),
+        "domains/cancel-transfer": told({ status: "ERROR", message: "The transfer is approved already." }),
+      });
+      assert.strictEqual((yield* failureOf(extra(late.registrar.recall)(name))).reason, "Refused");
+
       const active = yield* open({ "domains/details-by-name": details(), "domains/delete": done });
       yield* extra(active.registrar.restore)(name, null);
       yield* extra(active.registrar.removal)(name);

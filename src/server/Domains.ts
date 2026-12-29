@@ -193,6 +193,7 @@ export const isInState = (
     hosts: isOpen,
     sign: isOpen,
     unsign: isOpen,
+    recall: status === "pending_transfer",
     release: isOpen && String.endsWith(".uk")(name),
     removal: isOpen,
   }[action];
@@ -235,6 +236,10 @@ export const offeredAt = (at: RegistrarName | null) =>
     const needed = abilityFor(action);
     return needed === null || Array.contains(abilities, needed);
   });
+
+/** Whether the transfer of a domain is under way, and its registrar can stop it. */
+export const isStoppable = ({ registrar: at, status }: Pick<Domain, "registrar" | "status">) =>
+  Effect.map(offeredAt(at), (isOffered) => status === "pending_transfer" && isOffered("recall"));
 
 /**
  * The days of a domain whose registrar says when it expires. That day counts

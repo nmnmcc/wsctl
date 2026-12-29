@@ -122,10 +122,11 @@ export const refusalFields = <M>(
 };
 
 /** What the form begins with. What was paid goes back where it came from, or as near as can be. */
-export const firstRefusal = (paid: Paid | null): Asked => ({
+export const firstRefusal = (paid: Paid | null, stopsTransfers = false): Asked => ({
   reason: "unavailable",
   money: paid === null ? "keep" : paid.provider === null ? "credit" : "provider",
   message: "",
   isMailed: true,
   endsRunning: false,
+  stopsTransfers,
 });

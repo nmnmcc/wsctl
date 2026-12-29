@@ -256,7 +256,10 @@ accepted already has the same form in its menu, as **Cancel order**.
   mail, and it is off at first if the reason is fraud. A credit note is mailed in any case.
 - What runs already stays, with its lines on the invoice. **Delete running services too** ends it as well, with
   everything on the servers, and needs the permission to have panels do something. Domains that are registered stay in
-  any case, and so do those that are on their way: wsctl cannot stop a registrar, and such a domain comes all the same.
+  any case.
+- A domain whose transfer is still under way comes all the same, and you pay for it. Where [the registrar can stop
+  it](integrations.md#registrars), **Stop transfers in progress too** is ticked, and the domain goes with the order. If the
+  registrar refuses that, as the domain is about to come, the order stays as it is, and you are told why.
 - Before you send the form, it says what comes of it: the credit note with its number and amount, invoices that go, and who
   gets a mail.
 - If the provider does not pay back, the order is refused all the same and the money becomes credit. You are told, and can pay
@@ -1383,6 +1386,10 @@ Most registries want a **transfer code**, also called auth code or EPP code, whi
 not wait for it. If it is missing once everything else is settled, the customer gets a mail, and their order and the page of the domain
 say so. They enter the code there, and the transfer begins at once. If a transfer comes to nothing, that page has the reason
 in the words of the registrar, and they begin it again with another code. An account can do so 20 times in a day.
+
+Staff stop a transfer that is still under way with **Stop transfer** in the menu of the domain, where [the registrar can do
+that](integrations.md#registrars). The domain stays where it is. The customer gets a mail with the reason that you write, and can
+begin the transfer again. The order stays as it is, with what was paid for it, until you [reject it](#what-staff-do-with-an-order).
 
 What a customer has paid at the former registrar is not lost: the registry adds the years of the order to it. The domain is
 due with you when all of that is over, which the registrar says once the transfer is done. The cart names no day before that.

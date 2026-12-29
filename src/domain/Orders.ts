@@ -172,6 +172,11 @@ export const Refusal = Schema.Struct({
   isMailed: Schema.Boolean,
   /** Whether what runs already is deleted. If not, it goes on and is owed for. */
   endsRunning: Schema.Boolean,
+  /**
+   * Whether registrars stop the transfers of domains that are under way, where they can. The order stays as it is if one
+   * of them refuses that. If not, the domains come and are owed for.
+   */
+  stopsTransfers: Schema.Boolean,
 });
 export type Refusal = typeof Refusal.Type;
 
@@ -505,7 +510,13 @@ export const StaffOrderView = Schema.Struct({
     }),
   ),
   domains: Schema.Array(
-    Schema.Struct({ ...OrderedDomain.fields, registrar: Schema.NullOr(RegistrarName), ...renewing }),
+    Schema.Struct({
+      ...OrderedDomain.fields,
+      registrar: Schema.NullOr(RegistrarName),
+      /** Whether its transfer is under way, and the registrar can stop it. */
+      isStoppable: Schema.Boolean,
+      ...renewing,
+    }),
   ),
   /** The code that was used, with what it takes off. */
   promotion: Schema.NullOr(Schema.Struct({ code: Schema.String, discount: Discount })),

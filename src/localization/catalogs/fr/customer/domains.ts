@@ -93,7 +93,7 @@ export const domains: CustomerTexts["domains"] = {
       transfer: (domain) => `Transfert de ${domain}`,
     },
     begin: "Lancer le transfert",
-    failed: "Le transfert a échoué",
+    failed: "Transfert non abouti",
     codeSaved: "Code de transfert enregistré",
   },
   dns: {

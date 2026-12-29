@@ -213,6 +213,7 @@ export type Said =
   | "take_back"
   | "taxed"
   | "transfer_again"
+  | "transfer_stopped"
   | "transfer_code"
   | "transfer_consent"
   | "unknown"
@@ -455,6 +456,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   DomainTransferBegun: [rows("domain"), say("transfer_consent"), link],
   DomainTransferred: [rows("domain", maybe("expiresOn")), link],
   DomainTransferFailed: [rows("domain", maybe("reason")), say("transfer_again"), link],
+  DomainTransferStopped: [rows("domain", "reason"), say("transfer_stopped"), link],
   DomainRenewed: [rows("domain", maybe("expiresOn")), link],
   DomainFree: [rows("domain"), say("first_come"), link],
   DomainOffered: [rows("domain", maybe("expiresOn"), "openUntil"), link],

@@ -630,7 +630,7 @@ export const find = (id: OrderId) =>
           },
         },
         domains: {
-          columns: { id: true, kind: true, status: true, orderedFrom: true },
+          columns: { id: true, kind: true, registrar: true, status: true, orderedFrom: true },
           with: { tld: { columns: { acceptanceRequired: true } } },
         },
       },
@@ -1237,18 +1237,20 @@ export const note = Effect.fn("Orders.note")(function* (id: OrderId, { notes }: 
 });
 
 /** What the things in an order cost from now on, where they are, and what was chosen with them. */
-const goingOn = Effect.fnUntraced(function* ({ customer, services }: Details) {
+const goingOn = Effect.fnUntraced(function* ({ customer, domains, services }: Details) {
   const { settings } = yield* Office;
   const chosen = yield* Services.chosenAmong(Array.map(services, Struct.get("choices")));
   const { due } = payerFrom(customer, yield* Taxes.now);
+  const stoppable = Array.map(yield* Effect.filter(domains, Domains.isStoppable), Struct.get("id"));
   return {
     keptFor: (service: Details["services"][number]) => ({
       server: service.server ?? service.parent?.server ?? null,
       options: chosen(service.choices),
       recurring: renewalOf(service) === null ? null : due(service.recurringAmount, itemTaxable(service)),
     }),
-    heldFor: ({ recurringAmount, registrar, status: now }: Details["domains"][number]) => ({
+    heldFor: ({ id, recurringAmount, registrar, status: now }: Details["domains"][number]) => ({
       registrar,
+      isStoppable: Array.contains(stoppable, id),
       recurring: isOpenDomain(now) ? due(recurringAmount, { taxable: settings.taxDomains }) : null,
     }),
   };

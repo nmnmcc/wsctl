@@ -480,6 +480,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       hosts: `Modification des serveurs de noms sous le domaine ${format.host(domain)}`,
       sign: `Activation de DNSSEC pour ${format.host(domain)}`,
       unsign: `Désactivation de DNSSEC pour ${format.host(domain)}`,
+      recall: `Arrêt du transfert de ${format.host(domain)}`,
       release: `Remise du domaine ${format.host(domain)} à un autre bureau d’enregistrement`,
       removal: `Suppression du domaine ${format.host(domain)} demandée`,
     })[action],

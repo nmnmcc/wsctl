@@ -157,7 +157,7 @@ export const registry: RegistryWords = {
       iodef: "Signaler les infractions",
     },
     authority: "Autorité de certification",
-    authorityHint: "Format : letsencrypt.org ; « ; » pour aucune",
+    authorityHint: "Format : letsencrypt.org ; « ; » pour aucune",
     reports: "Signaler à",
     isCritical: "Critique (indicateur 128)",
     url: "Adresse web",

@@ -22,8 +22,9 @@ import * as Holds from "./Holds.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
-import { accountWording, asked, auditAccount, inquiry, Office, operation } from "./Operation.ts";
-import { find, type Found, isUntouched, reference, withOwnerOf } from "./Orders.ts";
+import * as Management from "./Management.ts";
+import { accountWording, asked, auditAccount, inquiry, ofAccount, Office, operation } from "./Operation.ts";
+import { find, type Found, isUntouched, ownerOf, reference, withOwnerOf } from "./Orders.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
 import { ofCustomer, ofOrder } from "./Reference.ts";
@@ -99,11 +100,14 @@ export const dropDomains = Effect.fn("Withdrawals.dropDomains")(function* (
 ) {
   const writer = yield* Writer;
   const { domains } = tables;
-  const unregistered = yield* writer
-    .update(domains)
-    .set({ status })
-    .where(and(inArray(domains.id, [...ids]), eq(domains.status, "pending"), isNull(domains.orderedFrom)))
-    .returning({ id: domains.id });
+  const unregistered = yield* (
+    writer
+      .update(domains)
+      // Whoever brings the order back pays for it or has it accepted once more, before a transfer begins again.
+      .set({ status, codeAskedAt: null, transferFailure: null })
+      .where(and(inArray(domains.id, [...ids]), eq(domains.status, "pending"), isNull(domains.orderedFrom)))
+      .returning({ id: domains.id })
+  );
   yield* Effect.forEach(unregistered, ({ id }) => Domains.endExtras(id), { discard: true });
   return unregistered;
 });
@@ -111,9 +115,9 @@ export const dropDomains = Effect.fn("Withdrawals.dropDomains")(function* (
 /**
  * Withdraws an order: whatever was not set up yet, and what is unpaid for it.
  * What runs already goes on and is owed for, unless it shall be deleted. So
- * does a domain that its registrar was told to get: it comes all the same, and
- * the operator pays for it. Answers which services and domains go with the
- * order.
+ * does a domain that its registrar was told to get, unless it was stopped
+ * before: it comes all the same, and the operator pays for it. Answers which
+ * services and domains go with the order.
  */
 export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (id: OrderId, { endsRunning, reason }: Withdrawal) {
   const status = reason === "fraud" ? "fraud" : "cancelled";
@@ -191,6 +195,27 @@ const giveBack = Effect.fnUntraced(function* (order: Found, gone: Part, isReturn
   return { correctionId, invoiceId: invoice.id, refunds };
 });
 
+/** The domains of an order whose transfers registrars can stop. */
+const stoppable = (order: Found) => Effect.filter(order.domains, Domains.isStoppable);
+
+/** Has registrars stop the transfers of an order, as nobody can once it is withdrawn. */
+const stopTransfers = Effect.fnUntraced(function* (id: OrderId) {
+  const { customerId, transfers } = yield* inquiry(
+    Effect.gen(function* () {
+      const owner = yield* ownerOf(id);
+      const order = yield* ofAccount(owner)(asked(find(id)));
+      if (isWithdrawn(order)) return yield* Ledger.refuse("order_not_pending");
+      return { customerId: owner, transfers: yield* stoppable(order) };
+    }),
+  );
+  // Whoever ordered them hears of the order, and not of each domain in it.
+  yield* Effect.forEach(
+    transfers,
+    ({ id: domain }) => Management.recall({ customerId, id: domain }, "", () => Effect.void),
+    { discard: true },
+  );
+});
+
 /** Withdraws an order as staff have decided, and tells its customer. */
 const settle = Effect.fnUntraced(function* (id: OrderId, { isMailed, message, money, ...withdrawal }: Refusal) {
   const order = yield* asked(find(id));
@@ -202,6 +227,7 @@ const settle = Effect.fnUntraced(function* (id: OrderId, { isMailed, message, mo
 
 /** Refuses an order and gives back what was paid for it. It is refused even if the payment provider pays nothing back. */
 export const refuse = Effect.fn("Withdrawals.refuse")(function* (id: OrderId, refusal: Refusal) {
+  if (refusal.stopsTransfers) yield* stopTransfers(id);
   const given = yield* operation(withOwnerOf(id)(settle(id, refusal)));
   if (given === null) return;
   yield* Effect.forEach(
@@ -220,6 +246,17 @@ export const refuse = Effect.fn("Withdrawals.refuse")(function* (id: OrderId, re
   );
 });
 
+/** The same as if registrars had stopped the transfers that they can stop, for looking ahead. */
+const imagined = Effect.fnUntraced(function* (id: OrderId, refusal: Refusal) {
+  if (refusal.stopsTransfers) {
+    const transfers = yield* stoppable(yield* asked(find(id)));
+    yield* Effect.forEach(transfers, ({ id: domain }) => Domains.update(domain, { status: "pending" }), {
+      discard: true,
+    });
+  }
+  return yield* settle(id, refusal);
+});
+
 /**
  * What it would bring with it to refuse some orders: the credit notes, the invoices that go, and the mails. If none of them
  * can be refused, it is refused as the first of them is.
@@ -232,7 +269,7 @@ export const foresee = Effect.fn("Withdrawals.foresee")(function* (ids: Readonly
   return yield* foretold(
     Array.dedupe(Array.map(orders, Struct.get("customerId"))),
     Effect.gen(function* () {
-      const tried = yield* Effect.forEach(orders, ({ id }) => Effect.result(withOwnerOf(id)(settle(id, refusal))));
+      const tried = yield* Effect.forEach(orders, ({ id }) => Effect.result(withOwnerOf(id)(imagined(id, refusal))));
       const [settled, failures] = Array.partition(tried, (each) => each);
       const [failure] = failures;
       if (failure !== undefined && Array.isReadonlyArrayEmpty(settled)) return yield* failure;

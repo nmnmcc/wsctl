@@ -118,6 +118,8 @@ export const Ability = Schema.Literals([
   "signing",
   /** Gives a domain of the United Kingdom to another registrar. */
   "release",
+  /** Stops the transfer of a domain that is still under way to it. */
+  "recall",
   /** Deletes a domain before it expires. */
   "removal",
   /** Gets a domain back that the registry is about to delete. */

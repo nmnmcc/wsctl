@@ -15,6 +15,7 @@ import {
   StaffDomainEntry,
   StaffDomainFilter,
   StaffDomainView,
+  TransferStop,
   WorkDone,
 } from "../Domains.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
@@ -90,6 +91,13 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
       NeedsOfStaff,
       "services.commands",
     ),
+    /**
+     * Stops the transfer of a domain that is still under way, where the registrar can do that, and tells the customer why.
+     * The domain stays where it is. The transfer can begin again.
+     */
+    HttpApiEndpoint.post("recall", "/domains/:id/recall", { params, payload: TransferStop, error: limited })
+      .middleware(Confirmed)
+      .annotate(NeedsOfStaff, "services.commands"),
     /** Where registrars knew something else than what was recorded. A record follows its registrar with `sync`. */
     HttpApiEndpoint.get("findings", "/domain-findings", {
       query: DomainFindingFilter,
