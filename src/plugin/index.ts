@@ -20,6 +20,7 @@ export * as Money from "./Money.ts";
 export * as Panel from "./Panel.ts";
 export * as Plugin from "./Plugin.ts";
 export * as Random from "./Random.ts";
+export * as RateSource from "./RateSource.ts";
 export * as Registrar from "./Registrar.ts";
 export * as Sameness from "./Sameness.ts";
 export * as Setting from "./Setting.ts";

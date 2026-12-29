@@ -262,7 +262,7 @@ export const hooks: StaffTexts["hooks"] = {
     TotpDisabled: "Anmeldung in zwei Schritten ausgeschaltet",
     UnionRulesAdded: "Steuerregeln für die Europäische Union hinzugefügt",
     TaxRateChanged: "Steuersatz an den veröffentlichten angepasst",
-    ExchangeRatesTaken: "Wechselkurse einer Zentralbank übernommen",
+    ExchangeRatesTaken: "Veröffentlichte Wechselkurse übernommen",
     TodoAdded: "Aufgabe des Teams hinzugefügt",
     TodoEdited: "Aufgabe des Teams bearbeitet",
     TodoHanded: "Aufgabe des Teams übergeben",

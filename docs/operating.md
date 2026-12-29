@@ -9,7 +9,7 @@ order: 11
 Once a day, from the **Time of the daily work** on, wsctl does this, in this order:
 
 1. follows the [tax rates](billing.md#rates-of-the-european-union) that are published,
-2. takes the [exchange rates](billing.md#several-currencies) of the European Central Bank, if **Update exchange rates from the European Central Bank every day** in **Settings → Currencies** is on,
+2. takes the [exchange rates](billing.md#several-currencies) that are published, if **Update exchange rates every day** in **Settings → Currencies** is on,
 3. asks the registrars what [extensions cost](billing.md#costs-and-margins), and sets the prices whose rule says so,
 4. asks the payment providers what they have [sent to your bank](billing.md#transfers-that-your-bank-tells-of),
 5. brings the prices of premium names of domains up to date,

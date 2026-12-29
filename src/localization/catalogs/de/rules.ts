@@ -238,7 +238,7 @@ export const rule: Messages["rule"] = {
   handover_to_owner: "Gehört bereits zu diesem Kundenkonto",
   first_invoice_unpaid: "Erste Rechnung der Bestellung unbezahlt",
   dispute_not_answerable: "Zahlungsanfechtung nur beim Zahlungsanbieter zu beantworten",
-  currency_not_published: "Kein Kurs der Europäischen Zentralbank für die Standardwährung",
+  currency_not_published: "Kein veröffentlichter Kurs für die Standardwährung",
   tax_rate_not_published: "Für diesen Staat ist kein Satz veröffentlicht",
   invoice_on_hold: "Rechnung zurückgestellt",
   invoice_renewal_exists: "Unbezahlte Rechnung bereits vorhanden",

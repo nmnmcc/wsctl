@@ -236,7 +236,7 @@ export const rule: Messages["rule"] = {
   handover_to_owner: "已属于该客户",
   first_invoice_unpaid: "订单的首张账单未付",
   dispute_not_answerable: "争议只能在支付平台处理",
-  currency_not_published: "欧洲中央银行没有默认货币的汇率",
+  currency_not_published: "没有默认货币的公布汇率",
   tax_rate_not_published: "没有该国公布的税率",
   invoice_on_hold: "账单已搁置",
   invoice_renewal_exists: "已有未付账单",

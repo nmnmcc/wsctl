@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { and, eq } from "drizzle-orm";
-import { Array, Effect, HashMap, Ref, Result, Struct } from "effect";
+import { Array, Effect, HashMap, Redacted, Ref, Result, Struct } from "effect";
 
 import { Amount, zero } from "#domain/Amount";
 import { convert, type Quoted } from "#domain/Money";
@@ -8,6 +8,7 @@ import { CurrencyCode, Extension } from "#domain/Text";
 import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Modules from "#server/Modules";
 import { inquiry, operation } from "#server/Operation";
 
 import * as World from "../support/world.ts";
@@ -15,6 +16,7 @@ import * as World from "../support/world.ts";
 const eur = CurrencyCode.make("EUR");
 const jpy = CurrencyCode.make("JPY");
 const chf = CurrencyCode.make("CHF");
+const kes = CurrencyCode.make("KES");
 const com = Extension.make(".com");
 
 /** What a euro was worth on a day in December. */
@@ -29,6 +31,14 @@ const asked = World.Outside.use(({ calls }) =>
     Array.filter((call) => call === "exchange rates"),
   ),
 );
+
+/** Has a service know rates besides the bank, or not any more. */
+const use = (enabled: boolean) =>
+  Modules.saveRateSource({
+    name: "open-exchange-rates",
+    enabled,
+    settings: { appId: Redacted.make("a1b2") },
+  });
 
 /** Asks the bank, and takes what it says. */
 const taking = Effect.andThen(Currencies.lookUp, operation(Currencies.takeRates));
@@ -166,18 +176,17 @@ layer(World.layer, { buildPerTest: true })("Exchange rates", (test) => {
       );
       yield* World.addCustomer();
       const seen = inquiry(Currencies.exchangeView);
-      World.isWith(yield* seen, { publishedOn: null, prices: [], repriced: 0 });
+      World.isWith(yield* seen, { prices: [], repriced: 0 });
 
       yield* publish(december);
       yield* Currencies.lookUp;
-      const { currencies, prices, publishedOn } = yield* seen;
-      assert.strictEqual(publishedOn, World.begin);
+      const { currencies, prices } = yield* seen;
       assert.deepStrictEqual(prices, [], "they do not follow");
       assert.deepStrictEqual(
         Array.map(currencies, ({ code, customers, published, rate }) => [code, customers, rate, published]),
         [
           [World.usd, 1, 1, null],
-          [jpy, 0, 150, 172.87 / 1.0704],
+          [jpy, 0, 150, { rate: 172.87 / 1.0704, day: World.begin, by: null }],
         ],
       );
 
@@ -206,6 +215,61 @@ layer(World.layer, { buildPerTest: true })("Exchange rates", (test) => {
       const refusal = yield* Effect.flip(taking);
       assert.strictEqual("rule" in refusal ? refusal.rule : refusal._tag, "currency_not_published");
       assert.deepStrictEqual(yield* ratesNow, before);
+    }),
+  );
+
+  test.effect("come from the sources of plugins first, and from the bank for what those do not know", () =>
+    Effect.gen(function* () {
+      yield* operation(Currencies.add({ code: chf, decimals: 2, rate: 0.95 }));
+      yield* operation(Currencies.add({ code: kes, decimals: 2, rate: 100 }));
+      yield* publish(december);
+      const { otherRates, trouble } = yield* World.Outside;
+      yield* Ref.set(otherRates, HashMap.make([World.usd, 1], [kes, 129.2], [CurrencyCode.make("EUR"), 0.9]));
+      const publishedNow = Effect.map(inquiry(Currencies.exchangeView), ({ currencies }) =>
+        Array.map(currencies, ({ code, published }) => [code, published]),
+      );
+      const ofBank = [
+        [World.usd, null],
+        [chf, null],
+        [jpy, { rate: 172.87 / 1.0704, day: World.begin, by: null }],
+        [kes, null],
+      ];
+      yield* Currencies.lookUp;
+      assert.deepStrictEqual<unknown>(yield* publishedNow, ofBank);
+
+      yield* use(true);
+      yield* Currencies.lookUp;
+      const ofBoth = [
+        [World.usd, null],
+        [chf, null],
+        // Both know the dollar, so that is where they meet.
+        [jpy, { rate: 172.87 * (1 / 1.0704), day: World.begin, by: null }],
+        [kes, { rate: 129.2, day: "2025-01-14", by: "open-exchange-rates" }],
+      ];
+      assert.deepStrictEqual<unknown>(yield* publishedNow, ofBoth);
+
+      yield* Ref.set(trouble, World.unreachable);
+      assert.strictEqual((yield* Effect.flip(Currencies.lookUp))._tag, "ModuleError");
+      yield* Ref.set(trouble, undefined);
+      assert.deepStrictEqual<unknown>(yield* publishedNow, ofBoth, "nothing is taken from the others alone");
+
+      yield* use(false);
+      yield* Currencies.lookUp;
+      assert.deepStrictEqual<unknown>(yield* publishedNow, ofBank);
+    }),
+  );
+
+  test.effect("are not asked of the bank if other sources know all of the currencies", () =>
+    Effect.gen(function* () {
+      const { otherRates } = yield* World.Outside;
+      yield* Ref.set(otherRates, HashMap.make([World.usd, 1], [jpy, 157]));
+      yield* use(true);
+      yield* taking;
+      assert.deepStrictEqual(yield* ratesNow, [
+        [World.usd, 1],
+        [jpy, 157],
+      ]);
+      assert.deepStrictEqual(yield* asked, []);
     }),
   );
 

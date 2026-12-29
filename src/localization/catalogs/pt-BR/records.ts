@@ -144,6 +144,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "proteção contra robôs",
   application: "aplicativo",
   accessPoint: "ponto de acesso Peppol",
+  rateSource: "fonte de taxas de câmbio",
   connector: "conector",
   authority: "autoridade fiscal",
   staffNote: "nota",
@@ -774,8 +775,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `${plural(format.count(rules), { one: `${format.number(rules)} regra de imposto adicionada`, many: `${format.number(rules)} de regras de imposto adicionadas`, other: `${format.number(rules)} regras de imposto adicionadas` })} para a União Europeia`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>
     pricesFollowed
-      ? `Taxas de câmbio do Banco Central Europeu de ${format.day(day)} adotadas; preços ajustados`
-      : `Taxas de câmbio do Banco Central Europeu de ${format.day(day)} adotadas`,
+      ? `Taxas de câmbio publicadas em ${format.day(day)} adotadas; preços ajustados`
+      : `Taxas de câmbio publicadas em ${format.day(day)} adotadas`,
   TaxRateChanged: ({ before, country, rate }) =>
     `Alíquota alterada de ${format.rate(before)} para ${format.rate(rate)} (${format.country(country)})`,
   JobFailed: ({ task, subject }) =>

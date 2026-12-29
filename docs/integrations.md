@@ -14,7 +14,7 @@ environment first, with each thing that you will need: set up, suspend, reactiva
 ## Whether a connection works
 
 **Settings → All connections** has everything outside that wsctl works with in one list: payment providers, registrars,
-mail accounts, notifications, services to sign in with, your own applications, access points, tax authorities, and the other systems of
+mail accounts, notifications, services to sign in with, your own applications, access points, tax authorities, sources of exchange rates, and the other systems of
 yours that [a plugin](plugins.md#a-connector) tells of what happens. What does not work, or waits for
 somebody's consent, stands at the top, and the number in red beside **Connections** says how much of that there is. Each
 connection has
@@ -38,7 +38,7 @@ knows of it.
 asks the other system with what you have just filled in, and saves nothing of it. A secret that you leave empty is then the one that is
 stored, unless you have entered another address for it to go to.
 
-The page of an account at a payment provider, a registrar, an access point, a tax authority or another system shows more: the last 30
+The page of an account at a payment provider, a registrar, an access point, a tax authority, a source of exchange rates or another system shows more: the last 30
 days, how many calls there were today and how many got no answer, how long an answer took on average in these days, whether
 the account is one for tests where the provider tells, the last test, the settings, and the last calls. The test has a line for
 each thing that was asked, with how long it took: whether wsctl is let in, whose account it is at a payment provider that

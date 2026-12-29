@@ -13,6 +13,7 @@ import type { AccessPoint } from "#server/modules/AccessPoint";
 import type { Authority, Nature as AuthorityNature } from "#server/modules/Authority";
 import type { Connector } from "#server/modules/Connector";
 import { settingsIn } from "#server/modules/Discretion";
+import type { RateSource } from "#server/modules/ExchangeRates";
 import type { Gateway, Nature as GatewayNature } from "#server/modules/Gateway";
 import type { Http } from "#server/modules/Http";
 import type { ModuleError } from "#server/modules/ModuleError";
@@ -84,6 +85,13 @@ export interface RegistrarKind<S extends Settings = Settings> extends Kind<S, Re
 export interface AccessPointKind<S extends Settings = Settings> extends Kind<S, AccessPoint> {}
 
 /**
+ * A source of exchange rates.
+ *
+ * @since 0.1.0
+ */
+export interface RateSourceKind<S extends Settings = Settings> extends Kind<S, RateSource> {}
+
+/**
  * A system that is told of what happens in wsctl.
  *
  * @since 0.1.0
@@ -124,6 +132,7 @@ export interface Provides {
   readonly panels?: Readonly<Record<string, PanelKind>>;
   readonly registrars?: Readonly<Record<string, RegistrarKind>>;
   readonly accessPoints?: Readonly<Record<string, AccessPointKind>>;
+  readonly rateSources?: Readonly<Record<string, RateSourceKind>>;
   readonly connectors?: Readonly<Record<string, ConnectorKind>>;
 }
 

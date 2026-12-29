@@ -257,7 +257,7 @@ export const hooks: StaffTexts["hooks"] = {
     TotpDisabled: "2 段階認証の無効化",
     UnionRulesAdded: "欧州連合の税率ルールの追加",
     TaxRateChanged: "公表税率への税率の変更",
-    ExchangeRatesTaken: "中央銀行の為替レートの取得",
+    ExchangeRatesTaken: "公表された為替レートの適用",
     TodoAdded: "スタッフのタスクの追加",
     TodoEdited: "スタッフのタスクの編集",
     TodoHanded: "スタッフのタスクの割り当て",

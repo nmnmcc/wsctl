@@ -14,6 +14,7 @@ export const connections: StaffTexts["connections"] = {
     signIn: "ログインサービス",
     accessPoint: "アクセスポイント",
     authority: "税務当局",
+    rateSource: "為替レート",
     connector: "その他のシステム",
   },
   funds: {

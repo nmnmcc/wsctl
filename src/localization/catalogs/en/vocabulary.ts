@@ -584,7 +584,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   dailyTask: {
     tax_rates: "Published tax rates applied",
-    exchange_rates: "Exchange rates updated from the European Central Bank",
+    exchange_rates: "Exchange rates updated",
     costs: "Costs of domain extensions read from the registrars",
     settlements: "Payouts read from the payment providers",
     reprice: "Prices of premium domains updated",

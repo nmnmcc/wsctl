@@ -238,7 +238,7 @@ export const rule: Messages["rule"] = {
   handover_to_owner: "Já pertence a este cliente",
   first_invoice_unpaid: "Primeira fatura do pedido não paga",
   dispute_not_answerable: "Contestação só pode ser respondida no provedor de pagamento",
-  currency_not_published: "Sem taxa do Banco Central Europeu para a moeda padrão",
+  currency_not_published: "Sem taxa publicada para a moeda padrão",
   tax_rate_not_published: "Nenhuma alíquota publicada para este país",
   invoice_on_hold: "Fatura suspensa",
   invoice_renewal_exists: "Já existe uma fatura não paga",

@@ -21,6 +21,7 @@ import { CurrencyEdit, CurrencyInput, type CurrencyView, type ExchangeView } fro
 import { usualDecimals } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { CurrencyCode } from "#domain/Text";
+import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -107,7 +108,7 @@ export const Currencies = Html.component({
       const { texts, words } = h.reads;
       const { catalog, setup, titles } = texts;
       const own = setup.currencies;
-      const { format } = words;
+      const { format, naming } = words;
       const { common, vocabulary } = words.messages;
       const { edit, standard } = h.props.route.search;
       const decimals = { label: own.decimals, hint: own.decimalsHint };
@@ -181,7 +182,7 @@ export const Currencies = Html.component({
         );
       };
 
-      const list = ({ currencies, publishedOn }: ExchangeView, main: CurrencyView) =>
+      const list = ({ currencies }: ExchangeView, main: CurrencyView) =>
         Table(h, words, {
           rows: currencies,
           key: ({ code }) => code,
@@ -195,16 +196,23 @@ export const Currencies = Html.component({
             { name: setup.name, cell: ({ code }) => format.currency(code) },
             { name: titles.Customers, isNumber: true, cell: ({ customers }) => format.number(customers) },
             { name: `1 ${main.code}`, isNumber: true, cell: ({ rate }) => rateText(rate) },
-            ...(publishedOn === null
-              ? []
-              : [
-                  {
-                    name: own.published(format.day(publishedOn)),
-                    isNumber: true,
-                    cell: ({ published }: ExchangeView["currencies"][number]) =>
-                      published === null ? "–" : rateText(published),
-                  },
-                ]),
+            {
+              name: own.published,
+              isNumber: true,
+              cell: ({ published }) =>
+                published &&
+                h.div.children(
+                  rateText(published.rate),
+                  h.div
+                    .class("small faint")
+                    .children(
+                      own.publishedBy(
+                        published.by === null ? own.bank : moduleName(published.by, naming),
+                        format.day(published.day),
+                      ),
+                    ),
+                ),
+            },
             {
               name: own.standard,
               cell: ({ code, isDefault }) =>
@@ -294,7 +302,7 @@ export const Currencies = Html.component({
         AsyncResult.value(h.queries.exchange),
         ({ currencies, prices }) =>
           Array.isReadonlyArrayNonEmpty(prices) ||
-          Array.some(currencies, ({ published, rate }) => published !== null && published !== rate),
+          Array.some(currencies, ({ published, rate }) => published !== null && published.rate !== rate),
       );
 
       return Page(h, {

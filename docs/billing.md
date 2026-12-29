@@ -2683,12 +2683,16 @@ the customer is charged, for whoever asks you for that.
 Each account has one currency, for good once there is an order, an invoice or credit. Products, options and domains have
 their own price in each. What has no price in a currency is not offered in it.
 
-The exchange rates are yours to enter, or those of the European Central Bank. In **Settings → Currencies**, **Look up bank
-rates** shows them beside yours and changes nothing. If prices follow the rates, the page also shows what each product would
-cost by them. **Apply bank rates** has them hold. With **Update exchange rates from the European Central Bank every day**
-both happen with the daily work. The bank publishes about 30 currencies on working days, as what one euro is worth in
-each. wsctl tells them in your default currency, which has to be among them. A currency that the bank does not publish
-keeps the rate that you entered.
+The exchange rates are yours to enter, or those that are published. In **Settings → Currencies**, **Look up published
+rates** shows them beside yours, with who has published each and when, and changes nothing. If prices follow the rates, the page also shows what each product would
+cost by them. **Apply published rates** has them hold. With **Update exchange rates every day**
+both happen with the daily work. wsctl tells them in your default currency, which has to be among them. A currency for which nobody
+publishes a rate keeps the one that you entered.
+
+The European Central Bank publishes about 30 currencies on working days. For others, such as many of Africa, South America and the Gulf,
+set up **Open Exchange Rates** in **Settings → All connections → New connection**, which needs an account there, or [a
+plugin](plugins.md#a-source-of-exchange-rates) for the bank that your country goes by. Such a source goes first, and the European Central
+Bank has what it lacks. As long as one of them does not answer, all rates stay as they are.
 
 The rates propose prices that are missing, and convert what you have set once for everybody in your default currency, such as
 the late fee and the fixed commission. With **Adjust prices to the exchange rates** they set prices as well: whenever rates are taken, each price in

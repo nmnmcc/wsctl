@@ -52,6 +52,7 @@ import type { AccessPoint, AccessPointModule } from "../modules/AccessPoint.ts";
 import type { Authority, AuthorityModule } from "../modules/Authority.ts";
 import type { Connector, ConnectorModule } from "../modules/Connector.ts";
 import { discreet, settingsIn } from "../modules/Discretion.ts";
+import type { RateSource, RateSourceModule } from "../modules/ExchangeRates.ts";
 import type { Gateway, GatewayModule } from "../modules/Gateway.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
 import type { PanelDriver, PanelModule } from "../modules/Panel.ts";
@@ -142,6 +143,7 @@ const Needed = Schema.Struct({
   panels: wordsOf(PanelWords),
   registrars: wordsOf(ModuleWords),
   accessPoints: wordsOf(ModuleWords),
+  rateSources: wordsOf(ModuleWords),
   connectors: wordsOf(ModuleWords),
 });
 
@@ -231,6 +233,13 @@ const authorities: Family<Kinds.AuthorityKind, typeof ModuleWords.Type, Authorit
 const accessPoints: Family<Kinds.AccessPointKind, typeof ModuleWords.Type, AccessPointModule> = {
   shelf: "accessPoints",
   called: "access point",
+  wrong: () => [],
+  load: (kind, module, _, shared) => Effect.succeed({ ...account(kind, module, shared), nature: null }),
+};
+
+const rateSources: Family<Kinds.RateSourceKind, typeof ModuleWords.Type, RateSourceModule> = {
+  shelf: "rateSources",
+  called: "source of exchange rates",
   wrong: () => [],
   load: (kind, module, _, shared) => Effect.succeed({ ...account(kind, module, shared), nature: null }),
 };
@@ -346,7 +355,10 @@ const panels: Family<Kinds.PanelKind, typeof PanelWords.Type, PanelModule> = {
 };
 
 /** Where the modules of each kind are among what a plugin provides. */
-const shelves = Array.map([gateways, authorities, panels, registrars, accessPoints, connectors], ({ shelf }) => shelf);
+const shelves = Array.map(
+  [gateways, authorities, panels, registrars, accessPoints, rateSources, connectors],
+  ({ shelf }) => shelf,
+);
 
 /** What is wrong with a setting that is asked for on an occasion only. */
 const wrongOccasion = (
@@ -466,6 +478,7 @@ const check = (
       panel: describe(panels, exported, provides.panels, words.panels),
       registrar: describe(registrars, exported, provides.registrars, words.registrars),
       accessPoint: describe(accessPoints, exported, provides.accessPoints, words.accessPoints),
+      rateSource: describe(rateSources, exported, provides.rateSources, words.rateSources),
       connector: describe(connectors, exported, provides.connectors, words.connectors),
     };
     const { holds } = exported;
@@ -619,6 +632,7 @@ export interface Played {
   readonly panel?: (module: PanelModule) => PanelDriver;
   readonly registrar?: Readonly<Record<string, Registrar>>;
   readonly accessPoint?: Readonly<Record<string, AccessPoint>>;
+  readonly rateSource?: Readonly<Record<string, RateSource>>;
   readonly connector?: Readonly<Record<string, Connector>>;
 }
 
@@ -633,7 +647,15 @@ export const playing = <E, R, E2, R2>(
 ) =>
   Layer.effectContext(
     Effect.gen(function* () {
-      const { accessPoint, authority, connector, gateway, panel = Struct.get("driver"), registrar } = yield* played;
+      const {
+        accessPoint,
+        authority,
+        connector,
+        gateway,
+        panel = Struct.get("driver"),
+        rateSource,
+        registrar,
+      } = yield* played;
       const modules = yield* Registry;
       // Only what the plugins give, and none of the services that they were given.
       return Context.make(Plugins, yield* Plugins).pipe(
@@ -642,6 +664,7 @@ export const playing = <E, R, E2, R2>(
           authority: opened(modules.authority, authority),
           registrar: opened(modules.registrar, registrar),
           accessPoint: opened(modules.accessPoint, accessPoint),
+          rateSource: opened(modules.rateSource, rateSource),
           connector: opened(modules.connector, connector),
           panel: over(modules.panel, (module) => ({ ...module, driver: panel(module) })),
         }),
@@ -728,6 +751,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         panel: loadedOf(Struct.get("panel")),
         registrar: loadedOf(Struct.get("registrar")),
         accessPoint: loadedOf(Struct.get("accessPoint")),
+        rateSource: loadedOf(Struct.get("rateSource")),
         connector: loadedOf(Struct.get("connector")),
       });
       const listeners = new Map(

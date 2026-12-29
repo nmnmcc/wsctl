@@ -266,7 +266,7 @@ export const settings: Messages["settings"] = {
     mailFooter: { label: "Text below every email" },
     dailyHour: { label: "Time of the daily work" },
     taskLimits: { label: "Limit per run", help: "More entries wait for approval" },
-    ratesDaily: { label: "Update exchange rates from the European Central Bank every day" },
+    ratesDaily: { label: "Update exchange rates every day" },
     pricesFollowRates: {
       label: "Adjust prices to the exchange rates",
       help: "All prices in other currencies, from those in the default currency; what was ordered keeps its price",

@@ -117,6 +117,7 @@ export type DomainAction = typeof DomainAction.Type;
 /** What staff keep in lists and edit there. */
 export const RecordKind = Schema.Literals([
   "accessPoint",
+  "rateSource",
   "connector",
   "admin",
   "affiliate",

@@ -275,7 +275,7 @@ export const settings: Messages["settings"] = {
     mailFooter: { label: "每封郵件結尾的文字" },
     dailyHour: { label: "每日工作的時間（時）" },
     taskLimits: { label: "單次上限", help: "超過上限時等待確認" },
-    ratesDaily: { label: "每天採用歐洲中央銀行的匯率" },
+    ratesDaily: { label: "每天更新匯率" },
     pricesFollowRates: {
       label: "讓價格跟隨匯率",
       help: "其他貨幣的價格按預設貨幣重新計算；已訂購的價格不變",

@@ -264,7 +264,7 @@ export const hooks = {
     TotpDisabled: "Two-step sign-in turned off",
     UnionRulesAdded: "Tax rules added for the European Union",
     TaxRateChanged: "Tax rate changed to the published one",
-    ExchangeRatesTaken: "Exchange rates updated from a central bank",
+    ExchangeRatesTaken: "Published exchange rates applied",
     TodoAdded: "To-do added",
     TodoEdited: "To-do edited",
     TodoHanded: "To-do assigned",

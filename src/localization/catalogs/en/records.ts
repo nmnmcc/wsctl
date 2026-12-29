@@ -666,8 +666,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Added ${plural(format.count(rules), { one: `${format.number(rules)} tax rule`, other: `${format.number(rules)} tax rules` })} for the European Union`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>
     pricesFollowed
-      ? `Applied the exchange rates of the European Central Bank of ${format.day(day)}; prices adjusted`
-      : `Applied the exchange rates of the European Central Bank of ${format.day(day)}`,
+      ? `Applied the published exchange rates of ${format.day(day)}; prices adjusted`
+      : `Applied the published exchange rates of ${format.day(day)}`,
   TaxRateChanged: ({ before, country, rate }) =>
     `Tax rate of ${format.country(country)} changed from ${format.rate(before)} to ${format.rate(rate)}`,
   JobFailed: ({ task, subject }) => `Failed job: ${vocabulary.task[task]}${subject === "" ? "" : ` (${subject})`}`,
@@ -788,6 +788,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   captcha: "bot protection",
   application: "application",
   accessPoint: "Peppol access point",
+  rateSource: "source of exchange rates",
   connector: "connector",
   authority: "tax authority",
   staffNote: "note",

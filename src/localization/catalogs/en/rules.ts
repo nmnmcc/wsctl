@@ -238,7 +238,7 @@ export const rule: Messages["rule"] = {
   handover_to_owner: "Already belongs to this customer",
   first_invoice_unpaid: "First invoice of the order unpaid",
   dispute_not_answerable: "Dispute can only be answered at the payment provider",
-  currency_not_published: "No rate of the European Central Bank for the default currency",
+  currency_not_published: "No published rate for the default currency",
   tax_rate_not_published: "No rate published for this country",
   invoice_on_hold: "Invoice on hold",
   invoice_renewal_exists: "Unpaid invoice already exists",

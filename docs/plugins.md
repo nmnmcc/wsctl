@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority or an access point to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point or exchange rates to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority) and [access points](#an-access-point) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point) and [exchange rates](#a-source-of-exchange-rates) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -17,37 +17,38 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 
 ## The plugins that come with wsctl
 
-| Package                       | Brings                                        |
-| ----------------------------- | --------------------------------------------- |
-| `@nmnmcc/wsctl-bank-transfer` | Bank transfer                                 |
-| `@nmnmcc/wsctl-stripe`        | Stripe                                        |
-| `@nmnmcc/wsctl-paypal`        | PayPal                                        |
-| `@nmnmcc/wsctl-gocardless`    | GoCardless                                    |
-| `@nmnmcc/wsctl-mollie`        | Mollie                                        |
-| `@nmnmcc/wsctl-authorize-net` | Authorize.net                                 |
-| `@nmnmcc/wsctl-alipay`        | Alipay, for merchants in mainland China       |
-| `@nmnmcc/wsctl-alipay-global` | Alipay through Antom, for merchants elsewhere |
-| `@nmnmcc/wsctl-wechat-pay`    | WeChat Pay, in mainland China and outside it  |
-| `@nmnmcc/wsctl-unionpay`      | UnionPay, for merchants in mainland China     |
-| `@nmnmcc/wsctl-vies`          | VIES, for VAT numbers of the European Union   |
-| `@nmnmcc/wsctl-hmrc`          | HMRC, for VAT numbers of the United Kingdom   |
-| `@nmnmcc/wsctl-cpanel`        | cPanel & WHM                                  |
-| `@nmnmcc/wsctl-directadmin`   | DirectAdmin                                   |
-| `@nmnmcc/wsctl-enhance`       | Enhance                                       |
-| `@nmnmcc/wsctl-hestiacp`      | HestiaCP                                      |
-| `@nmnmcc/wsctl-interworx`     | InterWorx                                     |
-| `@nmnmcc/wsctl-plesk`         | Plesk                                         |
-| `@nmnmcc/wsctl-virtualmin`    | Virtualmin                                    |
-| `@nmnmcc/wsctl-proxmox`       | Proxmox VE                                    |
-| `@nmnmcc/wsctl-virtualizor`   | Virtualizor                                   |
-| `@nmnmcc/wsctl-solusvm1`      | SolusVM 1                                     |
-| `@nmnmcc/wsctl-solusvm2`      | SolusVM 2                                     |
-| `@nmnmcc/wsctl-hetzner`       | Hetzner Cloud                                 |
-| `@nmnmcc/wsctl-pterodactyl`   | Pterodactyl                                   |
-| `@nmnmcc/wsctl-namecheap`     | Namecheap                                     |
-| `@nmnmcc/wsctl-namesilo`      | NameSilo                                      |
-| `@nmnmcc/wsctl-resellerclub`  | ResellerClub                                  |
-| `@nmnmcc/wsctl-einvoicebe`    | e-invoice.be, an access point of Peppol       |
+| Package                             | Brings                                        |
+| ----------------------------------- | --------------------------------------------- |
+| `@nmnmcc/wsctl-bank-transfer`       | Bank transfer                                 |
+| `@nmnmcc/wsctl-stripe`              | Stripe                                        |
+| `@nmnmcc/wsctl-paypal`              | PayPal                                        |
+| `@nmnmcc/wsctl-gocardless`          | GoCardless                                    |
+| `@nmnmcc/wsctl-mollie`              | Mollie                                        |
+| `@nmnmcc/wsctl-authorize-net`       | Authorize.net                                 |
+| `@nmnmcc/wsctl-alipay`              | Alipay, for merchants in mainland China       |
+| `@nmnmcc/wsctl-alipay-global`       | Alipay through Antom, for merchants elsewhere |
+| `@nmnmcc/wsctl-wechat-pay`          | WeChat Pay, in mainland China and outside it  |
+| `@nmnmcc/wsctl-unionpay`            | UnionPay, for merchants in mainland China     |
+| `@nmnmcc/wsctl-vies`                | VIES, for VAT numbers of the European Union   |
+| `@nmnmcc/wsctl-hmrc`                | HMRC, for VAT numbers of the United Kingdom   |
+| `@nmnmcc/wsctl-open-exchange-rates` | Open Exchange Rates, for about 170 currencies |
+| `@nmnmcc/wsctl-cpanel`              | cPanel & WHM                                  |
+| `@nmnmcc/wsctl-directadmin`         | DirectAdmin                                   |
+| `@nmnmcc/wsctl-enhance`             | Enhance                                       |
+| `@nmnmcc/wsctl-hestiacp`            | HestiaCP                                      |
+| `@nmnmcc/wsctl-interworx`           | InterWorx                                     |
+| `@nmnmcc/wsctl-plesk`               | Plesk                                         |
+| `@nmnmcc/wsctl-virtualmin`          | Virtualmin                                    |
+| `@nmnmcc/wsctl-proxmox`             | Proxmox VE                                    |
+| `@nmnmcc/wsctl-virtualizor`         | Virtualizor                                   |
+| `@nmnmcc/wsctl-solusvm1`            | SolusVM 1                                     |
+| `@nmnmcc/wsctl-solusvm2`            | SolusVM 2                                     |
+| `@nmnmcc/wsctl-hetzner`             | Hetzner Cloud                                 |
+| `@nmnmcc/wsctl-pterodactyl`         | Pterodactyl                                   |
+| `@nmnmcc/wsctl-namecheap`           | Namecheap                                     |
+| `@nmnmcc/wsctl-namesilo`            | NameSilo                                      |
+| `@nmnmcc/wsctl-resellerclub`        | ResellerClub                                  |
+| `@nmnmcc/wsctl-einvoicebe`          | e-invoice.be, an access point of Peppol       |
 
 They are in the folder `plugins` of the source, each with its tests, and they load before any other. What each needs on
 the other side is in [Panels, registrars and payments](integrations.md).
@@ -133,8 +134,7 @@ back](operating.md#go-back) to the moment before undoes that. The provider does 
 more. If it is to forget the payment methods as well, remove them on the page of each customer while the plugin is still
 installed.
 
-Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities,
-registrars and access points each have their page, and a panel is chosen with a new server.
+Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points and sources of exchange rates each have their page, and a panel is chosen with a new server.
 
 ## Beginning a plugin
 
@@ -540,6 +540,14 @@ without wsctl taking part, and only with a `payee` it speaks of a transfer.
 
 `Authority.make` takes the settings, the prefixes of the VAT numbers that it knows, such as `GB`, and `open`, which gives
 `check`: what the authority says of a number, and of the number of whoever asks, if it keeps a record of who asked.
+
+## A source of exchange rates
+
+`RateSource.make` takes the settings and `open`, which gives `latest`: the day of the rates that it has published last, and what one
+and the same amount is in each currency, such as one dollar. wsctl asks for them [when staff look them up, and once a
+day](billing.md#several-currencies) if they want that. A currency gets the rate of the first source that is on and knows it, in the
+order in which the plugins are loaded, and the European Central Bank comes last. Sources go together by a currency that both know, so tell
+the euro or the dollar with yours.
 
 ## A connector
 

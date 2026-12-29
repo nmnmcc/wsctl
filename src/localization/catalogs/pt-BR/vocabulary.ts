@@ -583,7 +583,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   dailyTask: {
     tax_rates: "Alíquotas publicadas aplicadas",
-    exchange_rates: "Taxas de câmbio obtidas do Banco Central Europeu",
+    exchange_rates: "Taxas de câmbio atualizadas",
     costs: "Custos das extensões de domínio lidos dos registradores",
     settlements: "Repasses lidos dos provedores de pagamento",
     reprice: "Preços de domínios premium atualizados",

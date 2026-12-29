@@ -588,7 +588,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   dailyTask: {
     tax_rates: "Taux de taxe publiés repris",
-    exchange_rates: "Taux de change repris de la Banque centrale européenne",
+    exchange_rates: "Taux de change mis à jour",
     costs: "Coûts des extensions de domaine lus auprès des bureaux d’enregistrement",
     settlements: "Versements des prestataires de paiement relevés",
     reprice: "Prix des domaines premium mis à jour",

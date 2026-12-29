@@ -257,7 +257,7 @@ export const hooks: StaffTexts["hooks"] = {
     TotpDisabled: "已關閉兩步驟驗證",
     UnionRulesAdded: "已新增歐盟的稅務規則",
     TaxRateChanged: "稅率已依公布值調整",
-    ExchangeRatesTaken: "已採用中央銀行的匯率",
+    ExchangeRatesTaken: "已採用公布的匯率",
     TodoAdded: "待辦事項已新增",
     TodoEdited: "待辦事項已修改",
     TodoHanded: "待辦事項已指派",

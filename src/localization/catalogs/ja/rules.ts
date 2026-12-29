@@ -238,7 +238,7 @@ export const rule: Messages["rule"] = {
   handover_to_owner: "すでにこの顧客のものです",
   first_invoice_unpaid: "注文の最初の請求書が未払いです",
   dispute_not_answerable: "異議申し立ては決済サービス側でのみ対応できます",
-  currency_not_published: "既定の通貨に、欧州中央銀行のレートがありません",
+  currency_not_published: "既定の通貨の公表レートがありません",
   tax_rate_not_published: "この国には公表された税率がありません",
   invoice_on_hold: "請求書は保留中です",
   invoice_renewal_exists: "未払いの請求書がすでにあります",
