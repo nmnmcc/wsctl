@@ -1,11 +1,11 @@
 /** What customers have done with everything that is kept about them. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Redacted, String, Struct } from "effect";
+import { Array, DateTime, Effect, Redacted, String, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { FieldKey } from "#domain/CustomFields";
 import type { DataRequestKind } from "#domain/DataRequests";
-import type { AdminId, CustomerId, DataRequestId } from "#domain/Ids";
+import { type AdminId, type CustomerId, type DataRequestId, MailId } from "#domain/Ids";
 import { Email } from "#domain/Text";
 import * as Closing from "#server/Closing";
 import * as Closure from "#server/Closure";
@@ -303,6 +303,18 @@ layer(World.layer, { buildPerTest: true })("A customer who wants to be erased", 
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       const access = yield* ask(id, "access", "Who gets my address?");
+      // Staff are told by mail what was asked. Such a mail names the request, and not whose it is.
+      const told = { mailId: MailId.make(access), names: [access], subject: "Ada Lovelace asks for information" };
+      const mail = { ...told, isOwn: false, message: "StaffDataRequest" as const, kind: "staff" as const };
+      const sent = { ...mail, recipient: Email.make("grace@example.com"), language: "en" as const };
+      const adminId = yield* Desk.addAdmin("Grace");
+      yield* operation(
+        Effect.gen(function* () {
+          const writer = yield* Writer;
+          yield* writer.insert(tables.emailLogs).values({ ...sent, body: "Who gets my address?" });
+          yield* writer.insert(tables.digestEntries).values({ ...told, adminId, createdAt: yield* DateTime.now });
+        }),
+      );
       yield* byStaff(access, DataRequests.postpone(access, { until: day("2025-03-01"), reason: "Ada is ill" }));
       yield* byStaff(access, DataRequests.tell(access, { words: "Only Ada.", withNotes: false }));
       yield* goes(id, "2025-02-01");
@@ -315,6 +327,8 @@ layer(World.layer, { buildPerTest: true })("A customer who wants to be erased", 
       ]);
       const { entries } = yield* inquiry(DataRequests.list({ kind: "erasure" }));
       assert.deepStrictEqual(Array.map(entries, Struct.get("state")), ["erased"]);
+      const mails = [yield* read.$count(tables.emailLogs), yield* read.$count(tables.digestEntries)];
+      assert.deepStrictEqual(mails, [0, 0]);
     }),
   );
 });
