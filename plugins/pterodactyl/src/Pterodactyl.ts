@@ -326,6 +326,8 @@ export const pterodactyl = Panel.make({
                 bodyJsonUnsafe({ external_id: account.id, name, user: user.id, description }),
               ),
             );
+            // Until then the owner before could let somebody in again, and cannot any more.
+            yield* emptyOf(machine);
           }
           return { username: user.username, data: { userId: `${user.id}` }, isUserKnown };
         }),

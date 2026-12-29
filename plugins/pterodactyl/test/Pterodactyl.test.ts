@@ -361,6 +361,10 @@ layer(database())("A server of Pterodactyl", (it) => {
         turn("GET /api/application/users/12", { data: { object: "user", attributes: guest } }),
         turn(`DELETE /api/client/servers/1a7ce997/users/${guest.uuid}`, done),
         turn("PATCH /api/application/servers/5/details", { data: machineOf(9) }, moved),
+        // Until the server was somebody else's, its owner could let that one in again.
+        turn("GET /api/application/servers/5?include=subusers", { data: machineOf(9, [12]) }),
+        turn("GET /api/application/users/12", { data: { object: "user", attributes: guest } }),
+        turn(`DELETE /api/client/servers/1a7ce997/users/${guest.uuid}`, done),
       ]);
       const given = yield* handOver(panel);
       assert.deepStrictEqual(given, { username: "exampleuser", data: { userId: "9" }, isUserKnown: true });
@@ -386,6 +390,7 @@ layer(database())("A server of Pterodactyl", (it) => {
         ),
         turn("GET /api/application/servers/5?include=subusers", { data: machineOf(4, []) }),
         turn("PATCH /api/application/servers/5/details", { data: machineOf(9) }, moved),
+        turn("GET /api/application/servers/5?include=subusers", { data: machineOf(9, []) }),
       ]);
       const made = yield* handOver(newcomer.panel);
       assert.isFalse(made.isUserKnown);
