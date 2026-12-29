@@ -27,7 +27,10 @@ class RegisterNewcomer extends UiHttpApi.CommandService<RegisterNewcomer>()("cus
 const NewcomerForm = Form.about("NewcomerForm", Intent, {
   input: Schema.Struct({ account: OpeningInput, isAgreed: Agreed }),
   command: RegisterNewcomer,
-  args: ({ account }, intent) => ({ payload: { ...openingOf(account), ...intent } }),
+  args: ({ account }, intent) => ({
+    params: { realm: "customer" } as const,
+    payload: { ...openingOf(account), ...intent },
+  }),
 });
 
 const Arrived = { next: Schema.String };

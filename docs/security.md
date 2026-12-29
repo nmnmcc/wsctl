@@ -298,7 +298,9 @@ except for the passkey, which stands for both.
 
 **Sign-in and security** shows all of them, with when each was used last, and **switches off** what somebody does without: the
 password, the codes from mails, a service, a passkey. One of them always stays, and the last one that lets somebody in cannot
-be switched off. A passkey counts there once its device has made sure who holds it. With the password go all other devices that
+be switched off. A passkey counts there once its device has made sure who holds it, and once it is known to come up before
+anybody has said who they are. Some keys to plug in cannot do that. If the browser does not say which kind it is, wsctl knows it
+as soon as somebody has signed in with the passkey alone, and the list says **Not yet used without a password** until then. With the password go all other devices that
 are signed in, as somebody may have used it there. Whoever has switched off the codes chooses no new password by mail either. If
 somebody asks for one, the page looks the same as ever, and the mail says that there is none.
 
@@ -358,7 +360,8 @@ shown first and count only after **Done**, which has to come within an hour. Unt
 left without any if the page closes in between.
 
 You can **demand** a second step of all staff and of all customers, in **Settings → Sign-in and security**. Whoever has
-none then sets one up before anything else, also if they were signed in already, and cannot remove the last one. API
+none then sets one up before anything else, also if they were signed in already, and cannot remove the last one. Those who come from [the service of your
+company](#staff-with-the-account-of-your-company) need one as well. API
 keys go on as before, because programs have nothing to show. Without the demand, look in **Settings → Administrators**
 who has one, and whether it is a passkey or an authenticator.
 
@@ -626,7 +629,70 @@ nothing else gets in with a [code from a mail](#signing-in), also if they had sw
 make a connection one to another service or another issuer: the accounts that people connected were accounts there, so they
 are forgotten, and people connect the ones that they have at the new place.
 
-Staff do not sign in with other services.
+### Staff with the account of your company
+
+If your company has one place that knows who works there, such as Google Workspace, Microsoft Entra ID, Okta or Keycloak, your
+staff sign in with it: nobody needs another password, and whoever leaves is out once their account there is gone. You set
+it up like a [service for customers](#with-other-services), and choose **Staff** under **Used by**. It takes the right to change
+settings and the right to change administrators. A service is for customers or for staff, never for both, and its redirect
+URL says which.
+
+**Who gets a role** is up to you:
+
+- Without an entry under **Roles by group**, colleagues give the roles in wsctl, as before. Everybody has to be there
+  already, and connects their account at the service with the one that they have.
+- With entries, the service says in which groups somebody is, and the first entry that fits gives the role. That
+  happens **each time** they sign in with it, so that a role that was changed here lasts until then. Whoever is in none of the
+  groups does not get in, and is signed out everywhere if they have an account. You can only give out roles that may do
+  no more than you.
+
+**Group claim** is the name under which the service tells the groups. A name with dots leads to what is inside of something
+else. It has to be in the ID token, which the service signs. If there is nothing by that name, nobody gets in with it, nobody
+loses anything, and the page of the service says so.
+
+| Service            | Group claim                      | What stands under **Group**                                                                                      |
+| ------------------ | -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Google Workspace   | `hd`                             | Your domain, such as `example.com`. Google tells no groups, so everybody gets the same role                      |
+| Microsoft Entra ID | `roles`                          | The value of an _app role_ of the app registration, which you assign to people or groups under _Enterprise apps_ |
+|                    | `groups`                         | The object ID of a group, once you have added the _groups claim_ under _Token configuration_                     |
+| Okta               | `groups`                         | The name of a group, once the app has a _groups claim_ of that name                                              |
+| Keycloak           | `realm_access.roles` or `groups` | The name of a role or a group, once a mapper of the client adds it to the ID token                               |
+
+At Microsoft, enter the issuer of your own directory, as anybody can have an account in some other. Prefer app roles there:
+Entra ID leaves out the groups of somebody who is in more than 200 of them. At Google, always enter your domain as a group.
+Without it, any Google account could be connected that a colleague happens to have. GitHub cannot say who works for you,
+and is not there for staff.
+
+**New accounts** makes an account for whoever comes for the first time and gets a role by an entry. Somebody who has one
+already with the same address is not taken for the same person, as an address proves nothing. They sign in as before, once, and
+connect the two. Whoever was invited can accept the invitation with the service instead of a password.
+
+The [second step](#two-steps) in wsctl stays what it is: whoever has set one up shows it after the service as well, and if you
+demand one of all staff, those who come from the service need one, too. If the service asks for two things itself and that is
+enough for you, do not demand it here, and require the service instead.
+
+**Required for staff** lets nobody of the staff any further without the service. A password or a passkey then leads only to a page
+from which they go to the service. Those who are signed in already go there as well before anything else.
+[API keys](api.md) go on, as programs have no account there: look under **Settings → API keys** when somebody leaves.
+
+One day the service is out of order, or its secret is over. That is what an **emergency account** is for. It gets in as before,
+and the service never changes its role. Before you can require the service there has to be at least one, which the database
+sees to for as long as you do. You make one with **Make emergency account** in the menu of an administrator. It has to have
+full access and to show two things, or a passkey that makes sure who holds it. Whenever somebody signs in with one while the service is required, all who see to administrators [get a
+mail](mail.md#what-is-sent-and-to-whom), unless they have turned off **Security alerts**. Make it an account of its own, keep its passkey in a safe, and try it once a year. If that is lost too, [`wsctl unlock`](operating.md#locked-out) on the server lets
+everybody in without the service.
+
+Whoever has only the service, and no password or passkey here, shows there again who they are [before what weighs
+much](#before-what-weighs-much). That opens another window, and the page that asked goes on by itself. wsctl
+has the service ask them anew. Google and Entra ID do not always say whether they did.
+
+The page of the service lists your staff: who has connected which account, with what else they get in, and who has an
+emergency account. If you stop offering it, tick **Notify them by email**, so that those who have nothing else get a link with which
+they set something up.
+
+wsctl learns that somebody has left when they come from the service the next time, and not before. Until then their [session
+goes on](#how-long-and-where), at most as long as you choose. So lock the account of a [colleague who
+leaves](#colleagues-who-leave) as well.
 
 ### In your other applications
 
@@ -634,23 +700,34 @@ Your forum, your status page or any other application of yours can let customers
 speaks [OpenID Connect](https://openid.net/developers/how-connect-works/). wsctl is then its provider:
 
 1. In **Settings → All connections**, press **New connection**, choose **Application**, and enter its name, its address, and the redirect URLs
-   that it names, one per line. They have to begin with `https://`, or with `http://localhost` while you try it on your own computer.
+   that it names, one per line. They have to begin with `https://`, or with `http://localhost` while you try it on your own
+   computer. An app can also have an address with a scheme of its own, which begins with a domain of its maker backwards:
+   `com.example.app:/back`. Below you say [where it runs](#applications-without-a-secret), and [which groups](#groups-for-an-application) it learns of.
 2. wsctl shows the **client secret** only once. Enter it in the application, together with the **client ID** and the
    **discovery URL**, which is your address followed by `/.well-known/openid-configuration`. Most applications find everything else
-   there. If one asks for each address on its own: `/oauth/authorize`, `/oauth/token`, `/oauth/userinfo` and `/oauth/keys`.
-3. The application asks for the scope `openid`, and `profile` and `email` if it wants them.
+   there. If one asks for each address on its own: `/oauth/authorize`, `/oauth/token`, `/oauth/userinfo`, `/oauth/keys`,
+   `/oauth/revoke` and `/oauth/logout`.
+3. The application asks for the scope `openid`, and for more if it wants it:
+
+| Scope            | What the application gets                                                             |
+| ---------------- | ------------------------------------------------------------------------------------- |
+| `openid`         | Who somebody is, by an ID that stays the same whatever else changes (`sub`)           |
+| `profile`        | Their name and language (`name`, `locale`)                                            |
+| `email`          | Their address, and whether they have confirmed it (`email`, `email_verified`)         |
+| `groups`         | In which of [its groups](#groups-for-an-application) they are (`groups`)              |
+| `offline_access` | A refresh token, with which it goes on [while they are away](#while-somebody-is-away) |
 
 The first time that somebody comes from the application, wsctl asks them, after they have signed in, whether it may
-learn what it asks for: who they are, their name and language, their address and whether they have confirmed it. The page
-shows what exactly is sent, and lets them sign in as somebody else. A mail
+learn what it asks for. The page shows what exactly is sent, and lets them sign in as somebody else. A mail
 tells them that they allowed it, like any other change of their sign-in. They go back with a code, which the application changes once within two minutes, with
 its secret, for an ID token signed with RS256 and a token with which it asks for more for an hour. Next time they go
 back at once, unless the application asks for more than they have allowed. Under **Sign-in and security** they see the applications that they have allowed and withdraw them; the
 tokens then stop working, and the application has to ask again. The tokens end as well when somebody signs out everywhere else or
 chooses a new password. How long the application itself keeps them signed in is up to the application.
 
-wsctl sends nobody to an address that the application has not named, or names no more when they answer. PKCE with `S256` is used if the application sends a
-challenge, and `prompt=none`, `prompt=login`, `prompt=consent` and `max_age` are understood. Whoever has not signed in since the
+wsctl sends nobody to an address that the application has not named, or names no more when they answer. They read on a page of
+wsctl then that this address is not registered, or that the application is not set up here. PKCE with `S256` is used if the
+application sends a challenge, and `prompt=none`, `prompt=login`, `prompt=consent` and `max_age` are understood. Whoever has not signed in since the
 moment that the application asks for does so again on the way, and the ID token says when that was (`auth_time`). The subject is the same for every application, and the log
 says who allowed or withdrew what.
 
@@ -658,12 +735,13 @@ An application stands among all [connections](integrations.md#whether-a-connecti
 have allowed it, how often somebody signed in there on each of the last 30 days, who did so last, and why others did not
 get in:
 
-| What it says            | What to do                                                                                      |
-| ----------------------- | ----------------------------------------------------------------------------------------------- |
-| Unknown redirect URL    | Enter the address with which the application sends people here among its redirect URLs          |
-| Unsupported request     | The application asks for something that wsctl does not do as a provider, which is written below |
-| Wrong client secret     | Enter the secret in the application once more, or replace it                                    |
-| Invalid or expired code | The application was too slow, or somebody has opened an old address once more                   |
+| What it says             | What to do                                                                                      |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| Unknown redirect URL     | Enter the address with which the application sends people here among its redirect URLs          |
+| Unsupported request      | The application asks for something that wsctl does not do as a provider, which is written below |
+| Wrong client secret      | Enter the secret in the application once more, or replace it                                    |
+| Invalid or expired code  | The application was too slow, or shows other details than it was sent the person with           |
+| Code or token used twice | Somebody has opened an old address once more, or a token was [stolen](#while-somebody-is-away)  |
 
 Who decides against it is not among them. **Test** looks whether the redirect URLs can be reached and have a valid
 certificate.
@@ -673,15 +751,57 @@ unless you say otherwise. Enter the new one in the application within that time,
 with which secret the application still comes, and **End now** ends the former one before its time. If somebody else may
 have the secret, choose **Ends immediately** when you replace it.
 
-Some things wsctl does not do as a provider: no refresh tokens, no logout that reaches the applications, no applications
-without a secret such as a page that runs only in the browser, and no registration of applications by themselves. Staff do not sign in to these
-applications as staff. Whoever has come to wsctl by [a link from your portal](api.md#lead-someone-in-from-a-portal), or was
+Some things wsctl does not do as a provider: it tells no application that somebody has signed out at wsctl, and applications do
+not register themselves. Staff do not sign in to these applications as staff. Whoever has come to wsctl by [a link from your portal](api.md#lead-someone-in-from-a-portal), or was
 [let in](#a-second-step-that-is-lost) without their second step, has not shown who they are, so they sign in once on their way to an application, and an application that asks with `prompt=none` gets `login_required`.
 
 wsctl changes the key with which it signs every 90 days, by itself. The new key stands beside the old one in `/oauth/keys` for a
 day before anything is signed with it, so applications notice nothing. If somebody else may have the key, such as with a stolen
 backup and `WSCTL_SECRET_KEY`, replace it at once with `POST /api/staff/applications/signing-key`: what the old one has signed is
 worth nothing any more, and whoever is signing in to an application at that moment may have to begin again.
+
+#### Applications without a secret
+
+Under **Runs**, choose **In a browser or on a device** for what runs where everybody can look into it: a page that is only a script,
+an app for the phone, a program on a computer. A secret in it would be none, so wsctl gives it only a client ID. It shows with PKCE
+that it is itself: without a challenge with `S256` nobody gets any further. Scripts on any page may speak to `/oauth/token`,
+`/oauth/userinfo` and `/oauth/revoke`, as nothing there depends on cookies. If you choose this for an application that had a
+secret, all its secrets end at once.
+
+#### Groups for an application
+
+Many applications give rights by the groups that somebody is in, which they read in the claim `groups`. Under **Groups** you name
+them as the application expects them, and choose who is in each: everybody **with one of these products**, as long as it is
+active, or everybody whose account is in one of your customer groups. So a forum can open a part of itself to those who have a
+server.
+
+Somebody is in a group by any of their accounts, and by one into which they were let only if they may see its services there. They
+read the names of their groups before they allow the application to know them, so name them accordingly. The names of your customer
+groups and products are not sent. The application learns what has changed when somebody signs in there again, when it renews its
+tokens, or when it asks `/oauth/userinfo`.
+
+#### While somebody is away
+
+An application that asks for `offline_access`, and is allowed to, gets a **refresh token** as well, with which it has new tokens at
+`/oauth/token` for as long as it does so at least once in 30 days. Each works **once**, and the answer has the next. If one is shown
+a second time, somebody else has it or had it, and nobody can tell who of the two is the application: all that it has from that
+sign-in ends, and somebody signs in there again. The same goes for a code that is shown twice. An application therefore has to
+store the new token before it does anything else, and may not renew twice at the same moment.
+
+All of it ends as well when somebody withdraws what they allowed, signs out everywhere else or chooses a new password, and when you
+delete the application. `auth_time` still says when they last showed who they are, however often the tokens are renewed. The
+application ends a token itself at `/oauth/revoke`, with its secret if it has one: a refresh token takes the whole sign-in along. It
+can only end its own.
+
+#### Signing out from an application
+
+To have people sign out at wsctl as well when they sign out there, the application sends them to `/oauth/logout`, as
+[OpenID Connect RP-Initiated Logout](https://openid.net/specs/openid-connect-rpinitiated-1_0.html) describes. Enter the address to
+which they go back under **URLs after signing out**. It has to be the same letter by letter (`post_logout_redirect_uri`).
+
+If the application sends the ID token along that it has got for whoever is there (`id_token_hint`), they are signed out and go back at
+once. Otherwise wsctl asks them first, because anybody can put a link to that address somewhere. To an address that is not
+entered nobody is sent: they are at the sign-in of wsctl then.
 
 ### On the phone
 
@@ -817,7 +937,7 @@ tried what, and forgets it in the night after it has stopped to count. The addre
 After **three failed attempts** to sign in as staff within 15 minutes, nobody can sign in as staff with a password from there
 for 15 minutes. A passkey still works. Wrong passwords count for whatever address, so that nobody learns whose is one of
 staff, and so do wrong second steps. Whoever comes in takes back only their own wrong passwords. Who is told are
-the administrators who may do everything and want mails about **Many failed staff sign-ins**, once in an hour at
+the administrators who may do everything and want mails about **Security alerts**, once in an hour at
 most. All three numbers, and whether there is such a pause at all, are in **Settings → Sign-in and security**.
 
 In **Settings → Block list** you add rules of your own, with a reason for your colleagues and an end if you like. A rule is about
@@ -925,6 +1045,13 @@ that you open with [`WSCTL_REACHABLE_NETWORKS`](configuration.md#where-notificat
 have set up is reached wherever it is, but only by its panel and only during the calls about it. The address that a connection is made to is
 checked, whether it was written as a number, found for a name, or reached by a redirect.
 
+## What people send
+
+- **Files have limits.** Their size, their number and the types that you accept are in the settings, and hold on the server.
+- **Files are only ever saved**, never shown by a browser as a page, whatever they are called. Pictures alone are shown.
+- **A virus scanner can look at each of them** before anybody can load it. [Name one](operating.md#a-virus-scanner): wsctl has none
+  of its own.
+
 ## What the pages allow
 
 Pages are plain HTML from wsctl itself. The content security policy forbids scripts, styles, pictures, fonts and frames
@@ -954,6 +1081,8 @@ who writes SQL by hand:
 - The books of an account go to another only as a whole, when two accounts [become one](billing.md#two-accounts-of-one-customer),
   and only in the same currency.
 - An account that was [erased](#erasing-a-customer) says nothing of its customer. The books, which keep it, stay as they were.
+- Somebody who may do everything can always sign in. While the staff need the service of their company, one of them has an
+  [emergency account](#staff-with-the-account-of-your-company) that gets in without it.
 
 This is what PostgreSQL answers to somebody who tries, once the first invoice is paid:
 
@@ -1003,9 +1132,10 @@ wsctl sends nothing to its makers.
 
 If a customer asks for their data or for its deletion, you have to know this:
 
+- They can do most of it [themselves](#what-customers-can-do-themselves), and you see what waits for you in the queue.
 - **Data** among the pages of a customer gives all that is stored about them as one JSON file: profile, owner and
-  contacts, the notes of staff about them, orders, services, domains, invoices with their notes, quotes and payments, tickets, mails and the activity
-  log, each part as you choose. Passwords, the secrets of two-step sign-in, sealed secrets such as the PIN for the phone,
+  contacts, orders, services, domains, invoices with their notes, quotes and payments, tickets, mails, the activity
+  log, and what staff noted for themselves, each part as you choose. Passwords, the secrets of two-step sign-in, sealed secrets such as the PIN for the phone,
   and the tokens of payment providers are never in it, nor are the files of tickets and of the account, only their names. It needs the
   permission to close accounts, and each download is in the activity log of the customer, with the parts that it had.
 - **Erase account** in the menu of a customer whose account has closed forgets them, and keeps the books. [Below](#erasing-a-customer) is what
@@ -1019,11 +1149,37 @@ If a customer asks for their data or for its deletion, you have to know this:
 - What somebody has [looked for in the help and not found](content.md#the-search) is kept for 30 days, without who it was. People
   type names and addresses there too, so only staff who may see the articles see it.
 
-- Photos tell more than they show: where they were taken, when, and with which device. JPEG, PNG and WebP lose that when they
-  are attached to a ticket, a project or a mail, or used in a text, and look as before to the last pixel. HEIC, the format of
-  many iPhones, is stored as it comes, and so is every file that staff put up for download or keep with an account.
+- Photos tell more than they show: where they were taken, when, and with which device. JPEG, PNG, WebP, AVIF and HEIC, the
+  format of many iPhones, lose that when they are attached to a ticket, a project or a mail, or used in a text, and look as
+  before to the last pixel. Videos are stored as they come, and so is every file that staff put up for download or keep with an account.
 
 Which law applies to you, and what your privacy notice has to say, wsctl does not know.
+
+### What customers can do themselves
+
+**Stored data** in the profile of an account is for its owner, and asks them who they are before it gives anything away:
+
+- **Copy of all data** is the same JSON file that staff can load, at once and without anybody of yours. It leaves out what
+  staff noted for themselves: notes, to-dos, internal answers in tickets with their files, mails to staff, and remarks on
+  services, domains, quotes, payments and disputes. It says who of your staff did something, but not from which address.
+  Each download is in the activity log, and the owner gets a mail about it, as that is what somebody who has taken over an
+  account would want.
+- **Request information** asks you for what the file does not say: whom you gave data to, what for, how long you keep it, or
+  what was noted. You answer with a text, and can **Release internal notes**: then the customer can load them with the
+  file for 30 days. Read them before, as a note about one customer can tell of another person.
+- **Request erasure** asks you to erase everything. Whoever closes their account can ask for it with the same form, as they cannot
+  get in afterwards.
+
+Each request gets a mail that says by when it is answered, 28 days unless **Settings → Data retention** says otherwise. The
+GDPR gives you a month (article 12 (3)). Staff who may close accounts find it in the queue with that day, and under
+**Customers → Data requests**. If it takes longer, **Postpone** gives it another day, up to three times as long as
+usual, and mails the reason to the customer.
+
+An erasure has no button of its own: the request leads to closing the account, or if that is closed already, to the
+day on which it is erased. As soon as there is a day the customer gets a mail with it, and wsctl erases nobody by hand who
+asked for it and was not told. If you cannot do it yet, **Decline** names the reasons. wsctl ticks what it sees itself:
+services, domains or orders that are active, and invoices, payouts or disputes that are open. The mail also says that they can turn
+to an authority or a court, as the GDPR wants it (article 12 (4)).
 
 ### Erasing a customer
 
@@ -1052,6 +1208,7 @@ the name of the account. If you chose a day for that when the account closed, th
 | Mails that were sent or came in, notes and to-dos about them, files, quotes, orders and projects                  | Go                                                                  |                                                                |
 | Services and domains with their passwords, transfer codes and registrants                                         | Go from wsctl only                                                  | [Nothing on servers is ended](#what-erasing-does-not-do)       |
 | By which IDs [another system](moving-in.md) knew the account and what belonged to it                              | Stay for what stays, without what the file said of it               | So that an import does not bring back who was erased           |
+| That they asked for information or for this, and when it was answered                                             | Stays, without a word of what was written                           | It proves that you did what the law asks of you                |
 | Drafts, pro forma invoices without a payment, and work that was not invoiced                                      | Go                                                                  | They were never in the books                                   |
 | Payment methods                                                                                                   | Go, and a job has the payment provider forget them                  |                                                                |
 | Disputes that are decided, with their evidence                                                                    | Go                                                                  | What they took back is among the payments                      |

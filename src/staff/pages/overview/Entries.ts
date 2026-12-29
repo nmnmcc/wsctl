@@ -3,9 +3,9 @@ import { DateTime } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Day, Moment, Status } from "#components/Show";
-import { DisputeBadge, InvoiceBadge } from "#components/Status";
+import { DataRequestBadge, DisputeBadge, InvoiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
-import { DisputeId, FailureId, PayoutRequestId, TaxReturnId, TodoId } from "#domain/Ids";
+import { DataRequestId, DisputeId, FailureId, PayoutRequestId, TaxReturnId, TodoId } from "#domain/Ids";
 import { type Due, type QueueEntry, Waiting } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { disputeReason } from "#localization/Disputed";
@@ -45,6 +45,10 @@ export const placeOf = (
       name: texts.billing.payouts.title(words.format.money(amount)),
       href: StaffRoute.PayoutRequest.href({ params: { id: PayoutRequestId.make(id) } }),
     }),
+    DataRequest: ({ request }) => ({
+      name: words.messages.vocabulary.dataRequestKind[request],
+      href: StaffRoute.DataRequest.href({ params: { id: DataRequestId.make(id) } }),
+    }),
     Quote: () => found,
     TaxReturn: ({ name, span: { from } }) => ({
       name,
@@ -80,6 +84,7 @@ export const aboutOf = ({ texts, words }: Reads, { contents, record, what }: Que
     Domain: () => about,
     Dispute: (dispute) => disputeReason(messages, dispute),
     Payout: () => "",
+    DataRequest: () => "",
     Quote: () => about,
     TaxReturn: ({ span }) => format.span(span),
     Permission: ({ needs }) => neededNames(texts, words, needs),
@@ -112,6 +117,7 @@ export const stateOf = <M>(h: Html.H<M>, { texts, words }: Reads, { record, what
     Domain: own,
     Dispute: () => DisputeBadge(h, words, "answer"),
     Payout: ({ source }) => words.messages.vocabulary.payoutSource[source],
+    DataRequest: () => DataRequestBadge(h, words, "waiting"),
     Quote: ({ wish }) => (wish === null ? null : words.messages.vocabulary.quoteWish[wish]),
     TaxReturn: () => null,
     Permission: () => null,

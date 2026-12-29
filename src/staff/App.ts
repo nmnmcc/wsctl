@@ -101,6 +101,10 @@ const props = Schema.Struct({
   texts: catalog<StaffTexts>(),
 });
 
+/** Whether somebody is signed in and gets any further. Otherwise they see only the way in. */
+const isIn = <Session extends { readonly needsService: boolean }>(session: Session | null): session is Session =>
+  session !== null && !session.needsService;
+
 const Frame = Html.component({
   name: "Frame",
   props,
@@ -115,7 +119,7 @@ const Frame = Html.component({
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit, offline: Offline.Offline },
   queries: {
-    counts: { query: GetCounts, args: ({ props: { visit } }) => (visit.session === null ? undefined : {}) },
+    counts: { query: GetCounts, args: ({ props: { visit } }) => (isIn(visit.session) ? {} : undefined) },
     queue: {
       query: CountQueue,
       args: ({ reads: { visit } }) => (visit.sees("Queue") ? { query: { assignee: "mine" as const } } : undefined),
@@ -196,7 +200,7 @@ const Frame = Html.component({
       .attrs({ id: "content", tabindex: "-1", [mark]: Navigation.isMaking(route) ? path : undefined });
     const waysOn = Navigation.waysOn(texts, words.messages, visit, route);
 
-    if (session === null) {
+    if (!isIn(session)) {
       return Telling(h, words, takingBack, () =>
         h.div.class("entrance").children(
           skip,
@@ -210,6 +214,7 @@ const Frame = Html.component({
               h.a.attr("href", site.sourceUrl).children(common.source),
             ),
           ),
+          session !== null && Confirm(h, { props: { realm: "staff" } }),
         ),
       );
     }
@@ -471,7 +476,7 @@ const Provided = Component.provide(Frame, [
   },
   { provider: Texts, props: ({ texts }) => ({ texts }) },
   { provider: Visit, props: ({ visit }) => visit },
-  { provider: Offline.Offline, props: ({ visit }) => ({ owner: visit.session?.id ?? null }) },
+  { provider: Offline.Offline, props: ({ visit }) => ({ owner: isIn(visit.session) ? visit.session.id : null }) },
   Rights,
   Around,
   Side,
@@ -497,7 +502,7 @@ export const App = Html.component({
   queries: {
     surroundings: {
       query: GetSurroundings,
-      args: ({ props: { visit } }) => (visit.session === null ? undefined : {}),
+      args: ({ props: { visit } }) => (isIn(visit.session) ? {} : undefined),
     },
   },
 })

@@ -20,6 +20,7 @@ import { Registration } from "#domain/Accounts";
 import type { BegunSignIn } from "#domain/Credentials";
 import { RecoveryCodes } from "#domain/Password";
 import { GetBegun } from "#entrance/Begun";
+import { Elsewhere, forNewcomers } from "#entrance/Elsewhere";
 import { KeyFields, keyFor, KeyInput } from "#entrance/FirstKey";
 import { FreshCodes } from "#entrance/FreshCodes";
 import { Or } from "#entrance/Or";
@@ -27,7 +28,6 @@ import { Steps, titleOf } from "#entrance/Steps";
 
 import { Agreed, Agreement } from "../../Agreement.ts";
 import { Basket } from "../../Basket.ts";
-import { Elsewhere, forNewcomers } from "../../Elsewhere.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -172,17 +172,21 @@ export const Register = Html.component({
               ),
               now._tag === "NewAccount"
                 ? details(now.email)
-                : h.div
-                    .class("stack")
-                    .children(
-                      steps(now),
-                      now._tag === "Nothing" &&
-                        Array.isReadonlyArrayNonEmpty(services) && [
-                          Or(h, words),
-                          Elsewhere(h, { props: { next: within(search.next, CustomerRoute.Home.href()), services } }),
-                        ],
-                      h.p(h.a.attr("href", CustomerRoute.SignIn.href({ search })).children(register.known)),
-                    ),
+                : h.div.class("stack").children(
+                    steps(now),
+                    now._tag === "Nothing" &&
+                      Array.isReadonlyArrayNonEmpty(services) && [
+                        Or(h, words),
+                        Elsewhere(h, {
+                          props: {
+                            realm: "customer",
+                            next: within(search.next, CustomerRoute.Home.href()),
+                            services,
+                          },
+                        }),
+                      ],
+                    h.p(h.a.attr("href", CustomerRoute.SignIn.href({ search })).children(register.known)),
+                  ),
             );
       const steps = (now: BegunSignIn) =>
         Steps(h, now, {

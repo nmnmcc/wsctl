@@ -33,6 +33,13 @@ export const ClosingView = Schema.Struct({
 });
 export type ClosingView = typeof ClosingView.Type;
 
+/** What the owner wants besides when they close the account. */
+export const ClosingWish = Schema.Struct({
+  /** Whether staff are asked to erase what is kept of them. */
+  erases: Schema.Boolean,
+});
+export type ClosingWish = typeof ClosingWish.Type;
+
 /** Why the account cannot be closed yet. Nothing if it can. */
 export const obstacleOf = ({
   credit,

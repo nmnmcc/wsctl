@@ -5,6 +5,8 @@ import { Html } from "effect/ui/html";
 
 import { Check, Legend } from "#components/Control";
 import { Download } from "#components/Download";
+import { Loaded } from "#components/Loaded";
+import { Part } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Words } from "#components/Words";
 import { DataPart, partsOf } from "#domain/CustomerData";
@@ -15,6 +17,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
+import { ListDataRequests, RequestsTable } from "./RequestsTable.ts";
 
 const Message = UiSchema.TaggedEnum({ Toggled: { value: Schema.String } });
 
@@ -24,7 +27,10 @@ export const CustomerData = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) } },
+  queries: {
+    customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) },
+    requests: { query: ListDataRequests, args: ({ props }) => ({ query: { customerId: props.route.params.id } }) },
+  },
 })
   .make({
     init: () => null,
@@ -43,30 +49,37 @@ export const CustomerData = Html.component({
       const { params, search } = h.props.route;
       const chosen = partsOf(search);
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerData", () =>
-        h.section.class("stack").children(
-          h.p.children(own.about),
-          h.fieldset.class("field").children(
-            Legend(h, "field-label", own.parts),
-            ...Array.map(DataPart.literals, (value) =>
-              Check(h, {
-                label: words.messages.vocabulary.dataPart[value],
-                isChecked: Array.contains(chosen, value),
-                onToggle: () => Message.Toggled({ value }),
-              }).key(value),
-            ),
+        h.div.class("stack stack-l").children(
+          Loaded(h, words, h.queries.requests, ({ entries }) =>
+            Array.isReadonlyArrayEmpty(entries)
+              ? h.div
+              : Part(h, { title: texts.titles.DataRequests }, RequestsTable(h, h.reads, entries, true)),
           ),
-          chosen.length === 0
-            ? h.p.class("faint").children(own.nothing)
-            : h.div.class("row").children(
-                Download(h, {
-                  props: {
-                    label: own.download,
-                    href: addressIn(visit.site, addresses.customerData.file({ params, query: search })),
-                  },
-                }),
+          h.section.class("stack").children(
+            h.p.children(own.about),
+            h.fieldset.class("field").children(
+              Legend(h, "field-label", own.parts),
+              ...Array.map(DataPart.literals, (value) =>
+                Check(h, {
+                  label: words.messages.vocabulary.dataPart[value],
+                  isChecked: Array.contains(chosen, value),
+                  onToggle: () => Message.Toggled({ value }),
+                }).key(value),
               ),
+            ),
+            chosen.length === 0
+              ? h.p.class("faint").children(own.nothing)
+              : h.div.class("row").children(
+                  Download(h, {
+                    props: {
+                      label: own.download,
+                      href: addressIn(visit.site, addresses.customerData.file({ params, query: search })),
+                    },
+                  }),
+                ),
+          ),
         ),
       );
     },
   })
-  .pipe(Component.provide([GetCustomer.layer, PatchAddress.layer]));
+  .pipe(Component.provide([GetCustomer.layer, ListDataRequests.layer, PatchAddress.layer]));

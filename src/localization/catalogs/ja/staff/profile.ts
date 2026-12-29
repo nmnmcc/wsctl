@@ -32,7 +32,7 @@ export const profile: StaffTexts["profile"] = {
       servers: "サーバーの応答停止と再開",
       disputes: "異議が申し立てられた支払い",
       einvoices: "Peppol の電子請求書の配信結果",
-      security: "スタッフのログイン失敗の多発",
+      security: "セキュリティ警告",
       domains: "レジストラとの差異",
     },
   },

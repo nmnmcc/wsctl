@@ -6,7 +6,7 @@ import { PasskeyCreated, PasskeyProof, PasskeyRequest, PasskeyView } from "./Pas
 import { NewPassword, Password, RecoveryCodes, SecondCode, TotpCode } from "./Password.ts";
 import { expects, secretly } from "./Problem.ts";
 import { LinkSecret } from "./SecretAddress.ts";
-import { Email, Line } from "./Text.ts";
+import { Email, Line, Slug } from "./Text.ts";
 import { CodePurpose, SignInNotice, SignInWay } from "./Vocabulary.ts";
 
 export const SignIn = Schema.Struct({ email: Email, password: Password });
@@ -103,6 +103,8 @@ export const ConfirmationAnswer = Schema.TaggedUnion({
     /** With which a browser asks for one of their passkeys, if they have any. */
     passkey: Schema.NullOr(PasskeyRequest),
   },
+  /** They have nothing but an account at another service, and show there again that it is them. */
+  Elsewhere: { slug: Slug, name: Line },
   /** Who came in another way has nothing to show here, and signs in again. */
   Nothing: {},
 });

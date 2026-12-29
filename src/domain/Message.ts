@@ -22,6 +22,7 @@ import {
   CorrectionId,
   CustomerFileId,
   CustomerId,
+  DataRequestId,
   CustomerNoteId,
   DailyRunId,
   DeliveryId,
@@ -214,6 +215,18 @@ export const Message = Schema.TaggedUnion({
   AccountStays: { customerId: CustomerId },
   /** The account has closed: its owner wanted that, or its day has come. */
   AccountClosed: { customerId: CustomerId },
+  /** Somebody has loaded what is kept about the account, which its owner has to know if it was not them. */
+  DataLoaded: { customerId: CustomerId, at: Schema.DateTimeUtc },
+  /** What the owner asked to be done with the data has arrived, and is answered by a day. */
+  DataRequested: { dataRequestId: DataRequestId },
+  /** What staff tell somebody who wanted to know what is kept about them. */
+  DataTold: { dataRequestId: DataRequestId },
+  /** Nothing is erased now, and why. */
+  ErasureDeclined: { dataRequestId: DataRequestId },
+  /** The answer comes later than was said. */
+  DataRequestPostponed: { dataRequestId: DataRequestId },
+  /** The day on which everything is erased of a customer who asked for that, and whose account has closed. */
+  ErasurePlanned: { customerId: CustomerId },
   /** Staff want the customer to sign a file. */
   SignatureWanted: { fileId: CustomerFileId },
   OrderConfirmation: { orderId: OrderId },
@@ -410,6 +423,8 @@ export const Message = Schema.TaggedUnion({
     customerId: CustomerId,
     changes: Schema.Array(Schema.Struct({ field: LockableField, before: Schema.String, after: Schema.String })),
   },
+  /** A customer wants something to be done with their data. */
+  StaffDataRequest: { dataRequestId: DataRequestId },
   /** A customer has sent a file. */
   StaffFileReceived: { fileId: CustomerFileId },
   /** Somebody waits for an answer that is due soon, or was. */
@@ -462,6 +477,12 @@ export const Message = Schema.TaggedUnion({
   },
   /** Someone has tried to sign in as an administrator, and cannot go on for a while. */
   StaffVisitorBlocked: { network: Schema.String, email: Schema.String, until: Schema.DateTimeUtc },
+  /** Somebody signed in with an emergency account, while everybody else needs the service of the company for that. */
+  StaffEmergencySignIn: { adminId: AdminId, at: Schema.DateTimeUtc, device: Device, ip: Schema.String },
+  /** The scanner has found something in files that somebody has sent. */
+  StaffFilesHeld: {
+    files: Schema.NonEmptyArray(Schema.Struct({ name: Schema.String, what: Schema.NullOr(Schema.String) })),
+  },
   /** Where registrars knew something else of domains than what was recorded here, as it was summed up on a day. */
   StaffDomains: { day: CalendarDate },
   /** A key of the API that an administrator has made ends soon. */
@@ -508,6 +529,7 @@ export const noticeOf = {
   StaffQuoteAnswered: "orders",
   StaffQuoteMessage: "orders",
   StaffProfileChanged: "customers",
+  StaffDataRequest: "customers",
   StaffFileReceived: "customers",
   StaffHeldMail: "tickets",
   StaffReplyDue: "tickets",
@@ -522,6 +544,8 @@ export const noticeOf = {
   StaffCampaignHalted: "failures",
   StaffServer: "servers",
   StaffVisitorBlocked: "security",
+  StaffEmergencySignIn: "security",
+  StaffFilesHeld: "security",
   StaffDomains: "domains",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
@@ -572,6 +596,12 @@ const mails = {
   AccountCloses: ["general", "customers"],
   AccountStays: ["general", "customers"],
   AccountClosed: ["general", "customers"],
+  DataLoaded: ["general", "customers"],
+  DataRequested: ["general", "customers"],
+  DataTold: ["general", "customers"],
+  ErasureDeclined: ["general", "customers"],
+  DataRequestPostponed: ["general", "customers"],
+  ErasurePlanned: ["general", "customers"],
   SignatureWanted: ["general", "customers"],
   AccountOffered: ["general", "customers"],
   OfferDeclined: ["general", "customers"],
@@ -679,6 +709,7 @@ const mails = {
   StaffQuoteAnswered: ["staff", "billing"],
   StaffQuoteMessage: ["staff", "billing"],
   StaffProfileChanged: ["staff", "customers"],
+  StaffDataRequest: ["staff", "customers.close"],
   StaffFileReceived: ["staff", "customers"],
   StaffReplyDue: ["staff", "support"],
   StaffAnswerUnsent: ["staff", "support"],
@@ -704,6 +735,8 @@ const mails = {
   StaffCampaignHalted: ["staff", "logs"],
   StaffServer: ["staff", "settings"],
   StaffVisitorBlocked: ["staff", "all"],
+  StaffEmergencySignIn: ["staff", "admins"],
+  StaffFilesHeld: ["staff", "settings"],
   StaffDomains: ["staff", "services"],
   StaffKeyEnding: ["staff", "admins"],
   StaffInvitation: ["staff", "admins"],

@@ -32,6 +32,15 @@ export const entrance: Entrance = {
     authenticator: "Aplicativo autenticador",
     recoveryCode: "Código de recuperação",
   },
+  /** Signing in with an account at another service. */
+  elsewhere: {
+    working: "Entrando…",
+    connect: (provider: string) => `Vincular ${provider}`,
+    account: "Conta",
+    existing: "Conta existente",
+    show: (provider: string) => `Confirmar com ${provider}`,
+    confirmed: "Identidade confirmada; esta janela pode ser fechada",
+  },
   recover: {
     title: "Recuperar o acesso",
     byDevice: "Outro dispositivo",
@@ -135,6 +144,7 @@ export const entrance: Entrance = {
     passkeys: {
       title: "Chaves de acesso",
       none: "Nenhuma chave de acesso",
+      untried: "Ainda não usada sem senha",
       add: "Nova chave de acesso",
       place: "Local",
       places: { here: "Este dispositivo", elsewhere: "Celular ou tablet", key: "Chave de segurança" },
@@ -156,6 +166,12 @@ export const entrance: Entrance = {
       print: "Imprimir",
       kept: "Salvos",
       done: "Concluir",
+    },
+    services: {
+      disconnect: "Desvincular",
+      question: (name: string) => `Desvincular ${name}`,
+      consequence: "Não será mais possível entrar por este serviço",
+      connect: "Vincular",
     },
     devices: {
       title: "Dispositivos",

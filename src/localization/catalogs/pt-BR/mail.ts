@@ -22,6 +22,7 @@ export const mail: Messages["mail"] = {
     add_pay_method: "Adicionar forma de pagamento",
     rate: "Avaliar o atendimento",
     see_account: "Abrir sua conta",
+    see_data: "Ver seus dados",
     see_issue: "Ver detalhes",
     see_blocks: "Ver redes bloqueadas",
     see_commissions: "Ver comissões",

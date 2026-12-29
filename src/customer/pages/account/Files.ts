@@ -16,7 +16,7 @@ import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { serviceChoices } from "#components/ServiceChoices";
 import { Day } from "#components/Show";
-import { FileBadge } from "#components/Status";
+import { FileBadge, ScanBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
@@ -190,7 +190,11 @@ export const Files = Html.component({
                 key: ({ id }) => id,
                 empty: { text: Struct.keys(filter).length > 0 ? common.notFound : own.empty, add: null },
                 columns: [
-                  { name: own.file, cell: ({ id, title }) => linkTo(id).children(title) },
+                  {
+                    name: own.file,
+                    cell: ({ id, scan, title }) =>
+                      scan._tag === "Passed" ? linkTo(id).children(title) : h.span(title),
+                  },
                   {
                     name: own.about,
                     cell: ({ service }) => (service === null ? null : serviceTitle(words, service)),
@@ -203,15 +207,20 @@ export const Files = Html.component({
                     name: own.state,
                     isShort: true,
                     isBeside: true,
-                    cell: ({ standing }) => (standing === "shared" ? null : FileBadge(h, words, standing)),
+                    cell: ({ scan, standing }) =>
+                      scan._tag === "Passed"
+                        ? standing === "shared"
+                          ? null
+                          : FileBadge(h, words, standing)
+                        : ScanBadge(h, words, scan._tag),
                   },
                   {
                     name: null,
-                    cell: ({ id, standing }) =>
+                    cell: ({ id, scan, standing }) =>
                       h.div
                         .class("row")
                         .children(
-                          linkTo(id).children(own.download),
+                          scan._tag === "Passed" && linkTo(id).children(own.download),
                           standing === "to_sign" &&
                             LinkButton(h, { label: own.upload, look: "text", href: hrefOf(id) }),
                         ),

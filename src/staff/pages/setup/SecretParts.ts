@@ -75,7 +75,10 @@ export const SecretList = <M, C extends View.Content<M, any>>(
   );
 };
 
-/** A secret that was just made and is not shown again, with what goes with it. `next` is what one does once it is in its place. */
+/**
+ * A secret that was just made and is not shown again, with what goes with it, or only that if a program can keep no
+ * secret. `next` is what one does once it is in its place.
+ */
 export const FreshSecret = <M, C extends View.Content<M, any>>(
   h: Html.H<M>,
   { connections: { shared } }: StaffTexts,
@@ -86,7 +89,7 @@ export const FreshSecret = <M, C extends View.Content<M, any>>(
     secret,
   }: {
     readonly name: string;
-    readonly secret: Redacted.Redacted;
+    readonly secret: Redacted.Redacted | null;
     /** What else the program has to know. */
     readonly beside?: ReadonlyArray<readonly [string, string]>;
     readonly next: C;
@@ -99,12 +102,15 @@ export const FreshSecret = <M, C extends View.Content<M, any>>(
         .attr("role", "status")
         .children(
           h.dl.children(
-            ...Array.flatMap([...beside, [name, Redacted.value(secret)] as const], ([label, text]) => [
-              h.dt.key(`${label} name`).children(label),
-              h.dd.key(label).children(h.code(Copyable(h, { key: label, props: { text, about: label } }))),
-            ]),
+            ...Array.flatMap(
+              [...beside, ...(secret === null ? [] : [[name, Redacted.value(secret)] as const])],
+              ([label, text]) => [
+                h.dt.key(`${label} name`).children(label),
+                h.dd.key(label).children(h.code(Copyable(h, { key: label, props: { text, about: label } }))),
+              ],
+            ),
           ),
-          h.p.class("faint").children(shared.onlyOnce),
+          secret !== null && h.p.class("faint").children(shared.onlyOnce),
           next,
         ),
     },

@@ -36,7 +36,7 @@ import * as KeyUses from "./KeyUses.ts";
 import { refuse } from "./Ledger.ts";
 import * as LettingIn from "./LettingIn.ts";
 import * as Logins from "./Logins.ts";
-import { asked, audit, first, known, Office, operation } from "./Operation.ts";
+import { asked, audit, auditPerson, first, known, Office, operation } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { staffColumns } from "./Sessions.ts";
@@ -103,6 +103,9 @@ const roleOf = Effect.fnUntraced(function* (id: RoleId) {
   yield* requireOwn(role.permissions);
   return role;
 });
+
+/** Goes on only if whoever acts has all that these roles may do. */
+export const requireRoles = (ids: ReadonlyArray<RoleId>) => Effect.forEach(ids, roleOf, { discard: true });
 
 const roleSaved = (id: RoleId, name: string) => audit({ _tag: "RecordSaved", record: "role", name, recordId: id });
 
@@ -227,6 +230,9 @@ export const belong = Effect.fn("Staff.belong")(function* (id: AdminId, departme
   yield* adminSaved(id, name);
 });
 
+/** What somebody new among the staff has mails about until they choose. */
+const usualNotices: NoticeWays = { assigned: "now", tickets: "now" };
+
 /** Makes accounts for some colleagues, who each get a link to join. They are called by their address until then. */
 export const invite = Effect.fn("Staff.invite")(function* ({
   days,
@@ -247,8 +253,8 @@ export const invite = Effect.fn("Staff.invite")(function* ({
         language,
         roleId,
         madeById,
-        notices: { assigned: "now", tickets: "now" },
-      } as const;
+        notices: usualNotices,
+      };
       const { id } = yield* known(first(writer.insert(admins).values(admin).returning({ id: admins.id })));
       yield* assign(id, departments);
       yield* adminSaved(id, email);
@@ -267,6 +273,57 @@ export const invited = Effect.fnUntraced(function* (id: AdminId) {
   return { name, role: role.name, madeBy: maker?.name ?? null };
 });
 
+/** Makes an account for somebody whom the service of the company knows, and says who they are. */
+export const welcome = Effect.fnUntraced(function* (
+  { email, language, name, roleId }: Pick<typeof admins.$inferInsert, "email" | "language" | "name" | "roleId">,
+  service: string,
+) {
+  const { read } = yield* Database;
+  const writer = yield* Writer;
+  const { name: role } = yield* asked(read.query.roles.findFirst({ where: { id: roleId } }));
+  const made = { name, email, language, roleId, notices: usualNotices };
+  const { id } = yield* known(first(writer.insert(admins).values(made).returning({ id: admins.id })));
+  yield* auditPerson(personOf(id), { _tag: "ColleagueArrived", service, role });
+  return id;
+});
+
+/** Has somebody have the role that the service of the company says. An emergency account keeps its own, as it is there for the day on which the service is wrong. */
+export const follow = Effect.fnUntraced(function* (id: AdminId, roleId: RoleId, service: string) {
+  const { read } = yield* Database;
+  const writer = yield* Writer;
+  const { isEmergency, roleId: before } = yield* asked(adminWith(id));
+  if (isEmergency || before === roleId) return;
+  const { name: role } = yield* asked(read.query.roles.findFirst({ where: { id: roleId } }));
+  yield* writer.update(admins).set({ roleId }).where(eq(admins.id, id));
+  yield* settleRequests;
+  yield* auditPerson(personOf(id), { _tag: "RoleGivenByService", service, role });
+});
+
+/**
+ * Signs somebody out everywhere whom the service of the company knows in no group that has a role here. Whoever has an
+ * emergency account stays.
+ */
+export const leaveOut = Effect.fnUntraced(function* (id: AdminId) {
+  const { isEmergency } = yield* asked(adminWith(id));
+  if (!isEmergency) yield* Sessions.endOthers(personOf(id), null);
+});
+
+/**
+ * Has a colleague get in without the service of the company as well while everybody else needs it, or not any more. It is
+ * one who can help everybody else then, and who shows two things to get in. The last one stays as long as it is needed,
+ * which the database sees to.
+ */
+export const chooseEmergency = Effect.fn("Staff.chooseEmergency")(function* (id: AdminId, isEmergency: boolean) {
+  const writer = yield* Writer;
+  const { isEmergency: before, name, role } = yield* managed(id);
+  if (before === isEmergency) return undefined;
+  const login = yield* Logins.hold(personOf(id));
+  const isFit = login.isOpen && grants(role.permissions, "all") && Logins.isSafe(login);
+  if (isEmergency && !isFit) return yield* refuse("emergency_unfit");
+  yield* writer.update(admins).set({ isEmergency }).where(eq(admins.id, id));
+  return yield* audit({ _tag: "EmergencyAccountSet", name, on: isEmergency });
+});
+
 /** Has somebody say themselves what they are called and in which language they read, which others have only guessed. */
 export const introduce = Effect.fnUntraced(function* (id: AdminId, said: Pick<Joining, "language" | "name">) {
   const writer = yield* Writer;
@@ -274,7 +331,7 @@ export const introduce = Effect.fnUntraced(function* (id: AdminId, said: Pick<Jo
 });
 
 /** Sends whoever has not joined yet another link to do so. Answers whether they have not. */
-const inviteAgain = Effect.fnUntraced(function* (person: Person) {
+export const inviteAgain = Effect.fnUntraced(function* (person: Person) {
   const isInvited = Logins.isInvited(yield* Logins.byPerson(person));
   if (isInvited) yield* Credentials.invite(person);
   return isInvited;
@@ -413,17 +470,41 @@ export const adminViews = Effect.fn("Staff.adminViews")(function* (id?: AdminId)
       passkeys: { columns: { id: true } },
       portrait: { columns: { id: true } },
       links: { columns: { expiresAt: true }, where: { purpose: "reset" } },
+      identities: {
+        columns: { email: true },
+        where: { provider: { enabled: true } },
+        with: { provider: { columns: { name: true }, with: { rules: { columns: { position: true } } } } },
+      },
     },
   });
-  return Array.map(found, ({ departments, links, passkeys, passwordHash, portrait, role, totpSecret, ...admin }) => ({
+  const seen = ({
+    departments,
+    identities,
+    links,
+    passkeys,
+    passwordHash,
+    portrait,
+    role,
+    totpSecret,
+    ...admin
+  }: (typeof found)[number]) => ({
     ...admin,
     picture: portrait?.id ?? null,
     role: role.name,
     departments: Array.map(departments, Struct.get("id")),
-    hasJoined: Predicate.isNotNull(passwordHash) || Array.isReadonlyArrayNonEmpty(passkeys),
+    hasJoined:
+      Predicate.isNotNull(passwordHash) ||
+      Array.isReadonlyArrayNonEmpty(passkeys) ||
+      Array.isReadonlyArrayNonEmpty(identities),
     secondSteps: Logins.secondStepsOf({ passkeys, totpSecret }),
+    services: Array.map(identities, ({ email, provider: { name, rules } }) => ({
+      name,
+      email,
+      givesRole: Array.isReadonlyArrayNonEmpty(rules),
+    })),
     invitedUntil: links[0]?.expiresAt ?? null,
-  }));
+  });
+  return Array.map(found, seen);
 });
 
 /** Has the administrator who asks see everything as a role does, in the browser with this session. */
@@ -623,6 +704,7 @@ export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted,
     permissions: common(found.permissions, found.most),
     looksAs: null,
     needsSecondStep: false,
+    needsService: false,
     system: null,
   };
   return { session, program: { keyId: found.id, name: found.name, permissions: found.most } };

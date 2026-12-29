@@ -1,4 +1,5 @@
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Exit, Layer, Record, Redacted, Ref, Schema, String, Struct } from "effect";
 import { Base64, Base64Url } from "effect/encoding";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
@@ -6,7 +7,7 @@ import { Jwks, Jwt } from "effect/jose";
 import { TestClock } from "effect/testing";
 
 import { customerCookie } from "#domain/api/Access";
-import { Claims } from "#domain/Applications";
+import { type ApplicationInput, Claims } from "#domain/Applications";
 import type { SecretId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import type { Person } from "#domain/Person";
@@ -16,14 +17,16 @@ import type { SignInChange, SignInWay } from "#domain/Vocabulary";
 import { asThemselves } from "#server/Actor";
 import * as Applications from "#server/Applications";
 import * as Connections from "#server/Connections";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
 import * as Provider from "#server/http/Provider";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, known, operation } from "#server/Operation";
 import * as Secrets from "#server/Secrets";
 import * as Sessions from "#server/Sessions";
 import * as SigningKeys from "#server/SigningKeys";
 import { Tallies } from "#server/Tallies";
 
-import { addAdmin, addColleague, asAdmin } from "../support/desk.ts";
+import { addAdmin, addColleague, addMember, asAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const issuer = "https://my.example";
@@ -79,11 +82,20 @@ const told = Effect.gen(function* () {
 const signedIn = (person: Person, ways: ReadonlyArray<SignInWay>) =>
   Effect.map(operation(Sessions.begin(person, ways)), (token) => `${customerCookie.key}=${Redacted.value(token)}`);
 
+const goodbye = "https://forum.example/bye";
+const terms: ApplicationInput = {
+  name: "Forum",
+  address: new URL("https://forum.example"),
+  returnAddresses: [home],
+  signOutAddresses: [goodbye],
+  keepsSecret: true,
+  groups: [],
+};
+
 /** A forum, and somebody who is signed in here. */
 const forum = Effect.gen(function* () {
-  const { clientId, secret } = yield* operation(
-    Applications.add({ name: "Forum", address: new URL("https://forum.example"), returnAddresses: [home] }),
-  );
+  const { clientId, secret } = yield* operation(Applications.add(terms));
+  assert(secret !== null);
   const { id } = yield* World.addCustomer();
   const person = yield* World.ownerOf(id);
   const cookie = yield* signedIn(person, ["password"]);
@@ -103,11 +115,7 @@ const forum = Effect.gen(function* () {
       { headers },
     );
   const exchange = (fields: Readonly<Record<string, string>>, shown = Redacted.value(secret)) =>
-    ask("/oauth/token", {
-      method: "POST",
-      body: new URLSearchParams(fields),
-      headers: { "content-type": "application/x-www-form-urlencoded", authorization: basic(clientId, shown) },
-    });
+    post("/oauth/token", fields, { authorization: basic(clientId, shown) });
   return { clientId, secret, person, asked, exchange };
 });
 
@@ -143,6 +151,45 @@ const redeemed = (code: string) => ({
   redirect_uri: home,
   code_verifier: verifier,
 });
+
+const post = (path: string, fields: Readonly<Record<string, string>>, headers: Readonly<Record<string, string>> = {}) =>
+  ask(path, {
+    method: "POST",
+    body: new URLSearchParams(fields),
+    headers: { "content-type": "application/x-www-form-urlencoded", ...headers },
+  });
+
+const tokensIn = bodyOf(Applications.TokenAnswer);
+type Tokens = typeof Applications.TokenAnswer.Type;
+
+/** Whether an application still learns something with what it has. */
+const works = ({ access_token }: Tokens) =>
+  Effect.map(
+    ask("/oauth/userinfo", { headers: { authorization: `Bearer ${access_token}` } }),
+    ({ status }) => status === 200,
+  );
+
+const renewing = ({ refresh_token }: Tokens) => ({ grant_type: "refresh_token", refresh_token: refresh_token ?? "" });
+
+/** A forum that goes on learning of somebody while they are away. */
+const staying = Effect.gen(function* () {
+  const all = yield* forum;
+  const { asked, exchange, person } = all;
+  return {
+    ...all,
+    lasting: Effect.gen(function* () {
+      const question = yield* asked({ scope: "openid offline_access", prompt: "consent" });
+      return yield* Effect.flatMap(exchange(redeemed(yield* allowed(person, question))), tokensIn);
+    }),
+    renewed: (tokens: Tokens) => exchange(renewing(tokens)),
+  };
+});
+
+/** The account that somebody owns. */
+const accountOf = ({ id }: Extract<Person, { _tag: "User" }>) =>
+  Database.use(({ read }) => known(read.query.customers.findFirst({ where: { ownerId: id } }))).pipe(
+    Effect.map((account) => ({ customer: account.id })),
+  );
 
 layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true })(
   "Signing in to other applications",
@@ -184,10 +231,10 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
           email_verified: true,
         });
         // What is sent is what they saw before they allowed it.
-        assert.deepStrictEqual(Struct.pick(claims, ["sub", "name", "locale", "email", "email_verified"]), shown);
-        // A code is good once.
-        assert.strictEqual(yield* Effect.flatMap(exchange(redeemed(code)), errorOf), "invalid_grant");
-
+        assert.deepStrictEqual<Claims>(
+          Struct.pick(claims, ["sub", "name", "locale", "email", "email_verified"]),
+          shown,
+        );
         const info = (token: string) => ask("/oauth/userinfo", { headers: { authorization: `Bearer ${token}` } });
         const learnt = yield* Effect.flatMap(info(tokens.access_token), bodyOf(Claims));
         World.isWith(learnt, { sub: person.id, name: "Ada Lovelace", locale: "en", email_verified: true });
@@ -305,8 +352,7 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
         yield* Ref.set(websites, {});
         assert.deepStrictEqual(yield* trial, { _tag: "Works" });
         // What runs on the computer of somebody can only be reached there.
-        const own = { name: "Forum", address: new URL("https://forum.example") };
-        yield* operation(Applications.edit(clientId, { ...own, returnAddresses: ["http://localhost:8080/back"] }));
+        yield* operation(Applications.edit(clientId, { ...terms, returnAddresses: ["http://localhost:8080/back"] }));
         assert.deepStrictEqual(yield* trial, { _tag: "Untried" });
       }),
     );
@@ -314,10 +360,14 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
     test.effect("sends nobody to an address that the application did not name", () =>
       Effect.gen(function* () {
         const { asked } = yield* forum;
-        const refused = yield* asked({ redirect_uri: "https://evil.example/back" });
-        assert.strictEqual(refused.status, 400);
-        assert.isNull(refused.headers.get("location"));
-        assert.strictEqual((yield* asked({ client_id: "01948a3e-0000-7000-8000-000000000000" })).status, 400);
+        // They read on a page why not, and what the application has sent along stands nowhere on it.
+        const stopped = (more: Readonly<Record<string, string>>) => Effect.map(asked(more), ({ headers }) => headers);
+        assert.strictEqual(
+          (yield* stopped({ redirect_uri: "https://evil.example/back" })).get("location"),
+          `${issuer}/consent/stopped?why=address`,
+        );
+        const unknown = { client_id: "01948a3e-0000-7000-8000-000000000000" };
+        assert.strictEqual((yield* stopped(unknown)).get("location"), `${issuer}/consent/stopped?why=application`);
         // What else is wrong the application learns itself.
         const errorAt = (response: Response) => where(response).searchParams.get("error");
         assert.strictEqual(errorAt(yield* asked({ scope: "email" })), "invalid_scope");
@@ -335,9 +385,9 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
         const { asked, clientId, person } = yield* forum;
         const question = yield* asked();
         const request = where(question).searchParams.get("request") ?? "";
-        const moved = ["https://forum.example/elsewhere"];
-        const forumNow = { name: "Forum", address: new URL("https://forum.example"), returnAddresses: moved };
-        yield* operation(Applications.edit(clientId, forumNow));
+        yield* operation(
+          Applications.edit(clientId, { ...terms, returnAddresses: ["https://forum.example/elsewhere"] }),
+        );
         assert.isTrue(Exit.isFailure(yield* Effect.exit(allowing(person, question))));
         assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.deny(request)))));
         const now = yield* DateTime.now;
@@ -429,6 +479,257 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
       }),
     );
 
+    test.effect("gives an application new tokens while nobody is there, for something that is good once", () =>
+      Effect.gen(function* () {
+        const { clientId, exchange, lasting, person, renewed } = yield* staying;
+        const began = yield* DateTime.now;
+        const first = yield* lasting;
+        yield* TestClock.adjust(Duration.hours(2));
+        assert.isFalse(yield* works(first));
+        const second = yield* Effect.flatMap(renewed(first), tokensIn);
+        assert.isTrue(yield* works(second));
+        assert.strictEqual(second.scope, "openid offline_access");
+        // They have not shown again who they are, which the application can read.
+        const { claims } = yield* Jwt.decodeUnverified(second.id_token);
+        World.isWith(claims, { sub: person.id, auth_time: seconds(began) });
+        assert.notProperty(claims, "nonce");
+
+        // Whoever shows the former one has it from somewhere, and nobody can tell who of the two is the application.
+        assert.strictEqual(yield* Effect.flatMap(renewed(first), errorOf), "invalid_grant");
+        assert.isFalse(yield* works(second));
+        assert.strictEqual(yield* Effect.flatMap(renewed(second), errorOf), "invalid_grant");
+        yield* Tallies.use(({ write }) => write);
+        const { signIns } = yield* inquiry(Connections.application(clientId)).pipe(asAdmin(yield* addAdmin("Root")));
+        assert.deepStrictEqual(Array.map(signIns.failures, Struct.pick(["why", "count"])), [
+          { why: "again", count: 1 },
+        ]);
+        World.isWith(signIns.today, { done: 1 });
+
+        // What it was not allowed to ask for it does not get later either.
+        const third = yield* lasting;
+        const more = { ...renewing(third), scope: "openid email" };
+        assert.strictEqual(yield* Effect.flatMap(exchange(more), errorOf), "invalid_scope");
+        assert.strictEqual((yield* renewed(third)).status, 200);
+      }),
+    );
+
+    test.effect("takes back what a code has given once that is shown a second time", () =>
+      Effect.gen(function* () {
+        const { asked, exchange, person } = yield* forum;
+        const code = yield* allowed(person, yield* asked());
+        const tokens = yield* Effect.flatMap(exchange(redeemed(code)), tokensIn);
+        assert.isTrue(yield* works(tokens));
+        assert.notProperty(tokens, "refresh_token");
+        assert.strictEqual(yield* Effect.flatMap(exchange(redeemed(code)), errorOf), "invalid_grant");
+        assert.isFalse(yield* works(tokens));
+      }),
+    );
+
+    test.effect("goes on for nobody who has taken it back, has signed out everywhere, or was away for long", () =>
+      Effect.gen(function* () {
+        const { clientId, lasting, person, renewed } = yield* staying;
+        const ends = Effect.fnUntraced(function* (tokens: Tokens) {
+          assert.strictEqual(yield* Effect.flatMap(renewed(tokens), errorOf), "invalid_grant");
+          assert.isFalse(yield* works(tokens));
+        });
+        const withdrawn = yield* lasting;
+        yield* operation(asThemselves(person, "")(Applications.withdraw(person.id, clientId)));
+        yield* ends(withdrawn);
+        const ended = yield* lasting;
+        yield* operation(Sessions.endAll(person));
+        yield* ends(ended);
+        const forgotten = yield* lasting;
+        yield* TestClock.adjust(Duration.days(29));
+        const kept = yield* Effect.flatMap(renewed(forgotten), tokensIn);
+        yield* TestClock.adjust(Duration.days(29));
+        const still = yield* Effect.flatMap(renewed(kept), tokensIn);
+        yield* TestClock.adjust(Duration.days(30));
+        yield* ends(still);
+        // Whoever has to set up a second step by now does that first.
+        const waiting = yield* lasting;
+        yield* World.setRules({ customerSecondStep: true });
+        assert.strictEqual(yield* Effect.flatMap(renewed(waiting), errorOf), "invalid_grant");
+        yield* World.setRules({ customerSecondStep: false });
+        assert.strictEqual((yield* renewed(waiting)).status, 200);
+      }),
+    );
+
+    test.effect("lets an application end its own tokens, and no others", () =>
+      Effect.gen(function* () {
+        const { clientId, lasting, renewed, secret } = yield* staying;
+        const other = yield* operation(Applications.add({ ...terms, name: "Wiki" }));
+        assert(other.secret !== null);
+        const asWiki = basic(other.clientId, Redacted.value(other.secret));
+        const asForum = basic(clientId, Redacted.value(secret));
+        const ending = (token: string, authorization: string) =>
+          Effect.map(post("/oauth/revoke", { token }, { authorization }), ({ status }) => status);
+
+        const tokens = yield* lasting;
+        const renewal = tokens.refresh_token ?? "";
+        // It is not told that somebody else has it, and it does not work for them.
+        assert.deepStrictEqual(
+          [yield* ending(renewal, asWiki), yield* ending(tokens.access_token, asWiki)],
+          [200, 200],
+        );
+        const stolen = post("/oauth/token", renewing(tokens), { authorization: asWiki });
+        assert.strictEqual(yield* Effect.flatMap(stolen, errorOf), "invalid_grant");
+        assert.isTrue(yield* works(tokens));
+
+        assert.strictEqual(yield* ending(tokens.access_token, asForum), 200);
+        assert.isFalse(yield* works(tokens));
+        const next = yield* Effect.flatMap(renewed(tokens), tokensIn);
+        assert.isTrue(yield* works(next));
+        assert.strictEqual(yield* ending(next.refresh_token ?? "", asForum), 200);
+        assert.isFalse(yield* works(next));
+        assert.strictEqual((yield* renewed(next)).status, 400);
+        // One that is over is nobody's mistake, and one who does not say who they are ends nothing.
+        assert.strictEqual(yield* ending("nothing", asForum), 200);
+        assert.strictEqual(yield* ending("nothing", basic(clientId, "guessed")), 401);
+      }),
+    );
+
+    test.effect("has an application without a secret show with PKCE that it is itself", () =>
+      Effect.gen(function* () {
+        const app = yield* operation(
+          Applications.add({ ...terms, keepsSecret: false, returnAddresses: ["com.example.forum:/back"] }),
+        );
+        assert.isNull(app.secret);
+        const { asked, person } = yield* forum;
+        const own = { client_id: app.clientId, redirect_uri: "com.example.forum:/back" };
+        const without = asked({ ...own, code_challenge: "", code_challenge_method: "" });
+        assert.strictEqual(where(yield* without).searchParams.get("error"), "invalid_request");
+        const question = yield* asked({ ...own, scope: "openid offline_access" });
+        const { url } = yield* allowing(person, question);
+        assert.match(url, /^com\.example\.forum:\/back\?code=/);
+
+        const asApp = (fields: Readonly<Record<string, string>>) => post("/oauth/token", { ...fields, ...own });
+        const shown = redeemed(codeIn(new URL(url)));
+        // A secret that nobody has given it is no sign that it is itself.
+        assert.strictEqual(yield* Effect.flatMap(asApp({ ...shown, client_secret: "x" }), errorOf), "invalid_client");
+        const first = yield* asApp(shown);
+        assert.strictEqual(first.headers.get("access-control-allow-origin"), "*");
+        const tokens = yield* tokensIn(first);
+        assert.isTrue(yield* works(tokens));
+        assert.strictEqual((yield* asApp(renewing(tokens))).status, 200);
+        assert.isTrue(
+          Exit.isFailure(yield* Effect.exit(operation(Applications.replaceSecret(app.clientId, { days: 0 })))),
+        );
+        // A script asks first whether it may send something along.
+        assert.strictEqual((yield* ask("/oauth/token", { method: "OPTIONS" })).status, 204);
+      }),
+    );
+
+    test.effect("has no secret of an application that can keep none any more", () =>
+      Effect.gen(function* () {
+        const { clientId, secret } = yield* forum;
+        yield* operation(Applications.edit(clientId, { ...terms, keepsSecret: false }));
+        assert.lengthOf(yield* inquiry(Secrets.list({ applicationId: clientId })), 0);
+        yield* operation(Applications.edit(clientId, terms));
+        const authorization = basic(clientId, Redacted.value(secret));
+        const refused = post("/oauth/token", redeemed("none"), { authorization });
+        assert.strictEqual(yield* Effect.flatMap(refused, errorOf), "invalid_client");
+        // Nobody passes for it without one either.
+        const silent = post("/oauth/token", { ...redeemed("none"), client_id: clientId });
+        assert.strictEqual(yield* Effect.flatMap(silent, errorOf), "invalid_client");
+      }),
+    );
+
+    test.effect("tells in which of its groups somebody is, by what they see in their accounts", () =>
+      Effect.gen(function* () {
+        const { asked, clientId, exchange, person } = yield* forum;
+        const { customer } = yield* accountOf(person);
+        const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+        const other = yield* World.addProduct({ prices: { monthly: 1000 } });
+        const resellers = yield* World.addGroup("Pays late", {});
+        const groups = [
+          { name: "hosting", products: [product], customerGroups: [] },
+          { name: "servers", products: [other], customerGroups: [] },
+          { name: "partners", products: [], customerGroups: [resellers.id] },
+        ];
+        yield* operation(Applications.edit(clientId, { ...terms, groups }));
+        /** What somebody reads before they allow it, and what the application gets then. */
+        const groupsOf = Effect.fnUntraced(function* (who: typeof person) {
+          const cookie = yield* signedIn(who, ["password"]);
+          const response = yield* asked({ scope: "openid groups", prompt: "consent" }, { cookie });
+          const request = where(response).searchParams.get("request") ?? "";
+          const { claims } = yield* inquiry(Applications.question(request, who.id, yield* DateTime.now));
+          const tokens = yield* Effect.flatMap(exchange(redeemed(yield* allowed(who, response))), tokensIn);
+          const { claims: signed } = yield* Jwt.decodeUnverified(tokens.id_token);
+          assert.deepStrictEqual(signed["groups"], claims.groups);
+          return claims.groups;
+        });
+        assert.deepStrictEqual(yield* groupsOf(person), []);
+        const service = yield* World.running(customer, product);
+        yield* operation(
+          Writer.use((writer) =>
+            writer.update(tables.customers).set({ groupId: resellers.id }).where(eq(tables.customers.id, customer)),
+          ),
+        );
+        // By the name that the operator has chosen for the application, not by the one that only staff read.
+        assert.deepStrictEqual(yield* groupsOf(person), ["hosting", "partners"]);
+
+        // Somebody who was let into the account learns no more there than they may see.
+        const member = (permission: "services" | "support") =>
+          Effect.map(
+            addMember(customer, { email: Email.make(`${permission}@example.org`), rights: World.rightsTo(permission) }),
+            ({ userId }) => ({ _tag: "User", id: userId }) as const,
+          );
+        assert.deepStrictEqual(yield* groupsOf(yield* member("services")), ["hosting", "partners"]);
+        assert.deepStrictEqual(yield* groupsOf(yield* member("support")), []);
+        yield* operation(
+          Writer.use((writer) =>
+            writer.update(tables.services).set({ status: "suspended" }).where(eq(tables.services.id, service.id)),
+          ),
+        );
+        assert.deepStrictEqual(yield* groupsOf(person), ["partners"]);
+      }),
+    );
+
+    test.effect("signs nobody out by a link, and leads only to the addresses of the application", () =>
+      Effect.gen(function* () {
+        const { asked, clientId, exchange, person } = yield* forum;
+        const tokens = yield* Effect.flatMap(exchange(redeemed(yield* allowed(person, yield* asked()))), tokensIn);
+        const cookie = yield* signedIn(person, ["password"]);
+        /** What stands on the page to which an application leads. */
+        const parting = Effect.fnUntraced(function* (fields: Readonly<Record<string, string>>) {
+          const sent = yield* ask(`/oauth/logout?${new URLSearchParams(fields)}`, { headers: { cookie } });
+          assert.strictEqual(sent.status, 303);
+          assert.isNull(sent.headers.get("set-cookie"));
+          assert.strictEqual(where(sent).pathname, "/sign-out");
+          return yield* inquiry(Applications.parting(where(sent).searchParams.get("request") ?? ""));
+        });
+        const back = { post_logout_redirect_uri: goodbye, state: "s2" };
+        const named = yield* parting({ client_id: clientId, ...back });
+        World.isWith(named, { url: `${goodbye}?state=s2`, userId: null });
+        assert.strictEqual(named.application?.name, "Forum");
+        // The application can show whom it means.
+        const sure = { id_token_hint: tokens.id_token, ...back };
+        World.isWith(yield* parting(sure), { url: `${goodbye}?state=s2`, userId: person.id });
+        yield* TestClock.adjust(Duration.days(2));
+        World.isWith(yield* parting(sure), { userId: person.id });
+        const [head, body] = String.split(tokens.id_token, ".");
+        World.isWith(yield* parting({ ...sure, id_token_hint: `${head}.${body}.AAAA`, client_id: clientId }), {
+          userId: null,
+        });
+        // What another one was told says nothing here.
+        const { clientId: wiki } = yield* operation(Applications.add({ ...terms, name: "Wiki" }));
+        World.isWith(yield* parting({ ...sure, client_id: wiki }), { userId: null });
+
+        for (const address of ["https://evil.example", `${goodbye}/`, home]) {
+          World.isWith(yield* parting({ ...sure, post_logout_redirect_uri: address }), { url: null });
+        }
+        assert.deepStrictEqual(yield* parting(back), { application: null, url: null, userId: null });
+        // Staff have taken the address away meanwhile, and what is not sealed by wsctl is nothing.
+        const sent = yield* ask(`/oauth/logout?${new URLSearchParams(sure)}`);
+        const request = where(sent).searchParams.get("request") ?? "";
+        yield* operation(Applications.edit(clientId, { ...terms, signOutAddresses: [] }));
+        World.isWith(yield* inquiry(Applications.parting(request)), { url: null });
+        assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.parting(`${request}A`)))));
+        const question = where(yield* asked({ prompt: "consent" })).searchParams.get("request") ?? "";
+        assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.parting(question)))));
+      }),
+    );
+
     test.effect("changes its key after a while, which programs can learn of before anything is signed with it", () =>
       Effect.gen(function* () {
         const { asked, exchange, person } = yield* forum;
@@ -472,12 +773,16 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
         const Discovery = Schema.Struct({
           issuer: Schema.String,
           token_endpoint: Schema.String,
+          revocation_endpoint: Schema.String,
+          end_session_endpoint: Schema.String,
           jwks_uri: Schema.String,
         });
         const described = yield* Effect.flatMap(ask("/.well-known/openid-configuration"), bodyOf(Discovery));
         assert.deepStrictEqual(described, {
           issuer,
           token_endpoint: `${issuer}/oauth/token`,
+          revocation_endpoint: `${issuer}/oauth/revoke`,
+          end_session_endpoint: `${issuer}/oauth/logout`,
           jwks_uri: `${issuer}/oauth/keys`,
         });
       }),

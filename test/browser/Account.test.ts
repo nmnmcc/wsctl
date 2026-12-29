@@ -801,9 +801,9 @@ layer(services, {
               return route.fulfill({ json });
             }),
           );
-        yield* answer("/elsewhere/aoi-id/return", { _tag: "Unknown", next, registers });
-        yield* answer("/elsewhere/newcomer", described);
-        yield* answer("/self/identities", { next });
+        yield* answer("/elsewhere/customer/services/aoi-id/return", { _tag: "Unknown", next, registers });
+        yield* answer("/elsewhere/customer/newcomer", described);
+        yield* answer("/sign-in/services", { next });
         yield* asked(() => page.goto(at("/login/with/aoi-id?code=a&state=b"), { waitUntil: "networkidle" }));
         yield* asked(() => page.getByRole("heading", { name: "Connect Aoi ID", level: 1 }).waitFor());
         // What the service gave is of use once, and is not kept in the address.
@@ -815,10 +815,10 @@ layer(services, {
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.getByRole("radio", { name: "Password" }).check({ force: true }));
       yield* asked(() => page.locator("main [name=password]").fill(password));
-      assert.notInclude(joined, "POST /self/identities");
+      assert.notInclude(joined, "POST /sign-in/services");
       yield* asked(() => page.getByRole("button", { name: "Connect", exact: true }).click());
       yield* asked(() => page.waitForURL(`${url}/invoices`));
-      assert.include(joined, "POST /self/identities");
+      assert.include(joined, "POST /sign-in/services");
       yield* asked(() => page.getByRole("heading", { name: "Rechnungen", level: 1 }).waitFor());
 
       // The address is proposed, and a code goes there first, as nobody says that it is theirs.

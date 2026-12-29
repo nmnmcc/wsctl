@@ -25,4 +25,5 @@ export const entrance: StaffTexts["entrance"] = {
     withAuthenticator: "密碼和驗證器",
     accept: "接受",
   },
+  demanded: "需要使用公司帳戶登入才能繼續",
 };

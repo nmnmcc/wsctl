@@ -17,10 +17,6 @@ export const entrance: CustomerTexts["entrance"] = {
     companyName: "公司名稱",
   },
   elsewhere: {
-    working: "正在登入…",
-    connect: (provider: string) => `連結 ${provider}`,
-    account: "帳戶",
-    existing: "既有帳戶",
     new: "新帳戶",
     email: "帳戶的電子郵件地址",
     proof: "確認方式",
@@ -91,6 +87,11 @@ export const entrance: CustomerTexts["entrance"] = {
     decline: "拒絕",
     agreed: "已同意，此後郵件會轉寄到此",
     declined: "已拒絕，不轉寄任何郵件",
+  },
+  parting: {
+    asks: (name, host) => `由 ${name}（${host}）發起`,
+    going: "正在登出…",
+    stay: "保持登入",
   },
   unsubscribe: {
     others: "其他郵件",

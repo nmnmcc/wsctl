@@ -75,6 +75,7 @@ export const AdminsLive = HttpApiBuilder.group(Api, "admins", (handlers) =>
       Effect.flatMap(CurrentStaff, ({ token }) => operation(Staff.endSessions(params.id, token))),
     endSession: ({ params }) => operation(Staff.endSession(params.id, params.sessionId)),
     removeSecondSteps: ({ params }) => operation(Staff.removeSecondSteps(params.id)),
+    chooseEmergency: ({ params, payload }) => operation(Staff.chooseEmergency(params.id, payload.isEmergency)),
     letIns: ({ params }) => Effect.andThen(beyond, inquiry(Staff.letIns(params.id))),
     letIn: ({ params, payload }) =>
       Effect.map(operation(Staff.letIn(params.id, params.request, payload.number)), (isLetIn) => ({ isLetIn })),

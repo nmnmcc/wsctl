@@ -1,9 +1,9 @@
 /** What customers and visitors can do. Their browsers load only this part of the API. */
 import { HttpApi } from "effect/http-api";
 
-import { AccountApi, OwnershipApi } from "./Account.ts";
+import { AccountApi, OwnDataApi, OwnershipApi } from "./Account.ts";
 import { AffiliateApi, AffiliateLinksApi } from "./Affiliates.ts";
-import { ConsentsApi } from "./Applications.ts";
+import { ConsentsApi, PartingsApi } from "./Applications.ts";
 import { BillingApi } from "./Billing.ts";
 import { ContentApi } from "./Content.ts";
 import { OwnFilesApi } from "./CustomerFiles.ts";
@@ -11,7 +11,7 @@ import { DocumentsApi } from "./Documents.ts";
 import { DomainsApi } from "./Domains.ts";
 import { EntranceApi } from "./Entrance.ts";
 import { ForwardConsentsApi } from "./ForwardConsents.ts";
-import { ElsewhereApi, OwnIdentitiesApi } from "./Identities.ts";
+import { ElsewhereApi } from "./Identities.ts";
 import { FollowingApi, NewsApi, OwnMailsApi } from "./Mails.ts";
 import { MethodLinksApi } from "./MethodLinks.ts";
 import { OrdersApi } from "./Orders.ts";
@@ -34,6 +34,7 @@ const customer = HttpApi.make("customer")
     PlacesApi,
     AccountApi,
     OwnershipApi,
+    OwnDataApi,
     SelfApi,
     InvitationsApi,
     OwnMailsApi,
@@ -57,8 +58,8 @@ const customer = HttpApi.make("customer")
     PasswordLinksApi,
     DomainsApi,
     ElsewhereApi,
-    OwnIdentitiesApi,
     ConsentsApi,
+    PartingsApi,
   )
   .add(StatementsApi, OwnProjectsApi, OwnFilesApi);
 

@@ -1188,7 +1188,7 @@ const writtenBy =
 
 const addedBy =
   (customer: { readonly name: string } | null) => (file: Authors.Said & typeof projectFiles.$inferSelect) => ({
-    ...Struct.pick(file, ["id", "name", "size", "createdAt"]),
+    ...Struct.pick(file, ["id", "name", "size", "scan", "createdAt"]),
     by: authorOf(file, customer),
   });
 
@@ -1275,7 +1275,7 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
       toCustomer: message.toCustomer,
       files: Array.map(
         Array.filter(project.files, (file) => file.messageId === message.id),
-        Struct.pick(["id", "name", "size"]),
+        Struct.pick(["id", "name", "size", "scan"]),
       ),
     })),
     before: grants(member.permissions, "support")

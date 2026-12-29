@@ -15,6 +15,7 @@ import {
 } from "#domain/Health";
 import { grants } from "#domain/Permission";
 import { keyStateAt } from "#domain/Staff";
+import { ScannerState } from "#domain/Stores";
 import { mailDomainOf } from "#domain/Text";
 
 import packageJson from "../../package.json" with { type: "json" };
@@ -34,6 +35,7 @@ import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
 import * as SealedSecrets from "./SealedSecrets.ts";
 import * as SenderProofs from "./SenderProofs.ts";
+import * as Scans from "./stores/Scans.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as Usage from "./Usage.ts";
 import { lastUpdate } from "./VersionHistory.ts";
@@ -200,6 +202,11 @@ const looked = Effect.gen(function* () {
     TaskHeldBack: yield* heldBack,
     JobsWaiting: late === null ? [] : [{ _tag: "JobsWaiting", ...late }],
     StorageClosed: Array.map(yield* Stores.closed, (one) => ({ _tag: "StorageClosed", ...one })),
+    ScannerSilent: ScannerState.match(yield* Scans.state, {
+      None: () => null,
+      Answering: () => [],
+      Silent: ({ detail }) => [{ _tag: "ScannerSilent" as const, detail }],
+    }),
     DiskFull: disk === null ? null : disk.free < disk.size * leastFree ? [{ _tag: "DiskFull", ...disk }] : [],
     MailsOnlyLogged: way === "Nowhere" ? [{ _tag: "MailsOnlyLogged" }] : [],
     MailServerClosed:

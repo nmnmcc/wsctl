@@ -42,6 +42,7 @@ import * as Answers from "#server/http/Answers";
 import { Backend } from "#server/http/Backend";
 import { Http } from "#server/modules/Http";
 import { refused, unreachable, unsupported } from "#server/modules/ModuleError";
+import { Scanner } from "#server/modules/Scanner";
 import { PluginReleases } from "#server/PluginReleases";
 import * as Program from "#server/Program";
 import { Releases } from "#server/Releases";
@@ -93,6 +94,9 @@ const offline = HttpClient.make((request) =>
   ),
 );
 const http = Layer.succeed(Http, Http.of({ verifying: offline, pinned: () => offline, outward: offline }));
+
+/** Nor is there a program that looks at the files of whoever plays with it. */
+const scanner = Layer.succeed(Scanner, null);
 
 const nowhere: Place = {
   title: "The network",
@@ -241,7 +245,18 @@ export const layer = (url: URL) =>
     Layer.provideMerge(Program.core),
     Layer.provideMerge(Elsewhere.plugins),
     Layer.provideMerge(
-      Layer.mergeAll(passwords, puzzles, leaks, openId, http, storage, copies, database, RateLimiter.layerStoreMemory),
+      Layer.mergeAll(
+        passwords,
+        puzzles,
+        leaks,
+        openId,
+        http,
+        storage,
+        scanner,
+        copies,
+        database,
+        RateLimiter.layerStoreMemory,
+      ),
     ),
     Layer.provide(uploads),
     Layer.provide(HttpServer.layerServices),

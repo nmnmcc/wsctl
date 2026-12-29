@@ -25,4 +25,5 @@ export const entrance: StaffTexts["entrance"] = {
     withAuthenticator: "Mot de passe et application d’authentification",
     accept: "Accepter",
   },
+  demanded: "Compte professionnel nécessaire pour continuer",
 };

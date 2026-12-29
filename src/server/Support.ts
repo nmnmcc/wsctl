@@ -1178,7 +1178,7 @@ export const summary = Effect.fn("Support.summary")(function* (sought: OwnTicket
 const ofReply = {
   admin: { columns: { name: true } },
   contact: { columns: { name: true, email: true } },
-  attachments: { columns: { id: true, name: true, size: true }, orderBy: { id: "asc" } },
+  attachments: { columns: { id: true, name: true, size: true, scan: true }, orderBy: { id: "asc" } },
 } as const;
 
 /** A ticket with its messages, with those that only staff see if they are asked for. */

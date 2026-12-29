@@ -500,6 +500,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `Set the account to close on ${format.day(closesOn)}`
       : `Set the account to close on ${format.day(closesOn)}; data erased on ${format.day(erasesOn)}`,
   ClosureWithdrawn: () => "Cancelled the closing of the account",
+  DataRequested: ({ dueOn, kind }) =>
+    `Requested: ${vocabulary.dataRequestKind[kind]}; answer due by ${format.day(dueOn)}`,
+  DataRequestWithdrawn: ({ kind }) => `Withdrew the request: ${vocabulary.dataRequestKind[kind]}`,
+  DataRequestAnswered: ({ isGranted, kind }) =>
+    `${isGranted ? "Answered the request" : "Declined the request"}: ${vocabulary.dataRequestKind[kind]}`,
+  DataRequestPostponed: ({ kind, until }) =>
+    `Postponed the request to ${format.day(until)}: ${vocabulary.dataRequestKind[kind]}`,
   ErasurePlanned: ({ day }) =>
     day === null ? "Removed the date for erasing the customer" : `Set the customer to be erased on ${format.day(day)}`,
   CustomerErased: () => "Erased the customer; accounting records kept",
@@ -593,6 +600,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ColleagueLeaving: ({ at, name }) => `Scheduled the locking of the account of ${name} on ${format.instant(at)}`,
   ColleagueStays: ({ name }) => `Cancelled the locking of the account of ${name}`,
   ColleagueReturned: ({ name }) => `Unlocked the account of ${name}`,
+  ColleagueArrived: ({ role, service }) => `First sign-in with ${service}, with the role ${role}`,
+  RoleGivenByService: ({ role, service }) => `Role ${role} from ${service}`,
+  EmergencyAccountSet: ({ name, on }) =>
+    on ? `Made ${name} an emergency account` : `Ended ${name} as an emergency account`,
   AccessRequested: () => "Requested more permissions",
   AccessDeclined: ({ name }) => `Declined the permission request of ${name}`,
   LookedAsRole: ({ name }) => `Viewed the pages as the role ${name}`,
@@ -714,6 +725,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Changed the file storage: ${vocabulary.fileKind[fileKind]} → ${store ?? "this server"}`,
   FilesMoved: ({ fileKind, files }) =>
     `Moved ${plural(format.count(files), { one: `${format.number(files)} file`, other: `${format.number(files)} files` })}: ${vocabulary.fileKind[fileKind]}`,
+  FileHeld: ({ name, what }) =>
+    what === null ? `Virus check blocked the file ${name}` : `Virus check blocked the file ${name}: ${what}`,
+  FileReleased: ({ name }) => `Released the blocked file ${name}`,
   BackupsPlanned: ({ keepDays, where }) =>
     where === null
       ? "Turned off daily backups"

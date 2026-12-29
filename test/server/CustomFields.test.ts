@@ -315,7 +315,7 @@ layer(World.layer, { buildPerTest: true })("Custom fields", (test) => {
       yield* define(ada, field("old_panel", { shape: { _tag: "Password", pattern: null } }));
       const { id } = yield* World.addCustomer();
       yield* answer(id, { tax_office: text("Mitte"), old_panel: text("hunter2") });
-      const { content } = yield* operation(withAccount(id)(CustomerData.file({ parts: "profile" })));
+      const { content } = yield* operation(withAccount(id)(CustomerData.file(["profile"])));
       const file = new TextDecoder().decode(content);
       assert.include(file, "Mitte");
       assert.notInclude(file, "secret");

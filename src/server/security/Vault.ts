@@ -50,6 +50,7 @@ export type Purpose =
   | "service"
   | "store"
   | "signing"
+  | "signOut"
   | "totp"
   | "ticket"
   | "unsubscribe";

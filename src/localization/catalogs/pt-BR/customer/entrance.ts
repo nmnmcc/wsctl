@@ -20,10 +20,6 @@ export const entrance: CustomerTexts["entrance"] = {
     companyName: "Nome da empresa",
   },
   elsewhere: {
-    working: "Entrando…",
-    connect: (provider: string) => `Vincular ${provider}`,
-    account: "Conta",
-    existing: "Conta existente",
     new: "Nova conta",
     email: "E-mail da conta",
     proof: "Confirmação",
@@ -95,6 +91,11 @@ export const entrance: CustomerTexts["entrance"] = {
     decline: "Recusar",
     agreed: "Aceito; os e-mails chegam a partir de agora",
     declined: "Recusado; nenhum e-mail é encaminhado",
+  },
+  parting: {
+    asks: (name, host) => `Solicitado por ${name} (${host})`,
+    going: "Saindo…",
+    stay: "Manter a sessão",
   },
   unsubscribe: {
     others: "Outros e-mails",

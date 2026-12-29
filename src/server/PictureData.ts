@@ -5,7 +5,7 @@
  * the parts that are needed to show it, and nothing else. It looks as before to
  * the last bit, as nothing is compressed again.
  */
-import { Array, Number, Option, Stream, String } from "effect";
+import { Array, Number, Option, Stream, String, Struct } from "effect";
 
 import { type PictureType, pictureTypeOf } from "#domain/Pictures";
 
@@ -154,6 +154,109 @@ export const plain: Readonly<Record<PictureType, (bytes: Uint8Array) => Uint8Arr
   "image/webp": plainWebp,
 };
 
+// The photos of phones: HEIC, HEIF and AVIF. They are kept in boxes (ISO/IEC 14496-12), one of which says where each part of
+// the picture is, by its place in the file. So nothing moves: what a camera knows is written over.
+
+const brands = ["avif", "avis", "heic", "heim", "heis", "heix", "hevc", "hevx", "mif1", "msf1"];
+
+/** A whole number of some bytes, the highest first. What is not there any more counts as nothing. */
+const wholeAt = (bytes: Uint8Array, at: number, size: number): number =>
+  Array.reduce([...bytes.subarray(at, at + size)], 0, (sum, byte) => sum * 256 + byte);
+
+interface Box {
+  readonly name: string;
+  /** Where its content begins and ends. */
+  readonly from: number;
+  readonly to: number;
+}
+
+/** The boxes that stand one after the other. One that says that it is larger than what it stands in is none. */
+const boxesIn = (bytes: Uint8Array, from: number, to: number): ReadonlyArray<Box> =>
+  Array.unfold({ at: from, count: 0 }, ({ at, count }) => {
+    if (at + 8 > to || count === mostParts) return Option.none();
+    const size = wholeAt(bytes, at, 4);
+    const begin = at + (size === 1 ? 16 : 8);
+    const end = size === 0 ? to : at + (size === 1 ? wholeAt(bytes, at + 8, 8) : size);
+    if (!Number.between(end, { minimum: begin, maximum: to })) return Option.none();
+    const box: Box = { name: latin.decode(bytes.subarray(at + 4, at + 8)), from: begin, to: end };
+    return Option.some([box, { at: end, count: count + 1 }]);
+  });
+
+const named = (boxes: ReadonlyArray<Box>, name: string) => Array.findFirst(boxes, (box) => box.name === name);
+
+/** What the camera knows, in Exif or in XMP, by the numbers of the parts that say it. */
+const knownIn = (bytes: Uint8Array, info: Box): ReadonlyArray<readonly [id: number, isExif: boolean]> => {
+  // The number of entries has more room since the second version.
+  const entries = info.from + (wholeAt(bytes, info.from, 1) === 0 ? 6 : 8);
+  return Array.flatMap(boxesIn(bytes, entries, info.to), ({ from }) => {
+    const size = wholeAt(bytes, from, 1) < 3 ? 2 : 4;
+    const type = latin.decode(bytes.subarray(from + 6 + size, from + 10 + size));
+    return type === "Exif" || type === "mime" ? [[wholeAt(bytes, from + 4, size), type === "Exif"] as const] : [];
+  });
+};
+
+/** Where each part lies: a part can be in pieces, and the pieces in the file or in a box beside this one. */
+const piecesIn = (bytes: Uint8Array, places: Box, beside: number) => {
+  const version = wholeAt(bytes, places.from, 1);
+  const [sizes = 0, bases = 0] = bytes.subarray(places.from + 4, places.from + 6);
+  const [ofOffset, ofLength, ofBase] = [sizes >> 4, sizes & 15, bases >> 4];
+  const ofIndex = version === 0 ? 0 : bases & 15;
+  const ofId = version < 2 ? 2 : 4;
+  const count = Number.min(wholeAt(bytes, places.from + 6, ofId), mostParts);
+  return Array.flatten(
+    Array.unfold({ at: places.from + 6 + ofId, index: 0 }, ({ at, index }) => {
+      if (index >= count || at >= places.to) return Option.none();
+      const id = wholeAt(bytes, at, ofId);
+      const isBeside = version > 0 && (wholeAt(bytes, at + ofId, 2) & 15) === 1;
+      const base = at + ofId + (version === 0 ? 2 : 4);
+      const first = base + ofBase + 2;
+      const start = wholeAt(bytes, base, ofBase) + (isBeside ? beside : 0);
+      const each = ofIndex + ofOffset + ofLength;
+      const pieces = Array.unfold(0, (piece) => {
+        const place = first + piece * each + ofIndex;
+        if (piece >= wholeAt(bytes, base + ofBase, 2) || place >= places.to) return Option.none();
+        const from = start + wholeAt(bytes, place, ofOffset);
+        return Option.some([{ id, from, to: from + wholeAt(bytes, place + ofOffset, ofLength) }, piece + 1]);
+      });
+      return Option.some([pieces, { at: first + wholeAt(bytes, base + ofBase, 2) * each, index: index + 1 }]);
+    }),
+  );
+};
+
+/** What says of a photo that there is nothing to say: where the Exif begins, and that it has no entries. */
+const nothingKnown = joined([Uint8Array.of(0, 0, 0, 0), new TextEncoder().encode("MM\0*"), Uint8Array.of(0, 0, 0, 8)]);
+
+/** The same photo, with nothing where the camera has written what it knows. */
+const plainHeif = (bytes: Uint8Array): Uint8Array => {
+  const meta = named(boxesIn(bytes, 0, bytes.length), "meta");
+  if (Option.isNone(meta)) return bytes;
+  const inside = boxesIn(bytes, meta.value.from + 4, meta.value.to);
+  const [info, places] = [named(inside, "iinf"), named(inside, "iloc")];
+  if (Option.isNone(info) || Option.isNone(places)) return bytes;
+  const beside = Option.getOrElse(Option.map(named(inside, "idat"), Struct.get("from")), () => 0);
+  const known = knownIn(bytes, info.value);
+  const plainer = bytes.slice();
+  Array.forEach(piecesIn(bytes, places.value, beside), ({ from, id, to }) => {
+    Option.map(
+      Array.findFirst(known, ([one]) => one === id),
+      ([, isExif]) => {
+        const place = plainer.subarray(from, to);
+        // A text of nothing but spaces is one that says nothing.
+        place.fill(isExif ? 0 : 0x20);
+        if (isExif && place.length >= nothingKnown.length) place.set(nothingKnown);
+      },
+    );
+  });
+  return plainer;
+};
+
+const isHeif = (bytes: Uint8Array): boolean =>
+  latin.decode(bytes.subarray(4, 8)) === "ftyp" && Array.contains(brands, latin.decode(bytes.subarray(8, 12)));
+
+/** What takes from a file what a camera has written into it, if it is a picture, as its first bytes say. */
+const plainerFor = (bytes: Uint8Array): Option.Option<(bytes: Uint8Array) => Uint8Array> =>
+  isHeif(bytes) ? Option.some(plainHeif) : Option.map(pictureTypeOf(bytes), (type) => plain[type]);
+
 /** How large a picture is, in pixels. */
 export interface Measures {
   readonly width: number;
@@ -242,13 +345,13 @@ export const withoutTraces = <E, R>(content: Stream.Stream<Uint8Array, E, R>): S
       if (reading.is === "other") return [reading, [piece]];
       const held = [...reading.held, piece];
       if (reading.is === "picture" || sizeOf(held) < enough) return [{ ...reading, held }, []];
-      return Option.isSome(pictureTypeOf(joined(held))) ? [{ is: "picture", held }, []] : [{ is: "other" }, held];
+      return Option.isSome(plainerFor(joined(held))) ? [{ is: "picture", held }, []] : [{ is: "other" }, held];
     },
     {
       onHalt: (reading) => {
         if (reading.is === "other") return [];
         const whole = joined(reading.held);
-        return [Option.match(pictureTypeOf(whole), { onNone: () => whole, onSome: (type) => plain[type](whole) })];
+        return [Option.match(plainerFor(whole), { onNone: () => whole, onSome: (plainer) => plainer(whole) })];
       },
     },
   );

@@ -6,6 +6,7 @@ import { Api } from "#domain/api/Api";
 
 import * as Applications from "../Applications.ts";
 import * as Connections from "../Connections.ts";
+import { beyond } from "../database/Changes.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
 import * as SigningKeys from "../SigningKeys.ts";
@@ -24,6 +25,13 @@ export const ConsentsLive = HttpApiBuilder.group(Api, "consents", (handlers) =>
         operation(Effect.flatMap(Sessions.shownAt(token), (at) => Applications.allow(payload.request, session.id, at))),
       ),
     deny: ({ payload }) => inquiry(Applications.deny(payload.request)),
+  }),
+);
+
+export const PartingsLive = HttpApiBuilder.group(Api, "partings", (handlers) =>
+  handlers.handleAll({
+    // What it says of the program that asks is sealed, and good for some minutes only.
+    view: ({ query }) => Effect.andThen(beyond, inquiry(Applications.parting(query.request))),
   }),
 );
 

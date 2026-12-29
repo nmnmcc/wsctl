@@ -9,6 +9,7 @@ import { and, eq, gt, inArray, isNull, not, or, sql } from "drizzle-orm";
 import { DateTime, Duration, Effect, Predicate, Redacted } from "effect";
 
 import { codeTries } from "#domain/Credentials";
+import type { IdentityProviderId } from "#domain/Ids";
 import type { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
 import type { CodePurpose, SignInStage, SignInWay } from "#domain/Vocabulary";
@@ -68,7 +69,14 @@ export const beginWithCode = Effect.fn("SignIns.beginWithCode")(function* (
 });
 
 /** What comes next: another password, or the second step after what was shown first. */
-type Next = { readonly stage: "new_password" } | { readonly stage: "second_step"; readonly shown: SignInWay };
+type Next =
+  | { readonly stage: "new_password" }
+  | {
+      readonly stage: "second_step";
+      readonly shown: SignInWay;
+      /** The service at which they have shown it, if it was one. */
+      readonly providerId: IdentityProviderId | null;
+    };
 
 /**
  * Notes that somebody has shown the first thing, and what comes next. If that

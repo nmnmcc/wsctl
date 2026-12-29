@@ -28,6 +28,7 @@ import { Currency, Money } from "./Money.ts";
 import { ordering } from "./Page.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
+import { Scan } from "./StoredFile.ts";
 import { Colleague, ReplyView, TicketNumber } from "./Support.ts";
 import * as Tax from "./Tax.ts";
 import { Body, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
@@ -577,7 +578,7 @@ export const ProjectMessageView = Schema.Struct({
   /** Whether customer and staff both read it. Otherwise it stays among staff, with its files. */
   toCustomer: Schema.Boolean,
   /** What came with it. */
-  files: Schema.Array(Schema.Struct({ id: ProjectFileId, name: Schema.String, size: Schema.Int })),
+  files: Schema.Array(Schema.Struct({ id: ProjectFileId, name: Schema.String, size: Schema.Int, scan: Scan })),
 });
 export type ProjectMessageView = typeof ProjectMessageView.Type;
 
@@ -593,6 +594,7 @@ export const ProjectFileView = Schema.Struct({
   id: ProjectFileId,
   name: Schema.String,
   size: Schema.Int,
+  scan: Scan,
   /** Who has added it. */
   by: Schema.Struct(by),
   createdAt: Schema.DateTimeUtc,

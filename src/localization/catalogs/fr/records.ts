@@ -619,6 +619,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `Fermeture du compte prévue le ${format.day(closesOn)}`
       : `Fermeture du compte prévue le ${format.day(closesOn)} ; effacement des données le ${format.day(erasesOn)}`,
   ClosureWithdrawn: () => "Abandon de la fermeture du compte",
+  DataRequested: ({ dueOn, kind }) =>
+    `Demande : ${vocabulary.dataRequestKind[kind]} ; réponse avant le ${format.day(dueOn)}`,
+  DataRequestWithdrawn: ({ kind }) => `Demande retirée : ${vocabulary.dataRequestKind[kind]}`,
+  DataRequestAnswered: ({ isGranted, kind }) =>
+    `${isGranted ? "Demande traitée" : "Demande refusée"} : ${vocabulary.dataRequestKind[kind]}`,
+  DataRequestPostponed: ({ kind, until }) =>
+    `Demande reportée au ${format.day(until)} : ${vocabulary.dataRequestKind[kind]}`,
   ErasurePlanned: ({ day }) =>
     day === null ? "Date d’effacement du client retirée" : `Effacement du client prévu le ${format.day(day)}`,
   CustomerErased: () => "Effacement du client ; comptabilité conservée",
@@ -724,6 +731,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ColleagueLeaving: ({ at, name }) => `Blocage du compte d’administration ${name} prévu le ${format.instant(at)}`,
   ColleagueStays: ({ name }) => `Annulation du blocage prévu du compte d’administration ${name}`,
   ColleagueReturned: ({ name }) => `Déblocage du compte d’administration ${name}`,
+  ColleagueArrived: ({ role, service }) => `Première connexion par ${service}, avec le rôle ${role}`,
+  RoleGivenByService: ({ role, service }) => `Rôle ${role} attribué par ${service}`,
+  EmergencyAccountSet: ({ name, on }) =>
+    on
+      ? `Compte d’administration ${name} défini comme compte de secours`
+      : `Compte d’administration ${name} retiré des comptes de secours`,
   AccessRequested: () => "Droits supplémentaires demandés",
   AccessDeclined: ({ name }) => `Demande de droits du compte d’administration ${name} refusée`,
   LookedAsRole: ({ name }) => `Affichage de l’administration selon le rôle ${name}`,
@@ -850,6 +863,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Emplacement des fichiers modifié : ${vocabulary.fileKind[fileKind]} → ${store ?? "ce serveur"}`,
   FilesMoved: ({ fileKind, files }) =>
     `${plural(format.count(files), { one: `${format.number(files)} fichier déplacé`, many: `${format.number(files)} de fichiers déplacés`, other: `${format.number(files)} fichiers déplacés` })} : ${vocabulary.fileKind[fileKind]}`,
+  FileHeld: ({ name, what }) =>
+    what === null
+      ? `Fichier ${name} bloqué par l’analyse antivirus`
+      : `Fichier ${name} bloqué par l’analyse antivirus : ${what}`,
+  FileReleased: ({ name }) => `Fichier bloqué ${name} autorisé`,
   BackupsPlanned: ({ keepDays, where }) =>
     where === null
       ? "Sauvegardes quotidiennes désactivées"

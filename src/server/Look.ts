@@ -13,6 +13,7 @@ import { lookFiles } from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import { recognise } from "./look/Picture.ts";
 import { asked, first, known, Office, operation } from "./Operation.ts";
+import * as Scans from "./stores/Scans.ts";
 import * as Stores from "./stores/Stores.ts";
 
 const told = Struct.pick(lookFiles, ["id", "name", "type", "width", "height"]);
@@ -32,6 +33,9 @@ export const take = Effect.fn("Look.take")(function* <E, R>(
   const random = yield* SecureRandom.SecureRandom;
   const storedAs = yield* random.uuidV4();
   const { storeId } = yield* Stores.keep("look", storedAs, Stream.succeed(bytes));
+  yield* Scans.passing({ scan: yield* Scans.first({ storedAs, storeId }) }).pipe(
+    Effect.tapError(() => Effect.ignore(Stores.discard({ storedAs, storeId }))),
+  );
   return yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;

@@ -35,6 +35,12 @@ export const letters: LetterWords = {
     AccountOffered: "{{owner}} übergibt das Konto von {{customer}}",
     OfferDeclined: "{{invited}} übernimmt das Konto von {{customer}} nicht",
     AccountClosed: "Konto von {{customer}} geschlossen",
+    DataLoaded: "Kontodaten von {{customer}} heruntergeladen",
+    DataRequested: "Anfrage eingegangen: {{event}}",
+    DataTold: "Auskunft über Ihre Daten",
+    ErasureDeclined: "Daten von {{customer}} nicht gelöscht",
+    DataRequestPostponed: "Antwort auf Ihre Anfrage bis {{dueOn}}",
+    ErasurePlanned: "Daten von {{customer}} werden am {{until}} gelöscht",
     AccountCloses: "Konto von {{customer}} schließt am {{day}}",
     AccountStays: "Konto von {{customer}} bleibt offen",
     SignatureWanted: "Zu unterschreiben: {{file}}",
@@ -133,6 +139,7 @@ export const letters: LetterWords = {
     StaffWork: "Ihnen übergeben: {{task}}{{#subject}}, {{subject}}{{/subject}}",
     StaffCancellation: `Kündigung: ${service}`,
     StaffContractWithdrawn: "Widerruf: Bestellung {{order}}",
+    StaffDataRequest: "{{customer}}: {{event}}, Antwort bis {{dueOn}}",
     StaffQuoteAnswered: "Angebot {{quote}}: {{event}}",
     StaffQuoteMessage: "Angebot {{quote}}: {{#event}}{{event}}{{/event}}{{^event}}Nachricht von {{customer}}{{/event}}",
     StaffProfileChanged: "{{customer}}: Angaben geändert",
@@ -160,6 +167,8 @@ export const letters: LetterWords = {
     StaffCampaignHalted: "Kampagne angehalten: {{event}}",
     StaffServer: "{{event}}",
     StaffVisitorBlocked: "Zu viele Fehlversuche bei der Anmeldung als {{email}}",
+    StaffEmergencySignIn: "Notfallkonto von {{actor}} benutzt",
+    StaffFilesHeld: "Schadsoftware in hochgeladenen Dateien gefunden",
     StaffDomains: "Abweichungen bei Registraren",
     StaffKeyEnding: "API-Schlüssel „{{description}}“ endet am {{until}}",
     StaffInvitation: "Einladung ins Team von {{company}}",
@@ -183,6 +192,9 @@ export const letters: LetterWords = {
     account: "Konto",
     closesOn: "Schließt am",
     erasedOn: "Löschen der Daten am",
+    answeredBy: "Antwort bis",
+    notesUntil: "Interne Notizen abrufbar bis",
+    request: "Anfrage",
     actor: "Von",
     amount: "Betrag",
     answer: "Antwort",
@@ -304,6 +316,10 @@ export const letters: LetterWords = {
   },
   said: {
     account_made: "Mit dieser Adresse wurde ein Konto angelegt.",
+    books_stay:
+      "Rechnungen und Zahlungen werden so lange aufbewahrt, wie das Gesetz es verlangt. Alles andere wird gelöscht, auch Ihre Anfragen und Dateien.",
+    reviewed:
+      "Sie können diese Entscheidung von der für Sie zuständigen Datenschutzbehörde oder von einem Gericht überprüfen lassen.",
     apart: "in einer eigenen E-Mail, einmal sichtbar",
     ask_code:
       "Der Code gilt nur in dem Browser, in dem er angefordert wurde. Bei {{company}} fragt niemand danach. Geben Sie ihn deshalb an niemanden weiter.",
@@ -318,6 +334,9 @@ export const letters: LetterWords = {
     code_by_mail: "Das Konto bleibt, wie es ist. Ein Code für die Anmeldung kommt per E-Mail an diese Adresse.",
     credit_back: "Der Betrag steht im Konto wieder zur Verfügung.",
     domain_ended: "Sobald die Registry die Domain freigibt, kann sie von allen registriert werden.",
+    emergency:
+      "Alle anderen melden sich mit ihrem Firmenkonto an. Wenn das niemand aus dem Team war, sperren Sie das Konto und richten Sie seine Anmeldung neu ein.",
+    files_held: "Niemand kann diese Dateien herunterladen. Wenn die Virenprüfung sich irrt, können Sie sie freigeben.",
     domain_expired:
       "Websites und E-Mail-Adressen unter dieser Domain funktionieren möglicherweise nicht mehr. Nach dem letzten Tag für die Verlängerung können andere sie registrieren.",
     draft_waits: "Die Antwort wartet in der Anfrage als Entwurf.",

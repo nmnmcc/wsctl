@@ -133,6 +133,7 @@ import type * as Panel from "#server/modules/Panel";
 import { type Knocked, Probe } from "#server/modules/Probe";
 import type { ExtensionCosts } from "#server/modules/Registrar";
 import { Registries } from "#server/modules/Registries";
+import { Scanner } from "#server/modules/Scanner";
 import { StandardRates } from "#server/modules/StandardRates";
 import { Occasion } from "#server/Occasion";
 import { customerOf, known, first, inquiry, operation, withAccount } from "#server/Operation";
@@ -1291,6 +1292,9 @@ const storage = Layer.unwrap(
   }),
 ).pipe(Layer.provide(NodeServices.layer));
 
+/** Nothing looks at the files of a test that does not play a scanner itself. */
+const scanner = Layer.succeed(Scanner, null);
+
 /** Dumps the database of the test, as the server dumps its own. */
 const dumper = Layer.unwrap(
   Effect.gen(function* () {
@@ -1343,6 +1347,7 @@ export const layer = Layer.merge(Layer.effectDiscard(furnish), Machines.Known.la
       leaks,
       limits,
       storage,
+      scanner,
       Ssh.layer,
       Releases.none,
       PluginReleases.none,

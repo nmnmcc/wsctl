@@ -1,5 +1,5 @@
 /** The installation itself: its settings, its staff and its records of outside calls. */
-import { sql } from "drizzle-orm";
+import { type SQL, type SQLWrapper, sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
@@ -60,7 +60,7 @@ import type { PictureType } from "#domain/Pictures";
 import { ReportName } from "#domain/Reports";
 import type { RuleName } from "#domain/SettingsVersions";
 import { AccessRequest, Departure } from "#domain/Staff";
-import { FileKind } from "#domain/Stores";
+import { FileKind, Scan } from "#domain/StoredFile";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
 import { Email, type HostName, WebAddress } from "#domain/Text";
 import { TranslatedNotes } from "#domain/Translated";
@@ -270,6 +270,8 @@ export const admins = snakeCase.table(
     /** Which address calendar programs have for the calendar of the administrator, if there is one. */
     calendarId: uuid(),
     disabled: boolean().notNull().default(false),
+    /** Whether they get in without the service of the company as well while everybody else needs it. */
+    isEmergency: boolean().notNull().default(false),
     /** When they are to be shut out, and what becomes then of what they had, by the word of a colleague. */
     leavesAt: instant(),
     departure: json(Schema.Struct({ ...Departure.fields, byId: Schema.NullOr(AdminId) })),
@@ -583,6 +585,9 @@ export const storeOf = () =>
     .$type<StoreId>()
     .references(() => stores.id);
 
+/** Whether a file is one that nobody can load. Few are, and wsctl looks for them again and again. */
+export const isClosed = (scan: SQLWrapper): SQL => sql`${scan} ->> '_tag' <> 'Passed'`;
+
 /**
  * The files that make the look, each as it was sent. One that no version and no draft names any more is forgotten, and one
  * that was just sent waits for its form.
@@ -737,8 +742,15 @@ export const templateFiles = snakeCase.table(
     /** A random name, by which its store knows it. */
     storedAs: text().notNull(),
     storeId: storeOf(),
+    /** What the scanner says of it. */
+    scan: json(Scan).notNull(),
   },
-  (t) => [index().on(t.templateId), unique().on(t.storedAs), index().on(t.storeId)],
+  (t) => [
+    index().on(t.templateId),
+    unique().on(t.storedAs),
+    index().on(t.storeId),
+    index().on(t.storedAs).where(isClosed(t.scan)),
+  ],
 );
 
 /** A job that was given up. Staff have it done again, or do without. */

@@ -21,10 +21,6 @@ export const entrance: CustomerTexts["entrance"] = {
     companyName: "Nom de l’entreprise",
   },
   elsewhere: {
-    working: "Connexion en cours…",
-    connect: (provider: string) => `Associer ${provider}`,
-    account: "Compte",
-    existing: "Compte existant",
     new: "Nouveau compte",
     email: "Adresse e-mail du compte",
     proof: "Confirmation",
@@ -96,6 +92,11 @@ export const entrance: CustomerTexts["entrance"] = {
     decline: "Refuser",
     agreed: "Accepté ; les e-mails arrivent désormais",
     declined: "Refusé ; aucun e-mail n’est redirigé",
+  },
+  parting: {
+    asks: (name, host) => `À la demande de ${name} (${host})`,
+    going: "Déconnexion en cours…",
+    stay: "Garder la session ouverte",
   },
   unsubscribe: {
     others: "Autres e-mails",

@@ -49,13 +49,6 @@ export const account = {
     save: "Save",
     done: "Confirmation link sent; the current address stays until then",
   },
-  /** Above the two that follow. */
-  identities: {
-    disconnect: "Disconnect",
-    question: (name: string) => `Disconnect ${name}`,
-    consequence: "No longer usable for signing in",
-    connect: "Connect",
-  },
   applications: {
     title: "Applications",
     allowed: "Allowed",
@@ -71,6 +64,19 @@ export const account = {
     allow: "Allow",
     deny: "Decline",
     going: "Signing in…",
+    /** In none of the groups of the application. */
+    noGroups: "None",
+    access: "Access",
+    /** That it goes on while nobody is there. */
+    lasting: (page: string) => `At any time, until withdrawn under ${page}`,
+    /** Why nobody gets to the application. */
+    stopped: {
+      application: "Application not set up here",
+      address: "Redirect URL of the application not registered",
+      expired: "Sign-in took too long",
+    },
+    begin: "A new sign-in begins in the application",
+    unsettled: "Only the operator of the application can correct this",
   },
   phonePin: {
     title: "Phone PIN",
@@ -112,6 +118,8 @@ export const account = {
     reopening: "Reopened only by the support team",
     done: "Account closed",
     dispute: "Open dispute about a payment",
+    erases: "Request erasure of all data as well",
+    erasesHint: "Invoices and payments are kept for as long as the law requires",
     ends: (day: string) => `Ends on ${day}`,
     order: (number: string) => `Order ${number}`,
   },
@@ -124,6 +132,31 @@ export const account = {
     removeHint: "Name, address and password; only possible without any account",
     removeConsequence: "Cannot be undone",
     remove: "Delete",
+  },
+  data: {
+    copy: "Copy of all data",
+    copyHint: "Everything stored about this account as one JSON file, without passwords and secrets",
+    about: "Copy, information and erasure",
+    show: "Show",
+    download: "Download",
+    withNotes: "Download with internal notes",
+    notesUntil: (day: string) => `Internal notes available until ${day}`,
+    requests: "Requests",
+    none: "No requests",
+    access: "Request information",
+    accessHint: "For anything the file does not say, such as recipients of the data or notes of the support team",
+    question: "Question",
+    erasure: "Request erasure",
+    erasureHint:
+      "Possible only without active services, domains, orders and open invoices. Invoices and payments are kept for as long as the law requires",
+    erasureWords: "Message",
+    within: (day: string) => `Answer by ${day}`,
+    erasesOn: (day: string) => `Erased on ${day}`,
+    asked: (day: string) => `Requested on ${day}`,
+    send: "Send request",
+    sent: "Request sent",
+    withdraw: "Withdraw",
+    withdrawn: "Request withdrawn",
   },
   accounts: {
     none: "No accounts",

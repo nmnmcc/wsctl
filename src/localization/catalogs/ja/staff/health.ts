@@ -25,6 +25,7 @@ export const health: StaffTexts["health"] = {
       TestMode: "決済サービスとレジストラ",
       BackupLate: "バックアップ",
       StorageClosed: "ファイルの保存先",
+      ScannerSilent: "ウイルススキャナー",
       VariableUnknown: "環境変数",
       DiskFull: "ディスクの空き",
       MailServerClosed: "メールサーバーへの接続",
@@ -89,6 +90,8 @@ export const health: StaffTexts["health"] = {
       here: (detail: string) => `このサーバーにファイルを保存できません（${detail}）`,
       at: (store: string, detail: string) => `「${store}」にファイルを保存できません（${detail}）`,
     },
+    ScannerSilent: (detail: string) =>
+      `ウイルススキャナーが応答しないため、アップロードされたファイルは検査待ちです（${detail}）`,
     VariableUnknown: (names: string) => `wsctl が認識しない、効果のない変数：${names}`,
     DiskFull: (free: string, size: string) => `wsctl のファイルがあるディスクの空きは ${size} のうち ${free} だけです`,
     MailServerClosed: (server: string, detail: string) => `メールサーバー ${server} に接続できません（${detail}）`,

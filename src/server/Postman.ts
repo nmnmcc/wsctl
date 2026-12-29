@@ -414,7 +414,7 @@ const madeFrom = Effect.fnUntraced(function* ({
   own,
   payers,
 }: Effect.Success<ReturnType<typeof enclosuresOf>>) {
-  const all = [...enclosures, ...(yield* own), ...(yield* Effect.forEach(files, enclosed))];
+  const all = [...enclosures, ...(yield* own), ...Array.getSomes(yield* Effect.forEach(files, enclosed))];
   const withInvoice = [...(yield* invoice), ...all];
   return ({ address }: Reader) => (Array.contains(payers, address) ? withInvoice : all);
 });

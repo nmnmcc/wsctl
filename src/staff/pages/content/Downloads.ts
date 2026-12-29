@@ -11,6 +11,7 @@ import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Breaking, Status, Recent } from "#components/Show";
+import { ScanBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -78,7 +79,8 @@ export const Downloads = Html.component({
         },
         Nobody: () => readers.nobody,
       });
-      const stateOf = ({ checked }: DownloadRecord) => {
+      const stateOf = ({ checked, file }: DownloadRecord) => {
+        if (file !== null && file.scan._tag !== "Passed") return ScanBadge(h, words, file.scan._tag);
         if (checked === null) return null;
         if (checked.problem === null) return Status(h, "good", own.fine);
         return Status(

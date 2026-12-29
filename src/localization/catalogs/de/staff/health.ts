@@ -25,6 +25,7 @@ export const health: StaffTexts["health"] = {
       TestMode: "Zahlungsanbieter und Registrare",
       BackupLate: "Sicherungen",
       StorageClosed: "Dateiablage",
+      ScannerSilent: "Virenscanner",
       VariableUnknown: "Umgebungsvariablen",
       DiskFull: "Speicherplatz",
       MailServerClosed: "Zugang zum Mailserver",
@@ -115,6 +116,8 @@ export const health: StaffTexts["health"] = {
       here: (detail: string) => `Dateien lassen sich auf diesem Server nicht speichern (${detail})`,
       at: (store: string, detail: string) => `Dateien lassen sich in „${store}“ nicht speichern (${detail})`,
     },
+    ScannerSilent: (detail: string) =>
+      `Virenscanner antwortet nicht; hochgeladene Dateien warten auf ihre Prüfung (${detail})`,
     VariableUnknown: (names: string) => `wsctl unbekannt und ohne Wirkung: ${names}`,
     DiskFull: (free: string, size: string) =>
       `Nur ${free} von ${size} frei auf dem Datenträger mit den Dateien von wsctl`,

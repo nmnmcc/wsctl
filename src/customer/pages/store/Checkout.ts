@@ -36,6 +36,7 @@ import { type Known, nameOf, ownRegistrant, Registrant } from "#domain/Registran
 import { dueOf } from "#domain/Store";
 import { HostName } from "#domain/Text";
 import { GetBegun } from "#entrance/Begun";
+import { Elsewhere, GetNewcomer } from "#entrance/Elsewhere";
 import { PasswordStep } from "#entrance/PasswordStep";
 import { Steps } from "#entrance/Steps";
 import { refusalText } from "#localization/Refusals";
@@ -43,7 +44,6 @@ import { refusalText } from "#localization/Refusals";
 import { Agreement, Allowed } from "../../Agreement.ts";
 import { Basket, Change, changing, type Contents, countOf } from "../../Basket.ts";
 import { toCart } from "../../CartSheet.ts";
-import { Elsewhere, GetNewcomer } from "../../Elsewhere.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -228,7 +228,11 @@ export const Checkout = Html.component({
           ? { params: { realm: "customer" } as const }
           : undefined,
     },
-    newcomer: { query: GetNewcomer, args: ({ props }) => (props.route.search.with === "elsewhere" ? {} : undefined) },
+    newcomer: {
+      query: GetNewcomer,
+      args: ({ props }) =>
+        props.route.search.with === "elsewhere" ? { params: { realm: "customer" } as const } : undefined,
+    },
   },
 })
   .make({
@@ -759,7 +763,7 @@ export const Checkout = Html.component({
                       },
                     }),
                     Array.isReadonlyArrayNonEmpty(site.signInWith) &&
-                      Elsewhere(h, { props: { next: here, services: site.signInWith } }),
+                      Elsewhere(h, { props: { realm: "customer", next: here, services: site.signInWith } }),
                     h.p(
                       h.a
                         .attr("href", CustomerRoute.SignInCode.href({ search: { next: here, for: "password" } }))

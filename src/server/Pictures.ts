@@ -23,6 +23,7 @@ import { refuse } from "./Ledger.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import { measuresOf } from "./PictureData.ts";
 import * as PictureUses from "./PictureUses.ts";
+import * as Scans from "./stores/Scans.ts";
 import * as Stores from "./stores/Stores.ts";
 
 /** What a picture is and how large, which its bytes say and not its name. */
@@ -41,7 +42,7 @@ export const add = Effect.fn("Pictures.add")(function* (file: StoredFile) {
     first(
       writer
         .insert(pictures)
-        .values({ ...file, ...(yield* seen(file)), createdAt: now, since: now })
+        .values({ ...(yield* Scans.passing(file)), ...(yield* seen(file)), createdAt: now, since: now })
         .returning({ id: pictures.id }),
     ),
   );
@@ -65,7 +66,7 @@ export const replace = Effect.fn("Pictures.replace")(function* (id: PictureId, f
     first(
       writer
         .update(pictures)
-        .set({ ...Struct.omit(file, ["name"]), ...(yield* seen(file)), since: now })
+        .set({ ...Struct.omit(yield* Scans.passing(file), ["name"]), ...(yield* seen(file)), since: now })
         .where(eq(pictures.id, id))
         .returning({ name: pictures.name }),
     ),

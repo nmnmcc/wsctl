@@ -540,6 +540,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `アカウントの閉鎖日を ${format.day(closesOn)} に設定`
       : `アカウントの閉鎖日を ${format.day(closesOn)}、データの消去日を ${format.day(erasesOn)} に設定`,
   ClosureWithdrawn: () => "アカウントの閉鎖予定を取消し",
+  DataRequested: ({ dueOn, kind }) => `請求：${vocabulary.dataRequestKind[kind]}（回答期限 ${format.day(dueOn)}）`,
+  DataRequestWithdrawn: ({ kind }) => `請求を取り下げ：${vocabulary.dataRequestKind[kind]}`,
+  DataRequestAnswered: ({ isGranted, kind }) =>
+    `${isGranted ? "請求に回答" : "請求を拒否"}：${vocabulary.dataRequestKind[kind]}`,
+  DataRequestPostponed: ({ kind, until }) =>
+    `請求の回答期限を ${format.day(until)} に延期：${vocabulary.dataRequestKind[kind]}`,
   ErasurePlanned: ({ day }) =>
     day === null ? "顧客情報の消去日を解除" : `顧客情報の消去日を ${format.day(day)} に設定`,
   CustomerErased: () => "顧客情報を消去（会計記録は保持）",
@@ -628,6 +634,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ColleagueLeaving: ({ at, name }) => `管理者 ${name} を ${format.instant(at)} にログイン不可にする予定を設定`,
   ColleagueStays: ({ name }) => `管理者 ${name} をログイン不可にする予定を取り消し`,
   ColleagueReturned: ({ name }) => `管理者 ${name} のログインを再開`,
+  ColleagueArrived: ({ role, service }) => `${service} で初めてログイン（役割：${role}）`,
+  RoleGivenByService: ({ role, service }) => `${service} により役割を ${role} に変更`,
+  EmergencyAccountSet: ({ name, on }) =>
+    on ? `管理者 ${name} を緊急用アカウントに設定` : `管理者 ${name} を緊急用アカウントから解除`,
   AccessRequested: () => "権限の追加を申請",
   AccessDeclined: ({ name }) => `管理者 ${name} の権限の申請を却下`,
   LookedAsRole: ({ name }) => `役割 ${name} として管理画面を表示`,
@@ -734,6 +744,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FileHomeChanged: ({ fileKind, store }) =>
     `ファイルの保存先を変更：${vocabulary.fileKind[fileKind]} → ${store ?? "このサーバー"}`,
   FilesMoved: ({ fileKind, files }) => `${format.number(files)} 件のファイルを移動：${vocabulary.fileKind[fileKind]}`,
+  FileHeld: ({ name, what }) =>
+    what === null ? `ウイルス検査でファイル ${name} をブロック` : `ウイルス検査でファイル ${name} をブロック：${what}`,
+  FileReleased: ({ name }) => `ブロックされたファイル ${name} を許可`,
   BackupsPlanned: ({ keepDays, where }) =>
     where === null
       ? "毎日のバックアップを無効化"

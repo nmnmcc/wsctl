@@ -467,6 +467,13 @@ export const entryOf = Effect.fn("entryOf")(function* () {
 
 const Added = Schema.Struct({ clientId: Schema.String });
 
+/** Where an address leads whoever an application sends there. */
+const ledFrom = Effect.fnUntraced(function* (customer: BrowserContext, url: string, address: string) {
+  const sent = yield* asked(() => customer.request.get(at(address), { maxRedirects: 0 }));
+  const { pathname, search } = new URL(sent.headers()["location"] ?? "", url);
+  return `${pathname}${search}`;
+});
+
 /** The page on which a customer allows an application, which staff add first, to learn who they are. */
 export const consentOf = Effect.fn("consentOf")(function* (
   customer: BrowserContext,
@@ -478,7 +485,7 @@ export const consentOf = Effect.fn("consentOf")(function* (
   const added = yield* asked(() =>
     staff.request.post(at("/api/staff/applications"), {
       headers: { "sec-fetch-site": "same-origin" },
-      data: { name, address, returnAddresses: [back] },
+      data: { name, address, returnAddresses: [back], signOutAddresses: [], keepsSecret: true, groups: [] },
     }),
   );
   const { clientId } = yield* Schema.decodeUnknownEffect(Added)(yield* asked(() => added.json()));
@@ -489,10 +496,11 @@ export const consentOf = Effect.fn("consentOf")(function* (
     scope: "openid",
     ...(prompt === undefined ? {} : { prompt }),
   });
-  const sent = yield* asked(() => customer.request.get(at(`/oauth/authorize?${query}`), { maxRedirects: 0 }));
-  const { pathname, search } = new URL(sent.headers()["location"] ?? "", url);
-  return `${pathname}${search}`;
+  return yield* ledFrom(customer, url, `/oauth/authorize?${query}`);
 });
+
+/** The page on which a customer signs out because an application asks for it. */
+export const partingOf = (customer: BrowserContext, url: string) => ledFrom(customer, url, "/oauth/logout");
 
 /** Fills in the form of a page and sends it, which leads to another page. */
 export const send = Effect.fn("send")(function* (

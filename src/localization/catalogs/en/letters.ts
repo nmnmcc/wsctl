@@ -35,6 +35,12 @@ export const letters: LetterWords = {
     AccountOffered: "{{owner}} offers to hand over the account of {{customer}}",
     OfferDeclined: "{{invited}} declined the account of {{customer}}",
     AccountClosed: "Account of {{customer}} closed",
+    DataLoaded: "Account data of {{customer}} downloaded",
+    DataRequested: "Request received: {{event}}",
+    DataTold: "Information about your data",
+    ErasureDeclined: "Data of {{customer}} not erased",
+    DataRequestPostponed: "Your request will be answered by {{dueOn}}",
+    ErasurePlanned: "Data of {{customer}} erased on {{until}}",
     AccountCloses: "Account of {{customer}} closes on {{day}}",
     AccountStays: "Account of {{customer}} stays open",
     SignatureWanted: "File to sign: {{file}}",
@@ -133,6 +139,7 @@ export const letters: LetterWords = {
     StaffWork: "Assigned to you: {{task}}{{#subject}}, {{subject}}{{/subject}}",
     StaffCancellation: `Cancellation: ${service}`,
     StaffContractWithdrawn: "Withdrawal from contract: order {{order}}",
+    StaffDataRequest: "{{customer}}: {{event}}, answer by {{dueOn}}",
     StaffQuoteAnswered: "Quote {{quote}}: {{event}}",
     StaffQuoteMessage: "Quote {{quote}}: {{#event}}{{event}}{{/event}}{{^event}}message from {{customer}}{{/event}}",
     StaffProfileChanged: "{{customer}}: details changed",
@@ -160,6 +167,8 @@ export const letters: LetterWords = {
     StaffCampaignHalted: "Campaign stopped: {{event}}",
     StaffServer: "{{event}}",
     StaffVisitorBlocked: "Too many failed sign-ins as {{email}}",
+    StaffEmergencySignIn: "Emergency account of {{actor}} used",
+    StaffFilesHeld: "Malware found in uploaded files",
     StaffDomains: "Differences at registrars",
     StaffKeyEnding: "API key “{{description}}” expires on {{until}}",
     StaffInvitation: "Invitation to the staff of {{company}}",
@@ -183,6 +192,9 @@ export const letters: LetterWords = {
     account: "Account",
     closesOn: "Closes on",
     erasedOn: "Data erased on",
+    answeredBy: "Answered by",
+    notesUntil: "Staff notes available until",
+    request: "Request",
     actor: "By",
     amount: "Amount",
     answer: "Response",
@@ -304,6 +316,10 @@ export const letters: LetterWords = {
   },
   said: {
     account_made: "An account has been created with this address.",
+    books_stay:
+      "Invoices and payments are kept for as long as the law requires. Everything else goes, including your tickets and files.",
+    reviewed:
+      "You can have this decision reviewed by the data protection authority responsible for you, or by a court.",
     apart: "in a separate email, shown once",
     ask_code:
       "The code works only in the browser in which it was requested. Nobody at {{company}} will ask you for it, so do not share it with anyone.",
@@ -317,6 +333,9 @@ export const letters: LetterWords = {
     code_by_mail: "The account stays as it is. Codes for signing in are sent to this email address.",
     credit_back: "The amount is available in the account again.",
     domain_ended: "As soon as the registry releases the domain, anyone can register it.",
+    emergency:
+      "Everybody else signs in with their work account. If nobody from the team did this, lock the account and choose new sign-in details for it.",
+    files_held: "Nobody can download these files. If the virus check is mistaken, you can release them.",
     domain_expired:
       "Websites and email addresses under this domain may no longer work. After the last day for renewal, others can register it.",
     draft_waits: "The reply is kept in the ticket as a draft.",

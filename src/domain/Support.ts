@@ -43,6 +43,7 @@ import { FilledPart } from "./Placeholders.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceMention, InvoiceName, ServiceName } from "./Reference.ts";
 import { Kept, ReplyTargets } from "./ReplyTimes.ts";
+import { Scan } from "./StoredFile.ts";
 import { Body, Email, Line, Notes, OptionalLine, Tag, Tags } from "./Text.ts";
 import { ListConditions } from "./TicketConditions.ts";
 import { TicketStatus, TicketStatusId } from "./TicketStatus.ts";
@@ -539,7 +540,7 @@ export const OwnTicketSummary = Schema.Struct({
 });
 export type OwnTicketSummary = typeof OwnTicketSummary.Type;
 
-export const AttachmentView = Schema.Struct({ id: AttachmentId, name: Schema.String, size: Schema.Int });
+export const AttachmentView = Schema.Struct({ id: AttachmentId, name: Schema.String, size: Schema.Int, scan: Scan });
 
 /** A message as the other side sees it. Of staff it tells the name and nothing else. */
 export const ReplyView = Schema.Struct({

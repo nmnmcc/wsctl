@@ -51,6 +51,13 @@ const offerFor = ({ authenticatorSelection, ...offer }: PasskeyOffer, place: Pla
   hints: [kinds[place].hint],
 });
 
+/** What a browser says besides of how a new passkey is kept, if it does. */
+const extrasOf = (credential: PublicKeyCredential) =>
+  Effect.try({ try: () => credential.getClientExtensionResults().credProps?.rk, catch: () => missing }).pipe(
+    Effect.orElseSucceed(() => undefined),
+    Effect.map((rk) => (rk === undefined ? {} : { credProps: { rk } })),
+  );
+
 /**
  * Has a device make a passkey. What a browser hands over could write itself as JSON, but a password manager may have put
  * something of its own in its place, which fails at that. So the parts are taken one by one, here and below.
@@ -72,6 +79,7 @@ export const makePasskey = Effect.fnUntraced(function* (offer: PasskeyOffer) {
       publicKey: own(publicKey),
       publicKeyAlgorithm: yield* Effect.mapError(readAlgorithm(response.getPublicKeyAlgorithm()), () => missing),
     },
+    clientExtensionResults: yield* extrasOf(credential),
   };
   return created;
 });

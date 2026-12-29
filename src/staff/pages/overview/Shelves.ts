@@ -55,6 +55,7 @@ const names = ({ billing, overview, sales, titles }: StaffTexts): Readonly<Recor
   Domain: titles.DomainFindings,
   Dispute: titles.Disputes,
   Payout: billing.payouts.list,
+  DataRequest: titles.DataRequests,
   Quote: titles.Quotes,
   TaxReturn: titles.TaxReturns,
   Permission: overview.queue.permissions,
@@ -72,7 +73,16 @@ export const KindChoice = (texts: StaffTexts, value: ListedKind | undefined) =>
   });
 
 /** What should not be there at all has a place only as long as some of it is. */
-const rare: ReadonlyArray<QueueKind> = ["Domain", "Dispute", "Payout", "Quote", "TaxReturn", "Permission", "Failure"];
+const rare: ReadonlyArray<QueueKind> = [
+  "Domain",
+  "Dispute",
+  "Payout",
+  "DataRequest",
+  "Quote",
+  "TaxReturn",
+  "Permission",
+  "Failure",
+];
 
 export const Shelves = Html.component({
   name: "Shelves",
