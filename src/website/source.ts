@@ -1,7 +1,7 @@
 /**
  * Writes what the comments and the types of the source say as Markdown, a file for each module:
- * `node src/website/source.ts <directory>`. What was in the directory is gone then. To know the types takes about a
- * minute and some gigabytes, so a process of its own does it.
+ * `node src/website/source.ts <directory>`. What was in the directory is gone then. To know the types takes most of the time
+ * in which the site is made, and some gigabytes, so a process of its own does it.
  */
 import { Configuration, Domain, Parser, Printer } from "@effect/docgen";
 import { NodeRuntime, NodeServices } from "@effect/platform-node";

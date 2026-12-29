@@ -71,6 +71,9 @@ overrides:
   "zod:optional": "-"
 
 patchedDependencies:
+  # Its compiler kept for good all that it had printed of a type, in case the same declaration is printed again. For the
+  # modules of the website that was most of a gigabyte, and the memory that src/website/Modules.ts gives is too little for it.
+  "@ts-morph/common@0.29.1": patches/@ts-morph__common@0.29.1.patch
   # It kept for good every page that it had rendered on a server, unless NODE_ENV is production, and a time zone for each
   # way to write its name. test/server/Memory.test.ts and test/domain/Zones.test.ts fail for as long as it does.
   effect@4.2.2: patches/effect@4.2.2.patch
