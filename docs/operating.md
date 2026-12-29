@@ -1000,7 +1000,8 @@ recovery to a point in time.
    ```
 
 3. Put the secret key into `/etc/wsctl/wsctl.env` as it was when the backup was made. With Docker, that is `.env`, unless it is
-   the one in `secret-key` already.
+   the one in `secret-key` already. With another key wsctl does not start. If the key is lost, go on
+   [as described there](configuration.md#the-secret-key).
 4. Before you start wsctl, think of what happened after the backup. wsctl does not know it any more:
    - Invoices that were issued since then are gone, and their numbers would be given again. Choose higher ones on
      **Settings → Document numbers** as soon as wsctl runs. PayPal refuses numbers that it has seen before anyway.

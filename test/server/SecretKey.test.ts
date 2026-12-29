@@ -151,6 +151,16 @@ layer(services, { buildPerTest: true })("Without the key of its secrets", (test)
     }),
   );
 
+  test.effect("staff learn that a provider was not told to forget a payment method", () =>
+    Effect.gen(function* () {
+      const token = yield* Vault.use((vault) => vault.seal("payment", Redacted.make("cus_1/pm_1")));
+      yield* loseKey;
+      yield* World.handle({ _tag: "Forget", gateway: "stripe", token }, 1);
+      const failures = yield* Database.use(({ read }) => read.query.failures.findMany({ columns: { trouble: true } }));
+      assert.deepStrictEqual(failures, [{ trouble: { _tag: "Rule", rule: "secret_lost", detail: null } }]);
+    }),
+  );
+
   test.effect("a customer can still be merged into another, whose jobs nobody can read", () =>
     Effect.gen(function* () {
       const [from, to] = ["01948a3e-0000-7000-8000-000000000001", "01948a3e-0000-7000-8000-000000000002"];
@@ -280,6 +290,26 @@ layer(services, { buildPerTest: true })("With another key", (test) => {
         }),
       );
     }).pipe(Effect.scoped),
+  );
+
+  test.effect("a job has nothing in it that hangs on another key than the job itself", () =>
+    Effect.gen(function* () {
+      const { seal } = yield* Vault;
+      const token = yield* seal("payment", Redacted.make("cus_1/pm_1"));
+      const job: Job = { _tag: "Forget", gateway: card.gateway, token };
+      const before = yield* JobStore.seal(job);
+      const tokenIn = Effect.fnUntraced(function* (sealed: typeof before.job) {
+        const opened = yield* JobStore.open(sealed);
+        assert(opened._tag === "Forget");
+        return Redacted.value(yield* Vault.use((vault) => vault.open("payment", opened.token)));
+      });
+      const both = [newKey, oldKey];
+      const ordered = yield* withKeys(both, JobStore.seal(job));
+      const redirected = yield* withKeys(both, JobStore.redirect(before, "one", "other"));
+      for (const { job: sealed } of [ordered, redirected]) {
+        assert.strictEqual(yield* withKeys([newKey], tokenIn(sealed)), "cus_1/pm_1");
+      }
+    }),
   );
 
   test.effect("what no key opens stays as it is, and is told", () =>

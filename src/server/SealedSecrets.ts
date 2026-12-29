@@ -16,6 +16,7 @@ import * as tables from "./database/schema/index.ts";
 import * as Tables from "./database/Tables.ts";
 import * as JobStore from "./JobStore.ts";
 import { audit, operation } from "./Operation.ts";
+import * as SealingKey from "./SealingKey.ts";
 import { type Kept, placeOf } from "./security/Sealed.ts";
 import { Vault } from "./security/Vault.ts";
 
@@ -171,6 +172,8 @@ const resealed = Effect.fnUntraced(function* ({ keeping, purpose, sealed, table 
  * time, as it only takes what is left. What cannot be opened stays as it is.
  */
 export const reseal = Effect.gen(function* () {
+  // Whoever lacks the first key ends now, and seals nothing any more with one of the others.
+  yield* Effect.orDie(SealingKey.take);
   const done = yield* Effect.forEach(places, (place) =>
     Effect.map(resealed(place), (count) => ({ purpose: place.purpose, count })),
   );

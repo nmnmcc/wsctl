@@ -43,8 +43,27 @@ const sealed = (json: string) =>
     (job): Entry => ({ job, names: namesIn(json) }),
   );
 
+/**
+ * Has nothing in a job hang on another key than the job itself: nobody would find that, and it would be lost with the
+ * other key. The token that a job takes to a processor is sealed by itself. One that no key opens stays as it is.
+ */
+const inOneKey = Effect.fnUntraced(function* (job: Job) {
+  if (job._tag !== "Forget") return job;
+  const vault = yield* Vault;
+  const token = yield* vault.tryOpen("payment", job.token);
+  return Option.isNone(token) ? job : { ...job, token: yield* vault.seal("payment", token.value) };
+});
+
 /** Seals a job for the database. */
-export const seal = (job: Job) => Schema.encodeEffect(JobText)(job).pipe(Effect.orDie, Effect.flatMap(sealed));
+export const seal = (job: Job) =>
+  inOneKey(job).pipe(
+    Effect.flatMap((whole) => Effect.orDie(Schema.encodeEffect(JobText)(whole))),
+    Effect.flatMap(sealed),
+  );
+
+/** The same for one that stood there already. One of an earlier version, which cannot be read any more, stays the same text. */
+const sealAgain = (json: string) =>
+  Option.match(Schema.decodeOption(JobText)(json), { onNone: () => sealed(json), onSome: seal });
 
 /** Which records and addresses a job names. */
 export const namesOf = (job: Job) => Effect.map(Effect.orDie(Schema.encodeEffect(JobText)(job)), namesIn);
@@ -55,17 +74,13 @@ export const open = Effect.fnUntraced(function* (job: Sealed<"job">) {
   return yield* Effect.orDie(Schema.decodeEffect(JobText)(Redacted.value(json)));
 });
 
-/**
- * Seals a job with the first key, if there is one that opens it. The token that a job takes to a processor is sealed by
- * itself. One of an earlier version, which cannot be read any more, stays the same text.
- */
+/** Seals a job with the first key, if there is one that opens it. */
 export const reseal = Effect.fnUntraced(function* (job: Uint8Array) {
-  const vault = yield* Vault;
-  const json = yield* Effect.flatMap(vault.tryOpen("job", job), Effect.fromOption);
-  const read = Schema.decodeOption(JobText)(Redacted.value(json));
-  if (Option.isNone(read) || read.value._tag !== "Forget") return yield* vault.seal("job", json);
-  const token = yield* Effect.flatMap(vault.tryOpen("payment", read.value.token), Effect.fromOption);
-  return (yield* seal({ ...read.value, token: yield* vault.seal("payment", token) })).job;
+  const json = yield* Effect.flatMap(
+    Vault.use((vault) => vault.tryOpen("job", job)),
+    Effect.fromOption,
+  );
+  return (yield* sealAgain(Redacted.value(json))).job;
 });
 
 /**
@@ -73,12 +88,9 @@ export const reseal = Effect.fnUntraced(function* (job: Uint8Array) {
  * never done, but is still found by its names.
  */
 export const redirect = Effect.fnUntraced(function* ({ job, names }: Entry, from: string, to: string) {
-  const vault = yield* Vault;
-  const json = yield* vault.tryOpen("job", job);
+  const json = yield* Vault.use((vault) => vault.tryOpen("job", job));
   return {
-    job: Option.isNone(json)
-      ? job
-      : yield* vault.seal("job", Redacted.make(String.replaceAll(Redacted.value(json.value), from, to))),
+    job: Option.isNone(json) ? job : (yield* sealAgain(String.replaceAll(Redacted.value(json.value), from, to))).job,
     names: Array.dedupe(Array.map(names, (name) => (name === from ? to : name))),
   } satisfies Entry;
 });
