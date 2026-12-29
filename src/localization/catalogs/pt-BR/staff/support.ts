@@ -33,6 +33,7 @@ export const support: StaffTexts["support"] = {
     closesAt: "Encerramento automático",
     look: { label: "Exibição", split: "Dividida", table: "Tabela" },
     deeds: {
+      answer: "Responder",
       state: "Status",
       tags: "Etiquetas",
       close: "Encerrar",
@@ -42,6 +43,12 @@ export const support: StaffTexts["support"] = {
       remove: "Excluir",
     },
     deedTitles: {
+      answer: (tickets) =>
+        plural(tickets, {
+          one: `Responder a ${tickets.text} chamado`,
+          many: `Responder a ${tickets.text} chamados`,
+          other: `Responder a ${tickets.text} chamados`,
+        }),
       hand: (tickets) =>
         plural(tickets, {
           one: `Repassar ${tickets.text} chamado`,
@@ -75,11 +82,23 @@ export const support: StaffTexts["support"] = {
     },
     /** What was done to several of them, which can be taken back. */
     filed: {
+      answered: (tickets) =>
+        plural(tickets, {
+          one: `${tickets.text} chamado respondido`,
+          many: `${tickets.text} de chamados respondidos`,
+          other: `${tickets.text} chamados respondidos`,
+        }),
       closed: (tickets) =>
         plural(tickets, {
           one: `${tickets.text} chamado encerrado`,
           many: `${tickets.text} de chamados encerrados`,
           other: `${tickets.text} chamados encerrados`,
+        }),
+      merged: (tickets) =>
+        plural(tickets, {
+          one: `${tickets.text} chamado unido`,
+          many: `${tickets.text} de chamados unidos`,
+          other: `${tickets.text} chamados unidos`,
         }),
       pinned: (tickets) =>
         plural(tickets, {
@@ -100,7 +119,9 @@ export const support: StaffTexts["support"] = {
           other: `${tickets.text} chamados alterados`,
         }),
     },
-    mergeHint: "O mais antigo permanece, com seu número",
+    /** Leads to those that an outage can be the reason for. */
+    ofIssue: "Chamados sobre isto",
+    mergeHint: (days) => `O mais antigo permanece, com seu número; isso pode ser desfeito por ${days}`,
     block: (senders) =>
       plural(senders, {
         one: `Bloquear ${senders.text} remetente`,
@@ -198,10 +219,23 @@ export const support: StaffTexts["support"] = {
       dismiss: "Recusar",
       question: "Recusar e-mail",
       consequence: "Os arquivos são excluídos; o texto fica entre os e-mails recebidos",
+      waiting: (count) =>
+        plural(count, {
+          one: `${count.text} e-mail a aceitar`,
+          many: `${count.text} e-mails a aceitar`,
+          other: `${count.text} e-mails a aceitar`,
+        }),
+      sender: "Remetente",
+      findings: { pass: "Aprovado", fail: "Reprovado", none: "Não verificado" },
+      earlier: "E-mails anteriores",
+      participant: "Participante",
+      contact: "Contato do cliente",
+      original: "E-mail original",
     },
     whole: "E-mail completo",
     block: {
       label: "Bloquear remetente",
+      brief: "Bloquear",
       question: (sender) => `Bloquear ${sender}`,
       consequence: "Os e-mails deste endereço passam a ser ignorados",
       blocked: "Bloqueado",
@@ -270,9 +304,18 @@ export const support: StaffTexts["support"] = {
     stays: "Manter",
     files: "Arquivos",
     after: "Depois de unir",
-    consequence: "Os dois números levam ao chamado mantido; só o solicitante dele o vê",
+    consequence: (days) =>
+      `Os dois números levam ao chamado mantido; só o solicitante dele o vê; isso pode ser desfeito por ${days}`,
     holds: (number, messages, files) =>
       `${number} · ${plural(messages, { one: `${messages.text} mensagem`, many: `${messages.text} de mensagens`, other: `${messages.text} mensagens` })}, ${plural(files, { one: `${files.text} arquivo`, many: `${files.text} de arquivos`, other: `${files.text} arquivos` })}`,
+    former: {
+      title: "Chamados unidos",
+      until: (number, day) => `${number} · pode ser separado até ${day}`,
+      separate: "Separar",
+      question: (number) => `Separar o chamado ${number}`,
+      consequence: "Ele recupera número, mensagens e status; o que foi escrito depois permanece aqui",
+      done: "Chamados separados",
+    },
   },
   fee: {
     title: "Trabalho pago",
@@ -470,6 +513,15 @@ export const support: StaffTexts["support"] = {
     address: "Endereço",
     addressHint: "spam@example.com ou @example.com",
     words: "Palavras",
+    spares: "Exceto clientes e contatos",
+    admin: "Adicionado por",
+    latest: "Mais recente",
+    kept: (days) => `Ignorados, ${days} dias`,
+    mails: "E-mails ignorados",
+    noMails: "Nenhum e-mail ignorado",
+    matches: (days) => `Correspondências, ${days} dias`,
+    noMatches: "Nenhuma correspondência",
+    count: "E-mails",
   },
   departments: {
     add: "Novo departamento",

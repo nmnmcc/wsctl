@@ -36,6 +36,7 @@ export const support = {
     closesAt: "Auto-close",
     look: { label: "View", split: "Split", table: "Table" },
     deeds: {
+      answer: "Reply",
       state: "Status",
       tags: "Tags",
       close: "Close",
@@ -45,6 +46,8 @@ export const support = {
       remove: "Delete",
     },
     deedTitles: {
+      answer: (tickets: Count): string =>
+        plural(tickets, { one: `Reply to ${tickets.text} ticket`, other: `Reply to ${tickets.text} tickets` }),
       hand: (tickets: Count): string =>
         plural(tickets, { one: `Hand over ${tickets.text} ticket`, other: `Hand over ${tickets.text} tickets` }),
       state: (tickets: Count): string =>
@@ -58,8 +61,12 @@ export const support = {
     },
     /** What was done to several of them, which can be taken back. */
     filed: {
+      answered: (tickets: Count): string =>
+        plural(tickets, { one: `${tickets.text} ticket answered`, other: `${tickets.text} tickets answered` }),
       closed: (tickets: Count): string =>
         plural(tickets, { one: `${tickets.text} ticket closed`, other: `${tickets.text} tickets closed` }),
+      merged: (tickets: Count): string =>
+        plural(tickets, { one: `${tickets.text} ticket merged`, other: `${tickets.text} tickets merged` }),
       pinned: (tickets: Count): string =>
         plural(tickets, { one: `${tickets.text} ticket pinned`, other: `${tickets.text} tickets pinned` }),
       unpinned: (tickets: Count): string =>
@@ -67,7 +74,9 @@ export const support = {
       changed: (tickets: Count): string =>
         plural(tickets, { one: `${tickets.text} ticket changed`, other: `${tickets.text} tickets changed` }),
     },
-    mergeHint: "The oldest one stays, with its number",
+    /** Leads to those that an outage can be the reason for. */
+    ofIssue: "Tickets about this",
+    mergeHint: (days: string): string => `The oldest one stays, with its number; this can be undone for ${days}`,
     block: (senders: Count): string =>
       plural(senders, { one: `Block ${senders.text} sender`, other: `Block ${senders.text} senders` }),
     everyone: "All tickets",
@@ -157,10 +166,19 @@ export const support = {
       dismiss: "Decline",
       question: "Decline email",
       consequence: "Its files are deleted; the log of received emails keeps the text",
+      waiting: (count: Count): string =>
+        plural(count, { one: `${count.text} email to accept`, other: `${count.text} emails to accept` }),
+      sender: "Sender",
+      findings: { pass: "Passed", fail: "Failed", none: "Not checked" },
+      earlier: "Earlier emails",
+      participant: "Participant",
+      contact: "Customer contact",
+      original: "Original email",
     },
     whole: "Whole email",
     block: {
       label: "Block sender",
+      brief: "Block",
       question: (sender: string): string => `Block ${sender}`,
       consequence: "Email from this address is ignored from then on",
       blocked: "Blocked",
@@ -231,9 +249,19 @@ export const support = {
     stays: "Keep",
     files: "Files",
     after: "After merging",
-    consequence: "Both numbers lead to the remaining ticket; only its requester can see it",
+    consequence: (days: string): string =>
+      `Both numbers lead to the remaining ticket; only its requester can see it; this can be undone for ${days}`,
     holds: (number: string, messages: Count, files: Count): string =>
       `${number} · ${plural(messages, { one: `${messages.text} message`, other: `${messages.text} messages` })}, ${plural(files, { one: `${files.text} file`, other: `${files.text} files` })}`,
+    /** Tickets that have become a part of this one, and can be made tickets of their own again. */
+    former: {
+      title: "Merged tickets",
+      until: (number: string, day: string): string => `${number} · can be separated until ${day}`,
+      separate: "Separate",
+      question: (number: string): string => `Separate ticket ${number}`,
+      consequence: "It gets back its number, messages and status; what was written since stays here",
+      done: "Tickets separated",
+    },
   },
   /** Paid work that the customer of a ticket can accept. */
   fee: {
@@ -437,6 +465,15 @@ export const support = {
     address: "Address",
     addressHint: "spam@example.com or @example.com",
     words: "Words",
+    spares: "Except customers and contacts",
+    admin: "Added by",
+    latest: "Latest",
+    kept: (days: string) => `Ignored, ${days} days`,
+    mails: "Ignored emails",
+    noMails: "No ignored emails",
+    matches: (days: string) => `Matches, ${days} days`,
+    noMatches: "No matches",
+    count: "Emails",
   },
   departments: {
     add: "New department",

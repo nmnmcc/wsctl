@@ -54,6 +54,7 @@ import { spoken, Writing } from "./Composer.ts";
 import { Describing } from "./Describing.ts";
 import { type Choices, choices, choicesLayer, DueBy, isSeenBy, latestOf } from "./Desk.ts";
 import { EditTicket, Filing, filingOf } from "./Filing.ts";
+import { Formers } from "./Formers.ts";
 import { HandingOver } from "./HandingOver.ts";
 import { HeldMail } from "./HeldMail.ts";
 import { IssuesAt } from "./IssuesAt.ts";
@@ -64,6 +65,7 @@ import { People } from "./People.ts";
 import { Planning, Plans } from "./Plans.ts";
 import { Redacting } from "./Redacting.ts";
 import { Related } from "./Related.ts";
+import { Strangers } from "./Strangers.ts";
 import { TicketCustomer } from "./TicketCustomer.ts";
 import { Filling, hasFields, TicketFields } from "./TicketFields.ts";
 import { TicketMenu } from "./TicketMenu.ts";
@@ -109,6 +111,8 @@ const unsentOf = (drafts: Drafts["own"]): Unsent | null =>
 export const Talk = Html.component({
   name: "Talk",
   props: Schema.Struct({
+    /** The ticket of the address, which may be a part of the one that is there. */
+    page: TicketId,
     ticket: StaffTicketView,
     drafts: Drafts,
     /** Whether it could not be loaded again. */
@@ -253,6 +257,7 @@ export const Talk = Html.component({
       const { drafts, isStale, search, ticket } = h.props;
       const { colleagues, departments, placeholders, statuses } = h.queries;
       const { id, requester } = ticket;
+      const unadmitted = Array.filter(ticket.replies, Struct.get("held"));
       const seen = latestOf(ticket);
       const sent = answering.sent?.ticketId === id ? answering.sent.sending : null;
       // Once the server tells of the same answer, it also knows how the ticket was filed since then.
@@ -293,15 +298,16 @@ export const Talk = Html.component({
       );
 
       const below = (reply: StaffReplyView) =>
-        h.div
-          .class("stack")
-          .children(
-            reply.isUseful !== null && h.p.class("small").children(reply.isUseful ? own.useful : own.useless),
-            reply.editedAt !== null &&
-              h.p.class("faint small").children(common.conversation.edited, " ", Moment(h, words, reply.editedAt)),
-            reply.held &&
-              HeldMail(h, { key: reply.id, props: { mail: { id, reply: reply.id }, sender: reply.sender } }),
-          );
+        h.div.class("stack").children(
+          reply.isUseful !== null && h.p.class("small").children(reply.isUseful ? own.useful : own.useless),
+          reply.editedAt !== null &&
+            h.p.class("faint small").children(common.conversation.edited, " ", Moment(h, words, reply.editedAt)),
+          reply.held &&
+            HeldMail(h, {
+              key: reply.id,
+              props: { mail: { id, reply: reply.id }, isNext: reply.id === unadmitted[0]?.id },
+            }),
+        );
 
       const change = (label: string, next: TicketEdit) =>
         rights.may() && Button(h, { label, onPress: Message.Changed({ filing: next }) });
@@ -411,8 +417,11 @@ export const Talk = Html.component({
           ]),
           Unlinked(h, ticket.opinion.comment),
         );
+      const waiting = unadmitted.length;
       const aside = [
-        Online(h, { props: { ticketId: id, others: drafts.others } }),
+        Online(h, { props: { page: h.props.page, ticketId: id, others: drafts.others } }),
+        waiting > 0 &&
+          Strangers(h, { props: { ticketId: id, customerId, participants: [asking.email, ...ticket.copies] } }),
         Loaded(h, words, offers, (offered) =>
           h.div.class("stack stack-l").children(
             Filing(h, {
@@ -443,7 +452,9 @@ export const Talk = Html.component({
         Related(h, { props: { ticketId: id, customerId, ...Struct.pick(ticket, ["fees", "invoices"]) } }),
         NotesAbout(h, { props: { about: { _tag: "Ticket", id } } }),
         !isClosed && opinion,
-        (Array.isReadonlyArrayNonEmpty(ticket.formerNumbers) ||
+        Array.some(ticket.former, ({ separable }) => separable !== null) &&
+          Formers(h, { props: { former: ticket.former } }),
+        (Array.isReadonlyArrayNonEmpty(ticket.former) ||
           Array.isReadonlyArrayNonEmpty(ticket.watchers) ||
           closer !== null) &&
           Part(
@@ -451,8 +462,8 @@ export const Talk = Html.component({
             { title: own.about },
             Facts(h, [
               [
-                common.conversation.formerNumbers(words.format.count(ticket.formerNumbers.length)),
-                words.format.list(ticket.formerNumbers),
+                common.conversation.formerNumbers(words.format.count(ticket.former.length)),
+                words.format.list(Array.map(ticket.former, ({ number }) => number)),
               ],
               [own.watchers, words.format.list(Array.map(ticket.watchers, ({ name }) => name))],
               [own.closer, closer],
@@ -466,6 +477,7 @@ export const Talk = Html.component({
       const conversation = (replies: ReadonlyArray<StaffReplyView>) =>
         Conversation(h, words, replies, {
           voice: voiceOf,
+          isWaiting: ({ held }) => held,
           href: (file) => addressIn(visit.site, addresses.staffTickets.download({ params: { id: file } })),
           actions: (reply) =>
             MessageMenu(h, {
@@ -496,6 +508,7 @@ export const Talk = Html.component({
       const isFirst = isLatestFirst(ticket.replies);
 
       const composed = {
+        page: h.props.page,
         ticket,
         departmentId: filing.departmentId,
         drafts: drafts.own,
@@ -560,6 +573,8 @@ export const Talk = Html.component({
         TicketMenu(h, { props: { ticket }, onEmit: { Removed: () => Message.Removed() } }),
       ] as const;
 
+      const held = waiting > 0 && Status(h, "warn", own.held.waiting(words.format.count(waiting)));
+
       /** All that there is to it. */
       const whole = <T extends View.Children<typeof Message.Type>[number]>(title: T) =>
         Detail(
@@ -570,6 +585,7 @@ export const Talk = Html.component({
               .class("row")
               .children(
                 TicketBadge(h, words, status),
+                held,
                 filing.priority === "high" && Status(h, "bad", tickets.urgency.high),
                 filing.pinned && Tag(h, null, tickets.pinned),
                 ...Array.map(answering.present, ({ id: colleague, name, writes }) =>
@@ -624,6 +640,7 @@ export const Talk = Html.component({
                     h.div.class("row").children(PartLink(h, words, { ...open, of: ticket.number }), ...deeds),
                   ),
                 title,
+                h.div.class("row").children(TicketBadge(h, words, status), held),
                 ticket.dueAt !== null &&
                   h.p
                     .class("row")

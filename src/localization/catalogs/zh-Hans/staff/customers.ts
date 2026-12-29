@@ -204,6 +204,7 @@ export const customers: StaffTexts["customers"] = {
     deeds: {
       Renew: "续费",
       Spare: "推迟暂停",
+      GuaranteePrice: "保证价格",
       Gateway: "付款方式",
       ServiceStatus: "服务状态",
       DomainStatus: "域名状态",
@@ -243,6 +244,9 @@ export const customers: StaffTexts["customers"] = {
     role: "身份",
     verified: "已确认",
     unverified: "未确认",
+    oneStep: "未启用两步验证",
+    emailUnverified: "邮箱未确认",
+    refused: "登录失败",
     emailHint: "用于登录；更改后须确认",
     languageHint: "页面与登录邮件",
     pin: {

@@ -231,6 +231,7 @@ export const play = ({ balance, costs, get, heard, isTaken, journey, held, put }
         ),
     },
     release: (name: HostName, tag: string) => change(`release ${tag}`, name, { status: "transferred_away" }),
+    recall: (name: HostName) => change("recall", name, { status: "cancelled" }),
     removal: (name: HostName) => change("delete", name, { status: "cancelled" }),
     restore: (name: HostName) => change("restore", name, { status: "active" }),
     inventory: Effect.flatMap(held, (all) =>

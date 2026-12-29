@@ -486,6 +486,10 @@ export const relations = defineRelations(schema, (r) => ({
     upgrade: r.one.upgrades({ from: r.orders.upgradeId, to: r.upgrades.id }),
     withdrawals: r.many.contractWithdrawals(),
     postponements: r.many.postponements(),
+    ticket: r.one.tickets({
+      from: r.orders.id.through(r.ticketOrders.orderId),
+      to: r.tickets.id.through(r.ticketOrders.ticketId),
+    }),
   },
   services: {
     customer: r.one.customers({ from: r.services.customerId, to: r.customers.id, optional: false }),
@@ -670,6 +674,7 @@ export const relations = defineRelations(schema, (r) => ({
     addresses: r.many.departmentAddresses({ from: r.departments.id, to: r.departmentAddresses.departmentId }),
   },
   tickets: {
+    orders: r.many.orders(),
     department: r.one.departments({ from: r.tickets.departmentId, to: r.departments.id, optional: false }),
     customer: r.one.customers({ from: r.tickets.customerId, to: r.customers.id }),
     contact: r.one.contacts({ from: r.tickets.contactId, to: r.contacts.id }),
@@ -730,6 +735,10 @@ export const relations = defineRelations(schema, (r) => ({
   },
   ticketAliases: {
     ticket: r.one.tickets({ from: r.ticketAliases.ticketId, to: r.tickets.id, optional: false }),
+    merger: r.one.ticketMergers({ from: r.ticketAliases.id, to: r.ticketMergers.id }),
+  },
+  ticketMergers: {
+    alias: r.one.ticketAliases({ from: r.ticketMergers.id, to: r.ticketAliases.id, optional: false }),
   },
   ticketOpinions: {
     scores: r.many.ticketScores({ from: r.ticketOpinions.ticketId, to: r.ticketScores.ticketId }),
@@ -741,6 +750,7 @@ export const relations = defineRelations(schema, (r) => ({
     attachments: r.many.attachments(),
     mail: r.one.incomingMails({ from: r.ticketReplies.id, to: r.incomingMails.replyId }),
   },
+  mailFilters: { admin: r.one.admins({ from: r.mailFilters.adminId, to: r.admins.id }) },
   incomingMails: { ticket: r.one.tickets({ from: r.incomingMails.ticketId, to: r.tickets.id }) },
   attachments: {
     reply: r.one.ticketReplies({ from: r.attachments.replyId, to: r.ticketReplies.id, optional: false }),

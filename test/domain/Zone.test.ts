@@ -38,6 +38,25 @@ describe("The records of a domain", () => {
     assert.isFalse(isZone({ ...frame, url: "javascript:alert(1)" }));
   });
 
+  it("name authorities for certificates in a way that these can read", () => {
+    const issue = { _tag: "CAA", host: "@", ttl: 3600, rule: "issue", value: "letsencrypt.org", isCritical: false };
+    const right = [";", "pki.goog", "letsencrypt.org; validationmethods=dns-01", "ca.example;account=1; policy=ev"];
+    for (const value of right) assert.isTrue(isZone({ ...issue, value }), value);
+    const wrong = ["", "https://letsencrypt.org", "lets encrypt", "-ca.example", 'ca.example"', "ca.example; account"];
+    for (const value of wrong) assert.isFalse(isZone({ ...issue, value }), value);
+    const report = { ...issue, rule: "iodef" };
+    assert.isTrue(isZone({ ...report, value: "mailto:ada@example.org" }, { ...report, value: "https://example.org/" }));
+    for (const value of ["ada@example.org", "letsencrypt.org", "mailto:", ";"]) {
+      assert.isFalse(isZone({ ...report, value }), value);
+    }
+  });
+
+  it("have other name servers for names below the domain, but not for the domain itself", () => {
+    const lab = { _tag: "NS", host: "lab", ttl: 3600, target: "ns.example.org" };
+    assert.isTrue(isZone(lab, { ...lab, target: "ns2.example.org" }, { ...lab, host: "deep.lab" }));
+    for (const host of ["@", "*", "*.lab"]) assert.isFalse(isZone({ ...lab, host }), host);
+  });
+
   it("have nothing beside an alias", () => {
     assert.isTrue(isZone(alias, { ...web, host: "mail" }));
     assert.isFalse(isZone(alias, web));
@@ -115,6 +134,7 @@ describe("What a record is for", () => {
       [text("_dmarc", "v=DMARC1; p=none"), "mail"],
       [text("@", "site-verification=abc"), "other"],
       [record({ ...web, host: "shop" }), "other"],
+      [record({ _tag: "CAA", host: "@", ttl: 3600, rule: "issue", value: ";", isCritical: false }), "other"],
     ] as const;
     for (const [of, use] of uses) assert.strictEqual(useOf(of), use, `${of._tag} ${of.host}`);
   });

@@ -98,6 +98,7 @@ const isRegistrarDeed = Schema.is(RegistrarDeed);
 const blank: { readonly [Deed in Exclude<HoldingsDeed, RegistrarDeed>]: Work } = {
   Renew: { _tag: "Registrar", work: "renew" },
   Price: { _tag: "Price", amount: noNumber },
+  GuaranteePrice: { _tag: "GuaranteePrice", until: null },
   Cycle: { _tag: "Cycle", cycle: "monthly", amount: null },
   NextDue: { _tag: "NextDue", on: "" },
   Spare: { _tag: "Spare", until: null },
@@ -138,6 +139,11 @@ const Handling = <M>(
           label: sales.price,
           hint: sales.agreedHint,
         }),
+    ],
+    GuaranteePrice: (work) => [
+      fields.optionalDay(Form.at({ ...cell, value: work }, "until"), {
+        label: words.messages.common.priceGuaranteedUntil,
+      }),
     ],
     Cycle: (work) => [
       fields.select(Form.at({ ...cell, value: work }, "cycle"), {
@@ -330,6 +336,7 @@ export const HoldingsActions = Html.component({
         Lock: "lock",
         Nameservers: "server",
         Price: "invoice",
+        GuaranteePrice: "lock",
         Cycle: "renew",
         NextDue: "calendar",
         Spare: "schedule",
@@ -348,6 +355,7 @@ export const HoldingsActions = Html.component({
         Lock: isOf.domains,
         Nameservers: isOf.domains,
         Price: currency !== null,
+        GuaranteePrice: true,
         Cycle: isOf.services,
         NextDue: true,
         Spare: isOf.services,

@@ -316,7 +316,13 @@ export const edit = Effect.fn("Invoices.edit")(function* ({ id, due, notes, line
       lineId === undefined ? Result.succeed({ kind: "manual" as const, ...content }) : Result.failVoid,
     ),
   );
-  yield* writer.update(tables.invoices).set({ dueOn: due, notes }).where(eq(tables.invoices.id, id));
+  yield* (
+    writer
+      .update(tables.invoices)
+      // Whoever names another day has it charged then.
+      .set({ dueOn: due, notes, ...(due === invoice.dueOn ? {} : { chargeOn: null }) })
+      .where(eq(tables.invoices.id, id))
+  );
   yield* auditAccount(
     invoice.status === "draft"
       ? { _tag: "DraftEdited", invoiceId: id }
@@ -512,10 +518,16 @@ export const unpaid = { standing: "billed" as const, invoice: { status: "unpaid"
 
 /** The day on which an invoice is charged next by itself, if something is kept to charge. */
 export const nextCharge = (
-  { chargesTried, dueOn, hold, owed }: Pick<Ledger.Invoice, "chargesTried" | "dueOn" | "hold" | "owed">,
+  {
+    chargeOn,
+    chargesTried,
+    dueOn,
+    hold,
+    owed,
+  }: Pick<Ledger.Invoice, "chargeOn" | "chargesTried" | "dueOn" | "hold" | "owed">,
   { settings, today }: Pick<Office["Service"], "settings" | "today">,
 ): CalendarDate.CalendarDate | null => {
-  const day = following(chargeDays(dueOn, settings), chargesTried);
+  const day = following(chargeDays({ chargeOn, dueOn }, settings), chargesTried);
   if (day === null || !owed) return null;
   if (hold?._tag === "Postponed") return CalendarDate.addDays(hold.until, 1);
   return Predicate.isNotNull(hold) ? null : CalendarDate.max(today, day);

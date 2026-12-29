@@ -8,12 +8,14 @@ import { mostOff, PromotionCode, type PromotionInput, type PromotionTrial } from
 import { Rate } from "#domain/Rate";
 import { CurrencyCode, Extension } from "#domain/Text";
 import * as Currencies from "#server/Currencies";
-import { Writer } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, known, operation } from "#server/Operation";
 import * as Promotions from "#server/Promotions";
 import * as PromotionSales from "#server/PromotionSales";
 import * as PromotionTrials from "#server/PromotionTrials";
+import * as Renewals from "#server/Renewals";
+import * as Services from "#server/Services";
 
 import * as World from "../support/world.ts";
 
@@ -213,6 +215,27 @@ layer(World.layer, { buildPerTest: true })("Promotions", (test) => {
         ],
       });
       World.isWith(yield* inquiry(PromotionSales.use(unused)), { sold: [], renewing: 0, income: money(0) });
+    }),
+  );
+
+  test.effect("go on after their last renewal as long as the price is guaranteed", () =>
+    Effect.gen(function* () {
+      const { id: customer } = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      yield* add({ recurring: true, renewals: 1 });
+      const order = { products: [World.cartProduct(product)], promotion: PromotionCode.make("WINTER") };
+      yield* World.pay((yield* World.order(customer, order)).invoice, "one");
+      yield* World.work;
+      const service = yield* Database.use(({ read }) => known(read.query.services.findFirst()));
+      const priceGuaranteedUntil = CalendarDate.make("2025-03-15");
+      yield* World.onAccount(customer, Services.update(service.id, { priceGuaranteedUntil }));
+      yield* World.setDay("2025-04-10");
+      yield* World.onAccount(customer, Renewals.invoice);
+      const billed = Array.flatMap(yield* World.unpaid(customer), ({ items }) => items);
+      assert.deepStrictEqual(
+        Array.map(billed, ({ amount, periodStart }) => `${periodStart}: ${amount}`),
+        ["2025-02-15: 900", "2025-03-15: 900", "2025-04-15: 1000"],
+      );
     }),
   );
 

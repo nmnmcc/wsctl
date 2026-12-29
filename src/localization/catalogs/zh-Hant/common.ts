@@ -44,6 +44,9 @@ const shape: Readonly<Record<Shape, string>> = {
   file_type: "不接受該檔案類型",
   idn_language: "僅含 a 至 z 以外字元的新網域需要語言",
   host: "格式：example.com",
+  host_below: "只能是網域之下的名稱，不能是 @ 或 *",
+  certificate_authority: "格式：letsencrypt.org，或以 ; 表示不允許任何機構",
+  report_address: "格式：mailto:security@example.com 或 https://example.com",
   ip_address: "格式：203.0.113.10",
   alias_alone: "同一名稱的 CNAME 紀錄不能與其他紀錄並存",
   ipv4_address: "格式：203.0.113.10",
@@ -244,6 +247,8 @@ export const common: Common = {
     automatic: "自動扣款",
     notice: "扣款前通知",
     days: "天",
+    day: "每月扣款日",
+    whenDue: "到期時",
     limit: "單筆上限",
     none: "無",
     next: "扣款遭拒後改用下一種",
@@ -254,6 +259,7 @@ export const common: Common = {
     planned: (moment: string): string => `計畫自 ${moment} 起`,
   },
   priceFrom: (price: string, day: string) => `${day} 起 ${price}`,
+  priceGuaranteedUntil: "價格保證至",
   /** Which days something is about. */
   spans: {
     label: "期間",

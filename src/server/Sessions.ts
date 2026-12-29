@@ -20,6 +20,7 @@ import {
   eq,
   getTableColumns,
   gt,
+  inArray,
   isNotNull,
   isNull,
   lt,
@@ -172,7 +173,7 @@ const start = Effect.fnUntraced(function* (
 });
 
 /** Whether someone shows more than the password to sign in. */
-const isTwoStep = {
+export const isTwoStep = {
   admin: sql<boolean>`(${admins.totpSecret} is not null or exists (select from ${passkeys} where ${passkeys.adminId} = ${admins.id}))`,
   user: sql<boolean>`(${users.totpSecret} is not null or exists (select from ${passkeys} where ${passkeys.userId} = ${users.id}))`,
 };
@@ -185,11 +186,44 @@ const isLetIn = (today: CalendarDate) =>
 const isPlaceOf = (userId: UserId | typeof users.id | typeof sessions.userId, today: CalendarDate) =>
   and(eq(contacts.userId, userId), isLetIn(today));
 
+const isStillOpen = ne(customers.status, "closed");
+
 /** The open accounts that someone gets into: their own, and those to which they were let in. */
 const isIn = (userId: UserId | typeof users.id, today: CalendarDate): SQL | undefined =>
   and(
-    ne(customers.status, "closed"),
+    isStillOpen,
     or(eq(customers.ownerId, userId), sql`exists (select from ${contacts} where ${isPlaceOf(userId, today)})`),
+  );
+
+/** The open accounts that some people get into, their own before others, and then in the order of their names. */
+export const placesOf = Effect.fn("Sessions.placesOf")(function* (ids: ReadonlyArray<UserId>) {
+  const { read } = yield* Database;
+  const { today } = yield* Office;
+  const { company, id, name, ownerId } = customers;
+  const own = yield* read
+    .select({ userId: users.id, id, name, company })
+    .from(customers)
+    .innerJoin(users, eq(users.id, ownerId))
+    .where(and(isStillOpen, inArray(users.id, [...ids])))
+    .orderBy(asc(name), asc(id));
+  const others = yield* read
+    .select({ userId: users.id, id, name, company })
+    .from(contacts)
+    .innerJoin(customers, eq(customers.id, contacts.customerId))
+    .innerJoin(users, isPlaceOf(users.id, today))
+    .where(and(isStillOpen, inArray(users.id, [...ids]), sql`${ownerId} is distinct from ${users.id}`))
+    .orderBy(asc(name), asc(id));
+  return [
+    ...Array.map(own, (place) => ({ ...place, isOwner: true })),
+    ...Array.map(others, (place) => ({ ...place, isOwner: false })),
+  ];
+});
+
+/** Whether somebody gets into no open account. Each half has an index, which asking for both at once has not. */
+export const isNowhere = (today: CalendarDate): SQL | undefined =>
+  and(
+    sql`not exists (select from ${customers} where ${and(eq(customers.ownerId, users.id), isStillOpen)})`,
+    sql`not exists (select from ${contacts} inner join ${customers} on ${and(isPlaceOf(users.id, today), isStillOpen)})`,
   );
 
 /** The accounts that someone can choose from, in the order of their names. */
@@ -761,7 +795,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
         sessionAccounts,
         and(eq(sessionAccounts.digest, sessions.digest), eq(sessionAccounts.customerId, named ?? sessions.customerId)),
       )
-      .innerJoin(customers, and(eq(customers.id, sessionAccounts.customerId), ne(customers.status, "closed")))
+      .innerJoin(customers, and(eq(customers.id, sessionAccounts.customerId), isStillOpen))
       .leftJoin(errands, eq(errands.id, sessions.errandId))
       .leftJoin(
         contacts,

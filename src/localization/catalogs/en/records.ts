@@ -372,6 +372,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       hosts: `Changed the name servers below ${format.host(domain)}`,
       sign: `Turned on DNSSEC for ${format.host(domain)}`,
       unsign: `Turned off DNSSEC for ${format.host(domain)}`,
+      recall: `Stopped the transfer of ${format.host(domain)}`,
       release: `Handed ${format.host(domain)} over to another registrar`,
       removal: `Requested the deletion of ${format.host(domain)}`,
     })[action],
@@ -475,6 +476,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketFieldPasswordShown: ({ field, ticket }) => `Looked up the password under “${field}” in ticket ${ticket}`,
   TicketDeleted: ({ ticket }) => `Deleted ticket ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `Merged ${format.list(merged)} into ticket ${ticket}`,
+  TicketsSeparated: ({ ticket, other }) => `Separated ticket ${ticket} from ${other}`,
   TicketSplit: ({ ticket, into }) => `Moved messages of ticket ${ticket} to the new ticket ${into}`,
   TicketRedacted: ({ ticket }) => `Blacked out words in ticket ${ticket}`,
   TicketMessageDeleted: ({ ticket }) => `Deleted a message in ticket ${ticket}`,
@@ -747,6 +749,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ProjectPriceBilled: ({ amount, project }) => `Billed the project “${project}” for ${format.money(amount)}`,
   TicketBilled: ({ amount, description, ticket }) =>
     `Billed ${format.money(amount)} for “${description}” in ticket ${ticket}`,
+  TicketOrdered: ({ order, ticket }) => `Placed order ${order} from ticket ${ticket}`,
 });
 
 /** What was there before is named if there was something. */

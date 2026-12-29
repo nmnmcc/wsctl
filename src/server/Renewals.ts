@@ -20,6 +20,7 @@ import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import * as Proration from "#domain/Proration";
+import { type Charged, chargedAlong, chosenFor } from "#domain/Pursuit";
 import type {
   DueDayMove,
   DueDayQuote,
@@ -29,7 +30,7 @@ import type {
   RenewalOffer,
   UpcomingRenewals,
 } from "#domain/Renewals";
-import { type Renewed as Kind, renewedAs } from "#domain/Settings";
+import { type Renewed as Kind, renewedAs, type Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
 import {
   BilledServiceStatus,
@@ -64,7 +65,16 @@ import {
   withAccount,
 } from "./Operation.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
-import { agreedFor, type Planned, plannedFor, withPlanned } from "./PlannedPrices.ts";
+import {
+  agreedFor,
+  type Coming,
+  isGuaranteed,
+  lastStart,
+  type Planned,
+  plannedFor,
+  type Priced,
+  withPlanned,
+} from "./PlannedPrices.ts";
 import * as Postponements from "./Postponements.ts";
 import * as Pricing from "./Pricing.ts";
 import { namedNow } from "./Purchases.ts";
@@ -87,21 +97,30 @@ export const periodsUntil = (
       : Option.map(next(from), (end) => [{ start: from, end } satisfies Cycle.Period, end] as const),
   );
 
-/** How many days before a period begins its invoice is issued. It differs between what is paid monthly or yearly. */
-const lead = Effect.map(
-  Office,
-  ({ settings: { domainsDueBefore, invoiceDaysBefore } }) =>
-    (kind: Kind) =>
-      // A domain is due some days before it expires, and so invoiced as much earlier.
-      invoiceDaysBefore[kind] + (kind === "domains" ? domainsDueBefore : 0),
-);
+/** How many days before a period begins it is due. */
+const dueBefore = (kind: Kind, { domainsDueBefore }: Pick<Settings, "domainsDueBefore">) =>
+  kind === "domains" ? domainsDueBefore : 0;
 
-/** The last day on which a period may begin for which the customer gets an invoice today. */
-export const horizon = Effect.gen(function* () {
-  const { today } = yield* Office;
-  const days = yield* lead;
-  return (kind: Kind) => CalendarDate.addDays(today, days(kind));
+/** The last day on which a period may begin for which a customer gets an invoice today. */
+export const horizon = Effect.map(Office, ({ settings, today }) => (kind: Kind, customer: Charged) => {
+  const dueOn = CalendarDate.addDays(today, settings.invoiceDaysBefore[kind]);
+  return CalendarDate.addDays(chargedAlong(dueOn, settings, customer), dueBefore(kind, settings));
 });
+
+/**
+ * The day on which the invoice for a period is issued. How early that is differs between what is paid monthly or yearly, and
+ * who is charged earlier than others gets it as much earlier, to know of the charge as long as they do.
+ */
+const issueDay = Effect.map(
+  Office,
+  ({ settings }) =>
+    (kind: Kind, customer: Charged, start: CalendarDate.CalendarDate): CalendarDate.CalendarDate => {
+      const dueOn = CalendarDate.addDays(start, -dueBefore(kind, settings));
+      const chosen = chosenFor(dueOn, settings, customer);
+      const from = chosen === null ? dueOn : CalendarDate.addDays(chosen, settings.chargeDaysBefore);
+      return CalendarDate.addDays(from, -settings.invoiceDaysBefore[kind]);
+    },
+);
 
 /**
  * The day on which an account gets the invoice for a period. What should have been before is issued next, or when staff
@@ -110,16 +129,23 @@ export const horizon = Effect.gen(function* () {
 const invoiceDays = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
   const { read } = yield* Database;
   const { today } = yield* Office;
-  const days = yield* lead;
+  const dayOf = yield* issueDay;
+  const customers = yield* read.query.customers.findMany({
+    columns: { id: true, chargeDay: true, chargeExempt: true },
+    where: { id: { in: [...ids] } },
+  });
   const postponed = yield* read.query.postponements.findMany({
     columns: { ...Postponements.ofPostponements.columns, customerId: true },
     where: { customerId: { in: [...ids] } },
   });
   return (id: CustomerId) => {
+    const wishes: Charged = Option.getOrElse(
+      Array.findFirst(customers, (each) => each.id === id),
+      () => ({ chargeDay: null, chargeExempt: false }),
+    );
     const own = Array.filter(postponed, ({ customerId }) => customerId === id);
     const from = Postponements.movedBy(own, "invoice")(today);
-    return (kind: Kind, start: CalendarDate.CalendarDate) =>
-      CalendarDate.max(from, CalendarDate.addDays(start, -days(kind)));
+    return (kind: Kind, start: CalendarDate.CalendarDate) => CalendarDate.max(from, dayOf(kind, wishes, start));
   };
 });
 
@@ -128,49 +154,34 @@ export const invoicedOn = Effect.gen(function* () {
   return (yield* invoiceDays([customer.id]))(customer.id);
 });
 
-/** The last day on which a period can begin that is billed, before any of some days on which billing stops. */
-export const lastStart = (limits: ReadonlyArray<CalendarDate.CalendarDate | null>, last: CalendarDate.CalendarDate) =>
-  Array.reduce(Array.filter(limits, Predicate.isNotNull), last, (soonest, day) =>
-    CalendarDate.min(soonest, CalendarDate.addDays(day, -1)),
-  );
-
 /** Something that is paid for again and again, as far as its periods follow from it. */
-export interface Repeated {
+export interface Repeated extends Coming {
   readonly what: Invoices.Renewable;
   readonly kind: Kind;
-  /** The first day that nobody was invoiced for yet. */
-  readonly start: CalendarDate.CalendarDate | null;
-  readonly next: (start: CalendarDate.CalendarDate) => Option.Option<CalendarDate.CalendarDate>;
-  /** Days from which on nothing is billed any more. */
-  readonly limits: ReadonlyArray<CalendarDate.CalendarDate | null>;
 }
 
-/** A service is billed until it has run its periods, or until its last day. */
 export const repeated = Effect.fnUntraced(function* (service: Upgrades.Renewed) {
-  const { anchorDay, completesOn, cycle, id, nextInvoice } = service;
+  const { cycle, id } = service;
   if (!Cycle.isRecurring(cycle)) return Option.none<Repeated>();
   return Option.some<Repeated>({
     what: { serviceId: id },
     kind: renewedAs(cycle),
-    start: nextInvoice,
-    next: (start) => Cycle.next(cycle, start, anchorDay),
-    limits: [completesOn, yield* Services.lastDayOf(service)],
+    ...(yield* Services.comingOf(service)),
   });
 });
 
-export const repeatedDomain = ({ id, nextInvoice, years }: Domains.Domain): Repeated => ({
-  what: { domainId: id },
+export const repeatedDomain = (domain: Domains.Domain): Repeated => ({
+  what: { domainId: domain.id },
   kind: "domains",
-  start: nextInvoice,
-  next: (start) => Option.some(CalendarDate.addYears(start, years)),
-  limits: [],
+  ...Domains.comingOf(domain),
 });
 
 /** The periods to invoice today. If that is the rule, there is one at a time, and none while one is unpaid. */
 const periodsToday = Effect.fnUntraced(function* ({ kind, limits, next, start, what }: Repeated) {
   const { settings } = yield* Office;
-  const last = yield* horizon;
-  const periods = Predicate.isNull(start) ? [] : periodsUntil(lastStart(limits, last(kind)), start, next);
+  const { customer } = yield* Account;
+  const last = (yield* horizon)(kind, customer);
+  const periods = Predicate.isNull(start) ? [] : periodsUntil(lastStart(limits, last), start, next);
   if (!settings.onlyOneUnpaid || !Array.isReadonlyArrayNonEmpty(periods)) return periods;
   return (yield* Invoices.isOwed(what)) ? [] : Array.take(periods, 1);
 });
@@ -187,8 +198,12 @@ export const billedAnew = Effect.gen(function* () {
   const found = yield* Effect.forEach(
     yield* Upgrades.asRenewed(services),
     Effect.fnUntraced(function* (service) {
-      const of = yield* ofAccount(service.customerId)(repeated(service));
-      const periods = Option.isNone(of) ? [] : yield* periodsToday(of.value);
+      const periods = yield* ofAccount(service.customerId)(
+        Effect.gen(function* () {
+          const of = yield* repeated(service);
+          return Option.isNone(of) ? [] : yield* periodsToday(of.value);
+        }),
+      );
       return Array.isReadonlyArrayNonEmpty(periods) ? [service.customerId] : [];
     }),
   );
@@ -214,15 +229,17 @@ interface Renewing {
 /**
  * What a renewal of a service costs: what was agreed, until the day of a
  * planned change of its price or the end of its promotion. The new or the
- * regular price is agreed from then on.
+ * regular price is agreed from then on. As long as the price is guaranteed, a
+ * promotion goes on.
  */
 const agreedPrice = Effect.fnUntraced(function* (
   service: Upgrades.Renewed,
   { buyer, planned, product, renewal, start }: Renewing,
 ) {
-  const price = agreedFor(service.recurringAmount, planned, start);
+  const price = agreedFor(service, planned, start);
   const agreed = { price, isNew: price !== service.recurringAmount };
-  if (agreed.isNew || product === undefined || Predicate.isNull(service.promotionId)) return agreed;
+  if (agreed.isNew || isGuaranteed(service, start)) return agreed;
+  if (product === undefined || Predicate.isNull(service.promotionId)) return agreed;
   const listed = yield* Pricing.list(product, buyer, { ...service, has: service.choices }).pipe(
     Effect.asSome,
     // The product is not sold like this any more.
@@ -471,8 +488,8 @@ const nextLines = Effect.fnUntraced(function* (
   buyer: Pricing.Buyer,
 ) {
   const { settings } = yield* Office;
-  const { nextDue, planned, recurringAmount, years } = domain;
-  const agreed = agreedFor(recurringAmount, planned, nextDue);
+  const { nextDue, planned, years } = domain;
+  const agreed = agreedFor(domain, planned, nextDue);
   const amount = due(agreed, buyer.terms, { taxable: settings.taxDomains });
   return yield* domainLines(domain, extension, buyer, termFrom(domain, { amount, years }));
 });
@@ -953,10 +970,10 @@ const domainRenewals = Effect.fnUntraced(function* (
   periods: Array.NonEmptyReadonlyArray<Cycle.Period>,
 ) {
   const { settings } = yield* Office;
-  const { id, nextDue, recurringAmount, years } = domain;
+  const { id, nextDue, years } = domain;
   const planned = (yield* plannedFor({ domainId: id })) ?? null;
   const last = Array.lastNonEmpty(periods);
-  const priceOf = ({ start }: Cycle.Period) => agreedFor(recurringAmount, planned, start);
+  const priceOf = ({ start }: Cycle.Period) => agreedFor(domain, planned, start);
   yield* Domains.update(id, { nextInvoice: last.end, recurringAmount: priceOf(last) });
   const open = yield* Invoices.uninvoiced({ domainId: id }, nextDue, periods);
   const lines = yield* Effect.forEach(open, (period) =>
@@ -1362,9 +1379,9 @@ export const upcoming = Effect.gen(function* () {
   const next = (
     id: DomainId | ServiceId,
     begins: CalendarDate.CalendarDate,
-    { planned, recurringAmount }: { readonly planned: Planned | null; readonly recurringAmount: Agreed },
+    now: Priced & { readonly planned: Planned | null },
     what: Taxable,
-  ) => ({ begins, price: money(due(agreedFor(recurringAmount, planned, begins), terms, what)), isOwed: isOwed(id) });
+  ) => ({ begins, price: money(due(agreedFor(now, now.planned, begins), terms, what)), isOwed: isOwed(id) });
   return {
     services: Array.flatMap(services, (service) => {
       const { cycle, id, nextInvoice } = service;

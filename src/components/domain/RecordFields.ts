@@ -2,7 +2,7 @@
 import { Array, Match } from "effect";
 
 import { noNumber } from "#domain/Problem";
-import type { RecordKind, ZoneRecord } from "#domain/Zone";
+import { CertificateRule, type RecordKind, type ZoneRecord } from "#domain/Zone";
 import { usualTtl } from "#domain/ZoneFile";
 
 import type { Fields } from "../Fields.ts";
@@ -21,10 +21,11 @@ export const blank = (
   return Match.value(kind).pipe(
     Match.withReturnType<Written>(),
     Match.whenOr("A", "AAAA", (_tag) => ({ ...all, _tag, address: "" })),
-    Match.when("CNAME", (_tag) => ({ ...all, _tag, target: "" })),
+    Match.whenOr("CNAME", "NS", (_tag) => ({ ...all, _tag, target: "" })),
     Match.when("MX", (_tag) => ({ ...all, ...server, _tag })),
     Match.when("TXT", (_tag) => ({ ...all, _tag, text: "" })),
     Match.when("SRV", (_tag) => ({ ...all, ...server, _tag, weight: 0, port: noNumber })),
+    Match.when("CAA", (_tag) => ({ ...all, _tag, rule: "issue", value: "", isCritical: false })),
     Match.when("Redirect", (_tag) => ({ ...all, _tag, url: "", isPermanent: false })),
     Match.when("Frame", (_tag) => ({ ...all, _tag, url: "" })),
     Match.exhaustive,
@@ -59,7 +60,11 @@ export const recordFields = <M, Whole extends object>(
         },
       ),
     host: (domain: string) =>
-      fields.text(Form.at(record, "host"), { label: own.host, hint: own.hostHint, unit: `.${domain}` }),
+      fields.text(Form.at(record, "host"), {
+        label: own.host,
+        ...(record.value._tag === "NS" ? {} : { hint: own.hostHint }),
+        unit: `.${domain}`,
+      }),
     ttl: () => fields.integer(Form.at(record, "ttl"), { label: own.ttl }),
     /** What it says of its name. */
     value: () =>
@@ -74,6 +79,19 @@ export const recordFields = <M, Whole extends object>(
           fields.integer(Form.at(line(value), "weight"), { label: own.weight }),
           fields.integer(Form.at(line(value), "port"), { label: own.port }),
         ],
+        CAA: (value) => [
+          fields.select(Form.at(line(value), "rule"), {
+            label: own.rule,
+            isDemanded: true,
+            options: Array.map(CertificateRule.literals, (rule) => ({ value: rule, label: own.rules[rule] })),
+          }),
+          fields.text(
+            Form.at(line(value), "value"),
+            value.rule === "iodef" ? { label: own.reports } : { label: own.authority, hint: own.authorityHint },
+          ),
+          fields.checkbox(Form.at(line(value), "isCritical"), { label: own.isCritical }),
+        ],
+        NS: (value) => [fields.text(Form.at(line(value), "target"), { label: own.target.NS })],
         Redirect: (value) => [
           fields.text(Form.at(line(value), "url"), { label: own.url, type: "url" }),
           fields.checkbox(Form.at(line(value), "isPermanent"), { label: own.isPermanent }),

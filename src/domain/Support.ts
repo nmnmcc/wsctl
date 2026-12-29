@@ -32,6 +32,7 @@ import {
   FieldId,
   IncomingMailId,
   MailFilterId,
+  NetworkIssueId,
   ServiceId,
   TicketId,
   TicketReplyId,
@@ -40,7 +41,7 @@ import {
 import { Language } from "./Language.ts";
 import { FilledPart } from "./Placeholders.ts";
 import { expects, fitting } from "./Problem.ts";
-import { InvoiceMention, InvoiceName, ServiceName } from "./Reference.ts";
+import { CustomerName, InvoiceMention, InvoiceName, ServiceName } from "./Reference.ts";
 import { Kept, ReplyTargets } from "./ReplyTimes.ts";
 import { Body, Email, Line, Notes, OptionalLine, Tag, Tags } from "./Text.ts";
 import { ListConditions } from "./TicketConditions.ts";
@@ -73,6 +74,9 @@ export const TicketNumber = Schema.String.check(
   Schema.isPattern(new RegExp(`^${number}$`), expects("ticket_number")),
 ).pipe(Schema.brand("TicketNumber"));
 export type TicketNumber = typeof TicketNumber.Type;
+
+/** A ticket as another record names it. */
+export const TicketName = Schema.Struct({ id: TicketId, number: TicketNumber, subject: Schema.String });
 
 /** What a pattern for the numbers of tickets can have besides letters, digits and hyphens. */
 export interface NumberParts {
@@ -334,8 +338,9 @@ export const TicketHandover = Schema.Struct({
 });
 export type TicketHandover = typeof TicketHandover.Type;
 
-/** Some tickets. As many are on a page of the list. */
-const some = Schema.Array(TicketId).check(Schema.isMaxLength(50), Schema.isUnique());
+/** As many tickets are on a page of the list. */
+const most = Schema.isMaxLength(50);
+const some = Schema.Array(TicketId).check(most, Schema.isUnique());
 
 /** Tickets that are about the same. */
 export const TicketMerger = Schema.Struct({
@@ -344,6 +349,18 @@ export const TicketMerger = Schema.Struct({
   into: Schema.optionalKey(TicketId),
 });
 export type TicketMerger = typeof TicketMerger.Type;
+
+/** For how many days a ticket that has become a part of another one can be made one of its own again. */
+export const separableFor = 30;
+
+/** A ticket that has become a part of another one. Its number leads there. */
+export const FormerTicket = Schema.Struct({
+  id: TicketId,
+  number: TicketNumber,
+  /** Until when it can be made a ticket of its own again, and what it was about, as long as that is possible. */
+  separable: Schema.NullOr(Schema.Struct({ subject: Schema.String, until: CalendarDate })),
+});
+export type FormerTicket = typeof FormerTicket.Type;
 
 export const SomeTickets = Schema.Struct({ tickets: some.check(Schema.isNonEmpty()) });
 export type SomeTickets = typeof SomeTickets.Type;
@@ -366,6 +383,28 @@ export const TicketsEdit = Schema.Struct({
   untagged: Schema.optionalKey(Tags),
 });
 export type TicketsEdit = typeof TicketsEdit.Type;
+
+/** A ticket as somebody has seen it, by when somebody had written there last. */
+export const SeenTicket = Schema.Struct({ id: TicketId, lastReplyAt: Schema.DateTimeUtc });
+export type SeenTicket = typeof SeenTicket.Type;
+
+/** The same answer to some tickets. Nobody gets any of them by that. */
+export const TicketsAnswer = Schema.Struct({
+  /** Where somebody has written since, there is no answer, as it may be wrong by now. */
+  tickets: Schema.Array(SeenTicket).check(
+    most,
+    Schema.isNonEmpty(),
+    Schema.makeFilter(
+      (tickets) => Array.dedupeWith(tickets, (one, other) => one.id === other.id).length === tickets.length,
+      expects("unique"),
+    ),
+  ),
+  /** Everyone gets it in their language, or in that of the operator if it is not written in theirs. */
+  message: TranslatedBody,
+  /** What becomes of them. */
+  status: TicketStatusId,
+});
+export type TicketsAnswer = typeof TicketsAnswer.Type;
 
 /** Who takes care of some tickets from now on. */
 export const TicketsHandover = Schema.Struct({
@@ -548,6 +587,9 @@ export const TicketStep = Schema.TaggedUnion({
   Assigned: { name: Schema.String },
   /** Other tickets have become a part of it. */
   Merged: { numbers: Schema.Array(Schema.String) },
+  /** It and another one, which had become one, are two again. */
+  Separated: { number: Schema.String },
+
   /** Some of its messages are a ticket of their own now. */
   Split: { number: Schema.String },
   Closed: {},
@@ -621,6 +663,8 @@ export const StaffTicketEntry = Schema.Struct({
   ...TicketEntry.fields,
   departmentId: DepartmentId,
   requester: Requester,
+  /** The language to answer in. */
+  language: Language,
   assignee: Schema.NullOr(Colleague),
   pinned: Schema.Boolean,
   tags: Schema.Array(Tag),
@@ -670,8 +714,6 @@ export const StaffTicketView = Schema.Struct({
   departmentId: DepartmentId,
   copies: Schema.Array(Email),
   closedBy: Schema.NullOr(Closers),
-  /** The language to answer in. */
-  language: Language,
   createdAt: Schema.DateTimeUtc,
   /** Since when it is done, if it is. */
   closedAt: Schema.NullOr(Schema.DateTimeUtc),
@@ -684,7 +726,9 @@ export const StaffTicketView = Schema.Struct({
   service: Schema.NullOr(ServiceName),
   /** The invoices that the customer says are wrong. */
   invoices: Schema.Array(InvoiceName),
-  formerNumbers: Schema.Array(TicketNumber),
+  /** The tickets that have become a part of it. */
+  former: Schema.Array(FormerTicket),
+
   replies: Schema.Array(StaffReplyView),
   /** Who gets a mail about everything that happens to it. */
   watchers: Schema.Array(Colleague),
@@ -737,6 +781,11 @@ export const TicketFilter = Schema.Struct({
   customerId: Schema.optionalKey(CustomerId),
   /** Who takes care of it, or `nobody`. */
   assigneeId: Schema.optionalKey(Schema.Union([Schema.Literal("nobody"), AdminId])),
+  /**
+   * A network issue that can be why somebody asked: they did while it lasted, about a service on its server, or without
+   * saying about which although they have one there.
+   */
+  issueId: Schema.optionalKey(NetworkIssueId),
   tag: Schema.optionalKey(Tag),
   order: Schema.optionalKey(TicketOrder),
   /** What a rule can ask of tickets as well, as JSON. */
@@ -745,7 +794,6 @@ export const TicketFilter = Schema.Struct({
 });
 export type TicketFilter = typeof TicketFilter.Type;
 
-/** How many tickets have a status. */
 /** How many tickets that are not done somebody sees. */
 export const TicketCounts = Schema.Struct({
   /** The next word is with the staff. */
@@ -868,7 +916,12 @@ export type Admission = typeof Admission.Type;
 const asSender = Schema.is(Schema.Union([Email, Schema.String.check(Schema.isPattern(/^@[^\s@.]+(\.[^\s@.]+)+$/))]));
 
 /** Mails that nobody wants: those of an address or, if it begins with `@`, of everyone there, and those with some words. */
-export const MailFilterInput = Schema.Struct({ kind: MailFilterKind, value: Line }).check(
+export const MailFilterInput = Schema.Struct({
+  kind: MailFilterKind,
+  value: Line,
+  /** What comes from the address of a customer or of a contact is let in all the same. */
+  sparesCustomers: Schema.Boolean,
+}).check(
   fitting<{ readonly kind: MailFilterKind; readonly value: string }>(
     "value",
     "email",
@@ -877,8 +930,41 @@ export const MailFilterInput = Schema.Struct({ kind: MailFilterKind, value: Line
 );
 export type MailFilterInput = typeof MailFilterInput.Type;
 
-export const MailFilterView = Schema.Struct({ ...MailFilterInput.fields, id: MailFilterId });
+/** For how many days it is told what a filter keeps out, or would have kept out. */
+export const filteredDays = 30;
+
+export const MailFilterView = Schema.Struct({
+  ...MailFilterInput.fields,
+  id: MailFilterId,
+  /** Who has added it, as long as they are there. */
+  admin: Schema.NullOr(Schema.String),
+  /** When the latest mail came that it has kept out, as far as the log goes back. */
+  latestAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** How many it has kept out in the last 30 days. */
+  kept: Schema.Int,
+});
 export type MailFilterView = typeof MailFilterView.Type;
+
+/** A mail that a filter has kept out. */
+export const FilteredMail = Schema.Struct({
+  id: IncomingMailId,
+  subject: Schema.String,
+  sender: Schema.NullOr(Email),
+  /** The first account in which the address of the sender stands. */
+  customer: Schema.NullOr(CustomerName),
+  /** The address or the words for which it was kept out. */
+  filter: Schema.String,
+  createdAt: Schema.DateTimeUtc,
+});
+export type FilteredMail = typeof FilteredMail.Type;
+
+/** What a filter would have kept out in the last 30 days, had it been there. */
+export const FilterMatches = Schema.Struct({
+  count: Schema.Int,
+  /** Mails of one sender with the same subject are one, and only those are named of which there were most. */
+  mails: Schema.Array(Schema.Struct({ subject: Schema.String, sender: Email, count: Schema.Int })),
+});
+export type FilterMatches = typeof FilterMatches.Type;
 
 /** An answer that staff can insert, in the language of whoever asks. */
 export const CannedReplyInput = Schema.Struct({

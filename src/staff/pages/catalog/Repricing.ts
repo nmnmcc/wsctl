@@ -308,7 +308,7 @@ export const EffectFigures = <M>(
   h: Html.H<M>,
   words: Wording,
   { sales, titles }: StaffTexts,
-  { begins, count, customers, monthly }: Pick<PriceChangePreview, "begins" | "count" | "customers" | "monthly">,
+  { begins, count, customers, guaranteed, monthly }: PriceChangePreview,
   isOfDomains: boolean,
 ) => {
   const { format } = words;
@@ -318,6 +318,7 @@ export const EffectFigures = <M>(
     [sales.priceChange.monthly, format.money(monthly.next)],
     [sales.priceChange.difference, changeOf(words, monthly)],
     [sales.priceChange.begins, begins === null ? null : Day(h, words, begins.first)],
+    [sales.priceChange.guaranteed, guaranteed === 0 ? null : format.number(guaranteed)],
   ]);
 };
 

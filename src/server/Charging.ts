@@ -10,13 +10,14 @@ import * as Invoices from "./Invoices.ts";
 import { Account, auditAccount } from "./Operation.ts";
 
 const now = Effect.gen(function* () {
-  const { chargeExempt, chargeLimit, chargeNoticeDays, chargesNext } = (yield* Account).customer;
+  const { chargeDay, chargeExempt, chargeLimit, chargeNoticeDays, chargesNext } = (yield* Account).customer;
   const rules: Charging = {
     usesCredit: yield* Invoices.appliesCredit,
     isAutomatic: !chargeExempt,
     limit: chargeLimit,
     noticeDays: chargeNoticeDays,
     chargesNext,
+    day: chargeDay,
   };
   return rules;
 });
@@ -32,7 +33,7 @@ export const choose = Effect.fn("Charging.choose")(function* ({ usesCredit, ...r
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { usesCredit: usedCredit, ...before } = yield* now;
-  const { chargesNext, isAutomatic, limit: chargeLimit, noticeDays: chargeNoticeDays } = rules;
+  const { chargesNext, day: chargeDay, isAutomatic, limit: chargeLimit, noticeDays: chargeNoticeDays } = rules;
   const { customers } = tables;
   yield* writer
     .update(customers)
@@ -41,6 +42,7 @@ export const choose = Effect.fn("Charging.choose")(function* ({ usesCredit, ...r
       chargeLimit,
       chargeNoticeDays,
       chargesNext,
+      chargeDay,
       // Until the customer decides, it is as the operator has set it, and stays so if that changes.
       ...(usesCredit === usedCredit ? {} : { appliesCredit: usesCredit }),
     })

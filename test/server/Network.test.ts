@@ -1,4 +1,5 @@
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import {
   Array,
   DateTime,
@@ -31,6 +32,7 @@ import { Email, HostName } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import { serverSoundings, services } from "#server/database/schema/index";
 import * as Feeds from "#server/Feeds";
+import * as Filing from "#server/Filing";
 import * as Following from "#server/Following";
 import * as Health from "#server/Health";
 import * as Logs from "#server/Logs";
@@ -41,6 +43,7 @@ import * as Network from "#server/Network";
 import { inquiry, known, ofAccount, Office, operation } from "#server/Operation";
 import type { Reader } from "#server/Readers";
 import * as Servers from "#server/Servers";
+import * as Support from "#server/Support";
 import * as Systems from "#server/Systems";
 import * as Watching from "#server/Watching";
 
@@ -237,6 +240,71 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
       const { id } = yield* Desk.open(concerned, support);
       const hidden = inquiry(Network.issuesAt(id)).pipe(Desk.asAdmin(elsewhere));
       assert.strictEqual(yield* Desk.answerOf(hidden), "NotFound");
+    }),
+  );
+
+  test.effect("has one answer for all who may ask because of it, each in their language", () =>
+    Effect.gen(function* () {
+      const now = yield* DateTime.now;
+      const { id: serverId } = yield* onlyServer;
+      const root = yield* Desk.addAdmin("Root");
+      const support = yield* Desk.addDepartment("Support");
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id: concerned } = yield* World.addCustomer("Ada", { language: "ja" });
+      const { id: service } = yield* World.running(concerned, plan);
+      const { id: other } = yield* World.addCustomer("Bea", { language: "de" });
+      const elsewhere = yield* World.running(other, plan);
+      yield* Writer.pipe(
+        Effect.flatMap((writer) =>
+          writer.update(services).set({ serverId: null }).where(eq(services.id, elsewhere.id)),
+        ),
+        operation,
+      );
+      const { id: unasked } = yield* Desk.open(concerned, support, service);
+      yield* TestClock.adjust("1 minute");
+      const id = yield* begin(serverId, { startsAt: DateTime.add(now, { seconds: 30 }) });
+      yield* tell(id, { body: { en: "Back at noon, {{name}}.", ja: "正午に復旧します。" } });
+
+      const named = yield* Desk.open(concerned, support, service);
+      const vague = yield* Desk.open(concerned, support);
+      const guest = yield* Desk.openAsGuest(support);
+      yield* Desk.open(other, support, elsewhere.id);
+      const listed = inquiry(Support.staffList({ issueId: id })).pipe(Desk.asAdmin(root));
+      const { entries } = yield* listed;
+      assert.sameMembers(Array.map(entries, Struct.get("id")), [named.id, vague.id]);
+      const beside = yield* inquiry(Network.issueRecord(id)).pipe(Desk.asAdmin(root));
+      assert.sameMembers(Array.map(beside.tickets, Struct.get("id")), [named.id, vague.id]);
+
+      // Whoever sees neither of them learns of neither, and cannot write there.
+      const stranger = yield* Desk.addAdmin("Elsewhere", [yield* Desk.addDepartment("Sales")]);
+      const hidden = yield* inquiry(Network.issueRecord(id)).pipe(Desk.asAdmin(stranger));
+      assert.deepStrictEqual(hidden.tickets, []);
+
+      const { body } = yield* inquiry(Network.issueAsAnswer(id));
+      yield* TestClock.adjust("1 minute");
+      yield* Desk.reply(concerned, vague.number, "Or is it only me?");
+      const theGuest = yield* Desk.staffView(root, guest.id);
+      const answer = {
+        tickets: Array.map([...entries, theGuest], Struct.pick(["id", "lastReplyAt"])),
+        message: body,
+        status: "answered",
+      } as const;
+      assert.deepStrictEqual(yield* Filing.answerSome(answer).pipe(Desk.asAdmin(stranger)), []);
+      assert.deepStrictEqual(yield* Filing.answerSome(answer).pipe(Desk.asAdmin(root)), [
+        { id: vague.id, rule: "ticket_changed" },
+      ]);
+
+      const lastIn = (ticket: TicketId) =>
+        Effect.map(Desk.staffView(root, ticket), ({ assignee, replies, status }) => [
+          Option.getOrNull(Option.map(Array.last(replies), ({ message }) => message)),
+          status.id,
+          assignee,
+        ]);
+      assert.deepStrictEqual(yield* lastIn(named.id), ["正午に復旧します。", "answered", null]);
+      // Nobody has written it in German, so it is in the language of the operator.
+      assert.deepStrictEqual(yield* lastIn(guest.id), ["Back at noon, Grace Hopper.", "answered", null]);
+      assert.deepStrictEqual(yield* lastIn(vague.id), ["Or is it only me?", "open", null]);
+      assert.strictEqual(yield* Desk.status(unasked), "open");
     }),
   );
 

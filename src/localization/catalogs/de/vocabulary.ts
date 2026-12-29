@@ -441,6 +441,7 @@ export const vocabulary: Messages["vocabulary"] = {
     quantity: "Menge",
     status: "Status",
     price: "Preis",
+    priceGuaranteedUntil: "Preisgarantie bis",
     first: "Erste Zahlung",
     cycle: "Abrechnungszeitraum",
     nextDue: "Nächste Fälligkeit",
@@ -462,6 +463,7 @@ export const vocabulary: Messages["vocabulary"] = {
     registrar: "Registrar",
     status: "Status",
     price: "Preis",
+    priceGuaranteedUntil: "Preisgarantie bis",
     years: "Jahre je Verlängerung",
     premium: "Premium-Verlängerung",
     expiresOn: "Läuft ab am",
@@ -548,6 +550,7 @@ export const vocabulary: Messages["vocabulary"] = {
     timeZone: "Zeitzone",
     currency: "Währung",
     gateway: "Bevorzugtes Zahlungsmittel",
+    chargeDay: "Abbuchung am Tag des Monats",
     answers: "Weitere Angaben",
   },
   actorKind: {

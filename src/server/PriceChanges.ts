@@ -22,23 +22,10 @@ import {
   type SQLWrapper,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import {
-  Array,
-  Effect,
-  HashMap,
-  Iterable,
-  Number,
-  Option,
-  Order,
-  pipe,
-  Predicate,
-  Record,
-  Result,
-  Struct,
-} from "effect";
+import { Array, Effect, HashMap, Number, Option, Order, pipe, Predicate, Record, Result, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
-import * as CalendarDate from "#domain/CalendarDate";
+import type * as CalendarDate from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
 import { agree, type Agreed } from "#domain/Discount";
 import type { CustomerId, DomainId, MailId, PriceChangeId, ProductId, ServiceId } from "#domain/Ids";
@@ -77,14 +64,15 @@ import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given } from "./database/Search.ts";
+import * as Domains from "./Domains.ts";
 import { mailKept } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, first, known, Office, officeWording } from "./Operation.ts";
+import { type Coming, firstStart, isRepriced } from "./PlannedPrices.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Products from "./Products.ts";
 import * as Receipts from "./Receipts.ts";
 import { ofCustomer, ofPayer, ofProduct, ofService, serviceName } from "./Reference.ts";
-import { lastStart } from "./Renewals.ts";
 
 const { admins, currencies, customers, domains, priceChanges, priceNotices, repricedItems: items, services } = tables;
 
@@ -127,14 +115,17 @@ interface Held {
   readonly isPremium: boolean;
   readonly isPlanned: boolean;
   readonly isPromoted: boolean;
-  /** The first day of a period that costs the new price, if there will be one. */
-  readonly firstOn: CalendarDate.CalendarDate | null;
+  readonly guaranteedUntil: CalendarDate.CalendarDate | null;
+  readonly coming: Coming;
 }
 
 /** The same with what becomes of its price. */
 interface Moved extends Held {
   readonly next: Agreed;
+  /** The first day of a period that costs it. */
   readonly firstOn: CalendarDate.CalendarDate;
+  /** Whether that is later than for others, as the price of now is guaranteed. */
+  readonly isLater: boolean;
 }
 
 const quoted = Struct.pick(currencies, ["code", "decimals", "rate"]);
@@ -173,20 +164,6 @@ const hasPlanned = Effect.fnUntraced(function* (isAbout: SQL, instead: PriceChan
   return sql<boolean>`${exists(planned)}`;
 });
 
-/** The first day of a period on a day or after it, if there is one before billing stops. */
-const firstFrom = (
-  day: CalendarDate.CalendarDate,
-  start: CalendarDate.CalendarDate,
-  next: (start: CalendarDate.CalendarDate) => Option.Option<CalendarDate.CalendarDate>,
-  limits: ReadonlyArray<CalendarDate.CalendarDate | null> = [],
-): CalendarDate.CalendarDate | null =>
-  pipe(
-    Iterable.unfold(Option.some(start), (from) => Option.map(from, (begins) => [begins, next(begins)] as const)),
-    Iterable.findFirst((begins) => begins >= day),
-    Option.filter((begins) => begins <= lastStart(limits, begins)),
-    Option.getOrNull,
-  );
-
 /** What services cost by the list of now. Those that are alike are looked up once. */
 const listedServices = Effect.fnUntraced(function* (
   found: ReadonlyArray<
@@ -222,7 +199,7 @@ const listedServices = Effect.fnUntraced(function* (
 
 const heldServices = Effect.fnUntraced(function* (
   scope: Extract<Repriced, { _tag: "Services" }>,
-  { day, instead }: PriceChangeQuestion,
+  { instead }: PriceChangeQuestion,
 ) {
   const { read } = yield* Database;
   const parents = alias(services, "parents");
@@ -240,6 +217,7 @@ const heldServices = Effect.fnUntraced(function* (
         "nextInvoice",
         "completesOn",
         "endsOn",
+        "priceGuaranteedUntil",
       ]),
       now: services.recurringAmount,
       money: quoted,
@@ -269,11 +247,12 @@ const heldServices = Effect.fnUntraced(function* (
         listed: Option.getOrNull(price),
         isPremium: false,
         isPromoted: Predicate.isNotNull(service.promotionId),
-        firstOn: firstFrom(day, nextInvoice, (start) => Cycle.next(cycle, start, anchorDay), [
-          completesOn,
-          service.endsOn,
-          service.parentEndsOn,
-        ]),
+        guaranteedUntil: service.priceGuaranteedUntil,
+        coming: {
+          start: nextInvoice,
+          next: (start) => Cycle.next(cycle, start, anchorDay),
+          limits: [completesOn, service.endsOn, service.parentEndsOn],
+        },
       },
     ];
   });
@@ -281,13 +260,13 @@ const heldServices = Effect.fnUntraced(function* (
 
 const heldDomains = Effect.fnUntraced(function* (
   scope: Extract<Repriced, { _tag: "Domains" }>,
-  { day, instead }: PriceChangeQuestion,
+  { instead }: PriceChangeQuestion,
 ) {
   const { read } = yield* Database;
   const found = yield* read
     .select({
       id: domains.id,
-      ...Struct.pick(domains, ["customerId", "extension", "years", "premium", "nextInvoice"]),
+      ...Struct.pick(domains, ["customerId", "extension", "years", "premium", "nextInvoice", "priceGuaranteedUntil"]),
       now: domains.recurringAmount,
       money: quoted,
       groupId: customers.groupId,
@@ -313,17 +292,21 @@ const heldDomains = Effect.fnUntraced(function* (
       Option.map(agree),
       Option.getOrNull,
     );
-  return Array.map(found, ({ extension, groupId, id, nextInvoice, premium, years, ...domain }): Held => ({
-    ...domain,
-    what: { serviceId: null, domainId: id },
-    term: years,
-    months: 12 * years,
-    quantity: 1,
-    listed: listedFor({ currency: domain.money.code, groupId }, extension, years),
-    isPremium: premium !== null,
-    isPromoted: false,
-    firstOn: firstFrom(day, nextInvoice, (start) => Option.some(CalendarDate.addYears(start, years))),
-  }));
+  return Array.map(
+    found,
+    ({ extension, groupId, id, nextInvoice, premium, priceGuaranteedUntil, years, ...domain }): Held => ({
+      ...domain,
+      what: { serviceId: null, domainId: id },
+      term: years,
+      months: 12 * years,
+      quantity: 1,
+      listed: listedFor({ currency: domain.money.code, groupId }, extension, years),
+      isPremium: premium !== null,
+      isPromoted: false,
+      guaranteedUntil: priceGuaranteedUntil,
+      coming: Domains.comingOf({ nextInvoice, years }),
+    }),
+  );
 });
 
 /** What a change makes of a price, or why it is not about it. */
@@ -373,7 +356,7 @@ const listedNow = (id: ProductId) =>
 
 /** What becomes of each price that a change is asked about. */
 const reckon = Effect.fnUntraced(function* (question: PriceChangeQuestion) {
-  const { change, sparesPromoted, sparesUnlisted } = question;
+  const { change, day, sparesPromoted, sparesUnlisted } = question;
   const scope = scopeOf(change);
   const isOnlyForStore = change._tag === "Product" && change.reach === "orders";
   // Whatever is to cost what the store asks costs something else now.
@@ -394,7 +377,10 @@ const reckon = Effect.fnUntraced(function* (question: PriceChangeQuestion) {
       if (one.isPlanned) return ["planned"];
       if (one.isPromoted ? sparesPromoted : sparesOthers && one.listed !== one.now)
         return [one.isPromoted ? "promoted" : "unlisted"];
-      return one.firstOn === null ? ["ending"] : [{ ...one, next, firstOn: one.firstOn }];
+      const now = { recurringAmount: one.now, priceGuaranteedUntil: one.guaranteedUntil };
+      const firstOn = firstStart(one.coming, isRepriced(now, { day, next }));
+      const isLater = firstOn !== firstStart(one.coming, (start) => start >= day);
+      return firstOn === null ? ["ending"] : [{ ...one, next, firstOn, isLater }];
     }),
     (one) => (Predicate.isString(one) ? Result.fail(one) : Result.succeed(one)),
   );
@@ -536,6 +522,7 @@ export const preview = Effect.fn("PriceChanges.preview")(function* (terms: Price
     monthly: monthlyIn(yield* Currencies.standard)(paid),
     begins: beginsOf(sorted),
     prices: (yield* stepsOf)(paid),
+    guaranteed: Array.countBy(moved, Struct.get("isLater")),
     unmoved: Array.filterMap(Unmoved.literals, (reason) => {
       const number = Array.filter(reasons, (one) => one === reason).length;
       return number === 0 ? Result.failVoid : Result.succeed({ reason, count: number });

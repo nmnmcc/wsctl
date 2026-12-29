@@ -179,7 +179,7 @@ export const AccountParts = <M, Whole extends object>(
       newcomer !== null && h.p.class("faint").children(register.elsewhere(newcomer.provider)),
       elsewhere !== null && Elsewhere(h, { props: { next: elsewhere, services } }),
       elsewhere !== null && Or(h, words),
-      h.div.class("order-fields").children(
+      h.div.class("halves").children(
         fields.text(email, {
           label: entrance.signIn.email,
           hint: newcomer === null ? register.accountHint : register.emailHint,
@@ -193,7 +193,7 @@ export const AccountParts = <M, Whole extends object>(
     OrderPart(
       h,
       { title: own.invoice },
-      h.div.class("order-fields").children(
+      h.div.class("halves").children(
         // Where there has to be a company, nobody is asked whether.
         !demands(visit.site, "company") &&
           fields.select(

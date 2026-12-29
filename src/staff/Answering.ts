@@ -2,7 +2,7 @@
  * What whoever answers tickets does there, for as long as the window is open: what they write is saved, colleagues see
  * which ticket they have open, and an answer that waits to be sent can be taken back from whatever page comes next.
  */
-import { Array, DateTime, Duration, Effect, Layer, Predicate, Schedule, Schema, Stream } from "effect";
+import { Array, DateTime, Duration, Effect, Layer, Predicate, Record, Schedule, Schema, Stream } from "effect";
 import { Command, Component, Router, Subscription, UiHttpApi, UiSchema } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
 import { Toaster } from "effect/ui/kit";
@@ -16,7 +16,7 @@ import { AdminId, TicketId } from "#domain/Ids";
 
 import { aside, commands } from "./Client.ts";
 import { StaffRoute } from "./routes.ts";
-import { Sheets, takenIn, writtenHere } from "./Sheets.ts";
+import { Sheets, takenIn } from "./Sheets.ts";
 import { Texts } from "./Texts.ts";
 
 class TakeDraft extends UiHttpApi.CommandService<TakeDraft>()("staff/TakeDraft", {
@@ -186,8 +186,9 @@ export const Answering = Component.define({
         if (sent?.ticketId !== ticketId) return model;
         const looked = { ...model, looks: model.looks + 1 };
         if (drafts?.sending != null) return looked;
-        const unsent = Array.filter(without(drafts?.own ?? [], takenIn(writtenHere(sheets, ticketId))), (draft) =>
-          Predicate.isNotNull(draft.unsent),
+        const unsent = Array.filter(
+          without(drafts?.own ?? [], Array.flatMap(Record.values(sheets.sheets), takenIn)),
+          (draft) => Predicate.isNotNull(draft.unsent),
         );
         const over = { ...looked, sent: null };
         return Array.isReadonlyArrayEmpty(unsent)

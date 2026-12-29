@@ -35,6 +35,8 @@ export const Debtor = Schema.Struct({
   /** How many invoices are overdue, and what is to be paid for them. */
   count: Schema.Int,
   owed: Money,
+  /** What is at the bank, was not matched yet, and is probably from the customer. */
+  unmatched: Schema.NullOr(Money),
   /** Those that have been due for longest. */
   invoices: Schema.Array(OverdueInvoice),
 });

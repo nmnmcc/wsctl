@@ -8,6 +8,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgEnum,
   primaryKey,
   snakeCase,
@@ -45,6 +46,7 @@ import type {
   InvoiceId,
   IssueUpdateId,
   NetworkIssueId,
+  OrderId,
   PictureId,
   PriceChangeId,
   ProductId,
@@ -94,7 +96,7 @@ import { searchable } from "../Search.ts";
 import { products, servers } from "./catalog.ts";
 import { contacts, customers, users } from "./customers.ts";
 import { priceChanges } from "./repricing.ts";
-import { billables, invoices, services } from "./sales.ts";
+import { billables, invoices, orders, services } from "./sales.ts";
 import { admins, storeOf } from "./system.ts";
 
 export const readers = pgEnum("readers", Readers.literals);
@@ -307,6 +309,53 @@ export const ticketAliases = snakeCase.table(
   ],
 );
 
+/** What a ticket was that has become a part of another one, for as long as it can be made one of its own again. */
+export const ticketMergers = snakeCase.table(
+  "ticket_mergers",
+  {
+    /** The ID that the ticket had. */
+    id: uuid()
+      .$type<TicketId>()
+      .primaryKey()
+      .references(() => ticketAliases.id, { onDelete: "cascade" }),
+    /** Who asked there, if it was a customer. What is kept of it goes with them. */
+    customerId: uuid()
+      .$type<CustomerId>()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    /** The ticket that took it in, which may have become a part of a third one since. */
+    remainingId: uuid().$type<TicketId>().notNull(),
+    /** Its row, as the database writes it. */
+    former: json(Schema.Struct({ subject: Schema.String })).notNull(),
+    /** The last day on which that can be undone. */
+    until: day().notNull(),
+    /** Which of several mergers came first. */
+    turn: bigint({ mode: "number" }).generatedAlwaysAsIdentity().notNull(),
+  },
+  (t) => [index().on(t.customerId)],
+);
+
+/** What the merger of two tickets has changed in what belongs to either of them. */
+export const ticketMergerRecords = snakeCase.table(
+  "ticket_merger_records",
+  {
+    mergerId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => ticketMergers.id, { onDelete: "cascade" }),
+    /** The table that it is in. */
+    holder: text().notNull(),
+    /** What its primary key says, without the ticket. */
+    key: jsonb().notNull(),
+    /** Whether it belonged to the ticket that stayed. */
+    isOwn: boolean().notNull(),
+    /** What it said before, as far as that has changed. All of it, if it is not there any more. */
+    was: jsonb().notNull(),
+    /** What the same columns say since, if it is still there. */
+    became: jsonb(),
+  },
+  (t) => [index().on(t.mergerId, t.holder)],
+);
+
 /** What whoever asked says about the help that they got. */
 export const ticketOpinions = snakeCase.table("ticket_opinions", {
   ticketId: uuid()
@@ -360,6 +409,22 @@ export const ticketWatchers = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [primaryKey({ columns: [t.ticketId, t.adminId] }), index().on(t.adminId)],
+);
+
+/** The ticket in which a customer asked for what staff ordered for them. */
+export const ticketOrders = snakeCase.table(
+  "ticket_orders",
+  {
+    orderId: uuid()
+      .$type<OrderId>()
+      .primaryKey()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+  },
+  (t) => [index().on(t.ticketId)],
 );
 
 /** The tickets in which customers say that an invoice is wrong. There is one for each invoice at most. */

@@ -190,23 +190,39 @@ layer(World.layer, { buildPerTest: true })("What staff write", (test) => {
     }),
   );
 
-  test.effect("moves along when tickets are merged", () =>
-    Effect.gen(function* () {
-      const { ada, bo, customerId, departmentId, ticket } = yield* asked;
-      yield* TestClock.adjust("1 minute");
-      const other = yield* Desk.open(customerId, departmentId);
-      yield* save(ada, other.id, { message: "Of the second" });
-      yield* save(bo, ticket.id, { message: "Of the first" });
-      yield* TestClock.adjust("1 minute");
-      yield* save(bo, other.id, { message: "Of the second" }, { window: 2 });
-      const id = yield* operation(Filing.merge({ tickets: [ticket.id, other.id] })).pipe(Desk.asAdmin(ada));
-      assert.strictEqual(id, ticket.id);
-      assert.deepStrictEqual(yield* textsOf(ada, id), ["Of the second"]);
-      assert.deepStrictEqual(yield* textsOf(bo, id), ["Of the first", "Of the second"]);
-      // Whoever still has the page of the one that is no more goes on with the same draft.
-      yield* save(bo, other.id, { message: "Of both" }, { window: 2, number: 2 });
-      assert.deepStrictEqual(yield* textsOf(bo, id), ["Of the first", "Of both"]);
-    }),
+  test.effect(
+    "moves along when tickets are merged, and back when they are separated, with what was written since",
+    () =>
+      Effect.gen(function* () {
+        const { ada, bo, customerId, departmentId, ticket } = yield* asked;
+        yield* TestClock.adjust("1 minute");
+        const other = yield* Desk.open(customerId, departmentId);
+        yield* save(ada, other.id, { message: "Of the second" });
+        yield* save(bo, ticket.id, { message: "Of the first" });
+        yield* TestClock.adjust("1 minute");
+        yield* save(bo, other.id, { message: "Of the second" }, { window: 2 });
+        const id = yield* operation(Filing.merge({ tickets: [ticket.id, other.id] })).pipe(Desk.asAdmin(ada));
+        assert.strictEqual(id, ticket.id);
+        assert.deepStrictEqual(yield* textsOf(ada, id), ["Of the second"]);
+        assert.deepStrictEqual(yield* textsOf(bo, id), ["Of the first", "Of the second"]);
+        // Whoever still has the page of the one that is no more goes on with the same draft.
+        yield* save(bo, other.id, { message: "Of both" }, { window: 2, number: 2 });
+        assert.deepStrictEqual(yield* textsOf(bo, id), ["Of the first", "Of both"]);
+        // This was begun on that page since then, and it goes on there.
+        yield* save(ada, other.id, { message: "Since" }, { window: 3 });
+        assert.deepStrictEqual(yield* textsOf(ada, id), ["Of the second", "Since"]);
+
+        yield* Filing.separateSome({ tickets: [other.id] }).pipe(Desk.asAdmin(ada));
+        assert.deepStrictEqual(yield* textsOf(ada, other.id), ["Of the second"]);
+        assert.deepStrictEqual(yield* textsOf(ada, id), ["Since"]);
+        assert.deepStrictEqual(yield* textsOf(bo, other.id), ["Of both"]);
+        assert.deepStrictEqual(yield* textsOf(bo, id), ["Of the first"]);
+        yield* save(ada, other.id, { message: "Since then" }, { window: 3, number: 2 });
+        yield* save(bo, other.id, { message: "Of the second again" }, { window: 2, number: 3 });
+        assert.deepStrictEqual(yield* textsOf(ada, other.id), ["Of the second", "Since then"]);
+        assert.deepStrictEqual(yield* textsOf(ada, id), []);
+        assert.deepStrictEqual(yield* textsOf(bo, other.id), ["Of the second again"]);
+      }),
   );
 
   test.effect("goes to the ticket that stays, from whoever still has the other one open", () =>

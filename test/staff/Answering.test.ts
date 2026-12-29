@@ -60,7 +60,7 @@ const Page = Component.provide(
     },
     view: (h) => {
       const { answering, sheets, words } = h.reads;
-      const found = Array.map(Sheets.writtenBefore(sheets, ticketId), ({ draft }) => draft.message);
+      const found = Array.map(Sheets.writtenBefore(sheets, [ticketId]), ({ draft }) => draft.message);
       const returned = Array.map(answering.returned?.drafts ?? [], Struct.get("message"));
       return Telling(h, words, { pressed: (id) => Message.Undid({ id }), hasKey: true }, () =>
         h.main(

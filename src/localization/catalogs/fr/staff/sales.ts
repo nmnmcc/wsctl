@@ -77,10 +77,12 @@ export const sales: StaffTexts["sales"] = {
     off: "Remise sur chaque produit",
     accepted: "Accepter aussitôt",
     confirmed: "Envoyer la confirmation de commande",
+    charging: (method: string) => `Débiter ${method}`,
+    unpaid: (why: string) => `Non débité. ${why}`,
     invoicings: {
-      sent: "Facture par e-mail",
-      silent: "Facture sans e-mail",
-      none: "Pas de facture",
+      Sent: "Facture par e-mail",
+      Silent: "Facture sans e-mail",
+      None: "Pas de facture",
     },
     invoicingHint: "Payé jusqu’au premier renouvellement",
     sum: "Total",
@@ -189,6 +191,9 @@ export const sales: StaffTexts["sales"] = {
     endsRunning: "Supprimer aussi les services actifs",
     endsRunningHint:
       "Avec toutes leurs données, sauf si un autre service utilise le compte ; les domaines enregistrés restent",
+    stopsTransfers: "Arrêter aussi les transferts en cours",
+    stopsTransfersHint:
+      "Les domaines restent chez leurs bureaux d’enregistrement actuels ; sinon ils arrivent et sont dus",
     reopen: "Remettre en attente",
     reopenQuestion: (number: string) => `Remettre la commande ${number} en attente`,
     reopenConsequence: "Ce qui a pris fin attend sa mise en place et est refacturé s’il est impayé",
@@ -601,6 +606,7 @@ export const sales: StaffTexts["sales"] = {
     difference: "Différence par mois",
     share: "Évolution",
     begins: "Premier renouvellement",
+    guaranteed: "Plus tard, prix garanti",
     unmoved: "Inchangés",
     where: "Motif",
     item: "Service ou domaine",
@@ -745,6 +751,12 @@ export const sales: StaffTexts["sales"] = {
     mailed: "Envoyé au titulaire par e-mail",
     editHint: "Au bureau d’enregistrement, seules les options changent",
     byHand: "Aucun, gestion manuelle",
+    recall: {
+      title: "Arrêter le transfert",
+      about: "Le domaine reste chez son bureau d’enregistrement actuel ; le transfert peut recommencer",
+      hint: "Dans l’e-mail au client",
+      done: "Transfert arrêté",
+    },
     noLanguage: "Non indiquée",
     registry: {
       title: "Registre",

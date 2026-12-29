@@ -3,7 +3,7 @@
  * of them, and its owner can let others in. So someone can get into several
  * accounts, or for the time being into none, with one address and password.
  */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Rights } from "./ContactRights.ts";
@@ -13,7 +13,7 @@ import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { Device } from "./Sessions.ts";
 import { Email, Line, OptionalLine } from "./Text.ts";
-import { AccountMailKind } from "./Vocabulary.ts";
+import { AccountMailKind, SignInWay } from "./Vocabulary.ts";
 
 /** What people say about themselves, apart from any account. */
 export const UserProfile = Schema.Struct({
@@ -114,6 +114,13 @@ export type InvitationAnswer = typeof InvitationAnswer.Type;
 export const UserEdit = Schema.Struct({ ...UserProfile.fields, email: Email });
 export type UserEdit = typeof UserEdit.Type;
 
+/** With what somebody can sign in without a mail, once they have set it up. */
+export const OwnWay = SignInWay.pick(["password", "passkey", "service"]);
+export type OwnWay = typeof OwnWay.Type;
+
+/** For so many accounts the list of people has names. */
+export const namedAccounts = 3;
+
 /** A line in the list of people. */
 export const UserEntry = Schema.Struct({
   ...UserEdit.fields,
@@ -125,8 +132,22 @@ export const UserEntry = Schema.Struct({
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
   /** From where they signed in then. */
   lastLoginIp: Schema.String,
+  /** With what they can sign in besides a code by mail. */
+  ways: Schema.Array(OwnWay),
+  /** The names of the services with which they sign in. */
+  signInWith: Schema.Array(Schema.String),
 });
 export type UserEntry = typeof UserEntry.Type;
+
+/** The same with the open accounts that they get into. */
+export const ListedUser = Schema.Struct({
+  ...UserEntry.fields,
+  /** The first accounts, up to three. Those that belong to them come before others. */
+  accounts: Schema.Array(Schema.Struct(Struct.pick(Membership.fields, ["id", "name", "company", "isOwner"]))),
+  /** How many accounts there are altogether. */
+  accountCount: Schema.Int,
+});
+export type ListedUser = typeof ListedUser.Type;
 
 /** An account that somebody gets into, as staff see it. */
 export const UserAccount = Schema.Struct({
@@ -141,8 +162,6 @@ export type UserAccount = typeof UserAccount.Type;
 export const UserView = Schema.Struct({
   ...UserEntry.fields,
   accounts: Schema.Array(UserAccount),
-  /** The services with which they sign in. */
-  signInWith: Schema.Array(Schema.String),
   /** When the password alone will be enough, if staff have seen to that. */
   secondStepsEndAt: Schema.NullOr(Schema.DateTimeUtc),
   /** Since when they have the password. It is `null` if they have none. */
@@ -155,12 +174,53 @@ export const UserView = Schema.Struct({
 });
 export type UserView = typeof UserView.Type;
 
-export const UserFilter = Schema.Struct({
+/** For so many days a failed sign-in counts, unless a right one comes after it. */
+export const refusedFor = 30;
+
+/**
+ * What staff look after with somebody who signs in: whether their address is not confirmed, whether they get into no open
+ * account, and whether their last try to sign in, within the last 30 days, was refused.
+ */
+export const UserState = Schema.Literals(["unverified", "unattached", "refused"]);
+export type UserState = typeof UserState.Type;
+
+/** What describes people, whichever part of the list is shown. */
+const described = {
   /** Part of a name or an address. */
   search: Schema.optionalKey(OptionalLine),
-  before: Schema.optionalKey(UserId),
+  /** Only those who can sign in with this. */
+  way: Schema.optionalKey(OwnWay),
+  /** The days on which they signed in last, both included. */
+  from: Schema.optionalKey(CalendarDate),
+  until: Schema.optionalKey(CalendarDate),
+};
+
+/** Which people are meant. */
+export const UserSelection = Schema.Struct({
+  ...described,
+  /** Only those who show more than the password to sign in, or only those who do not. */
+  twoStep: Schema.optionalKey(Schema.Literals(["on", "off"])),
+  state: Schema.optionalKey(UserState),
 });
+export type UserSelection = typeof UserSelection.Type;
+
+export const UserFilter = Schema.Struct({ ...UserSelection.fields, before: Schema.optionalKey(UserId) });
 export type UserFilter = typeof UserFilter.Type;
+
+/** Which people are counted. */
+export const UserCountsFilter = Schema.Struct(described);
+export type UserCountsFilter = typeof UserCountsFilter.Type;
+
+/** How many people match in each part of the list, whichever of them is shown. */
+export const UserCounts = Schema.Struct({
+  all: Schema.Int,
+  /** Those for whom the password, or a code by mail, is enough. */
+  oneStep: Schema.Int,
+  unverified: Schema.Int,
+  unattached: Schema.Int,
+  refused: Schema.Int,
+});
+export type UserCounts = typeof UserCounts.Type;
 
 /** What a program of the operator asks for to let someone in whom it knows already. */
 export const EntryRequest = Schema.Struct({

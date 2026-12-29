@@ -217,7 +217,7 @@ export const CustomerPayMethods = Html.component({
             h,
             words,
             h.queries.charging,
-            ({ chargesNext, currency, isAutomatic, limit, noticeDays, usesCredit }) => {
+            ({ chargesNext, currency, day, isAutomatic, limit, noticeDays, usesCredit }) => {
               const said = (isSo: boolean) => (isSo ? common.yes : common.no);
               const { charging } = common;
               return Part(
@@ -229,6 +229,7 @@ export const CustomerPayMethods = Html.component({
                     charging.notice,
                     isAutomatic ? (noticeDays === null ? charging.none : words.format.days(noticeDays)) : null,
                   ],
+                  [charging.day, isAutomatic ? (day === null ? charging.whenDue : words.format.number(day)) : null],
                   [
                     charging.limit,
                     isAutomatic

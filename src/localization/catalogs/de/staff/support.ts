@@ -33,6 +33,7 @@ export const support: StaffTexts["support"] = {
     closesAt: "Schließt automatisch",
     look: { label: "Ansicht", split: "Geteilt", table: "Tabelle" },
     deeds: {
+      answer: "Antworten",
       state: "Status",
       tags: "Schlagwörter",
       close: "Schließen",
@@ -42,6 +43,8 @@ export const support: StaffTexts["support"] = {
       remove: "Löschen",
     },
     deedTitles: {
+      answer: (tickets) =>
+        plural(tickets, { one: `${tickets.text} Anfrage beantworten`, other: `${tickets.text} Anfragen beantworten` }),
       hand: (tickets) =>
         plural(tickets, { one: `${tickets.text} Anfrage übergeben`, other: `${tickets.text} Anfragen übergeben` }),
       state: (tickets) =>
@@ -61,8 +64,15 @@ export const support: StaffTexts["support"] = {
     },
     /** What was done to several of them, which can be taken back. */
     filed: {
+      answered: (tickets) =>
+        plural(tickets, { one: `${tickets.text} Anfrage beantwortet`, other: `${tickets.text} Anfragen beantwortet` }),
       closed: (tickets) =>
         plural(tickets, { one: `${tickets.text} Anfrage geschlossen`, other: `${tickets.text} Anfragen geschlossen` }),
+      merged: (tickets) =>
+        plural(tickets, {
+          one: `${tickets.text} Anfrage zusammengeführt`,
+          other: `${tickets.text} Anfragen zusammengeführt`,
+        }),
       pinned: (tickets) =>
         plural(tickets, { one: `${tickets.text} Anfrage angeheftet`, other: `${tickets.text} Anfragen angeheftet` }),
       unpinned: (tickets) =>
@@ -70,7 +80,9 @@ export const support: StaffTexts["support"] = {
       changed: (tickets) =>
         plural(tickets, { one: `${tickets.text} Anfrage geändert`, other: `${tickets.text} Anfragen geändert` }),
     },
-    mergeHint: "Die älteste bleibt, mit ihrer Nummer",
+    /** Leads to those that an outage can be the reason for. */
+    ofIssue: "Anfragen dazu",
+    mergeHint: (days) => `Die älteste bleibt, mit ihrer Nummer; das lässt sich ${days} lang rückgängig machen`,
     block: (senders) => `${senders.text} Absender blockieren`,
     everyone: "Alle Anfragen",
     empty: "Keine Anfragen",
@@ -159,10 +171,19 @@ export const support: StaffTexts["support"] = {
       dismiss: "Ablehnen",
       question: "E-Mail ablehnen",
       consequence: "Anhänge werden gelöscht; der Text bleibt bei den empfangenen E-Mails",
+      waiting: (count) =>
+        plural(count, { one: `${count.text} E-Mail anzunehmen`, other: `${count.text} E-Mails anzunehmen` }),
+      sender: "Absender",
+      findings: { pass: "Bestanden", fail: "Nicht bestanden", none: "Nicht geprüft" },
+      earlier: "Frühere E-Mails",
+      participant: "Beteiligt",
+      contact: "Kontakt im Kundenkonto",
+      original: "Original-E-Mail",
     },
     whole: "Ganze E-Mail",
     block: {
       label: "Absender blockieren",
+      brief: "Blockieren",
       question: (sender) => `${sender} blockieren`,
       consequence: "E-Mails von dieser Adresse werden ab dann ignoriert",
       blocked: "Blockiert",
@@ -227,9 +248,19 @@ export const support: StaffTexts["support"] = {
     stays: "Behalten",
     files: "Dateien",
     after: "Nach dem Zusammenführen",
-    consequence: "Beide Nummern führen zur verbleibenden Anfrage; nur wer sie gestellt hat, sieht sie",
+    consequence: (days) =>
+      `Beide Nummern führen zur verbleibenden Anfrage; nur wer sie gestellt hat, sieht sie; das lässt sich ${days} lang rückgängig machen`,
     holds: (number, messages, files) =>
       `${number} · ${plural(messages, { one: `${messages.text} Nachricht`, other: `${messages.text} Nachrichten` })}, ${plural(files, { one: `${files.text} Datei`, other: `${files.text} Dateien` })}`,
+    former: {
+      title: "Zusammengeführte Anfragen",
+      until: (number, day) => `${number} · trennbar bis ${day}`,
+      separate: "Trennen",
+      question: (number) => `Anfrage ${number} trennen`,
+      consequence:
+        "Die Anfrage erhält ihre Nummer, ihre Nachrichten und ihren Status zurück; was seitdem geschrieben wurde, bleibt hier",
+      done: "Anfragen getrennt",
+    },
   },
   fee: {
     title: "Kostenpflichtige Arbeit",
@@ -426,6 +457,15 @@ export const support: StaffTexts["support"] = {
     address: "Adresse",
     addressHint: "spam@example.com oder @example.com",
     words: "Wörter",
+    spares: "Außer von Kundenkonten und Kontakten",
+    admin: "Angelegt von",
+    latest: "Zuletzt",
+    kept: (days) => `Ignoriert, ${days} Tage`,
+    mails: "Ignorierte E-Mails",
+    noMails: "Keine ignorierten E-Mails",
+    matches: (days) => `Treffer, ${days} Tage`,
+    noMatches: "Keine Treffer",
+    count: "E-Mails",
   },
   departments: {
     add: "Neue Abteilung",

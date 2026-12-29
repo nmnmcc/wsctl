@@ -19,6 +19,8 @@ const records = [
   record({ _tag: "A", host: "www", ...all, address: "203.0.113.7" }),
   record({ _tag: "A", host: "shop", ...all, address: "203.0.113.7" }),
   record({ _tag: "MX", host: "@", ...all, target: "mail.example.net", priority: 10 }),
+  record({ _tag: "CAA", host: "@", ...all, rule: "issue", value: "ca.example", isCritical: false }),
+  record({ _tag: "NS", host: "lab", ...all, target: "ns.example.net" }),
 ];
 
 // oxlint-disable-next-line effecttsgo/schema-sync -- What tests write here are names.
@@ -40,6 +42,7 @@ const saying = (nameServer: string) =>
       "example.com": { addresses: ["203.0.113.7"], shows: null },
       "www.example.com": { addresses: ["203.0.113.8", "203.0.113.9"], shows: null },
       "shop.example.com": { addresses: [], shows: null },
+      "lab.example.com": { addresses: [], nameservers: ["ns.example.net", "ns2.example.net"], shows: null },
     }),
   );
 
@@ -56,9 +59,19 @@ layer(World.layer, { buildPerTest: true })("A domain that shall be led to other 
         Array.map(lines, ({ record: asked }) => asked),
         records,
       );
-      assert.deepStrictEqual(foundBy(lines), [["203.0.113.7"], ["203.0.113.8", "203.0.113.9"], [], []]);
+      assert.deepStrictEqual(foundBy(lines), [
+        ["203.0.113.7"],
+        ["203.0.113.8", "203.0.113.9"],
+        [],
+        [],
+        [],
+        ["ns.example.net", "ns2.example.net"],
+      ]);
       yield* saying("");
-      assert.deepStrictEqual(foundBy(yield* Delegations.compare(domain, servers)), [null, null, null, null]);
+      assert.deepStrictEqual(
+        foundBy(yield* Delegations.compare(domain, servers)),
+        Array.replicate(null, records.length),
+      );
     }),
   );
 
@@ -72,8 +85,11 @@ layer(World.layer, { buildPerTest: true })("A domain that shall be led to other 
       const lines = yield* Delegations.compare(domain, servers).pipe(
         Effect.updateService(NameServers, (known) => ({ ...known, among: () => Effect.succeedSome(zone) })),
       );
-      const [last] = Array.takeRight(lines, 1);
-      assert.deepStrictEqual<unknown>(last?.found, [last?.record]);
+      const mail = Array.filter(lines, ({ record: asked }) => asked._tag === "MX");
+      assert.deepStrictEqual<unknown>(
+        Array.map(mail, ({ found }) => found),
+        Array.map(mail, ({ record: asked }) => [asked]),
+      );
     }),
   );
 
@@ -97,6 +113,8 @@ layer(World.layer, { buildPerTest: true })("A domain that shall be led to other 
         "www\t3600\tIN\tA\t203.0.113.7",
         "shop\t3600\tIN\tA\t203.0.113.7",
         "@\t3600\tIN\tMX\t10 mail.example.net.",
+        '@\t3600\tIN\tCAA\t0 issue "ca.example"',
+        "lab\t3600\tIN\tNS\tns.example.net.",
         "",
       ]);
     }),

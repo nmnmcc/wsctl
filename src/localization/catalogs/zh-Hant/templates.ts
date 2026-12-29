@@ -86,6 +86,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     DomainTransferBegun: "網域開始轉入",
     DomainTransferred: "網域已轉入",
     DomainTransferFailed: "網域轉入失敗",
+    DomainTransferStopped: "網域轉入已停止",
     DomainRenewed: "網域已續費",
     DomainFree: "關注的網域可註冊",
     DomainOffered: "向另一位客戶移交網域",

@@ -212,7 +212,7 @@ export const FreeOrder = Html.component({
                   title: own.details,
                   link: { label: messages.common.signIn, href: CustomerRoute.SignIn.href({ search: { next: here } }) },
                 },
-                h.div.class("order-fields").children(
+                h.div.class("halves").children(
                   fields.text(Form.at(cell, "email"), {
                     label: messages.entrance.signIn.email,
                     type: "email",

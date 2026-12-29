@@ -348,6 +348,19 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* closed;
       yield* asked(() => row("host.example.org").waitFor());
 
+      // An authority issues nothing where it cannot read what stands there.
+      yield* asked(() => main.getByRole("link", { name: "New", exact: true }).click());
+      yield* asked(() => inFront.getByRole("combobox", { name: "Type" }).selectOption("CAA"));
+      yield* asked(() => called.fill("@"));
+      const authority = inFront.getByRole("textbox", { name: "Certificate authority" });
+      yield* asked(() => authority.fill("https://ca.example"));
+      yield* asked(() => inFront.getByRole("button", { name: "Add" }).click());
+      yield* asked(() => inFront.getByText("Format: letsencrypt.org, or ; for none").waitFor());
+      yield* asked(() => authority.fill("ca.example"));
+      yield* asked(() => inFront.getByRole("button", { name: "Add" }).click());
+      yield* closed;
+      yield* asked(() => row('0 issue "ca.example"').waitFor());
+
       // What the mail needs is not changed by mistake.
       yield* asked(() => main.getByRole("link", { name: /^Edit: MX/u }).click());
       yield* asked(() => inFront.getByRole("textbox", { name: "Mail server" }).fill("mail.example.net"));
@@ -397,6 +410,44 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => main.locator("label", { hasText: "schmidt-und-toechter.org" }).click());
       yield* asked(() => main.getByRole("button", { name: "Save" }).click());
       yield* asked(() => shop.getByText("Contacts saved").waitFor());
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("lets staff answer a dispute once with all that the bank asks for", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Host;
+      const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
+      const problems = listenTo(page);
+      const office = page.frameLocator("iframe[title=Staff]");
+      const main = office.locator("main");
+      const button = (name: string) => main.getByRole("button", { name, exact: true });
+      const fill = (name: RegExp, text: string) => asked(() => main.getByRole("textbox", { name }).fill(text));
+
+      yield* asked(() => page.goto(`${url}/`));
+      yield* asked(() => page.getByRole("button", { name: /^Staff/u }).click());
+      yield* asked(() =>
+        office
+          .getByRole("link", { name: /^Billing/u })
+          .first()
+          .click(),
+      );
+      yield* asked(() => office.getByRole("link", { name: "Disputes", exact: true }).click());
+      yield* asked(() => main.locator("table").getByRole("link", { name: /^dp_/u }).click());
+
+      // Nobody knows the rules of the operator yet, and the bank reads what it gets only once.
+      yield* asked(() => main.getByText("From the invoice", { exact: true }).waitFor());
+      yield* fill(/^Use of the service/u, "Signed in on 27 December");
+      yield* fill(/^Cancellation terms/u, "At any time, part 6 of the terms");
+      yield* asked(() => main.getByText("5 / 6").waitFor());
+      assert.isTrue(yield* asked(() => button("Send to the bank").isDisabled()));
+      yield* asked(() => button("Save").click());
+      yield* asked(() => office.getByText("Saved", { exact: true }).waitFor());
+      yield* fill(/^Refund terms/u, "Within 14 days, part 7 of the terms");
+      yield* asked(() => button("Send to the bank").click());
+      yield* asked(() => main.getByText("Evidence sent").waitFor());
+      yield* asked(() => main.getByText("Within 14 days, part 7 of the terms").waitFor());
+      assert.strictEqual(yield* asked(() => main.getByRole("textbox").count()), 0);
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
   );

@@ -1,6 +1,6 @@
 /** What staff do with lists and records, all day long. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Order, Schedule, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Equal, Order, Schedule, Schema, String, Struct } from "effect";
 import type { BrowserContext, Locator, Page, Request } from "playwright-core";
 
 import { colleagueEmail, hanako, joao, lena, staffEmail } from "#demo/Sample";
@@ -62,6 +62,19 @@ const writeTicket = Effect.fnUntraced(function* (office: BrowserContext, subject
     }`,
   );
 });
+
+/** What they have begun in a ticket, once it is what a test expects, or whatever there is after a while. */
+const begunIn = (office: BrowserContext, id: string, expected: ReadonlyArray<string>) =>
+  asked(() => office.request.get(at(`/api/staff/tickets/${id}/drafts`))).pipe(
+    Effect.flatMap((answer) => asked(() => answer.json())),
+    Effect.flatMap(Schema.decodeUnknownEffect(Begun)),
+    Effect.map(({ own }) => Array.map(own, Struct.get("message"))),
+    Effect.repeat({
+      until: (all) => Equal.equals(all, expected),
+      schedule: Schedule.spaced("200 millis"),
+      times: 50,
+    }),
+  );
 
 /** The first draft that a page saves stays on its way for as long as the page is there, as on a line that hangs. */
 const hangingAtFirst = `const send = window.fetch;
@@ -277,17 +290,7 @@ layer(services, {
         yield* asked(() => leave(page));
         return found;
       });
-      const drafts = asked(() => office.request.get(at(`/api/staff/tickets/${id}/drafts`))).pipe(
-        Effect.flatMap((answer) => asked(() => answer.json())),
-        Effect.flatMap(Schema.decodeUnknownEffect(Begun)),
-        Effect.map(({ own }) => Array.map(own, Struct.get("message"))),
-      );
-      const isThere = (text: string) =>
-        Effect.repeat(drafts, {
-          until: (all) => Array.length(all) === 1 && all[0] === text,
-          schedule: Schedule.spaced("200 millis"),
-          times: 50,
-        });
+      const isThere = (text: string) => begunIn(office, id, [text]);
 
       assert.strictEqual(yield* write("We look into it.", " It is the disk.", (page) => page.close()), "");
       assert.deepStrictEqual(yield* isThere("We look into it. It is the disk."), ["We look into it. It is the disk."]);
@@ -305,6 +308,45 @@ layer(services, {
       yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
       const field = page.getByRole("region", { name: "Write" }).getByRole("textbox").first();
       assert.strictEqual(yield* asked(() => field.inputValue()), `${long}The end.`);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("go on with one answer while its ticket is a part of another one, and once it is not any more", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      yield* writeTicket(office, "Full disk", "full@example.com");
+      yield* writeTicket(office, "Loud fan", "full@example.com");
+      const { id: full } = yield* firstOf(office, "tickets?search=Full+disk");
+      const { id: loud } = yield* firstOf(office, "tickets?search=Loud+fan");
+      const page = yield* opened(office);
+      yield* asked(() => page.goto(at(`/admin/tickets/${loud}`), { waitUntil: "networkidle" }));
+      const field = page.getByRole("region", { name: "Write" }).getByRole("textbox").first();
+      const shows = (name: string) => asked(() => page.getByRole("heading", { level: 1, name }).waitFor());
+      const does = (what: string, tickets: ReadonlyArray<string>) =>
+        asked(() =>
+          office.request.post(at(`/api/staff/${what}`), {
+            headers: { "sec-fetch-site": "same-origin" },
+            data: { tickets },
+          }),
+        ).pipe(
+          Effect.flatMap((answer) => asked(() => answer.text().then((text) => (answer.ok() ? "" : text)))),
+          Effect.map((problem) => assert.strictEqual(problem, "")),
+        );
+      const write = Effect.fnUntraced(function* (text: string, id: string) {
+        yield* asked(() => field.fill(text));
+        assert.deepStrictEqual(yield* begunIn(office, id, [text]), [text]);
+      });
+
+      yield* write("We come", loud);
+      yield* does("ticket-mergers", [full, loud]);
+      yield* shows("Full disk");
+      yield* write("We come at noon", full);
+      yield* does("ticket-separations", [loud]);
+      yield* shows("Loud fan");
+      yield* write("We come at noon.", loud);
+      assert.deepStrictEqual(yield* begunIn(office, full, []), []);
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => field.inputValue()), "We come at noon.");
     }).pipe(Effect.scoped),
   );
 
@@ -430,41 +472,54 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("show what a ticket has led to, and make one of two of which they choose the one that stays", () =>
-    Effect.gen(function* () {
-      const page = yield* opened(yield* Office);
-      const problems = listenTo(page);
-      yield* asked(() => page.goto(at("/admin/tickets?search=Alte+Fassung&as=table"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.getByRole("link", { name: "Alte Fassung einer Seite" }).first().click());
-      const related = page
-        .locator("section", { has: page.getByRole("heading", { name: "Related", exact: true }) })
-        .last();
-      const front = page.locator("dialog[open]");
-      yield* asked(() => related.getByRole("button", { name: "Add", exact: true }).click());
-      yield* asked(() => entryIn(page, "New billable item").click());
-      yield* asked(() => front.getByRole("textbox", { name: "Description" }).fill("Copy of a page"));
-      yield* asked(() => front.getByRole("textbox", { name: "Unit price" }).fill("12"));
-      yield* asked(() => front.getByRole("textbox", { name: "Quantity" }).fill("2"));
-      // The customer would be asked first, and pays a tax on top.
-      yield* asked(() => front.getByText("Proposal of €28.56").waitFor());
-      yield* asked(() => front.locator("label", { hasText: "Bill after the customer has accepted" }).click());
-      assert.deepStrictEqual(yield* obstacles(page), []);
-      yield* asked(() => front.getByRole("button", { name: "Save" }).click());
-      yield* asked(() => related.getByRole("link", { name: "2 × Copy of a page" }).waitFor());
+  it.effect(
+    "show what a ticket has led to, make one of two of which they choose the one that stays, and separate them",
+    () =>
+      Effect.gen(function* () {
+        const page = yield* opened(yield* Office);
+        const problems = listenTo(page);
+        yield* asked(() => page.goto(at("/admin/tickets?search=Alte+Fassung&as=table"), { waitUntil: "networkidle" }));
+        yield* asked(() => page.getByRole("link", { name: "Alte Fassung einer Seite" }).first().click());
+        const related = page
+          .locator("section", { has: page.getByRole("heading", { name: "Related", exact: true }) })
+          .last();
+        const front = page.locator("dialog[open]");
+        yield* asked(() => related.getByRole("button", { name: "Add", exact: true }).click());
+        yield* asked(() => entryIn(page, "New billable item").click());
+        yield* asked(() => front.getByRole("textbox", { name: "Description" }).fill("Copy of a page"));
+        yield* asked(() => front.getByRole("textbox", { name: "Unit price" }).fill("12"));
+        yield* asked(() => front.getByRole("textbox", { name: "Quantity" }).fill("2"));
+        // The customer would be asked first, and pays a tax on top.
+        yield* asked(() => front.getByText("Proposal of €28.56").waitFor());
+        yield* asked(() => front.locator("label", { hasText: "Bill after the customer has accepted" }).click());
+        assert.deepStrictEqual(yield* obstacles(page), []);
+        yield* asked(() => front.getByRole("button", { name: "Save" }).click());
+        yield* asked(() => related.getByRole("link", { name: "2 × Copy of a page" }).waitFor());
 
-      yield* asked(() => page.locator("main .head").getByRole("button").last().click());
-      yield* asked(() => entryIn(page, "Merge tickets").click());
-      // What else the customer has open is offered before anybody types.
-      yield* asked(() => front.getByRole("combobox", { name: "Other ticket" }).press("ArrowDown"));
-      yield* asked(() => page.getByRole("option", { name: "Neue Startseite" }).click());
-      yield* asked(() => front.locator("label", { hasText: "Neue Startseite" }).last().click());
-      assert.deepStrictEqual(yield* obstacles(page), []);
-      yield* asked(() => front.getByRole("button", { name: "Merge" }).click());
-      yield* asked(() => page.getByRole("heading", { level: 1, name: "Neue Startseite" }).waitFor());
-      yield* asked(() => related.getByRole("link", { name: "2 × Copy of a page" }).waitFor());
-      yield* asked(() => page.getByText("Previous number", { exact: true }).waitFor());
-      assert.deepStrictEqual(problems, []);
-    }).pipe(Effect.scoped),
+        yield* asked(() => page.locator("main .head").getByRole("button").last().click());
+        yield* asked(() => entryIn(page, "Merge tickets").click());
+        // What else the customer has open is offered before anybody types.
+        yield* asked(() => front.getByRole("combobox", { name: "Other ticket" }).press("ArrowDown"));
+        yield* asked(() => page.getByRole("option", { name: "Neue Startseite" }).click());
+        yield* asked(() => front.locator("label", { hasText: "Neue Startseite" }).last().click());
+        assert.deepStrictEqual(yield* obstacles(page), []);
+        yield* asked(() => front.getByRole("button", { name: "Merge" }).click());
+        yield* asked(() => page.getByRole("heading", { level: 1, name: "Neue Startseite" }).waitFor());
+        yield* asked(() => related.getByRole("link", { name: "2 × Copy of a page" }).waitFor());
+        yield* asked(() => page.getByText("Previous number", { exact: true }).waitFor());
+        const merged = page
+          .locator("section", { has: page.getByRole("heading", { name: "Merged tickets", exact: true }) })
+          .last();
+        yield* looks(page, problems);
+        yield* asked(() => merged.getByText("Alte Fassung einer Seite").waitFor());
+        yield* asked(() => merged.getByRole("button", { name: "Separate" }).click());
+        yield* asked(() => front.getByRole("button", { name: "Separate" }).click());
+        yield* asked(() => merged.waitFor({ state: "detached" }));
+        yield* asked(() => page.goto(at("/admin/tickets?search=Alte+Fassung&as=table"), { waitUntil: "networkidle" }));
+        yield* asked(() => page.getByRole("link", { name: "Alte Fassung einer Seite" }).first().click());
+        yield* asked(() => related.getByRole("link", { name: "2 × Copy of a page" }).waitFor());
+        assert.deepStrictEqual(problems, []);
+      }).pipe(Effect.scoped),
   );
 
   it.effect("begin a project from a ticket with the tasks of a list, and bill its price once it is done", () =>
@@ -760,7 +815,7 @@ layer(services, {
       yield* asked(() => entryIn(page, "Participants").click());
       yield* asked(() => front.getByRole("button", { name: "Add address" }).click());
       yield* asked(() => front.getByRole("textbox", { name: "Email address" }).last().fill("books@example.com"));
-      yield* asked(() => front.getByText("2 of 20").waitFor());
+      yield* asked(() => front.getByText("1 of 20").waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => front.getByRole("button", { name: "Save" }).click());
       yield* asked(() => front.waitFor({ state: "detached" }));
@@ -777,6 +832,111 @@ layer(services, {
       yield* press("b");
       yield* asked(() => page.waitForURL("**/admin/notes**"));
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("answer all who ask because of an outage at once, with what was told of it", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      const front = page.locator("dialog[open]");
+      yield* asked(() => page.setViewportSize(wide));
+      const title = "The network is slow";
+      yield* asked(() => page.goto(at("/admin/network-issues/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("textbox", { name: "Title" }).first().fill(title));
+      yield* asked(() =>
+        page.getByRole("textbox", { name: "Text" }).first().fill("Hello {{name}}, it is over at noon."),
+      );
+      yield* asked(() => page.getByRole("button", { name: "Publish" }).click());
+      yield* asked(() => page.waitForURL(/network-issues\/[0-9a-f-]+/u));
+      const issue = page.url();
+      const first = "Everything is slow";
+      const second = "Slow since this morning";
+      for (const subject of [first, second]) yield* writeTicket(office, subject, "cleo@example.com");
+
+      yield* asked(() =>
+        page.goto(at(`/admin/tickets?as=table&search=${encodeURIComponent(first)}`), {
+          waitUntil: "networkidle",
+        }),
+      );
+      yield* asked(() => page.locator("tbody").getByRole("link", { name: first }).click());
+      const notice = page.locator(".issues-at").getByRole("status").or(page.locator(".issues-at > *"));
+      yield* asked(() => notice.filter({ hasText: title }).getByRole("link", { name: "Tickets about this" }).click());
+      yield* asked(() => page.waitForURL(/issueId=/u));
+      // Staff have written these for them, so they do not wait.
+      yield* asked(() =>
+        page.getByRole("navigation", { name: "Tickets by status" }).getByRole("link", { name: "All open" }).click(),
+      );
+      for (const subject of [first, second]) {
+        yield* asked(() => page.locator("tbody tr").filter({ hasText: subject }).getByRole("checkbox").check());
+      }
+      yield* asked(() => page.getByRole("link", { name: "Reply", exact: true }).click());
+      yield* asked(() => front.getByRole("textbox", { name: "Reply" }).first().waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => front.getByRole("button", { name: "Reply to 2 tickets" }).click());
+      yield* asked(() => page.getByText("2 tickets answered").first().waitFor());
+
+      yield* asked(() => page.goto(issue, { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: second }).click());
+      yield* asked(() => page.getByText("it is over at noon.").first().waitFor());
+      yield* asked(() => page.goto(issue, { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Close issue" }).click());
+      yield* asked(() => front.getByRole("textbox", { name: "Text" }).first().fill("All is well."));
+      yield* asked(() => front.getByRole("button", { name: "Close issue" }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("read what is known of a stranger whose email waits in a ticket, and let it in", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const { id } = yield* firstOf(yield* Office, "tickets?search=Umlaute");
+      // What is written later folds up earlier messages, though never one that waits.
+      yield* Effect.forEach(Array.range(1, 6), (count) =>
+        asked(() =>
+          page.request.post(at(`/api/staff/tickets/${id}/replies`), {
+            headers: { "sec-fetch-site": "same-origin" },
+            multipart: { input: `{ "message": "Note ${count}", "internal": true }` },
+          }),
+        ),
+      );
+      yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
+      const head = page.locator("main .head");
+      const waiting = page.locator("main article").filter({ hasText: "Und toechter.at bitte!" });
+      const sender = page.locator("aside section", { has: page.getByRole("heading", { name: "Sender" }) });
+      yield* asked(() => head.getByText("1 email to accept").waitFor());
+      yield* asked(() => sender.getByText("DMARC").waitFor());
+      assert.lengthOf(yield* asked(() => sender.getByText("Passed").all()), 3);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => waiting.getByRole("button", { name: "Accept", exact: true }).click());
+      yield* asked(() => sender.waitFor({ state: "detached" }));
+      yield* asked(() => head.getByText("1 email to accept").waitFor({ state: "detached" }));
+      yield* asked(() => waiting.waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("see which emails a filter would have kept out before they add it", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/mail-filters?edit=new"), { waitUntil: "networkidle" }));
+      const front = page.getByRole("dialog");
+      const address = front.getByRole("textbox", { name: "Address" });
+      yield* asked(() => address.fill("@example.com"));
+      yield* asked(() => front.getByRole("rowheader", { name: "Moving my site" }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => address.fill("@casino.example"));
+      yield* asked(() => front.getByText("No matches").waitFor());
+      yield* asked(() => front.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      const added = page.getByRole("row").filter({ hasText: "@casino.example" });
+      yield* asked(() => added.getByText("Except customers and contacts").waitFor());
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
   );
 
@@ -1103,8 +1263,13 @@ layer(services, {
       yield* asked(() => write.getByRole("button", { name: "Send", exact: true }).click());
       yield* asked(() => answered.waitFor());
       yield* asked(() => page.locator(".toasts").getByRole("button", { name: "Undo" }).click());
+      // The server has it as a draft again, so nobody has to save it.
+      yield* asked(() => write.getByText(/^Draft \d/u).waitFor());
       yield* asked(() => answered.waitFor({ state: "detached" }));
+      // Whoever opens the ticket next would find it otherwise.
       yield* asked(() => write.getByRole("textbox").first().fill(""));
+      const { id } = yield* firstOf(office, "tickets?search=Umlaute");
+      assert.deepStrictEqual(yield* begunIn(office, id, []), []);
     }).pipe(Effect.scoped),
   );
 

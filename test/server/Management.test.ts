@@ -1,6 +1,6 @@
 import { assert, describe, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Ref, Schema, Struct } from "effect";
+import { Array, Effect, Redacted, Ref, Schema, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { Agreed } from "#domain/Discount";
@@ -12,6 +12,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as DomainExtras from "#server/DomainExtras";
 import * as Domains from "#server/Domains";
+import * as DomainTransfers from "#server/DomainTransfers";
 import { explained, summarized } from "#server/http/Elsewhere";
 import * as Management from "#server/Management";
 import { ModuleError } from "#server/modules/ModuleError";
@@ -44,6 +45,9 @@ const emails = Effect.map(World.knownAt(name), ({ contacts: { admin, billing, re
 );
 
 const heard = (call: string) => World.Outside.use(({ calls }) => Effect.map(Ref.get(calls), Array.contains(call)));
+
+/** Tells the customer nothing. */
+const unheard = () => Effect.void;
 
 const ruleOf = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.map(Effect.flip(effect), (error) => ("rule" in error ? error.rule : error._tag));
@@ -145,7 +149,7 @@ describe("Domains at their registrar", () => {
         yield* Management.setRecords(domain, { records }).pipe(asCustomer(domain));
         World.isWith(yield* World.knownAt(name), { records });
         const zone = yield* Management.records(domain).pipe(asCustomer(domain));
-        World.isWith(zone, { isServed: true, records, kinds: ["A", "AAAA", "CNAME", "MX", "TXT"] });
+        World.isWith(zone, { isServed: true, records, kinds: ["A", "AAAA", "CNAME", "MX", "TXT", "CAA"] });
 
         const forwards = [{ mailbox: "info", target: Email.make("ada@example.com") }];
         assert.strictEqual(yield* ruleOf(Management.setForwards(domain, { forwards })), "domain_extra_missing");
@@ -255,6 +259,30 @@ describe("Domains at their registrar", () => {
       }),
     );
 
+    test.effect("stay where they are if staff stop their transfer, which can begin again", () =>
+      Effect.gen(function* () {
+        const { domain } = yield* World.holding({ kind: "transfer" }, { registrar: "resellerclub" });
+        assert.strictEqual(
+          yield* ruleOf(Management.recall(domain, "Not wanted", unheard).pipe(asCustomer(domain))),
+          "only_staff",
+        );
+        const { actions } = yield* inquiry(Domains.staffView(domain.id));
+        assert.include(actions, "recall");
+        yield* Management.recall(domain, "Not wanted", unheard);
+        assert.isTrue(yield* heard(`recall ${name}`));
+        World.isWith(yield* World.domainNow(domain.id), {
+          status: "pending",
+          course: null,
+          transferFailure: "Not wanted",
+        });
+        assert.strictEqual(yield* ruleOf(Management.recall(domain, "Again", unheard)), "domain_not_in_state");
+
+        yield* World.onAccount(domain.customerId, DomainTransfers.begin(domain.id, Redacted.make("another")));
+        yield* World.work;
+        World.isWith(yield* World.domainNow(domain.id), { status: "pending_transfer", transferFailure: null });
+      }),
+    );
+
     test.effect("are deleted by staff, and by customers only if that is allowed to them", () =>
       Effect.gen(function* () {
         const { domain } = yield* World.holding({}, { registrar: "resellerclub" });
@@ -271,6 +299,7 @@ describe("Domains at their registrar", () => {
         assert.strictEqual(yield* ruleOf(Management.remove(domain)), "module_unavailable");
         const { actions } = yield* inquiry(Domains.staffView(domain.id));
         assert.include(actions, "hosts");
+        assert.notInclude(actions, "recall");
         assert.notInclude(actions, "removal");
         assert.notInclude(actions, "release");
       }),

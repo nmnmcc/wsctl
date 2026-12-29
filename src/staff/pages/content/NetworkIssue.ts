@@ -398,7 +398,12 @@ export const NetworkIssue = Html.component({
                   Array.isReadonlyArrayNonEmpty(tickets) &&
                     Part(
                       h,
-                      { title: titles.Tickets },
+                      {
+                        title: titles.Tickets,
+                        more: h.a
+                          .attr("href", StaffRoute.Tickets.href({ search: { as: "table", issueId: id } }))
+                          .children(common.all),
+                      },
                       Lines(
                         h,
                         titles.Tickets,

@@ -6,8 +6,11 @@ import { Price } from "./Amount.ts";
 import { CartAddon, CartDomain, CartProduct, extrasOf, isOrderable } from "./Cart.ts";
 import { Cycle } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
+import { Reason } from "./Errors.ts";
+import { PayMethodId, TicketId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
+import { KeptMethod } from "./Payments.ts";
 import { PromotionCode, PromotionInput } from "./Promotions.ts";
 import { InvoiceName, OrderName, ProductName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
@@ -68,10 +71,16 @@ export const SoldCart = Schema.Struct({
 export type SoldCart = typeof SoldCart.Type;
 
 /**
- * What becomes of the invoice: the customer gets a mail about it or not.
- * Without one, what is ordered counts as paid until its first renewal.
+ * What becomes of the invoice: the customer gets a mail about it or not, or it is paid at once with a payment method that is
+ * kept for them, for which `billing.change` is needed as well. Without one, what is ordered counts as paid until its first
+ * renewal.
  */
-export const Invoicing = Schema.Literals(["sent", "silent", "none"]);
+export const Invoicing = Schema.TaggedUnion({
+  Sent: {},
+  Silent: {},
+  Charged: { payMethodId: PayMethodId },
+  None: {},
+});
 export type Invoicing = typeof Invoicing.Type;
 
 export const Sale = Schema.Struct({
@@ -91,11 +100,18 @@ export const Sale = Schema.Struct({
    */
   beginsAtOnce: Schema.optionalKey(Schema.Boolean),
   invoicing: Invoicing,
+  /** The ticket in which the customer asked for it. */
+  ticketId: Schema.optionalKey(TicketId),
 });
 export type Sale = typeof Sale.Type;
 
 /** What came of a sale. */
-export const Sold = Schema.Struct({ ...OrderName.fields, invoice: Schema.NullOr(InvoiceName) });
+export const Sold = Schema.Struct({
+  ...OrderName.fields,
+  invoice: Schema.NullOr(InvoiceName),
+  /** Why the invoice was not paid at once, if it was to be. The order stands all the same. */
+  refusal: Schema.NullOr(Reason),
+});
 export type Sold = typeof Sold.Type;
 
 /** A product as staff can sell it, hidden ones and add-ons included. */
@@ -126,6 +142,10 @@ export const Assortment = Schema.Struct({
     phone: Schema.String,
     address: Schema.NullOr(Whereabouts),
   }),
+  /** What the invoice can be paid with at once, the usual one first. It is nothing for whoever may not charge the customer. */
+  payMethods: Schema.Array(KeptMethod),
+  /** What the customer has to pay already. It is not there for whoever may not see invoices. */
+  owed: Schema.optionalKey(Money),
 });
 export type Assortment = typeof Assortment.Type;
 

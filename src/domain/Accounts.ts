@@ -16,6 +16,7 @@ import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
 import { ordering } from "./Page.ts";
+import { ChargeDay } from "./Payments.ts";
 import { Phone, reachable } from "./Phone.ts";
 import { Share } from "./Rate.ts";
 import { CustomerName, GroupName, InvoiceName } from "./Reference.ts";
@@ -140,6 +141,8 @@ export const CustomerFacts = Schema.Struct({
   groupId: Schema.NullOr(CustomerGroupId),
   /** What is proposed first for paying, unless an order has asked for something else. */
   gateway: Schema.NullOr(GatewayName),
+  /** The day of the month on which their invoices are charged. With null, each is charged when it is due. */
+  chargeDay: Schema.NullOr(ChargeDay),
   /** Whether a program of the operator may have links that sign in here. */
   entryLinks: Schema.Boolean,
   receiving: Receiving,

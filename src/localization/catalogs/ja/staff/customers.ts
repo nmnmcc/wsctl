@@ -204,6 +204,7 @@ export const customers: StaffTexts["customers"] = {
     deeds: {
       Renew: "更新する",
       Spare: "停止を猶予する",
+      GuaranteePrice: "価格を据え置く",
       Gateway: "お支払い方法",
       ServiceStatus: "サービスのステータス",
       DomainStatus: "ドメインのステータス",
@@ -244,6 +245,9 @@ export const customers: StaffTexts["customers"] = {
     role: "役割",
     verified: "確認済み",
     unverified: "未確認",
+    oneStep: "2 段階認証なし",
+    emailUnverified: "メール未確認",
+    refused: "ログイン失敗",
     emailHint: "ログインに使います。変更後は確認が必要です",
     languageHint: "ページとログイン関連のメール",
     pin: {

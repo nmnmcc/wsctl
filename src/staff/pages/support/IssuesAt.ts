@@ -10,6 +10,7 @@ import { TicketId } from "#domain/Ids";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
+import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
 class ListIssuesAt extends UiHttpApi.QueryService<ListIssuesAt>()("staff/ListIssuesAt", {
@@ -24,7 +25,7 @@ export const IssuesAt = Html.component({
   props: Schema.Struct({ ticketId: TicketId }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, visit: Visit },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     issues: { query: ListIssuesAt, args: ({ props: { ticketId } }) => ({ params: { id: ticketId } }) },
   },
@@ -33,7 +34,7 @@ export const IssuesAt = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { visit, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { issue: own } = words.messages.common;
       return h.div.class("issues-at stack stack-s").children(
         ...Array.map(
@@ -50,6 +51,11 @@ export const IssuesAt = Html.component({
                   : h.strong(name),
                 h.div.class("small").children(phase === "current" ? own.since(at) : own.planned(at)),
               ),
+              // Those who ask because of the same get the same answer.
+              phase === "current" &&
+                h.a
+                  .attr("href", StaffRoute.Tickets.href({ search: { as: "table", issueId: id } }))
+                  .children(texts.support.tickets.ofIssue),
             ).key(id);
           },
         ),

@@ -102,6 +102,8 @@ export const Billing = Schema.TaggedUnion({
     cycle: Recurring,
     amount: Agreed,
     nextDue: CalendarDate,
+    /** No period that begins up to this day costs more than that because prices change. */
+    guaranteedUntil: Schema.NullOr(CalendarDate),
     /** No period is billed that begins on this day or later. */
     completesOn: Schema.NullOr(CalendarDate),
   },
@@ -430,6 +432,8 @@ export type RenewalPlan = typeof RenewalPlan.Type;
 /** A service as its customer sees it. */
 export const ServiceView = Schema.Struct({
   ...ServiceEntry.fields,
+  /** No period that begins up to this day costs more than now because prices change. */
+  priceGuaranteedUntil: Schema.NullOr(CalendarDate),
   /** What it costs later, if a change of its price is planned. */
   planned: Schema.NullOr(PlannedPrice),
   /** What it becomes with a renewal, if another plan or term is planned. */

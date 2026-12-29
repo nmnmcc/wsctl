@@ -23,8 +23,8 @@ import * as Inbound from "#server/Inbound";
 import * as Bank from "./Bank.ts";
 import { type Browser, given, open, signIn } from "./Browser.ts";
 import * as Company from "./Company.ts";
-import { Channels, pay, putEarlier, scan } from "./Elsewhere.ts";
-import { furnish, people, placeHosting, signUp, staffEmail } from "./Sample.ts";
+import { Channels, pay, putEarlier, question, scan } from "./Elsewhere.ts";
+import { furnish, people, placeHosting, signUp, staffEmail, unwanted } from "./Sample.ts";
 import { passDay, settled, wait } from "./Time.ts";
 import { World } from "./World.ts";
 
@@ -617,11 +617,24 @@ const reconsider = Effect.fnUntraced(function* ({ staff: { catalog, staffService
   yield* settled;
 });
 
+/** Somebody does not recognize a payment on the statement of their card, and staff have some days to answer the bank. */
+const contest = Effect.fnUntraced(function* ({ staff: { staffBilling } }: Browser) {
+  const { entries } = yield* staffBilling.transactions({ query: { gateway: "stripe" } });
+  const { amount, reference } = yield* Effect.fromOption(
+    Array.findFirst(entries, ({ invoices, kind }) => kind === "payment" && Array.isReadonlyArrayNonEmpty(invoices)),
+  );
+  const { client } = yield* World;
+  yield* question(client, reference, amount, DateTime.add(yield* DateTime.now, { days: 6 }));
+  yield* settled;
+});
+
+/** Takes in a mail for the desk. */
+const takeIn = (letter: string) => Inbound.receive(Stream.succeed(new TextEncoder().encode(letter)));
+
 /** Lives through the months. It begins on the day that the clock shows, and ends `days` later. */
 export const live = Effect.gen(function* () {
   const letters = yield* furnish(address.href);
-  const encoder = new TextEncoder();
-  yield* Effect.forEach(letters, (letter) => Inbound.receive(Stream.succeed(encoder.encode(letter))));
+  yield* Effect.forEach(letters, takeIn);
   const office = yield* open(address.href);
   yield* signIn(office, "staff", staffEmail);
   yield* connect(office);
@@ -643,4 +656,6 @@ export const live = Effect.gen(function* () {
   yield* reconsider(office);
   yield* announce(office);
   yield* Bank.puzzle(office);
+  yield* contest(office);
+  yield* takeIn(unwanted);
 });

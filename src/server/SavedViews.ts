@@ -39,6 +39,7 @@ import * as Campaigns from "./Campaigns.ts";
 import * as CorrectionList from "./CorrectionList.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Disputes from "./Disputes.ts";
 import * as DomainList from "./DomainList.ts";
 import * as FollowUps from "./FollowUps.ts";
 import * as InvoiceList from "./InvoiceList.ts";
@@ -63,7 +64,9 @@ import * as Promotions from "./Promotions.ts";
 import * as ServiceList from "./ServiceList.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
+import * as Transactions from "./Transactions.ts";
 import * as Transitions from "./Transitions.ts";
+import * as Users from "./Users.ts";
 import * as Workbench from "./Workbench.ts";
 
 const { admins, savedViews, viewWatches } = tables;
@@ -106,6 +109,10 @@ const matches = (conditions: ViewConditions, most: number) =>
   ViewConditions.match(conditions, {
     Queue: ({ filter }) => Workbench.matches(filter, most),
     Customers: ({ filter }) => Effect.map(Accounts.idsOf(filter, most), being("Customer")),
+    Users: ({ filter }) =>
+      Effect.map(Users.newest(filter, most), (found) =>
+        Array.map(found, ({ id, name }) => ({ id, about: null, title: name })),
+      ),
     Orders: ({ filter }) => Effect.map(OrderList.idsOf(filter, most), being("Order")),
     Services: ({ filter }) => Effect.map(ServiceList.idsOf(filter, most), being("Service")),
     Domains: ({ filter }) => Effect.map(DomainList.idsOf(filter, most), being("Domain")),
@@ -126,6 +133,14 @@ const matches = (conditions: ViewConditions, most: number) =>
           about: { _tag: "Invoice" as const, id: invoiceId },
           title: number,
         })),
+      ),
+    Transactions: ({ filter }) =>
+      Effect.map(Transactions.newest(filter, most), (found) =>
+        Array.map(found, ({ id, reference }) => ({ id, about: null, title: reference })),
+      ),
+    Disputes: ({ filter }) =>
+      Effect.map(Disputes.newest(filter, most), (found) =>
+        Array.map(found, ({ id, reference }) => ({ id, about: null, title: reference })),
       ),
     Tickets: ({ filter }) => Effect.map(Support.idsOf(filter, most), being("Ticket")),
     Mailings: ({ filter }) => mailings(filter, most),

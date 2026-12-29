@@ -52,6 +52,7 @@ import {
 import { Quantity } from "#domain/Metering";
 import type { Currency, Money } from "#domain/Money";
 import { WithdrawnStatus } from "#domain/Orders";
+import type { PaidBy } from "#domain/Payments";
 import { keyOf } from "#domain/Purchases";
 import type { QuoteView } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
@@ -415,6 +416,8 @@ const aboutMoney = Effect.fnUntraced(function* ({ transactionId: id }: { readonl
   );
   const { allocations, amount, credit: changes, customer, paidOn, reference } = found;
   const { href: link } = yield* Site.statementPage({ from: startOfMonth(paidOn), until: paidOn });
+  const way = yield* wayOf(found);
+
   const open = Payables.balanceOf(
     Array.filter(Array.map(allocations, Struct.get("invoice")), ({ status }) => status === "unpaid"),
   );
@@ -425,6 +428,7 @@ const aboutMoney = Effect.fnUntraced(function* ({ transactionId: id }: { readonl
         balance: open > 0 ? format.money(money(open, customer.money)) : "",
         amount: format.money(money(amount < 0 ? Amount.negate(amount) : amount, customer.money)),
         day: format.day(paidOn),
+        ...way(wording),
         reference,
         invoice: namedInvoices(wording, ...Array.map(allocations, Struct.get("invoice"))),
         credit: Array.isReadonlyArrayEmpty(changes) ? "" : format.money(money(customer.credit, customer.money)),
@@ -468,14 +472,27 @@ const aboutLink = Effect.fnUntraced(function* (jointPaymentId: JointPaymentId) {
   return { ...link, customer: jointPayment.customer };
 });
 
+/** With what some money moved, by the name that the customer knows it by. */
+const wayOf = Effect.fnUntraced(function* (moved: PaidBy) {
+  const modules = yield* Modules.namedOpenly;
+  return ({ translate }: Wording) => ({ payMethod: paymentName(moved, { modules, translate }) });
+});
+
 const aboutReturn = Effect.fnUntraced(function* ({ amount, invoiceId: id }: Returned) {
   const { read } = yield* Database;
-  const invoice = yield* asked(read.query.invoices.findFirst({ where: { id } }));
+  const { customer, ...invoice } = yield* asked(
+    read.query.invoices.findFirst({
+      where: { id },
+      with: { customer: { columns: { credit: true }, with: { money: true } } },
+    }),
+  );
+
   const { href: link } = yield* Site.invoicePage(id);
   return {
     facts: (wording: Wording) => ({
       invoice: namedInvoices(wording, invoice),
       amount: wording.format.money(amount),
+      credit: wording.format.money(money(customer.credit, customer.money)),
       link,
     }),
   };
@@ -716,6 +733,12 @@ const aboutDomain = Effect.fnUntraced(function* ({ domainId: id }: { readonly do
   };
 });
 
+/** A transfer that came to nothing. */
+const aboutTransfer = ({ domainId, reason }: { readonly domainId: DomainId; readonly reason: string }) =>
+  Effect.map(aboutDomain({ domainId }), ({ facts }) => ({
+    facts: (wording: Wording) => ({ ...facts(wording), reason }),
+  }));
+
 /** What becomes of a domain that expires, unless someone does something. */
 const prospectOf = (
   domain: Pick<typeof tables.domains.$inferSelect, "autoRenew" | "expiresOn" | "nextDue" | "status">,
@@ -738,7 +761,7 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
     const late = yield* Domains.lateTerms(domain, yield* Pricing.findExtension(prices, domain.extension));
     const { href } = yield* Site.domainPage(domain.name);
     const { whole } = payerFrom(payer, yield* Taxes.now);
-    const agreed = agreedFor(domain.recurringAmount, domain.planned, domain.nextDue);
+    const agreed = agreedFor(domain, domain.planned, domain.nextDue);
     const renewal = whole(agreed, { taxable: settings.taxDomains });
     const says = yield* saysTaxes;
     // One that is to be paid says itself what it costs.
@@ -1558,7 +1581,15 @@ const abouts = {
       }),
     };
   }),
-  PaymentRefunded: aboutReturn,
+  PaymentRefunded: Effect.fnUntraced(function* ({ refundId: id, ...returned }) {
+    const { read } = yield* Database;
+    const refund = yield* asked(
+      read.query.transactions.findFirst({ where: { id }, columns: { gateway: true, method: true } }),
+    );
+    const { facts } = yield* aboutReturn(returned);
+    const way = yield* wayOf(refund);
+    return { facts: (wording) => ({ ...facts(wording), ...way(wording) }) };
+  }),
   PaymentCredited: aboutReturn,
   PaymentRecorded: aboutMoney,
   PayoutRecorded: aboutMoney,
@@ -1824,8 +1855,8 @@ const abouts = {
   TransferCodeMissing: aboutDomain,
   DomainTransferBegun: aboutDomain,
   DomainTransferred: aboutDomain,
-  DomainTransferFailed: ({ domainId, reason }) =>
-    Effect.map(aboutDomain({ domainId }), ({ facts }) => ({ facts: (wording) => ({ ...facts(wording), reason }) })),
+  DomainTransferFailed: aboutTransfer,
+  DomainTransferStopped: aboutTransfer,
   DomainRenewed: aboutDomain,
   DomainOffered: Effect.fnUntraced(function* ({ domainId: id, until }) {
     const { read } = yield* Database;

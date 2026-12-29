@@ -20,6 +20,7 @@ import {
   RenewalForOtherId,
   ServerId,
   ServiceId,
+  TicketId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { AwaitedRetry, FailureEntry } from "./Logs.ts";
@@ -36,6 +37,7 @@ import { AccountChoices, ChosenOption } from "./Services.ts";
 import { some } from "./Several.ts";
 import { SiteLead } from "./SiteLeads.ts";
 import { DomainState } from "./Store.ts";
+import { TicketName } from "./Support.ts";
 import { CountryCode, Email, HostName, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import {
@@ -172,6 +174,11 @@ export const Refusal = Schema.Struct({
   isMailed: Schema.Boolean,
   /** Whether what runs already is deleted. If not, it goes on and is owed for. */
   endsRunning: Schema.Boolean,
+  /**
+   * Whether registrars stop the transfers of domains that are under way, where they can. The order stays as it is if one
+   * of them refuses that. If not, the domains come and are owed for.
+   */
+  stopsTransfers: Schema.Boolean,
 });
 export type Refusal = typeof Refusal.Type;
 
@@ -494,6 +501,8 @@ export const StaffOrderView = Schema.Struct({
   dueOn: Schema.NullOr(CalendarDate),
   /** The next day on which something in it is to be paid for again. */
   renewsOn: Schema.NullOr(CalendarDate),
+  /** The ticket in which the customer asked for it. Nothing, if there is none that the reader may see. */
+  ticket: Schema.NullOr(TicketName),
   services: Schema.Array(
     Schema.Struct({
       ...OrderedService.fields,
@@ -505,7 +514,13 @@ export const StaffOrderView = Schema.Struct({
     }),
   ),
   domains: Schema.Array(
-    Schema.Struct({ ...OrderedDomain.fields, registrar: Schema.NullOr(RegistrarName), ...renewing }),
+    Schema.Struct({
+      ...OrderedDomain.fields,
+      registrar: Schema.NullOr(RegistrarName),
+      /** Whether its transfer is under way, and the registrar can stop it. */
+      isStoppable: Schema.Boolean,
+      ...renewing,
+    }),
   ),
   /** The code that was used, with what it takes off. */
   promotion: Schema.NullOr(Schema.Struct({ code: Schema.String, discount: Discount })),
@@ -597,6 +612,8 @@ export const OrderCountsFilter = Schema.Struct({
   search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),
   labelId: Schema.optionalKey(OrderLabelId),
+  /** Only what was asked for in this ticket. */
+  ticketId: Schema.optionalKey(TicketId),
   /** Only those that used this promotion. */
   promotionId: Schema.optionalKey(PromotionId),
   payment: Schema.optionalKey(PaymentState),

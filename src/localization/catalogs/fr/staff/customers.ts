@@ -211,6 +211,7 @@ export const customers: StaffTexts["customers"] = {
     deeds: {
       Renew: "Renouveler",
       Spare: "Repousser la suspension",
+      GuaranteePrice: "Garantir le prix",
       Gateway: "Moyen de paiement",
       ServiceStatus: "État des services",
       DomainStatus: "État des domaines",
@@ -250,6 +251,9 @@ export const customers: StaffTexts["customers"] = {
     role: "Rôle",
     verified: "Confirmée",
     unverified: "Non confirmée",
+    oneStep: "Sans connexion en deux étapes",
+    emailUnverified: "E-mail non confirmé",
+    refused: "Échec de connexion",
     emailHint: "Pour la connexion ; une nouvelle doit être confirmée",
     languageHint: "Pages et e-mails de connexion",
     pin: {

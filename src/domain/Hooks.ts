@@ -243,6 +243,8 @@ export const needsOfEvent = {
   TicketJudged: "support",
   TicketDeleted: "support",
   TicketsMerged: "support",
+  TicketsSeparated: "support",
+
   TicketSplit: "support",
   TicketRedacted: "support",
   TicketMessageDeleted: "support",
@@ -252,6 +254,7 @@ export const needsOfEvent = {
   TicketPlanned: "support",
   TicketPlanSettled: "support",
   TicketBilled: "support",
+  TicketOrdered: "support",
   TicketFeeProposed: "support",
   TicketFeeAccepted: "support",
   TicketFeeDeclined: "support",

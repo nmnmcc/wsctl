@@ -9,7 +9,7 @@ import type { ContactId, CustomerId, UserId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
 import { deviceOf } from "#domain/Sessions";
 import { CountryCode, Email } from "#domain/Text";
-import type { EntryRequest } from "#domain/Users";
+import type { EntryRequest, UserFilter } from "#domain/Users";
 import * as Accounts from "#server/Accounts";
 import { Actor, type ActorKind } from "#server/Actor";
 import * as Contacts from "#server/Contacts";
@@ -19,7 +19,7 @@ import * as tables from "#server/database/schema/index";
 import * as EntryLinks from "#server/EntryLinks";
 import * as Erasure from "#server/Erasure";
 import * as Handovers from "#server/Handovers";
-import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import { inquiry, known, ofAccount, Office, operation } from "#server/Operation";
 import * as PhonePins from "#server/PhonePins";
 import * as Sessions from "#server/Sessions";
 import * as Support from "#server/Support";
@@ -47,6 +47,10 @@ const signIn = (email: Email) => World.entered("customer", { email, password }).
 
 const follow = (entry: Redacted.Redacted) => operation(EntryLinks.follow(entry)).pipe(asGuest);
 const endOf = (entry: Redacted.Redacted) => inquiry(EntryLinks.endOf(entry));
+
+/** What the people are called whom staff find like that. */
+const named = (filter: UserFilter) =>
+  Effect.map(inquiry(Users.list(filter)), ({ entries }) => Array.map(entries, Struct.get("name")));
 
 /** In which account the holder of a session is, and as what. */
 const place = (token: Redacted.Redacted) =>
@@ -113,6 +117,46 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       yield* World.onAccount(own, Erasure.close(Erasure.wished));
       assert.isNull(yield* place(token));
       assert.deepStrictEqual(yield* accountsOf(id), []);
+    }),
+  );
+
+  test.effect("are listed with what they get into and with what, and found by what staff look after", () =>
+    Effect.gen(function* () {
+      const ada = yield* World.addCustomer();
+      const grace = yield* World.addCustomer("Grace Hopper");
+      const { link } = yield* invite(ada.id, { email: charles });
+      yield* join(link).pipe(asGuest);
+      const { id } = yield* userWith(charles);
+      yield* World.onAccount(grace.id, Erasure.close(Erasure.wished));
+
+      const [first] = (yield* inquiry(Users.list({}))).entries;
+      assert.isDefined(first);
+      assert.strictEqual(first.id, id);
+      assert.deepStrictEqual(first.accounts, [{ id: ada.id, name: "Ada Lovelace", company: "", isOwner: false }]);
+      assert.strictEqual(first.accountCount, 1);
+      assert.deepStrictEqual(first.ways, ["password"]);
+
+      assert.deepStrictEqual(yield* named({ state: "unattached" }), ["Grace Hopper"]);
+      assert.deepStrictEqual(yield* named({ way: "password" }), ["Charles Babbage"]);
+      assert.deepStrictEqual(yield* named({ way: "passkey" }), []);
+      assert.deepStrictEqual(yield* named({ twoStep: "on" }), []);
+      assert.deepStrictEqual(yield* named({ search: "lovelace", twoStep: "off" }), ["Ada Lovelace"]);
+
+      const wrong = World.entered("customer", { email: charles, password: Redacted.make("another one") });
+      yield* Effect.ignore(wrong.pipe(asGuest));
+      assert.deepStrictEqual(yield* named({ state: "refused" }), ["Charles Babbage"]);
+      const counts = yield* inquiry(Users.counts({}));
+      assert.strictEqual(counts.all, 3);
+      assert.strictEqual(counts.oneStep, 3);
+      assert.strictEqual(counts.unattached, 1);
+      assert.strictEqual(counts.refused, 1);
+      assert.strictEqual((yield* inquiry(Users.counts({ search: "grace" }))).refused, 0);
+
+      // Whoever gets in after it has only mistyped.
+      yield* signIn(charles);
+      assert.deepStrictEqual(yield* named({ state: "refused" }), []);
+      const today = yield* inquiry(Effect.map(Office, Struct.get("today")));
+      assert.deepStrictEqual(yield* named({ from: today, until: today }), ["Charles Babbage"]);
     }),
   );
 

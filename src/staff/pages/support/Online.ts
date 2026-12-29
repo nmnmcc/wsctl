@@ -32,7 +32,7 @@ interface Person {
 
 export const Online = Html.component({
   name: "Online",
-  props: Schema.Struct({ ticketId: TicketId, others: Drafts.fields.others }),
+  props: Schema.Struct({ page: TicketId, ticketId: TicketId, others: Drafts.fields.others }),
   model: Schema.Null,
   message: Message,
   reads: {
@@ -49,9 +49,9 @@ export const Online = Html.component({
   view: (h) => {
     const { answering, rights, sheets, texts, visit, words } = h.reads;
     const { composer, online: own } = texts.support;
-    const { others, ticketId } = h.props;
+    const { others, page } = h.props;
     const { session } = visit;
-    const saved = writtenHere(sheets, ticketId)?.there ?? null;
+    const saved = writtenHere(sheets, page)?.there ?? null;
 
     const there = Array.map(answering.present, ({ id, name, writes }): Person => ({
       id,

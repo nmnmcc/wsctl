@@ -80,6 +80,9 @@ export const DomainFields = <M, Whole extends object>(
     years: premium === null && fields.integer(Form.at(record, "years"), { label: own.years }),
     money: [
       fields.amount(Form.at(record, "agreed"), currency, { label: sales.price, hint: sales.agreedHint }),
+      fields.optionalDay(Form.at(record, "priceGuaranteedUntil"), {
+        label: words.messages.common.priceGuaranteedUntil,
+      }),
       premium !== null &&
         fields.decimal(
           { ...renewal, value: renewal.value ?? noNumber },

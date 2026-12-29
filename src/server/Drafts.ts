@@ -130,6 +130,8 @@ const put = Effect.fnUntraced(function* (
       target: [ticketDrafts.adminId, ticketDrafts.id],
       set: {
         ...values,
+        // The ticket of a window becomes another one if it was a part of that for a while.
+        ticketId,
         number,
         changedAt: now,
         // Whoever comes back to it later, or has sent it, begins to write again.

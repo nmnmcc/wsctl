@@ -115,14 +115,17 @@ export const OrderForms = Html.component({
                     ? null
                     : own.money.to(paymentName(payment.paidBy, words.naming)),
               };
+        const mayCommand = visit.may("services.commands");
+        const isComing = mayCommand && Array.some(order.domains, ({ isStoppable }) => isStoppable);
         return RefuseForm(h, {
-          props: { subject: id, success: null, initial: firstRefusal(paid) },
+          // Nobody wants what comes of an order that is refused.
+          props: { subject: id, success: null, initial: firstRefusal(paid, isComing) },
           onEmit: {
-            Sent: ({ values: { endsRunning, isMailed, money, reason } }) =>
+            Sent: ({ values: { endsRunning, isMailed, money, reason, stopsTransfers } }) =>
               Message.Ended({
                 deed: reason === "fraud" ? "fraud" : "cancelled",
                 // What the customer has read cannot be taken back, and neither can money that went out.
-                isUndoable: !endsRunning && !isMailed && money === "keep",
+                isUndoable: !endsRunning && !stopsTransfers && !isMailed && money === "keep",
               }),
           },
           view: (form) => {
@@ -134,8 +137,13 @@ export const OrderForms = Html.component({
                 DisputeNotice(h, h.reads, payment.dispute, form.whole.value.money !== "keep"),
               ...refusalFields(form.whole.value, fields, words, texts, paid),
               Array.some(order.services, ({ status }) => isLiveService(status)) &&
-                visit.may("services.commands") &&
+                mayCommand &&
                 fields.checkbox(fields.cell("endsRunning"), { label: own.endsRunning, hint: own.endsRunningHint }),
+              isComing &&
+                fields.checkbox(fields.cell("stopsTransfers"), {
+                  label: own.stopsTransfers,
+                  hint: own.stopsTransfersHint,
+                }),
               refusal !== null && RefusalEffects(h, { props: { orders: [id], refusal, email } }),
               fields.finish(order.state === "pending" ? own.refuse : own.cancel, back, "bad"),
             );

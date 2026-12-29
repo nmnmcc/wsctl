@@ -199,19 +199,14 @@ export const set = Effect.fnUntraced(function* (ticket: Ticket, setting: FieldSe
   return yield* answer(ticket, { [key]: Predicate.isBoolean(value) ? value : Redacted.make(value) }, "staff");
 });
 
-/** Gives a ticket what was filled in in others that become a part of it, for fields that it has no value of. */
-export const takeOver = Effect.fnUntraced(function* (id: TicketId, others: ReadonlyArray<TicketId>) {
+/** Gives a ticket what was filled in in another one that becomes a part of it, for fields that it has no value of. */
+export const takeOver = Effect.fnUntraced(function* (id: TicketId, otherId: TicketId) {
   const writer = yield* Writer;
   const own = writer.select({ fieldId: fieldValues.fieldId }).from(fieldValues).where(eq(fieldValues.ticketId, id));
-  yield* Effect.forEach(
-    others,
-    (other) =>
-      writer
-        .update(fieldValues)
-        .set({ ticketId: id })
-        .where(and(eq(fieldValues.ticketId, other), notInArray(fieldValues.fieldId, own))),
-    { discard: true },
-  );
+  yield* writer
+    .update(fieldValues)
+    .set({ ticketId: id })
+    .where(and(eq(fieldValues.ticketId, otherId), notInArray(fieldValues.fieldId, own)));
 });
 
 const fieldsAt = Effect.fnUntraced(function* (departmentId: DepartmentId) {

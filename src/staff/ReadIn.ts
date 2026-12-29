@@ -1,11 +1,11 @@
 /** In which language each reader gets what is about to be sent: in their own if all of it is written in that, else in another. */
-import { Array, Number, Option, pipe, Struct } from "effect";
+import { Array, Number, Option, pipe, Record, String, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import { endonyms, Language } from "#domain/Language";
-import { find } from "#domain/Translated";
+import { find, type Translated } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 /** How many read a language. */
@@ -13,6 +13,15 @@ interface Readers {
   readonly language: Language;
   readonly count: number;
 }
+
+/** The languages in which something is written. An empty field says nothing in its language. */
+export const writtenIn = (part: Translated) =>
+  Record.fromEntries(
+    Array.flatMap(Language.literals, (language) => {
+      const { [language]: text = "" } = part;
+      return String.isEmpty(text) ? [] : [[language, text] as const];
+    }),
+  );
 
 export const ReadIn = <M, A>(
   h: Html.H<M>,

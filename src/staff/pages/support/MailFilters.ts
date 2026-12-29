@@ -1,5 +1,5 @@
 /** The mails that nobody wants, by their senders or by words in them. */
-import { Array, Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -10,15 +10,21 @@ import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
+import { Pager } from "#components/Pager";
+import { Part } from "#components/Record";
+import { Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { MailFilterId } from "#domain/Ids";
-import { MailFilterInput } from "#domain/Support";
+import { filteredDays, MailFilterInput } from "#domain/Support";
 import { MailFilterKind } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
+import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { subjectIn } from "../logs/IncomingParts.ts";
 import { AddMailFilter } from "./Desk.ts";
 
 class ListMailFilters extends UiHttpApi.QueryService<ListMailFilters>()("staff/ListMailFilters", {
@@ -31,6 +37,57 @@ class RemoveMailFilter extends UiHttpApi.CommandService<RemoveMailFilter>()("sta
   group: "desk",
   endpoint: "removeMailFilter",
 }) {}
+
+class ListFilteredMails extends UiHttpApi.QueryService<ListFilteredMails>()("staff/ListFilteredMails", {
+  ...queries,
+  group: "desk",
+  endpoint: "filteredMails",
+}) {}
+class TryMailFilter extends UiHttpApi.QueryService<TryMailFilter>()("staff/TryMailFilter", {
+  ...queries,
+  group: "desk",
+  endpoint: "tryMailFilter",
+}) {}
+
+/** What a filter would have kept out lately, as soon as it is one. */
+const Matches = Html.component({
+  name: "FilterMatches",
+  props: Schema.Struct({ filter: MailFilterInput }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts },
+  queries: {
+    matches: { query: TryMailFilter, args: ({ props: { filter } }) => ({ payload: filter }), debounce: "300 millis" },
+  },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, words } = h.reads;
+      const { format } = words;
+      const { mailFilters: own } = texts.support;
+      return Loaded(h, words, h.queries.matches, ({ count, mails }) =>
+        Part(
+          h,
+          { title: own.matches(format.number(filteredDays)), more: texts.reports.figures.mails(format.count(count)) },
+          Table(h, words, {
+            rows: mails,
+            key: ({ sender, subject }) => `${sender} ${subject}`,
+            empty: { text: own.noMatches, add: null },
+            columns: [
+              { name: own.kinds.subject, cell: ({ subject }) => subject },
+              { name: own.kinds.sender, cell: ({ sender }) => sender },
+              { name: own.count, isNumber: true, cell: (mail) => format.number(mail.count) },
+            ],
+          }),
+        ),
+      );
+    },
+  })
+  .pipe(Component.provide(TryMailFilter.layer));
+
+const asFilter = Schema.decodeUnknownOption(MailFilterInput);
 
 const AddForm = Form.make("AddForm", {
   input: MailFilterInput,
@@ -55,16 +112,24 @@ export const MailFilters = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["MailFilters"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
-  queries: { filters: { query: ListMailFilters, args: () => ({}) } },
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    filters: { query: ListMailFilters, args: () => ({}) },
+    mails: {
+      query: ListFilteredMails,
+      args: ({ props: { route } }) => ({ query: Struct.pick(route.search, ["before"]) }),
+    },
+  },
 })
   .make({
     init: () => null,
     update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
-      const { texts, words } = h.reads;
-      const { common } = words.messages;
+      const { texts, visit, words } = h.reads;
+      const { format, messages } = words;
+      const { common } = messages;
       const { mailFilters: own } = texts.support;
+      const days = format.number(filteredDays);
       const add = { label: own.add, href: StaffRoute.MailFilters.href({ search: { edit: "new" } }) };
 
       return Page(h, {
@@ -76,7 +141,7 @@ export const MailFilters = Html.component({
               props: { title: h.props.route.search.edit === "new" ? own.add : null, name: "edit" },
               slots: {
                 form: AddForm(h, {
-                  props: { subject: null, initial: { kind: "sender", value: "" } },
+                  props: { subject: null, initial: { kind: "sender", value: "", sparesCustomers: true } },
                   onEmit: { Sent: () => Message.Saved() },
                   view: (form) => {
                     const fields = Fields.of(h, words, form);
@@ -91,6 +156,11 @@ export const MailFilters = Html.component({
                           ? { label: own.address, hint: own.addressHint }
                           : { label: own.words },
                       ),
+                      fields.checkbox(fields.cell("sparesCustomers"), { label: own.spares }),
+                      Option.match(asFilter(form.whole.value), {
+                        onNone: () => null,
+                        onSome: (filter) => Matches(h, { props: { filter } }),
+                      }),
                       fields.finish(common.save, StaffRoute.MailFilters.href()),
                     );
                   },
@@ -103,8 +173,15 @@ export const MailFilters = Html.component({
                 key: ({ id }) => id,
                 empty: { text: own.empty, add },
                 columns: [
-                  { name: own.value, cell: ({ value }) => value },
+                  {
+                    name: own.value,
+                    cell: ({ sparesCustomers, value }) =>
+                      h.div.children(value, sparesCustomers && h.div.class("faint small").children(own.spares)),
+                  },
                   { name: own.kind, cell: ({ kind }) => own.kinds[kind] },
+                  { name: own.admin, cell: ({ admin }) => admin },
+                  { name: own.latest, cell: ({ latestAt }) => latestAt !== null && Recent(h, words, latestAt) },
+                  { name: own.kept(days), isNumber: true, cell: ({ kept }) => format.number(kept) },
                   {
                     name: null,
                     cell: ({ id, value }) =>
@@ -128,8 +205,42 @@ export const MailFilters = Html.component({
                 ],
               }),
             ),
+            Part(
+              h,
+              { title: own.mails },
+              Loaded(h, words, h.queries.mails, (mails) =>
+                h.div.class("stack").children(
+                  Table(h, words, {
+                    rows: mails.entries,
+                    key: ({ id }) => id,
+                    empty: { text: own.noMails, add: null },
+                    columns: [
+                      {
+                        name: own.kinds.subject,
+                        cell: (mail) =>
+                          visit.sees("LogEntry")
+                            ? h.a
+                                .attr("href", StaffRoute.LogEntry.href({ params: { id: mail.id } }))
+                                .children(subjectIn(texts, mail))
+                            : subjectIn(texts, mail),
+                      },
+                      { name: own.kinds.sender, cell: ({ sender }) => sender },
+                      {
+                        name: texts.titles.Customer,
+                        cell: ({ customer }) => customer !== null && CustomerLink(h, words, visit, customer),
+                      },
+                      { name: texts.logs.incoming.filter, cell: ({ filter }) => filter },
+                      { name: messages.document.day, cell: ({ createdAt }) => Recent(h, words, createdAt) },
+                    ],
+                  }),
+                  Pager(h, h.props.route.search.before, mails, (search) => StaffRoute.MailFilters.href({ search })),
+                ),
+              ),
+            ),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListMailFilters.layer, AddMailFilter.layer, RemoveMailFilter.layer]));
+  .pipe(
+    Component.provide([ListMailFilters.layer, ListFilteredMails.layer, AddMailFilter.layer, RemoveMailFilter.layer]),
+  );

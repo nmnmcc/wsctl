@@ -96,7 +96,7 @@ export const TransactionForm = Html.component({
       const { common } = messages;
       const { bank, invoice, money: own } = texts.billing;
       const { transaction } = h.props;
-      const { amount, credit, customer, fee, gateway, id, invoices, kind, note, paidOn, reference } = transaction;
+      const { amount, credited, customer, fee, gateway, id, invoices, kind, note, paidOn, reference } = transaction;
       const { currency } = amount;
       const isPayout = kind === "payout";
       const back = StaffRoute.Transaction.href({ params: { id } });
@@ -137,7 +137,7 @@ export const TransactionForm = Html.component({
       const before = {
         invoices: Array.map(invoices, (one) => one.id),
         // Nothing was left that could have become credit.
-        asCredit: credit !== 0 || (!isPayout && shared === was),
+        asCredit: credited.amount !== 0 || (!isPayout && shared === was),
       };
 
       const correcting = () =>

@@ -26,6 +26,7 @@ import { type AdminId, type DraftId, TicketId } from "#domain/Ids";
 /** A draft as the window has it in which it is written. */
 export const Sheet = Schema.Struct({
   ...DraftState.fields,
+  /** The ticket whose address the page has. That stays, also while the ticket is a part of another one. */
   ticketId: TicketId,
   draft: DraftInput,
   takesIn: DraftSave.fields.takesIn,

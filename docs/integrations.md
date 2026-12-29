@@ -928,29 +928,30 @@ in **Settings → Automation** switches the daily looks off, and the pages of se
 A registrar is entered with **Settings → All connections → New connection**, and chosen for each extension in **Products →
 Domain extensions**.
 
-| What wsctl does there                                                          | Namecheap                                     | NameSilo                            | ResellerClub                                      |
-| ------------------------------------------------------------------------------ | --------------------------------------------- | ----------------------------------- | ------------------------------------------------- |
-| Look up, register, transfer, renew                                             | yes                                           | yes                                 | yes                                               |
-| Name servers, transfer lock                                                    | yes                                           | yes                                 | yes                                               |
-| Contacts                                                                       | yes                                           | yes                                 | yes                                               |
-| Confirmation of the registrant’s address                                       | no                                            | yes                                 | yes                                               |
-| Hiding the registrant ([an extra](billing.md#extras-of-domains))               | yes                                           | yes                                 | yes                                               |
-| Getting a domain back from redemption                                          | yes                                           | yes, but not names that are premium | yes, but not names that are premium               |
-| DNS records ([an extra](billing.md#extras-of-domains))                         | A, AAAA, CNAME, MX, TXT, redirects and frames | A, AAAA, CNAME, MX, TXT             | A, AAAA, CNAME, MX, TXT, SRV                      |
-| Email forwarding ([an extra](billing.md#extras-of-domains))                    | yes                                           | up to 5 targets per address         | no                                                |
-| Name servers of its own below a domain                                         | one IPv4 address each                         | yes                                 | yes                                               |
-| [DNSSEC](#dnssec)                                                              | only on its own website                       | yes                                 | only on its own website                           |
-| Handing over domains of the UK                                                 | no                                            | no                                  | yes                                               |
-| Deleting a domain                                                              | no                                            | no                                  | yes                                               |
-| Names that the registry wants more for                                         | yes, for US dollars                           | no                                  | yes                                               |
-| [Names in other scripts](billing.md#names-in-other-scripts)                    | yes                                           | no                                  | yes                                               |
-| [What registries ask](#what-registries-ask) beside the contacts                | `.us`, `.ca`, `.eu`, `.uk`, `.au` and others  | `.us`                               | `.us`, `.com.au` and `.net.au`                    |
-| Listing [your domains there](first-steps.md#customers-you-already-have)        | yes, without their locks                      | yes, without their locks            | yes                                               |
-| Proposing other names                                                          | no, wsctl has ideas of its own                | no, wsctl has ideas of its own      | yes                                               |
-| What it charges you, to [make prices from](billing.md#prices-from-a-registrar) | yes                                           | yes, as US dollars                  | yes, for the extensions that its price list names |
-| [What is left there](#what-is-left-at-a-registrar)                             | yes                                           | yes, as US dollars                  | no                                                |
-| Transfer code                                                                  | only on its own website                       | mailed to the registrant            | shown in wsctl                                    |
-| Test environment                                                               | an account of its own                         | a key of its own                    | a demo account                                    |
+| What wsctl does there                                                          | Namecheap                                              | NameSilo                            | ResellerClub                                      |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------ | ----------------------------------- | ------------------------------------------------- |
+| Look up, register, transfer, renew                                             | yes                                                    | yes                                 | yes                                               |
+| Name servers, transfer lock                                                    | yes                                                    | yes                                 | yes                                               |
+| Contacts                                                                       | yes                                                    | yes                                 | yes                                               |
+| Confirmation of the registrant’s address                                       | no                                                     | yes                                 | yes                                               |
+| Hiding the registrant ([an extra](billing.md#extras-of-domains))               | yes                                                    | yes                                 | yes                                               |
+| Getting a domain back from redemption                                          | yes                                                    | yes, but not names that are premium | yes, but not names that are premium               |
+| DNS records ([an extra](billing.md#extras-of-domains))                         | A, AAAA, CNAME, MX, TXT, CAA, NS, redirects and frames | A, AAAA, CNAME, MX, TXT, CAA        | A, AAAA, CNAME, MX, TXT, SRV, NS                  |
+| Email forwarding ([an extra](billing.md#extras-of-domains))                    | yes                                                    | up to 5 targets per address         | no                                                |
+| Name servers of its own below a domain                                         | one IPv4 address each                                  | yes                                 | yes                                               |
+| [DNSSEC](#dnssec)                                                              | only on its own website                                | yes                                 | only on its own website                           |
+| Handing over domains of the UK                                                 | no                                                     | no                                  | yes                                               |
+| Stopping a transfer under way                                                  | no                                                     | no                                  | yes                                               |
+| Deleting a domain                                                              | no                                                     | no                                  | yes                                               |
+| Names that the registry wants more for                                         | yes, for US dollars                                    | no                                  | yes                                               |
+| [Names in other scripts](billing.md#names-in-other-scripts)                    | yes                                                    | no                                  | yes                                               |
+| [What registries ask](#what-registries-ask) beside the contacts                | `.us`, `.ca`, `.eu`, `.uk`, `.au` and others           | `.us`                               | `.us`, `.com.au` and `.net.au`                    |
+| Listing [your domains there](first-steps.md#customers-you-already-have)        | yes, without their locks                               | yes, without their locks            | yes                                               |
+| Proposing other names                                                          | no, wsctl has ideas of its own                         | no, wsctl has ideas of its own      | yes                                               |
+| What it charges you, to [make prices from](billing.md#prices-from-a-registrar) | yes                                                    | yes, as US dollars                  | yes, for the extensions that its price list names |
+| [What is left there](#what-is-left-at-a-registrar)                             | yes                                                    | yes, as US dollars                  | no                                                |
+| Transfer code                                                                  | only on its own website                                | mailed to the registrant            | shown in wsctl                                    |
+| Test environment                                                               | an account of its own                                  | a key of its own                    | a demo account                                    |
 
 Pages and [the API](api.md) offer nothing at a domain that its registrar cannot do.
 
@@ -1003,7 +1004,8 @@ by the present registrar. For a generic extension such as `.com`, the page then 
 [ICANN's rules](https://www.icann.org/en/contracted-parties/accredited-registrars/resources/domain-name-transfers/policy) give a
 registrar five days to object, and the new expiry date, a year after the present one. Customers can already choose its name
 servers, its registrant and its transfer lock there, and wsctl tells your registrar once the domain is there. DNS records can
-only be entered then. wsctl cannot call back a transfer that has begun; that is a matter for the support of your registrar.
+only be entered then. A transfer that has begun is [stopped by staff](billing.md#domains-from-other-providers), where [the
+registrar can do that](#registrars). With the others it is a matter for their support.
 
 ### What registrars know
 
@@ -1115,6 +1117,9 @@ They only have an effect while the domain uses the name servers of the registrar
 offer to switch. At Namecheap nothing can be prepared before that.
 
 wsctl shows every record that the registrar has, and changes those of the kinds in the table. Others stay as they are.
+CAA records say which authorities may issue certificates for a name. An authority issues none where it cannot read them, so wsctl
+takes only what fits their rule. NS records hand a subdomain over to other name servers; those of the domain itself are changed at
+the domain.
 It keeps no copy: what somebody changes at the registrar itself is on the page the next time.
 
 Staff change several records before anything goes to the registrar. A new, changed or deleted one says so in its row, with what it said

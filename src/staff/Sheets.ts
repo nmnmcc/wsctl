@@ -139,10 +139,11 @@ export const writtenHere = ({ sheets }: Written, ticketId: TicketId): Kept | und
  * What else was written there, before or in another window. It is told as soon as the server has said that it has it, or
  * does not take it, as it may be a part of an answer by then.
  */
-export const writtenBefore = ({ sheets }: Written, ticketId: TicketId): ReadonlyArray<Kept> =>
+export const writtenBefore = ({ sheets }: Written, tickets: ReadonlyArray<TicketId>): ReadonlyArray<Kept> =>
   Array.filter(
     Record.values(sheets),
-    (sheet) => !sheet.isHere && sheet.ticketId === ticketId && (!isUnsaved(sheet) || sheet.trouble !== null),
+    (sheet) =>
+      !sheet.isHere && Array.contains(tickets, sheet.ticketId) && (!isUnsaved(sheet) || sheet.trouble !== null),
   );
 
 /** The drafts of which it consists: itself, and those whose text stands in it. */

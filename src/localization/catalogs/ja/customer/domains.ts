@@ -81,7 +81,7 @@ export const domains: CustomerTexts["domains"] = {
       transfer: (domain) => `${domain} の移管`,
     },
     begin: "移管を開始",
-    failed: "移管に失敗しました",
+    failed: "移管は完了していません",
     codeSaved: "認証コードを保存しました",
     from: "現在のレジストラ",
     begun: "移管開始",

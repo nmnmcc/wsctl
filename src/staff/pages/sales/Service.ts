@@ -252,6 +252,7 @@ export const Service = Html.component({
                 ? null
                 : common.priceFrom(format.money(service.planned.price), format.day(service.planned.from)),
             ],
+            [common.priceGuaranteedUntil, dayOf(service.priceGuaranteedUntil)],
             [own.moves, service.move === null ? null : InvoiceLink(h, words, visit, service.move.invoice)],
             [own.subscription, service.subscription],
             [titles.Promotion, service.promotion ?? none],

@@ -156,6 +156,14 @@ const mail = {
   priority: 10,
 } as const;
 const text: Registrar.ZoneRecord = { _tag: "TXT", host: "note", ttl: 3600, text: "a & b" };
+const authority: Registrar.ZoneRecord = {
+  _tag: "CAA",
+  host: "@",
+  ttl: 3600,
+  rule: "issue",
+  value: "ca.example.net",
+  isCritical: false,
+};
 const blog = { _tag: "CNAME", host: "blog", ttl: 3600, target: Registrar.HostName.make("blog.example.net") } as const;
 
 const listed = (id: string, type: string, host: string, value: string, ttl = 3600, distance = 0) =>
@@ -733,10 +741,9 @@ layer(database())("NameSilo", (it) => {
       const { registrar } = yield* open({ getDomainInfo: info({ nameservers: own }), dnsListRecords: zone });
       const { isServed, others, records } = yield* extra(registrar.records).get(name);
       assert.isTrue(isServed);
-      assert.deepStrictEqual(records, [web, mail, text, blog]);
+      assert.deepStrictEqual(records, [web, mail, text, blog, authority]);
       assert.deepStrictEqual(others, [
         "_sip._tcp.example.co.uk SRV 5:5060:sip.example.net",
-        "example.co.uk CAA 0:issue:ca.example.net",
         "elsewhere.example.net A 192.0.2.9",
         "odd.example.co.uk A not an address",
       ]);
@@ -758,13 +765,15 @@ layer(database())("NameSilo", (it) => {
         dnsDeleteRecord: ok(),
       });
       const { set } = extra(registrar.records);
-      yield* set(name, [web, mail, text, blog]);
+      yield* set(name, [web, mail, text, blog, authority]);
       assert.strictEqual((yield* calls).length, 1);
       yield* set(name, [
         { ...web, address: Registrar.Ipv4.make("192.0.2.2") },
         { ...mail, priority: 20 },
         { ...blog, target: Registrar.HostName.make("other.example.net") },
         { _tag: "AAAA", host: "www", ttl: 3600, address: Registrar.Ipv6.make("2001:db8::1") },
+        authority,
+        { ...authority, rule: "iodef", value: "mailto:ada@example.org", isCritical: true },
       ]);
       assert.deepStrictEqual(Array.drop(yield* calls, 2), [
         [
@@ -774,6 +783,10 @@ layer(database())("NameSilo", (it) => {
         ["dnsUpdateRecord", { domain: name, rrid: "r4", rrhost: "blog", rrvalue: "other.example.net", rrttl: "3600" }],
         ["dnsAddRecord", { domain: name, rrtype: "A", rrhost: "", rrvalue: "192.0.2.2", rrttl: "3600" }],
         ["dnsAddRecord", { domain: name, rrtype: "AAAA", rrhost: "www", rrvalue: "2001:db8::1", rrttl: "3600" }],
+        [
+          "dnsAddRecord",
+          { domain: name, rrtype: "CAA", rrhost: "", rrvalue: "128:iodef:mailto:ada@example.org", rrttl: "3600" },
+        ],
         ["dnsDeleteRecord", { domain: name, rrid: "r1" }],
         ["dnsDeleteRecord", { domain: name, rrid: "r3" }],
       ]);
@@ -789,13 +802,13 @@ layer(database())("NameSilo", (it) => {
         return Array.map(yield* calls, ([command, { rrhost, rrid }]) => [command, rrid ?? rrhost]);
       });
       const address = { _tag: "A", host: "blog", ttl: 3600, address: Registrar.Ipv4.make("192.0.2.1") } as const;
-      assert.deepStrictEqual(yield* commandsOf([web, mail, text, address]), [
+      assert.deepStrictEqual(yield* commandsOf([web, mail, text, authority, address]), [
         ["dnsListRecords", undefined],
         ["dnsDeleteRecord", "r4"],
         ["dnsAddRecord", "blog"],
       ]);
       const alias = { ...blog, host: "note" };
-      assert.deepStrictEqual(yield* commandsOf([web, mail, alias]), [
+      assert.deepStrictEqual(yield* commandsOf([web, mail, authority, alias]), [
         ["dnsListRecords", undefined],
         ["dnsDeleteRecord", "r3"],
         ["dnsAddRecord", "note"],

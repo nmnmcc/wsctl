@@ -17,6 +17,7 @@ import {
   FieldId,
   IncomingMailId,
   MailFilterId,
+  NetworkIssueId,
   OwnTicketStatusId,
   TicketFeeId,
   TicketId,
@@ -24,13 +25,14 @@ import {
   TicketReplyId,
   TicketRuleId,
 } from "../Ids.ts";
-import { TicketFromMail } from "../Incoming.ts";
-import { ToldIssue } from "../IssueRecords.ts";
+import { Stranger, TicketFromMail } from "../Incoming.ts";
+import { IssueAsAnswer, ToldIssue } from "../IssueRecords.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
 import { Facts } from "../Placeholders.ts";
 import { Redaction } from "../Redaction.ts";
 import { ReplyTimesInput, ReplyTimesView } from "../ReplyTimes.ts";
+import { Refusals } from "../Several.ts";
 import {
   Admission,
   CannedReplyInput,
@@ -43,6 +45,8 @@ import {
   DepartmentView,
   FieldPlaceholder,
   MadeTicket,
+  FilteredMail,
+  FilterMatches,
   MailFilterInput,
   MailFilterView,
   ReadyFilter,
@@ -62,6 +66,7 @@ import {
   TicketOwner,
   TicketPeople,
   TicketRemoval,
+  TicketsAnswer,
   TicketsEdit,
   TicketsHandover,
   TicketSplit,
@@ -192,11 +197,29 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       NeedsOfStaff,
       "support.change",
     ),
+    /**
+     * Makes tickets that have become a part of another one tickets of their own again, by the IDs that they had. Each gets
+     * back its number and all that was in it, and what was written since stays in the other one. That is possible for 30
+     * days, and those that are none any more are left out.
+     */
+    HttpApiEndpoint.post("separate", "/ticket-separations", { payload: SomeTickets, error }).annotate(
+      NeedsOfStaff,
+      "support.change",
+    ),
     /** Changes some tickets in the same way. Those that are gone by now are left out. */
     HttpApiEndpoint.post("editSome", "/ticket-edits", { payload: TicketsEdit, error }).annotate(
       NeedsOfStaff,
       "support.change",
     ),
+    /**
+     * Gives the same answer in some tickets, each in the language of whoever asked there. The answer has those in which
+     * somebody else had written meanwhile, as nothing was said there.
+     */
+    HttpApiEndpoint.post("answerSome", "/ticket-answers", {
+      payload: TicketsAnswer,
+      success: Refusals(TicketId),
+      error,
+    }).annotate(NeedsOfStaff, "support.change"),
     /** Gives some tickets to a department and to somebody there, with a note for them in each. */
     HttpApiEndpoint.post("handOverSome", "/ticket-handovers", { payload: TicketsHandover, error }).annotate(
       NeedsOfStaff,
@@ -250,6 +273,12 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
      * a server with services of theirs, or about none. A guest can be anybody, so there it is all of it.
      */
     HttpApiEndpoint.get("issues", "/tickets/:id/issues", { params, success: Schema.Array(ToldIssue), error }),
+    /** What was told last of an issue with the network, as an answer to those who ask because of it. */
+    HttpApiEndpoint.get("issue", "/ticket-issues/:id", {
+      params: { id: NetworkIssueId },
+      success: IssueAsAnswer,
+      error,
+    }),
     /** What was begun in a ticket and is not sent yet, by the one who asks and by their colleagues. */
     HttpApiEndpoint.get("drafts", "/tickets/:id/drafts", { params, success: Drafts, error }),
     /**
@@ -354,6 +383,12 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     }).annotate(NeedsOfStaff, "support.change"),
     /** The words by which tickets can be found, the most frequent first. */
     HttpApiEndpoint.get("tags", "/ticket-tags", { success: Schema.Array(Tag), error }),
+    /** Whose mails are held in a ticket, and what is known of them, such as whether the mail server found them genuine. */
+    HttpApiEndpoint.get("strangers", "/tickets/:id/held-mails", {
+      params,
+      success: Schema.Array(Stranger),
+      error,
+    }),
     /** Takes a mail into the ticket that was held as its sender is not known there. */
     HttpApiEndpoint.post("admit", "/tickets/:id/held-mails/:reply", {
       params: held,
@@ -550,6 +585,18 @@ export class DeskApi extends HttpApiGroup.make("desk")
       success: MailFilterId,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
+    /** What a filter would have kept out in the last 30 days, had it been there. */
+    HttpApiEndpoint.post("tryMailFilter", "/mail-filter-trials", {
+      payload: MailFilterInput,
+      success: FilterMatches,
+      error,
+    }).annotate(NeedsOfStaff, "support.change"),
+    /** The mails that filters have kept out, the latest first. */
+    HttpApiEndpoint.get("filteredMails", "/filtered-mails", {
+      query: { before: Schema.optionalKey(IncomingMailId) },
+      success: Page(FilteredMail),
+      error,
+    }),
     /** Deletes a filter of mails. */
     HttpApiEndpoint.delete("removeMailFilter", "/mail-filters/:id", { params: mailFilter, error }).annotate(
       NeedsOfStaff,

@@ -683,7 +683,12 @@ the ticket you can
 
 - **Accept** the mail, so that everyone in the ticket sees it,
 - **Accept and send copies**, so that its sender gets the answers from now on and can write to the ticket,
-- **Decline** it, or **Block sender**.
+- **Decline** it, or **Block** its sender.
+
+What is known of its **Sender** stands beside it: whether SPF, DKIM and DMARC have passed, how many mails the log has from the
+same address, and whether somebody in the ticket or an account has it. The first three are from the topmost
+`Authentication-Results` header, where your mail server has to write what it found. An address of a participant whose DMARC
+has failed is probably forged.
 
 The same happens to a mail of a customer if your mail server notes in `Authentication-Results` that DMARC has failed, as its
 sender is probably forged.
@@ -692,9 +697,14 @@ sender is probably forged.
 
 **Settings → Email filters** has filters: the address of a sender, everyone at `@example.com`, the beginning of a
 subject, such as the mark of a spam filter, or words in the subject or the text. A mail that matches one is ignored, and
-stands in the log with the filter that applied. **Block sender** in a ticket adds a filter for an address. Capital and
+stands in the log with the filter that applied. **Block** beside a mail that waits in a ticket adds a filter for an address. Capital and
 small letters are the same to a filter, and the answers of your staff to mails of wsctl are always taken. Filters are
 for mails only: whoever is blocked can still use the pages.
+
+A filter can let in what comes from the address of a customer or of a contact, unless your mail server says that their DMARC
+has failed. Below a new filter stands what it would have kept out in the last 30 days. The list of the filters says who has
+added each, when it last kept a mail out and how many in the last 30 days, and below it are the mails that they have kept out.
+Open one of them to read it and to make a ticket of it.
 
 ### Staff answer by mail
 

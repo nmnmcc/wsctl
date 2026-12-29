@@ -44,6 +44,9 @@ const shape: Readonly<Record<Shape, string>> = {
   file_type: "対応していないファイル形式",
   idn_language: "言語の指定は a～z 以外の文字を含む新しい名前のみ",
   host: "形式：example.com",
+  host_below: "ドメインの下の名前のみ。@ と * は不可",
+  certificate_authority: "形式：letsencrypt.org。認めない場合は ;",
+  report_address: "形式：mailto:security@example.com または https://example.com",
   ip_address: "形式：203.0.113.10",
   alias_alone: "同名の CNAME レコードと他のレコードは併存不可",
   ipv4_address: "形式：203.0.113.10",
@@ -245,6 +248,8 @@ export const common: Common = {
     automatic: "自動決済",
     notice: "決済前のお知らせ",
     days: "日前",
+    day: "毎月の決済日",
+    whenDue: "お支払い期限日",
     limit: "1 回の決済の上限",
     none: "なし",
     next: "決済できないときは次の方法を使用",
@@ -255,6 +260,7 @@ export const common: Common = {
     planned: (moment: string): string => `${moment} 開始予定`,
   },
   priceFrom: (price: string, day: string) => `${day} から ${price}`,
+  priceGuaranteedUntil: "価格の据え置き期限",
   /** Which days something is about. */
   spans: {
     label: "期間",

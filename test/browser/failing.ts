@@ -23,6 +23,7 @@ export const refused = (office: BrowserContext, orderId: string) =>
     message: "",
     isMailed: false,
     endsRunning: false,
+    stopsTransfers: false,
   });
 
 /** Orders a service at a panel for the first customer who is found. The order waits for staff, and nobody has paid it. */
@@ -50,7 +51,7 @@ export const placedOrder = Effect.fn("placedOrder")(function* (
     notes: "",
     isAccepted: false,
     isConfirmed: false,
-    invoicing: "silent",
+    invoicing: { _tag: "Silent" },
   });
   const service = yield* firstOf(office, `services?search=${domain}`);
   const order = yield* firstOf(office, `orders?search=${domain}`);

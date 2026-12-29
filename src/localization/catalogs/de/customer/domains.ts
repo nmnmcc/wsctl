@@ -85,7 +85,7 @@ export const domains: CustomerTexts["domains"] = {
       transfer: (domain) => `Transfer von ${domain}`,
     },
     begin: "Transfer starten",
-    failed: "Transfer fehlgeschlagen",
+    failed: "Transfer nicht zustande gekommen",
     codeSaved: "Transfercode gespeichert",
     from: "Bisheriger Registrar",
     begun: "Transfer begonnen",
