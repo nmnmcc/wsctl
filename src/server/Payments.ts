@@ -6,7 +6,20 @@
  * notification or both.
  */
 import { and, eq, inArray, isNull, max, type SQL, sql } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Redacted, Result, Schema, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Duration,
+  Effect,
+  Option,
+  Order,
+  pipe,
+  Predicate,
+  Redacted,
+  Result,
+  Schema,
+  Struct,
+} from "effect";
 import { Base64Url } from "effect/encoding";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
@@ -1075,6 +1088,12 @@ export const inTurn = { orderBy: { position: "asc", id: "asc" } } as const;
 const keptBy = (customerId: CustomerId) =>
   Database.use(({ read }) => read.query.payMethods.findMany({ ...inTurn, where: { customerId } }));
 
+/** What is kept of a customer that can be charged for one of their records. */
+export const keptFor = Effect.fnUntraced(function* (customerId: CustomerId, about: string) {
+  const pays = yield* Mergers.payingFor(customerId);
+  return Array.filter(yield* keptBy(customerId), ({ id }) => pays(id, about));
+});
+
 /** The payment methods of a customer in the order in which they are charged. */
 export const methodsOf = Effect.fn("Payments.methodsOf")(function* (
   customer: Ways.Payer & { readonly id: CustomerId },
@@ -1091,20 +1110,24 @@ export const methodsOf = Effect.fn("Payments.methodsOf")(function* (
 export const methods = Effect.flatMap(Account, ({ customer }) => methodsOf(customer));
 
 /** What is to be paid with a payment method that is kept: by whom, in which way if one was chosen, and how much. */
-interface Due {
+/** How something is to be paid: through a provider, and with a payment method before any other, if one was chosen. */
+export type Wish = Pick<typeof tables.services.$inferSelect, "gateway" | "payMethodId">;
+export const anyWay: Wish = { gateway: null, payMethodId: null };
+
+interface Due extends Wish {
   readonly payer: Ways.Payer;
-  readonly gateway: GatewayName | null;
   /** Nothing if it is not known yet. */
   readonly amount: Amount.Amount;
 }
 
 /**
  * Which of the payment methods that a customer has left, in their order, are charged for something by themselves. If no
- * way was chosen for it, any can be. A card that has ended is tried only after the others.
+ * way was chosen for it, any can be. The one that was chosen for it goes before the others, and a card that has ended is
+ * tried only after them.
  */
-export const methodsAmong = <A extends Pick<typeof tables.payMethods.$inferSelect, "expires" | "gateway">>(
+export const methodsAmong = <A extends Pick<typeof tables.payMethods.$inferSelect, "expires" | "gateway" | "id">>(
   kept: ReadonlyArray<A>,
-  { amount, gateway, payer }: Due,
+  { amount, gateway, payer, payMethodId }: Due,
   inUse: ReadonlyArray<Ways.WayInUse>,
   today: CalendarDate,
 ): ReadonlyArray<A> => {
@@ -1113,10 +1136,10 @@ export const methodsAmong = <A extends Pick<typeof tables.payMethods.$inferSelec
   const chosen = Array.filter(taking, (way) => way.gateway === gateway);
   const ways = Array.filter(Array.isReadonlyArrayNonEmpty(chosen) ? chosen : taking, Struct.get("atRenewal"));
   const fit = Array.filter(kept, (method) => Array.some(ways, (way) => way.gateway === method.gateway));
-  return [
-    ...Array.filter(fit, (method) => !hasEnded(method, today)),
-    ...Array.filter(fit, (method) => hasEnded(method, today)),
-  ];
+  return Array.sortBy(
+    Order.mapInput(Order.Boolean, (method: A) => hasEnded(method, today)),
+    Order.mapInput(Order.Boolean, ({ id }: A) => id !== payMethodId),
+  )(fit);
 };
 
 /** Whether so much is charged by itself. More than the customer allows, and all of an exempt one, is paid by hand. */
@@ -1136,11 +1159,11 @@ export const charged = Effect.gen(function* () {
   const inUse = yield* Ways.inUse;
   const kept = yield* keptBy(customer.id);
   const pays = yield* Mergers.payingFor(customer.id);
-  return (gateway: GatewayName | null, amount: Amount.Amount, about: string | null): ReadonlyArray<KeptMethod> => {
+  return ({ gateway, payMethodId }: Wish, amount: Amount.Amount, about: string | null): ReadonlyArray<KeptMethod> => {
     const meant = Array.filter(kept, ({ id }) => pays(id, about));
     return isCharged({ ...customer, chargeExempt }, amount)
       ? Array.map(
-          methodsAmong(meant, { payer: customer, gateway, amount }, inUse, today),
+          methodsAmong(meant, { payer: customer, gateway, payMethodId, amount }, inUse, today),
           Struct.pick(["id", "label", "name", "expires"]),
         )
       : [];
@@ -1151,7 +1174,7 @@ export const charged = Effect.gen(function* () {
 export const usual = Effect.gen(function* () {
   const { customer } = yield* Account;
   const { today } = yield* Office;
-  const due = { payer: customer, gateway: null, amount: Amount.zero };
+  const due = { ...anyWay, payer: customer, amount: Amount.zero };
   const [method] = methodsAmong(yield* keptBy(customer.id), due, yield* Ways.inUse, today);
   return {
     method: method === undefined ? null : Struct.pick(method, ["id", "label", "name", "expires"]),
@@ -1165,10 +1188,13 @@ export const usual = Effect.gen(function* () {
  */
 export const chargeOf = Effect.fnUntraced(function* (
   invoice: Parameters<typeof Ledger.balanceOf>[0] &
-    Pick<Ledger.Invoice, "chargeOn" | "chargesTried" | "dueOn" | "gateway" | "hold" | "id" | "owed" | "status">,
+    Pick<
+      Ledger.Invoice,
+      "chargeOn" | "chargesTried" | "dueOn" | "gateway" | "hold" | "id" | "owed" | "payMethodId" | "status"
+    >,
 ) {
   const day = invoice.status === "unpaid" ? Invoices.nextCharge(invoice, yield* Office) : null;
-  const [method, next = null] = (yield* charged)(invoice.gateway, Ledger.balanceOf(invoice), invoice.id);
+  const [method, next = null] = (yield* charged)(invoice, Ledger.balanceOf(invoice), invoice.id);
   return day === null || method === undefined ? null : { day, method, next };
 });
 
@@ -1241,14 +1267,16 @@ const declined = <E, R>(
 
 /** The payment methods with which an invoice of the account is paid by itself, in the order in which they are charged. */
 export const methodsFor = Effect.fnUntraced(function* (
-  invoice: Pick<Ledger.Invoice, "credit" | "gateway" | "id" | "paid" | "payable">,
+  invoice: Wish & Pick<Ledger.Invoice, "credit" | "id" | "paid" | "payable">,
 ) {
   const { customer } = yield* Account;
   const { today } = yield* Office;
-  const pays = yield* Mergers.payingFor(customer.id);
-  const meant = Array.filter(yield* keptBy(customer.id), (method) => pays(method.id, invoice.id));
-  const due = { payer: customer, gateway: invoice.gateway, amount: Ledger.balanceOf(invoice) };
-  return methodsAmong(meant, due, yield* Ways.inUse, today);
+  const due = {
+    ...Struct.pick(invoice, ["gateway", "payMethodId"]),
+    payer: customer,
+    amount: Ledger.balanceOf(invoice),
+  };
+  return methodsAmong(yield* keptFor(customer.id, invoice.id), due, yield* Ways.inUse, today);
 });
 
 /**
@@ -1260,7 +1288,7 @@ export const methodsFor = Effect.fnUntraced(function* (
  * charged, or the customer is told, and one that nobody answered is tried again.
  */
 export const charge = Effect.fn("Payments.charge")(function* (
-  subject: Subject & Pick<Ledger.Invoice, "credit" | "gateway" | "id" | "paid" | "payable">,
+  subject: Subject & Wish & Pick<Ledger.Invoice, "credit" | "id" | "paid" | "payable">,
   before: ReadonlyArray<PayMethodId>,
 ) {
   const { customerId, id } = subject;

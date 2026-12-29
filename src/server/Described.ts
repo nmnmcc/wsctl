@@ -64,11 +64,11 @@ const inMoney = Effect.map(
 export const service = Effect.fnUntraced(function* (row: typeof tables.services.$inferSelect) {
   const { read } = yield* Database;
   const money = yield* inMoney;
-  const { product, server } = yield* known(
+  const { payMethod, product, server } = yield* known(
     read.query.services.findFirst({
       where: { id: row.id },
       columns: { id: true },
-      with: { product: ofProduct, server: { columns: { name: true } } },
+      with: { product: ofProduct, server: { columns: { name: true } }, payMethod: { columns: { label: true } } },
     }),
   );
   return {
@@ -87,7 +87,7 @@ export const service = Effect.fnUntraced(function* (row: typeof tables.services.
     username: text(row.username),
     ip: text(row.ip),
     password: row.password === null ? null : text(Hex.encode(row.password)),
-    gateway: module(row.gateway),
+    gateway: payMethod === null ? module(row.gateway) : text(payMethod.label),
     subscription: text(row.subscription),
     overdueExempt: Answer.make({ isSo: row.overdueExempt }),
     spareUntil: day(row.spareUntil),

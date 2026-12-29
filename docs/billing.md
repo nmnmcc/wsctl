@@ -1097,7 +1097,10 @@ one invoice agree. It decides what is charged: only a payment method kept at tha
 transfer. If a customer who pays by card has none kept, they get one mail at the first try, which leads to the invoice.
 Without a provider, any kept payment method is charged.
 
-Staff change the provider of a service in its form, and that of an unpaid invoice with **Choose the payment provider**.
+Staff change the provider of a service in its form, and that of an unpaid invoice with **Choose the payment provider**. In
+the form of a service they can also choose a [kept payment method](#kept-payment-methods), such as the card of one
+department. It is charged for the renewals of the service before the others, which follow if it is declined. Once it is
+removed or its last month has passed, the others are charged in their order again.
 Customers can pay an invoice through any provider, unless **Choice of payment provider per invoice** is off. Then they
 pay through the one of the invoice.
 

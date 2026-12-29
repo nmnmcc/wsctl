@@ -153,7 +153,7 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
     entries: Array.flatMap(found, ({ count, id, owed }): ReadonlyArray<Debtor> =>
       Array.flatMap(owners, ({ money: { code, decimals }, payMethods, ...stored }) => {
         // They owe it for several invoices, each of which is charged by itself. The oldest comes first.
-        const due = { payer: stored, gateway: null, amount: Amount.zero };
+        const due = { ...Payments.anyWay, payer: stored, amount: Amount.zero };
         const oldest = Option.getOrNull(Option.map(Record.get(overdue, id), Array.headNonEmpty));
         const kept = Array.filter(payMethods, (method) => pays(id, method.id, oldest?.id ?? null));
         const owner = stored.id === id ? customerOf(stored) : undefined;

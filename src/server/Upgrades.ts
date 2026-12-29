@@ -830,6 +830,7 @@ const billed = Effect.fnUntraced(function* (
     } as const,
     orderId: placed.id,
     gateway: situation.service.gateway ?? undefined,
+    payMethodId: situation.service.payMethodId ?? undefined,
   };
 });
 

@@ -9,6 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { MethodField } from "#components/PayMethods";
 import { Head, Part } from "#components/Record";
 import { Notice } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
@@ -214,7 +215,12 @@ export const EditService = Html.component({
                         shared.quantity,
                         shared.nextDue,
                         shared.first,
-                        shared.way,
+                        MethodField(
+                          fields,
+                          words,
+                          { path: "", value, set: (next) => set({ ...value, ...next }) },
+                          service.payMethods,
+                        ),
                       ),
                     shared.subscription,
                   ),

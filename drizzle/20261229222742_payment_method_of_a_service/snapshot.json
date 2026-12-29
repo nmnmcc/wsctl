@@ -1,0 +1,254 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0175d0ac-ef3a-4ca1-bbff-cacc6abab66f",
+  "prevIds": [
+    "99aeea45-e15e-4234-89e9-eb3ecdc47a06",
+    "1ee9750d-bdd5-4a1b-9da8-9e99a0a436c0"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "pay_method_id"
+      ],
+      "writes": [
+        "s|col|public.invoices.pay_method_id",
+        "n|col|public.invoices.pay_method_id",
+        "e|col|public.invoices.pay_method_id"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "pay_method_id"
+      ],
+      "writes": [
+        "s|col|public.services.pay_method_id",
+        "n|col|public.services.pay_method_id",
+        "e|col|public.services.pay_method_id"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoices",
+        "invoices_pay_method_id_index"
+      ],
+      "writes": [
+        "s|idx|public.invoices_pay_method_id_index",
+        "n|idx|public.invoices_pay_method_id_index",
+        "e|idx|public.invoices_pay_method_id_index",
+        "n|rel|public.invoices_pay_method_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoices.pay_method_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "services",
+        "services_pay_method_id_index"
+      ],
+      "writes": [
+        "s|idx|public.services_pay_method_id_index",
+        "n|idx|public.services_pay_method_id_index",
+        "e|idx|public.services_pay_method_id_index",
+        "n|rel|public.services_pay_method_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.pay_method_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoices"
+      ],
+      "writes": [
+        "s|fk|public.invoices.invoices_pay_method_id_pay_methods_id_fkey",
+        "n|fk|public.invoices.invoices_pay_method_id_pay_methods_id_fkey",
+        "e|fk|public.invoices.invoices_pay_method_id_pay_methods_id_fkey",
+        "n|con|public.invoices.invoices_pay_method_id_pay_methods_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|tbl|public.pay_methods",
+        "n|sch|public",
+        "n|col|public.invoices.pay_method_id",
+        "n|col|public.pay_methods.id",
+        "e|uniqueness|public.pay_methods.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|fk|public.services.services_pay_method_id_pay_methods_id_fkey",
+        "n|fk|public.services.services_pay_method_id_pay_methods_id_fkey",
+        "e|fk|public.services.services_pay_method_id_pay_methods_id_fkey",
+        "n|con|public.services.services_pay_method_id_pay_methods_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|tbl|public.pay_methods",
+        "n|sch|public",
+        "n|col|public.services.pay_method_id",
+        "n|col|public.pay_methods.id",
+        "e|uniqueness|public.pay_methods.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "pay_method_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "pay_method_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "invoices_pay_method_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "pay_method_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_pay_method_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "pay_method_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "invoices_pay_method_id_pay_methods_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "pay_method_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "pay_methods",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_pay_method_id_pay_methods_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "pay_method_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "pay_methods",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

@@ -1,13 +1,14 @@
 /** How invoices are charged by themselves, through which provider, and what becomes of cards that end. */
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Number, Redacted, Ref, String, Struct } from "effect";
+import { Array, Effect, Number, Option, Redacted, Ref, String, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { CustomerId, InvoiceId, ServiceId } from "#domain/Ids";
+import type { CustomerId, InvoiceId, PayMethodId, ServiceId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import type { Charging as Rules, OwnChargeFilter } from "#domain/Payments";
+import { ServiceEdit } from "#domain/Services";
 import { CurrencyCode } from "#domain/Text";
 import { computer } from "#plugin/Testing";
 import * as Accounts from "#server/Accounts";
@@ -30,7 +31,7 @@ import * as PaymentTokens from "#server/security/PaymentTokens";
 import * as Services from "#server/Services";
 import * as Transactions from "#server/Transactions";
 
-import { addAdmin, addMember, as, asAdmin } from "../support/desk.ts";
+import { addAdmin, addMember, answerOf, as, asAdmin } from "../support/desk.ts";
 import { charles } from "../support/joining.ts";
 import * as World from "../support/world.ts";
 
@@ -273,10 +274,45 @@ layer(World.layer, { buildPerTest: true })("Several payment methods", (test) => 
       const kept = yield* inquiry(ofAccount(id)(Payments.methods));
       assert.deepStrictEqual(Array.map(kept, Struct.get("expires")), ["2024-12", "2030-01"]);
       const chargedFor = yield* inquiry(ofAccount(id)(Payments.charged));
-      assert.deepStrictEqual(Array.map(chargedFor(null, Amount.make(1000), null), Struct.get("expires")), [
+      assert.deepStrictEqual(Array.map(chargedFor(Payments.anyWay, Amount.make(1000), null), Struct.get("expires")), [
         "2030-01",
         "2024-12",
       ]);
+    }),
+  );
+
+  test.effect("are charged after the one that staff chose for a service, as long as that is kept", () =>
+    Effect.gen(function* () {
+      const { id, service } = yield* renewing();
+      yield* keepCard(id, "tok_1", "2031-01");
+      yield* keepCard(id, "tok_2", "2032-01");
+      const { id: stranger } = yield* World.addCustomer();
+      yield* keepCard(stranger, "tok_3", "2033-01");
+      const last = Effect.fnUntraced(function* (customerId: CustomerId) {
+        const kept = yield* inquiry(ofAccount(customerId)(Payments.methods));
+        return yield* known(Effect.succeed(Option.getOrUndefined(Array.last(kept))));
+      });
+      const { first, ...view } = yield* inquiry(Services.staffView(service.id));
+      const now = Struct.pick(
+        view,
+        Struct.keys(Struct.omit(ServiceEdit.fields, ["password", "billing", "firstAmount"])),
+      );
+      const payWith = (payMethodId: PayMethodId) =>
+        World.onAccount(id, Services.edit(service.id, { ...now, firstAmount: first.amount, payMethodId }));
+      assert.strictEqual(yield* answerOf(payWith((yield* last(stranger)).id)), "NotFound");
+
+      const chosen = yield* last(id);
+      yield* payWith(chosen.id);
+      World.isWith(yield* inquiry(Services.staffView(service.id)), { gateway: "stripe", payMethodId: chosen.id });
+      yield* World.liveThrough("2025-02-01");
+      World.isWith(yield* renewalOf(id), { gateway: "stripe", payMethodId: chosen.id });
+      const charged = Effect.map(inquiry(ofAccount(id)(OwnInvoices.owed)), ({ invoices }) =>
+        Array.map(invoices, ({ charge }) => charge?.method.expires),
+      );
+      assert.deepStrictEqual(yield* charged, ["2032-01"]);
+      yield* Payments.forget(id, chosen.id);
+      assert.deepStrictEqual(yield* charged, ["2031-01"]);
+      World.isWith(yield* inquiry(Services.staffView(service.id)), { gateway: "stripe", payMethodId: null });
     }),
   );
 
@@ -505,7 +541,7 @@ layer(World.layer, { buildPerTest: true })("The provider of an invoice", (test) 
       yield* World.addPayMethod(id);
       const methodsFor = (gateway: GatewayName | null) =>
         Effect.map(inquiry(ofAccount(id)(Payments.charged)), (chargedFor) =>
-          chargedFor(gateway, Amount.make(1000), null),
+          chargedFor({ ...Payments.anyWay, gateway }, Amount.make(1000), null),
         );
       assert.lengthOf(yield* methodsFor("stripe"), 1);
       assert.lengthOf(yield* methodsFor("gocardless"), 1, "a way that is off is as if none was chosen");

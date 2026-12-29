@@ -16,7 +16,6 @@ import { Refused } from "#domain/Errors";
 import { daysOf, type LateTerm, stageAfter, usualPeriods } from "#domain/Extensions";
 import { type BillableId, CustomerId, type DomainId, type ServiceId } from "#domain/Ids";
 import { type DueInvoicing, usualDays } from "#domain/Invoices";
-import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import * as Proration from "#domain/Proration";
@@ -65,6 +64,7 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
+import type * as Payments from "./Payments.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
 import {
   agreedFor,
@@ -994,7 +994,7 @@ const domainRenewals = Effect.fnUntraced(function* (
 /** Lines for what is renewed, with the service or domain that they are about and how its customer likes to pay. */
 interface Renewed {
   readonly about: DomainId | ServiceId;
-  readonly gateway: GatewayName | null;
+  readonly wish: Payments.Wish;
   readonly lines: ReadonlyArray<Invoices.Line>;
 }
 
@@ -1007,15 +1007,22 @@ interface Bill {
 /** The service that an invoice is about: for an add-on the one that it is for. */
 const mainOf = ({ id, parentId }: Services.Service) => parentId ?? id;
 
+/** What all of them agree on. */
+const agreed = <A>(all: ReadonlyArray<A | null>): A | undefined => {
+  const [one, ...others] = Array.dedupe(all);
+  return others.length === 0 ? (one ?? undefined) : undefined;
+};
+
 /** Where everything on an invoice is paid in the same way, so is the invoice. Otherwise customers choose. */
-const gatewayOf = (parts: ReadonlyArray<Renewed>) => {
-  const [gateway, ...others] = Array.dedupe(
-    Array.map(
-      Array.filter(parts, ({ lines }) => lines.length > 0),
-      Struct.get("gateway"),
-    ),
+const wayOf = (parts: ReadonlyArray<Renewed>) => {
+  const wishes = Array.map(
+    Array.filter(parts, ({ lines }) => lines.length > 0),
+    Struct.get("wish"),
   );
-  return others.length === 0 ? (gateway ?? undefined) : undefined;
+  return {
+    gateway: agreed(Array.map(wishes, Struct.get("gateway"))),
+    payMethodId: agreed(Array.map(wishes, Struct.get("payMethodId"))),
+  };
 };
 
 /** Whether one of the IDs in a line is meant, whatever it is of. No two records have the same one. */
@@ -1042,23 +1049,31 @@ const renew = Effect.fnUntraced(function* <E, R>(
 
   const renewal = Effect.fnUntraced(function* <F, S>(
     about: DomainId | ServiceId,
-    gateway: GatewayName | null,
+    wish: Payments.Wish,
     of: Option.Option<Repeated>,
     bill: (periods: Array.NonEmptyReadonlyArray<Cycle.Period>) => Effect.Effect<ReadonlyArray<Invoices.Line>, F, S>,
   ) {
     const periods = Option.isNone(of) ? [] : yield* choose(of.value);
-    return { about, gateway, lines: Array.isReadonlyArrayNonEmpty(periods) ? yield* bill(periods) : [] };
+    return {
+      about,
+      wish,
+      lines: Array.isReadonlyArrayNonEmpty(periods) ? yield* bill(periods) : [],
+    };
   });
   const renewed: ReadonlyArray<Renewed> = [
     // Add-ons come after the service that they are for.
     ...(yield* Effect.forEach(Array.sort(services, Order.mapInput(Order.String, mainOf)), (service) =>
       Effect.flatMap(repeated(service), (of) =>
-        renewal(mainOf(service), service.gateway, of, (periods) => serviceLines(service, buyer, periods)),
+        renewal(mainOf(service), service, of, (periods) => serviceLines(service, buyer, periods)),
       ),
     )),
     ...(yield* Effect.forEach(domains, (domain) =>
-      renewal(domain.id, domain.gateway, Option.some(repeatedDomain(domain)), (periods) =>
-        Effect.flatMap(extensionOf(domain), (extension) => domainRenewals(domain, extension, buyer, periods)),
+      renewal(
+        domain.id,
+        { gateway: domain.gateway, payMethodId: null },
+        Option.some(repeatedDomain(domain)),
+        (periods) =>
+          Effect.flatMap(extensionOf(domain), (extension) => domainRenewals(domain, extension, buyer, periods)),
       ),
     )),
   ];
@@ -1101,7 +1116,7 @@ const renew = Effect.fnUntraced(function* <E, R>(
       lines: [...lines, ...Array.map(beside, Struct.get("line"))],
       due: Array.reduce(days, days[0] ?? today, CalendarDate.min),
       owed: true,
-      gateway: gatewayOf(parts),
+      ...wayOf(parts),
       announce: announced && (lines.length > 0 || Array.some(beside, ({ terms }) => terms.notify)),
     });
   });

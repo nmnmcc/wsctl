@@ -2915,9 +2915,14 @@ layer(services, {
       yield* asked(() => line("Domain").getByText("Same", { exact: true }).waitFor());
       yield* asked(() => page.getByRole("button", { name: "Read again" }).click());
       yield* asked(() => page.locator("main form [name=notes]").fill("Asked for a quiet server"));
+      const method = page.getByLabel("Payment method", { exact: true });
+      yield* asked(() => method.selectOption({ label: "Visa •••• 4242" }));
+      const chosen = yield* asked(() => method.inputValue());
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
       yield* asked(() => page.waitForURL(/\/admin\/services\/[\da-f-]{36}$/u));
       yield* asked(() => page.getByText("Asked for a quiet server").waitFor());
+      yield* asked(() => page.goto(`${page.url()}/edit`, { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => method.inputValue()), chosen);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

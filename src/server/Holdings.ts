@@ -101,7 +101,7 @@ const giveService = Effect.fnUntraced(function* (
   yield* writer.update(projects).set({ serviceId: null }).where(inArray(projects.serviceId, ids));
   // Whom its customer has let into the panel is none of the next one's business.
   yield* writer.delete(passes).where(inArray(passes.serviceId, ids));
-  yield* writer.update(services).set({ orderId: null, gateway: null }).where(own);
+  yield* writer.update(services).set({ orderId: null, gateway: null, payMethodId: null }).where(own);
   yield* Effect.forEach(unpaid, ({ one }) => Provisioning.leaveUser(one), { discard: true });
   // Its add-ons follow.
   yield* Services.update(id, { customerId: to });

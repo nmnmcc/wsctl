@@ -76,7 +76,14 @@ const ofPayments = {
 
 /** What the list reads of an invoice beside what every list does. */
 const ofOwn = {
-  columns: { ...Billing.ofEntry.columns, owed: true, gateway: true, chargeOn: true, chargesTried: true },
+  columns: {
+    ...Billing.ofEntry.columns,
+    owed: true,
+    gateway: true,
+    payMethodId: true,
+    chargeOn: true,
+    chargesTried: true,
+  },
   with: {
     ...Billing.ofEntry.with,
     items: { ...ofPurchase, columns: { ...ofPurchase.columns, standing: true }, where: {} },

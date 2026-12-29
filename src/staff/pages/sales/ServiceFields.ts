@@ -4,7 +4,6 @@ import { UiHttpApi } from "effect/ui";
 
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { WayField } from "#components/PayMethods";
 import type { Wording } from "#components/Words";
 import { Cycle, isRecurring } from "#domain/Cycle";
 import type { Currency } from "#domain/Money";
@@ -22,7 +21,7 @@ export class ListPlaces extends UiHttpApi.QueryService<ListPlaces>()("staff/List
   endpoint: "places",
 }) {}
 
-type Written = Omit<typeof ServiceEdit.Encoded, "status">;
+type Written = Omit<typeof ServiceEdit.Encoded, "payMethodId" | "status">;
 
 /** How it is billed: how often, and unless that is once, how much from which day on. */
 const BillingFields = <M, Whole extends object>(
@@ -216,7 +215,6 @@ export const ServiceFields = <M, Whole extends object>(
     ip: isPlaced && fields.text(Form.at(record, "ip"), { label: sales.ip }),
     ...BillingFields(words, texts, fields, Form.at(record, "billing"), currency),
     first: fields.amount(Form.at(record, "firstAmount"), currency, { label: sales.first }),
-    way: WayField(fields, words, Form.at(record, "gateway")),
     subscription: fields.text(Form.at(record, "subscription"), {
       label: own.subscription,
       hint: own.subscriptionHint,
