@@ -80,7 +80,7 @@ export const lived = Effect.gen(function* () {
     minimumPayout: 1,
     projects: true,
     projectsShown: ["tasks"],
-    creditToBank: true,
+    creditPaidOut: true,
   });
   yield* operation(
     Hooks.add({

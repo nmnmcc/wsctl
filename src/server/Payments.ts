@@ -17,6 +17,7 @@ import type { CalendarDate } from "#domain/CalendarDate";
 import { NotFound, Refused } from "#domain/Errors";
 import {
   type CorrectionId,
+  type CreditEntryId,
   CustomerId,
   type InvoiceId,
   type PayableId,
@@ -45,6 +46,7 @@ import {
   type Refund,
   type Side,
   type Unpaid,
+  type WayToOrder,
   type WayToPay,
   type WayView,
 } from "#domain/Payments";
@@ -122,6 +124,8 @@ export interface Subject extends Payables.Payment {
   readonly part?: Amount.Amount | undefined;
   /** Whether the customer has agreed that what they pay with is kept. */
   readonly keeps?: boolean | undefined;
+  /** Whether what they pay with stands in the form of the provider already. */
+  readonly inFields?: boolean | undefined;
   /** With what somebody else pays for the customer. */
   readonly link?: {
     readonly token: Redacted.Redacted;
@@ -635,7 +639,7 @@ const dueOf = (invoices: ReadonlyArray<Ledger.Invoice>, part: Amount.Amount | un
 
 /** What is paid, as a processor sees it. */
 const payableOf = Effect.fnUntraced(function* (
-  { id, keeps = false, link, order, part }: Subject,
+  { id, inFields = false, keeps = false, link, order, part }: Subject,
   gateway: GatewayName,
 ) {
   const { settings } = yield* Office;
@@ -657,6 +661,7 @@ const payableOf = Effect.fnUntraced(function* (
           payer: customer,
           holder: customer,
           keeps,
+          inFields,
           returnUrl: yield* order === undefined ? returnPage(id, gateway) : orderReturnPage(order, gateway),
           cancelUrl: yield* Payables.pageOf({ id, order }),
         }
@@ -1360,12 +1365,22 @@ const providerNamed = Effect.gen(function* () {
   return (gateway: string): gateway is GatewayName => Schema.is(GatewayName)(gateway) && modules.has(gateway);
 });
 
-/** What of each payment an invoice still holds, the first one first. */
+/** What of each payment an invoice still holds, the first one first, without what is on its way back already. */
 const restsIn = Effect.fnUntraced(function* (invoice: Pick<Ledger.Invoice, "id">) {
   const { read } = yield* Database;
   const shares = yield* read.query.allocations.findMany({
     where: { invoiceId: invoice.id },
-    with: { transaction: { with: Ledger.withShares } },
+    with: {
+      transaction: {
+        with: {
+          ...Ledger.withShares,
+          awaited: {
+            where: { outcome: { isNull: true }, entry: { correction: { invoiceId: invoice.id } } },
+            with: { entry: { columns: { amount: true } } },
+          },
+        },
+      },
+    },
     orderBy: { transactionId: "asc" },
   });
   return pipe(
@@ -1374,12 +1389,13 @@ const restsIn = Effect.fnUntraced(function* (invoice: Pick<Ledger.Invoice, "id">
     Array.map((payment) => ({
       payment: payment.id,
       gateway: payment.gateway,
-      rest: Amount.sumAll(
-        Array.map(
+      rest: Amount.sumAll([
+        ...Array.map(
           Array.filter(Ledger.leftOf(payment).parts, ({ invoiceId }) => invoiceId === invoice.id),
           Struct.get("amount"),
         ),
-      ),
+        ...Array.map(payment.awaited, ({ entry }) => entry.amount),
+      ]),
     })),
   );
 });
@@ -1433,6 +1449,8 @@ const refundThroughGateway = Effect.fnUntraced(function* (
   id: TransactionId,
   amount: Amount.Amount,
   terms: Terms,
+  /** What of it the credit of the customer holds for this. */
+  held = Amount.zero,
 ) {
   const { left, money, payment } = yield* inquiry(
     ofAccount(customerId)(
@@ -1450,7 +1468,7 @@ const refundThroughGateway = Effect.fnUntraced(function* (
         const invoices = yield* read.query.invoices.findMany({ where: { id: { in: ids } } });
         const noted = Array.isReadonlyArrayEmpty(found.credit) ? Ledger.leftOf(found).rest : Amount.zero;
         // What nobody holds any more has become credit, which the customer may have spent.
-        const there = Amount.sumAll([noted, customer.credit, ...Array.map(invoices, Ledger.heldBy)]);
+        const there = Amount.sumAll([noted, held, customer.credit, ...Array.map(invoices, Ledger.heldBy)]);
         if (amount > there) return yield* Ledger.refuse("amount_exceeds_credit");
         // A payment that the processor took in another currency goes back in that one, in the same share.
         const taking = Ledger.takingOf(found, amount);
@@ -1527,6 +1545,29 @@ export const refund = Effect.fn("Payments.refund")(
   },
   (effect, id) => exclusively(`payment:${id}`)(effect),
 );
+
+/** Pays back credit that is held for that, in the way in which it came. What is over already is left alone. */
+export const refundHeld = Effect.fn("Payments.refundHeld")(function* (entryId: CreditEntryId) {
+  const find = inquiry(
+    Effect.gen(function* () {
+      const { read } = yield* Database;
+      return yield* asked(
+        read.query.creditRefunds.findFirst({
+          where: { entryId },
+          with: { entry: { with: { correction: { columns: { invoiceId: true, reason: true } } } } },
+        }),
+      );
+    }),
+  );
+  const { paymentId } = yield* find;
+  yield* Effect.gen(function* () {
+    const { entry, outcome } = yield* find;
+    const { correction, customerId } = entry;
+    if (outcome !== null || correction === null) return;
+    const amount = Amount.negate(entry.amount);
+    yield* refundThroughGateway(customerId, paymentId, amount, { notify: true, ...correction }, amount);
+  }).pipe(exclusively(`payment:${paymentId}`));
+});
 
 /** Takes money out of the books that never moved. The invoices that it paid are owed again. */
 export const strike = Effect.fn("Payments.strike")(
@@ -1607,6 +1648,49 @@ export const seen = Effect.fnUntraced(function* (names: ReadonlyArray<GatewayNam
       ? Result.succeed({ gateway, name, pay: module.nature.pay, keeps, arrivesIn } satisfies WayToPay)
       : Result.failVoid;
   });
+});
+
+/** The processors whose form can stand beside an order. */
+const besideOrders = remembering<ReadonlyArray<GatewayName>>()(
+  "besideOrders",
+  Effect.flatMap(available, (names) =>
+    Effect.filter(names, (name) =>
+      Modules.gateway(name).pipe(
+        Effect.map(({ fields }) => fields !== undefined),
+        Effect.orElseSucceed(() => false),
+      ),
+    ),
+  ).pipe(Effect.withSpan("Payments.besideOrders")),
+);
+
+/** What the form of a processor needs for an amount, if it can stand beside an order. One that does not take it has none. */
+const fieldsFor = Effect.fnUntraced(function* (
+  gateway: GatewayName,
+  payer: Pick<Holder, "country" | "language">,
+  owed: Money,
+) {
+  const { fields } = yield* Modules.gateway(gateway);
+  if (fields === undefined || owed.amount === 0) return null;
+  const converted = yield* conversionOf(null, gateway, owed);
+  return yield* fields(Option.match(converted, { onNone: () => owed, onSome: Struct.get("taken") }), payer);
+});
+
+/** The ways in which somebody can pay for an order that costs so much now, with the forms that can stand beside it. */
+export const seenAtOrder = Effect.fnUntraced(function* (
+  payer: Ways.Payer & Pick<Holder, "country" | "language">,
+  owed: Money,
+) {
+  const ways = yield* seen(yield* forOrder(payer, owed.amount));
+  const beside = yield* besideOrders;
+  return yield* Effect.forEach(ways, (way) =>
+    Array.contains(beside, way.gateway)
+      ? fieldsFor(way.gateway, payer, owed).pipe(
+          // Whoever orders is told why it does not take the amount once they pay with it.
+          Effect.orElseSucceed(() => null),
+          Effect.map((fields): WayToOrder => ({ ...way, fields })),
+        )
+      : Effect.succeed<WayToOrder>({ ...way, fields: null }),
+  );
 });
 
 /**

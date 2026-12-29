@@ -68,6 +68,9 @@ const converted = ({ name, values }: ReturnType<typeof shown>) => ({
 const listing = (...servers: ReadonlyArray<ReturnType<typeof shown>>): Reply =>
   json({ command: "list-domains", status: "success", data: Array.map(servers, converted) });
 
+/** One thing that a program lists, with its values. */
+const named = (name: string, values: object) => json({ status: "success", data: [{ name, values }] });
+
 const parametersOf = ({ body }: Received): Readonly<Record<string, string>> =>
   Record.fromEntries(new URLSearchParams(body));
 
@@ -377,6 +380,27 @@ layer(database())("Virtualmin", (it) => {
       assert.deepStrictEqual(yield* programs, [
         lookedUp,
         ["modify-domain", { domain: "example.com", pass: "s3cret&=x" }],
+      ]);
+    }),
+  );
+
+  it.effect("tells what takes the space of a server, with the mail apart from the files among which it lies", () =>
+    Effect.gen(function* () {
+      const { panel, programs } = yield* open({
+        "list-domains": listing(shown("example.com", { "Server byte quota used": `${120 * 2 ** 20}` })),
+        "list-databases": named("shop", { type: ["mysql"], byte_size: [`${5 * 2 ** 20}`] }),
+        "list-users": named("info", { mail_file_byte_size: [`${20 * 2 ** 20}`] }),
+      });
+      assert.deepStrictEqual(yield* panel.space?.(account) ?? Effect.die("Nothing is told."), {
+        files: 100,
+        databases: 5,
+        mail: 20,
+        eachDatabase: [{ name: "shop", megabytes: 5 }],
+        folders: null,
+      });
+      assert.deepInclude(yield* programs, [
+        "list-users",
+        { domain: "example.com", "include-owner": "", "mail-size": "", multiline: "" },
       ]);
     }),
   );

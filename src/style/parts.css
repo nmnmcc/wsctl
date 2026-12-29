@@ -1666,7 +1666,8 @@ a > :has(> .breaking) {
   margin-inline: 0;
 }
 @container list (width >= 40em) {
-  .list tbody td .icon-button:not(.icon-button-bare, .menu > *) {
+  /* One that copies the text before it is as high as its line. */
+  .list tbody td .icon-button:not(.icon-button-bare, .menu > *, .copyable > *) {
     margin-block: -0.5rem;
     vertical-align: top;
   }

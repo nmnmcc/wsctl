@@ -500,7 +500,9 @@ export const Checkout = Html.component({
         referrer: contents.referral?.code ?? null,
         registrant: Option.getOrNull(who),
         ways: paidBy,
+        isBasket: true,
       });
+      const mayPay = session === null || mayAccess(session, "billing");
       const taxId = quote?.taxId ?? null;
 
       /** What the form of an order is made of, once it is there. */
@@ -509,7 +511,7 @@ export const Checkout = Html.component({
       ) =>
         Loaded(h, words, h.queries.priced, (first) => {
           const priced = Option.getOrElse(known, () => first);
-          return view({ priced, paidBy: orderWays(words, usableIn(h.queries.methods), priced.quote.ways) });
+          return view({ priced, paidBy: orderWays(words, usableIn(h.queries.methods), priced.quote.ways, mayPay) });
         });
 
       const ofCustomer = (reader: CustomerSession, buyer: Known) => {

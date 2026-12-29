@@ -644,6 +644,7 @@ export const vocabulary: Messages["vocabulary"] = {
     sync: "查詢網域狀態",
     nameservers: "設定網域的名稱伺服器",
     contacts: "設定網域的聯絡資料",
+    lock: "設定網域的轉移鎖",
     idProtection: "設定網域的註冊資訊保護",
     forwards: "停止網域的郵件轉寄",
     leads: "將網域轉到網站",

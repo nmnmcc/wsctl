@@ -30,7 +30,8 @@ export { addonPrefix, type Limit, limits, type MachineAction, type Shortcut } fr
 export type { PanelPackage as Package } from "#domain/Packages";
 export type { ArrivalCheck } from "#domain/Relocations";
 export type { Usage } from "#domain/Services";
-export type { BackupPart, BackupTime, SiteBackup } from "#domain/SiteBackups";
+export type { SpaceUse } from "#domain/Space";
+export type { BackupPart, BackupTime, BackupTurn, PackContent, SiteBackup } from "#domain/SiteBackups";
 export {
   type Fate,
   type Mailbox,
@@ -53,11 +54,15 @@ export type {
   Origin,
   Owner,
   Panel,
+  Archive,
   PanelBackups,
   PanelDriver,
   PanelMail,
   PanelRedirects,
   PanelRelocation,
+  PanelRestoring,
+  AccountKey,
+  PanelKeys,
   Presence,
   Reached,
   RestoreState,

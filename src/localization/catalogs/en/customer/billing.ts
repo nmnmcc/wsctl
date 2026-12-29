@@ -186,6 +186,13 @@ export const billing = {
     details: "Details",
     /** What became of it. */
     states: { Invoice: "Deducted", Credit: "Credited", Refund: "Refunded" },
+    /** What became of the credit that a credit note gave, and of sending it back to what the invoice was paid with. */
+    uses: "Use of the credit",
+    left: "Remaining",
+    atOnce: "Immediate",
+    takesDays: "Takes a few days",
+    requested: "Refund requested",
+    underWay: (amount: string) => `Refund of ${amount} under way`,
     part: "Item",
     was: "Before",
     change: "Correction",

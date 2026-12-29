@@ -85,6 +85,13 @@ export const domains = {
     begin: "Start transfer",
     failed: "Transfer failed",
     codeSaved: "Transfer code saved",
+    /** The transfer, once it has begun. */
+    from: "Current registrar",
+    begun: "Transfer started",
+    comesBy: "Completed by",
+    expiresThen: "New expiry date",
+    /** What it waits for. */
+    steps: { checks: "Being checked", consent: "Awaiting confirmation by email", release: "Awaiting release" },
   },
   dns: {
     keptAt: (servers: string) => `Records kept at ${servers}`,

@@ -880,7 +880,10 @@ what of it came back. The lines can be kept as a CSV file.
 Contacts read there about services and domains what they may see of them.
 
 Payments name the card or the account that was charged if the payment provider tells it, such as Visa •••• 4242, and
-the provider otherwise.
+the provider otherwise. Each has a page of its own, to which its reference leads: which invoices got how much of it, what
+became credit, what went back since, and for each service and domain that it was for until when that is paid and what is due
+next. **Receipt** there is a PDF for all of it, and one for each invoice if it paid several. A refund has such a page too, which
+leads to the payment.
 
 ### Several invoices at once
 
@@ -967,7 +970,7 @@ a mail says what was changed, why, and how much credit there is now.
 
 ### Payouts to a bank account
 
-With **Payout of credit to bank accounts** and **Payout of commission to bank accounts**, which are both off at first,
+With **Payout of credit** and **Payout of commission to bank accounts**, which are both off at first,
 customers can ask you to send them their credit, or what they have [earned](#affiliates). They do it on their page
 **Credit** or **Affiliate program**, with the amount and the holder and number of the account, and enter their password.
 Next time they can choose the same account again, of which the page shows only how its number ends. A mail confirms what
@@ -1754,6 +1757,14 @@ invoice, became credit, or went back to the card or account that had paid. Above
 this year come to, and how many there are. The list can be narrowed down by kind, by where the money went and by year, searched
 by number, and kept as a CSV file. The page of a credit note or debit note has its lines and both parties, and shows the invoice
 before and after it.
+
+If a credit note gave credit, its page says what became of that: what it has paid for, and what is left. All credit is alike, so
+what the account had first counts as used first. With **Payout of credit** in **Settings → Invoices**, customers can have what is
+left go back to the card or account that had paid the invoice, instead of keeping it as credit. That needs a payment provider that
+pays back, and is no more than came through it. wsctl takes the credit at once, so that nothing else is paid with it meanwhile,
+and asks the provider for the refund. If the provider rejects it, the credit is there again, and the
+[job](operating.md#work-in-the-background) that failed says why. What came by a transfer does not go back like this: for that there is the
+[payout to a bank account](#payouts-to-a-bank-account).
 
 All of this is in the menu on the page of the invoice, under **Correct**.
 

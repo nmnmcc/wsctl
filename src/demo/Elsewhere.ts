@@ -40,6 +40,7 @@ import { Money } from "#domain/Money";
 import { Rate } from "#domain/Rate";
 import { Fingerprint } from "#domain/Servers";
 import { addressIn } from "#domain/Site";
+import type { SpaceUse } from "#domain/Space";
 import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { Received } from "#plugin/Testing";
 import { Mailboxes } from "#server/mail/Mailboxes";
@@ -170,6 +171,26 @@ const known = <A, E, R>(found: Effect.Effect<Option.Option<A>, E, R>): Effect.Ef
     Option.match({ onNone: () => refused("There is no such thing here."), onSome: Effect.succeed }),
   );
 
+/** What takes the space of a website, which comes to what it uses. */
+const spaceIn = ({ username }: Panel.Held): SpaceUse => {
+  const all = 400 + (Math.abs(Hash.string(username)) % 4000);
+  const day = DateTime.makeUnsafe("2026-12-01T09:00:00Z");
+  return {
+    files: all * 0.75,
+    databases: all * 0.05,
+    mail: all * 0.2,
+    eachDatabase: [
+      { name: `${username}_shop`, megabytes: all * 0.04 },
+      { name: `${username}_blog`, megabytes: all * 0.01 },
+    ],
+    folders: [
+      { path: "/uploads", megabytes: all * 0.45, files: 4812, changedAt: day },
+      { path: "/old-shop", megabytes: all * 0.2, files: 18_240, changedAt: day },
+      { path: "/themes", megabytes: all * 0.04, files: 731, changedAt: day },
+    ],
+  };
+};
+
 const panel = Effect.map(
   Effect.all([Elsewhere, Site, Effect.context<SecureRandom.SecureRandom>()]),
   ([{ accounts }, { url }, random]) => {
@@ -275,6 +296,33 @@ const panel = Effect.map(
         setUnmatched: () => Effect.void,
       },
     };
+    // One is made each night, and thirty of them are kept. What is in them is nothing that a demo could hand out.
+    const keeping: Pick<Panel.Panel, "backups"> = {
+      backups: {
+        all: ({ username }) =>
+          Effect.map(DateTime.now, (now) => ({
+            backups: Array.makeBy(30, (index) => {
+              const megabytes = 380 + (Math.abs(Hash.string(username)) % 3600) - index * 6;
+              const day = CalendarDate.addDays(CalendarDate.ofInstant(DateTime.makeZonedUnsafe(now)), -index);
+              return {
+                id: day,
+                madeAt: day,
+                parts: ["files", "databases", "mail"] as const,
+                megabytes,
+                partMegabytes: { files: megabytes * 0.75, databases: megabytes * 0.05, mail: megabytes * 0.2 },
+              };
+            }),
+            most: null,
+          })),
+        schedule: () => Effect.succeed([{ _tag: "Daily", weekdays: [0, 1, 2, 3, 4, 5, 6], kept: 30 }]),
+        restoring: {
+          always: ["files", "mail"],
+          passwords: ["mail"],
+          restore: () => Effect.void,
+          restored: () => Effect.succeed("done"),
+        },
+      },
+    };
     /** Any panel, with as much of it as its plugin says that it can do. */
     return ({ driver, fields, name, nature }: Panel.PanelModule): Panel.PanelDriver => ({
       test: () => Effect.void,
@@ -286,7 +334,11 @@ const panel = Effect.map(
         const played = panelOf(Predicate.hasProperty(settings, plan) ? globalThis.String(settings[plan]) : "");
         return Effect.succeed({
           ...(Array.contains(choosing, name) ? newPasswords(played) : played),
-          ...(name === "cpanel" && mailing),
+          ...(name === "cpanel" && {
+            ...mailing,
+            ...keeping,
+            space: (account: Panel.Held) => Effect.succeed(spaceIn(account)),
+          }),
           ...(Array.isReadonlyArrayNonEmpty(nature.actions) && {
             ...(Array.contains(watching, name) && { machine }),
             act: Struct.pick(acts, nature.actions),

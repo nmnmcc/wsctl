@@ -163,6 +163,22 @@ export const Element = Schema.TaggedUnion({
 export type Element = typeof Element.Type;
 
 /**
+ * What the form of a processor needs to stand on a page before there is a payment, such as beside an order that is still
+ * to be placed. There is no secret in it.
+ */
+export const ProviderFields = Schema.TaggedUnion({
+  Stripe: {
+    publishableKey: Schema.String,
+    locale: StripeLocale,
+    /** What is to be paid, as the whole number that Stripe writes it as. */
+    amount: Schema.Int,
+    /** The code of the currency in small letters, as Stripe writes it. */
+    currency: Schema.String,
+  },
+});
+export type ProviderFields = typeof ProviderFields.Type;
+
+/**
  * What can become of what somebody pays with, if they want that: nothing, or it is kept, or it is also charged by itself
  * when something is due.
  */
@@ -182,6 +198,14 @@ export const WayToPay = Schema.Struct({
   arrivesIn: Schema.NullOr(Schema.Int),
 });
 export type WayToPay = typeof WayToPay.Type;
+
+/** A way to pay for what is about to be ordered. */
+export const WayToOrder = Schema.Struct({
+  ...WayToPay.fields,
+  /** The form of its processor, if that can stand beside the order and take what they pay with before it is placed. */
+  fields: Schema.NullOr(ProviderFields),
+});
+export type WayToOrder = typeof WayToOrder.Type;
 
 /** A way to pay something, with the currency that it takes instead of the one of the customer, if it takes another. */
 export const OfferedWay = Schema.Struct({

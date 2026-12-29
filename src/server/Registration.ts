@@ -153,8 +153,12 @@ const registering = (subject: Subject) =>
 
 export const register = (subject: Subject) => ordering(subject, "register", registering(subject));
 
-const transferring = (subject: Subject) =>
-  perform(subject, {
+const transferring = Effect.fnUntraced(function* (subject: Subject) {
+  const { name: awaited } = yield* domainAt(subject);
+  // Once it is here, its registry names another registrar and another day.
+  const before = yield* Whois.record(awaited);
+  const [from, until] = before._tag === "Registered" ? [before.registrar, before.expiresOn] : [null, null];
+  return yield* perform(subject, {
     name: "transfer",
     begin: (domain) =>
       Effect.gen(function* () {
@@ -164,13 +168,21 @@ const transferring = (subject: Subject) =>
         return { ...order, authCode: authCode === null ? null : yield* vault.open("authCode", authCode) };
       }),
     ask: (registrar, order) => registrar.transfer(order),
-    record: ({ customerId, id }) =>
+    record: ({ customerId, expiresOn, id }) =>
       Effect.gen(function* () {
-        yield* Domains.update(id, { status: "pending_transfer", orderedFrom: null, transferFailure: null });
+        const { now } = yield* Office;
+        yield* Domains.update(id, {
+          status: "pending_transfer",
+          course: { from, begunAt: now, progress: null },
+          expiresOn: until ?? expiresOn,
+          orderedFrom: null,
+          transferFailure: null,
+        });
         yield* Failures.settleRegistration(id);
         yield* mailCustomer(customerId, { _tag: "DomainTransferBegun", domainId: id });
       }),
   });
+});
 
 /** Asks for a domain that is at another registrar. It arrives days later, which the daily work notices. */
 export const transfer = (subject: Subject) => ordering(subject, "transfer", transferring(subject));
@@ -211,7 +223,11 @@ export const renew = (subject: Subject) =>
  * transfer too, as most reasons are theirs to remove. Then they can begin it again.
  */
 const didNotCome = Effect.fnUntraced(function* ({ customerId, id, kind, name }: Domains.Domain, reason: string) {
-  yield* Domains.update(id, { status: "pending", ...(kind === "transfer" ? { transferFailure: reason } : {}) });
+  yield* Domains.update(id, {
+    status: "pending",
+    course: null,
+    ...(kind === "transfer" ? { transferFailure: reason } : {}),
+  });
   yield* Failures.record({ _tag: "Registrar", domainId: id, work: kind }, name, { _tag: "Elsewhere", detail: reason });
   if (kind === "transfer") yield* mailCustomer(customerId, { _tag: "DomainTransferFailed", domainId: id, reason });
 });
@@ -219,13 +235,18 @@ const didNotCome = Effect.fnUntraced(function* ({ customerId, id, kind, name }: 
 /** What the customer is told once something is done for a domain. */
 const news = { register: "DomainRegistered", transfer: "DomainTransferred", renew: "DomainRenewed" } as const;
 
-const hasCome = Effect.fnUntraced(function* ({ customerId, id, kind }: Domains.Domain) {
+const hasCome = Effect.fnUntraced(function* ({ arrival, customerId, id, kind }: Domains.Domain) {
   const { settings } = yield* Office;
-  yield* Domains.update(id, { status: "active" });
+  yield* Domains.update(id, { status: "active", course: null });
   yield* mailCustomer(customerId, { _tag: news[kind], domainId: id });
   yield* SiteLeads.begin(id);
+  if (kind !== "transfer") return;
   // Not every registrar takes more than the registrant with a transfer.
-  if (kind === "transfer" && Predicate.isNotNull(settings.domainContact)) yield* orderWork(id, "contacts");
+  const others = Predicate.isNotNull(settings.domainContact) ? ["contacts" as const] : [];
+  const locks = arrival.isLocked === null ? [] : ["lock" as const];
+  yield* Effect.forEach(Array.union(arrival.works, [...others, ...locks]), (work) => orderWork(id, work), {
+    discard: true,
+  });
 });
 
 /** What the record of a domain says once it follows what its registrar knows. */
@@ -283,9 +304,13 @@ export const sync = (subject: Subject) =>
         // Until it has come, the registry says when it would expire at the former registrar.
         const days = !isComing || domain.kind !== "transfer" ? Domains.expiring : Domains.arriving;
         const isOnItsWay = isComing && domain.kind === "transfer" && status !== "active";
+        const { progress } = information;
         yield* Domains.update(id, {
           ...(Predicate.isNull(expiresOn) ? {} : isOnItsWay ? { expiresOn } : days(domain, expiresOn)),
-          nameservers,
+          // Those that were chosen before it came are told to its registrar only now.
+          nameservers:
+            isComing && Array.contains(domain.arrival.works, "nameservers") ? domain.nameservers : nameservers,
+          ...(domain.course !== null && progress !== undefined ? { course: { ...domain.course, progress } } : {}),
         });
         if (status === before) return;
         if (status === "pending") yield* didNotCome(domain, information.reason ?? "");
@@ -339,6 +364,8 @@ const jobs = {
     Effect.flatMap(domainAt(subject), ({ registrant }) =>
       Management.applyContacts(subject, onlyRegistrant(registrant)),
     ),
+  lock: (subject) =>
+    Effect.flatMap(domainAt(subject), ({ arrival }) => Management.applyLock(subject, arrival.isLocked === true)),
   idProtection: Management.applyProtection,
   forwards: Management.applyForwards,
   agreedForwards: Management.passAgreed,

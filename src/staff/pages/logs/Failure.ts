@@ -106,6 +106,7 @@ const places: Readonly<Record<Task, Place | null>> = {
   sync: connected("registrar"),
   nameservers: connected("registrar"),
   contacts: connected("registrar"),
+  lock: connected("registrar"),
   idProtection: connected("registrar"),
   forwards: connected("registrar"),
   agreedForwards: connected("registrar"),

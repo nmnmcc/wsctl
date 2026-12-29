@@ -35,14 +35,21 @@ import {
   PlaceFields,
 } from "../entrance/Opening.ts";
 import { Begun } from "./Begun.ts";
+import { losing, ordering } from "./BesideOrder.ts";
 import { PurchaseOrder } from "./OrderFields.ts";
-import { Ordering, OrderInput, type OrderWritten, placementOf } from "./Ordering.ts";
+import { ChosenWay, Ordering, OrderInput, type OrderWritten, placementOf, wayChosen } from "./Ordering.ts";
 import { OrderPart } from "./OrderPart.ts";
 
 /** Whoever has come back from another service signs in with it from now on, and anybody else with a code from a mail. */
 export class PlaceFirstOrder extends Command.Service<PlaceFirstOrder>()("customer/PlaceFirstOrder", {
   ...changing,
-  args: { first: FirstOrder, isFromElsewhere: Schema.Boolean },
+  args: {
+    first: FirstOrder,
+    isFromElsewhere: Schema.Boolean,
+    /** With what it is paid at once, if the form for that stands beside it. */
+    way: Schema.NullOr(ChosenWay),
+    ...Struct.pick(Ordering.fields, ["isBasket"]),
+  },
   success: Schema.toType(Placed),
   error: Failure,
 }) {
@@ -50,8 +57,13 @@ export class PlaceFirstOrder extends Command.Service<PlaceFirstOrder>()("custome
     Effect.gen(function* () {
       const { entrance } = yield* SharedClient;
       const { elsewhere } = yield* CustomerClient;
-      return ({ first, isFromElsewhere }) =>
-        (isFromElsewhere ? elsewhere : entrance).order({ payload: first }).pipe(HttpApiClientError.wrap);
+      const placing = yield* ordering;
+      return ({ first, isBasket, isFromElsewhere, way }) =>
+        placing(
+          way,
+          isBasket,
+          (isFromElsewhere ? elsewhere : entrance).order({ payload: first }).pipe(HttpApiClientError.wrap),
+        );
     }),
   );
 }
@@ -66,17 +78,20 @@ export const FirstOrderForm = Form.about(
       order: OrderInput,
     }),
     command: PlaceFirstOrder,
-    args: ({ account, email, order: said }, { isFromElsewhere, ...ordering }) => {
+    args: ({ account, email, order: said }, { isFromElsewhere, ...told }) => {
       // Only a company is asked for its number, and what is out of sight is not sent.
       const purchaseOrder = account.company === null ? "" : said.purchaseOrder;
       return {
         first: {
           account: { ...openingOf(account), email },
-          order: placementOf({ ...said, purchaseOrder }, ordering),
+          order: placementOf({ ...said, purchaseOrder }, told),
         },
         isFromElsewhere,
+        way: wayChosen(told.ways, said),
+        isBasket: told.isBasket,
       };
     },
+    loses: ({ order }, { ways }, isUnderway) => losing(wayChosen(ways, order), isUnderway),
   },
 );
 

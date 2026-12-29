@@ -108,7 +108,10 @@ export const settings: Messages["settings"] = {
       label: "Crédito só com um pedido ativo",
       help: "Sem ele, não é possível comprar crédito",
     },
-    creditToBank: { label: "Saque de crédito para contas bancárias" },
+    creditPaidOut: {
+      label: "Saque de crédito",
+      help: "Sob solicitação, para uma conta bancária; de uma nota de crédito, também de volta à forma de pagamento",
+    },
     groupLines: {
       label: "Agrupar linhas iguais",
       help: "Linhas iguais viram uma só, com quantidade",

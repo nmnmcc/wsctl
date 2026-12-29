@@ -104,6 +104,7 @@ const home: Readonly<Record<Tag, { readonly area: Area | null; readonly of: Tag 
   BankTransfer: { area: "billing", of: "Invoices" },
   Corrections: { area: "billing", of: "Invoices" },
   Correction: { area: "billing", of: "Invoices" },
+  PaymentMade: { area: "billing", of: "Invoices" },
   Credit: { area: "billing", of: "Credit" },
   Statement: { area: "billing", of: "Invoices" },
   PayMethods: { area: "billing", of: "PayMethods" },

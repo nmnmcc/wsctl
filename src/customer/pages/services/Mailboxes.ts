@@ -11,6 +11,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Beside, Figures, Head, Part } from "#components/Record";
 import { Breaking, Facts, Status } from "#components/Show";
+import { ServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -93,10 +94,10 @@ export const Mailboxes = Html.component({
       const listed = Array.filter(rows, ({ kind }) => show === undefined || kind === show);
 
       const edited =
-        address === undefined
+        address === undefined || !rights.edits
           ? null
           : Option.getOrNull(Array.findFirst(rows, (row) => row.kind === form && row.named === address));
-      const isNew = address === undefined && (form === "mailbox" || form === "forward");
+      const isNew = rights.edits && address === undefined && (form === "mailbox" || form === "forward");
       const replaced = Array.map(edited?.forwarded?.targets ?? [], ({ mailbox, target }) => ({ mailbox, target }));
 
       const shown = (kind: Row["kind"] | undefined) => ({
@@ -112,13 +113,15 @@ export const Mailboxes = Html.component({
           h.article.class("stack stack-l").children(
             Head(h, {
               title: page.title(h.h1),
+              state: !rights.edits && ServiceBadge(h, words, service.status),
               actions: [
-                LinkButton(h, {
-                  label: common.new,
-                  icon: "add",
-                  href: hrefOf(service, "mail", { form: "mailbox" }),
-                  look: "main",
-                }),
+                rights.edits &&
+                  LinkButton(h, {
+                    label: common.new,
+                    icon: "add",
+                    href: hrefOf(service, "mail", { form: "mailbox" }),
+                    look: "main",
+                  }),
                 hasWebmail &&
                   OpenPanel(h, {
                     props: { entrance: { id }, to: "webmail", label: panel.shortcut.webmail, look: "side" },
@@ -171,6 +174,7 @@ export const Mailboxes = Html.component({
                           {
                             name: null,
                             cell: (row) =>
+                              rights.edits &&
                               h.a
                                 .attrs({
                                   href: hrefOf(service, "mail", { form: row.kind, address: row.named }),
@@ -206,6 +210,7 @@ export const Mailboxes = Html.component({
                   ]),
                 ),
               mail !== null &&
+                rights.edits &&
                 Part(
                   h,
                   { title: own.unmatched.title },

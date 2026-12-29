@@ -93,6 +93,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   "field.input": [{ _tag: "Secret", lines: false }],
   "field.label": [{ en: "Secret key" }],
   "field.name": ["secretKey"],
+  fingerprint: ["SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU"],
   "file.name": ["error.log"],
   "follow up.name": ["Three days after an order"],
   format: ["INV-{NUMBER}"],
@@ -116,7 +117,14 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   isLast: [true],
   "item.name": ["Web hosting"],
   // The checksum of this key is wrong, so that nobody takes it for one that has leaked.
-  key: ["tax_office", "wsctl_exampleexampleexampleexampleexampleexamplee000000"],
+  key: [
+    "tax_office",
+    "wsctl_exampleexampleexampleexampleexampleexamplee000000",
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleExampleExampleExampleExampleExampleE",
+  ],
+  "key.id": ["office"],
+  "key.name": ["office"],
+  "key.type": ["ED25519"],
   label: [{ en: "Stripe" }],
   "label.name": ["To check"],
   language: ["en"],

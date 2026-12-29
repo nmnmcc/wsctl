@@ -11,7 +11,7 @@
  * another plan, and change the limits of the owner besides it.
  */
 import { Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, DateTime, Effect, Option, Predicate, Record, Redacted, Schema, String } from "effect";
+import { Array, DateTime, Effect, Number, Option, Predicate, Record, Redacted, Schema, String } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 import { mailOf } from "./Mail.ts";
@@ -307,6 +307,31 @@ export const virtualmin = Panel.make({
             diskLimit: quotaOf(valueOf(values, "server_block_quota")),
             trafficMegabytes: traffic === null ? null : megabytesOf(traffic),
             trafficLimit: trafficLimit === null ? null : megabytesOf(trafficLimit),
+          };
+        }),
+        space: Effect.fn("Virtualmin.space")(function* (account) {
+          const { domain, values } = yield* existing(account);
+          const [databases, users] = yield* Effect.all(
+            [
+              listed("list-databases", { domain }),
+              listed("list-users", { domain, "include-owner": "", "mail-size": "" }),
+            ],
+            { concurrency: "unbounded" },
+          );
+          const bytesIn = (text: string | undefined) => numberIn(text) ?? 0;
+          const mail = Number.sumAll(Array.map(users, (user) => bytesIn(valueOf(user.values, "mail_file_byte_size"))));
+          const used = numberIn(valueOf(values, "server_byte_quota_used"));
+          return {
+            // The mail lies in the home directory of the server.
+            files: used === null ? null : Math.max(used - mail, 0) / 2 ** 20,
+            mail: mail / 2 ** 20,
+            databases:
+              Number.sumAll(Array.map(databases, (one) => bytesIn(valueOf(one.values, "byte_size")))) / 2 ** 20,
+            eachDatabase: Array.map(databases, ({ name, values: told }) => ({
+              name,
+              megabytes: bytesIn(valueOf(told, "byte_size")) / 2 ** 20,
+            })),
+            folders: null,
           };
         }),
         login: Effect.fn("Virtualmin.login")(function* (account) {

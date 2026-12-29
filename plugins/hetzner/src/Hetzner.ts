@@ -434,8 +434,6 @@ export const hetzner = Panel.make({
           return { url, password };
         }),
         backups: {
-          always: ["files"],
-          passwords: ["files"],
           all: Effect.fn("Hetzner.snapshots")(function* ({ id }) {
             const images = Array.filter(yield* snapshotsOf(id), ({ status }) => status === "available");
             return {
@@ -465,12 +463,16 @@ export const hetzner = Panel.make({
             }),
             remove: (_, id) => forget(id),
           },
-          restore: Effect.fn("Hetzner.restore")(function* (account, id) {
-            const machine = yield* existing(account);
-            yield* perform(on(machine, "rebuild").pipe(bodyJsonUnsafe({ image: id })));
-          }),
-          // To go back is waited for.
-          restored: () => Effect.succeed("done"),
+          restoring: {
+            always: ["files"],
+            passwords: ["files"],
+            restore: Effect.fn("Hetzner.restore")(function* (account, id) {
+              const machine = yield* existing(account);
+              yield* perform(on(machine, "rebuild").pipe(bodyJsonUnsafe({ image: id })));
+            }),
+            // To go back is waited for.
+            restored: () => Effect.succeed("done"),
+          },
         },
         nameAddress: Effect.fn("Hetzner.nameAddress")(function* (account, address, name) {
           const machine = yield* existing(account);

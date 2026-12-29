@@ -35,6 +35,7 @@ import {
   ServiceId,
   StockWaitId,
   TicketFeeId,
+  TransactionId,
 } from "#domain/Ids";
 import { OwnInvoiceFilter } from "#domain/Invoices";
 import { MailFilter } from "#domain/Mail";
@@ -68,7 +69,7 @@ export const OrderPayment = Schema.Literals([...Unpaid.literals, "begun", "begun
 
 /** The pages about a service beside its first one, some of which have a form in front of them. */
 const servicePart = {
-  form: Schema.optionalKey(Schema.Literals(["mailbox", "forward", "limit"])),
+  form: Schema.optionalKey(Schema.Literals(["mailbox", "forward", "limit", "key"])),
   /** The mailbox or the forwarded name that the form is about. Without one it is for a new one. */
   address: Schema.optionalKey(Schema.String),
   /** Which addresses are listed, if not all. */
@@ -360,6 +361,8 @@ export const CustomerRoute = Route.union({
   }),
   Corrections: Route.make("/corrections", { search: OwnCorrectionFilter.fields }),
   Correction: Route.make("/corrections/:id", { params: { id: CorrectionId } }),
+  /** Money that moved. What an invoice is paid with stands in front of the invoice. */
+  PaymentMade: Route.make("/payments/:id", { params: { id: TransactionId } }),
   Credit: Route.make("/credit", {
     search: { ...OwnCreditFilter.fields, form: Schema.optionalKey(Schema.Literals(["add", "payout"])) },
   }),

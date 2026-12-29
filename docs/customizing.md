@@ -132,7 +132,8 @@ with the taxes of today. **Checkout** goes on at once, and **Add to cart** is fo
 front of every page, with one line for each thing that is paid for. What is taken out can be put back for some seconds.
 
 The checkout is one page: who the order is from, for whom domains are registered, the promotion code and how it is paid, with
-the order and its sum beside. Whoever has an account signs in on the same page. What cannot be ordered any more says so there.
+the order and its sum beside. Where the form of a [payment provider](integrations.md#stripe) can stand there, a card is typed
+in at once. Whoever has an account signs in on the same page. What cannot be ordered any more says so there.
 For a domain that somebody else has taken in the meantime, other names are offered in its place, and nothing is charged before
 all of it can be ordered. A promotion code that is not valid keeps nobody from ordering without it.
 

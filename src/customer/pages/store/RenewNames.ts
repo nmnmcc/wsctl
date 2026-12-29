@@ -106,6 +106,7 @@ const subjectOf = ({ cart: priced, quote: { total } }: Priced, paidBy: ReadonlyA
   referrer: null,
   registrant: null,
   ways: paidBy,
+  isBasket: false,
 });
 
 /** The order as long as no domain is named. */
@@ -323,7 +324,7 @@ export const RenewNames = Html.component({
       ];
 
       const ofCustomer = (reader: CustomerSession, priced: Priced) => {
-        const paidBy = orderWays(words, usableIn(h.queries.methods), priced.quote.ways);
+        const paidBy = orderWays(words, usableIn(h.queries.methods), priced.quote.ways, mayAccess(reader, "billing"));
         return OrderForm(h, {
           props: {
             success: null,
@@ -369,7 +370,7 @@ export const RenewNames = Html.component({
       };
 
       const ofStranger = (priced: Priced) => {
-        const paidBy = orderWays(words, [], priced.quote.ways);
+        const paidBy = orderWays(words, [], priced.quote.ways, true);
         const { taxId } = priced.quote;
         const isCompany = said !== null && said.isCompany;
         const asked = asking(visit, nothing, { registrant: null, isCompany });
