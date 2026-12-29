@@ -857,7 +857,7 @@ layer(services, {
       yield* asked(() => page.locator('svg.print[viewBox="0 0 612 792"]').waitFor());
       assert.notStrictEqual(before, "0 0 612 792");
       yield* asked(() => page.getByRole("button", { name: "Quote", exact: true }).click());
-      yield* named(/^Angebot /);
+      yield* named(/^Quote /);
       assert.deepStrictEqual(yield* obstacles(page), []);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
