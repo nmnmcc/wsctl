@@ -64,6 +64,7 @@ export const account: CustomerTexts["account"] = {
   },
   consent: {
     asks: (name: string, host: string) => `Acesso a ${name} (${host}) com esta conta`,
+    asksAgain: (name: string, host: string) => `${name} (${host}) exige um novo acesso`,
     sent: "Dados enviados",
     id: "ID",
     allow: "Permitir",
