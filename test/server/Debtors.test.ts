@@ -15,6 +15,7 @@ import * as Holds from "#server/Holds";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
 import { inquiry, known, operation } from "#server/Operation";
+import * as Payables from "#server/Payables";
 import * as Payments from "#server/Payments";
 
 import { answerOf } from "../support/desk.ts";
@@ -36,6 +37,8 @@ const invoiceFor = (customerId: CustomerId, due: string, cents = 1000) =>
 
 const usual: Reminder = { until: null, hasLink: true, isEnclosed: true };
 const until = (day: string): Reminder => ({ ...usual, until: CalendarDate.make(day) });
+
+const numberOf = (id: InvoiceId) => Effect.map(World.invoiceNow(id), Ledger.nameOf);
 
 /** Has an invoice be left alone. */
 const put = (invoice: InvoiceId | undefined, hold: HoldInput) =>
@@ -135,6 +138,27 @@ layer(Post.layer, { buildPerTest: true })("Customers who are late", (test) => {
         lasts,
         Array.makeBy(3, () => reminded),
       );
+    }),
+  );
+
+  test.effect("read before one invoice that it is one, and before several that they are several", () =>
+    Effect.gen(function* () {
+      const ada = yield* World.addCustomer("Ada Lovelace", { language: "de" });
+      const both = yield* Effect.forEach(["2025-01-18", "2025-01-20"], (due) => invoiceFor(ada.id, due));
+      const charles = yield* World.addCustomer("Charles Babbage", { language: "de" });
+      const only = yield* invoiceFor(charles.id, "2025-01-18");
+      yield* World.setDay("2025-01-22");
+      yield* Debtors.send([...both, only], usual);
+      yield* World.work;
+      const numbers = yield* Effect.forEach(both, numberOf);
+      assert.include((yield* Post.letterTo(ada.email)).text, `\nRechnungen: ${Array.join(numbers, " und ")}\n`);
+      assert.include((yield* Post.letterTo(charles.email)).text, `\nRechnung: ${yield* numberOf(only)}\n`);
+
+      // A payment that staff ask for can be for one alone as well.
+      yield* Post.clear;
+      const payableId = yield* World.onAccount(charles.id, Payables.join({ invoices: [only] }));
+      yield* Post.deliver({ _tag: "Customer", id: charles.id }, { _tag: "PaymentRequested", payableId });
+      assert.include((yield* Post.onlyLetter).text, `\nRechnung: ${yield* numberOf(only)}\n`);
     }),
   );
 

@@ -1,7 +1,8 @@
 /** Which part of what was sent a denial is about, so that a form says it there and not somewhere below. */
-import { Array, Option, Order, pipe, Predicate, Record, String } from "effect";
+import { Array, Option, Order, pipe, Record, String } from "effect";
 
 import { type Denial, passwordPolicy, type Rule } from "./Errors.ts";
+import { hasParts } from "./Parts.ts";
 
 /**
  * The rules about one field, by the names that calls have for it. Whoever refuses something for the sake of one of
@@ -105,10 +106,6 @@ interface Place {
   readonly value: unknown;
   readonly depth: number;
 }
-
-/** A file, a secret and a moment are each one thing, and have a prototype that says so. */
-export const hasParts = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  Predicate.isReadonlyObject(value) && Object.getPrototypeOf(value) === Object.prototype;
 
 export const placesIn = (sent: unknown, before = "", depth = 0): ReadonlyArray<Place> => {
   const parts: ReadonlyArray<readonly [string, unknown]> = Array.isArray(sent)

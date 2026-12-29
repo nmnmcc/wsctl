@@ -1,3 +1,4 @@
+import { closely } from "../../../Closely.ts";
 import type { CustomerTexts } from "../../en/customer/index.ts";
 import { account } from "./account.ts";
 import { billing } from "./billing.ts";
@@ -19,7 +20,7 @@ import { withdrawals } from "./withdrawals.ts";
 
 export { shared } from "../shared.ts";
 
-export const texts: CustomerTexts = {
+export const texts: CustomerTexts = closely({
   frame,
   account,
   billing,
@@ -37,4 +38,4 @@ export const texts: CustomerTexts = {
   support,
   titles,
   withdrawals,
-};
+});

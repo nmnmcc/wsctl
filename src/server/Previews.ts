@@ -1,6 +1,6 @@
 /** How the words of a mail would look before anybody gets it: with made-up facts, or with those of a mail that went out. */
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
-import { Array, Effect, Option, Predicate, Record, type Redacted, Schema, String, Struct } from "effect";
+import { Array, Effect, Option, Predicate, type Record, type Redacted, Schema, String, Struct } from "effect";
 
 import type { EmailLogId, TemplateId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
@@ -8,9 +8,11 @@ import { isAnswerable, isOpen, letsIn, type Purpose, Topic } from "#domain/Messa
 import { companyCountry } from "#domain/Settings";
 import {
   type Attempt,
+  countable,
   type Known,
   keyed,
   lists,
+  numbers,
   type Specimen,
   type TemplateName,
   type Variable,
@@ -23,7 +25,7 @@ import * as CustomFields from "./CustomFields.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
-import { each, isList, textOf } from "./mail/Facts.ts";
+import { byName, each, isList, type Listed, textOf } from "./mail/Facts.ts";
 import { usualPages } from "./mail/Foot.ts";
 import { compose } from "./mail/Letter.ts";
 import * as Samples from "./mail/Samples.ts";
@@ -172,7 +174,7 @@ export interface TriedAccount {
   readonly domain: HostName;
   readonly server: string;
   readonly ip: string;
-  readonly nameservers: string;
+  readonly nameservers: Listed;
   readonly username: string;
   readonly password: Redacted.Redacted;
 }
@@ -228,7 +230,8 @@ export const known = Effect.fn("Previews.known")(function* (words: Omit<Attempt,
   const own = Array.contains(variables, "fields")
     ? yield* CustomFields.askedFields({ _tag: "Customers" }, "customer")
     : [];
-  const filled = texts["fields"];
+  const all = byName(facts);
+  const called = (name: string, label: Known["label"]): Known => ({ name, label, value: textOf(all[name] ?? "") });
   return [
     ...Array.map(
       Array.filter(variables, (variable) => !Array.contains(keyed, variable)),
@@ -236,21 +239,19 @@ export const known = Effect.fn("Previews.known")(function* (words: Omit<Attempt,
         const told = texts[name] ?? "";
         if (Predicate.isString(told)) return { name, label: null, value: told };
         // Of each entry of a list, what it is called comes first.
-        const [called = ""] = entriesOf[name] ?? [];
-        const entries = isList(told) ? Array.map(told, (entry) => entry[called] ?? "") : [];
+        const [title = ""] = entriesOf[name] ?? [];
+        const entries = isList(told) ? Array.map(told, (entry) => entry[title] ?? "") : [];
         return { name, label: null, value: format.list(Array.filter(entries, String.isNonEmpty)) };
       },
+    ),
+    ...Array.map(
+      Array.filter(Array.cartesian(countable, numbers), ([variable]) => Array.contains(variables, variable)),
+      ([variable, number]) => called(`${number}.${variable}`, null),
     ),
     // Passwords are never in a mail.
     ...Array.map(
       Array.filter(own, ({ shape }) => shape._tag !== "Password"),
-      ({ key, name }): Known => ({
-        name: `fields.${key}`,
-        label: name,
-        value: Predicate.isReadonlyObject(filled)
-          ? Option.getOrElse(Option.filter(Record.get(filled, key), Predicate.isString), () => "")
-          : "",
-      }),
+      ({ key, name }) => called(`fields.${key}`, name),
     ),
   ];
 });

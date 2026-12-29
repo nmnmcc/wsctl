@@ -1,6 +1,6 @@
 import { naming } from "#domain/Language";
 
-import type { LetterWords } from "../../Letters.ts";
+import { alike, type LetterWords } from "../../Letters.ts";
 
 const service = "{{product}}{{#domain}}（{{domain}}）{{/domain}}";
 
@@ -194,7 +194,7 @@ export const letters: LetterWords = {
     changedBy: "変更額",
     chargeOn: "自動決済日",
     chargedOn: "自動決済日",
-    chargedNow: "すぐに決済される請求書",
+    chargedNow: alike("すぐに決済される請求書"),
     closing: "期末差引残高",
     commission: "報酬",
     commissionFor: "対象",
@@ -223,13 +223,12 @@ export const letters: LetterWords = {
     formerDay: "変更前の停止予定日",
     heldBack: "承認待ち",
     holder: "口座名義",
-    holdings: "サービスとドメイン",
+    holdings: alike("サービスとドメイン"),
     included: "無料分",
     incoming: "受信メール",
     invited: "招待した方",
     inviter: "招待者",
-    invoice: "請求書",
-    invoices: "請求書",
+    invoice: alike("請求書"),
     ip: "IP アドレス",
     issuedOn: "発行日",
     keptUntil: "取り置き期限",
@@ -244,7 +243,7 @@ export const letters: LetterWords = {
     member: "メンバー",
     metric: "計測項目",
     name: "お名前",
-    nameservers: "ネームサーバー",
+    nameservers: alike("ネームサーバー"),
     network: "ネットワーク",
     newAddress: "新しいアドレス",
     note: "番号",
@@ -258,7 +257,7 @@ export const letters: LetterWords = {
     refund: "返金額",
     refundedBy: "返金期限",
     sentAt: "送信日時",
-    withdrawnFrom: "撤回の対象",
+    withdrawnFrom: alike("撤回の対象"),
     paidOn: "入金日",
     paidOut: "支払われた報酬",
     password: "パスワード",
@@ -266,7 +265,7 @@ export const letters: LetterWords = {
     payable: "支払い可能な報酬",
     payment: "支払い",
     period: "期間",
-    permissions: "権限",
+    permissions: alike("権限"),
     plans: "プラン変更",
     price: "料金",
     project: "プロジェクト",

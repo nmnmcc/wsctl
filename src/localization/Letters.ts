@@ -13,7 +13,7 @@ import { Array, Option, Predicate, Record } from "effect";
 
 import { given } from "#domain/MailText";
 import { type Draft, kinds, type WordedName } from "#domain/Message";
-import type { Variable } from "#domain/Templates";
+import { type Countable, numbers, type Variable } from "#domain/Templates";
 
 /** What stands behind a name, for each that is not that of a fact by itself. */
 const others = {
@@ -33,8 +33,6 @@ const others = {
   erasedOn: "until",
   expectedEnd: "until",
   firstDue: "dueOn",
-  // A payment can be for several at once.
-  invoices: "invoice",
   inviter: "actor",
   key: "description",
   keptUntil: "until",
@@ -153,6 +151,17 @@ type Fixed = "heldBack" | "incoming" | "outgoing" | "password";
 /** The names of values. */
 export type Label = Plain | keyof typeof joined | keyof typeof others | Fixed;
 
+type FactOf<Name extends Label> = Name extends keyof typeof others ? (typeof others)[Name] : Name;
+
+/** The names in front of what can be several. */
+type Numbered = { readonly [Name in Label]: FactOf<Name> extends Countable ? Name : never }[Label];
+
+/** What one is called, and what several are called. */
+type Forms = Readonly<Record<(typeof numbers)[number], string>>;
+
+/** A name that is the same in front of one as in front of several. */
+export const alike = (name: string): Forms => ({ one: name, several: name });
+
 /** What only a sentence can say. */
 export type Said =
   | "account_made"
@@ -232,7 +241,7 @@ export type Titled =
 export interface LetterWords {
   readonly subject: Readonly<Record<WordedName, string>>;
   readonly title: Readonly<Record<Titled, string>>;
-  readonly label: Readonly<Record<Label, string>>;
+  readonly label: Readonly<Record<Exclude<Label, Numbered>, string> & Record<Numbered, Forms>>;
   readonly said: Readonly<Record<Said, string>>;
   /** Puts a name in front of a value. */
   readonly item: (name: string, value: string) => string;
@@ -252,8 +261,22 @@ interface Maybe {
 }
 const maybe = (label: Maybe["maybe"]): Maybe => ({ maybe: label });
 
-const lineOf = (label: Maybe["maybe"], { item, label: names }: LetterWords): string =>
-  item(names[label], isJoined(label) ? joined[label].value : `{{${isOther(label) ? others[label] : label}}}`);
+/** A value behind its name, which is left out where its fact is missing if that can be. */
+const lineOf = (label: Maybe["maybe"], isSure: boolean, { item, label: names }: LetterWords): string => {
+  const name = names[label];
+  const fact = isJoined(label) ? joined[label].needs : isOther(label) ? others[label] : label;
+  const row = (called: string, needs: string, value: string) =>
+    isSure ? item(called, value) : given(needs, item(called, value));
+  if (Predicate.isString(name)) return row(name, fact, isJoined(label) ? joined[label].value : `{{${fact}}}`);
+  if (name.one === name.several) return row(name.one, fact, `{{${fact}}}`);
+  // Of these the mail has the one that is right for its fact.
+  return lines(
+    ...Array.map(numbers, (number) => {
+      const some = `${number}.${fact}`;
+      return given(some, item(name[number], `{{${some}}}`));
+    }),
+  );
+};
 
 /** There is a password, which no mail has unless the operator has written one that does. */
 const passwordApart: Part = ({ item, label, said }) => given("password", item(label.password, said.apart));
@@ -264,11 +287,8 @@ const rows =
   (words) =>
     lines(
       ...Array.map(entries, (entry) => {
-        if (Predicate.isString(entry)) return lineOf(entry, words);
-        if (Predicate.isFunction(entry)) return entry(words);
-        const { maybe: label } = entry;
-        const needs = isJoined(label) ? joined[label].needs : isOther(label) ? others[label] : label;
-        return given(needs, lineOf(label, words));
+        if (Predicate.isString(entry)) return lineOf(entry, true, words);
+        return Predicate.isFunction(entry) ? entry(words) : lineOf(entry.maybe, false, words);
       }),
     );
 
@@ -291,7 +311,7 @@ const event = plain(given("event", "{{event}}"));
 const transfer = plain(given("transfer", "{{transfer}}"));
 
 /** What something costs, line by line, and below that all of it. */
-const cost: Part = (words) => lines("{{items}}", lineOf("total", words));
+const cost: Part = (words) => lines("{{items}}", lineOf("total", true, words));
 
 /** What a person wrote, below their name. */
 const saidBy = (who: "actor" | "customer"): Part => plain(`{{${who}}}{{#at}} · {{at}}{{/at}}\n{{message}}`);
@@ -384,7 +404,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ChargeImpossible: [rows("balance", "dueOn"), link],
   PayMethodEnding: [rows("payMethod", "validUntil"), link],
   PaymentReminder: [rows("invoice", "balance", "dueOn", maybe("daysLate"), maybe("awaitedUntil")), transfer, link],
-  PaymentRequested: [rows("invoices", "balance", "firstDue"), transfer, link],
+  PaymentRequested: [rows("invoice", "balance", "firstDue"), transfer, link],
   PaymentShared: [say("shared"), message, rows("invoice", "balance", "dueOn", "linkUntil"), link],
   PaymentReceipt: [rows("customer", "invoice", "total")],
   MethodRequested: [rows("account", maybe("chargedNow"), maybe("balance"), "linkUntil"), say("unseen"), link],

@@ -115,6 +115,7 @@ export const content: StaffTexts["content"] = {
     nameHint: "Alternativtext; vorhandene Texte behalten ihren",
     format: "Format",
     use: "Verwendet in",
+    usedIn: (where) => `Verwendet in ${where}`,
     unused: "Nicht verwendet",
     facts: (type, width, height, size) => `${type}, ${width} × ${height}, ${size}`,
     removeMany: (count) => plural(count, { one: `${count.text} Bild löschen`, other: `${count.text} Bilder löschen` }),

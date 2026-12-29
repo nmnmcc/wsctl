@@ -39,7 +39,7 @@ export const tellingOf = (event: Event, wording: Wording, modules: NamedModules)
     [own.subject, ticket?.subject ?? quote?.subject],
     [own.department, department?.name],
     [own.assignee, assignee],
-    [own.product, format.list(items)],
+    [own.products(format.count(items.length)), format.list(items)],
     [own.domain, host && format.host(host)],
     [own.total, total && format.money(total)],
     [own.status, Array.join(Array.filter(statuses, Predicate.isNotUndefined), " · ")],

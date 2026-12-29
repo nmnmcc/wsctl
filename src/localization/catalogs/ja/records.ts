@@ -338,7 +338,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   RelocationCancelled: ({ from, service, to }) => `サービス ${service} の ${from} から ${to} への移行を中止`,
   FormerAccountDeleted: ({ server, service }) => `サービス ${service} の以前のアカウントを ${server} から削除`,
   UnmatchedMailChanged: ({ service }) => `サービス ${service} の未登録アドレス宛てメールの扱いを変更`,
-  SiteRedirectsChanged: ({ service }) => `サービス ${service} の ウェブ転送を変更`,
+  SiteRedirectsChanged: ({ service }) => `サービス ${service} のウェブ転送を変更`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `サービス ${service} の ${address} の逆引き DNS を既定に戻す`
@@ -778,7 +778,7 @@ export const event: Messages["event"] = {
   subject: "件名",
   department: "部署",
   assignee: "担当者",
-  product: "商品",
+  products: () => "商品",
   domain: "ドメイン",
   total: "合計",
   status: "状態",

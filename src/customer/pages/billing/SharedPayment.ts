@@ -113,7 +113,10 @@ export const SharedPayment = Html.component({
                   Figures(h, [
                     [own.customer, shared.customer],
                     payee,
-                    [texts.titles.Invoices, format.list(shared.numbers)],
+                    [
+                      words.messages.document.invoices(format.count(shared.numbers.length)),
+                      format.list(shared.numbers),
+                    ],
                   ]),
                 );
             }

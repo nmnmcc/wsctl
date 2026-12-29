@@ -35,7 +35,8 @@ import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 import { FormFocusInvalid } from "effect/ui/kit";
 
-import { blamedIn, hasParts, placesIn } from "#domain/Blame";
+import { blamedIn, placesIn } from "#domain/Blame";
+import { hasParts } from "#domain/Parts";
 import type { Need } from "#domain/Permission";
 import * as Problem from "#domain/Problem";
 

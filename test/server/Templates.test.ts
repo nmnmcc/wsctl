@@ -3,6 +3,7 @@ import { Array, Effect, Option, pipe, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import { Language } from "#domain/Language";
+import { given } from "#domain/MailText";
 import type { Draft } from "#domain/Message";
 import { TemplateName, type TemplatesChange } from "#domain/Templates";
 import { Line } from "#domain/Text";
@@ -93,6 +94,20 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
       // Ten lines that say ten lines each would soon be more than there is time for.
       const nested = "{{#lines}}{{#link}}{{#lines}}{{amount}}{{/lines}}{{/link}}{{/lines}}";
       World.isWith(yield* refused(nested), { rule: "template_list_in_list", detail: "lines" });
+    }),
+  );
+
+  test.effect("have one word for a single thing and another for several, of what can be several", () =>
+    Effect.gen(function* () {
+      const [one, several] = Array.map(["one.invoice", "several.invoice"], (name) =>
+        given(name, `${name}: {{${name}}}`),
+      );
+      const text = yield* lookOf(`${one}\n${several}\nIt is {{invoice}}.`);
+      assert.match(text, /^one\.invoice: INV-1024\nIt is INV-1024\./);
+      const unknown = { rule: "template_variable_unknown" };
+      for (const name of ["one.balance", "one", "several.lines", "several.fields.origin", "holdings.one"]) {
+        World.isWith(yield* Effect.flip(lookOf(`{{${name}}}`)), { ...unknown, detail: name });
+      }
     }),
   );
 

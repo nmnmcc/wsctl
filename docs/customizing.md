@@ -147,7 +147,8 @@ the field to go back. What you write waits in the [draft](operating.md#changing-
 read it once you publish it. An earlier version brings the texts of its time back.
 
 Some texts have places like `{{1}}`, where wsctl puts a name, a number or an amount. Yours needs the same ones, in any
-order, and wsctl turns it down otherwise. A text that depends on a number is there once for each form that the language
+order, and wsctl turns it down otherwise. In Chinese and Japanese, write a space on both sides of a place: it stays beside Latin letters
+and digits, and wsctl leaves it out beside a name in Chinese or Japanese letters. A text that depends on a number is there once for each form that the language
 has, such as "1 year" and "2 years".
 
 The page has two languages beside each other: the default one of your company and another. Whoever changes a text writes it in

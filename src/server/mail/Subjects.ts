@@ -125,7 +125,17 @@ import * as Taxes from "../Taxes.ts";
 import * as WithdrawalRights from "../WithdrawalRights.ts";
 import type { Wording } from "../Wording.ts";
 import type { Enclosure } from "./Enclosures.ts";
-import { type Fact, type Facts, type FactsFor, hidden, itemsOf, textOf, valuesOf } from "./Facts.ts";
+import {
+  type Fact,
+  type Facts,
+  type FactsFor,
+  hidden,
+  itemsOf,
+  type Listed,
+  listed,
+  textOf,
+  valuesOf,
+} from "./Facts.ts";
 import { drawn, type Passage, passageOf } from "./Passage.ts";
 import type { Reader } from "./Readers.ts";
 
@@ -201,6 +211,10 @@ const costOfInvoice = (invoice: Omit<Invoice, "corrections">, currency: Currency
   return costOf(shown(invoice, invoice.items, wording), taxes, policy.inclusive, currency, wording);
 };
 
+/** What a mail names invoices by, whether it is about one of them, several, or none after all. */
+const namedInvoices = ({ format }: Wording, ...invoices: ReadonlyArray<Pick<Invoice, "id" | "number">>): Listed =>
+  listed(invoices, (all) => format.list(Array.map(all, nameOf)));
+
 /** On which day an unpaid invoice is charged by itself, and with what. Nothing if that does not happen. */
 const chargeOf = Effect.fnUntraced(function* (
   invoice: Pick<Invoice, "customerId"> & Parameters<typeof Payments.chargeOf>[0],
@@ -273,7 +287,7 @@ const aboutInvoice = (...statuses: ReadonlyArray<InvoiceStatus>) =>
     return {
       invoice,
       facts: (wording: Wording) => ({
-        invoice: invoice.number ?? "",
+        invoice: namedInvoices(wording, invoice),
         ...costOfInvoice(invoice, currency, wording),
         total: wording.format.money(money(invoice.status === "paid" ? invoice.payable : invoice.total, currency)),
         balance: wording.format.money(money(balanceOf(invoice), currency)),
@@ -347,10 +361,13 @@ const handedOver = Effect.fnUntraced(function* (
   });
   if (services.length + domains.length === 0) return yield* new NotFound();
   return (wording: Wording) =>
-    wording.format.list([
-      ...Array.map(services, ({ product, ...service }) => namedFor(wording, wording.translate(product), service)),
-      ...Array.map(domains, ({ name }) => wording.format.host(name)),
-    ]);
+    listed(
+      [
+        ...Array.map(services, ({ product, ...service }) => namedFor(wording, wording.translate(product), service)),
+        ...Array.map(domains, ({ name }) => wording.format.host(name)),
+      ],
+      wording.format.list,
+    );
 });
 
 /** What somebody has taken over, as it is now. */
@@ -380,7 +397,7 @@ const holdingsOn = Effect.fnUntraced(function* (
   return yield* namesOf({
     services: idsOf(Array.map(items, Struct.get("serviceId"))),
     domains: idsOf(Array.map(items, Struct.get("domainId"))),
-  }).pipe(Effect.catchTag("NotFound", () => Effect.succeed(() => "")));
+  }).pipe(Effect.catchTag("NotFound", () => Effect.succeed(({ format }: Wording) => listed([], format.list))));
 });
 
 /** Money that staff have entered, and what became of it. What was struck out again is no news. */
@@ -402,15 +419,18 @@ const aboutMoney = Effect.fnUntraced(function* ({ transactionId: id }: { readonl
     Array.filter(Array.map(allocations, Struct.get("invoice")), ({ status }) => status === "unpaid"),
   );
   return {
-    facts: ({ format }: Wording) => ({
-      balance: open > 0 ? format.money(money(open, customer.money)) : "",
-      amount: format.money(money(amount < 0 ? Amount.negate(amount) : amount, customer.money)),
-      day: format.day(paidOn),
-      reference,
-      invoice: format.list(Array.map(allocations, ({ invoice }) => nameOf(invoice))),
-      credit: Array.isReadonlyArrayEmpty(changes) ? "" : format.money(money(customer.credit, customer.money)),
-      link,
-    }),
+    facts: (wording: Wording) => {
+      const { format } = wording;
+      return {
+        balance: open > 0 ? format.money(money(open, customer.money)) : "",
+        amount: format.money(money(amount < 0 ? Amount.negate(amount) : amount, customer.money)),
+        day: format.day(paidOn),
+        reference,
+        invoice: namedInvoices(wording, ...Array.map(allocations, Struct.get("invoice"))),
+        credit: Array.isReadonlyArrayEmpty(changes) ? "" : format.money(money(customer.credit, customer.money)),
+        link,
+      };
+    },
   };
 });
 
@@ -428,10 +448,10 @@ const aboutPayable = Effect.fnUntraced(function* ({ payableId: id }: { readonly 
   const { href: link } = yield* Payables.pageOf({ id });
   return {
     invoices,
-    facts: ({ format }: Wording) => ({
-      invoice: format.list(Array.map(invoices, nameOf)),
-      balance: format.money(money(Payables.balanceOf(invoices), currency)),
-      dueOn: format.day(dueOn),
+    facts: (wording: Wording) => ({
+      invoice: namedInvoices(wording, ...invoices),
+      balance: wording.format.money(money(Payables.balanceOf(invoices), currency)),
+      dueOn: wording.format.day(dueOn),
       link,
     }),
   };
@@ -453,7 +473,11 @@ const aboutReturn = Effect.fnUntraced(function* ({ amount, invoiceId: id }: Retu
   const invoice = yield* asked(read.query.invoices.findFirst({ where: { id } }));
   const { href: link } = yield* Site.invoicePage(id);
   return {
-    facts: ({ format }: Wording) => ({ invoice: invoice.number ?? "", amount: format.money(amount), link }),
+    facts: (wording: Wording) => ({
+      invoice: namedInvoices(wording, invoice),
+      amount: wording.format.money(amount),
+      link,
+    }),
   };
 });
 
@@ -470,7 +494,7 @@ const aboutCorrection = Effect.fnUntraced(function* ({ correctionId: id }: { rea
       const { format } = wording;
       return {
         note: number,
-        invoice: invoice.number ?? "",
+        invoice: namedInvoices(wording, invoice),
         reason,
         total: format.money(money(total, currency)),
         balance: format.money(money(balanceOf(invoice), currency)),
@@ -538,7 +562,7 @@ const aboutWithdrawal = Effect.fnUntraced(function* (id: ContractWithdrawalId) {
     orderId,
     factsOf: (wording: Wording) => ({
       order: said.order,
-      holdings: wording.format.list(said.parts),
+      holdings: listed(said.parts, wording.format.list),
       customer: said.name,
       // Of a letter only the day is known.
       at: madeBy === "admin" ? wording.format.day(informedOn) : wording.format.instantWithZone(createdAt),
@@ -642,7 +666,7 @@ const placeIn = (
 ) => ({
   server: server?.hostname ?? "",
   ip: service.ip === "" ? (server?.ip ?? "") : service.ip,
-  nameservers: Array.join(server?.nameservers ?? [], "\n"),
+  nameservers: listed(server?.nameservers ?? [], Array.join("\n")),
 });
 
 /** When something is next to be paid for a service, and how much. */
@@ -733,9 +757,9 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
         const isTheirs = customerId === domain.customerId;
         const unpaid =
           invoice === undefined || !isTheirs
-            ? { invoice: "", balance: "", dueOn: "" }
+            ? { invoice: namedInvoices(wording), balance: "", dueOn: "" }
             : {
-                invoice: nameOf(invoice),
+                invoice: namedInvoices(wording, invoice),
                 balance: format.money(money(balanceOf(invoice), invoice.customer.money)),
                 dueOn: format.day(invoice.dueOn),
               };
@@ -1205,7 +1229,7 @@ const abouts = {
       facts: (words) => ({
         customer,
         member,
-        permissions: permissionsIn(words, permissions),
+        permissions: listed(permissions, (all) => permissionsIn(words, all)),
         time: words.messages.vocabulary.permissionTime[time],
         reason: note,
         link,
@@ -1218,7 +1242,7 @@ const abouts = {
     return {
       facts: (words) => ({
         customer,
-        permissions: permissionsIn(words, permissions),
+        permissions: listed(permissions, (all) => permissionsIn(words, all)),
         until: until === null ? "" : words.format.instantWithZone(until),
         link,
       }),
@@ -1226,7 +1250,7 @@ const abouts = {
   }),
   PermissionsDeclined: Effect.fnUntraced(function* ({ customerId, permissions }) {
     const customer = yield* nameOfAccount(customerId);
-    return { facts: (words) => ({ customer, permissions: permissionsIn(words, permissions) }) };
+    return { facts: (words) => ({ customer, permissions: listed(permissions, (all) => permissionsIn(words, all)) }) };
   }),
   EmailChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
   EmailReplaced: ({ email, link, until }) =>
@@ -1465,7 +1489,7 @@ const abouts = {
       facts: (wording) => {
         const { format } = wording;
         return {
-          invoice: format.list(Array.map(invoices, nameOf)),
+          invoice: namedInvoices(wording, ...invoices),
           balance: format.money(money(Payables.balanceOf(invoices), customer.money)),
           dueOn: format.day(dueOn),
           daysLate: dueOn < today ? format.days(daysUntil(dueOn, today)) : "",
@@ -1506,11 +1530,11 @@ const abouts = {
     const invoices = Array.filter(jointPayment?.invoices ?? [], Payables.isOpen);
     const balance = Payables.balanceOf(invoices);
     return {
-      facts: ({ format }) => ({
+      facts: (wording) => ({
         customer: customer.name,
-        invoice: Payables.nameOf(invoices),
-        balance: balance > 0 ? format.money(money(balance, customer.money)) : "",
-        validUntil: format.day(until),
+        invoice: namedInvoices(wording, ...invoices),
+        balance: balance > 0 ? wording.format.money(money(balance, customer.money)) : "",
+        validUntil: wording.format.day(until),
         link,
       }),
     };
@@ -1527,10 +1551,10 @@ const abouts = {
     const invoices = yield* Payables.invoicesOf(payableId, customer.id);
     const total = money(Amount.sumAll(Array.map(invoices, Struct.get("payable"))), customer.money);
     return {
-      facts: ({ format }) => ({
+      facts: (wording) => ({
         customer: customer.name,
-        invoice: format.list(Array.map(invoices, nameOf)),
-        total: format.money(total),
+        invoice: namedInvoices(wording, ...invoices),
+        total: wording.format.money(total),
       }),
     };
   }),
@@ -1763,7 +1787,7 @@ const abouts = {
       facts: (wording) => ({
         ...factsOf(wording),
         until: wording.format.day(until),
-        invoice: wording.format.list(Array.map(invoices, nameOf)),
+        invoice: namedInvoices(wording, ...invoices),
         balance: wording.format.money(money(Payables.balanceOf(invoices), first.customer.money)),
         link,
       }),
@@ -2315,7 +2339,7 @@ const abouts = {
       facts: (wording) => {
         const { format, messages } = wording;
         const { findings, item } = messages.mail;
-        const listed = (title: string, some: typeof open) =>
+        const below = (title: string, some: typeof open) =>
           some.length === 0
             ? []
             : [
@@ -2332,8 +2356,8 @@ const abouts = {
                 ),
               ];
         const parts = [
-          ...listed(findings.open, open),
-          ...listed(findings.taken, taken),
+          ...below(findings.open, open),
+          ...below(findings.taken, taken),
           ...(found.length > mostFindings ? [findings.more] : []),
         ];
         return { items: Array.join(parts, "\n\n"), link };

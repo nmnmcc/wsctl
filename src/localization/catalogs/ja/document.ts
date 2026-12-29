@@ -5,7 +5,7 @@ import { withdrawal } from "./withdrawal.ts";
 
 export const document: Messages["document"] = {
   invoice: "請求書",
-  invoices: "請求書",
+  invoices: () => "請求書",
   quote: "見積書",
   proforma: "仮請求書",
   receipt: "領収書",

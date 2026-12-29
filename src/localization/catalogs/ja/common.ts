@@ -331,7 +331,7 @@ export const common: Common = {
     ofTicket: (number, count) => `お問い合わせ ${number} のメッセージ（${count} 件）`,
     stale: "接続がないため、新しいメッセージを表示できません",
     edited: "編集済み",
-    formerNumbers: "以前の番号",
+    formerNumbers: () => "以前の番号",
   },
   /** A project, as both sides see it. */
   project: {

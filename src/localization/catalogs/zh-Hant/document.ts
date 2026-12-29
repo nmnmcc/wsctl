@@ -6,7 +6,7 @@ import { withdrawal } from "./withdrawal.ts";
 export const document: Messages["document"] = {
   // “發票” is in some places only what the tax authority has numbered.
   invoice: "帳單",
-  invoices: "帳單",
+  invoices: () => "帳單",
   quote: "報價單",
   proforma: "形式帳單",
   receipt: "收據",

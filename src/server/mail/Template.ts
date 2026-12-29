@@ -6,7 +6,7 @@
 import { Array, Effect, Option, pipe, Record, Result, String } from "effect";
 import Mustache from "mustache";
 
-import { putTogether } from "#domain/Dense";
+import { filledIn, settled } from "#domain/Dense";
 import { Refused } from "#domain/Errors";
 import { Language } from "#domain/Language";
 import type { Draft, Drafts } from "#domain/Message";
@@ -19,16 +19,11 @@ export type Texts = Readonly<
   Record<string, string | ReadonlyArray<Readonly<Record<string, string>>> | Readonly<Record<string, string>>>
 >;
 
-/** Stands on both sides of what was filled in, until the parts are put together. No text of ours has it. */
-const edge = "\u0001";
-
-const plain: Mustache.RenderOptions = {
-  escape: (text: string) => `${edge}${String.replaceAll(edge, "")(text)}${edge}`,
-};
+const plain: Mustache.RenderOptions = { escape: filledIn };
 
 /** Fills in a template. A fact that is not there is an empty text. Each call has its own writer, as that keeps what it reads. */
 export const fill = (template: string, facts: Texts): string =>
-  putTogether(String.split(edge)(new Mustache.Writer().render(template, facts, {}, plain)));
+  settled(new Mustache.Writer().render(template, facts, {}, plain));
 
 /** Fills in what stands in one line. */
 export const fillLine = (template: string, facts: Texts): string => unfolded(fill(template, facts));

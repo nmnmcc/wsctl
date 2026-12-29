@@ -33,7 +33,7 @@ export const entrance: CustomerTexts["entrance"] = {
     change: "メールアドレスの変更",
     old: "現在のアドレス",
     next: "新しいアドレス",
-    account: "アカウントのアドレス",
+    accounts: () => "アカウントのアドレス",
     mail: "メール",
     returnable: "取り消し期限",
     replace: "変更",
