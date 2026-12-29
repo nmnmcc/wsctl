@@ -27,7 +27,7 @@ import { priceName } from "../products/Cells.ts";
 import { RenewalSwitch } from "../renewals/AutoRenewal.ts";
 import { hrefOf } from "./Address.ts";
 import { LockSwitch } from "./Deeds.ts";
-import { rightsOf } from "./Rights.ts";
+import { partsOf, rightsOf } from "./Rights.ts";
 import { BeginTransfer, isAsked, TransferCode } from "./TransferCode.ts";
 
 export const Incoming = Html.component({
@@ -52,11 +52,12 @@ export const Incoming = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { forwarding, incoming: own, overview, settings } = texts.domains;
+      const { forwarding, incoming: own, overview, parts, settings } = texts.domains;
       const { domain } = h.props;
       const { autoRenew, extras, goesOnTo, id, kind, name, nameservers, recurring, registeredOn, registrant } = domain;
       const { locksThen, status, underWay, years } = domain;
-      const { can, may } = rightsOf(visit, domain);
+      const rights = rightsOf(visit, domain);
+      const { can, may } = rights;
       const order = Option.getOrNull(AsyncResult.value(h.queries.order));
       const invoice = order?.invoice ?? null;
       const host = format.host(name);
@@ -125,7 +126,7 @@ export const Incoming = Html.component({
             ]),
             domain.transfer !== null &&
               isAsked(domain.transfer) &&
-              rightsOf(visit, domain).may("domains.change") &&
+              may("domains.change") &&
               TransferCode(h, words, texts, { id, isUrgent: !isUnpaid, transfer: domain.transfer }),
             underWay === null
               ? Progress(h, words, texts, {
@@ -179,6 +180,15 @@ export const Incoming = Html.component({
                     : [{ key: "web", name: forwarding.web, end: h.span(`https://${format.host(goesOnTo.site)}`) }]),
                   ...(goesOnTo?.mail === true
                     ? [{ key: "mail", name: forwarding.mail, end: h.span(`@${format.host(goesOnTo.site)}`) }]
+                    : []),
+                  ...(Array.contains(partsOf(rights, domain), "forwarding")
+                    ? [
+                        {
+                          key: "forwarding",
+                          name: parts.forwarding,
+                          end: edit(parts.forwarding, hrefOf(name, "forwarding")),
+                        },
+                      ]
                     : []),
                   ...(can("lock")
                     ? [

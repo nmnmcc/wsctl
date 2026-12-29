@@ -85,7 +85,7 @@ export const Space = Html.component({
                     key: ({ name }) => name,
                     empty: { text: own.noDatabases, add: null },
                     columns: [
-                      { name: own.name, cell: ({ name }) => h.code(Breaking(h, name)) },
+                      { name: own.name, cell: ({ name }) => Breaking(h, name) },
                       { name: backups.size, cell: ({ megabytes }) => sizeOf(words, megabytes), isNumber: true },
                     ],
                   }),
@@ -100,7 +100,7 @@ export const Space = Html.component({
                   key: ({ path }) => path,
                   empty: { text: own.noFolders, add: null },
                   columns: [
-                    { name: own.path, cell: ({ path }) => h.code(Breaking(h, path)) },
+                    { name: own.path, cell: ({ path }) => Breaking(h, path) },
                     ...(Array.some(folders, ({ files }) => files !== null)
                       ? [
                           {
