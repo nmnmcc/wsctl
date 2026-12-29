@@ -73,6 +73,12 @@ export const reports: StaffTexts["reports"] = {
         many: `${count.text} de respostas`,
         other: `${count.text} respostas`,
       }),
+    attempts: (count) =>
+      plural(count, {
+        one: `${count.text} tentativa`,
+        many: `${count.text} de tentativas`,
+        other: `${count.text} tentativas`,
+      }),
     opinions: (count) =>
       plural(count, {
         one: `${count.text} opinião`,

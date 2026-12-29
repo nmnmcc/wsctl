@@ -55,6 +55,7 @@ export const listed: Readonly<Record<TalliedReport, Listed>> = {
   scores: { area: "operations", unit: "rating" },
   opinions: { area: "operations", unit: "opinions" },
   low_scores: { area: "operations", unit: "opinions" },
+  turned_away: { area: "operations", unit: "attempts" },
   daily: { area: "operations", unit: "entries" },
   projects: { area: "operations", unit: "projects" },
   project_time: { area: "operations", unit: "hours" },

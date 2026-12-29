@@ -120,6 +120,7 @@ import * as Metering from "./Metering.ts";
 import * as Modules from "./Modules.ts";
 import * as MonthlyFigures from "./MonthlyFigures.ts";
 import * as Network from "./Network.ts";
+import * as NetworkCountries from "./NetworkCountries.ts";
 import { begun } from "./Occasion.ts";
 import { asked, audit, first, inquiry, known, Office, office, onItsOwn, operation, withAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
@@ -1448,6 +1449,16 @@ const connectionTests = atOnce({ due: Effect.map(Connections.testable, onlyCount
 
 const mailTests = atOnce({ due: Effect.map(MailDomains.testable, onlyCounted), act: MailDomains.testAll });
 
+/** Without the list, or with an old one, only a report knows less. So it is tried again on the next day, and nobody is alarmed. */
+const networkPlaces = atOnce({
+  due: Effect.map(NetworkCountries.isDue, (isDue) => onlyCounted(isDue ? 1 : 0)),
+  act: Effect.as(NetworkCountries.take, 1).pipe(
+    Effect.catchTag("ModuleError", ({ detail }) =>
+      Effect.as(Effect.logWarning("The list of the countries of networks could not be taken", detail), 0),
+    ),
+  ),
+});
+
 const fileChecks = atOnce({ due: Effect.map(DownloadVersions.checkable, onlyCounted), act: DownloadVersions.checkAll });
 
 /** What each task does. They are done in the order of `DailyTask`. */
@@ -1496,6 +1507,7 @@ const parts = {
   test: connectionTests,
   check_files: fileChecks,
   test_mails: mailTests,
+  place_networks: networkPlaces,
   announce_work: workAhead,
   follow_up: followUps,
   affiliate_month: affiliateMonths,

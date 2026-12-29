@@ -634,6 +634,7 @@ export const vocabulary: Messages["vocabulary"] = {
     test: "測試連接",
     check_files: "檢查下載檔案",
     test_mails: "測試寄件網域",
+    place_networks: "取得網路所屬的國家或地區",
     announce_work: "預告計畫維護",
     follow_up: "傳送後續郵件",
     affiliate_month: "傳送推廣月報",

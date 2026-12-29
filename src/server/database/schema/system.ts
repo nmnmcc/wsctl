@@ -21,7 +21,7 @@ import { Schema } from "effect";
 import { Jwk } from "effect/jose";
 
 import { type CopyName, SftpTarget, StepTaken } from "#domain/Backups";
-import { BlockedArea } from "#domain/Blocks";
+import { BlockedArea, type Defence } from "#domain/Blocks";
 import type { CaptchaPlace } from "#domain/Captcha";
 import { type Period, Rhythm } from "#domain/Dispatches";
 import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
@@ -63,7 +63,7 @@ import type { RuleName } from "#domain/SettingsVersions";
 import { AccessRequest, Departure } from "#domain/Staff";
 import { FileKind, Scan } from "#domain/StoredFile";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
-import { Email, type HostName, WebAddress } from "#domain/Text";
+import { type CountryCode, Email, type HostName, WebAddress } from "#domain/Text";
 import { TranslatedNotes } from "#domain/Translated";
 import { Trouble } from "#domain/Trouble";
 import {
@@ -77,7 +77,7 @@ import {
   SignInNotice,
 } from "#domain/Vocabulary";
 
-import { address, bytes, day, id, instant, json, network, occasion, sealed } from "../columns.ts";
+import { address, bytes, day, id, instant, ipAddress, json, network, occasion, sealed } from "../columns.ts";
 
 export const deliveryStatus = pgEnum("delivery_status", DeliveryStatus.literals);
 
@@ -491,6 +491,36 @@ export const captchaDays = snakeCase.table(
   },
   (t) => [primaryKey({ columns: [t.day, t.place] })],
 );
+
+/**
+ * How often somebody from a network was turned away on a day, and by what. A network is forgotten after some months, and
+ * if there are very many on a day, not each is told apart. What is left then is the country in which it is registered.
+ */
+export const turnedAway = snakeCase.table(
+  "turned_away",
+  {
+    day: day().notNull(),
+    by: text().$type<Defence>().notNull(),
+    network: network(),
+    /** Only without a network, which says it otherwise. */
+    country: text().$type<CountryCode>(),
+    times: integer().notNull(),
+  },
+  (t) => [
+    unique("turned_away_once").on(t.day, t.by, t.network, t.country).nullsNotDistinct(),
+    check("turned_away_place", sql`${t.network} is null or ${t.country} is null`),
+  ],
+);
+
+/**
+ * In which country addresses are registered. Each entry is about all from its first one up to that of the next entry.
+ * The list is taken as a whole from the registries, and is newer than a month as a rule.
+ */
+export const networkCountries = snakeCase.table("network_countries", {
+  start: ipAddress().primaryKey(),
+  /** Nothing if the addresses belong to nobody, such as those of private networks. */
+  country: text().$type<CountryCode>(),
+});
 
 /** The last test mail from each domain from which mails come, and what came of the last one that has arrived. */
 export const mailTrials = snakeCase.table(

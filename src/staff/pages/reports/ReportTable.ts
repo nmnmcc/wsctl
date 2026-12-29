@@ -12,6 +12,7 @@ import { cellText } from "#localization/Cells";
 import { labelOf } from "#localization/Reports";
 
 import { pageOf, type Reader } from "../../Links.ts";
+import { StaffRoute } from "../../routes.ts";
 import { asCell, isUpright, type Look, mostBars, type Picture, type Row } from "./Figures.ts";
 
 export interface Reads {
@@ -33,6 +34,10 @@ const shownIn =
   <M>(h: Html.H<M>, reads: Reads) =>
   (cell: Cell) => {
     const text = writtenIn(reads)(cell);
+    // What is closed to a network, and who has signed in from there, is on the page of the blocks.
+    if (cell._tag === "Network" && reads.visit.sees("Blocks")) {
+      return h.a.attr("href", StaffRoute.Blocks.href({ search: { address: text } })).children(text);
+    }
     if (cell._tag !== "Record") return text;
     // Only an erased account has no name.
     if (text === "") return h.span.class("faint").children(reads.words.messages.common.erased);

@@ -40,7 +40,7 @@ export const layer = HttpRouter.middleware(
           Effect.provideContext(Blocks.isKeptOut(ip), services),
         );
         if (Option.isNone(block)) return yield* httpEffect;
-        yield* Effect.provideContext(Blocks.turnAway(block.value), services);
+        yield* Effect.provideContext(Blocks.turnAway(block.value, ip), services);
         return yield* Effect.provideContext(refusal(request), services);
       });
   }),

@@ -1139,6 +1139,11 @@ installation. What it answers is kept in memory, not in the database. To have Gi
 **Outgoing requests** on the same page has everything that wsctl asks of others without anybody waiting for it: whom, how often,
 when it did so last, and a switch for each or the way to it.
 
+One of them is a list of about 60 MB that the daily work takes from `ftp.ripe.net` once a month, in which the registries of the
+internet publish to whom they gave which addresses. By it the report [Attempts turned away](security.md#who-was-turned-away) knows
+the countries. wsctl takes the whole list, so nobody learns whom it looks for in it. It is taken only after somebody was turned
+away, and takes about 15 MB of the database.
+
 Until 1.0.0 nothing is promised to stay as it is, neither the API nor the database. A migration need not carry data over,
 and one that is already there may be changed as well. So read what is new before each update: it may want an empty database.
 

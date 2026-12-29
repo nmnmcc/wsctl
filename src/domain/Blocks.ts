@@ -37,6 +37,10 @@ export const BlockInput = Schema.Struct({
 });
 export type BlockInput = typeof BlockInput.Type;
 
+/** What turns somebody away: a sign-in that fails, a block, or a form for which a puzzle has to be solved first. */
+export const Defence = Schema.Literals(["sign_in", "block", "captcha"]);
+export type Defence = typeof Defence.Type;
+
 /** For how many days it is told how often somebody was turned away. */
 export const toldDays = 30;
 

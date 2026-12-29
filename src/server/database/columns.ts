@@ -6,7 +6,7 @@
 import { type Column, sql } from "drizzle-orm";
 import { customType, uuid } from "drizzle-orm/pg-core";
 import { DateTime, Option, Schema, type SchemaAST } from "effect";
-import { IpNetwork } from "effect/net";
+import { IpNetwork, NetAddress } from "effect/net";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { OccasionId } from "#domain/Ids";
@@ -58,6 +58,14 @@ export const network = (name = "") =>
     toDriver: IpNetwork.format,
     // oxlint-disable-next-line effecttsgo/schema-sync -- Drizzle maps values synchronously.
     fromDriver: Schema.decodeUnknownSync(Schema.IpNetworkFromString),
+  })(name);
+
+/** One address of the internet. Its place among all others is that of its number. */
+export const ipAddress = (name = "") =>
+  customType<{ data: NetAddress.IpAddress; driverData: string }>({
+    dataType: () => "inet",
+    toDriver: NetAddress.formatIp,
+    fromDriver: NetAddress.ipFromStringUnsafe,
   })(name);
 
 /** What the values of a column are, by how it reads them. So those of a kind are found wherever they are. */

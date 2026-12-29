@@ -107,9 +107,14 @@ export const BlockTrial = Html.component({
               }),
               !isTrusted &&
                 IpNetwork.isIpNetwork(known.value) &&
-                h.p(
-                  h.a.attr("href", StaffRoute.Blocks.href({ search: { address, edit: "trust" } })).children(own.trust),
-                ),
+                h.div
+                  .class("row")
+                  .children(
+                    h.a.attr("href", StaffRoute.Blocks.href({ search: { address, edit: "new" } })).children(own.add),
+                    h.a
+                      .attr("href", StaffRoute.Blocks.href({ search: { address, edit: "trust" } }))
+                      .children(own.trust),
+                  ),
             ),
           ),
       );

@@ -200,6 +200,7 @@ export const logs: StaffTexts["logs"] = {
       test: "Testar as conexões",
       check_files: "Verificar os arquivos para baixar",
       test_mails: "Testar os domínios de envio",
+      place_networks: "Carregar os países das redes",
       announce_work: "Anunciar trabalhos planejados",
       follow_up: "Enviar mensagens de acompanhamento",
       affiliate_month: "Enviar os resumos mensais aos afiliados",

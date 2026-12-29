@@ -34,6 +34,7 @@ import type { Login } from "./Logins.ts";
 import * as Logins from "./Logins.ts";
 import { asked, auditPerson, first, Office, operation } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
+import { Tallies } from "./Tallies.ts";
 
 const { wrongTries } = tables;
 
@@ -167,7 +168,9 @@ export const take = Effect.fn("Guesses.take")(function* (guess: Guess) {
   const closing = Array.findFirst(guess.counters, ({ network }) => Predicate.isNotNull(network));
   const until = Option.isSome(closing) ? yield* Blocks.closedUntil(ip) : null;
   if (Option.isSome(closing) && until !== null) return yield* refusal(guess, { ...closing.value, until });
-  return yield* operation(Effect.forEach(guess.counters, (counter) => count(guess, counter)));
+  return yield* operation(Effect.forEach(guess.counters, (counter) => count(guess, counter))).pipe(
+    Effect.tapErrorTag("TooMany", () => turnAway),
+  );
 });
 
 /** The counter that has the fewest tries left. */
@@ -222,8 +225,13 @@ const noteFailure = Effect.fnUntraced(function* (person: Person, guessed: Guesse
   yield* auditPerson(person, { _tag: "SignInFailed", device, guessed });
 });
 
-/** Writes down that a second step was wrong. For the network of a member of staff it counts like a password. */
-export const noteWrongStep = Effect.fn("Guesses.noteWrongStep")(function* ({ email, person }: Login) {
+/** Counts that nobody was let in from where somebody is. */
+const turnAway = Effect.gen(function* () {
+  const { ip } = columns(yield* Actor);
+  yield* Tallies.use((tallies) => tallies.turnAway("sign_in", ip));
+});
+
+const noteStep = Effect.fnUntraced(function* ({ email, person }: Login) {
   yield* noteFailure(person, "second_step");
   yield* Effect.forEach(
     yield* networkOf(Logins.realmOf(person)),
@@ -237,15 +245,21 @@ export const noteWrongStep = Effect.fn("Guesses.noteWrongStep")(function* ({ ema
   );
 });
 
+/** Writes down that a second step was wrong. For the network of a member of staff it counts like a password. */
+export const noteWrongStep = Effect.fn("Guesses.noteWrongStep")((login: Login) =>
+  Effect.andThen(turnAway, noteStep(login)),
+);
+
 /** Writes down that what was tried is wrong, and what follows from that if it was the last try. */
 export const noteWrong = Effect.fn("Guesses.noteWrong")(function* (
   { email, kind, login }: Guess,
   tried: ReadonlyArray<Tried>,
 ) {
+  yield* turnAway;
   yield* Effect.forEach(tried, (counter) => shutIfOver(counter, email), { discard: true });
   if (Option.isNone(login)) return;
   const { person } = login.value;
-  yield* kind === "second_step" ? noteWrongStep(login.value) : noteFailure(person, kind);
+  yield* kind === "second_step" ? noteStep(login.value) : noteFailure(person, kind);
   const over = Array.findFirst(tried, ({ network, triesLeft }) => network === null && triesLeft === 0);
   if (Option.isSome(over)) yield* tell(kind, person, over.value.until);
 });

@@ -55,6 +55,7 @@ export const DailyTask = Schema.Literals([
   "test",
   "check_files",
   "test_mails",
+  "place_networks",
   "announce_work",
   "follow_up",
   "affiliate_month",

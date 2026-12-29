@@ -116,6 +116,18 @@ export const report: Messages["report"] = {
       title: "低い評価",
       about: "1 または 2 の評価と最後の回答",
     },
+    turned_away: {
+      title: "拒否した試行",
+      about: "失敗したログイン、ブロック、パズル未解決のフォーム（日別）",
+    },
+    turned_away_countries: {
+      title: "国別の拒否した試行",
+      about: "ネットワークが登録されている国または地域別",
+    },
+    turned_away_networks: {
+      title: "ネットワーク別の拒否した試行",
+      about: "失敗したログイン、ブロック、パズル未解決のフォームが多いネットワーク",
+    },
     suspended: {
       title: "停止中のサービス",
       about: "現在停止中のサービスと理由（停止期間の長い順）",
@@ -173,6 +185,13 @@ export const report: Messages["report"] = {
     opinions: "評価数",
     givenOn: "評価日",
     comment: "コメント",
+    failedSignIns: "失敗したログイン",
+    blocked: "ブロック",
+    unsolved: "未解決のパズル",
+    attempts: "試行",
+    networks: "ネットワーク数",
+    network: "ネットワーク",
+    lastOn: "最終日",
     since: "停止日",
     answers: "回答数",
     score: "評価",

@@ -966,6 +966,26 @@ If every visitor seems to come from the address of your web server, so does ever
 
 wsctl has no limit on how many pages somebody reads. If you need that, it is a task for the web server in front.
 
+### Who was turned away
+
+**Reports → Attempts turned away** counts for each day how often
+
+- a password, a code from a mail or a second step was wrong, or was not looked at because there had been [too many](#wrong-passwords),
+- a rule of the block list has held, or the pause after failed attempts to sign in as staff,
+- somebody sent a form and never solved the [puzzle](#people-and-programs) for it.
+
+Below are the countries, and the networks with the most attempts. A network leads to the block list, which says who has signed in
+from there and what is closed to it, with the way to a new rule. A network is what one stranger can have without effort: the
+256 addresses that begin alike in IPv4, and a `/48` in IPv6. So a rule for one can shut out neighbours who have nothing to do
+with it.
+
+The country is that in which the network is **registered**, as the registries of the internet [publish it](operating.md#new-releases).
+Somebody who uses a VPN or a server elsewhere counts for the country of that. Of private networks, and until the daily work has
+taken that list, no country is known.
+
+wsctl keeps no single address for this. After 90 days it forgets the networks as well and only knows how many attempts came from
+which country. It does the same with every network after the first 5,000 of a day. A dash in place of a network stands for these.
+
 ### People and programs
 
 Programs make accounts, try passwords and order with stolen cards by the thousand. So before a visitor places an order,
@@ -991,7 +1011,7 @@ get the puzzle of wsctl in its place. The service learns the addresses and brows
 privacy policy.
 
 The page also shows for each form how often somebody was asked in the last seven days, and how often they passed. Whoever did
-not has failed, or has gone.
+not has failed, or has gone. From where they came is in the report about [who was turned away](#who-was-turned-away).
 
 ## Secrets
 

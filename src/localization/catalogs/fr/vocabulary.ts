@@ -656,6 +656,7 @@ export const vocabulary: Messages["vocabulary"] = {
     test: "Connexions testées",
     check_files: "Fichiers à télécharger vérifiés",
     test_mails: "Domaines d’expédition testés",
+    place_networks: "Pays des réseaux chargés",
     announce_work: "Travaux planifiés annoncés",
     follow_up: "Messages de suivi envoyés",
     affiliate_month: "Bilans mensuels envoyés aux affiliés",
