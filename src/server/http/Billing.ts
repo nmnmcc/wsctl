@@ -40,6 +40,7 @@ import * as PaymentLinks from "../PaymentLinks.ts";
 import * as Payments from "../Payments.ts";
 import * as PayoutRequests from "../PayoutRequests.ts";
 import * as Peppol from "../Peppol.ts";
+import * as Provisioning from "../Provisioning.ts";
 import * as Renewals from "../Renewals.ts";
 import * as Rewriting from "../Rewriting.ts";
 import * as Several from "../Several.ts";
@@ -252,6 +253,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     resendSeveral: ({ payload }) => Billing.onEach(payload.invoices, Billing.resend),
     deferSeveral: ({ payload }) => Billing.onEach(payload.invoices, (id) => Invoices.defer(id, payload.due)),
     holdSeveral: ({ payload }) => Billing.onEach(payload.invoices, (id) => Holds.put(id, payload.hold)),
+    chargeSeveral: ({ payload }) => Billing.onEach(payload.invoices, Debtors.charge),
+    suspendSeveral: ({ payload }) => Billing.onEach(payload.invoices, Provisioning.suspendFor),
     cancelSeveral: ({ payload: { invoices, ...withdrawal } }) =>
       Effect.andThen(
         mayCancel(withdrawal),

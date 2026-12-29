@@ -1236,18 +1236,27 @@ and its file have the same step and day for each.
 
 Tick some invoices to do something to all of them. A bar at the lower edge has the likeliest as buttons, and the rest in its menu:
 
-| What                        | With which invoices     | What happens                                                         |
-| --------------------------- | ----------------------- | -------------------------------------------------------------------- |
-| **Send reminder**           | unpaid, with exceptions | As [below](#reminders-of-your-own)                                   |
-| **Send again**              | unpaid or paid          | Each customer gets the mail about the invoice, or the receipt, again |
-| **Extend due date**         | unpaid                  | All get the same later day                                           |
-| **Await payment**           | unpaid                  | All wait until the same day                                          |
-| **Hand over to collection** | unpaid and not on hold  | As [below](#debts-that-somebody-else-collects)                       |
-| **Cancel invoices**         | drafts or unpaid        | With one reason for all of them                                      |
-| **Merge invoices**          | unpaid, of one customer | As [with others](#copies-parts-and-one-for-several)                  |
-| **Open as PDF**             | all that have a number  | One file with all of them                                            |
+| What                                 | With which invoices        | What happens                                                             |
+| ------------------------------------ | -------------------------- | ------------------------------------------------------------------------ |
+| **Send reminder**                    | unpaid, with exceptions    | As [below](#reminders-of-your-own)                                       |
+| **Collect**                          | unpaid, with a method kept | Each is charged now, as on the day on which that happens by itself       |
+| **One payment for several invoices** | unpaid, of one customer    | Leads to the form that makes a [link](#when-somebody-else-pays) for them |
+| **Suspend services**                 | overdue, for a service     | Their late services are suspended now, and customers are told            |
+| **Send again**                       | unpaid or paid             | Each customer gets the mail about the invoice, or the receipt, again     |
+| **Extend due date**                  | unpaid                     | All get the same later day                                               |
+| **Await payment**                    | unpaid                     | All wait until the same day                                              |
+| **Hand over to collection**          | unpaid and not on hold     | As [below](#debts-that-somebody-else-collects)                           |
+| **Cancel invoices**                  | drafts or unpaid           | With one reason for all of them                                          |
+| **Merge invoices**                   | unpaid, of one customer    | As [with others](#copies-parts-and-one-for-several)                      |
+| **Open as PDF**                      | all that have a number     | One file with all of them                                                |
 
 An action is offered only if it fits all that you chose. What is refused stays ticked, with the reason. All others are done.
+
+**Collect** charges the payment method that each customer keeps for that, and after one that was declined the next one, if they
+want that. Whoever does not pay by themselves, or not so much, is not charged. What came of it is on the page of each invoice
+soon after. **Suspend services** does for the chosen invoices what [your rules](#a-renewal-from-invoice-to-suspension) would do
+later. It spares whoever they spare, such as customers whose money is on its way or who have named a day.
+
 **Send reminder** is on the page of an invoice as well, with the same form.
 
 ### One invoice at a glance
@@ -2778,11 +2787,18 @@ Some reports look ahead or compare:
 Staff write a quote for a customer or for somebody without an account, and send it with a day until which it can be accepted.
 Above its lines stands what you propose in your own words, and each line can say more below its description. **Take from
 product** fills in a line with the name, the description and the price of a product, which is then [ordered with the
-quote](#a-quote-that-sells-products). **Internal notes** are seen by nobody else. The quote goes out as a mail with the PDF. If nobody has answered it, a mail reminds of it so many days before it ends as
+quote](#a-quote-that-sells-products). **Internal notes** are seen by nobody else, and can be changed on the page of the quote
+also once it is accepted. The quote goes out as a mail with the PDF. If nobody has answered it, a mail reminds of it so many days before it ends as
 **Remind about open quotes** in **Settings → Invoices** says, unless it was sent only then. After its last day nobody can accept it.
 
 **Sales → Quotes** has a view for each state with how many quotes are in it, and says what each comes to with the taxes of its
-recipient. **Export** makes a file of those that the list has. The page of a quote says when it was sent, and what was done with it since.
+recipient. The list says how often the customer has opened a quote and when last, until when it can be accepted, and when the
+mail reminds of it. You narrow it down to who has sent the quotes and to the days on which they end. **Export** makes a file of
+those that the list has. The page of a quote says when it was sent and opened, what comes next, and what was done with it since.
+
+A quote counts as opened once somebody of the account sees its page in a browser, once an hour for each person. Staff who look
+at the account do not count, and neither does the PDF in the mail, of which wsctl does not know whether anybody reads it: its mails
+have nothing in them that tells. So nothing is said of quotes for people without an account.
 
 **Schedule** says in which steps the work is done, what each begins with and how long it takes. It stands below the sums,
 on the page and in the PDF. At the end of the PDF are the address of the page on which the customer can accept the quote,

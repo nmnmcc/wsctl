@@ -551,6 +551,28 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("tell the staff of a quote that its reader has opened it", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const office = yield* open(url);
+      yield* enter(office, "staff", staffEmail);
+      const { staffQuotes } = office.staff;
+      const { entries } = yield* staffQuotes.list({ query: { stage: "delivered" } });
+      const { id, openings } = yield* Effect.fromOption(
+        Array.findFirst(entries, ({ recipient }) => recipient._tag === "Customer"),
+      );
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const kept = page.waitForResponse("**/openings");
+      yield* asked(() => page.goto(at(`/quotes/${id}`), { waitUntil: "networkidle" }));
+      assert.isTrue((yield* asked(() => kept)).ok());
+      assert.strictEqual((yield* staffQuotes.get({ params: { id } })).openings, openings + 1);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("ask for a change of a quote, and accept it with the number of an order of their own", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

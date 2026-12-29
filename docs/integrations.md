@@ -921,11 +921,14 @@ Once a day wsctl asks for the addresses and the name servers of the domain of ev
 every domain that is registered. It compares the addresses with the address of the service, of its server and of the host
 name of its server. A domain that leads elsewhere or nowhere does not reach the account: its name servers or its records of
 the kinds A and AAAA are wrong, or its websites are somewhere else on purpose. wsctl also reads the certificate that the
-website shows at the first of the addresses, and tells whether browsers trust it and until when it is valid.
+website shows at the first of the addresses, and tells whether browsers trust it and until when it is valid. It notes as well
+which servers take the mail of the domain, and asks each of its name servers whether it answers for the domain.
 
 The page of a service and that of a domain show this to staff and to the customer. If the domain of a service leads
 astray, its customer reads there what the domain should have and what was found, and has it looked at again with
-**Check** after a change, without waiting for the next day. If your registrar keeps the records of the domain and answers for it,
+**Check** after a change, without waiting for the next day. On the page of a domain, staff have **Check again** for that, and
+read there where the mail goes and which name server does not answer. Mail that is somewhere else is no fault, as many
+keep theirs with another provider. If your registrar keeps the records of the domain and answers for it,
 **Restore records** has the domain and `www` lead to the server again, and leaves all other records alone. The last changes of the
 records are below, each with the way back. A domain whose website is not here only shows
 what was seen, as nothing is wrong with that. **Sales → Domains** says of every name to which server it leads and until when its
@@ -934,7 +937,7 @@ without a service of its own name is there only if it leads to none of your serv
 Under **Certificates with problems** are those whose certificates need care. In both,
 **Check all again** has all names looked at within minutes, at most once an hour. The report **Hosted domains** in **Reports** has those of all
 services as a file. Only public addresses are asked, on
-port 443, and nothing is changed anywhere: the certificates themselves come from the panels. **Check domains every day**
+port 443, and name servers on port 53, and nothing is changed anywhere: the certificates themselves come from the panels. **Check domains every day**
 in **Settings → Automation** switches the daily looks off, and the pages of services and domains then say nothing of it.
 
 ## Registrars

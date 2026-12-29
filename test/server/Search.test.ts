@@ -1,15 +1,18 @@
 import { assert, layer } from "@effect/vitest";
 import { eq, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Record, Redacted, Schema, Stream, String } from "effect";
+import { Array, DateTime, Effect, Record, Redacted, Schema, Stream, String, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
 import type { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
+import type { DepartmentId } from "#domain/Ids";
 import { size } from "#domain/Page";
 import type { Permission } from "#domain/Permission";
 import { Phone } from "#domain/Phone";
 import type { SearchFilter } from "#domain/Search";
 import { CountryCode, HostName } from "#domain/Text";
+import * as Articles from "#server/Articles";
+import * as Categories from "#server/Categories";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { matching } from "#server/database/Search";
@@ -39,6 +42,13 @@ const named = (q: string) =>
       Array.flatMap(entries, (hit) => (hit._tag === "Customer" ? [hit.customer.name] : [])),
     ),
   );
+
+/** Somebody among the staff who may see only so much. */
+const allowed = (name: string, permissions: ReadonlyArray<Permission>, departments: ReadonlyArray<DepartmentId> = []) =>
+  Effect.gen(function* () {
+    const roleId = yield* operation(Staff.addRole({ name: `${name}s`, permissions, leavesOut: [] }));
+    return Desk.asAdmin(yield* Desk.addAdmin(name, departments, { roleId }));
+  });
 
 const Line = Schema.Struct({ "QUERY PLAN": Schema.String });
 
@@ -180,11 +190,6 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
       yield* ask(sales, "Cobol prices");
       yield* ask(help, "Cobol does not compile");
 
-      const as = (name: string, permissions: ReadonlyArray<Permission>, departments = Array.empty<typeof sales>()) =>
-        Effect.gen(function* () {
-          const roleId = yield* operation(Staff.addRole({ name: `${name}s`, permissions, leavesOut: [] }));
-          return Desk.asAdmin(yield* Desk.addAdmin(name, departments, { roleId }));
-        });
       const ada = Desk.asAdmin(yield* Desk.addAdmin("Ada"));
       assert.deepStrictEqual(yield* ada(counted("cobol")), [
         ["Contact", 1],
@@ -211,21 +216,21 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
         ["Dispute", 1],
       ]);
 
-      const desk = yield* as("Helper", ["support"], [help]);
+      const desk = yield* allowed("Helper", ["support"], [help]);
       assert.deepStrictEqual(yield* desk(counted("cobol")), [["Ticket", 1]]);
-      const clerk = yield* as("Clerk", ["billing"]);
+      const clerk = yield* allowed("Clerk", ["billing"]);
       assert.deepStrictEqual(yield* clerk(counted("cobol")), [
         ["Payment", 1],
         ["Dispute", 1],
       ]);
-      const writer = yield* as("Writer", ["content"]);
+      const writer = yield* allowed("Writer", ["content"]);
       assert.deepStrictEqual(yield* writer(counted("cobol")), []);
 
       const [tickets] = yield* ada(inquiry(Search.find({ q: "cobol", each: 1 }))).pipe(
         Effect.map(Array.filter(({ kind }) => kind === "Ticket")),
       );
       assert.lengthOf(tickets?.entries ?? [], 1);
-      assert.isFalse(tickets?.isLast);
+      assert.strictEqual(tickets?.count, 2);
     }),
   );
 
@@ -402,6 +407,41 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
     }),
   );
 
+  test.effect(
+    "finds an article of the help by its words in every language, whether readers see it already or not",
+    () =>
+      Effect.gen(function* () {
+        // The first of them all has to be allowed everything.
+        yield* Desk.addAdmin("Ada");
+        const categoryId = yield* operation(
+          Categories.add({ parentId: null, name: { en: "Domains" }, readers: "everyone", position: 0 }),
+        );
+        yield* operation(
+          Articles.add({
+            categoryId,
+            title: { en: "Point a domain", de: "Eine Domain umleiten" },
+            body: { en: "Enter our name servers.", de: "Tragen Sie unsere Nameserver ein." },
+            readers: "everyone",
+            position: 0,
+            tags: [],
+            publishedAt: null,
+          }),
+        );
+        const writer = yield* allowed("Writer", ["content"]);
+        const [found] = yield* writer(inquiry(Search.find({ q: "umleiten" })));
+        const [article] = found?.entries ?? [];
+        assert.deepInclude(article, {
+          _tag: "Article",
+          title: { en: "Point a domain", de: "Eine Domain umleiten" },
+          category: { en: "Domains" },
+          state: "draft",
+        });
+        assert.deepStrictEqual(yield* writer(counted("our name servers")), [["Article", 1]]);
+        const clerk = yield* allowed("Clerk", ["billing"]);
+        assert.deepStrictEqual(yield* clerk(counted("umleiten")), []);
+      }),
+  );
+
   test.effect("has an index for each kind, so that it stays quick", () =>
     Effect.gen(function* () {
       const client = yield* SqlClient.SqlClient;
@@ -411,7 +451,7 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
         yield* client`set local enable_seqscan = off`;
         // Servers are too few for an index to be of use.
         const texts = Array.flatMap(
-          Record.values(Record.remove(Search.places, "Server")),
+          Record.values(Struct.omit(Search.places, ["Server"])),
           ({ table, text, ...place }) => [
             { table, text },
             ...("also" in place ? [{ table: place.also.from, text: place.also.text }] : []),
@@ -444,6 +484,7 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
         "disputes_searchable",
         "pay_methods_searchable",
         "mistakes_searchable",
+        "articles_searchable",
       ]);
     }),
   );

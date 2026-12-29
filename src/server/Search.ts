@@ -5,7 +5,9 @@ import { Array, Effect, HashMap, Option, Schema, Stream, String, Struct } from "
 
 import { contactName } from "#domain/Accounts";
 import { costOf } from "#domain/Billables";
+import * as CalendarDate from "#domain/CalendarDate";
 import {
+  ArticleId,
   BillableId,
   ContactId,
   CustomerId,
@@ -43,9 +45,10 @@ import * as tables from "./database/schema/index.ts";
 import { closeness, comingTo, matching, searchable } from "./database/Search.ts";
 import { hasFailed } from "./Failures.ts";
 import { amountsOf } from "./InvoiceList.ts";
-import { asked } from "./Operation.ts";
+import { asked, Office } from "./Operation.ts";
 import { statesOf } from "./OrderStates.ts";
 import * as Projects from "./Projects.ts";
+import { publicationOf } from "./Readers.ts";
 import {
   itemTaxable,
   ofCustomer,
@@ -64,6 +67,7 @@ import * as Taxes from "./Taxes.ts";
 
 const {
   activities,
+  articles,
   billables,
   contacts,
   currencies,
@@ -234,14 +238,20 @@ export const places = {
     holder: quotes.customerId,
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;
+      const { today } = yield* Office;
       const found = yield* read.query.quotes.findMany({
         where: { id: { in: Array.map(ids, (id) => QuoteId.make(id)) } },
-        columns: { id: true, number: true, subject: true, stage: true, prospect: true },
+        columns: { id: true, number: true, subject: true, stage: true, prospect: true, validUntil: true },
         with: { customer: { columns: { name: true } } },
       });
-      return Array.map(found, ({ customer, prospect, ...quote }) => [
+      return Array.map(found, ({ customer, prospect, validUntil, ...quote }) => [
         quote.id,
-        { _tag: "Quote", ...quote, recipient: customer?.name ?? prospect?.name ?? "" },
+        {
+          _tag: "Quote",
+          ...quote,
+          isExpired: CalendarDate.isBefore(validUntil, today),
+          recipient: customer?.name ?? prospect?.name ?? "",
+        },
       ]);
     }),
   }),
@@ -367,6 +377,23 @@ export const places = {
       return Array.map(found, (mistake) => [mistake.id, { _tag: "Mistake", ...mistake }]);
     }),
   }),
+  Article: place({
+    table: articles,
+    text: searchable.article(articles),
+    load: Effect.fnUntraced(function* (ids) {
+      const { read } = yield* Database;
+      const stateOf = yield* publicationOf;
+      const found = yield* read.query.articles.findMany({
+        where: { id: { in: Array.map(ids, (id) => ArticleId.make(id)) } },
+        columns: { id: true, title: true, publishedAt: true, readers: true },
+        with: { category: { columns: { name: true } } },
+      });
+      return Array.map(found, ({ category, id, title, ...rest }) => [
+        id,
+        { _tag: "Article", id, title, state: stateOf(rest), category: category.name },
+      ]);
+    }),
+  }),
 };
 
 /** What fits as well as something else comes in this order. */
@@ -430,6 +457,9 @@ export const aboutOf = Effect.fnUntraced(function* (now: Related | null, wanted:
 
 const Candidate = Schema.Struct({ kind: HitKind, id: Schema.String, closeness: Closeness });
 type Candidate = typeof Candidate.Type;
+
+/** One of those that fit best, with how many there are of its kind. */
+const Ranked = Schema.Struct({ ...Candidate.fields, count: Schema.Int });
 
 const rowsOf = Effect.fnUntraced(function* <A>(query: SQL, schema: Schema.Codec<A, unknown>) {
   const { stream } = yield* Database;
@@ -529,19 +559,18 @@ export const find = Effect.fn("Search.find")(function* ({ each = 20, q }: Search
   if (Array.isReadonlyArrayEmpty(kinds)) return [];
   const best = yield* rowsOf(
     sql`${yield* candidates(search, kinds)}
-      select kind, id, closeness from (
-        select *, row_number() over (partition by kind order by closeness, id desc) as place from candidates
-      ) as ranked where place <= ${each + 1} order by closeness, array_position(${kindsInOrder}, kind), place`,
-    Candidate,
+      select kind, id, closeness, count from (
+        select *, (count(*) over (partition by kind))::int as count,
+          row_number() over (partition by kind order by closeness, id desc) as place
+        from candidates
+      ) as ranked where place <= ${each} order by closeness, array_position(${kindsInOrder}, kind), place`,
+    Ranked,
   );
-  const groups = Array.map(Array.dedupe(Array.map(best, Struct.get("kind"))), (kind) => {
-    const own = Array.filter(best, (one) => one.kind === kind);
-    return { kind, wanted: Array.take(own, each), isLast: own.length <= each };
-  });
-  const entries = yield* loaded(Array.flatMap(groups, Struct.get("wanted")));
-  return Array.map(groups, ({ isLast, kind }) => ({
+  const entries = yield* loaded(best);
+  const first = Array.dedupeWith(best, (one, other) => one.kind === other.kind);
+  return Array.map(first, ({ count, kind }) => ({
     kind,
-    isLast,
+    count,
     entries: Array.flatMap(entries, (one) => (one.kind === kind ? [one.hit] : [])),
   })) satisfies Found;
 });

@@ -81,7 +81,7 @@ export const GatherInvoices = Html.component({
                     initial: {
                       invoices: pipe(
                         Array.map(payable, ({ id }) => id),
-                        Array.filter((id) => search.chosen === undefined || id === search.chosen),
+                        Array.filter((id) => search.chosen === undefined || Array.contains(search.chosen, id)),
                       ),
                       announce: true,
                     },

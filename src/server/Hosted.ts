@@ -6,7 +6,7 @@
  */
 import { and, eq, inArray, isNotNull, notExists, isNull, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, DateTime, Effect, Option, Predicate, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Order, pipe, Predicate, Schema, String, Struct } from "effect";
 import * as Dns from "effect/net/Dns";
 import * as NetAddress from "effect/net/NetAddress";
 
@@ -23,7 +23,7 @@ import { Jobs } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { Certificates, missing } from "./modules/Certificates.ts";
-import { withoutDot } from "./modules/NameServers.ts";
+import { NameServers, withoutDot } from "./modules/NameServers.ts";
 import { Account, asked, audit, inquiry, Office, operation } from "./Operation.ts";
 import { wayIn } from "./PanelChoices.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
@@ -168,6 +168,49 @@ export const nameserversOf = (name: HostName) =>
     Effect.option,
   );
 
+/** The servers that take the mail of a name, the preferred one first. Nothing if nobody could tell. */
+const mailServersOf = (name: HostName) =>
+  recordsOf(name, "MX").pipe(
+    Effect.map((records) =>
+      Array.isReadonlyArrayEmpty(records)
+        ? [name]
+        : pipe(
+            Array.sortWith(records, Struct.get("priority"), Order.Number),
+            Array.filterMap(({ exchange }) => Schema.decodeResult(HostName)(withoutDot(exchange))),
+          ),
+    ),
+    Effect.option,
+  );
+
+/** So many servers of the mail of one name are looked at. The others only help out. */
+const mostMailServers = 5;
+
+/** Where the mail of a name goes: the addresses of the servers that take it. Nothing if nobody could tell of any. */
+const mailAddresses = Effect.fnUntraced(function* (servers: ReadonlyArray<HostName>) {
+  const known = yield* Effect.forEach(Array.take(servers, mostMailServers), addressesOf, { concurrency: 2 });
+  const found = Array.getSomes(known);
+  return found.length === 0 && known.length > 0 ? Option.none() : Option.some(Array.flatten(found));
+});
+
+/** Those of the name servers of a name that answer for it when they are asked themselves. */
+const answeringOf = (name: HostName, nameservers: ReadonlyArray<HostName>) =>
+  Effect.filter(
+    nameservers,
+    (server) =>
+      NameServers.use(({ among }) => among([server])).pipe(
+        Effect.flatMap(
+          Option.match({
+            onNone: () => Effect.succeed(false),
+            onSome: (dns) => Effect.isSuccess(dns.resolve(name, "NS")),
+          }),
+        ),
+        Effect.scoped,
+        Effect.timeoutOption("10 seconds"),
+        Effect.map(Option.getOrElse(() => false)),
+      ),
+    { concurrency: 4 },
+  );
+
 /** Where a name leads that has these addresses, if the server of its service has those, as far as they are known. */
 export const leadingOf = (found: Option.Option<ReadonlyArray<string>>, own: ReadonlyArray<string>): Leading =>
   Option.match(found, {
@@ -217,21 +260,37 @@ const lookAt = Effect.fnUntraced(function* (name: HostName) {
       }),
     ),
   );
-  const [found, nameservers] = yield* Effect.all([addressesOf(name), nameserversOf(name)], { concurrency: 2 });
+  const [found, nameservers, mailServers] = yield* Effect.all(
+    [
+      addressesOf(name),
+      Effect.map(nameserversOf(name), Option.map(Array.take(most))),
+      Effect.map(mailServersOf(name), Option.map(Array.take(most))),
+    ],
+    { concurrency: 3 },
+  );
+  const answering = yield* Effect.transposeOption(Option.map(nameservers, (all) => answeringOf(name, all)));
   const certificates = yield* Certificates;
   const certificate = yield* Option.match(Option.flatMap(found, Array.head), {
     onNone: () => Effect.succeed(missing("no_address")),
     onSome: (address) => certificates.read(name, address),
   });
+  const taking = yield* Effect.map(Effect.transposeOption(Option.map(mailServers, mailAddresses)), Option.flatten);
   const leads = yield* Effect.forEach(services, ({ id: serviceId, ...placed }) =>
-    Effect.map(ownOf(placed), (own) => ({ serviceId, domain: name, leading: leadingOf(found, own) })),
+    Effect.map(ownOf(placed), (own) => ({
+      serviceId,
+      domain: name,
+      leading: leadingOf(found, own),
+      mailLeading: leadingOf(taking, own),
+    })),
   );
   const now = yield* DateTime.now;
   const look = {
     name,
     checkedAt: now,
     addresses: Option.getOrNull(Option.map(found, Array.take(most))),
-    nameservers: Option.getOrNull(Option.map(nameservers, Array.take(most))),
+    nameservers: Option.getOrNull(nameservers),
+    answering: Option.getOrNull(answering),
+    mailServers: Option.getOrNull(mailServers),
     certificate,
     certificateState: stateOf(certificate, now),
   };
@@ -290,6 +349,23 @@ export const lookFor = Effect.fn("Hosted.lookFor")(function* (customerId: Custom
   return yield* look(Array.fromNullishOr(domain));
 });
 
+/** Looks at a domain at once, for staff who have just had something changed about it. */
+export const lookAtDomain = Effect.fn("Hosted.lookAtDomain")(function* (id: DomainId) {
+  const { read } = yield* Database;
+  const { settings } = yield* inquiry(Office);
+  if (!settings.lookAtDomains) return yield* refuse("module_unavailable");
+  const { name } = yield* inquiry(
+    asked(
+      read.query.domains.findFirst({
+        where: { id, status: { in: [...LiveDomainStatus.literals] } },
+        columns: { name: true },
+      }),
+    ),
+  );
+  yield* Limits.allow(["look at domain", id], { limit: 10, window: "10 minutes" });
+  return yield* look([name]);
+});
+
 /** What was seen of the domain of any service, for staff. */
 export const staffOfService = Effect.fn("Hosted.staffOfService")(function* (serviceId: ServiceId) {
   const { read } = yield* Database;
@@ -310,10 +386,14 @@ const lookOfDomain = Effect.fnUntraced(function* (id: DomainId, customer?: Custo
   if (seen === undefined) return null;
   const hosting = yield* read.query.hostedLooks.findFirst({
     where: { domain: name, service: { customerId } },
-    columns: { leading: true },
+    columns: { leading: true, mailLeading: true },
     orderBy: { serviceId: "desc" },
   });
-  return { ...seen, leading: hosting?.leading ?? null } satisfies DomainLook;
+  return {
+    ...seen,
+    leading: hosting?.leading ?? null,
+    mailLeading: hosting?.mailLeading ?? null,
+  } satisfies DomainLook;
 });
 
 /** What was seen of a domain of the account, if it was looked at. */

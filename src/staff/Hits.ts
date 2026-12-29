@@ -3,15 +3,7 @@ import { Array, pipe, String } from "effect";
 import type { Html } from "effect/ui/html";
 
 import type { IconName } from "#components/Icon";
-import {
-  CustomerBadge,
-  DisputeBadge,
-  DomainBadge,
-  InvoiceBadge,
-  ProjectBadge,
-  QuoteBadge,
-  TicketBadge,
-} from "#components/Status";
+import { CustomerBadge, DisputeBadge, DomainBadge, InvoiceBadge, ProjectBadge, TicketBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
 import { codeOf } from "#domain/Logs";
 import { Related } from "#domain/Matter";
@@ -20,7 +12,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { Recurring } from "./pages/sales/Recurring.ts";
 import { StaffRoute } from "./routes.ts";
-import { SetupBadge, StateBadge } from "./States.ts";
+import { Published, QuoteState, SetupBadge, StateBadge } from "./States.ts";
 
 /** The name of each kind is that of its page, if it has one. */
 export const kindNames = ({ logs, search, titles }: StaffTexts): Readonly<Record<HitKind, string>> => ({
@@ -39,6 +31,7 @@ export const kindNames = ({ logs, search, titles }: StaffTexts): Readonly<Record
   Card: search.cards,
   Dispute: titles.Disputes,
   Mistake: logs.kinds.Mistake,
+  Article: titles.Articles,
 });
 
 /** What one of each kind is called. */
@@ -58,6 +51,7 @@ export const nounOfHit = ({ search: { nouns }, titles }: StaffTexts): Readonly<R
   Card: nouns.card,
   Dispute: titles.Dispute,
   Mistake: nouns.mistake,
+  Article: titles.Article,
 });
 
 /** What stands before one of each kind. */
@@ -77,6 +71,7 @@ export const iconOfHit: Readonly<Record<HitKind, IconName>> = {
   Dispute: "warning",
   Card: "payment",
   Mistake: "bug",
+  Article: "book",
 };
 
 /** Some things in one line, as far as there is something to say. */
@@ -167,6 +162,11 @@ export const shown = ({ format, messages, translate }: Wording): ((hit: Hit) => 
       name: codeOf(trace),
       about: joined(`${method} ${path}`, format.instant(createdAt)),
     }),
+    Article: ({ category, id, title }) => ({
+      href: StaffRoute.Article.href({ params: { id } }),
+      name: translate(title),
+      about: translate(category),
+    }),
   });
 
 /** What else is about a hit names it by this. What has no page of its own cannot be named. */
@@ -186,6 +186,7 @@ export const relatedOf: (hit: Hit) => Related | null = Hit.match({
   Dispute: () => null,
   Card: () => null,
   Mistake: () => null,
+  Article: () => null,
 });
 
 interface Reads {
@@ -212,6 +213,7 @@ export const amountOf = <M>(h: Html.H<M>, { texts, words }: Reads, hit: Hit) => 
     Dispute: ({ amount }) => format.money(amount),
     Card: () => null,
     Mistake: () => null,
+    Article: () => null,
   });
 };
 
@@ -242,7 +244,7 @@ export const HitBadge = <M>(h: Html.H<M>, { texts, words }: Reads, hit: Hit) =>
     Domain: ({ status }) => DomainBadge(h, words, status),
     Invoice: ({ invoice }) => InvoiceBadge(h, words, invoice),
     Order: ({ state }) => StateBadge(h, { texts, words }, state),
-    Quote: ({ stage }) => QuoteBadge(h, words, stage),
+    Quote: (quote) => QuoteState(h, { texts, words }, quote),
     Ticket: ({ status }) => TicketBadge(h, words, status),
     Project: ({ status }) => ProjectBadge(h, words, status),
     Server: () => null,
@@ -251,4 +253,5 @@ export const HitBadge = <M>(h: Html.H<M>, { texts, words }: Reads, hit: Hit) =>
     Dispute: ({ state }) => DisputeBadge(h, words, state),
     Card: () => null,
     Mistake: () => null,
+    Article: ({ state }) => Published(h, texts, state),
   });

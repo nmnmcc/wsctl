@@ -143,6 +143,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Set the payment provider of invoice ${number}: ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Replaced invoice ${number} with ${by}`,
   InvoiceHeld: ({ invoice: number, hold }) => `Put invoice ${number} on hold: ${vocabulary.hold[hold]}`,
+  ChargeOrdered: ({ invoice: number }) => `Had invoice ${number} charged`,
+  SuspensionOrdered: ({ invoice: number }) => `Had the services of invoice ${number} suspended`,
   InvoiceReleased: ({ invoice: number }) => `Took invoice ${number} off hold`,
   InvoiceReopened: ({ invoice: number }) => `Reopened invoice ${number}`,
   CreditNoteIssued: ({ invoice: number, note, total }) =>
@@ -426,6 +428,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteChangeRequested: ({ quote }) => `Requested a change of quote ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `Requested quote ${quote} again`,
   QuoteAccepted: ({ quote, invoice: number }) => `Accepted quote ${quote}, invoice ${number}`,
+  QuoteOpened: ({ quote }) => `Opened quote ${quote}`,
   QuoteDeclined: ({ quote }) => `Declined quote ${quote}`,
   CampaignMoved: ({ name, status }) => `Campaign “${name}”: ${vocabulary.campaignStatus[status]}`,
   QuoteHeld: ({ quote }) => `Put quote ${quote} on hold`,

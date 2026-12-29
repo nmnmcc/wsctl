@@ -1304,6 +1304,9 @@ export const looks = snakeCase.table("looks", {
   /** Nothing if nobody could tell. The same goes for its name servers. */
   addresses: json(Schema.Array(Schema.String)),
   nameservers: json(Schema.Array(HostName)),
+  /** Those of them that answer. */
+  answering: json(Schema.Array(HostName)),
+  mailServers: json(Schema.Array(HostName)),
   certificate: json(Certificate).notNull(),
   certificateState: certificateState().notNull(),
 });
@@ -1322,6 +1325,8 @@ export const hostedLooks = snakeCase.table(
       .notNull()
       .references(() => looks.name, { onDelete: "cascade" }),
     leading: leading().notNull(),
+    /** The same of the servers that take its mail. */
+    mailLeading: leading().notNull(),
   },
   (t) => [index().on(t.domain)],
 );
@@ -2079,6 +2084,9 @@ export const quotes = snakeCase.table(
     validUntil: day().notNull(),
     /** The last day of which its reader was reminded. If it moves, they are reminded again. */
     remindedOf: day(),
+    /** How often its customer has opened it, and when they did for the last time. */
+    openings: integer().notNull().default(0),
+    openedAt: instant(),
     introduction: text().notNull().default(""),
     notes: text().notNull().default(""),
     staffNotes: text().notNull().default(""),
@@ -2111,6 +2119,7 @@ export const quotes = snakeCase.table(
     check("quotes_deposit", sql`(${t.depositShare} is null) = (${t.restAfter} is null)`),
     check("quotes_deposit_share", sql`${t.depositShare} between 1 and 99999`),
     check("quotes_rest_after", sql`${t.restAfter} > 0`),
+    check("quotes_openings", sql`(${t.openings} > 0) = (${t.openedAt} is not null)`),
     check(
       "quotes_deposit_invoice",
       sql`(${t.depositInvoiceId} is not null) = (${t.stage} = 'accepted' and ${t.depositShare} is not null)`,

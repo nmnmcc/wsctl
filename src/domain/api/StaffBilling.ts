@@ -429,6 +429,19 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       payload: Schema.Struct({ invoices, hold: HoldInput }),
       ...several,
     }).annotate(NeedsOfStaff, "billing.change"),
+    /**
+     * Charges several invoices now with the payment methods that their customers keep for that, as on the day on which
+     * they are charged by themselves. What comes of it is told at each invoice.
+     */
+    HttpApiEndpoint.post("chargeSeveral", "/invoice-charges", {
+      payload: Schema.Struct({ invoices }),
+      ...several,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Suspends the services that several overdue invoices are for, as on the day on which that happens by itself. */
+    HttpApiEndpoint.post("suspendSeveral", "/invoice-suspensions", {
+      payload: Schema.Struct({ invoices }),
+      ...several,
+    }).annotate(NeedsOfStaff, "services.commands"),
     /** Cancels several invoices that are not paid, all for one reason. */
     HttpApiEndpoint.post("cancelSeveral", "/invoice-cancellations", {
       payload: Schema.Struct({ invoices, ...Withdrawal.fields }),

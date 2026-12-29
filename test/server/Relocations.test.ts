@@ -138,7 +138,7 @@ const seen = (id: ServiceId, leading: "elsewhere" | "here") =>
           .onConflictDoUpdate({ target: tables.looks.name, set: look });
         yield* writer
           .insert(tables.hostedLooks)
-          .values({ serviceId: id, domain: name, leading })
+          .values({ serviceId: id, domain: name, leading, mailLeading: leading })
           .onConflictDoUpdate({ target: tables.hostedLooks.serviceId, set: { leading } });
       }),
     ),

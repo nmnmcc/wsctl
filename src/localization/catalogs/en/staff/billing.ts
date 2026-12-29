@@ -52,6 +52,14 @@ export const billing = {
     cancel: "Cancel invoices",
     mergeQuestion: (count: string) => `Merge ${count} invoices`,
     mergeWhich: "At least two invoices of one customer",
+    chargeConsequence: "Uses the saved payment method of each customer",
+    suspend: "Suspend services",
+    suspendQuestion: (n: Count) =>
+      plural(n, {
+        one: `Suspend the services of ${n.text} invoice`,
+        other: `Suspend the services of ${n.text} invoices`,
+      }),
+    suspendConsequence: "Customers are told by email",
   },
   invoice: {
     title: (number: string) => `Invoice ${number}`,
@@ -330,6 +338,14 @@ export const billing = {
     expired: "Expired",
   },
   quote: {
+    /** How often and when its customer has opened it on the pages. */
+    opened: "Opened",
+    lastOpened: "Last opened",
+    times: (count: Count) => plural(count, { one: `${count.text} time`, other: `${count.text} times` }),
+    /** The day on which its reader is told that it ends. */
+    reminder: "Reminder",
+    payment: "Payment",
+    dueIfNow: "Due if accepted today",
     number: "Number",
     subject: "Subject",
     kind: "Recipient",

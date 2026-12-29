@@ -966,7 +966,11 @@ export const articles = snakeCase.table(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.categoryId), unique("articles_slug_taken").on(t.slug)],
+  (t) => [
+    index().on(t.categoryId),
+    unique("articles_slug_taken").on(t.slug),
+    index("articles_searchable").using("gin", sql`${searchable.article(t)} gin_trgm_ops`),
+  ],
 );
 
 /** Which tickets an article answers, or which have led to it. */

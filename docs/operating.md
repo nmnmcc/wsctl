@@ -331,13 +331,14 @@ the arrows choose, and Enter opens. It knows
   The number that a ticket had before it was merged leads to the one that remains,
 - invoices, orders and payments by their amount, written with its decimals or its currency, such as `267.75` or `€80`,
 - payments and disputes by the number that the payment provider gave them, and stored cards by their last four digits,
-- and the pages of the staff by their names.
+- articles of the help by their titles and what they say in every language, drafts included,
+- and the pages of the staff by their names, among them each report and each email template.
 
 Parts of words are enough, and capitals and accents do not matter. _Mueller_ finds _Müller_, and the other way round. Everyone finds only what their role may see, and tickets
 only of their departments. People come before what is only named like them. Whoever may see customers also finds what a customer has by the customer: a name brings the services,
 domains, invoices, orders, quotes, tickets, projects and disputes of whoever is called that, after all that says the name itself.
 
-**Show all results** leads to one list of everything, with what fits best first, and so does Enter as long as nothing is chosen.
+Below what fits best stands how many results there are. **Show all results** leads to one list of all of them, with what fits best first, and so does Enter as long as nothing is chosen.
 It says whose each thing is, how it stands, when something was last done with it, and how much it is about. Above it each kind
 has a view of its own with the number of results, of which no more than 1,000 are counted.
 

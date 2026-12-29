@@ -107,6 +107,11 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
     /** What the registry of its extension says of any name, whoever has it. */
     HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error }),
     lookOfDomain,
+    /** Has a domain looked at again now, as after a change of its records. */
+    HttpApiEndpoint.post("lookAgain", "/domains/:id/look", { params, error: limited }).annotate(
+      NeedsOfStaff,
+      "services.commands",
+    ),
     ...registrarViews,
     setAutoRenew.annotate(NeedsOfStaff, "services.change"),
     showAuthCode.annotate(NeedsOfStaff, "services.passwords").middleware(Confirmed),
