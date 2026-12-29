@@ -1,3 +1,5 @@
+import type { ScheduledTask } from "#domain/DailySchedule";
+
 import { type Count, pluralOf } from "../../../Plural.ts";
 
 const plural = pluralOf("en");
@@ -5,6 +7,32 @@ const plural = pluralOf("en");
 /** What the staff plan and note down among themselves. */
 export const planning = {
   calendar: {
+    /** What the daily work does, in a word or two, as a day of the month has no room for more. */
+    tasks: {
+      change_plan: "Plan",
+      invoice: "Invoice",
+      lapse: "Hold ends",
+      charge: "Charge",
+      tell_charge: "Announce",
+      warn_card: "Card notice",
+      forget_card: "Card",
+      remind: "Reminder",
+      late_fee: "Late fee",
+      give_up: "Cancel",
+      end: "End",
+      last_day: "End",
+      resume: "Resume",
+      suspend: "Suspend",
+      terminate: "Terminate",
+      withdraw: "Cancel",
+      expire: "Expiry",
+      extra_end: "Extra ends",
+      notice: "Notice",
+      renew: "Renewal",
+      follow_up: "Follow-up",
+      close: "Close",
+      erase: "Erase",
+    } satisfies Readonly<Record<ScheduledTask, string>>,
     /** The address for other calendar programs. */
     subscription: "Subscribe",
     address: "iCal address",
