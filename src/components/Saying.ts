@@ -1,0 +1,22 @@
+/** Tells the page around a form what the form holds, for what depends on it there. */
+import { Equal, Schema } from "effect";
+import { UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+
+/** Says it each time that it is different. What the form begins with is not said, as the page has given it that. */
+export const saying = <Said, Written>(said: Schema.Codec<Said, Written>) => {
+  const Events = UiSchema.TaggedEnum({ Said: { said } });
+  return Html.component({
+    name: "Saying",
+    props: Schema.Struct({ said }),
+    model: Schema.Null,
+    message: UiSchema.TaggedEnum({ Changed: {} }),
+    events: Events,
+  }).make({
+    init: () => null,
+    onPropsChange: ({ said: now }, previous) =>
+      Equal.equals(now, previous.said) ? undefined : { _tag: "Changed" as const },
+    update: { Changed: ($) => $.emit(Events.Said({ said: $.props.said })) },
+    parts: () => ({}),
+  });
+};

@@ -188,6 +188,10 @@ fieldset.field:has(.field),
     margin: 0;
   }
 }
+/* What somebody has written, such as a message to choose, has lines of its own. */
+.check-text > .field-hint {
+  white-space: pre-line;
+}
 .field-hint {
   display: block;
   color: var(--dim);

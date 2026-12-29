@@ -721,6 +721,9 @@ export const customerGroups = snakeCase.table(
     overdueExempt: boolean().notNull().default(false),
     separateInvoices: boolean().notNull().default(false),
     separateLines: boolean().notNull().default(false),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
   },
   (t) => [
     unique("customer_groups_name_taken").on(t.name),

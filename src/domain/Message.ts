@@ -70,6 +70,7 @@ import { Money } from "./Money.ts";
 import { AccountEnding } from "./Payouts.ts";
 import { DeliveryState } from "./Peppol.ts";
 import type { Permission } from "./Permission.ts";
+import { Share } from "./Rate.ts";
 import { Device } from "./Sessions.ts";
 import { Span } from "./Spans.ts";
 import { Body, Email, HostName, Line } from "./Text.ts";
@@ -300,6 +301,8 @@ export const Message = Schema.TaggedUnion({
   ServiceChanged: { serviceId: ServiceId },
   /** Some of what a customer has costs something else from a day on. */
   PricesChanged: { customerId: CustomerId, changeId: PriceChangeId },
+  /** All that a customer has costs something else, as their group has another discount. */
+  DiscountChanged: { customerId: CustomerId, before: Share, after: Share },
   /** Most or all is used up of what a month includes. */
   UsageWarning: { meterId: MeterId, percent: Warning },
   /** The use of a month costs as much as the customer has set as its limit. */
@@ -644,6 +647,7 @@ const mails = {
   ServiceMoved: ["product", "services"],
   ServiceChanged: ["product", "services"],
   PricesChanged: ["product", "services"],
+  DiscountChanged: ["product", "services"],
   UsageWarning: ["product", "services"],
   UsageLimitReached: ["product", "services"],
   CancellationReceived: ["product", "services"],

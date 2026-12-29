@@ -127,6 +127,7 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
     watch: ({ params, payload }) => operation(Support.watch(params.id, payload.watches)),
     tags: () => inquiry(Support.tagList),
     nextWaiting: () => inquiry(Support.nextWaiting),
+    foreseeSplit: ({ params, payload }) => inquiry(Filing.foreseeSplit(params.id, payload)),
     split: ({ params, payload }) => operation(Filing.split(params.id, payload)),
     redact: ({ params, payload }) => operation(Filing.redact(params.id, payload)),
     foreseeRedaction: ({ params, payload }) => inquiry(Filing.foreseeRedaction(params.id, payload)),

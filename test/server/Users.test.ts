@@ -416,6 +416,14 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       const link = yield* World.lastLink;
       yield* World.resetPassword(link, password).pipe(asGuest);
       assert.isNotNull(yield* place(yield* signIn(next)));
+
+      // Staff can also leave that for later, whoever it is.
+      const later = Email.make("emmy@example.org");
+      yield* operation(Accounts.create({ ...values, name: "Emmy Noether", email: later, isTold: false }));
+      yield* operation(Accounts.create({ ...values, name: "A third firm", isKnown: true, isTold: false }));
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("Invitation"), 1);
+      assert.strictEqual(yield* World.mailsOf("Welcome"), 1);
     }),
   );
 

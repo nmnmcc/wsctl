@@ -570,6 +570,9 @@ status and whoever asked there, with all that belonged to it, such as proposed w
 the ticket that was left, and can be moved with **Split ticket**. That one is as it was before too, except for what somebody has
 changed there since.
 
-**Split ticket**, in the menu at a message, is for a customer who asks about something else in the middle of it. You choose
-which other messages move along, and the new ticket gets its own number, subject, department and priority. It is up to you
-whether the requester is told.
+**Split ticket**, in the menu at a message, is for a customer who asks about something else in the middle of it. You tick
+which messages move along, and the new ticket gets its own number, subject, department, priority and service, and somebody who
+takes care of it. Beside that you read how many messages each of the two will have, what status, and until when an answer is
+due. In the new ticket that counts from the first message that waits there, so it can be late from the start. If the last
+message moves away, **Unanswered** and **Answered** follow the one that is the last then; a status that you have added stays. It is
+up to you whether the requester is told.

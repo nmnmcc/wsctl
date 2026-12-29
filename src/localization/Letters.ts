@@ -203,6 +203,7 @@ export type Said =
   | "merged"
   | "new_password"
   | "new_price"
+  | "new_prices"
   | "next_in_line"
   | "no_more_billed"
   | "now_billed"
@@ -455,6 +456,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ServiceMoved: [rows("service", maybe("server"), maybe("ip"), maybe("nameservers")), say("new_server"), link],
   ServiceChanged: [rows("service", maybe("price")), link],
   PricesChanged: [plain("{{items}}"), rows(maybe("reason")), say("new_price"), link],
+  DiscountChanged: [plain("{{items}}"), say("new_prices"), link],
   UsageWarning: [rows("service", "metric", "used", "included"), say("beyond"), link],
   UsageLimitReached: [rows("service", "soFar", "limit"), say("goes_on"), link],
   CancellationReceived: [rows("service", maybe("endsOn"), maybe("deletedOn")), link],

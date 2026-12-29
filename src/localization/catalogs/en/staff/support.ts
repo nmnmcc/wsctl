@@ -283,8 +283,8 @@ export const support = {
     upTo: (amount: string): string => `Up to ${amount}`,
   },
   split: {
-    replies: "Messages to move",
     repliesHint: "At least one to move and one to stay, not counting notes",
+    after: "After splitting",
     tells: "Notify requester by email",
     make: "Split",
   },

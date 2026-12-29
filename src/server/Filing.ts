@@ -27,6 +27,7 @@ import type {
   TicketsEdit,
   TicketsHandover,
   TicketSplit,
+  SplitQuestion,
 } from "#domain/Support";
 import { separableFor } from "#domain/Support";
 import { withTags } from "#domain/Text";
@@ -40,8 +41,9 @@ import * as Described from "./Described.ts";
 import * as GuestTickets from "./GuestTickets.ts";
 import * as Incoming from "./Incoming.ts";
 import { refuse } from "./Ledger.ts";
-import { asked, audit, first, inquiry, known, ofAccount, Office, operation } from "./Operation.ts";
+import { asked, audit, audited, first, inquiry, known, ofAccount, Office, operation } from "./Operation.ts";
 import { itemName, ofService } from "./Reference.ts";
+import * as ReplyTimes from "./ReplyTimes.ts";
 import * as Sendings from "./Sendings.ts";
 import * as Several from "./Several.ts";
 import {
@@ -188,13 +190,17 @@ export const takenBy = (
   entry: ActivityId | null,
 ): Taken | null => (Predicate.isNullish(now) || now === before || entry === null ? null : { to: now, by: entry });
 
+/** What a ticket is about has to belong to its customer. */
+const requireService = Effect.fnUntraced(function* (ticket: Ticket, serviceId: ServiceId | null | undefined) {
+  if (Predicate.isNullish(serviceId) || serviceId === ticket.serviceId) return;
+  yield* Predicate.isNull(ticket.customerId) ? new NotFound() : ofAccount(ticket.customerId)(checkService(serviceId));
+});
+
 /** Files a ticket in another way, and tells whoever takes care of it now. */
 const file = Effect.fnUntraced(function* (ticket: Ticket, adminId: AdminId, { copies, ...filing }: TicketEdit) {
   const { id } = ticket;
   const { assigneeId, serviceId } = filing;
-  if (Predicate.isNotNullish(serviceId) && serviceId !== ticket.serviceId) {
-    yield* Predicate.isNull(ticket.customerId) ? new NotFound() : ofAccount(ticket.customerId)(checkService(serviceId));
-  }
+  yield* requireService(ticket, serviceId);
   yield* requireTaker(ticket, filing);
   const values = {
     ...filing,
@@ -691,42 +697,81 @@ const separate = Effect.fn("Filing.separate")(function* (formerId: TicketId) {
   );
 });
 
+/** What wsctl says by itself of a ticket after a message. */
+const statusAfter = ({ author }: Pick<typeof ticketReplies.$inferSelect, "author">) =>
+  author === "staff" ? ("answered" as const) : ("open" as const);
+
+/** What stays in a ticket if some of its messages leave it, what those are, and how both would stand. */
+const parted = Effect.fnUntraced(function* (ticket: Ticket, replies: ReadonlyArray<TicketReplyId>) {
+  const { read } = yield* Database;
+  const all = yield* read.query.ticketReplies.findMany({ where: { ticketId: ticket.id }, orderBy: { id: "asc" } });
+  const isChosen = ({ id }: Pick<(typeof all)[number], "id">) => Array.contains(replies, id);
+  const [staying, leaving] = [Array.filter(all, Predicate.not(isChosen)), Array.filter(all, isChosen)];
+  if (leaving.length !== replies.length) return yield* new NotFound();
+  const talkIn = (some: typeof all) => Array.filter(some, ({ held, internal }) => !held && !internal);
+  const [stays, leaves] = [talkIn(staying), talkIn(leaving)];
+  if (!Array.isArrayNonEmpty(stays) || !Array.isArrayNonEmpty(leaves)) return yield* refuse("ticket_without_message");
+  const last = Array.lastNonEmpty(stays);
+  // What staff have said of a ticket themselves stays, and so does everything if the last message does.
+  const isFollowing =
+    (ticket.status === "open" || ticket.status === "answered") && last.id < Array.lastNonEmpty(leaves).id;
+  return {
+    left: { said: staying, status: isFollowing ? statusAfter(last) : ticket.status },
+    made: { said: leaving, status: statusAfter(Array.lastNonEmpty(leaves)), begin: Array.headNonEmpty(leaves) },
+  };
+});
+
+/** Says how a ticket and what is taken from it would stand. */
+export const foreseeSplit = Effect.fn("Filing.foreseeSplit")(function* (
+  id: TicketId,
+  { departmentId, priority, replies }: SplitQuestion,
+) {
+  const { read } = yield* Database;
+  const ticket = yield* asked(read.query.tickets.findFirst({ where: { id, ...seenBy(yield* colleague) } }));
+  const { left, made } = yield* parted(ticket, replies);
+  const standing = Effect.fnUntraced(function* (
+    { said, status: statusId }: typeof left,
+    where: Pick<SplitQuestion, "departmentId" | "priority">,
+  ) {
+    const status = yield* known(read.query.ticketStatuses.findFirst({ where: { id: statusId }, ...stateShown }));
+    const heard = Array.filter(said, ({ held }) => !held);
+    const dueAt = status.meaning === "waiting" ? yield* ReplyTimes.foresee(heard, where) : null;
+    return { messages: said.length, status, dueAt };
+  });
+  return { left: yield* standing(left, ticket), made: yield* standing(made, { departmentId, priority }) };
+});
+
 /** Makes a ticket of some messages, for whoever asked in the one that they are in. */
-export const split = Effect.fn("Filing.split")(function* (id: TicketId, { replies, tells, ...values }: TicketSplit) {
+export const split = Effect.fn("Filing.split")(function* (
+  id: TicketId,
+  { assigneeId, replies, serviceId, tells, ...values }: TicketSplit,
+) {
   const writer = yield* Writer;
-  const isChosen = and(eq(ticketReplies.ticketId, id), inArray(ticketReplies.id, replies));
   return yield* asStaff(
     id,
-    Effect.fnUntraced(function* (ticket) {
-      const chosen = yield* writer.select().from(ticketReplies).where(isChosen).orderBy(ticketReplies.id);
-      if (chosen.length !== replies.length) return yield* new NotFound();
-      const told = Array.filter(chosen, ({ held, internal }) => !held && !internal);
-      if (!Array.isArrayNonEmpty(told)) return yield* refuse("ticket_without_message");
-      const { 0: begin } = told;
-      const last = Array.lastNonEmpty(told);
+    Effect.fnUntraced(function* (ticket, adminId) {
+      yield* requireService(ticket, serviceId);
+      yield* requireTaker(ticket, { assigneeId });
+      const { left, made: taken } = yield* parted(ticket, replies);
       const made = yield* create({
-        ...Struct.pick(ticket, [
-          "contactId",
-          "copies",
-          "customerId",
-          "guestEmail",
-          "guestName",
-          "language",
-          "serviceId",
-          "source",
-        ]),
+        ...Struct.pick(ticket, ["contactId", "copies", "customerId", "guestEmail", "guestName", "language", "source"]),
         ...values,
-        status: last.author === "staff" ? "answered" : "open",
-        createdAt: begin.createdAt,
+        assigneeId,
+        serviceId,
+        status: taken.status,
+        createdAt: taken.begin.createdAt,
       });
-      yield* writer.update(ticketReplies).set({ ticketId: made.id }).where(isChosen);
-      yield* writer.update(incomingMails).set({ ticketId: made.id }).where(inArray(incomingMails.replyId, replies));
-      yield* writer.update(emailLogs).set({ ticketId: made.id }).where(inArray(emailLogs.replyId, replies));
+      const into = { ticketId: made.id };
+      yield* writer.update(ticketReplies).set(into).where(inArray(ticketReplies.id, replies));
+      yield* writer.update(incomingMails).set(into).where(inArray(incomingMails.replyId, replies));
+      yield* writer.update(emailLogs).set(into).where(inArray(emailLogs.replyId, replies));
       yield* settle(id);
+      if (left.status !== ticket.status) yield* update(id, { status: left.status });
       yield* settle(made.id);
-      if (tells) yield* tellRequester(made, { _tag: "TicketOpened", replyId: begin.id });
+      if (tells) yield* tellRequester(made, { _tag: "TicketOpened", replyId: taken.begin.id });
       yield* record(ticket, { _tag: "TicketSplit", ...referenceOf(ticket), into: made.number }, ticket);
-      yield* audit({ _tag: "TicketOpened", ...referenceOf(made) }, ticket.customerId);
+      const entry = yield* audited({ _tag: "TicketOpened", ...referenceOf(made) }, ticket.customerId);
+      yield* handing(made, adminId, takenBy({ assigneeId: null }, assigneeId, entry), "");
       return yield* openedOf(made);
     }),
   );

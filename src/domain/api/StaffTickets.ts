@@ -34,6 +34,8 @@ import { Redaction } from "../Redaction.ts";
 import { ReplyTimesInput, ReplyTimesView } from "../ReplyTimes.ts";
 import { Refusals } from "../Several.ts";
 import {
+  SplitQuestion,
+  SplitTickets,
   Admission,
   CannedReplyInput,
   CannedReplyView,
@@ -236,6 +238,13 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       success: Consequences,
       error,
     }).annotate(NeedsOfStaff, "support.delete"),
+    /** Says how many messages both tickets would have if some became another one, and until when they would be due. */
+    HttpApiEndpoint.post("foreseeSplit", "/tickets/:id/splits/consequences", {
+      params,
+      payload: SplitQuestion,
+      success: SplitTickets,
+      error,
+    }).annotate(NeedsOfStaff, "support.change"),
     /** Makes a ticket of some messages of another one. */
     HttpApiEndpoint.post("split", "/tickets/:id/splits", {
       params,

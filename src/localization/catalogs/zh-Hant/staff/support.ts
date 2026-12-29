@@ -245,8 +245,8 @@ export const support: StaffTexts["support"] = {
     upTo: (amount) => `最多 ${amount}`,
   },
   split: {
-    replies: "要移出的訊息",
     repliesHint: "移出和保留各至少一則，不計備註",
+    after: "拆分後",
     tells: "透過郵件通知提出者",
     make: "拆分",
   },
