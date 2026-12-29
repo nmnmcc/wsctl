@@ -237,6 +237,8 @@ layer(services, { buildPerTest: true })("With another key", (test) => {
       assert.deepStrictEqual(yield* withKeys(both, SealedSecrets.reseal), { sealed: everything, old: [], lost: [] });
       assert.deepStrictEqual(yield* withKeys(both, found), { isFine: true, secrets: [] });
       assert.deepStrictEqual(yield* withKeys([newKey], hanging), { lost: [], old: [] });
+      // A key that stands there twice is no old one beside itself.
+      assert.deepStrictEqual(yield* withKeys([newKey, newKey], hanging), { lost: [], old: [] });
 
       // Once more there is nothing to do, and the log does not tell of nothing.
       assert.deepStrictEqual(yield* withKeys(both, SealedSecrets.reseal), { sealed: [], old: [], lost: [] });
