@@ -472,7 +472,11 @@ layer(World.layer, { buildPerTest: true })("The conditions of a hook", (test) =>
       const desk = yield* Desk.addDepartment("Desk");
       yield* addHook({
         events: ["TicketOpened", "AccountCreated"],
-        conditions: { ...unconditional, words: Array.map(["Kündigung", "refund domain"], (each) => Line.make(each)) },
+        // An accent alone is no word, so it stands in no subject.
+        conditions: {
+          ...unconditional,
+          words: Array.map(["Kündigung", "refund domain", "´"], (each) => Line.make(each)),
+        },
       });
       const customer = yield* World.addCustomer();
       const open = (subject: string) =>
