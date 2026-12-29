@@ -409,6 +409,8 @@ export const customers: StaffTexts["customers"] = {
     registered: "登録名義",
     reference: "参照番号",
     checkedAt: "照会日時",
+    taxes: "税金",
+    next: "次回の確認",
   },
   payMethods: {
     empty: "お支払い方法なし",

@@ -413,6 +413,8 @@ export const customers = {
     registered: "Registered to",
     reference: "Reference",
     checkedAt: "Checked on",
+    taxes: "Taxes",
+    next: "Next check",
   },
   payMethods: {
     empty: "No payment methods",

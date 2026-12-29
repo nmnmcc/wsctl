@@ -52,7 +52,7 @@ import * as Payments from "./Payments.ts";
 import { ofPurchase, purchasesBilled, purchasesIn } from "./Purchases.ts";
 import type * as ReceiptAddresses from "./ReceiptAddresses.ts";
 import { ofOrder } from "./Reference.ts";
-import { staleAt } from "./TaxIds.ts";
+import { nextCheck } from "./TaxIds.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
 
 /** What is still for something of the account that is called like this. */
@@ -210,13 +210,7 @@ const taxIdCheckOf = Effect.fnUntraced(function* ({
   if (!reverseCharge || Option.isNone(number)) return null;
   const last = yield* TaxIdStates.lastAnswer(customer.id, number.value.text);
   if (last === undefined) return null;
-  const { settings } = yield* Office;
-  const isAskedAgain =
-    customer.status === "active" && Option.exists(TaxId.read(customer.taxId), ({ text }) => text === last.number);
-  return {
-    ...Struct.pick(last, ["number", "isValid", "name", "checkedAt"]),
-    nextOn: isAskedAgain ? CalendarDate.ofInstant(DateTime.setZone(staleAt(last), settings.timeZone)) : null,
-  };
+  return { ...Struct.pick(last, ["number", "isValid", "name", "checkedAt"]), nextOn: yield* nextCheck(last) };
 });
 
 /** The addresses of the account that get the receipts of some invoices by mail. */

@@ -727,7 +727,8 @@ the sum with taxes, and that is what they are charged. The answer is kept with t
 
 Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves
 your question if your own VAT number is in **Settings → Company details**. You find them at the customer, under **VAT number**,
-where you can ask again as well. Nobody can change them. The customer reads on each invoice without tax for this reason
+where you can ask again as well, and where you read which taxes the customer pays now and on which day the authority is asked
+again. Nobody can change them. The customer reads on each invoice without tax for this reason
 what the authority has last said about the number that is on it: whether it is valid, when that was checked, and the registered name.
 
 What was charged only because the authority had not answered yet is given back. As soon as it confirms the number, a credit
