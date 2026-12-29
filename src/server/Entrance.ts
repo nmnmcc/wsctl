@@ -12,16 +12,17 @@ import { and, count, gt } from "drizzle-orm";
 import { Array, Context, type DateTime, Effect, Option, Predicate, type Redacted } from "effect";
 
 import type { Realm } from "#domain/Access";
-import type {
-  AccountRequest,
-  BegunSignIn,
-  CodeRequest,
-  Confirmation,
-  Joining,
-  PasswordReset,
-  SecondStep,
-  SignIn,
-  StaffLink,
+import {
+  type AccountRequest,
+  type BegunSignIn,
+  type CodeRequest,
+  type Confirmation,
+  ConfirmationAnswer,
+  type Joining,
+  type PasswordReset,
+  type SecondStep,
+  type SignIn,
+  type StaffLink,
 } from "#domain/Credentials";
 import { Refused, Unauthorized } from "#domain/Errors";
 import type { Recovery } from "#domain/LettingIn";
@@ -639,13 +640,13 @@ export const confirm = Effect.fn("Entrance.confirm")(function* (
   // Who acts for a customer is one of staff all the same.
   const realm = Logins.realmOf(person);
   const ip = yield* placeOf(realm);
-  if (yield* Sessions.isConfirmed(token)) return { _tag: "Confirmed" } as const;
+  if (yield* Sessions.isConfirmed(token)) return ConfirmationAnswer.cases.Confirmed.make({});
   const shown = Effect.gen(function* () {
     const login = yield* inquiry(Logins.byPerson(person));
     const proven = Effect.gen(function* () {
       if (!Logins.isTwoStep(login)) {
-        if (Predicate.isNull(login.passwordHash)) return { _tag: "Nothing" } as const;
-        if (password === undefined) return { _tag: "Password" } as const;
+        if (Predicate.isNull(login.passwordHash)) return ConfirmationAnswer.cases.Nothing.make({});
+        if (password === undefined) return ConfirmationAnswer.cases.Password.make({});
         const guess = yield* checkPassword(
           { realm, email: login.email, password },
           Option.some(login),
@@ -658,7 +659,7 @@ export const confirm = Effect.fn("Entrance.confirm")(function* (
       if (proof !== null) return { _tag: "Shown", ...(yield* SecondSteps.prove(login, proof)) } as const;
       const { hasAuthenticator, hasPasskeys } = SecondSteps.meansOf(login);
       const request = hasPasskeys ? yield* SecondSteps.requestProof(login) : null;
-      return { _tag: "SecondStep", hasAuthenticator, passkey: request } as const;
+      return ConfirmationAnswer.cases.SecondStep.make({ hasAuthenticator, passkey: request });
     });
     const answer = yield* proven;
     if (answer._tag !== "Shown") return answer;
@@ -669,7 +670,7 @@ export const confirm = Effect.fn("Entrance.confirm")(function* (
         return yield* auditPerson(person, { _tag: "PersonConfirmed" });
       }),
     );
-    return { _tag: "Confirmed" } as const;
+    return ConfirmationAnswer.cases.Confirmed.make({});
   });
   return yield* shown.pipe(asThemselves(person, ip));
 });
