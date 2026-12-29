@@ -6,6 +6,7 @@ import { Array, DateTime, Effect, Option, Struct } from "effect";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { AdminId, CustomerId, InvoiceId, OrderId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
+import type { ProjectInput } from "#domain/Projects";
 import type { QueueKind } from "#domain/Vocabulary";
 import type { QueueEntry } from "#domain/Workbench";
 import * as Acceptance from "#server/Acceptance";
@@ -16,11 +17,13 @@ import * as Endings from "#server/Endings";
 import * as Failures from "#server/Failures";
 import * as Logs from "#server/Logs";
 import { auditPerson, inquiry, operation, withAccount } from "#server/Operation";
+import * as Projects from "#server/Projects";
 import * as Staff from "#server/Staff";
 import * as Todos from "#server/Todos";
 import * as Workbench from "#server/Workbench";
 
 import * as Desk from "../support/desk.ts";
+import { blank } from "../support/projects.ts";
 import * as World from "../support/world.ts";
 
 const addClerk = (name: string, permissions: ReadonlyArray<Permission>, leavesOut: ReadonlyArray<QueueKind> = []) =>
@@ -354,5 +357,48 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
       assert.deepStrictEqual(yield* doneFor(ada), ["TodoAdded", "OrderAccepted"]);
       assert.deepStrictEqual(yield* doneFor(clerk), ["OrderAccepted"]);
     }),
+  );
+
+  test.effect(
+    "leaves behind what was done with the tickets and the projects that somebody sees, and with no others",
+    () =>
+      Effect.gen(function* () {
+        yield* World.setRules({ projects: true });
+        const ada = yield* Desk.addAdmin("Ada");
+        const [sales, support] = [yield* Desk.addDepartment("Sales"), yield* Desk.addDepartment("Support")];
+        const clara = yield* Desk.addColleague("Clara", ["support", "projects"], [support]);
+        const { id: customerId } = yield* World.addCustomer();
+        const [theirs, other] = [yield* Desk.open(customerId, support), yield* Desk.open(customerId, sales)];
+        yield* Desk.answer(ada, theirs.id);
+        yield* Desk.answer(ada, other.id);
+        const member = { id: ada, permissions: ["all"] } as const;
+        const begin = (values: Partial<ProjectInput>) =>
+          operation(Projects.create({ ...blank, ...values }, member)).pipe(Desk.asAdmin(ada));
+        yield* begin({ title: "Hers", assigneeId: clara });
+        const secret = yield* begin({ title: "Secret" });
+        // The log is on the clock of the database.
+        const createdAt = yield* DateTime.now;
+        const settle = operation(Writer.use((writer) => writer.update(tables.activities).set({ createdAt })));
+        yield* settle;
+        const aboutWhat = (id: AdminId) =>
+          inquiry(Workbench.done({ adminId: ada })).pipe(
+            Desk.asAdmin(id),
+            Effect.map(({ entries }) =>
+              Array.dedupe(
+                Array.flatMap(entries, ({ activity }) =>
+                  "project" in activity ? [activity.project] : "ticketId" in activity ? [activity.ticketId] : [],
+                ),
+              ),
+            ),
+          );
+        assert.deepStrictEqual(yield* aboutWhat(clara), ["Hers", theirs.id]);
+        assert.deepStrictEqual(yield* aboutWhat(ada), ["Secret", "Hers", other.id, theirs.id]);
+        // Whoever sees all of them is told of those that are gone, too.
+        yield* operation(Projects.remove(secret, member)).pipe(Desk.asAdmin(ada));
+        yield* settle;
+        const { entries } = yield* inquiry(Workbench.done({ adminId: ada })).pipe(Desk.asAdmin(ada));
+        assert.strictEqual(entries[0]?.activity._tag, "ProjectDeleted");
+        assert.deepStrictEqual(yield* aboutWhat(clara), ["Hers", theirs.id]);
+      }),
   );
 });
