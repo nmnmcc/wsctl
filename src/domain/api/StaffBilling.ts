@@ -94,6 +94,8 @@ import {
   TransactionCorrection,
   TransactionEdit,
   TransactionEntry,
+  TransactionCounts,
+  TransactionCountsFilter,
   TransactionFilter,
   TransactionSums,
   TransactionSumsFilter,
@@ -467,6 +469,12 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     HttpApiEndpoint.get("transactions", "/transactions", {
       query: TransactionFilter,
       success: Page(TransactionEntry),
+      error,
+    }),
+    /** How many payments and refunds there are in each state. */
+    HttpApiEndpoint.get("transactionCounts", "/transaction-counts", {
+      query: TransactionCountsFilter,
+      success: TransactionCounts,
       error,
     }),
     /** All payments and refunds that match, for a spreadsheet, in the language of whoever asks. */

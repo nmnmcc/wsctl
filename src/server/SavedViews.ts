@@ -63,6 +63,7 @@ import * as Promotions from "./Promotions.ts";
 import * as ServiceList from "./ServiceList.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
+import * as Transactions from "./Transactions.ts";
 import * as Transitions from "./Transitions.ts";
 import * as Workbench from "./Workbench.ts";
 
@@ -126,6 +127,10 @@ const matches = (conditions: ViewConditions, most: number) =>
           about: { _tag: "Invoice" as const, id: invoiceId },
           title: number,
         })),
+      ),
+    Transactions: ({ filter }) =>
+      Effect.map(Transactions.newest(filter, most), (found) =>
+        Array.map(found, ({ id, reference }) => ({ id, about: null, title: reference })),
       ),
     Tickets: ({ filter }) => Effect.map(Support.idsOf(filter, most), being("Ticket")),
     Mailings: ({ filter }) => mailings(filter, most),

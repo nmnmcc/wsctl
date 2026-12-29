@@ -217,7 +217,10 @@ export const billing = {
     direction: "Direction",
     directions: { in: "Received", out: "Paid out" },
     fees: "Fees",
+    /** What the money was for: invoices, or the credit of the customer. */
+    for: "For",
     sums: "Total",
+    net: "Net",
   },
   bank: {
     upload: "Upload statement",
@@ -314,7 +317,6 @@ export const billing = {
     startedBy: "Started by",
     automatic: "Automatic charge",
     refundable: "Refundable",
-    arrived: "Received",
     /** A payment of which a part went back. */
     returned: (amount: string) => `${amount} refunded`,
     processor: "Payment provider",

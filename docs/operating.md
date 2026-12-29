@@ -230,7 +230,7 @@ which a bank waits for an answer. The colleague is told [at the bell](#what-you-
 ### Saved views
 
 **Save current view** beside the views of a list keeps it under a name as you have narrowed it down. What waits, customers, orders,
-services, domains, invoices, tickets, projects and their tasks, mailings, products, promotions, help articles, news and network issues have such views. In the form you give the view a name, change its conditions and add others, and
+services, domains, invoices, payments, tickets, projects and their tasks, mailings, products, promotions, help articles, news and network issues have such views. In the form you give the view a name, change its conditions and add others, and
 see how many entries it has. The order of the list is kept as well. **Edit view** changes the one that is open.
 
 A view is yours alone unless you may change settings: then you can also make one for everybody with a role, or for all staff. Everyone

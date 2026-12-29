@@ -203,7 +203,9 @@ export const billing: StaffTexts["billing"] = {
     direction: "收支方向",
     directions: { in: "收入", out: "支出" },
     fees: "手续费",
+    for: "用于",
     sums: "合计",
+    net: "净额",
   },
   bank: {
     upload: "上传银行对账单",
@@ -282,7 +284,6 @@ export const billing: StaffTexts["billing"] = {
     startedBy: "发起方",
     automatic: "自动扣款",
     refundable: "可退金额",
-    arrived: "已到账",
     returned: (amount: string) => `已退款 ${amount}`,
     processor: "支付平台",
     struck: "已从账目中撤销",

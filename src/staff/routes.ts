@@ -567,7 +567,7 @@ export const StaffRoute = Route.union({
     },
   }),
   Corrections: Route.make("/admin/corrections", { search: { ...StaffCorrectionFilter.fields, saving } }),
-  Transactions: Route.make("/admin/transactions", { search: { ...TransactionFilter.fields, edit: asked } }),
+  Transactions: Route.make("/admin/transactions", { search: { ...TransactionFilter.fields, edit: asked, saving } }),
   BankEntries: Route.make("/admin/transactions/bank", {
     search: {
       ...BankEntryFilter.fields,

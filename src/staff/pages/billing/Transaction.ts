@@ -9,7 +9,7 @@ import { Lines } from "#components/Lines";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Moment, Status } from "#components/Show";
+import { Day, Moment } from "#components/Show";
 import { InvoiceBadge } from "#components/Status";
 import { Rows } from "#components/Table";
 import { told } from "#components/Toasts";
@@ -85,7 +85,7 @@ export const Transaction = Html.component({
       const back = StaffRoute.Transaction.href({ params });
 
       return LoadedPage(h, words, h.queries.transaction, (transaction) => {
-        const { admin, amount, arrival, credit, customer, dispute, fee, gateway, id, invoices, kind, method, note } =
+        const { admin, amount, arrival, credited, customer, dispute, fee, gateway, id, invoices, kind, method, note } =
           transaction;
         const { paidOn, reference, refundable, related, settlement, startedBy, taken } = transaction;
         const { currency } = amount;
@@ -155,7 +155,7 @@ export const Transaction = Html.component({
               ]),
         ];
 
-        const creditName = credit < 0 ? document.fromCredit : document.toCredit;
+        const creditName = credited.amount < 0 ? document.fromCredit : document.toCredit;
 
         const isEditing = search.form === "edit" && canEdit;
         const isRefunding = search.form === "refund" && refundable > 0 && canMove;
@@ -167,9 +167,7 @@ export const Transaction = Html.component({
                 h,
                 {
                   title: page.title(h.h1),
-                  state:
-                    PaymentState(h, words, texts, transaction) ??
-                    (kind === "payment" && Status(h, "good", own.arrived)),
+                  state: PaymentState(h, words, texts, transaction),
                   actions: [
                     refunds.length === 1 &&
                       refund !== undefined &&
@@ -260,7 +258,7 @@ export const Transaction = Html.component({
                     ],
                   }),
                 ),
-                (Array.isReadonlyArrayNonEmpty(invoices) || credit !== 0) &&
+                (Array.isReadonlyArrayNonEmpty(invoices) || credited.amount !== 0) &&
                   Part(
                     h,
                     { title: billing.bank.target },
@@ -286,10 +284,10 @@ export const Transaction = Html.component({
                                 ),
                             },
                           ],
-                          total: [money(credit)],
+                          total: [words.format.money(credited)],
                           totalName: creditName,
                         })
-                      : Lines(h, null, [{ key: "credit", name: creditName, end: money(credit) }]),
+                      : Lines(h, null, [{ key: "credit", name: creditName, end: words.format.money(credited) }]),
                   ),
                 Array.isReadonlyArrayNonEmpty(related) &&
                   Part(

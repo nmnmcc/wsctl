@@ -229,7 +229,9 @@ export const billing: StaffTexts["billing"] = {
     direction: "Direção",
     directions: { in: "Recebido", out: "Pago" },
     fees: "Taxas",
+    for: "Para",
     sums: "Total",
+    net: "Líquido",
   },
   bank: {
     upload: "Enviar extrato bancário",
@@ -326,7 +328,6 @@ export const billing: StaffTexts["billing"] = {
     startedBy: "Iniciado por",
     automatic: "Cobrança automática",
     refundable: "Reembolsável",
-    arrived: "Recebido",
     returned: (amount: string) => `${amount} reembolsados`,
     processor: "Provedor de pagamento",
     struck: "Retirado dos registros",

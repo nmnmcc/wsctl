@@ -765,9 +765,11 @@ With **Send email to**, the customer gets one mail for all of it, which names th
 there is now, and has the documents of the invoices that are paid. Otherwise nobody is told, nor of an invoice that is
 paid with it.
 
-**Billing → Payments** has all of it. It can be narrowed down to a period, a payment method, and money that came in or
-went out, and searched for a reference, a customer or the number of an invoice. Below the list stands what all of it
-comes to, for each currency by itself: what was received, what was paid out, and the fees. **Export** makes a file for a
+**Billing → Payments** has all of it, with the invoices that got the money and what became credit. Its views are the money
+that came in, that went out, that became credit at least in part, and that is in a dispute that is not over. It can be
+narrowed down to a period, a payment method and a currency, searched for a reference, a customer or the number of an
+invoice, and [kept as a view](operating.md#saved-views). Below the list stands what all of it comes to, for each currency
+by itself: what was received, what was paid out, the fees, and what is left of that. **Export** makes a file for a
 spreadsheet of what the list has just then.
 
 The page of a payment says who started it: the customer, your staff, or wsctl with an automatic charge. **Settlement** is

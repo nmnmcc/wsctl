@@ -238,7 +238,9 @@ export const billing: StaffTexts["billing"] = {
     direction: "Sens",
     directions: { in: "Reçu", out: "Versé" },
     fees: "Frais",
+    for: "Pour",
     sums: "Total",
+    net: "Net",
   },
   bank: {
     upload: "Importer un relevé bancaire",
@@ -335,7 +337,6 @@ export const billing: StaffTexts["billing"] = {
     startedBy: "À l’initiative de",
     automatic: "Prélèvement automatique",
     refundable: "Remboursable",
-    arrived: "Encaissé",
     returned: (amount: string) => `${amount} remboursés`,
     processor: "Prestataire de paiement",
     struck: "Retiré des comptes",

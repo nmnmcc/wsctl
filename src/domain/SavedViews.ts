@@ -11,6 +11,7 @@ import { SavedViewId } from "./Ids.ts";
 import { StaffInvoiceFilter } from "./Invoices.ts";
 import { NetworkIssueFilter } from "./IssueRecords.ts";
 import { StaffOrderFilter } from "./Orders.ts";
+import { TransactionSumsFilter } from "./Payments.ts";
 import type { Permission } from "./Permission.ts";
 import { ProductFilter } from "./Products.ts";
 import { ProjectFilter, ProjectTaskFilter } from "./Projects.ts";
@@ -43,6 +44,8 @@ export const ViewConditions = Schema.TaggedUnion({
   Invoices: { filter: Schema.Struct(asking(StaffInvoiceFilter.fields)) },
   Billables: { filter: Schema.Struct(asking(BillableFilter.fields)) },
   Corrections: { filter: Schema.Struct(asking(StaffCorrectionFilter.fields)) },
+  /** Money that came in or went out. */
+  Transactions: { filter: Schema.Struct(asking(TransactionSumsFilter.fields)) },
   Projects: { filter: Schema.Struct(asking(ProjectFilter.fields)) },
   /** The mails to many. */
   Mailings: { filter: Schema.Struct(asking(MailingsFilter.fields)) },
@@ -79,6 +82,7 @@ export const needsOfView: Readonly<Record<ViewedList, Permission | "any">> = {
   Invoices: "billing",
   Billables: "billing",
   Corrections: "billing",
+  Transactions: "billing",
   Tickets: "support",
   Mailings: "customers",
   Products: "catalog",

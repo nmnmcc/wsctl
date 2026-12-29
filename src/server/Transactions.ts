@@ -1,5 +1,5 @@
 /** Money that moved: the list of it, and what staff note of it by hand. */
-import { and, eq, exists, gte, inArray, lte, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, exists, gt, gte, inArray, lte, not, or, type SQL, sql } from "drizzle-orm";
 import { Array, Effect, Option, Order, pipe, Predicate, Record, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -12,11 +12,13 @@ import {
   type MoneyIn,
   type MoneyOut,
   type MoneyShare,
+  type MoneyState,
   type MoneyWay,
   nameOfWay,
   type ReceivedPayment,
   sharedOut,
   type TransactionCorrection,
+  type TransactionCountsFilter,
   type TransactionEdit,
   type TransactionEntry,
   type TransactionFilter,
@@ -304,12 +306,35 @@ const cameIn = ({ amount, strikeOf }: Pick<Columns, "amount" | "strikeOf">) =>
 const returnedOf = (refunds: ReadonlyArray<Pick<Ledger.Transaction, "amount">>) =>
   Amount.negate(Amount.sumAll(Array.map(refunds, Struct.get("amount"))));
 
+/** What makes that money is in a state. */
+const states = Effect.map(
+  Database,
+  ({ read }): { readonly [State in MoneyState]: (of: Columns) => SQL | undefined } => {
+    const { creditEntries, disputes } = tables;
+    const granted = read
+      .select({ id: creditEntries.transactionId })
+      .from(creditEntries)
+      .where(gt(creditEntries.amount, Amount.zero));
+    const disputed = read
+      .select({ id: disputes.transactionId })
+      .from(disputes)
+      .where(inArray(disputes.state, ofDispute.where.state.in));
+    return {
+      in: cameIn,
+      out: (of) => not(cameIn(of)),
+      credited: (of) => and(cameIn(of), inArray(of.id, granted)),
+      disputed: (of) => inArray(of.id, disputed),
+    };
+  },
+);
+
 /** The condition that a filter makes. */
 const meant = Effect.fnUntraced(function* (filter: TransactionSumsFilter) {
   const { read } = yield* Database;
-  const { customerId, direction, from, gateway, invoiceId, reference, search, until } = filter;
+  const { currency, customerId, from, gateway, invoiceId, reference, search, state, until } = filter;
   const { allocations, customers, invoices, transactions } = tables;
   const shares = read.select({ id: allocations.transactionId }).from(allocations);
+  const isIn = state === undefined ? undefined : (yield* states)[state];
   return (of: Columns) =>
     and(
       customerId === undefined ? undefined : eq(of.customerId, customerId),
@@ -317,7 +342,13 @@ const meant = Effect.fnUntraced(function* (filter: TransactionSumsFilter) {
       until === undefined ? undefined : lte(of.paidOn, until),
       gateway === undefined ? undefined : eq(of.gateway, gateway),
       reference === undefined ? undefined : eq(of.reference, reference),
-      direction === undefined ? undefined : sql`(${cameIn(of)}) = ${direction === "in"}`,
+      isIn?.(of),
+      currency === undefined
+        ? undefined
+        : inArray(
+            of.customerId,
+            read.select({ id: customers.id }).from(customers).where(eq(customers.currency, currency)),
+          ),
       invoiceId === undefined
         ? undefined
         : exists(shares.where(and(eq(allocations.transactionId, of.id), eq(allocations.invoiceId, invoiceId)))),
@@ -358,6 +389,38 @@ export const thoseThatMatch = Effect.fn("Transactions.thoseThatMatch")(function*
   return read.select({ id: transactions.id }).from(transactions).where(where(transactions));
 });
 
+/** The latest of them, as many as are wanted. */
+export const newest = Effect.fn("Transactions.newest")(function* (filter: TransactionSumsFilter, most: number) {
+  const { read } = yield* Database;
+  const { transactions } = tables;
+  return yield* read
+    .select(Struct.pick(transactions, ["id", "reference"]))
+    .from(transactions)
+    .where(inArray(transactions.id, yield* thoseThatMatch(filter)))
+    .orderBy(desc(transactions.id))
+    .limit(most);
+});
+
+/** How many there are in each state. */
+export const counts = Effect.fn("Transactions.counts")(function* (filter: TransactionCountsFilter) {
+  const { read } = yield* Database;
+  const { transactions } = tables;
+  const isIn = yield* states;
+  const where = yield* meant(filter);
+  const counted = (state: MoneyState) => sql`count(*) filter (where ${isIn[state](transactions)})`.mapWith(Number);
+  const [found] = yield* read
+    .select({
+      all: count(),
+      in: counted("in"),
+      out: counted("out"),
+      credited: counted("credited"),
+      disputed: counted("disputed"),
+    })
+    .from(transactions)
+    .where(where(transactions));
+  return found ?? { all: 0, in: 0, out: 0, credited: 0, disputed: 0 };
+});
+
 /** What the money comes to that a filter means, for each currency by itself. */
 export const sums = Effect.fn("Transactions.sums")(function* (filter: TransactionSumsFilter) {
   const { read } = yield* Database;
@@ -390,12 +453,18 @@ export const list = Effect.fn("Transactions.list")(function* ({ before, ...filte
   const where = yield* meant(filter);
   const found = yield* read.query.transactions.findMany({
     where: { id: after(before), RAW: (transaction) => given(where(transaction)) },
-    with: { customer: ofCustomer, ...ofInvoices, refunds: { columns: { amount: true } }, disputes: ofDispute },
+    with: {
+      customer: ofCustomer,
+      ...ofInvoices,
+      refunds: { columns: { amount: true } },
+      credit: { columns: { amount: true } },
+      disputes: ofDispute,
+    },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
   return pageOf(
-    Array.map(found, ({ allocations, amount, customer, disputes, fee, refunds, ...transaction }) => ({
+    Array.map(found, ({ allocations, amount, credit, customer, disputes, fee, refunds, ...transaction }) => ({
       ...Struct.pick(transaction, ["id", "gateway", "method", "reference", "paidOn", "note", "isStruck"]),
       kind: kindOf({ ...transaction, amount }),
       amount: { amount, currency: customer.money },
@@ -403,6 +472,7 @@ export const list = Effect.fn("Transactions.list")(function* ({ before, ...filte
       fee: { amount: fee, currency: customer.money },
       dispute: disputeAmong(disputes, customer.money),
       invoices: Array.map(allocations, Struct.get("invoice")),
+      credited: { amount: Amount.sumAll(Array.map(credit, Struct.get("amount"))), currency: customer.money },
       customer: Struct.pick(customer, ["id", "name"]),
     })) satisfies ReadonlyArray<TransactionEntry>,
   );
@@ -474,7 +544,7 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
     admin: admin?.name ?? null,
     isEditable: found.adminId !== null && (yield* read.$count(tables.booksHanded, asHanded(id))) === 0,
     isCorrectable: found.adminId !== null && !found.isStruck && Array.isReadonlyArrayEmpty(refunds),
-    credit: credited,
+    credited: { amount: credited, currency },
     refundable: kind === "payment" ? (credited === 0 ? left.rest : Amount.min(left.rest, balance)) : Amount.zero,
     invoices: Array.map(allocations, ({ amount: part, invoice }) => ({
       ...Struct.omit(invoice, ["credit", "paid"]),

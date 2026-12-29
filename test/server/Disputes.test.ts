@@ -103,9 +103,18 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
           order: (yield* inquiry(Orders.staffView(order.id))).payment?.dispute,
           customer: (yield* inquiry(ofAccount(customerId)(Accounts.staffView))).money?.disputes[0] ?? null,
           isListed: invoices.entries[0]?.isDisputed,
+          counted: (yield* inquiry(Transactions.counts({ customerId }))).disputed,
         };
       });
-      const nowhere = { invoice: null, payment: null, payments: null, order: null, customer: null, isListed: false };
+      const nowhere = {
+        invoice: null,
+        payment: null,
+        payments: null,
+        order: null,
+        customer: null,
+        isListed: false,
+        counted: 0,
+      };
       assert.deepStrictEqual(yield* told, nowhere);
 
       yield* World.tell(disputed());
@@ -118,6 +127,7 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
         order: open,
         customer: open,
         isListed: true,
+        counted: 1,
       });
 
       yield* World.tell(disputed({ state: "won", dueBy: null }));

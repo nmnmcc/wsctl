@@ -258,6 +258,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     collect: ({ params, payload }) => explained(Collections.collect(params.id, payload)),
     foreseeCollection: ({ params, payload }) => Collections.foresee(params.id, payload),
     transactions: ({ query }) => inquiry(Transactions.list(query)),
+    transactionCounts: ({ query }) => inquiry(Transactions.counts(query)),
     transactionSums: ({ query }) => inquiry(Transactions.sums(query)),
     transactionFile: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofTransactions(query, session)), send)),

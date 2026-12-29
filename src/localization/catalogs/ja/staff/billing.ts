@@ -205,7 +205,9 @@ export const billing: StaffTexts["billing"] = {
     direction: "入出金",
     directions: { in: "入金", out: "出金" },
     fees: "手数料",
+    for: "対象",
     sums: "合計",
+    net: "純額",
   },
   bank: {
     upload: "銀行明細をアップロードする",
@@ -284,7 +286,6 @@ export const billing: StaffTexts["billing"] = {
     startedBy: "実行者",
     automatic: "自動決済",
     refundable: "返金可能額",
-    arrived: "入金済み",
     returned: (amount: string) => `${amount} を返金済み`,
     processor: "決済サービス",
     struck: "記録取消済み",
