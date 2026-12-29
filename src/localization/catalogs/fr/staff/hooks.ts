@@ -181,6 +181,8 @@ export const hooks: StaffTexts["hooks"] = {
     SiteBackupOrdered: "Sauvegarde d’un service demandée",
     SiteBackupFailed: "Sauvegarde d’un service échouée",
     SiteRestoreOrdered: "Restauration d’un service demandée",
+    SshKeyAdded: "Clé SSH ajoutée à un service",
+    SshKeyRemoved: "Clé SSH d’un service supprimée",
     SiteBackupDownloaded: "Sauvegarde d’un service téléchargée",
     SiteRestored: "Service restauré à partir d’une sauvegarde",
     SiteRestoreFailed: "Restauration d’un service échouée",

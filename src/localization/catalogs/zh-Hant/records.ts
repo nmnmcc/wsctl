@@ -321,6 +321,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteBackupOrdered: ({ service }) => `開始備份服務 ${service}`,
   SiteBackupFailed: ({ service }) => `服務 ${service} 備份失敗`,
   SiteRestoreOrdered: ({ madeAt, service }) => `開始從 ${format.moment(madeAt)}的備份還原服務 ${service}`,
+  SshKeyAdded: ({ fingerprint, name, service }) => `為服務 ${service} 新增 SSH 金鑰 ${name}（${fingerprint}）`,
+  SshKeyRemoved: ({ fingerprint, name, service }) => `刪除服務 ${service} 的 SSH 金鑰 ${name}（${fingerprint}）`,
   SiteBackupDownloaded: ({ file, service }) => `下載服務 ${service} 的 ${file}`,
   SiteRestored: ({ madeAt, service }) => `已從 ${format.moment(madeAt)}的備份還原服務 ${service}`,
   SiteRestoreFailed: ({ madeAt, service }) => `從 ${format.moment(madeAt)}的備份還原服務 ${service} 失敗`,

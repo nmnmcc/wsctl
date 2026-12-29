@@ -185,6 +185,16 @@ export const services: CustomerTexts["services"] = {
     ended: "连接已结束",
     screen: (name: string) => `${name} 的屏幕`,
   },
+  keys: {
+    title: "SSH 密钥",
+    none: "没有 SSH 密钥",
+    create: "新建 SSH 密钥",
+    added: "添加时间",
+    done: "SSH 密钥已添加",
+    removal: (name: string) => `删除 ${name}`,
+    lost: "此密钥将无法再登录",
+    removed: "SSH 密钥已删除",
+  },
   backups: {
     reinstalling: "正在重装机器",
     notReinstalled: "机器未重装",

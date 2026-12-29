@@ -77,6 +77,7 @@ const shapes = {
   second_code: "a code of six digits or a recovery code",
   share: "a share of at most all",
   single_line: "a single line",
+  key_name: "a name of letters, digits, spaces and . _ @ + -, which begins with a letter or a digit",
   ssh_key: "a public SSH key of the kind ssh-ed25519, or ssh-rsa with 2048 bits or more",
   statement_columns: "a column with the day, and one with the amount, or two with what came and what went",
   six_weeks: "a span of at most six weeks",

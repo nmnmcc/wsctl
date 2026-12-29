@@ -375,6 +375,9 @@ export const Activity = Schema.TaggedUnion({
   SiteBackupOrdered: Service,
   SiteBackupFailed: Service,
   SiteRestoreOrdered: { ...Service, madeAt: BackupTime },
+  /** A public SSH key gets into the account of the service, or does not any more. */
+  SshKeyAdded: { ...Service, name: Text, fingerprint: Text },
+  SshKeyRemoved: { ...Service, name: Text, fingerprint: Text },
   /** Somebody has got all that is in the website as a file. */
   SiteBackupDownloaded: { ...Service, file: Text },
   SiteRestored: { ...Service, madeAt: BackupTime },

@@ -15,6 +15,7 @@ import type { ArrivalCheck } from "#domain/Relocations";
 import type { Fingerprint } from "#domain/Servers";
 import type { Usage } from "#domain/Services";
 import type { BackupPart, BackupTurn, PackContent, SiteBackup } from "#domain/SiteBackups";
+import type { SiteKey } from "#domain/SiteKeys";
 import type {
   Fate,
   Mailbox,
@@ -224,6 +225,28 @@ export interface PanelBackups {
   readonly pack?: (account: Held, content: PackContent) => Effect.Effect<Archive, ModuleError>;
 }
 
+/** A public SSH key as a panel lists it for an account. */
+export interface AccountKey {
+  /** By what the panel takes it away, or nothing if it could not do that without others. */
+  readonly id: string | null;
+  readonly name: string;
+  readonly addedAt: DateTime.Utc | null;
+  /** The key without its name, or what is told of it instead. */
+  readonly said: { readonly key: string } | Pick<SiteKey, "fingerprint" | "type">;
+}
+
+/** The public SSH keys that get into an account beside its password. */
+export interface PanelKeys {
+  /** Nothing if the account lets nobody in by SSH. */
+  readonly all: (account: Held) => Effect.Effect<ReadonlyArray<AccountKey> | null, ModuleError>;
+  /** Adds one, which is none of those that are there, and whose name none of them has. The key itself comes without it. */
+  readonly add: (
+    account: Held,
+    key: { readonly name: string; readonly key: string },
+  ) => Effect.Effect<void, ModuleError>;
+  readonly remove: (account: Held, id: string) => Effect.Effect<void, ModuleError>;
+}
+
 /** The server that has an account which another one is to get. */
 export interface Origin {
   readonly hostname: HostName;
@@ -316,6 +339,8 @@ export interface Panel {
   readonly redirects?: PanelRedirects;
   /** The backups of the account, if it can go back to one here or get one. */
   readonly backups?: PanelBackups;
+  /** The SSH keys of the account. */
+  readonly keys?: PanelKeys;
   /** Takes the account to another server of the panel, if the panel can do that. */
   readonly relocation?: PanelRelocation;
   /**

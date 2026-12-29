@@ -552,6 +552,37 @@ layer(database())("Enhance", (it) => {
     }),
   );
 
+  it.effect("keeps the SSH keys of the website", () =>
+    Effect.gen(function* () {
+      const at = `/api/orgs/${customer}/websites/${website}/ssh/keys`;
+      const { panel, requests } = yield* open({
+        ...sites,
+        [`GET ${at}`]: json({
+          items: [{ id: "k1", createdAt: "2026-12-20T09:00:00Z", value: "ssh-ed25519 AAAA", name: "laptop" }],
+        }),
+        [`POST ${at}`]: json({ id: "k2" }, 201),
+        [`DELETE ${at}/k1`]: none(204),
+      });
+      const { keys } = panel;
+      assert(keys !== undefined);
+      assert.deepStrictEqual(yield* keys.all(placed), [
+        {
+          id: "k1",
+          name: "laptop",
+          addedAt: DateTime.makeUnsafe("2026-12-20T09:00:00Z"),
+          said: { key: "ssh-ed25519 AAAA" },
+        },
+      ]);
+      yield* keys.add(placed, { key: "ssh-ed25519 BBBB", name: "phone" });
+      yield* keys.remove(placed, "k1");
+      const made = Array.filter(yield* requests, ([line = ""]) => !String.startsWith("GET ")(line));
+      assert.deepStrictEqual(made, [
+        [`POST ${at}`, written({ value: "ssh-ed25519 BBBB", name: "phone" })],
+        [`DELETE ${at}/k1`],
+      ]);
+    }),
+  );
+
   it.effect("tells how much each database takes", () =>
     Effect.gen(function* () {
       const { panel } = yield* open({

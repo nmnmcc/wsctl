@@ -204,6 +204,16 @@ export const services: CustomerTexts["services"] = {
     ended: "Conexão encerrada",
     screen: (name: string) => `Tela de ${name}`,
   },
+  keys: {
+    title: "Chaves SSH",
+    none: "Nenhuma chave SSH",
+    create: "Nova chave SSH",
+    added: "Adicionada em",
+    done: "Chave SSH adicionada",
+    removal: (name: string) => `Excluir ${name}`,
+    lost: "A chave deixa de dar acesso",
+    removed: "Chave SSH excluída",
+  },
   backups: {
     reinstalling: "Máquina em reinstalação",
     notReinstalled: "Máquina não reinstalada",

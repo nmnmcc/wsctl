@@ -359,6 +359,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteBackupFailed: ({ service }) => `Échec de la sauvegarde du service ${service}`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
     `Demande de restauration du service ${service} à partir de la sauvegarde du ${format.moment(madeAt)}`,
+  SshKeyAdded: ({ fingerprint, name, service }) => `Ajout de la clé SSH ${name} (${fingerprint}) au service ${service}`,
+  SshKeyRemoved: ({ fingerprint, name, service }) =>
+    `Suppression de la clé SSH ${name} (${fingerprint}) du service ${service}`,
   SiteBackupDownloaded: ({ file, service }) => `Téléchargement de ${file} du service ${service}`,
   SiteRestored: ({ madeAt, service }) =>
     `Restauration du service ${service} à partir de la sauvegarde du ${format.moment(madeAt)}`,

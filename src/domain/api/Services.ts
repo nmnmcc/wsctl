@@ -25,6 +25,7 @@ import {
   UsageHistory,
 } from "../Services.ts";
 import { PackContent, Restoring, SiteBackups } from "../SiteBackups.ts";
+import { NewSiteKey, SiteKeys } from "../SiteKeys.ts";
 import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMailView, Unmatched } from "../SiteMail.ts";
 import { SiteRedirectChange, SiteRedirects } from "../SiteRedirects.ts";
 import { SpaceRead } from "../Space.ts";
@@ -241,6 +242,22 @@ export class ServicesApi extends HttpApiGroup.make("services")
     HttpApiEndpoint.post("changeRedirects", "/services/:id/redirects/changes", {
       params,
       payload: SiteRedirectChange,
+      error: limited,
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
+    /** The public SSH keys that get into the account of the service, as its panel tells. */
+    HttpApiEndpoint.get("sshKeys", "/services/:id/ssh-keys", { params, success: SiteKeys, error: limited }).annotate(
+      NeedsOfCustomer,
+      "services.access",
+    ),
+    /** Lets a public SSH key into the account of the service, under a name of its own. */
+    HttpApiEndpoint.post("addSshKey", "/services/:id/ssh-keys", { params, payload: NewSiteKey, error: limited })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
+    /** Takes an SSH key away. Whoever is in with it may stay until they leave. */
+    HttpApiEndpoint.delete("removeSshKey", "/services/:id/ssh-keys/:key", {
+      params: { ...params, key: Schema.String.check(Schema.isMaxLength(500)) },
       error: limited,
     })
       .annotate(NeedsOfCustomer, "services.access")

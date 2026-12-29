@@ -208,6 +208,17 @@ export const services = {
     ended: "Connection ended",
     screen: (name: string) => `Screen of ${name}`,
   },
+  /** The SSH keys that get into a website beside its password. */
+  keys: {
+    title: "SSH keys",
+    none: "No SSH keys",
+    create: "New SSH key",
+    added: "Added",
+    done: "SSH key added",
+    removal: (name: string) => `Delete ${name}`,
+    lost: "The key no longer gives access",
+    removed: "SSH key deleted",
+  },
   /** The backups of a website at its panel. */
   backups: {
     reinstalling: "Machine is being reinstalled",

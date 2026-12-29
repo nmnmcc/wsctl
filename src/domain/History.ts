@@ -72,6 +72,8 @@ export const needsOfHistory = {
   SiteBackupOrdered: "services",
   SiteBackupFailed: "services",
   SiteRestoreOrdered: "services",
+  SshKeyAdded: "services",
+  SshKeyRemoved: "services",
   SiteBackupDownloaded: "services",
   SiteRestored: "services",
   SiteRestoreFailed: "services",

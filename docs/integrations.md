@@ -778,6 +778,27 @@ and keeps nothing of it. Contacts need the permission **Services: control panel,
 
 InterWorx does not document in which unit it counts, so there the page has only the space of the whole website.
 
+### The SSH keys of a website
+
+With DirectAdmin, Enhance and HestiaCP, the page **Access** of a website lists the public SSH keys that get into it beside its
+password: their names, their kinds and their fingerprints. Customers add keys of the kinds `ssh-ed25519` and `ssh-rsa`, those of
+RSA from 2048 bits, up to 20 a day for a website, and remove them. The panel keeps them, and wsctl asks it when somebody looks. The
+log of the account says who added or removed which key.
+
+- The name of a key has letters without accents, digits and `. _ @ + -`, as the panels write it into a file that OpenSSH reads.
+- Contacts need the permission **Services: control panel, passwords, mailboxes, backups**.
+- A key opens the website until somebody removes it, also when the password is changed. Whoever got in with a
+  [link](#somebody-else-in-the-control-panel) may have left one.
+
+| Panel       | What to know                                                                                                                                                                             |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DirectAdmin | The page has the keys only if the user has SSH. wsctl asks as the user of the account, which the login key has to allow                                                                  |
+| Enhance     | Only the keys that were added through Enhance are listed, and not those that somebody wrote into the file of the website                                                                 |
+| HestiaCP    | The user needs a shell for SSH, but gets in by SFTP without one. HestiaCP removes keys by their name: of two with the same name, or one without a name, wsctl leaves the removing to you |
+
+cPanel & WHM has keys as well, but documents only how to import private ones, so customers manage them in the panel. InterWorx, Plesk
+and Virtualmin document nothing of the kind.
+
 ### Whose user it is
 
 At Enhance, Pterodactyl and Virtualizor a customer is a user who gets into everything that is theirs. So wsctl makes sure

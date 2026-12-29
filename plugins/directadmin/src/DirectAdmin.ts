@@ -25,6 +25,7 @@ import {
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
 import { backupsOf } from "./Backups.ts";
+import { keysOf } from "./Keys.ts";
 import { mailOf } from "./Mail.ts";
 import { redirectsOf } from "./Redirects.ts";
 import { spaceOf } from "./Space.ts";
@@ -480,7 +481,16 @@ export const directadmin = Panel.make({
       return {
         mail: mailOf(as),
         redirects: redirectsOf(as),
-        ...(!reseller && { backups: backupsOf(as), space: spaceOf(as) }),
+        ...(!reseller && {
+          backups: backupsOf(as),
+          space: spaceOf(as),
+          keys: keysOf(as, ({ username }) =>
+            Effect.map(
+              read("CMD_API_SHOW_USER_CONFIG", { user: username }, Configuration),
+              (configuration) => configuration["ssh"] === "ON",
+            ),
+          ),
+        }),
         earlier: Effect.fn("DirectAdmin.earlier")(function* (account) {
           const isThere = Array.contains(yield* namesFrom(command.list), account.username) && (yield* isOf(account));
           return isThere ? Option.some({ username: account.username, data: {} }) : Option.none();

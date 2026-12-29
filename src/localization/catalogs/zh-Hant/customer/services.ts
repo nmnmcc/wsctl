@@ -185,6 +185,16 @@ export const services: CustomerTexts["services"] = {
     ended: "連線已結束",
     screen: (name: string) => `${name} 的螢幕`,
   },
+  keys: {
+    title: "SSH 金鑰",
+    none: "沒有 SSH 金鑰",
+    create: "新增 SSH 金鑰",
+    added: "新增時間",
+    done: "SSH 金鑰已新增",
+    removal: (name: string) => `刪除 ${name}`,
+    lost: "此金鑰將無法再登入",
+    removed: "SSH 金鑰已刪除",
+  },
   backups: {
     reinstalling: "正在重新安裝機器",
     notReinstalled: "機器未重新安裝",

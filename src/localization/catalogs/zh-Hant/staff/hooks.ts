@@ -166,6 +166,8 @@ export const hooks: StaffTexts["hooks"] = {
     SiteBackupOrdered: "已開始備份服務",
     SiteBackupFailed: "服務備份失敗",
     SiteRestoreOrdered: "已開始從備份還原服務",
+    SshKeyAdded: "已為服務新增 SSH 金鑰",
+    SshKeyRemoved: "已刪除服務的 SSH 金鑰",
     SiteBackupDownloaded: "服務備份已下載",
     SiteRestored: "已從備份還原服務",
     SiteRestoreFailed: "從備份還原服務失敗",

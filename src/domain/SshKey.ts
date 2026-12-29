@@ -61,8 +61,11 @@ export const NamedKey = Schema.Struct({
 });
 export type NamedKey = typeof NamedKey.Type;
 
+/** A key without its name. */
+export const unnamed = (key: SshKey): string => Array.join(Array.take(String.split(key, " "), 2), " ");
+
 /** What is written in a key: what it is made with, what it is, and its name. */
-export const readIn = (key: SshKey) => {
+export const readIn = (key: string) => {
   const [kind, body = "", ...name] = String.split(key, " ");
   return {
     type: String.toUpperCase(String.replace("ssh-", "")(kind)),

@@ -185,6 +185,16 @@ export const services: CustomerTexts["services"] = {
     ended: "接続終了",
     screen: (name: string) => `${name} の画面`,
   },
+  keys: {
+    title: "SSH 鍵",
+    none: "SSH 鍵はありません",
+    create: "新しい SSH 鍵",
+    added: "追加日",
+    done: "SSH 鍵を追加しました",
+    removal: (name: string) => `${name} を削除`,
+    lost: "この鍵ではログインできなくなります",
+    removed: "SSH 鍵を削除しました",
+  },
   backups: {
     reinstalling: "マシンを再インストール中",
     notReinstalled: "マシンを再インストールできませんでした",

@@ -126,6 +126,14 @@ const config = exit(0, '{\n    "config": {\n        "API": "yes",\n        "API_
 /** A package as HestiaCP lists it, under its name. */
 const packageIn = (name: string, values: string) => `"${name}": {${values}, "BACKUPS": "1"}`;
 
+/** A key as wsctl knows it from the list of HestiaCP. */
+const key = (id: string | null, name: string, fingerprint: string) => ({
+  id,
+  name,
+  addedAt: null,
+  said: { type: null, fingerprint },
+});
+
 layer(database())("HestiaCP", (it) => {
   it.effect("runs commands with an access key", () =>
     Effect.gen(function* () {
@@ -384,6 +392,37 @@ layer(database())("HestiaCP", (it) => {
         eachDatabase: [{ name: "joshop_wp", megabytes: 5 }],
         folders: null,
       });
+    }),
+  );
+
+  it.effect("keeps SSH keys, of which it takes away those that it can tell from the others", () =>
+    Effect.gen(function* () {
+      const keys = ["laptop\tSHA256:one", "office\tSHA256:two", "office\tSHA256:three", "no comment\tSHA256:four"];
+      const { commands, panel } = yield* open({
+        "v-list-user-ssh-key": exit(0, `${Array.join(keys, "\n")}\n`),
+        "v-add-user-ssh-key": done,
+        "v-delete-user-ssh-key": done,
+      });
+      const { keys: keeping } = panel;
+      assert(keeping !== undefined);
+      assert.deepStrictEqual(yield* keeping.all(account), [
+        key("laptop", "laptop", "SHA256:one"),
+        key(null, "office", "SHA256:two"),
+        key(null, "office", "SHA256:three"),
+        key(null, "", "SHA256:four"),
+      ]);
+      yield* keeping.add(account, { key: "ssh-ed25519 AAAA", name: "jo phone" });
+      yield* keeping.remove(account, "phone");
+      // It says so also if it has found none.
+      assert.strictEqual((yield* failureOf(keeping.remove(account, "laptop"))).reason, "Refused");
+      assert.deepStrictEqual(Array.take(yield* commands, 4), [
+        ["v-list-user-ssh-key", "joshop", "plain"],
+        ["v-add-user-ssh-key", "joshop", "ssh-ed25519 AAAA jo phone"],
+        ["v-delete-user-ssh-key", "joshop", "phone"],
+        ["v-list-user-ssh-key", "joshop", "plain"],
+      ]);
+      const none = yield* open({ "v-list-user-ssh-key": exit(0) });
+      assert.deepStrictEqual(yield* none.panel.keys?.all(account) ?? Effect.die("There are no keys."), []);
     }),
   );
 

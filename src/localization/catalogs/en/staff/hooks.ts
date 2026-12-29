@@ -173,6 +173,8 @@ export const hooks = {
     SiteBackupOrdered: "Backup of a service requested",
     SiteBackupFailed: "Backup of a service failed",
     SiteRestoreOrdered: "Restore of a service from a backup requested",
+    SshKeyAdded: "SSH key added to a service",
+    SshKeyRemoved: "SSH key of a service deleted",
     SiteBackupDownloaded: "Backup of a service downloaded",
     SiteRestored: "Service restored from a backup",
     SiteRestoreFailed: "Service not restored from a backup",

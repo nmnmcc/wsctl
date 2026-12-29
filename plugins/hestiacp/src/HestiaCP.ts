@@ -94,6 +94,9 @@ const kinds = {
 const partsIn = (backup: Backup) =>
   Array.filter(Struct.keys(kinds), (part) => Array.some(kinds[part], (kind) => backup[kind] !== ""));
 
+/** What `ssh-keygen` calls a key without a name. */
+const nameless = "no comment";
+
 /** What the queue has done for a user. */
 const Log = Schema.Record(
   Schema.String,
@@ -195,7 +198,16 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   const backups = (username: string) =>
     read(Schema.Record(Schema.String, Backup), "v-list-user-backups", username, "json");
 
-  return { backups, queue, read, run, send, user };
+  /** The name and the fingerprint of each key. The other forms of the list leave out keys whose names are the same. */
+  const keys = (username: string) =>
+    Effect.map(run("v-list-user-ssh-key", username, "plain"), (text) =>
+      Array.flatMap(String.split("\n")(text), (line) => {
+        const [name, fingerprint] = String.split("\t")(line);
+        return fingerprint === undefined ? [] : [{ name, fingerprint }];
+      }),
+    );
+
+  return { backups, keys, queue, read, run, send, user };
 };
 
 const accountsOf = Effect.fn("HestiaCP.accounts")(function* (http: Http.Http["Service"], server: Panel.Reached) {
@@ -255,7 +267,7 @@ export const hestiacp = Panel.make({
           })),
       ),
     open: (server, settings) => {
-      const { backups, queue, read, run, send, user } = connect(http, server);
+      const { backups, keys, queue, read, run, send, user } = connect(http, server);
       const packageOf = ({ options }: Panel.Account): string => options["package"] || settings.package;
       /** Whether a user is that of the service. One of the same name may be someone else's. */
       const isOf = ({ owner, username }: Panel.Account) =>
@@ -328,6 +340,30 @@ export const hestiacp = Panel.make({
           { read, run },
           Effect.provideService(Random.text(24, alphabet), SecureRandom.SecureRandom, random),
         ),
+        // Whoever has no shell gets to the files with a key all the same.
+        keys: {
+          all: Effect.fn("HestiaCP.keys")(function* ({ username }) {
+            const all = yield* keys(username);
+            return Array.map(all, ({ fingerprint, name }) => ({
+              // HestiaCP deletes all keys of a name, and none that has no name.
+              id: name === nameless || Array.countBy(all, (key) => key.name === name) > 1 ? null : name,
+              name: name === nameless ? "" : name,
+              addedAt: null,
+              said: { type: null, fingerprint },
+            }));
+          }),
+          add: ({ username }, { key, name }) => Effect.asVoid(run("v-add-user-ssh-key", username, `${key} ${name}`)),
+          remove: ({ username }, id) =>
+            run("v-delete-user-ssh-key", username, id).pipe(
+              Effect.andThen(keys(username)),
+              // It says that it is done also if it has found none.
+              Effect.flatMap((all) =>
+                Array.some(all, ({ name }) => name === id)
+                  ? Failure.refused("HestiaCP did not find the key in the file of the user.")
+                  : Effect.void,
+              ),
+            ),
+        },
         backups: {
           all: Effect.fn("HestiaCP.backups")(function* ({ username }) {
             const [held, { BACKUPS }, zone] = yield* Effect.all(

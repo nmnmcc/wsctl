@@ -84,6 +84,18 @@ const wholeIn = ({ emailsStatus, homeDirStatus, mysqlDbsStatus }: Statuses): Rea
   ...(emailsStatus === "successful" ? (["mail"] as const) : []),
 ];
 
+/** The SSH keys of a website. */
+const Keys = Schema.Struct({
+  items: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      createdAt: Schema.DateTimeUtcFromString,
+      value: Schema.String,
+      name: Schema.optionalKey(Schema.String),
+    }),
+  ),
+});
+
 const Backups = Schema.Struct({
   items: Schema.Array(
     Schema.Struct({
@@ -421,6 +433,7 @@ export const enhance = Panel.make({
         const path = at`/orgs/${orgId}/websites/${id}`;
         return {
           path: `${path}/backups`,
+          keys: `${path}/ssh/keys`,
           status: `${path}/status/backup`,
           packed: at`/websites/${id}/backup/download`,
           databases: `${path}/mysql-dbs`,
@@ -529,6 +542,27 @@ export const enhance = Panel.make({
             ),
           );
         }),
+        // It lists only the keys that were added through it, and says nothing of whether the website has SSH.
+        keys: {
+          all: Effect.fn("Enhance.keys")(function* (account) {
+            const { keys } = yield* backupsOf(account);
+            const { items } = yield* ask(get(keys), Keys);
+            return Array.map(items, ({ createdAt, id, name = "", value }) => ({
+              id,
+              name,
+              addedAt: createdAt,
+              said: { key: value },
+            }));
+          }),
+          add: Effect.fn("Enhance.addKey")(function* (account, { key, name }) {
+            const { keys } = yield* backupsOf(account);
+            yield* order(post(keys).pipe(bodyJsonUnsafe({ value: key, name })));
+          }),
+          remove: Effect.fn("Enhance.removeKey")(function* (account, id) {
+            const { keys } = yield* backupsOf(account);
+            yield* send(del(`${keys}/${encodeURIComponent(id)}`), [404]);
+          }),
+        },
         // It tells only the databases by themselves, and all else in one number.
         space: Effect.fn("Enhance.space")(function* (account) {
           const { databases: path } = yield* backupsOf(account);

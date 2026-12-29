@@ -61,6 +61,8 @@ export type {
   PanelRedirects,
   PanelRelocation,
   PanelRestoring,
+  AccountKey,
+  PanelKeys,
   Presence,
   Reached,
   RestoreState,

@@ -196,6 +196,16 @@ export const services: CustomerTexts["services"] = {
     ended: "Verbindung beendet",
     screen: (name: string) => `Bildschirm von ${name}`,
   },
+  keys: {
+    title: "SSH-Schlüssel",
+    none: "Keine SSH-Schlüssel",
+    create: "Neuer SSH-Schlüssel",
+    added: "Hinzugefügt",
+    done: "SSH-Schlüssel hinzugefügt",
+    removal: (name: string) => `${name} löschen`,
+    lost: "Der Schlüssel gibt keinen Zugang mehr",
+    removed: "SSH-Schlüssel gelöscht",
+  },
   backups: {
     reinstalling: "Maschine wird neu installiert",
     notReinstalled: "Maschine nicht neu installiert",

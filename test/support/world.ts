@@ -253,6 +253,8 @@ export class Outside extends Context.Service<
     readonly siteMails: Ref.Ref<HashMap.HashMap<string, SiteMail>>;
     /** Where the addresses of the website of every account there lead on to. */
     readonly redirects: Ref.Ref<ReadonlyArray<SiteRedirect>>;
+    /** The SSH keys of every account there, or nothing where the plan has no SSH. */
+    readonly sshKeys: Ref.Ref<ReadonlyArray<Panel.AccountKey> | null>;
     /** The backups of every account there, how many are kept, and what has become of the one that was gone back to. */
     readonly backups: Ref.Ref<{
       readonly backups: ReadonlyArray<SiteBackup>;
@@ -323,6 +325,7 @@ export class Outside extends Context.Service<
       accounts: Ref.make(HashMap.empty<string, PanelAccount>()),
       siteMails: Ref.make(HashMap.empty<string, SiteMail>()),
       redirects: Ref.make<ReadonlyArray<SiteRedirect>>([]),
+      sshKeys: Ref.make<ReadonlyArray<Panel.AccountKey> | null>([]),
       backups: Ref.make<{
         readonly backups: ReadonlyArray<SiteBackup>;
         readonly most: number | null;
@@ -507,6 +510,19 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
       ],
       folders: null,
     }),
+  keys: {
+    all: () => Effect.andThen(asked(outside, "keys"), Ref.get(outside.sshKeys)),
+    add: ({ domain }, { key, name }) =>
+      Effect.andThen(
+        called(outside, `key ${name} of ${domain}`),
+        Ref.update(outside.sshKeys, (all) => [...(all ?? []), { id: name, name, addedAt: null, said: { key } }]),
+      ),
+    remove: ({ domain }, id) =>
+      Effect.andThen(
+        called(outside, `key ${id} of ${domain} removed`),
+        Ref.update(outside.sshKeys, (all) => Array.filter(all ?? [], (key) => key.id !== id)),
+      ),
+  },
   redirects: {
     all: () => Effect.andThen(asked(outside, "redirects"), Ref.get(outside.redirects)),
     canBeAlone: true,

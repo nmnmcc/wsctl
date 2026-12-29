@@ -166,6 +166,8 @@ export const hooks: StaffTexts["hooks"] = {
     SiteBackupOrdered: "サービスのバックアップの指示",
     SiteBackupFailed: "サービスのバックアップの失敗",
     SiteRestoreOrdered: "サービスの復元の指示",
+    SshKeyAdded: "サービスへの SSH 鍵の追加",
+    SshKeyRemoved: "サービスの SSH 鍵の削除",
     SiteBackupDownloaded: "サービスのバックアップのダウンロード",
     SiteRestored: "バックアップからのサービスの復元",
     SiteRestoreFailed: "サービスの復元の失敗",
