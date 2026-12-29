@@ -69,7 +69,7 @@ export const OwnAccounts = Html.component({
           href: CustomerRoute.Accounts.href(),
         }).key(id),
       );
-      return h.div.class("menu-parts").children(
+      return h.div.class("menu-late").children(
         MenuPart(
           h,
           null,

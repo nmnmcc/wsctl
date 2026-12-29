@@ -14,7 +14,21 @@ import { StaffReplyInput } from "#domain/Support";
 import * as Totp from "#server/security/Totp";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, obstacles, opened, ready, signIn, thereAre, visitor, wide } from "./person.ts";
+import {
+  asked,
+  browsers,
+  entryIn,
+  holding,
+  listenTo,
+  narrow,
+  obstacles,
+  opened,
+  ready,
+  signIn,
+  thereAre,
+  visitor,
+  wide,
+} from "./person.ts";
 import { at, consentOf, entryOf, firstOf, newcomer, newsOf, Office, send, services } from "./walk.ts";
 
 const language = (page: Page) => asked(() => page.evaluate("document.documentElement.lang"));
@@ -66,7 +80,7 @@ layer(services, {
       yield* asked(() => page.waitForURL("**/products"));
 
       yield* asked(() => page.locator(".bar-end .menu-open").click());
-      yield* asked(() => Promise.all([page.waitForEvent("load"), page.locator(".bar-end .menu-entry").last().click()]));
+      yield* asked(() => Promise.all([page.waitForEvent("load"), entryIn(page, "ログアウト").click()]));
       yield* signIn(context, url, "customer", hanako);
       yield* come;
       assert.strictEqual(yield* asked(() => text.inputValue()), "");
@@ -92,6 +106,27 @@ layer(services, {
       // The browser has what was written last, so whoever leaves that is not asked.
       yield* leaving(second);
       yield* asked(() => second.waitForURL("**/products"));
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("sign somebody out where they press it, also if their accounts are only there while they press", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      yield* Effect.forEach([wide, narrow], (viewport) =>
+        Effect.gen(function* () {
+          const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport });
+          yield* signIn(context, url, "customer", hanako);
+          const page = yield* opened(context);
+          yield* asked(() => page.goto(at("/products"), { waitUntil: "networkidle" }));
+          const held = yield* holding(page, (request) => String.endsWith("/api/accounts")(request.url()));
+          const list = yield* held(asked(() => page.locator(".bar-end .menu-open").click()));
+          yield* asked(() => entryIn(page, "ログアウト").hover());
+          yield* asked(() => page.mouse.down());
+          yield* asked(() => list.continue());
+          yield* thereAre(page.locator(".menu-entry[aria-current]"), 1);
+          yield* asked(() => Promise.all([page.waitForEvent("load"), page.mouse.up()]));
+        }),
+      );
     }).pipe(Effect.scoped),
   );
 
