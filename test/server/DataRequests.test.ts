@@ -289,6 +289,24 @@ layer(World.layer, { buildPerTest: true })("A customer who wants to be erased", 
     }),
   );
 
+  test.effect("hears the day as well if staff had chosen it before they asked", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const admin = yield* Desk.addAdmin("Ada");
+      const closure = {
+        closesOn: day("2025-02-01"),
+        erasesOn: day("2025-03-01"),
+        cause: "wish",
+        isMailed: false,
+      } as const;
+      yield* World.onAccount(id, Closure.plan(closure)).pipe(Desk.asAdmin(admin));
+      yield* ask(id, "erasure");
+      World.isWith(yield* latestOf(id), { state: "planned", erasesOn: "2025-03-01" });
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("ErasurePlanned"), 1);
+    }),
+  );
+
   test.effect("does not close the account with a wish that waits already", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
