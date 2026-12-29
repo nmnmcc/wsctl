@@ -142,6 +142,10 @@ export const askOnce = Effect.fn("DataRequests.askOnce")(function* ({ kind, word
   );
   if (made === undefined) return Option.none();
   yield* mailCustomer(customer.id, { _tag: "DataRequested", dataRequestId: made.id });
+  // Staff may have chosen the day of the erasure before. Whoever asks for one hears it, as nobody can tell them afterwards.
+  if (kind === "erasure" && customer.closing?.erasesOn != null) {
+    yield* mailCustomer(customer.id, { _tag: "ErasurePlanned", customerId: customer.id });
+  }
   yield* mailStaff({ _tag: "StaffDataRequest", dataRequestId: made.id });
   yield* auditAccount({ _tag: "DataRequested", kind, dueOn });
   return Option.some(made.id);

@@ -1,17 +1,22 @@
 /** What customers have done with everything that is kept about them. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, String, Struct } from "effect";
+import { Array, DateTime, Effect, Redacted, String, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
+import { FieldKey } from "#domain/CustomFields";
 import type { DataRequestKind } from "#domain/DataRequests";
-import type { AdminId, CustomerId, DataRequestId } from "#domain/Ids";
+import { type AdminId, type CustomerId, type DataRequestId, MailId } from "#domain/Ids";
+import { Email } from "#domain/Text";
 import * as Closing from "#server/Closing";
 import * as Closure from "#server/Closure";
+import * as CustomerData from "#server/CustomerData";
 import * as CustomerNotes from "#server/CustomerNotes";
-import { Database } from "#server/database/Database";
+import * as CustomFields from "#server/CustomFields";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
 import * as DataRequests from "#server/DataRequests";
 import * as Merging from "#server/Merging";
-import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import { auditAccount, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Workbench from "#server/Workbench";
 
 import * as Desk from "../support/desk.ts";
@@ -60,6 +65,82 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
     }),
   );
 
+  test.effect("is in the file as far as their own pages show it, and with what staff noted otherwise", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const other = yield* World.addCustomer("Grace Hopper");
+      const admin = yield* Desk.addAdmin("Ada");
+      const ticket = yield* Desk.open(id, yield* Desk.addDepartment("Desk"));
+      yield* Desk.answer(admin, ticket.id, { message: "He sounds upset.", internal: true });
+      yield* operation(
+        CustomFields.add({
+          owner: { _tag: "Customers" },
+          key: FieldKey.make("risk"),
+          name: { en: "Risk" },
+          description: {},
+          shape: { _tag: "Line", most: 100, pattern: null },
+          staffOnly: true,
+          required: false,
+          asked: true,
+          onInvoice: false,
+          origin: false,
+          enabled: true,
+        }),
+      ).pipe(Desk.asAdmin(admin));
+      const answers = { risk: Redacted.make("Pays when reminded twice") };
+      yield* World.onAccount(id, CustomFields.answer({ _tag: "Customer", customerId: id }, answers, "staff"));
+      yield* World.onAccount(id, auditAccount({ _tag: "DuplicateIgnored", otherId: other.id }));
+      yield* operation(
+        Effect.gen(function* () {
+          const writer = yield* Writer;
+          const note = yield* known(
+            writer.query.ticketReplies.findFirst({ where: { ticketId: ticket.id, internal: true } }),
+          );
+          const file = {
+            name: "call.mp3",
+            size: 7,
+            storedAs: "call",
+            storeId: null,
+            scan: { _tag: "Passed" as const },
+          };
+          yield* writer.insert(tables.attachments).values({ ...file, replyId: note.id });
+          const mail = { author: "guest" as const, sender: Email.make("eve@example.net"), held: true };
+          yield* writer.insert(tables.ticketReplies).values({ ...mail, ticketId: ticket.id, message: "Mine as well." });
+          const [project] = yield* writer
+            .insert(tables.projects)
+            .values({ title: "Relaunch", customerId: id })
+            .returning({ id: tables.projects.id });
+          const said = { adminId: admin, isStaff: true, toCustomer: false, message: "Twice the hours." };
+          yield* writer
+            .insert(tables.projectMessages)
+            .values({ ...said, projectId: (yield* known(Effect.succeed(project))).id });
+        }),
+      );
+
+      const kept = [
+        "He sounds upset.",
+        "call.mp3",
+        "Mine as well.",
+        "eve@example.net",
+        "Pays when reminded twice",
+        other.id,
+        "Twice the hours.",
+      ];
+      const text = yield* loaded(id);
+      assert.deepStrictEqual(
+        Array.filter(kept, (each) => String.includes(each)(text)),
+        [],
+      );
+      // Nothing of it is lost: it is all among what staff noted, which they can give out.
+      const { content } = yield* World.onAccount(id, CustomerData.file(["notes"]));
+      const noted = new TextDecoder().decode(content);
+      assert.deepStrictEqual(
+        Array.filter(kept, (each) => !String.includes(each)(noted)),
+        [],
+      );
+    }),
+  );
+
   test.effect("is told by staff, who can give out for some days what they noted", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -68,7 +149,8 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
       const asked = yield* ask(id, "access", "Who gets my address?");
       assert.deepStrictEqual(yield* queuedFor(admin), [asked]);
       const seen = yield* inquiry(DataRequests.view(asked));
-      assert.strictEqual(seen.notes, 1);
+      // The note, and what the log says to staff alone: that it was written, and that something was asked.
+      assert.strictEqual(seen.notes, 3);
       assert.strictEqual(seen.dueOn, "2025-02-12");
 
       const telling = { words: "Our registrars.", withNotes: true };
@@ -207,6 +289,24 @@ layer(World.layer, { buildPerTest: true })("A customer who wants to be erased", 
     }),
   );
 
+  test.effect("hears the day as well if staff had chosen it before they asked", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const admin = yield* Desk.addAdmin("Ada");
+      const closure = {
+        closesOn: day("2025-02-01"),
+        erasesOn: day("2025-03-01"),
+        cause: "wish",
+        isMailed: false,
+      } as const;
+      yield* World.onAccount(id, Closure.plan(closure)).pipe(Desk.asAdmin(admin));
+      yield* ask(id, "erasure");
+      World.isWith(yield* latestOf(id), { state: "planned", erasesOn: "2025-03-01" });
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("ErasurePlanned"), 1);
+    }),
+  );
+
   test.effect("does not close the account with a wish that waits already", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -221,6 +321,18 @@ layer(World.layer, { buildPerTest: true })("A customer who wants to be erased", 
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       const access = yield* ask(id, "access", "Who gets my address?");
+      // Staff are told by mail what was asked. Such a mail names the request, and not whose it is.
+      const told = { mailId: MailId.make(access), names: [access], subject: "Ada Lovelace asks for information" };
+      const mail = { ...told, isOwn: false, message: "StaffDataRequest" as const, kind: "staff" as const };
+      const sent = { ...mail, recipient: Email.make("grace@example.com"), language: "en" as const };
+      const adminId = yield* Desk.addAdmin("Grace");
+      yield* operation(
+        Effect.gen(function* () {
+          const writer = yield* Writer;
+          yield* writer.insert(tables.emailLogs).values({ ...sent, body: "Who gets my address?" });
+          yield* writer.insert(tables.digestEntries).values({ ...told, adminId, createdAt: yield* DateTime.now });
+        }),
+      );
       yield* byStaff(access, DataRequests.postpone(access, { until: day("2025-03-01"), reason: "Ada is ill" }));
       yield* byStaff(access, DataRequests.tell(access, { words: "Only Ada.", withNotes: false }));
       yield* goes(id, "2025-02-01");
@@ -233,6 +345,8 @@ layer(World.layer, { buildPerTest: true })("A customer who wants to be erased", 
       ]);
       const { entries } = yield* inquiry(DataRequests.list({ kind: "erasure" }));
       assert.deepStrictEqual(Array.map(entries, Struct.get("state")), ["erased"]);
+      const mails = [yield* read.$count(tables.emailLogs), yield* read.$count(tables.digestEntries)];
+      assert.deepStrictEqual(mails, [0, 0]);
     }),
   );
 });

@@ -20,7 +20,7 @@ import { mailAccountPage, mailAccountsPage } from "../Site.ts";
 const returned = Effect.gen(function* () {
   const ip = yield* address;
   const parameters = Record.filter(yield* HttpServerRequest.ParsedSearchParams, Predicate.isString);
-  const session = yield* Sessions.staffOf(yield* HttpApiBuilder.securityDecode(staffCookie), ip);
+  const session = yield* Sessions.staffIn(yield* HttpApiBuilder.securityDecode(staffCookie), ip);
   // Whoever looks as another role changes nothing, although this is a page that they come to.
   const admin = Option.filter(session, ({ looksAs, permissions }) => looksAs === null && grants(permissions, "all"));
   if (Option.isNone(admin)) return yield* mailAccountsPage;
