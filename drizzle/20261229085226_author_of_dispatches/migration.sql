@@ -1,0 +1,2 @@
+ALTER TABLE "dispatches" ADD COLUMN "author_id" uuid;--> statement-breakpoint
+ALTER TABLE "dispatches" ADD CONSTRAINT "dispatches_author_id_admins_id_fkey" FOREIGN KEY ("author_id") REFERENCES "admins"("id") ON DELETE SET NULL;

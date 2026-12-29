@@ -1029,7 +1029,8 @@ Customers decide on the same page how that goes for their account:
   that changes.
 - **After a decline, charge the next one**: without it, only the first one is charged.
 
-Below that are the coming charges, and every charge that was made or declined.
+Below that are the coming charges, and every charge that was made or declined. Staff read what a customer has chosen in **Payment
+methods** and in **Credit** on the page of the customer, such as when somebody asks why their credit was not used.
 
 Customers can move the next charge of an invoice to a later day, from the menu of its page. **Postponement of charges by customers** in **Settings → Invoices** says how many days after the one on which the invoice is due that can be, seven at
 first; if it is empty, customers cannot move any. They never get as far as a day on which a late fee is added, or something is
@@ -1712,7 +1713,8 @@ A draft or a pro forma invoice can be edited. An invoice cannot, as your custome
 documents correct it, with numbers, a reason, lines, taxes and a PDF, and they are as final as the invoice itself:
 
 - A **credit note** takes back lines, or parts of their amounts. With an unpaid invoice, the customer owes less. With a paid
-  one, they get it as credit, from which you can pay it back.
+  one, they get it as credit, from which you can pay it back. Its PDF has a minus before all that it takes back. The e-invoice
+  has none, as the kind of document says that there.
 - A **debit note** adds lines. If the invoice was paid already, it is unpaid again for the difference, until the day that you
   choose. An unpaid invoice is due as a whole on that day then, and its reminders start again.
 

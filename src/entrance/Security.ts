@@ -100,6 +100,10 @@ const WaysTable = <M, Switch extends Cell<M>, Change extends Cell<M>>(
 export const Ways = <M, One extends Way<Cell<M>, Cell<M>>>(h: Html.H<M>, words: Wording, ways: ReadonlyArray<One>) =>
   WaysTable(h, words, Array.map(ways, alike));
 
+/** Which place it is that somebody can be signed out of, for whoever hears the button and not the row. */
+export const placeName = ({ format, messages }: Wording, { createdAt, device, ip }: SessionView): string =>
+  messages.common.about(`${messages.device(device)} · ${ip}`, format.instant(createdAt));
+
 /** The last times that somebody signed in or tried to. */
 export const SignInLog = <M>(h: Html.H<M>, words: Wording, events: ReadonlyArray<SignInEvent>) => {
   const { format, messages } = words;
@@ -299,13 +303,13 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose>(
               name: null,
               isShort: true,
               room: 5,
-              cell: ({ createdAt, device, id, isHere }) =>
-                !isHere &&
+              cell: (session) =>
+                !session.isHere &&
                 EndSession(h, {
-                  key: id,
+                  key: session.id,
                   props: {
-                    subject: id,
-                    object: messages.common.about(messages.device(device), words.format.instant(createdAt)),
+                    subject: session.id,
+                    object: placeName(words, session),
                     label: messages.common.signOut,
                     look: "text",
                   },

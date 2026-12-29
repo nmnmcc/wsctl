@@ -93,7 +93,7 @@ export const connections: StaffTexts["connections"] = {
   endsOn: "有効期限",
   validUntil: (day: string) => `認証情報の有効期限：${day}`,
   replace: "変更",
-  replacing: (secret: string) => `${secret}の変更`,
+  replacing: (secret: string) => `${secret} の変更`,
   newSecret: "新しい値",
   shared: {
     signing: "署名用シークレット",

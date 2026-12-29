@@ -430,8 +430,11 @@ layer(services, {
       assert.strictEqual(yield* held, 34);
 
       yield* asked(() => days.fill(`${before}`));
+      // It is there once the page has what holds since a moment ago, from which this differs.
+      const undo = page.getByRole("button", { name: "Undo", exact: true });
+      yield* asked(() => undo.waitFor());
       yield* asked(() => page.getByRole("button", { name: "Save and publish", exact: true }).click());
-      yield* asked(() => page.getByRole("button", { name: "Undo", exact: true }).waitFor({ state: "detached" }));
+      yield* asked(() => undo.waitFor({ state: "detached" }));
       assert.strictEqual(yield* held, before);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),

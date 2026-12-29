@@ -90,7 +90,7 @@ export const support: StaffTexts["support"] = {
     removeTag: (tag: string): string => `移除标签“${tag}”`,
     describe: "编辑主题",
     about: "详细信息",
-    ofMessage: (name: string, number: string): string => `${name}的第 ${number} 条消息`,
+    ofMessage: (name: string, number: string): string => `${name} 的第 ${number} 条消息`,
     give: {
       question: "转交工单",
       consequence: "之后无法再查看此工单；未发送的内容会丢失",
@@ -171,7 +171,7 @@ export const support: StaffTexts["support"] = {
   composer: {
     ready: "回复与文章",
     sendAndClose: "发送并关闭",
-    goesOut: (delay) => `${delay}后发送`,
+    goesOut: (delay) => `${delay} 后发送`,
     draft: "草稿",
     draftAt: (at: string): string => `草稿 ${at}`,
     lost: "未保存",
@@ -324,7 +324,7 @@ export const support: StaffTexts["support"] = {
       workMinutes: "工作分钟",
       workHours: "工作小时",
     },
-    working: (time) => `${time}工作时间`,
+    working: (time) => `${time} 工作时间`,
     does: "操作",
     addAction: "新增操作",
     tells: "邮件通知对象",

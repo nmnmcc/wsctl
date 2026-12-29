@@ -93,7 +93,7 @@ export const connections: StaffTexts["connections"] = {
   endsOn: "有效期限至",
   validUntil: (day: string) => `憑證有效期限至 ${day}`,
   replace: "更換",
-  replacing: (secret: string) => `更換${secret}`,
+  replacing: (secret: string) => `更換 ${secret}`,
   newSecret: "新的值",
   shared: {
     signing: "簽章密鑰",

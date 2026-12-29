@@ -62,9 +62,8 @@ If you come from another billing system, look here first.
   is text: files, such as a signed contract, are attached at Stripe.
 - **It bills two things by their use:** traffic and disk space, as far as [the panel tells
   them](integrations.md#what-services-use) or a program of yours reports them, by the month and [afterwards](billing.md#paying-by-use).
-  Prices and limits for it are set through the API, as there are no pages for that yet.
-- **Its projects are lists of tasks with time.** There are no dependencies between tasks, no Gantt charts and no
-  estimates, and customers read their [projects](projects.md) but do not write in them.
+- **Its [projects](projects.md) are lists of tasks with time.** There are no dependencies between tasks, no Gantt charts and no
+  estimates.
 - **It is not released yet.** Until version 0.1.0 is out, you run it [from the source](installation.md#from-the-source).
 - **Its backups are no restore by button.** wsctl makes them every day and keeps them on a server, in a bucket or in a directory, but
   [restoring one](operating.md#restore) is done by hand, and files in buckets are not in them.

@@ -246,6 +246,7 @@ export const reports = {
       consequence: "No files go there any more",
     },
     unreached: "No access to all contents",
+    heldBack: "Not sent outside the staff until someone with access to all contents saves the schedule",
     question: (what: string) => `Delete the schedule for ${what}`,
     consequence: "Nothing further goes out",
   },

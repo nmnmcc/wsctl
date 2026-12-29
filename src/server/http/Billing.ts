@@ -290,6 +290,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     adjustCredit: (request) => change(Credits.adjust(request.payload))(request),
     foreseeCredit: ({ params, payload }) => Credits.foresee(params.id, payload),
     payMethods: read(Payments.methods),
+    charging: read(Charging.view),
     waysToPay: read(Ways.tried),
     payMethodKeepers: read(Payments.keepersFor("staff")),
     methodLink: read(MethodLinks.view),

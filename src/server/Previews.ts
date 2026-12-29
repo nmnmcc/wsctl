@@ -107,7 +107,7 @@ interface Reader {
   readonly timeZone: string | null;
 }
 
-type Facts = Effect.Success<ReturnType<typeof Samples.facts>>;
+type Facts = Effect.Success<ReturnType<typeof Samples.factsFor>>;
 
 const madeUp = Effect.fnUntraced(function* (
   { draft, language, purpose }: Omit<Attempt, "specimen">,
@@ -118,13 +118,12 @@ const madeUp = Effect.fnUntraced(function* (
   const { settings } = yield* Office;
   const { url } = yield* Site;
   const isAboutTicket = Array.contains(variablesOf(purpose), "ticket");
-  const isSentByHand = Array.contains(variablesOf(purpose), "transfer");
   const wording = wordingFor({ language, region: companyCountry(settings), timeZone: reader.timeZone }, settings);
   return compose(
     {
       purpose,
       draft,
-      facts: { ...(yield* Samples.facts(wording)), ...(isSentByHand ? Samples.sentByHand : {}), ...known },
+      facts: { ...(yield* Samples.factsFor(purpose, wording)), ...known },
       reader: reader.name,
       ticket: isAboutTicket ? Samples.ticketNumber : undefined,
       isAnswerable: isAboutTicket && isAnswerable(purpose),

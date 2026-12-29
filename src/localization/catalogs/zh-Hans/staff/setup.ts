@@ -1304,7 +1304,7 @@ export const setup: StaffTexts["setup"] = {
     },
     due: (offset: string) => `到期日 ${offset}`,
     expiry: (offset: string) => `域名到期 ${offset}`,
-    silent: (duration: string) => `${duration}无回复`,
+    silent: (duration: string) => `${duration} 无回复`,
     others: (name: string) => `其他邮件：${name}`,
     standing: { on: "启用", off: "停用", changed: "自定义内容", behind: "默认内容有更新" },
     unplanned: "未安排",

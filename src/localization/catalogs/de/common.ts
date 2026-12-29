@@ -243,6 +243,20 @@ export const common: Common = {
     pending: "Warten auf die Bank",
     failed: "Zahlungsmittel nicht gespeichert",
   },
+  charging: {
+    title: "Einstellungen",
+    automatic: "Automatische Abbuchung",
+    notice: "Hinweis vor einer Abbuchung",
+    days: "Tage",
+    limit: "Höchstbetrag pro Abbuchung",
+    none: "Keiner",
+    next: "Nach einer Ablehnung das nächste belasten",
+    usesCredit: "Guthaben für neue Rechnungen verwenden",
+  },
+  issue: {
+    since: (moment: string): string => `Seit ${moment}`,
+    planned: (moment: string): string => `Geplant ab ${moment}`,
+  },
   priceFrom: (price: string, day: string) => `${price} ab ${day}`,
   /** Which days something is about. */
   spans: {

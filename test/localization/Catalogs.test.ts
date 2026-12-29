@@ -317,8 +317,10 @@ const saidOf = (name: string, texts: unknown): ReadonlyArray<string> => {
   return Predicate.isObject(texts) ? Array.flatMap(Record.values({ ...texts }), (one) => saidOf(name, one)) : [];
 };
 
-/** A letter or a sign of these languages. */
-const own = "[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}ー、。「」（）：]";
+/** A letter of these languages, and either that or a sign. */
+const letters = "\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}ー";
+const letter = `[${letters}]`;
+const own = `[${letters}、。「」（）：]`;
 
 /** How much room a name takes, in letters. One of East Asia is as wide as two others. */
 const widthOf = (name: string) => String.replaceAll(/[\u3000-\u9FFF]/gu, "  ")(name).length;
@@ -407,14 +409,20 @@ describe("Catalogs", () => {
     }),
   );
 
-  it.effect("put no space between a name and the words around it where nobody would write one", () =>
+  it.effect("put a space between a name and the words around it only where somebody would write one", () =>
     Effect.gen(function* () {
       const apart = yield* Effect.forEach(["ja", "zh-Hans", "zh-Hant"] as const, (language) =>
         Effect.gen(function* () {
           const customer = yield* Effect.promise(CustomerTexts.load[language]);
           const staff = yield* Effect.promise(StaffTexts.load[language]);
+          const all = { customer, staff, mails: catalogs[language] };
+          const close = new RegExp(`${letter}Ada|Ada${letter}`, "u");
+          assert.deepStrictEqual(
+            Array.filter(saidOf("Ada", all), (text) => close.test(text)),
+            [],
+          );
           return Array.flatMap(names, (name) => {
-            const said = saidOf(name, { customer, staff, mails: catalogs[language] });
+            const said = saidOf(name, all);
             assert.isAbove(Array.filter(said, String.includes(name)).length, 800, language);
             const at = RegExp.escape(name);
             return Array.filter(said, (text) => new RegExp(`${own} ${at}|${at} ${own}`, "u").test(text));

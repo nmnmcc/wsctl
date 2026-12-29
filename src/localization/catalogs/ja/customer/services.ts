@@ -73,7 +73,7 @@ export const services: CustomerTexts["services"] = {
     backups: "バックアップ",
     addon: "追加オプション",
     plan: (plan: string, used: string) => `${plan}、${used}`,
-    mailboxes: (n: Count, used: string | null) => `${n.text} 個${used === null ? "" : `、${used}`}`,
+    mailboxes: (n: Count, used: string | null) => (used === null ? `${n.text} 個` : `${n.text} 個、${used}`),
     changePlan: "プランを変更",
     show: "表示",
     open: "開く",
@@ -152,7 +152,7 @@ export const services: CustomerTexts["services"] = {
     key: { name: "名前", type: "種類", fingerprint: "フィンガープリント" },
     /** What is asked when a machine is made anew, and what becomes of it. */
     reinstall: {
-      snapshot: (days: string) => `スナップショット（${days}保管）`,
+      snapshot: (days: string) => `スナップショット（${days} 保管）`,
       snapshotUntil: (day: string) => `スナップショット（${day} まで）`,
       otherKey: "別の鍵",
       confirm: "確認のためのホスト名",

@@ -159,6 +159,11 @@ export const DispatchView = Schema.Struct({
   ),
   addresses: Schema.Array(Email),
   toServer: Schema.Boolean,
+  /**
+   * Whether other addresses and the server get none of it, as whoever saved it last does not work here any more or may
+   * not see all of it. That ends once somebody saves it who may.
+   */
+  isHeldBack: Schema.Boolean,
   enabled: Schema.Boolean,
   /** When it went out the last time. */
   sentAt: Schema.NullOr(Schema.DateTimeUtc),

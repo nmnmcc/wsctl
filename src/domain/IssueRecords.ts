@@ -7,7 +7,7 @@ import { CompensationView } from "./Compensations.ts";
 import { IssueUpdateId, NetworkIssueId, ServerId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { FailureEntry, RetriedEntry } from "./Logs.ts";
-import { Disturbance, Measure, NetworkIssueEdit } from "./NetworkIssues.ts";
+import { Disturbance, IssuePhase, Measure, NetworkIssueEdit } from "./NetworkIssues.ts";
 import { ServerHealth } from "./Servers.ts";
 import { TicketEntry } from "./Support.ts";
 import { TranslatedBody } from "./Translated.ts";
@@ -55,6 +55,13 @@ export const NetworkIssueRecord = Schema.Struct({
   mailed: Schema.Int,
 });
 export type NetworkIssueRecord = typeof NetworkIssueRecord.Type;
+
+/** An issue that customers are told of, in short. */
+export const ToldIssue = Schema.Struct({
+  ...Struct.pick(NetworkIssueRecord.fields, ["id", "title", "kind", "startsAt", "endsAt"]),
+  phase: IssuePhase,
+});
+export type ToldIssue = typeof ToldIssue.Type;
 
 /** Who wrote something, unless they are not there any more. */
 const author = Schema.NullOr(Schema.String);

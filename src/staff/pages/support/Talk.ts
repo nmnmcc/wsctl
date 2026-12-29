@@ -56,6 +56,7 @@ import { type Choices, choices, choicesLayer, DueBy, isSeenBy, latestOf } from "
 import { EditTicket, Filing, filingOf } from "./Filing.ts";
 import { HandingOver } from "./HandingOver.ts";
 import { HeldMail } from "./HeldMail.ts";
+import { IssuesAt } from "./IssuesAt.ts";
 import { Merging } from "./Merging.ts";
 import { MessageMenu } from "./MessageMenu.ts";
 import { Online } from "./Online.ts";
@@ -545,6 +546,8 @@ export const Talk = Html.component({
             : h.div.children(h.strong(composer.unsent), h.div(words.messages.rule[unsent.rule])),
         ).attr("role", "status");
 
+      const troubled = status.id !== "closed" && IssuesAt(h, { props: { ticketId: id } });
+
       /** What can be done with it, wherever it stands. With the menu it has its keys. */
       const deeds = [
         status.id !== "closed" &&
@@ -604,7 +607,7 @@ export const Talk = Html.component({
                     [own.source, own.sources[ticket.source]],
                     [own.service, ticket.service === null ? null : ServiceLink(h, words, visit, ticket.service)],
                   ]),
-            notices: [Sticking(h, customerId), notice],
+            notices: [troubled, Sticking(h, customerId), notice],
             // What the help was worth is what there is to know once it is over.
             aside: unsent === null ? [isClosed && opinion, ...aside, ...further] : [],
           },
@@ -635,6 +638,7 @@ export const Talk = Html.component({
                     .class("row")
                     .children(h.span.class("faint small").children(tickets.dueAt), DueBy(h, words, ticket.dueAt)),
               ),
+            troubled,
             Sticking(h, customerId),
             notice,
             Beside(h, unsent === null ? aside : [], ...talk),

@@ -24,7 +24,7 @@ export const campaigns: StaffTexts["campaigns"] = {
     keep: "条件を保存",
     name: "条件の名前",
     replaces: "同じ名前の条件を置き換え",
-    question: (name: string): string => `${name}を削除`,
+    question: (name: string): string => `${name} を削除`,
     consequence: "一斉配信の条件は変わりません",
   },
   fromMailing: "一斉配信の条件を使う",

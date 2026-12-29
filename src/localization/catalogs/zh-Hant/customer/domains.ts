@@ -64,10 +64,10 @@ export const domains: CustomerTexts["domains"] = {
     order: "加購",
     end: "取消",
     endsOn: (day) => `於 ${day} 結束`,
-    question: (name) => `加購${name}`,
+    question: (name) => `加購 ${name}`,
     consequence: (amount) => `帳單 ${amount}；付款後啟用`,
     free: "立即啟用，無需付款",
-    endQuestion: (name) => `取消${name}`,
+    endQuestion: (name) => `取消 ${name}`,
     endConsequence: {
       idProtection: "姓名與地址將公開",
       records: "紀錄保留但無法再變更",

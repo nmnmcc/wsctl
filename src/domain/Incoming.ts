@@ -11,7 +11,7 @@ import { IgnoredMail, MailOutcome, Priority, RefusedMail } from "./Vocabulary.ts
 export const UnfiledMail = Schema.Literals([...IgnoredMail.literals, ...RefusedMail.literals]);
 export type UnfiledMail = typeof UnfiledMail.Type;
 
-/** What the mail server of the operator says of one proof of a sender: `none` if it did not look, or could not tell. */
+/** What a mail server says of one proof of a sender. Nothing if it has not looked, or cannot say. */
 export const Finding = Schema.Literals(["pass", "fail", "none"]);
 export type Finding = typeof Finding.Type;
 

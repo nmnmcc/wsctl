@@ -36,7 +36,7 @@ export const invoice: Messages["invoice"] = {
   change: (from, to) => `${from} から ${to} への変更`,
   changedOptions: (name) => `${name} のオプション変更`,
   priceThen: (price, cycle) => `以後の料金：${price}、${cycle}`,
-  serviceGoesOn: (name) => `${name}の更新`,
+  serviceGoesOn: (name) => `${name} の更新`,
   domainGoesOn: "ドメインの更新",
   usage: (metric, what) => `${metric}：${what}`,
   used: {
@@ -504,7 +504,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketEdited: ({ ticket, changes }) =>
     `お問い合わせ ${ticket} を編集：${Array.join(Array.map(changes, changed(inWords)), "、")}`,
   TicketFieldsChanged: ({ fields, ticket }) =>
-    `お問い合わせ ${ticket} の${format.list(Array.map(fields, (name) => `「${name}」`))}を変更`,
+    `お問い合わせ ${ticket} の ${format.list(Array.map(fields, (name) => `「${name}」`))} を変更`,
   TicketFieldPasswordShown: ({ field, ticket }) => `お問い合わせ ${ticket} の「${field}」のパスワードを表示`,
   TicketDeleted: ({ ticket }) => `お問い合わせ ${ticket} を削除`,
   TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} をお問い合わせ ${ticket} に統合`,
@@ -688,7 +688,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `欧州中央銀行の ${format.day(day)} の為替レートを取り込み、価格を調整`
       : `欧州中央銀行の ${format.day(day)} の為替レートを取り込み`,
   TaxRateChanged: ({ before, country, rate }) =>
-    `${format.country(country)}の税率を ${format.rate(before)} から ${format.rate(rate)} に変更`,
+    `${format.country(country)} の税率を ${format.rate(before)} から ${format.rate(rate)} に変更`,
   JobFailed: ({ task, subject }) => `処理の失敗：${vocabulary.task[task]}${subject === "" ? "" : `（${subject}）`}`,
   JobRetried: ({ task, subject }) => `失敗した処理を再実行：${vocabulary.task[task]}（${subject}）`,
   WorkAssigned: ({ from, kind, subject, to }) => {

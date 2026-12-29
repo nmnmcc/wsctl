@@ -780,7 +780,8 @@
     column-gap: var(--between);
   }
 }
-.sticky-notes:empty {
+.sticky-notes:empty,
+.issues-at:empty {
   display: none;
 }
 /* Nobody begins to read what moves down in a moment. If the notes take long, it is there without them. */

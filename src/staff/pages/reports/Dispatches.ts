@@ -136,7 +136,7 @@ export const Dispatches = Html.component({
                 {
                   name: own.recipients,
                   room: 12,
-                  cell: ({ addresses, colleagues, toServer }) =>
+                  cell: ({ addresses, colleagues, isHeldBack, toServer }) =>
                     h.ul
                       .class("stack stack-s")
                       .children(
@@ -145,6 +145,7 @@ export const Dispatches = Html.component({
                         ),
                         ...Array.map(addresses, (address) => h.li.key(address).children(Breaking(h, address))),
                         toServer && h.li.key("server").children(own.server.title),
+                        isHeldBack && h.li.key("held").class("late small").children(own.heldBack),
                       ),
                 },
                 {

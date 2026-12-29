@@ -24,6 +24,7 @@ import {
   TicketRuleId,
 } from "../Ids.ts";
 import { Stranger, TicketFromMail } from "../Incoming.ts";
+import { ToldIssue } from "../IssueRecords.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
 import { Facts } from "../Placeholders.ts";
@@ -245,6 +246,11 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       NeedsOfStaff,
       "support.change",
     ),
+    /**
+     * What is wrong with the network now, or planned for the next days, that can be why somebody asks: whatever is about
+     * a server with services of theirs, or about none. A guest can be anybody, so there it is all of it.
+     */
+    HttpApiEndpoint.get("issues", "/tickets/:id/issues", { params, success: Schema.Array(ToldIssue), error }),
     /** What was begun in a ticket and is not sent yet, by the one who asks and by their colleagues. */
     HttpApiEndpoint.get("drafts", "/tickets/:id/drafts", { params, success: Drafts, error }),
     /** Keeps what the one who asks has written so far. Without any text nothing is kept. An answer takes the draft away. */

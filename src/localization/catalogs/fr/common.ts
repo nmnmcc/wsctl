@@ -251,6 +251,20 @@ export const common: Common = {
     pending: "En attente de la banque",
     failed: "Moyen de paiement non enregistré",
   },
+  charging: {
+    title: "Paramètres",
+    automatic: "Prélèvement automatique",
+    notice: "Préavis avant un prélèvement",
+    days: "jours",
+    limit: "Plafond par prélèvement",
+    none: "Aucun",
+    next: "Après un refus, débiter le suivant",
+    usesCredit: "Utiliser le crédit pour les nouvelles factures",
+  },
+  issue: {
+    since: (moment: string): string => `Depuis le ${moment}`,
+    planned: (moment: string): string => `Prévu à partir du ${moment}`,
+  },
   priceFrom: (price: string, day: string) => `${price} à partir du ${day}`,
   /** Which days something is about. */
   spans: {

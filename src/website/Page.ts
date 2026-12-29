@@ -17,8 +17,8 @@ export interface Entry {
   readonly within: string;
   /** What others may call it. */
   readonly names: ReadonlyArray<string>;
-  /** What is said there. */
-  readonly said: ReadonlyArray<string>;
+  /** What is said there. A part of it stands below the title of what was found. */
+  readonly said: string;
 }
 
 export interface Page {

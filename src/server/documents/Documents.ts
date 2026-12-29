@@ -552,6 +552,9 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
     CreditNote: messages.vocabulary.documentKind.credit_note,
   }[kind];
   const isInvoice = kind === "Invoice";
+  const isNote = kind === "CreditNote";
+  const listed = isNote ? Amount.negate(total) : total;
+  const amount = format.money({ amount: listed, currency });
   const account = yield* OwnAccount.receiving(null);
   const code =
     account === null
@@ -582,8 +585,12 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
       columns: [
         { title: document.description, kind: "name" },
         ...(isInvoice ? [{ title: document.period, kind: "word" as const }] : []),
-        { title: document.quantity, kind: "number" },
-        { title: document.unitPrice, kind: "number" },
+        ...(isNote
+          ? []
+          : [
+              { title: document.quantity, kind: "number" as const },
+              { title: document.unitPrice, kind: "number" as const },
+            ]),
         { title: document.amount, kind: "number" },
       ],
       rows: [
@@ -592,14 +599,13 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
           ...(isInvoice
             ? [format.period({ start: today, end: CalendarDate.addMonths(today, 1, CalendarDate.dayOfMonth(today)) })]
             : []),
-          format.number(1),
-          price,
-          price,
+          ...(isNote ? [] : [format.number(1), price]),
+          amount,
         ],
       ],
       total: null,
     },
-    sums: sumsOf({ currency, subtotal: total, taxes: [], taxInclusive: false, total }, wording),
+    sums: sumsOf({ currency, subtotal: listed, taxes: [], taxInclusive: false, total: listed }, wording),
     aside: isInvoice && settings.documentsNameAccount ? asideOf(document.payTo, awaited) : null,
     further: null,
     notes: null,
@@ -645,6 +651,8 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
       ...Struct.pick(item, ["description", "fields", "taxable"]),
     })),
   ];
+  // What is taken back is negative, as in the lists, so that nobody takes it for something to pay.
+  const signed = (amount: Amount.Amount) => Corrections.changeOf(correction.kind, amount);
   const title = messages.vocabulary.documentKind[correction.kind];
   const payments = Array.map(invoice.allocations, ({ amount, transaction }) => movementFrom(transaction, amount));
   const settled = settlementOf(
@@ -683,15 +691,20 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
       ],
       rows: Array.map(shown(invoice, lines, wording), (line) => [
         linesOf(line, wording),
-        format.money({ amount: line.amount, currency }),
+        format.money({ amount: signed(line.amount), currency }),
       ]),
       total: null,
     },
     sums: sumsOf(
       {
-        ...Struct.pick(correction, ["subtotal", "total"]),
+        subtotal: signed(correction.subtotal),
+        total: signed(correction.total),
         currency,
-        taxes: Tax.charges(policy, lines, wording.translate, correction),
+        taxes: Array.map(Tax.charges(policy, lines, wording.translate, correction), ({ amount, base, ...charged }) => ({
+          ...charged,
+          amount: signed(amount),
+          base: signed(base),
+        })),
         taxInclusive: policy.inclusive,
       },
       wording,

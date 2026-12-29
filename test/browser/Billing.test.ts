@@ -15,7 +15,7 @@ import { ReceivedPayment } from "#domain/Payments";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, obstacles, opened, signIn, visitor } from "./person.ts";
-import { at, firstUnpaid, services } from "./walk.ts";
+import { at, firstUnpaid, Office, services } from "./walk.ts";
 
 layer(services, {
   timeout: "2 minutes",
@@ -542,6 +542,12 @@ layer(services, {
       yield* asked(() => waiting.waitFor({ state: "detached" }));
       assert.strictEqual(yield* credit, 3000);
       assert.deepStrictEqual(problems, []);
+
+      // Staff can tell why his credit pays no invoice.
+      const theirs = yield* opened(yield* Office);
+      const facts = theirs.locator("main .facts").filter({ hasText: /Use credit for new invoices\s*No/u });
+      yield* asked(() => theirs.goto(at(`/admin/customers/${params.id}/credit`), { waitUntil: "networkidle" }));
+      yield* asked(() => facts.waitFor());
     }).pipe(Effect.scoped),
   );
 

@@ -43,6 +43,7 @@ import {
   ownReceiptPdf,
   quotePdf,
   receiptPdf,
+  sampleSheet,
   statementPdf,
   ticketPdf,
 } from "#server/documents/Documents";
@@ -702,6 +703,10 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         [`Credit note ${sheet.number}`, "−US$40.00"],
       ]);
       assert.deepStrictEqual(sheet.further?.table.total, ["Balance due", "US$60.00"]);
+      // The made-up one for the settings looks like it: without a quantity, and with a minus before the amount.
+      const sample = yield* inquiry(sampleSheet("CreditNote"));
+      assert.deepStrictEqual(sample.items.columns, sheet.items?.columns);
+      assert.deepStrictEqual(Array.map(sample.sums, Struct.get("value")), ["−US$20.00"]);
 
       World.isWith(yield* sheetOf(invoicePdf(invoice.id)), { mark: "Balance due: US$60.00" });
       yield* World.pay(yield* World.invoiceNow(invoice.id), "pi_1");

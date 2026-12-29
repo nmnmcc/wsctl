@@ -24,7 +24,7 @@ export const campaigns: StaffTexts["campaigns"] = {
     keep: "儲存條件",
     name: "條件名稱",
     replaces: "取代同名的常用條件",
-    question: (name: string): string => `刪除${name}`,
+    question: (name: string): string => `刪除 ${name}`,
     consequence: "群發郵件保留其條件",
   },
   fromMailing: "使用群發郵件的條件",

@@ -241,6 +241,7 @@ export const reports: StaffTexts["reports"] = {
       consequence: "Es gehen keine Dateien mehr dorthin",
     },
     unreached: "Ohne Zugriff auf alles darin",
+    heldBack: "Geht nicht nach außen, bis jemand mit Zugriff auf alles darin den Versand speichert",
     question: (what: string) => `Regelmäßigen Versand von ${what} löschen`,
     consequence: "Es wird nichts mehr versendet",
   },
