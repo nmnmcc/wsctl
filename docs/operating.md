@@ -540,6 +540,13 @@ with all that it says, such as what a panel has answered, and what else has the 
 gets from a history only what was done, as far as they may see such things. That a mail was sent, with its subject, is
 there only for whoever may read that mail.
 
+**What happened with a customer** is on their page under **Records**: what was done, which mails went out and which work
+has failed, the latest first, each with the way to what it is about. **Tickets**, **Billing** and **Sign-ins and changes**
+show one part of it, and **Emails**, **Notes** and **Files** are beside them. Each says how much there is, of what you may
+see. A note is written above the list, for instance while a customer is on the phone. What only moves a ticket along, such
+as another status, is in the history of that ticket and not here. In the API the parts are
+`GET /api/staff/history/Customer/<ID>?part=billing`, with `tickets` and `access` as the others.
+
 **A code** such as `4f2a1b3c` is what people see when wsctl itself fails. Enter it in the search at the top of the pages: it
 leads to the page of that error, which says at which page or call it was, for which customer, with which browser and in
 which version of wsctl, how often the same has happened there and to how many customers, and what else belongs to it.

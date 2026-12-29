@@ -167,7 +167,7 @@ export const Calendar = Html.component({
               })
               .children(`${dayOfMonth(on)}`),
             ...Array.map(Array.take(told, room), (one) =>
-              Block(h, reads, one, { hasTime: one.kind === "event" }).key(`${one.kind} ${one.key}`),
+              Block(h, reads, one, { hasTime: one.kind === "event", isBrief: true }).key(`${one.kind} ${one.key}`),
             ),
             h.span
               .class("calendar-marks")

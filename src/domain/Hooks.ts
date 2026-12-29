@@ -536,9 +536,25 @@ const areaOfRecord: Readonly<Record<RecordKind, EventArea>> = {
   user: "customers",
 };
 
-/** The kinds of records that staff look after in a part of wsctl. */
-export const recordsOf = (area: EventArea): ReadonlyArray<RecordKind> =>
-  Array.filter(RecordKind.literals, (kind) => areaOfRecord[kind] === area);
+/** Some of what is done: events, and the kinds of records of which the log only says that one was saved or deleted. */
+export interface Doings {
+  readonly events: ReadonlyArray<EventName>;
+  readonly records: ReadonlyArray<RecordKind>;
+}
+
+/** What is done in a part of wsctl. */
+export const doingsIn = (area: EventArea): Doings => ({
+  events: Array.filter(EventName.literals, (event) => isOf(area, event)),
+  records: Array.filter(RecordKind.literals, (kind) => areaOfRecord[kind] === area),
+});
+
+const isEvent = Schema.is(EventName);
+
+/** Whether something that was done is among these. */
+export const isAmong = (activity: Activity, { events, records }: Doings): boolean =>
+  "record" in activity
+    ? Array.contains(records, activity.record)
+    : isEvent(activity._tag) && Array.contains(events, activity._tag);
 
 /** What someone who handles a hook must be allowed to see. */
 export const needsOfHook = ({

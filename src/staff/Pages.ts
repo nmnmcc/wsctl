@@ -36,6 +36,9 @@ export const pages = {
   CustomerFiles: Component.lazy("CustomerFiles", () =>
     import("./pages/customers/CustomerFiles.ts").then((file) => file.CustomerFiles),
   ),
+  CustomerHistory: Component.lazy("CustomerHistory", () =>
+    import("./pages/customers/CustomerHistory.ts").then((file) => file.CustomerHistory),
+  ),
   CustomerNotes: Component.lazy("CustomerNotes", () =>
     import("./pages/customers/CustomerNotes.ts").then((file) => file.CustomerNotes),
   ),
@@ -439,6 +442,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewCustomer: (route) => pages.NewCustomer(h, of(route)),
     Customer: (route) => pages.Customer(h, of(route)),
     CustomerProfile: (route) => pages.CustomerProfile(h, of(route)),
+    CustomerHistory: (route) => pages.CustomerHistory(h, of(route)),
     CustomerNotes: (route) => pages.CustomerNotes(h, of(route)),
     CustomerFiles: (route) => pages.CustomerFiles(h, of(route)),
     CustomerContacts: (route) => pages.CustomerContacts(h, of(route)),

@@ -118,7 +118,7 @@ import { ImportFile } from "#domain/Imports";
 import { StaffInvoiceFilter } from "#domain/Invoices";
 import { NetworkIssueFilter } from "#domain/IssueRecords";
 import { Language } from "#domain/Language";
-import { TimelineFilter } from "#domain/Logs";
+import { HistoryFilter, TimelineFilter } from "#domain/Logs";
 import { RecordId, RelatedKind } from "#domain/Matter";
 import { PanelName, AccountKind, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
 import { StaffNoteFilter } from "#domain/Notes";
@@ -338,6 +338,11 @@ export const StaffRoute = Route.union({
   CustomerStatement: Route.make("/admin/customers/:id/statement", {
     params: { id: CustomerId },
     search: SpanFilter.fields,
+  }),
+  /** What happened, all of it or one part. */
+  CustomerHistory: Route.make("/admin/customers/:id/history", {
+    params: { id: CustomerId },
+    search: Struct.omit(HistoryFilter.fields, ["only"]),
   }),
   CustomerNotes: Route.make("/admin/customers/:id/notes", {
     params: { id: CustomerId },
@@ -1274,6 +1279,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   CustomerProducts: "services",
   CustomerPayMethods: ["customers", "billing"],
   CustomerStatement: ["customers", "billing"],
+  CustomerHistory: "customers",
   CustomerNotes: "customers",
   CustomerFiles: "customers",
   CustomerData: ["customers", "customers.close"],
@@ -1500,6 +1506,7 @@ const isOfCustomer = Schema.is(
     "CustomerCredit",
     "CustomerProducts",
     "CustomerStatement",
+    "CustomerHistory",
     "CustomerNotes",
     "CustomerFiles",
     "CustomerData",

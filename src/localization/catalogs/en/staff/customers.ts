@@ -119,6 +119,8 @@ export const customers = {
     records: "Records",
     profile: "Details",
   },
+  /** Signing in and changing the details, as one part of what is on record. */
+  signInsAndChanges: "Sign-ins and changes",
   notes: {
     add: "Add note",
     added: "Note added",

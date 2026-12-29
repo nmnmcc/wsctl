@@ -27,6 +27,7 @@ export const titles: StaffTexts["titles"] = {
   EndCustomer: "Encerrar conta",
   CustomerTaxId: "Número de IVA",
   CustomerMails: "E-mails",
+  CustomerHistory: "Registros",
   CustomerNotes: "Notas",
   CustomerFiles: "Arquivos",
   CustomerMail: "E-mail",

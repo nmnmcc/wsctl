@@ -22,6 +22,7 @@ import * as Regrouping from "../Regrouping.ts";
 import * as Several from "../Several.ts";
 import * as Standing from "../Standing.ts";
 import * as TaxIds from "../TaxIds.ts";
+import * as Timeline from "../Timeline.ts";
 import * as Totals from "../Totals.ts";
 import { permitted } from "./Access.ts";
 import { explained } from "./Elsewhere.ts";
@@ -69,6 +70,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     add: ({ payload }) => operation(Accounts.create(payload)),
     fields: () => inquiry(CustomFields.askedFields({ _tag: "Customers" }, "staff")),
     get: read(Accounts.staffView),
+    recordCounts: ({ params }) => inquiry(Timeline.counts(params.id)),
     totals: read(Totals.ofCustomer),
     edit: (request) => change(Accounts.edit(request.payload))(request),
     agree: (request) => change(Accounts.agree(request.payload))(request),

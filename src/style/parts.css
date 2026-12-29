@@ -90,8 +90,9 @@
   & > :last-child:not(:first-child) {
     margin-inline-start: auto;
   }
-  /* What has no words has no line to stand on. */
-  &:has(> :is(.icon-button, .entry-changes, .check-bare)) {
+  /* What has no words has no line to stand on, and a box to tick stands on its own and not on that of its words. */
+  &:has(> :is(.icon-button, .entry-changes, .check-bare)),
+  &:has(> .field > .check) {
     align-items: center;
   }
 }

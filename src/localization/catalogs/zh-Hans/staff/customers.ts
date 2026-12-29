@@ -119,6 +119,7 @@ export const customers: StaffTexts["customers"] = {
     records: "记录",
     profile: "资料",
   },
+  signInsAndChanges: "登录与更改",
   notes: {
     add: "添加备注",
     added: "备注已添加",

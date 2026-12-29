@@ -126,6 +126,7 @@ export const customers: StaffTexts["customers"] = {
     records: "Historique",
     profile: "Coordonnées",
   },
+  signInsAndChanges: "Connexions et modifications",
   notes: {
     add: "Ajouter une note",
     added: "Note ajoutée",

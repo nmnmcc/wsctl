@@ -26,6 +26,7 @@ export const titles = {
   EndCustomer: "Close account",
   CustomerTaxId: "VAT number",
   CustomerMails: "Emails",
+  CustomerHistory: "Records",
   CustomerNotes: "Notes",
   CustomerFiles: "Files",
   CustomerMail: "Email",
