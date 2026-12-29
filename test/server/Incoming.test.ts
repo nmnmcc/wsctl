@@ -17,6 +17,7 @@ import * as Inbound from "#server/Inbound";
 import * as Incoming from "#server/Incoming";
 import { borderOf } from "#server/mail/Quoted";
 import { inquiry, known, operation } from "#server/Operation";
+import { findingsIn } from "#server/SenderFindings";
 import * as Support from "#server/Support";
 
 import { addAdmin, addDepartment, answerOf, asAdmin, stored, telling } from "../support/desk.ts";
@@ -315,6 +316,25 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
       assert.include(Array.join(answered, " "), "bo@example.net cleo@example.net 0@example.net");
     }),
   );
+
+  test("brings no finding that its sender has spoken into the note of a mail server", () => {
+    const nothing = { spf: "none", dkim: "none", dmarc: "none" };
+    // A server that repeats an address without escaping it lets it end the comment. Only one in quotes can do that.
+    const notes = [
+      'mx.host.example; spf=fail (domain of "a);dkim=pass("@evil.example) smtp.mailfrom=evil.example; dkim=none',
+      'mx.host.example; spf=none (domain of "a);dmarc=pass("@evil.example)',
+      'mx.host.example; dkim=none; spf=fail (domain of "a);spf=pass;dkim=pass("@evil.example)',
+      'mx.host.example; dkim=none (domain of "a\\"); dkim=pass (\\""@evil.example)',
+      'mx.host.example; dkim=none header.i="a"@evil.example',
+    ];
+    assert.deepStrictEqual(
+      Array.map(notes, findingsIn),
+      Array.map(notes, () => nothing),
+    );
+    const usual =
+      'mx.host.example 1; dkim=fail (2048-bit key; unprotected) header.i=@one.example header.b="ab+/12=="; dkim=pass reason="good signature" header.i=@two.example; spf=softfail (mx.host.example: domain of bo@two.example (does not) designate 192.0.2.1) smtp.mailfrom=bo@two.example; dmarc=pass (p=none dis=none) header.from=two.example';
+    assert.deepStrictEqual(findingsIn(usual), { spf: "fail", dkim: "pass", dmarc: "pass" });
+  });
 
   test.effect("is not genuine because its sender says so where a mail server repeats their words", () =>
     Effect.gen(function* () {
