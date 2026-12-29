@@ -196,23 +196,27 @@ export const Currencies = Html.component({
             { name: setup.name, cell: ({ code }) => format.currency(code) },
             { name: titles.Customers, isNumber: true, cell: ({ customers }) => format.number(customers) },
             { name: `1 ${main.code}`, isNumber: true, cell: ({ rate }) => rateText(rate) },
-            {
-              name: own.published,
-              isNumber: true,
-              cell: ({ published }) =>
-                published &&
-                h.div.children(
-                  rateText(published.rate),
-                  h.div
-                    .class("small faint")
-                    .children(
-                      own.publishedBy(
-                        published.by === null ? own.bank : moduleName(published.by, naming),
-                        format.day(published.day),
+            ...(Array.every(currencies, ({ published }) => published === null)
+              ? []
+              : [
+                  {
+                    name: own.published,
+                    isNumber: true,
+                    cell: ({ published }: ExchangeView["currencies"][number]) =>
+                      published &&
+                      h.div.children(
+                        rateText(published.rate),
+                        h.div
+                          .class("small faint")
+                          .children(
+                            own.publishedBy(
+                              published.by === null ? own.bank : moduleName(published.by, naming),
+                              format.day(published.day),
+                            ),
+                          ),
                       ),
-                    ),
-                ),
-            },
+                  },
+                ]),
             {
               name: own.standard,
               cell: ({ code, isDefault }) =>

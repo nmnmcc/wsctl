@@ -47,7 +47,7 @@ export type Row<Columns extends Readonly<Record<string, CellKind>>> = {
  * Amounts say their currency themselves on a page. A file has it only in a
  * column of its own, which is named `currency` and stands in the file alone.
  *
- * **Example** (How many customers have which status)
+ * **Example** (How many services have which status)
  *
  * ```ts
  * import { deepStrictEqual } from "node:assert"
@@ -55,26 +55,26 @@ export type Row<Columns extends Readonly<Record<string, CellKind>>> = {
  * import { count } from "drizzle-orm"
  * import { Stream } from "effect"
  *
- * const { customers } = Tables.records
+ * const { services } = Tables.records
  *
  * const standing = Report.make({
  *   span: null,
- *   columns: { status: "CustomerStatus", customers: "Count" },
- *   totals: ["customers"],
- *   picture: { by: "status", values: ["customers"] },
+ *   columns: { status: "ServiceStatus", services: "Count" },
+ *   totals: ["services"],
+ *   picture: { by: "status", values: ["services"] },
  *   rows: () =>
  *     Stream.fromIterableEffect(
  *       Tables.Database.use(({ read }) =>
  *         read
- *           .select({ status: customers.status, customers: count() })
- *           .from(customers)
- *           .groupBy(customers.status)
- *           .orderBy(customers.status)
+ *           .select({ status: services.status, services: count() })
+ *           .from(services)
+ *           .groupBy(services.status)
+ *           .orderBy(services.status)
  *       )
  *     )
  * })
  *
- * deepStrictEqual(standing.totals, ["customers"])
+ * deepStrictEqual(standing.totals, ["services"])
  * ```
  *
  * @since 0.1.0
