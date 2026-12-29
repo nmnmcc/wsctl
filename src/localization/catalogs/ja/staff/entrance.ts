@@ -25,4 +25,5 @@ export const entrance: StaffTexts["entrance"] = {
     withAuthenticator: "パスワードと認証アプリ",
     accept: "承諾する",
   },
+  demanded: "続けるには職場アカウントでのログインが必要です",
 };

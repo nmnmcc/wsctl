@@ -174,6 +174,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   refund: ["re_5"],
   registrar: ["Namecheap"],
   removed: [[], [{ _tag: "CNAME", host: "www", ttl: 3600, target: "example.org" }]],
+  role: ["Support"],
   rule: ["Left alone"],
   rules: [1, 31],
   secret: ["API key"],

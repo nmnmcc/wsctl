@@ -475,6 +475,8 @@ export const Message = Schema.TaggedUnion({
   },
   /** Someone has tried to sign in as an administrator, and cannot go on for a while. */
   StaffVisitorBlocked: { network: Schema.String, email: Schema.String, until: Schema.DateTimeUtc },
+  /** Somebody signed in with an emergency account, while everybody else needs the service of the company for that. */
+  StaffEmergencySignIn: { adminId: AdminId, at: Schema.DateTimeUtc, device: Device, ip: Schema.String },
   /** Where registrars knew something else of domains than what was recorded here, as it was summed up on a day. */
   StaffDomains: { day: CalendarDate },
   /** A key of the API that an administrator has made ends soon. */
@@ -536,6 +538,7 @@ export const noticeOf = {
   StaffCampaignHalted: "failures",
   StaffServer: "servers",
   StaffVisitorBlocked: "security",
+  StaffEmergencySignIn: "security",
   StaffDomains: "domains",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
@@ -724,6 +727,7 @@ const mails = {
   StaffCampaignHalted: ["staff", "logs"],
   StaffServer: ["staff", "settings"],
   StaffVisitorBlocked: ["staff", "all"],
+  StaffEmergencySignIn: ["staff", "admins"],
   StaffDomains: ["staff", "services"],
   StaffKeyEnding: ["staff", "admins"],
   StaffInvitation: ["staff", "admins"],

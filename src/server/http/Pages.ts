@@ -41,7 +41,6 @@ import { lacking } from "#customer/Navigation";
 import { pages as customerPages } from "#customer/Pages";
 import * as Customer from "#customer/routes";
 import * as CustomerTexts from "#customer/Texts";
-import type { StaffSession } from "#domain/Access";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { ofInstant } from "#domain/CalendarDate";
 import { InvoiceId } from "#domain/Ids";
@@ -66,6 +65,7 @@ import * as Blocks from "../Blocks.ts";
 import * as Captcha from "../Captcha.ts";
 import * as Entrance from "../Entrance.ts";
 import { frameOf } from "../Front.ts";
+import * as Identities from "../Identities.ts";
 import { shownAlways } from "../mail/Frame.ts";
 import { escaped } from "../Markup.ts";
 import * as Modules from "../Modules.ts";
@@ -548,7 +548,10 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     ),
     viewer: Effect.gen(function* () {
       const token = yield* HttpApiBuilder.securityDecode(staffCookie);
-      return { session: Option.getOrNull(yield* Sessions.staffOf(token, yield* address)) };
+      return {
+        session: Option.getOrNull(yield* Sessions.staffOf(token, yield* address)),
+        services: yield* Effect.orDie(Identities.offeredToStaff),
+      };
     }),
     preferences: ({ session }) => session,
     languages: () => Language.literals,
@@ -559,11 +562,17 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
         ? Staff.isOpen(route)
           ? null
           : StaffRoute.SignIn.href({ search: { next: here } })
-        : session.needsSecondStep && route._tag !== "Security"
-          ? StaffRoute.Security.href()
-          : Staff.isEntrance(route)
-            ? StaffRoute.Queue.href()
-            : null,
+        : route._tag === "SignInWith"
+          ? null
+          : session.needsService
+            ? route._tag === "SignIn"
+              ? null
+              : StaffRoute.SignIn.href({ search: Staff.isEntrance(route) ? {} : { next: here } })
+            : session.needsSecondStep && route._tag !== "Security"
+              ? StaffRoute.Security.href()
+              : Staff.isEntrance(route)
+                ? StaffRoute.Queue.href()
+                : null,
     unwelcome: ({ session }, here) => (session === null ? StaffRoute.SignIn.href({ search: { next: here } }) : null),
     names: ({ session }) => (session === null ? Modules.namedOpenly : Modules.named),
     isShutOut: () => false,
@@ -572,7 +581,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     folder: "staff",
     head: Look.staffTags,
     typeface: Function.constNull,
-    render: (seen: { readonly session: StaffSession | null } & Visit, settings) => {
+    render: (seen: Pick<StaffVisit, "services" | "session"> & Visit, settings) => {
       const visit: StaffVisit = { ...seen, ...Struct.pick(settings, officeRules) };
       const catalog = catalogs[visit.reading.language];
       return Effect.all({

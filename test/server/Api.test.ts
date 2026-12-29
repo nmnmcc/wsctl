@@ -262,6 +262,8 @@ describe("The contract", () => {
       "passwordLinks.view",
       "passwordLinks.follow",
       "elsewhere.setOut",
+      "elsewhere.setOutToJoin",
+      "elsewhere.setOutToConfirm",
       "elsewhere.arrive",
       "elsewhere.newcomer",
       "elsewhere.register",
@@ -407,7 +409,6 @@ describe("The contract", () => {
       "domains.setAutoRenew",
       "domains.beginTransfer",
       "domains.endExtra",
-      "identities.disconnect",
       // An application learns who somebody is, and nothing that it could change.
       "consents.withdraw",
       "consents.allow",
@@ -1116,6 +1117,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
           "services.readUsage",
           "services.quoteChange",
           "elsewhere.setOut",
+          "elsewhere.setOutToJoin",
           "elsewhere.arrive",
           "elsewhere.register",
           "elsewhere.order",
@@ -1123,7 +1125,8 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       );
       assert.isTrue(Array.every(open, ({ called }) => Context.get(called.annotations, WhileLooking)));
       Array.forEach(refused, ({ called, why }) => {
-        const isOwn = Option.contains(ofCustomer(called), "self");
+        // Only whoever has signed in themselves shows again at a service who they are.
+        const isOwn = Option.contains(ofCustomer(called), "self") || called.name === "elsewhere.setOutToConfirm";
         assert.include(isOwn ? ["in_person", "signed_out"] : ["looks_only"], why, called.name);
       });
     }),

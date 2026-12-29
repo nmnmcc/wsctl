@@ -48,13 +48,6 @@ export const account: CustomerTexts["account"] = {
     save: "儲存",
     done: "驗證連結已傳送；驗證前舊地址仍然有效",
   },
-  /** Above the two that follow. */
-  identities: {
-    disconnect: "解除連結",
-    question: (name: string) => `中斷 ${name} 的連結`,
-    consequence: "無法再使用此服務登入",
-    connect: "連結",
-  },
   applications: {
     title: "應用程式",
     allowed: "授權",

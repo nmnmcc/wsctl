@@ -145,7 +145,7 @@ import { KeyFilter } from "#domain/Staff";
 import { TicketFilter } from "#domain/Support";
 import { TaxIdCheckFilter } from "#domain/TaxId";
 import { needOfTemplate, TemplateName } from "#domain/Templates";
-import { CountryCode, CurrencyCode, Extension, Line, OptionalLine } from "#domain/Text";
+import { CountryCode, CurrencyCode, Extension, Line, OptionalLine, Slug } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
 import { TransitionFilter } from "#domain/Transitions";
@@ -261,6 +261,17 @@ export const StaffRoute = Route.union({
   Search: Route.make("/admin/search", { search: { ...SearchFilter.fields, q: text } }),
 
   SignIn: Route.make("/admin/login", { search: { next: text } }),
+  /** Where the service of the company sends back whoever signs in there. */
+  SignInWith: Route.make("/admin/login/with/:slug", {
+    params: { slug: Slug },
+    search: {
+      code: text,
+      state: text,
+      error: text,
+      /** Whether they go there to show again that it is them. */
+      do: Schema.optionalKey(Schema.Literal("confirm")),
+    },
+  }),
   /** For whoever cannot sign in: a colleague lets them in, or they choose another password. */
   Recover: Route.make("/admin/password", {
     search: { next: text, way: Schema.optionalKey(Schema.Literals(["link", "code"])) },
@@ -1255,6 +1266,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Queue: "any",
   Done: "any",
   SignIn: "any",
+  SignInWith: "self",
   Recover: "any",
   ChoosePassword: "any",
   Installation: "any",
@@ -1517,4 +1529,5 @@ export const customerOn = (route: StaffRoute): CustomerId | null => (isOfCustome
 
 const entrances: ReadonlyArray<Tag> = ["SignIn", "Recover", "ChoosePassword", "Installation"];
 export const isEntrance = ({ _tag }: StaffRoute): boolean => Array.contains(entrances, _tag);
-export const isOpen = isEntrance;
+/** Whoever is signed in comes back from a service as well, once they have connected an account there or shown that it is them. */
+export const isOpen = (route: StaffRoute): boolean => isEntrance(route) || route._tag === "SignInWith";

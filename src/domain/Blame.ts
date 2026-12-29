@@ -15,6 +15,7 @@ export const fields = {
   address_out_of_reach: ["url", "host", "issuer"],
   address_postcode_unknown: ["postcode"],
   admins_email_taken: ["email"],
+  admins_emergency_account: ["demanded"],
   affiliates_code_taken: ["code"],
   amount_exceeds_balance: ["amount"],
   amount_exceeds_credit: ["amount"],

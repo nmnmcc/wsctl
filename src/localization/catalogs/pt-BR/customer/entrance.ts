@@ -20,10 +20,6 @@ export const entrance: CustomerTexts["entrance"] = {
     companyName: "Nome da empresa",
   },
   elsewhere: {
-    working: "Entrando…",
-    connect: (provider: string) => `Vincular ${provider}`,
-    account: "Conta",
-    existing: "Conta existente",
     new: "Nova conta",
     email: "E-mail da conta",
     proof: "Confirmação",

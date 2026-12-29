@@ -167,5 +167,6 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffMailReturned: "致員工：郵件被退回",
     StaffCampaignHalted: "致員工：郵件活動已停止",
     StaffVisitorBlocked: "致員工：登入失敗次數過多",
+    StaffEmergencySignIn: "致員工：緊急帳戶已使用",
   },
 };

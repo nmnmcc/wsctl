@@ -30,7 +30,7 @@ export const profile: StaffTexts["profile"] = {
       failures: "失敗的工作",
       mails: "寄給客戶的郵件被退回",
       servers: "伺服器停止回應或恢復回應",
-      security: "員工登入失敗次數過多",
+      security: "安全警示",
       domains: "與註冊商的差異",
       disputes: "有爭議的付款",
       einvoices: "透過 Peppol 傳送的電子帳單",

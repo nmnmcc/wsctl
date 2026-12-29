@@ -33,6 +33,15 @@ export const entrance = {
     authenticator: "Authenticator",
     recoveryCode: "Recovery code",
   },
+  /** Signing in with an account at another service. */
+  elsewhere: {
+    working: "Signing in…",
+    connect: (provider: string) => `Connect ${provider}`,
+    account: "Account",
+    existing: "Existing account",
+    show: (provider: string) => `Confirm with ${provider}`,
+    confirmed: "Identity confirmed; this window can be closed",
+  },
   recover: {
     title: "Recover sign-in",
     byDevice: "Other device",
@@ -159,6 +168,12 @@ export const entrance = {
       print: "Print",
       kept: "Saved",
       done: "Done",
+    },
+    services: {
+      disconnect: "Disconnect",
+      question: (name: string) => `Disconnect ${name}`,
+      consequence: "No longer usable for signing in",
+      connect: "Connect",
     },
     devices: {
       title: "Devices",

@@ -32,6 +32,15 @@ export const entrance: Entrance = {
     authenticator: "身份验证器",
     recoveryCode: "恢复码",
   },
+  /** Signing in with an account at another service. */
+  elsewhere: {
+    working: "正在登录…",
+    connect: (provider: string) => `关联 ${provider}`,
+    account: "账户",
+    existing: "已有账户",
+    show: (provider: string) => `通过 ${provider} 确认`,
+    confirmed: "身份已确认，可以关闭此窗口",
+  },
   recover: {
     title: "找回登录",
     byDevice: "其他设备",
@@ -156,6 +165,12 @@ export const entrance: Entrance = {
       print: "打印",
       kept: "已保存",
       done: "完成",
+    },
+    services: {
+      disconnect: "解除关联",
+      question: (name: string) => `解除与 ${name} 的关联`,
+      consequence: "不能再使用此服务登录",
+      connect: "关联",
     },
     devices: {
       title: "设备",

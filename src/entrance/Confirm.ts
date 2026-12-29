@@ -4,7 +4,7 @@ import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, Subscription, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Button } from "#components/Button";
+import { Button, LinkButton } from "#components/Button";
 import { Confirmer } from "#components/Confirming";
 import { Dialog } from "#components/Dialog";
 import { Failure } from "#components/Failure";
@@ -17,10 +17,12 @@ import { Facts } from "#components/Show";
 import { SignOut } from "#components/SignOut";
 import { failed, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
+import { CustomerRoute } from "#customer/routes";
 import { Realm } from "#domain/Access";
 import { ConfirmationAnswer } from "#domain/Credentials";
 import { PasskeyRequest } from "#domain/Passkeys";
 import { Password, RecoveryCode, TotpCode } from "#domain/Password";
+import { StaffRoute } from "#staff/routes";
 
 import { Or } from "./Or.ts";
 import { showPasskey } from "./Passkeys.ts";
@@ -83,6 +85,10 @@ const Question = ConfirmationAnswer;
 const Message = UiSchema.TaggedEnum({
   Asked: {},
   Answered: { answer: Schema.toType(Question) },
+  /** They may have shown it at the service meanwhile, in another window. */
+  Looked: {},
+  /** Nothing has come of it yet, or the network is gone for a moment. */
+  Waited: {},
   PasskeyWanted: { request: PasskeyRequest },
   Turned: {},
   Failed: { failure: Failure },
@@ -142,6 +148,16 @@ export const Confirm = Html.component({
                 isRecovering: answer._tag === "SecondStep" && !(answer.hasAuthenticator || answer.passkey !== null),
                 passkey: idle,
               },
+        Looked: () =>
+          $.run(
+            Show.make({ params: { realm }, payload: {} }).pipe(
+              Command.match({
+                onSuccess: (answer) => (answer._tag === "Confirmed" ? Message.Answered({ answer }) : Message.Waited()),
+                onFailure: () => Message.Waited(),
+              }),
+            ),
+          ),
+        Waited: () => $.model,
         PasskeyWanted: ({ request }) =>
           $.model.passkey._tag === "Pending"
             ? $.model
@@ -160,7 +176,10 @@ export const Confirm = Html.component({
         SignedOut: () => $.run(AskAgain.make().pipe(Command.asNoop)),
       });
     },
-    subscriptions: () => [
+    subscriptions: ({ model: { isOpen, question } }) => [
+      isOpen &&
+        question?._tag === "Elsewhere" &&
+        Subscription.make("looking", Stream.tick("2 seconds").pipe(Stream.map(() => Message.Looked()))),
       Subscription.make(
         "asked",
         Stream.unwrap(
@@ -176,7 +195,7 @@ export const Confirm = Html.component({
     view: (h, { isOpen, isRecovering, passkey, purpose, question }) => {
       const { words } = h.reads;
       const { realm } = h.props;
-      const { confirm: own, second, signIn } = words.messages.entrance;
+      const { confirm: own, elsewhere, second, signIn } = words.messages.entrance;
 
       const back = Button(h, { label: words.messages.common.cancel, onPress: Message.Closed() });
       const turn = (label: string) => h.div(Button(h, { label, look: "text", onPress: Message.Turned() }));
@@ -205,6 +224,18 @@ export const Confirm = Html.component({
               );
             },
           }),
+        Elsewhere: ({ name, slug }) => {
+          const { SignInWith } = realm === "staff" ? StaffRoute : CustomerRoute;
+          return h.div.class("finish").children(
+            // The page stays as it is meanwhile, with all that was typed.
+            LinkButton(h, {
+              label: elsewhere.show(name),
+              look: "main",
+              href: SignInWith.href({ params: { slug }, search: { do: "confirm" } }),
+            }).attrs({ target: "_blank", rel: "external" }),
+            back,
+          );
+        },
         SecondStep: ({ hasAuthenticator, passkey: request }) =>
           h.div.class("stack").children(
             request !== null &&

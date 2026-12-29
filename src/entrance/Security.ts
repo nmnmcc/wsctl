@@ -13,13 +13,15 @@ import { Table } from "#components/Table";
 import * as Toggle from "#components/Toggle";
 import type { Wording } from "#components/Words";
 import { hasSecondStep, lastStep, type NoticeChoice, type SignInPart, type SignInView } from "#domain/Credentials";
+import type { Departure, Destination, IdentityView } from "#domain/Identities";
 import { PasskeyId, SessionId } from "#domain/Ids";
 import { codesEach } from "#domain/Password";
 import type { SessionView, SignInEvent } from "#domain/Sessions";
+import { Slug } from "#domain/Text";
 import { SignInNotice } from "#domain/Vocabulary";
 
 /** What a side can do about it on the page itself. */
-interface Calls<Forget, Disable, Remove, End, EndOthers, Choose> {
+interface Calls<Forget, Disable, Remove, End, EndOthers, Choose, Connect, Disconnect> {
   readonly removePassword: Sender<{}, void, Forget>;
   readonly disableTotp: Sender<{}, void, Disable>;
   readonly removePasskey: Sender<{ readonly params: { readonly id: PasskeyId } }, void, Remove>;
@@ -30,6 +32,12 @@ interface Calls<Forget, Disable, Remove, End, EndOthers, Choose> {
     void,
     Choose
   >;
+  readonly connectService: Sender<
+    { readonly params: { readonly slug: Slug }; readonly payload: typeof Departure.Type },
+    typeof Destination.Type,
+    Connect
+  >;
+  readonly disconnectService: Sender<{ readonly params: { readonly slug: Slug } }, void, Disconnect>;
 }
 
 type Cell<M> = View.Children<M>[number];
@@ -131,8 +139,8 @@ export const SignInLog = <M>(h: Html.H<M>, words: Wording, events: ReadonlyArray
 };
 
 /** Makes what is on the page for one of the two sides, with its calls. */
-export const make = <Forget, Disable, Remove, End, EndOthers, Choose>(
-  calls: Calls<Forget, Disable, Remove, End, EndOthers, Choose>,
+export const make = <Forget, Disable, Remove, End, EndOthers, Choose, Connect, Disconnect>(
+  calls: Calls<Forget, Disable, Remove, End, EndOthers, Choose, Connect, Disconnect>,
 ) => {
   const PasswordSwitch = Action.make("PasswordSwitch", Schema.Null, {
     command: calls.removePassword,
@@ -153,6 +161,14 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose>(
   const EndOtherSessions = Action.make("EndOtherSessions", Schema.Null, {
     command: calls.endOtherSessions,
     args: () => ({}),
+  });
+  const ConnectButton = Action.make("ConnectButton", Schema.Struct({ slug: Slug, next: Schema.String }), {
+    command: calls.connectService,
+    args: ({ next, slug }) => ({ params: { slug }, payload: { next } }),
+  });
+  const DisconnectButton = Action.make("DisconnectButton", Slug, {
+    command: calls.disconnectService,
+    args: (slug) => ({ params: { slug } }),
   });
   const NoticeSwitch = Toggle.make("NoticeSwitch", SignInNotice, (notice, isWanted) =>
     calls.chooseNotice.make({ params: { notice }, payload: { isWanted } }),
@@ -264,6 +280,65 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose>(
               },
             ]
           : []),
+      ];
+    },
+
+    /** The accounts at other services with which somebody signs in, and the services at which they can connect one. */
+    services: <M>(
+      h: Html.H<M>,
+      words: Wording,
+      {
+        connected,
+        next,
+        offered,
+        onlyWay,
+      }: Pick<SignInView, "onlyWay"> & {
+        readonly connected: ReadonlyArray<IdentityView>;
+        readonly offered: ReadonlyArray<{ readonly name: string; readonly slug: Slug }>;
+        /** Where they go on once they have connected one. */
+        readonly next: string;
+      },
+      /** The browser goes to the service. */
+      away: (url: string) => M,
+    ) => {
+      const own = words.messages.entrance.security.services;
+      const isOff = onlyWay === "service";
+      const onEmit = { Done: ({ result }: { readonly result: typeof Destination.Type }) => away(result.url) };
+      const open = Array.filter(offered, ({ slug }) => !Array.some(connected, (identity) => identity.slug === slug));
+      return [
+        ...Array.map(connected, ({ email, lastUsedAt, name, slug }) => {
+          const props = { subject: slug, isOff, doubt: { question: own.question(name), consequence: own.consequence } };
+          return {
+            key: slug,
+            name,
+            details: email ?? "",
+            lastUsedAt,
+            toggle: DisconnectButton(h, { key: `${slug} switch`, props: { ...props, label: name, isOn: true } }),
+            change: DisconnectButton(h, {
+              key: slug,
+              props: { ...props, label: own.disconnect, look: "text", object: name },
+            }),
+          };
+        }),
+        ...Array.map(open, ({ name, slug }) => {
+          const subject = { slug, next };
+          return {
+            key: slug,
+            name,
+            details: "",
+            lastUsedAt: null,
+            toggle: ConnectButton(h, {
+              key: `${slug} switch`,
+              props: { subject, label: name, isOn: false },
+              onEmit,
+            }),
+            change: ConnectButton(h, {
+              key: slug,
+              props: { subject, object: name, label: own.connect, look: "text" },
+              onEmit,
+            }),
+          };
+        }),
       ];
     },
 

@@ -28,6 +28,7 @@ import { Base64Url } from "effect/encoding";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import { Jwks, Jwt } from "effect/jose";
 
+import type { Realm } from "#domain/Access";
 import type { Refused } from "#domain/Errors";
 import { Email } from "#domain/Text";
 import type { ProviderKind } from "#domain/Vocabulary";
@@ -42,6 +43,10 @@ import { isSame } from "./Sameness.ts";
 export interface Service {
   readonly kind: ProviderKind;
   readonly issuer: string | null;
+  /** Whether it is for customers, who come from anywhere, or for the staff, who are all known to it. */
+  readonly realm: Realm;
+  /** By which name it tells the groups of somebody, if that is asked for. */
+  readonly claim: string | null;
   readonly clientId: string;
   readonly secret: Redacted.Redacted;
 }
@@ -55,7 +60,14 @@ export interface Account {
   readonly email: Email | null;
   /** Whether the service has made sure that the address is theirs. */
   readonly isVerified: boolean;
+  /** In which groups they are there. Nothing if it was not asked for, or if the service does not say. */
+  readonly groups: ReadonlyArray<string> | null;
+  /** When they last showed there who they are, in seconds, if the service says so. */
+  readonly shownAt: number | null;
 }
+
+/** Where a service is, and whom it knows. */
+export type Whereabouts = Pick<Service, "issuer" | "kind" | "realm">;
 
 /** What binds a visit to the service to the browser that set out, and is kept in it until it comes back. */
 export interface Visit {
@@ -92,8 +104,8 @@ const Discovery = Schema.Struct({
   jwks_uri: Secure,
   userinfo_endpoint: Schema.optionalKey(Secure),
   token_endpoint_auth_methods_supported: Schema.optionalKey(Schema.Array(Schema.String)),
+  scopes_supported: Schema.optionalKey(Schema.Array(Schema.String)),
 });
-type Discovery = typeof Discovery.Type;
 
 const Token = Schema.RedactedFromValue(Schema.String);
 const Tokens = Schema.Struct({ access_token: Token, id_token: Schema.optionalKey(Token) });
@@ -112,16 +124,22 @@ const Person = {
   email: Schema.optionalKey(Schema.String),
   email_verified: Schema.optionalKey(Truth),
 };
-const Claims = Schema.Struct({
-  ...Person,
-  iss: Schema.String,
-  nonce: Schema.String,
-  aud: Schema.Union([Schema.String, Schema.Array(Schema.String)]),
-  azp: Schema.optionalKey(Schema.String),
-  /** The directory at Microsoft that the person belongs to. */
-  tid: Schema.optionalKey(Schema.String),
-});
-const UserInfo = Schema.Struct(Person);
+/** What else a service says of somebody, among which the operator knows a name. */
+const more = [Schema.Record(Schema.String, Schema.Unknown)] as const;
+const Claims = Schema.StructWithRest(
+  Schema.Struct({
+    ...Person,
+    iss: Schema.String,
+    nonce: Schema.String,
+    aud: Schema.Union([Schema.String, Schema.Array(Schema.String)]),
+    azp: Schema.optionalKey(Schema.String),
+    /** The directory at Microsoft that the person belongs to. */
+    tid: Schema.optionalKey(Schema.String),
+    auth_time: Schema.optionalKey(Schema.Finite),
+  }),
+  more,
+);
+const UserInfo = Schema.StructWithRest(Schema.Struct(Person), more);
 
 const GitHubUser = Schema.Struct({ id: Schema.Int, login: Schema.String, name: Schema.NullOr(Schema.String) });
 const GitHubEmails = Schema.Array(
@@ -143,20 +161,47 @@ const nameOf = ({ email, family_name, given_name, name }: Partial<typeof UserInf
   return name ?? (Array.isReadonlyArrayNonEmpty(parts) ? Array.join(parts, " ") : (email ?? ""));
 };
 
-/** Microsoft describes all of its directories at once, with a place for the one of each person. */
-const isDirectories = (issuer: string, described: string): boolean =>
-  String.startsWith("https://login.microsoftonline.com/")(issuer) && String.includes("{tenantid}")(described);
+/** One group alone may stand there without a list around it. */
+const readGroups = Schema.decodeUnknownOption(Schema.Union([Schema.Array(Schema.String), Schema.String]));
+
+/** The groups that a service tells by a name, which may lead to what is inside of something else. */
+const groupsIn = (said: Readonly<Record<string, unknown>>, name: string): Option.Option<ReadonlyArray<string>> => {
+  const all: unknown = said;
+  const inside = Array.reduce(String.split(".")(name), all, (whole, part) =>
+    Predicate.isReadonlyObject(whole) ? Reflect.get(whole, part) : undefined,
+  );
+  return Option.map(readGroups(said[name] ?? inside), Array.ensure);
+};
+
+/**
+ * Microsoft describes all of its directories at once, with a place for the one of each person. Anybody can have one, and
+ * say there of an address that it is theirs, or of somebody that they are in a group. So nothing else is taken for a
+ * service like that, and none that says who is staff.
+ */
+const isDirectories = (service: Whereabouts, described: string): boolean =>
+  service.kind === "microsoft" &&
+  service.realm === "customer" &&
+  String.startsWith("https://login.microsoftonline.com/")(issuerOf(service)) &&
+  String.includes("{tenantid}")(described);
 
 /** Some services end their address with a slash and some do not, and the operator may type it either way. */
 const withoutSlash = String.replace(/\/$/, "");
 
+/** What is asked for: who somebody is, and the groups if the service has them ask for these. */
+const scopesOf = ({ claim }: Service, offered: ReadonlyArray<string> = []) =>
+  claim !== null && Array.contains(offered, claim) ? `openid email profile ${claim}` : "openid email profile";
+
 export class OpenId extends Context.Service<
   OpenId,
   {
-    /** A new visit, and the address of the service to which the browser goes with it. */
+    /**
+     * A new visit, and the address of the service to which the browser goes with it. Whoever is to show anew that it is
+     * them is asked there again, even if they are signed in there.
+     */
     readonly depart: (
       service: Service,
       returnUrl: string,
+      isAnew: boolean,
     ) => Effect.Effect<{ readonly visit: Visit; readonly url: URL }, ModuleError>;
     /** Redeems the code with which the browser came back, and answers who it is. A code that is over is refused, and all else is up to the service. */
     readonly redeem: (
@@ -166,7 +211,7 @@ export class OpenId extends Context.Service<
       code: Redacted.Redacted,
     ) => Effect.Effect<Account, ModuleError | Refused>;
     /** Whether a service can be found where the operator says it is. */
-    readonly check: (service: Pick<Service, "issuer" | "kind">) => Effect.Effect<void, ModuleError>;
+    readonly check: (service: Whereabouts) => Effect.Effect<void, ModuleError>;
   }
 >()("wsctl/server/security/OpenId") {
   static readonly layer = Layer.effect(
@@ -185,12 +230,18 @@ export class OpenId extends Context.Service<
         Effect.fnUntraced(function* (issuer: string) {
           const answer = yield* get(`${withoutSlash(issuer)}/.well-known/openid-configuration`);
           if (!isSuccess(answer)) return yield* unreachable(`${issuer} answered with status ${answer.status}.`);
-          const found = yield* json(Discovery)(answer);
-          const isFit = withoutSlash(found.issuer) === withoutSlash(issuer) || isDirectories(issuer, found.issuer);
-          return isFit ? found : yield* refused(`${issuer} describes another service.`);
+          return yield* json(Discovery)(answer);
         }),
         { capacity: 100, timeToLive: remembered("1 hour") },
       );
+
+      /** What a service says of itself, if it is the one that the operator means. */
+      const describing = Effect.fnUntraced(function* (service: Whereabouts) {
+        const issuer = issuerOf(service);
+        const found = yield* Cache.get(discoveries, issuer);
+        const isFit = withoutSlash(found.issuer) === withoutSlash(issuer) || isDirectories(service, found.issuer);
+        return isFit ? found : yield* refused(`${issuer} describes another service.`);
+      });
 
       // Every service has its keys, which change now and then.
       const keySets = yield* Cache.makeWith(
@@ -210,25 +261,27 @@ export class OpenId extends Context.Service<
           Base64Url.encode,
         );
 
-      const depart = Effect.fn("OpenId.depart")(function* (service: Service, returnUrl: string) {
+      const depart = Effect.fn("OpenId.depart")(function* (service: Service, returnUrl: string, isAnew: boolean) {
         const visit: Visit = {
           state: yield* randomText,
           nonce: yield* randomText,
           verifier: Redacted.make(yield* randomText),
         };
-        const isGitHub = service.kind === "github";
-        const url = new URL(
-          isGitHub ? github.authorize : (yield* Cache.get(discoveries, issuerOf(service))).authorization_endpoint,
-        );
-        const parameters = {
+        const found = service.kind === "github" ? null : yield* describing(service);
+        const url = new URL(found === null ? github.authorize : found.authorization_endpoint);
+        const parameters: Readonly<Record<string, string>> = {
           response_type: "code",
           client_id: service.clientId,
           redirect_uri: returnUrl,
-          scope: isGitHub ? "read:user user:email" : "openid email profile",
+          scope: found === null ? "read:user user:email" : scopesOf(service, found.scopes_supported),
           state: visit.state,
           nonce: visit.nonce,
           code_challenge: yield* challengeOf(visit.verifier),
           code_challenge_method: "S256",
+          // Google does not ask for a password by the word of others, only for the account.
+          ...(isAnew && found !== null
+            ? { prompt: service.kind === "google" ? "select_account" : "login", max_age: "0" }
+            : {}),
         };
         Array.forEach(Record.toEntries(parameters), ([name, value]) => url.searchParams.set(name, value));
         return { visit, url };
@@ -288,6 +341,8 @@ export class OpenId extends Context.Service<
           name: user.name ?? user.login,
           email: emailOf(Option.getOrUndefined(primary)?.email),
           isVerified: Option.exists(primary, ({ verified }) => verified),
+          groups: null,
+          shownAt: null,
         } satisfies Account;
       });
 
@@ -297,7 +352,7 @@ export class OpenId extends Context.Service<
         { nonce, verifier }: Visit,
         code: Redacted.Redacted,
       ) {
-        const found: Discovery = yield* Cache.get(discoveries, issuerOf(service));
+        const found = yield* describing(service);
         const tokens = yield* tokensFrom(
           found.token_endpoint,
           service,
@@ -330,9 +385,11 @@ export class OpenId extends Context.Service<
           isSame(Redacted.make(claims.nonce), Redacted.make(nonce)) &&
           (audiences.length === 1 || claims.azp === service.clientId);
         if (!isMeant) return yield* refused("The ID token was meant for somebody else.");
-        // Some services tell the address only when asked.
-        const more =
-          claims.email === undefined && found.userinfo_endpoint !== undefined
+        const isSilent =
+          claims.email === undefined || (service.claim !== null && Option.isNone(groupsIn(claims, service.claim)));
+        // Some services tell the address only when asked, or the groups.
+        const besides =
+          isSilent && found.userinfo_endpoint !== undefined
             ? yield* exchange(
                 client,
                 HttpClientRequest.get(found.userinfo_endpoint, { acceptJson: true }).pipe(
@@ -340,7 +397,7 @@ export class OpenId extends Context.Service<
                 ),
               ).pipe(Effect.flatMap(json(UserInfo)))
             : undefined;
-        const person = more?.sub === claims.sub ? { ...claims, ...more } : claims;
+        const person = besides?.sub === claims.sub ? { ...claims, ...besides } : claims;
         return {
           issuer: claims.iss,
           subject: claims.sub,
@@ -348,6 +405,8 @@ export class OpenId extends Context.Service<
           email: emailOf(person.email),
           // Microsoft does not make sure that the address in a directory is the person's.
           isVerified: service.kind !== "microsoft" && `${person.email_verified}` === "true",
+          groups: service.claim === null ? null : Option.getOrNull(groupsIn(person, service.claim)),
+          shownAt: claims.auth_time ?? null,
         } satisfies Account;
       });
 
@@ -358,8 +417,7 @@ export class OpenId extends Context.Service<
             ? redeemGitHub(service, returnUrl, visit, code)
             : redeemOpenId(service, returnUrl, visit, code)
           ).pipe(Effect.withSpan("OpenId.redeem")),
-        check: (service) =>
-          service.kind === "github" ? Effect.void : Effect.asVoid(Cache.get(discoveries, issuerOf(service))),
+        check: (service) => (service.kind === "github" ? Effect.void : Effect.asVoid(describing(service))),
       });
     }),
   );

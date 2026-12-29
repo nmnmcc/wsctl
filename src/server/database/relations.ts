@@ -13,14 +13,24 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.departments.id.through(r.adminDepartments.departmentId),
     }),
     passkeys: r.many.passkeys(),
+    identities: r.many.identities(),
     keys: r.many.apiKeys(),
     links: r.many.tokens({ from: r.admins.id, to: r.tokens.adminId }),
   },
   roles: { admins: r.many.admins() },
-  identityProviders: { identities: r.many.identities() },
+  identityProviders: { identities: r.many.identities(), rules: r.many.identityProviderRules() },
+  identityProviderRules: {
+    provider: r.one.identityProviders({
+      from: r.identityProviderRules.providerId,
+      to: r.identityProviders.id,
+      optional: false,
+    }),
+    role: r.one.roles({ from: r.identityProviderRules.roleId, to: r.roles.id, optional: false }),
+  },
   identities: {
     provider: r.one.identityProviders({ from: r.identities.providerId, to: r.identityProviders.id, optional: false }),
-    user: r.one.users({ from: r.identities.userId, to: r.users.id, optional: false }),
+    user: r.one.users({ from: r.identities.userId, to: r.users.id }),
+    admin: r.one.admins({ from: r.identities.adminId, to: r.admins.id }),
   },
   passkeys: {
     admin: r.one.admins({ from: r.passkeys.adminId, to: r.admins.id }),

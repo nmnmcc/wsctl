@@ -1105,7 +1105,9 @@ This removes two-step sign-in from the administrator with that address and print
 works for an hour. Other administrators can be [helped by a colleague](security.md#a-second-step-that-is-lost).
 
 If staff get in [only from certain networks](security.md#how-long-and-where), and none of them is left, `unlock` in place of
-`recover ada@example.com` lets them in from everywhere again.
+`recover ada@example.com` lets them in from everywhere again. It also lifts that they need [the service of your
+company](security.md#staff-with-the-account-of-your-company), for a day on which that does not answer and nobody gets in with an
+emergency account. Require it again when it is back.
 
 ## When something is wrong
 

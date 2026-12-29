@@ -30,7 +30,7 @@ export const profile: StaffTexts["profile"] = {
       failures: "失败的任务",
       mails: "发给客户的邮件被退回",
       servers: "服务器停止响应或恢复响应",
-      security: "员工登录失败次数过多",
+      security: "安全警报",
       domains: "与注册商的差异",
       disputes: "有争议的付款",
       einvoices: "通过 Peppol 发送的电子账单",

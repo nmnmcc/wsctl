@@ -28,7 +28,7 @@ import * as Files from "./Files.ts";
 import { ForwardConsentsLive } from "./ForwardConsents.ts";
 import { HoldingsLive } from "./Holdings.ts";
 import { HooksLive } from "./Hooks.ts";
-import { ElsewhereLive, IdentityProvidersLive, OwnIdentitiesLive } from "./Identities.ts";
+import { ElsewhereLive, IdentityProvidersLive } from "./Identities.ts";
 import { ImportsLive } from "./Imports.ts";
 import { LogsLive, OverviewLive } from "./Logs.ts";
 import { LookLive } from "./Looks.ts";
@@ -138,7 +138,6 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     ProjectSetupLive,
     OwnProjectsLive,
     ElsewhereLive,
-    OwnIdentitiesLive,
     IdentityProvidersLive,
     ConsentsLive,
     ApplicationsLive,

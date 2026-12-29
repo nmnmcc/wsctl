@@ -625,6 +625,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ColleagueLeaving: ({ at, name }) => `管理者 ${name} を ${format.instant(at)} にログイン不可にする予定を設定`,
   ColleagueStays: ({ name }) => `管理者 ${name} をログイン不可にする予定を取り消し`,
   ColleagueReturned: ({ name }) => `管理者 ${name} のログインを再開`,
+  ColleagueArrived: ({ role, service }) => `${service} で初めてログイン（役割：${role}）`,
+  RoleGivenByService: ({ role, service }) => `${service} により役割を ${role} に変更`,
+  EmergencyAccountSet: ({ name, on }) =>
+    on ? `管理者 ${name} を緊急用アカウントに設定` : `管理者 ${name} を緊急用アカウントから解除`,
   AccessRequested: () => "権限の追加を申請",
   AccessDeclined: ({ name }) => `管理者 ${name} の権限の申請を却下`,
   LookedAsRole: ({ name }) => `役割 ${name} として管理画面を表示`,

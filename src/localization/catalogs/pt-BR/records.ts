@@ -696,6 +696,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ColleagueLeaving: ({ at, name }) => `Bloqueio da conta de administrador ${name} previsto para ${format.instant(at)}`,
   ColleagueStays: ({ name }) => `Bloqueio previsto da conta de administrador ${name} cancelado`,
   ColleagueReturned: ({ name }) => `Conta de administrador ${name} desbloqueada`,
+  ColleagueArrived: ({ role, service }) => `Primeiro acesso por ${service}, com a função ${role}`,
+  RoleGivenByService: ({ role, service }) => `Função ${role} recebida de ${service}`,
+  EmergencyAccountSet: ({ name, on }) =>
+    on
+      ? `Conta de administrador ${name} definida como conta de emergência`
+      : `Conta de administrador ${name} não é mais conta de emergência`,
   AccessRequested: () => "Outras permissões pedidas",
   AccessDeclined: ({ name }) => `Pedido de permissões da conta de administrador ${name} recusado`,
   LookedAsRole: ({ name }) => `Administração vista como a função ${name}`,

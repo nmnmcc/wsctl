@@ -24,4 +24,5 @@ export const entrance = {
     withAuthenticator: "Password and authenticator",
     accept: "Accept",
   },
+  demanded: "Work account required to continue",
 };

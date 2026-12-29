@@ -17,10 +17,6 @@ export const entrance: CustomerTexts["entrance"] = {
     companyName: "公司名称",
   },
   elsewhere: {
-    working: "正在登录…",
-    connect: (provider: string) => `关联 ${provider}`,
-    account: "账户",
-    existing: "已有账户",
     new: "新账户",
     email: "账户的电子邮箱",
     proof: "确认方式",

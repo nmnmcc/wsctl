@@ -4,6 +4,7 @@ export const titles = {
   Queue: "To do",
   Done: "Done",
   SignIn: "Sign in",
+  SignInWith: "Sign-in",
   Recover: "Recover sign-in",
   ChoosePassword: "Staff account",
   Installation: "Set up wsctl",

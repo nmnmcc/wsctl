@@ -17,10 +17,6 @@ export const entrance: CustomerTexts["entrance"] = {
     companyName: "会社名",
   },
   elsewhere: {
-    working: "ログイン中…",
-    connect: (provider: string) => `${provider} と連携`,
-    account: "アカウント",
-    existing: "既存のアカウント",
     new: "新しいアカウント",
     email: "アカウントのメールアドレス",
     proof: "確認方法",

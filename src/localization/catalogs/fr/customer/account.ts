@@ -48,13 +48,6 @@ export const account: CustomerTexts["account"] = {
     save: "Enregistrer",
     done: "Lien de confirmation envoyé ; l’ancienne adresse reste valable d’ici là",
   },
-  /** Above the two that follow. */
-  identities: {
-    disconnect: "Dissocier",
-    question: (name: string) => `Dissocier ${name}`,
-    consequence: "Ce service ne permettra plus de se connecter",
-    connect: "Associer",
-  },
   applications: {
     title: "Applications",
     allowed: "Autorisation",

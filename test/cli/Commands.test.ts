@@ -330,6 +330,29 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
     }),
   );
 
+  it.effect("lets staff in without the service of their company, also when the last emergency account is lost", () =>
+    Effect.gen(function* () {
+      const env = yield* installedBy((yield* Path.Path).resolve("."));
+      yield* meddle(
+        env,
+        (sql) => sql`with emergency as (update admins set is_emergency = true returning id), key as (
+            insert into passkeys (admin_id, credential, public_key, algorithm, name, is_verified, counter)
+            select id, '\\x01', '\\x02', -7, 'Key in the safe', true, 0 from emergency)
+          insert into identity_providers
+            (slug, name, kind, issuer, client_id, secret, realm, claim, enabled, demanded, registers)
+          values ('company', 'Company', 'oidc', 'https://id.example.com', 'wsctl', '\\x01', 'staff', 'groups', true, true, false)
+          returning id`,
+      );
+      assert.deepStrictEqual(yield* run(["recover", administrator.email], env), {
+        out: "",
+        err: "This is the last emergency account, and staff need a sign-in service. Lift that first with: wsctl unlock\n",
+        code: 65,
+      });
+      assert.strictEqual((yield* run(["unlock"], env)).code, 0);
+      assert.strictEqual((yield* run(["recover", administrator.email], env)).code, 0);
+    }),
+  );
+
   it.effect("does a task of the daily work, or only tells what there is to do", () =>
     Effect.gen(function* () {
       const env = yield* installed;

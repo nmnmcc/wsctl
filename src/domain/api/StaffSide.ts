@@ -18,7 +18,7 @@ import { FieldsApi } from "./Fields.ts";
 import { HoldingsApi } from "./Holdings.ts";
 import { HooksApi } from "./Hooks.ts";
 import { StaffHostedApi } from "./Hosted.ts";
-import { IdentityProvidersApi } from "./Identities.ts";
+import { ElsewhereApi, IdentityProvidersApi } from "./Identities.ts";
 import { ImportsApi } from "./Imports.ts";
 import { LogsApi, OverviewApi } from "./Logs.ts";
 import { LookApi } from "./Look.ts";
@@ -63,6 +63,7 @@ const staff = HttpApi.make("staff")
     StaffQuotesApi,
     ReportsApi,
     EntranceApi,
+    ElsewhereApi,
     PlacesApi,
     StaffSelfApi,
     StaffSignInApi,

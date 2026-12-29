@@ -38,7 +38,7 @@ import { type CustomerSession, Realm, type StaffSession, type UserSession } from
 import type { CalendarDate } from "#domain/CalendarDate";
 import { permissionsAt } from "#domain/ContactRights";
 import { NotFound } from "#domain/Errors";
-import type { CustomerId, ErrandId, PortraitId, RoleId, SessionId, UserId } from "#domain/Ids";
+import type { CustomerId, ErrandId, IdentityProviderId, PortraitId, RoleId, SessionId, UserId } from "#domain/Ids";
 import { common, grants } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import type { SessionView } from "#domain/Sessions";
@@ -52,7 +52,7 @@ import * as Blocks from "./Blocks.ts";
 import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { mail } from "./Jobs.ts";
+import { mail, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Logins from "./Logins.ts";
 import * as Offered from "./Offered.ts";
@@ -67,6 +67,7 @@ const {
   contacts,
   customers,
   errands,
+  identityProviders,
   passkeys,
   portraits,
   payMethods,
@@ -78,7 +79,10 @@ const {
 } = tables;
 
 type Session = typeof sessions.$inferSelect;
-type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "customerId" | "errandId" | "fromId" | "keyId" | "userId">;
+type Seat = Pick<
+  typeof sessions.$inferInsert,
+  "adminId" | "customerId" | "errandId" | "fromId" | "keyId" | "providerId" | "userId"
+>;
 
 /** For how long it is not written down that a session is still used. The customer reads how long an errand was. */
 const untold = ({ errandId }: Pick<Session, "errandId">) => Duration.minutes(errandId === null ? 5 : 1);
@@ -177,6 +181,31 @@ const isTwoStep = {
   user: sql<boolean>`(${users.totpSecret} is not null or exists (select from ${passkeys} where ${passkeys.userId} = ${users.id}))`,
 };
 
+/** The service from which somebody has come, as long as it is offered. */
+const from = alias(identityProviders, "from_service");
+const isFrom = and(eq(from.id, sessions.providerId), from.enabled);
+
+/**
+ * What staff who have come from a service have shown there, and what they still have to. Whoever has come from one that is
+ * enough need not have set up a second step here. If the operator demands a service, nobody gets any further who has not
+ * come from one that is demanded, except with an emergency account. That one is asked for a second step in any case.
+ */
+const shownThere = {
+  isEnough: sql<boolean>`coalesce(not ${from.secondStep}, false)`,
+  isMissing: sql<boolean>`(${from.demanded} is not true and exists (select from ${identityProviders} where ${identityProviders.enabled} and ${identityProviders.demanded}))`,
+  isEmergency: sql<boolean>`coalesce(${admins.isEmergency}, false)`,
+};
+
+/** What staff have to do before anything else, as they have come here now. */
+const lackOf = (
+  { staffSecondStep }: Pick<Settings, "staffSecondStep">,
+  hasTwoSteps: boolean,
+  { isEmergency, isEnough, isMissing }: { readonly [Fact in keyof typeof shownThere]: boolean },
+) => ({
+  needsSecondStep: !hasTwoSteps && !isEnough && (staffSecondStep || (isMissing && isEmergency)),
+  needsService: isMissing && !isEmergency,
+});
+
 /** Whether the time is not over for which a contact of an account was let in. */
 const isLetIn = (today: CalendarDate) =>
   and(eq(contacts.customerId, customers.id), sql`coalesce((${contacts.rights} ->> 'until')::date >= ${today}, true)`);
@@ -191,6 +220,13 @@ const isIn = (userId: UserId | typeof users.id, today: CalendarDate): SQL | unde
     ne(customers.status, "closed"),
     or(eq(customers.ownerId, userId), sql`exists (select from ${contacts} where ${isPlaceOf(userId, today)})`),
   );
+
+/** Whether nobody of the staff gets any further without a service, except with an emergency account. */
+const isServiceDemanded = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { demanded, enabled } = identityProviders;
+  return (yield* read.$count(identityProviders, and(enabled, demanded))) > 0;
+});
 
 /** The accounts that someone can choose from, in the order of their names. */
 export const memberships = Effect.fn("Sessions.memberships")(function* (userId: UserId) {
@@ -271,6 +307,7 @@ const signInUser = Effect.fnUntraced(function* (
   userId: UserId,
   customerId: CustomerId | null,
   ways: ReadonlyArray<SignInWay>,
+  providerId: IdentityProviderId | null = null,
 ) {
   const writer = yield* Writer;
   const { now: lastLoginAt } = yield* Office;
@@ -280,7 +317,7 @@ const signInUser = Effect.fnUntraced(function* (
   if (Predicate.isNotNull(customerId)) yield* come(userId, customerId);
   const { device } = yield* Arrival;
   yield* auditPerson(person, { _tag: "SignedIn", device, ways }, customerId).pipe(asThemselves(person, lastLoginIp));
-  return yield* start({ userId, customerId }, ways);
+  return yield* start({ userId, customerId, providerId }, ways);
 });
 
 /**
@@ -288,9 +325,14 @@ const signInUser = Effect.fnUntraced(function* (
  * one account only is in it at once. Answers the token of the session. Whoever
  * was let in by a device of theirs has not shown the second step, and is asked
  * for it before they change anything that matters. So is somebody new who has
- * shown nothing, as their account was made with an order.
+ * shown nothing, as their account was made with an order. Whoever came from a
+ * service has shown there who they are.
  */
-export const begin = Effect.fn("Sessions.begin")(function* (person: Person, ways: ReadonlyArray<SignInWay>) {
+export const begin = Effect.fn("Sessions.begin")(function* (
+  person: Person,
+  ways: ReadonlyArray<SignInWay>,
+  providerId: IdentityProviderId | null = null,
+) {
   const writer = yield* Writer;
   if (person._tag === "User") {
     const before = yield* known(
@@ -306,7 +348,7 @@ export const begin = Effect.fn("Sessions.begin")(function* (person: Person, ways
     const [only, ...others] = yield* memberships(person.id);
     // An account that lets them in only with a second step waits until they have one.
     const isOpen = only !== undefined && Array.isReadonlyArrayEmpty(others) && !only.needsSecondStep;
-    return yield* signInUser(person.id, isOpen ? only.id : null, ways);
+    return yield* signInUser(person.id, isOpen ? only.id : null, ways, providerId);
   }
   const { now: lastLoginAt } = yield* Office;
   const { ip } = columns(yield* Actor);
@@ -314,7 +356,7 @@ export const begin = Effect.fn("Sessions.begin")(function* (person: Person, ways
   const before = yield* known(
     first(
       writer
-        .select({ lastLoginAt: admins.lastLoginAt, knownSince: admins.knownSince })
+        .select(Struct.pick(getTableColumns(admins), ["isEmergency", "knownSince", "lastLoginAt"]))
         .from(admins)
         .where(eq(admins.id, person.id)),
     ),
@@ -322,7 +364,11 @@ export const begin = Effect.fn("Sessions.begin")(function* (person: Person, ways
   yield* tellIfNew(person, before);
   yield* writer.update(admins).set({ lastLoginAt }).where(eq(admins.id, person.id));
   yield* auditPerson(person, { _tag: "SignedIn", device, ways }).pipe(asThemselves(person, ip));
-  return yield* start({ adminId: person.id }, ways);
+  // It is there for the day on which the service does not answer, so that the others should know of it on any other.
+  if (before.isEmergency && providerId === null && (yield* isServiceDemanded)) {
+    yield* mailStaff({ _tag: "StaffEmergencySignIn", adminId: person.id, at: lastLoginAt, device, ip });
+  }
+  return yield* start({ adminId: person.id, providerId }, ways);
 });
 
 /**
@@ -389,7 +435,7 @@ export const beginErrand = Effect.fn("Sessions.beginErrand")(function* (
   const writer = yield* Writer;
   const { now, settings } = yield* Office;
   // To begin it is a use of that session, which is not noted with every request otherwise.
-  const { id: fromId } = yield* asked(
+  const { id: fromId, providerId } = yield* asked(
     first(
       writer
         .update(sessions)
@@ -402,12 +448,12 @@ export const beginErrand = Effect.fn("Sessions.beginErrand")(function* (
             lasts(now),
           ),
         )
-        .returning({ id: sessions.id }),
+        .returning({ id: sessions.id, providerId: sessions.providerId }),
     ),
   );
   // A browser is in one account at a time for whoever is there on an errand, so that the one before is over.
   yield* writer.delete(sessions).where(eq(sessions.fromId, fromId));
-  return yield* start({ ...seat, fromId }, [], endsAt);
+  return yield* start({ ...seat, fromId, providerId }, [], endsAt);
 });
 
 const isOf = Person.match({
@@ -469,6 +515,19 @@ export const confirm = Effect.fn("Sessions.confirm")(function* (token: Redacted.
     .update(sessions)
     .set({ confirmedAt, isByLink: false })
     .where(eq(sessions.digest, yield* Tokens.digestOf(token)));
+});
+
+/** Notes that whoever has the token has shown at a service who they are. */
+export const confirmThere = Effect.fn("Sessions.confirmThere")(function* (
+  token: Redacted.Redacted,
+  providerId: IdentityProviderId,
+) {
+  const writer = yield* Writer;
+  yield* writer
+    .update(sessions)
+    .set({ providerId })
+    .where(eq(sessions.digest, yield* Tokens.digestOf(token)));
+  yield* confirm(token);
 });
 
 /**
@@ -644,17 +703,18 @@ const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {
         permissions: roles.permissions,
         looked: Struct.pick(getTableColumns(looked), ["id", "name", "permissions"]),
         isTwoStep: isTwoStep.admin,
+        there: shownThere,
       })
       .from(sessions)
+      .leftJoin(from, isFrom)
       .innerJoin(admins, and(eq(admins.id, sessions.adminId), eq(admins.disabled, false)))
       .innerJoin(roles, eq(roles.id, admins.roleId))
       .leftJoin(looked, eq(looked.id, sessions.looksAsId))
       .where(and(eq(sessions.digest, digest), isNull(sessions.customerId), lasts(now))),
   ).pipe(Effect.orDie);
   if (found === undefined) return Option.none<Found<StaffSession>>();
-  const { isTwoStep: hasTwoSteps, looked: as, permissions, session, staff } = found;
+  const { isTwoStep: hasTwoSteps, looked: as, permissions, session, staff, there } = found;
   const { settings } = yield* office;
-  const needsSecondStep = settings.staffSecondStep && !hasTwoSteps;
   return Option.some<Found<StaffSession>>({
     session,
     who: {
@@ -662,7 +722,7 @@ const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {
       // Another role never shows more than one may see oneself.
       permissions: as === null ? permissions : common(permissions, as.permissions),
       looksAs: as === null ? null : Struct.pick(as, ["id", "name"]),
-      needsSecondStep,
+      ...lackOf(settings, hasTwoSteps, there),
       system: session.device.system,
     },
   });
@@ -752,6 +812,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
         staff: staffColumns,
         staffPermissions: roles.permissions,
         isTwoStepStaff: isTwoStep.admin,
+        there: shownThere,
         key: { networks: apiKeys.networks, permissions: apiKeys.permissions },
       })
       .from(sessions)
@@ -771,13 +832,15 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
         sql`${users.id} = coalesce(${sessions.userId}, case when ${errands.asOwner} then ${customers.ownerId} else ${contacts.userId} end)`,
       )
       .leftJoin(admins, and(eq(admins.id, sessions.adminId), eq(admins.disabled, false)))
+      .leftJoin(from, isFrom)
       .leftJoin(roles, eq(roles.id, admins.roleId))
       .leftJoin(apiKeys, eq(apiKeys.id, sessions.keyId))
       .where(and(eq(sessions.digest, digest), lasts(now))),
   ).pipe(Effect.orDie);
   // An erased account has no address any more, and nobody gets into it.
   if (found === undefined || found.email === null || found.user === null) return Option.none<Found<CustomerSession>>();
-  const { address, contact, customer, email, errand, isTwoStepStaff, key, ownerId, session, staff, user } = found;
+  const { address, contact, customer, email, errand, isTwoStepStaff, key, ownerId, session, staff, there, user } =
+    found;
   const place = placeOf(user, ownerId, contact, now);
   if (place === null) return Option.none<Found<CustomerSession>>();
   const { needsSecondStep, ...seat } = place;
@@ -799,7 +862,9 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
   const theirs = found.staffPermissions ?? [];
   // What a program began may no more than its key by now.
   const permissions = key === null ? theirs : common(theirs, key.permissions);
-  const mayGo = grants(permissions, "customers.act") && !(settings.staffSecondStep && !isTwoStepStaff);
+  const { needsSecondStep: lacksStep, needsService } = lackOf(settings, isTwoStepStaff, there);
+  // A program shows its key and nothing else.
+  const mayGo = grants(permissions, "customers.act") && !(key === null && (lacksStep || needsService));
   if (errand === null || staff === null || !mayGo) return Option.none<Found<CustomerSession>>();
   // The pages are in the language of whoever reads them.
   const { id, language, name } = staff;

@@ -167,5 +167,6 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffMailReturned: "Ans Team: E-Mail zurückgekommen",
     StaffCampaignHalted: "Ans Team: angehaltene Kampagne",
     StaffVisitorBlocked: "Ans Team: zu viele fehlgeschlagene Anmeldungen",
+    StaffEmergencySignIn: "Ans Team: Notfallkonto benutzt",
   },
 };

@@ -19,6 +19,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
+import { Realm } from "#domain/Access";
 import { firstCustomerNumber } from "#domain/Accounts";
 import { Activity } from "#domain/Activity";
 import { Address, Whereabouts } from "#domain/Address";
@@ -101,6 +102,7 @@ export const signInWay = pgEnum("sign_in_way", SignInWay.literals);
 export const tokenPurpose = pgEnum("token_purpose", TokenPurpose.literals);
 export const namedSet = pgEnum("named_set", NamedSet.literals);
 export const providerKind = pgEnum("provider_kind", ProviderKind.literals);
+export const realm = pgEnum("realm", Realm.literals);
 
 /** Someone who signs in to accounts: to their own, and to those whose owners let them in. */
 export const users = snakeCase.table(
@@ -620,7 +622,7 @@ export const payMethods = snakeCase.table(
   ],
 );
 
-/** A service with which customers can sign in. Its secret is sealed. */
+/** A service with which customers can sign in, or the staff. Its secret is sealed. */
 export const identityProviders = snakeCase.table(
   "identity_providers",
   {
@@ -633,10 +635,47 @@ export const identityProviders = snakeCase.table(
     secret: bytes().notNull(),
     enabled: boolean().notNull(),
     registers: boolean().notNull().default(true),
+    realm: realm().notNull(),
+    /** By which name it tells the groups of somebody, by which the staff have their roles. */
+    claim: text(),
+    /** Whether none of the staff gets any further without it. */
+    demanded: boolean().notNull().default(false),
+    /** Whether whoever signs in with it shows their second step here as well. */
+    secondStep: boolean().notNull().default(true),
   },
   (t) => [
     unique("identity_providers_slug_taken").on(t.slug),
-    check("identity_providers_issuer", sql`${t.kind} <> 'oidc' or ${t.issuer} is not null`),
+    unique("identity_providers_realm").on(t.id, t.realm),
+    check(
+      "identity_providers_issuer",
+      sql`${t.issuer} is not null or not (${t.kind} = 'oidc' or (${t.kind} = 'microsoft' and ${t.realm} = 'staff'))`,
+    ),
+    check(
+      "identity_providers_staff",
+      sql`case when ${t.realm} = 'staff' then ${t.claim} is not null and ${t.kind} <> 'github' else ${t.claim} is null and not ${t.demanded} and ${t.secondStep} end`,
+    ),
+  ],
+);
+
+/** Which role somebody of the staff has who is in a group there. The first one that fits counts. */
+export const identityProviderRules = snakeCase.table(
+  "identity_provider_rules",
+  {
+    providerId: uuid()
+      .$type<IdentityProviderId>()
+      .notNull()
+      .references(() => identityProviders.id, { onDelete: "cascade" }),
+    position: integer().notNull(),
+    group: text().notNull(),
+    roleId: uuid()
+      .$type<RoleId>()
+      .notNull()
+      .references(() => roles.id),
+  },
+  (t) => [
+    primaryKey({ columns: [t.providerId, t.position] }),
+    unique().on(t.providerId, t.group),
+    index().on(t.roleId),
   ],
 );
 
@@ -644,17 +683,20 @@ export const identityProviders = snakeCase.table(
 export const identities = snakeCase.table(
   "identities",
   {
-    providerId: uuid()
-      .$type<IdentityProviderId>()
-      .notNull()
-      .references(() => identityProviders.id, { onDelete: "cascade" }),
+    providerId: uuid().$type<IdentityProviderId>().notNull(),
     /** Who the account is there: the subject that never changes, at the issuer that gave it. */
     issuer: text().notNull(),
     subject: text().notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "cascade" }),
     userId: uuid()
       .$type<UserId>()
-      .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    /** On which side somebody signs in with it. That of the service is the same. */
+    realm: realm()
+      .notNull()
+      .generatedAlwaysAs(sql`case when admin_id is null then 'customer'::realm else 'staff'::realm end`),
     /** The address that the service knew of, so that they can tell which account it is. */
     email: text().$type<Email>(),
     createdAt: instant()
@@ -664,8 +706,14 @@ export const identities = snakeCase.table(
   },
   (t) => [
     primaryKey({ name: "identities_taken", columns: [t.providerId, t.issuer, t.subject] }),
-    unique("identities_one_each").on(t.providerId, t.userId),
+    foreignKey({
+      columns: [t.providerId, t.realm],
+      foreignColumns: [identityProviders.id, identityProviders.realm],
+    }).onDelete("cascade"),
+    unique("identities_one_each").on(t.providerId, t.adminId, t.userId).nullsNotDistinct(),
+    index().on(t.adminId),
     index().on(t.userId),
+    check("identities_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
   ],
 );
 
@@ -898,6 +946,10 @@ export const sessions = snakeCase.table(
     fromId: uuid()
       .$type<SessionId>()
       .references((): AnyPgColumn => sessions.id, { onDelete: "cascade" }),
+    /** The service from which somebody came, if they did. An errand has that of the session in which it was begun. */
+    providerId: uuid()
+      .$type<IdentityProviderId>()
+      .references(() => identityProviders.id, { onDelete: "set null" }),
     ip: text().notNull(),
     device: jsonb().$type<Device>().notNull(),
     createdAt: instant().notNull(),
@@ -994,8 +1046,11 @@ export const signIns = snakeCase.table(
     email: text().$type<Email>(),
     /** What they want with the code. */
     purpose: codePurpose(),
-    /** What they have shown who are asked for the second step. */
+    /** What they have shown who are asked for the second step, and at which service if it was that. */
     shown: signInWay(),
+    providerId: uuid()
+      .$type<IdentityProviderId>()
+      .references(() => identityProviders.id, { onDelete: "cascade" }),
     /** By which ID they are known from then on who make an account, so that a device can make a passkey for them before. */
     newUserId: uuid().$type<UserId>(),
     /** Of the token and the code together. */
@@ -1019,6 +1074,7 @@ export const signIns = snakeCase.table(
           and num_nonnulls(${t.newUserId}, ${t.purpose}, ${t.codeDigest}, ${t.triesLeft}, ${t.sentAt}) = 0 end`,
     ),
     check("sign_ins_shown", sql`(${t.stage}::text = 'second_step') = (${t.shown} is not null)`),
+    check("sign_ins_service", sql`(${t.shown}::text is not distinct from 'service') = (${t.providerId} is not null)`),
     check("sign_ins_tries", sql`${t.triesLeft} >= 0`),
   ],
 );

@@ -42,6 +42,7 @@ import * as Postgres from "#server/database/Postgres";
 import * as Thread from "#server/documents/Thread";
 import * as Ground from "#server/Ground";
 import * as Server from "#server/http/Server";
+import * as Identities from "#server/Identities";
 import * as Inbound from "#server/Inbound";
 import * as Installations from "#server/Installations";
 import * as Imap from "#server/mail/Imap";
@@ -245,6 +246,14 @@ const recover = Command.make(
       Effect.catchTag("NotFound", () =>
         Effect.fail(new Ending.Ended({ code: Ending.codes.refused, says: "No administrator has this address." })),
       ),
+      Effect.catchTag("Refused", (refused) =>
+        refused.rule === "admins_emergency_account"
+          ? new Ending.Ended({
+              code: Ending.codes.refused,
+              says: "This is the last emergency account, and staff need a sign-in service. Lift that first with: wsctl unlock",
+            })
+          : refused,
+      ),
     ),
 ).pipe(
   Command.withDescription(
@@ -254,11 +263,13 @@ const recover = Command.make(
 );
 
 const unlock = Command.make("unlock", {}, () =>
-  operation(Settings.save({ staffNetworks: [] })).pipe(
-    Effect.andThen(Console.log("Staff and their programs get in from every network again.")),
+  operation(Effect.andThen(Settings.save({ staffNetworks: [] }), Identities.demandNone())).pipe(
+    Effect.andThen(Console.log("Staff get in from every network again, and without a sign-in service.")),
   ),
 ).pipe(
-  Command.withDescription("Let staff in from every network again, if none is left from which they get in"),
+  Command.withDescription(
+    "Let staff in from every network again, and without a sign-in service, if they cannot get in otherwise",
+  ),
   Command.provide(Requirements.after(Requirements.withoutPages, Layer.merge(core, Layer.succeed(Actor, system)))),
 );
 

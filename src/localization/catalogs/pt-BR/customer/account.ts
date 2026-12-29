@@ -48,13 +48,6 @@ export const account: CustomerTexts["account"] = {
     save: "Salvar",
     done: "Link de confirmação enviado; o endereço antigo vale até lá",
   },
-  /** Above the two that follow. */
-  identities: {
-    disconnect: "Desvincular",
-    question: (name: string) => `Desconectar ${name}`,
-    consequence: "Não será mais possível entrar por este serviço",
-    connect: "Vincular",
-  },
   applications: {
     title: "Aplicativos",
     allowed: "Autorização",

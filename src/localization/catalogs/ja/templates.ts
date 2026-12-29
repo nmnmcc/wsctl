@@ -167,5 +167,6 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffMailReturned: "スタッフ宛：メールの不達",
     StaffCampaignHalted: "スタッフ宛：キャンペーンの停止",
     StaffVisitorBlocked: "スタッフ宛：ログイン失敗の多発",
+    StaffEmergencySignIn: "スタッフ宛：緊急用アカウントの使用",
   },
 };

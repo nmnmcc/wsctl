@@ -30,7 +30,7 @@ export const profile = {
       servers: "Servers down or available again",
       disputes: "Disputed payments",
       einvoices: "E-invoices through Peppol",
-      security: "Many failed staff sign-ins",
+      security: "Security alerts",
       domains: "Differences at registrars",
     },
   },

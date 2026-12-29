@@ -5,6 +5,7 @@ export const titles: StaffTexts["titles"] = {
   Queue: "対応待ち",
   Done: "対応済み",
   SignIn: "ログイン",
+  SignInWith: "ログイン",
   Recover: "ログインの復旧",
   ChoosePassword: "スタッフのアカウント",
   Installation: "wsctl の初期設定",

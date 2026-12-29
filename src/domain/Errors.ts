@@ -19,6 +19,7 @@ export const StoredRule = Schema.Literals([
   "passkeys_credential_taken",
   "admins_email_taken",
   "admins_full_access",
+  "admins_emergency_account",
   "roles_name_taken",
   "stores_name_taken",
   "currencies_pkey",
@@ -243,6 +244,12 @@ export const ProgramRule = Schema.Literals([
   "entry_links_off",
   "entry_links_refused",
   "elsewhere_failed",
+  /** Whoever was to show there that it is them has come back with another account. */
+  "elsewhere_other",
+  /** The service of the company says that somebody is in no group that has a role here. */
+  "no_role_there",
+  /** An account is no way in on the day on which the service of the company does not answer. */
+  "emergency_unfit",
   "captcha_incomplete",
   "change_billed",
   "application_unknown",
@@ -558,6 +565,8 @@ export const Obstacle = Schema.Literals([
   "in_person",
   /** They have to set up a second step before anything else. */
   "second_step",
+  /** They have to come from the service of the company before anything else. */
+  "service",
   /** The key does not work in the network that the call comes from. */
   "network",
   /** The key may only look, and this changes something. */

@@ -699,6 +699,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ColleagueLeaving: ({ at, name }) => `Sperrung des Administrationskontos ${name} für ${format.instant(at)} geplant`,
   ColleagueStays: ({ name }) => `Geplante Sperrung des Administrationskontos ${name} aufgehoben`,
   ColleagueReturned: ({ name }) => `Administrationskonto ${name} entsperrt`,
+  ColleagueArrived: ({ role, service }) => `Erste Anmeldung über ${service}, mit der Rolle ${role}`,
+  RoleGivenByService: ({ role, service }) => `Rolle ${role} durch ${service} erhalten`,
+  EmergencyAccountSet: ({ name, on }) =>
+    on
+      ? `Administrationskonto ${name} zum Notfallkonto gemacht`
+      : `Administrationskonto ${name} ist kein Notfallkonto mehr`,
   AccessRequested: () => "Weitere Rechte angefragt",
   AccessDeclined: ({ name }) => `Anfrage von Rechten des Administrationskontos ${name} abgelehnt`,
   LookedAsRole: ({ name }) => `Verwaltung als Rolle ${name} angesehen`,

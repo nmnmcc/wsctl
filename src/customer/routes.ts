@@ -193,8 +193,11 @@ export const CustomerRoute = Route.union({
       code: text,
       state: text,
       error: text,
-      /** Whether they become somebody new here instead of connecting it with who they are. */
-      do: Schema.optionalKey(Schema.Literal("register")),
+      /**
+       * Whether they become somebody new here instead of connecting it with who they are, or go there to show again that it
+       * is them.
+       */
+      do: Schema.optionalKey(Schema.Literals(["register", "confirm"])),
     },
   }),
   ChoosePassword: Route.make("/password/:token", { params: { token: Schema.String } }),

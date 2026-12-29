@@ -48,13 +48,6 @@ export const account: CustomerTexts["account"] = {
     save: "保存",
     done: "验证链接已发送；验证前旧邮箱继续有效",
   },
-  /** Above the two that follow. */
-  identities: {
-    disconnect: "解除关联",
-    question: (name: string) => `断开 ${name}`,
-    consequence: "不能再使用此服务登录",
-    connect: "关联",
-  },
   applications: {
     title: "应用",
     allowed: "授权",

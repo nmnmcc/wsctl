@@ -2702,6 +2702,20 @@ const abouts = {
     const { href: link } = yield* Site.staffBlocksPage;
     return { facts: ({ format }) => ({ network, email, until: format.instantWithZone(until), link }) };
   }),
+  StaffEmergencySignIn: Effect.fnUntraced(function* ({ adminId: id, at, device, ip }) {
+    const { read } = yield* Database;
+    const { name } = yield* asked(read.query.admins.findFirst({ where: { id }, columns: { name: true } }));
+    const { href: link } = yield* Site.staffAdminPage(id);
+    return {
+      facts: ({ format, messages }) => ({
+        actor: name,
+        at: format.instantWithZone(at),
+        device: messages.device(device),
+        origin: ip,
+        link,
+      }),
+    };
+  }),
 } satisfies {
   readonly [Name in WordedName]: (message: Extract<Message, { readonly _tag: Name }>) => Uses<Name>;
 };

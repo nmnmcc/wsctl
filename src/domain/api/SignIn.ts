@@ -11,15 +11,19 @@ import {
   TotpActivation,
   TotpProposal,
 } from "../Credentials.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
+import { Departure, Destination, IdentityView } from "../Identities.ts";
 import { PasskeyId, SessionId } from "../Ids.ts";
 import { NewPasskey, PasskeyOffer } from "../Passkeys.ts";
 import { RecoveryCodes } from "../Password.ts";
 import { SessionView, SignInEvent } from "../Sessions.ts";
+import { Slug } from "../Text.ts";
 import { SignInNotice } from "../Vocabulary.ts";
 import { Confirmed } from "./Access.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
+const service = { slug: Slug };
 
 export const signInEndpoints = [
   /** How somebody signs in: with an authenticator or passkeys, and how many recovery codes are left. */
@@ -75,4 +79,22 @@ export const signInEndpoints = [
   }).middleware(Confirmed),
   /** Keeps the recovery codes of a proposal, which is good once and for an hour. Those from before do not work any more. */
   HttpApiEndpoint.put("renewCodes", "/sign-in/recovery-codes", { payload: CodesRenewal, error }).middleware(Confirmed),
+  /** The accounts at other services with which somebody signs in here. */
+  HttpApiEndpoint.get("services", "/sign-in/services", { success: Schema.Array(IdentityView), error }),
+  /** Answers where the browser goes to connect an account there. It comes back to where whoever asks wants to go on. */
+  HttpApiEndpoint.post("connectService", "/sign-in/services/:slug", {
+    params: service,
+    payload: Departure,
+    success: Destination,
+    error: limited,
+  }).middleware(Confirmed),
+  /**
+   * Connects the account of the service from which the browser has just come back, once somebody has shown who they
+   * are here. Answers where they wanted to go.
+   */
+  HttpApiEndpoint.post("joinService", "/sign-in/services", { success: Departure, error }).middleware(Confirmed),
+  /** Disconnects a service, so that somebody does not sign in with it any more. */
+  HttpApiEndpoint.delete("disconnectService", "/sign-in/services/:slug", { params: service, error }).middleware(
+    Confirmed,
+  ),
 ] as const;

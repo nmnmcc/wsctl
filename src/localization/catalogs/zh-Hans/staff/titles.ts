@@ -5,6 +5,7 @@ export const titles: StaffTexts["titles"] = {
   Queue: "待处理",
   Done: "已完成",
   SignIn: "登录",
+  SignInWith: "登录",
   Recover: "找回登录",
   ChoosePassword: "员工账户",
   Installation: "设置 wsctl",

@@ -179,6 +179,7 @@ export type Said =
   | "code_by_mail"
   | "credit_back"
   | "domain_ended"
+  | "emergency"
   | "domain_expired"
   | "draft_waits"
   | "first_come"
@@ -558,6 +559,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   StaffCampaignHalted: [rows("reason"), link],
   StaffServer: [link],
   StaffVisitorBlocked: [rows("network", "triedAs", "lockedUntil"), say("blocked"), link],
+  StaffEmergencySignIn: [rows("at", "device", maybe("origin")), say("emergency"), link],
   StaffDomains: [plain("{{items}}"), link],
   StaffKeyEnding: [rows("key", "ending", "endsAt", maybe("lastUsed")), say("key_replaced"), link],
   StaffInvitation: [rows(maybe("inviter"), "role", "email", "until"), say("unexpected"), link],

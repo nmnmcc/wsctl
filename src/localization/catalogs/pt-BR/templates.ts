@@ -167,5 +167,6 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffMailReturned: "Para a equipe: e-mail devolvido",
     StaffCampaignHalted: "Para a equipe: campanha interrompida",
     StaffVisitorBlocked: "Para a equipe: tentativas de acesso demais",
+    StaffEmergencySignIn: "Para a equipe: conta de emergência usada",
   },
 };

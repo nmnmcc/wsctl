@@ -61,6 +61,11 @@ class SendReset extends UiHttpApi.CommandService<SendReset>()("staff/SendReset",
   group,
   endpoint: "sendReset",
 }) {}
+class ChooseEmergency extends UiHttpApi.CommandService<ChooseEmergency>()("staff/ChooseEmergency", {
+  ...commands,
+  group,
+  endpoint: "chooseEmergency",
+}) {}
 class Stay extends UiHttpApi.CommandService<Stay>()("staff/StayAdmin", { ...commands, group, endpoint: "stay" }) {}
 class Return extends UiHttpApi.CommandService<Return>()("staff/ReturnAdmin", {
   ...commands,
@@ -97,7 +102,19 @@ const DeclineButton = Action.make("DeclineAccess", Schema.Struct({ id: AdminId, 
   needs,
   args: ({ id, ...query }) => ({ params: { id }, query }),
 });
-const Menu = More.make("AdminMenu", AdminId, { reset: More.doing({ command: SendReset, needs, args }) });
+const Menu = More.make("AdminMenu", AdminId, {
+  reset: More.doing({ command: SendReset, needs, args }),
+  asEmergency: More.doing({
+    command: ChooseEmergency,
+    needs,
+    args: (id) => ({ params: { id }, payload: { isEmergency: true } }),
+  }),
+  asOthers: More.doing({
+    command: ChooseEmergency,
+    needs,
+    args: (id) => ({ params: { id }, payload: { isEmergency: false } }),
+  }),
+});
 
 const EditForm = Form.about("EditForm", AdminId, {
   input: AdminInput,
@@ -156,7 +173,11 @@ export const Admin = Html.component({
       const { admins: own } = setup;
       const { params, search } = h.props.route;
 
-      const editing = (form: Fields.Parts<Values>, { departments, roles }: Choices) => {
+      const editing = (
+        form: Fields.Parts<Values>,
+        { departments, roles }: Choices,
+        { isEmergency, services }: AdminDetail,
+      ) => {
         const fields = Fields.of(h, words, form);
         const { roleId } = form.whole.value;
         const chosen = Array.findFirst(roles, ({ id }) => id === roleId);
@@ -167,6 +188,8 @@ export const Admin = Html.component({
           fields.text(fields.cell("email"), { label: own.email, type: "email" }),
           fields.select(fields.cell("roleId"), {
             label: own.role,
+            // Whatever is chosen here holds only until they come from there again.
+            ...(!isEmergency && Array.some(services, ({ givesRole }) => givesRole) && { hint: own.roleHint }),
             // Nobody gives away more than they have.
             options: Array.map(
               Array.filter(roles, ({ permissions }) => covers(visit.session?.permissions ?? [], permissions)),
@@ -269,7 +292,10 @@ export const Admin = Html.component({
           }),
         );
 
-      const details = ({ departments: ids, language, notices, timeZone }: AdminDetail, { departments }: Choices) => {
+      const details = (
+        { departments: ids, language, notices, services, timeZone }: AdminDetail,
+        { departments }: Choices,
+      ) => {
         const theirs = Array.filter(departments, ({ id }) => Array.contains(ids, id));
         const told = Struct.keys(notices);
         return Part(
@@ -278,6 +304,7 @@ export const Admin = Html.component({
           Facts(h, [
             [profile.own.language, endonyms[language]],
             [profile.own.timeZone, timeZone ?? own.timeZoneNone],
+            [own.services, format.list(Array.map(services, ({ name }) => name))],
             [own.departments, format.list(Array.map(theirs, ({ name }) => words.translate(name)))],
             [profile.own.notices, format.list(Array.map(told, (notice) => profile.own.notice[notice]))],
           ]),
@@ -312,8 +339,8 @@ export const Admin = Html.component({
       });
 
       return LoadedPage(h, words, found, ({ admin, choices }) => {
-        const { createdAt, disabled, email, hasJoined, id, lastLoginAt, leavesAt, name, request, roleId, secondSteps } =
-          admin;
+        const { createdAt, disabled, email, hasJoined, id, isEmergency, lastLoginAt, leavesAt, name } = admin;
+        const { request, roleId, secondSteps } = admin;
         const role = Array.findFirst(choices.roles, (one) => one.id === roleId);
         const mayChange =
           visit.may(needs) &&
@@ -360,6 +387,14 @@ export const Admin = Html.component({
                             icon: "key",
                             href: StaffRoute.LettingIn.href({ params }),
                           },
+                        // It is there for the day on which the service of the company does not answer.
+                        mayChange &&
+                          !disabled &&
+                          (isEmergency || Array.isReadonlyArrayNonEmpty(visit.services)) && {
+                            name: isEmergency ? "asOthers" : "asEmergency",
+                            label: isEmergency ? own.asOthers : own.asEmergency,
+                            icon: "key",
+                          },
                         visit.may("all") && {
                           label: titles.Notes,
                           icon: "note",
@@ -380,6 +415,7 @@ export const Admin = Html.component({
                 figures: Figures(h, [
                   [own.role, h.a.attr("href", StaffRoute.Role.href({ params: { id: roleId } })).children(admin.role)],
                   [own.twoStep, stepsNamed(words, secondSteps)],
+                  [own.emergency, isEmergency ? common.yes : null],
                   [own.lastLogin, lastLoginAt === null ? setup.never : Moment(h, words, lastLoginAt)],
                   [own.addedOn, Day(h, words, format.dayOf(createdAt))],
                 ]),
@@ -449,7 +485,7 @@ export const Admin = Html.component({
                           ),
                         },
                         onEmit: { Sent: () => Message.Closed() },
-                        view: (form) => editing(form, choices),
+                        view: (form) => editing(form, choices, admin),
                       })
                     : isLeaving
                       ? Loaded(h, words, h.queries.admins, (admins) =>
@@ -476,6 +512,7 @@ export const Admin = Html.component({
       ListTimeline.layer,
       EditAdmin.layer,
       SendReset.layer,
+      ChooseEmergency.layer,
       Stay.layer,
       Return.layer,
       DeclineAccess.layer,

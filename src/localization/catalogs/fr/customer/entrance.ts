@@ -21,10 +21,6 @@ export const entrance: CustomerTexts["entrance"] = {
     companyName: "Nom de l’entreprise",
   },
   elsewhere: {
-    working: "Connexion en cours…",
-    connect: (provider: string) => `Associer ${provider}`,
-    account: "Compte",
-    existing: "Compte existant",
     new: "Nouveau compte",
     email: "Adresse e-mail du compte",
     proof: "Confirmation",

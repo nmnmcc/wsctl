@@ -25,6 +25,9 @@ import { told } from "./Orders.ts";
 
 const cookies = { customer: customerCookie, staff: staffCookie };
 
+/** The token of the session that the browser has on a side. */
+export const sessionIn = (realm: Realm) => HttpApiBuilder.securityDecode(cookies[realm]);
+
 /** Has the browser keep the token of a session, for as long as it can last. */
 export const keep = Effect.fnUntraced(function* (realm: Realm, token: Redacted.Redacted) {
   const { settings } = yield* office;
@@ -77,8 +80,7 @@ export const asStranger = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 
 /** Ends the session that the browser still has, before it gets another one or none. */
 const leave = Effect.fnUntraced(function* (realm: Realm) {
-  const token = yield* HttpApiBuilder.securityDecode(cookies[realm]);
-  yield* operation(Sessions.end(token));
+  yield* operation(Sessions.end(yield* sessionIn(realm)));
 });
 
 /** Has the browser go on with the session that someone gets, instead of the one that it had. */
@@ -157,9 +159,7 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
     signInWithPasskey: ({ params: { realm }, payload }) =>
       Effect.flatMap(asStranger(Entrance.signInWithPasskey(realm, payload)), (token) => enter(realm, token)),
     confirm: ({ params: { realm }, payload }) =>
-      Effect.flatMap(HttpApiBuilder.securityDecode(cookies[realm]), (token) =>
-        asStranger(Entrance.confirm(token, payload)),
-      ),
+      Effect.flatMap(sessionIn(realm), (token) => asStranger(Entrance.confirm(token, payload))),
     // Whoever leaves a browser leaves nothing in it that the next one there could finish.
     signOut: ({ params: { realm } }) => Effect.andThen(leave(realm), Effect.andThen(forget(realm), forgetBegun)),
     requestReset: ({ payload: { email } }) => asStranger(Entrance.requestReset(email)),

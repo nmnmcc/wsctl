@@ -48,13 +48,6 @@ export const account: CustomerTexts["account"] = {
     save: "保存",
     done: "確認リンクを送信しました。確認までは現在のアドレスが有効です",
   },
-  /** Above the two that follow. */
-  identities: {
-    disconnect: "連携を解除",
-    question: (name: string) => `${name} との連携を解除`,
-    consequence: "このサービスではログインできなくなります",
-    connect: "連携する",
-  },
   applications: {
     title: "アプリケーション",
     allowed: "許可",

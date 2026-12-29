@@ -722,6 +722,12 @@ export const Activity = Schema.TaggedUnion({
   /** A colleague whose departure was planned stays after all. */
   ColleagueStays: { name: Text },
   ColleagueReturned: { name: Text },
+  /** Somebody came from the service of the company for the first time, and got an account among the staff with it. */
+  ColleagueArrived: { service: Text, role: Text },
+  /** The service of the company said that an administrator has another role from now on. */
+  RoleGivenByService: { service: Text, role: Text },
+  /** A colleague gets in without the service of the company from now on, or not any more. */
+  EmergencyAccountSet: { name: Text, on: Schema.Boolean },
   /** An administrator asked for what their role does not let them do. */
   AccessRequested: { needs: Schema.Array(Need) },
   /** What a colleague asked for was declined. */

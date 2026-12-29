@@ -166,6 +166,7 @@ export const letters: LetterWords = {
     StaffCampaignHalted: "Campanha interrompida: {{event}}",
     StaffServer: "{{event}}",
     StaffVisitorBlocked: "Tentativas demais de acesso como {{email}}",
+    StaffEmergencySignIn: "Conta de emergência de {{actor}} usada",
     StaffDomains: "Diferenças nos registradores",
     StaffKeyEnding: "A chave de API “{{description}}” expira em {{until}}",
     StaffInvitation: "Convite para a equipe da {{company}}",
@@ -328,6 +329,8 @@ export const letters: LetterWords = {
     code_by_mail: "A conta continua como está. Um código de acesso chega por e-mail a este endereço.",
     credit_back: "O valor está disponível novamente na conta.",
     domain_ended: "Assim que o registro liberar o domínio, qualquer pessoa poderá registrá-lo.",
+    emergency:
+      "Todos os outros entram com a conta corporativa. Se ninguém da equipe fez isso, bloqueie a conta e redefina suas formas de acesso.",
     domain_expired:
       "Sites e endereços de e-mail deste domínio talvez não funcionem mais. Depois do último dia para a renovação, outras pessoas podem registrá-lo.",
     draft_waits: "A resposta aguarda no chamado como rascunho.",

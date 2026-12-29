@@ -5,6 +5,7 @@ export const titles: StaffTexts["titles"] = {
   Queue: "À traiter",
   Done: "Terminé",
   SignIn: "Se connecter",
+  SignInWith: "Connexion",
   Recover: "Récupérer la connexion",
   ChoosePassword: "Compte de l’équipe",
   Installation: "Configurer wsctl",

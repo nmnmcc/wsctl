@@ -49,13 +49,6 @@ export const account = {
     save: "Save",
     done: "Confirmation link sent; the current address stays until then",
   },
-  /** Above the two that follow. */
-  identities: {
-    disconnect: "Disconnect",
-    question: (name: string) => `Disconnect ${name}`,
-    consequence: "No longer usable for signing in",
-    connect: "Connect",
-  },
   applications: {
     title: "Applications",
     allowed: "Allowed",

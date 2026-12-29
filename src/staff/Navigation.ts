@@ -61,7 +61,7 @@ interface Linked extends Entry {
   readonly icon: IconName;
 }
 
-export type Session = Pick<StaffSession, "permissions" | "needsSecondStep">;
+export type Session = Pick<StaffSession, "permissions" | "needsSecondStep" | "needsService">;
 type Hub = StaffTexts["setup"]["hub"];
 
 /** A page on which something is set up. Most sections of the rules have a page of their own, and the connections one list for each kind. */
@@ -340,8 +340,10 @@ const all: ReadonlyArray<Section> = [
 ];
 
 /** Whether an administrator may see a page. */
-export const maySee = ({ needsSecondStep, permissions }: Session, tag: StaffRoute["_tag"]): boolean => {
+export const maySee = ({ needsSecondStep, needsService, permissions }: Session, tag: StaffRoute["_tag"]): boolean => {
   const needed = needs[tag];
+  // Whoever has to come from the service of the company first does nothing else before, and is shown only the way there.
+  if (needsService) return false;
   if (needed === "self") return true;
   return (
     !needsSecondStep && (needed === "any" || Array.every(Array.ensure(needed), (each) => grants(permissions, each)))

@@ -16,7 +16,7 @@ import { NotFound, Refused } from "#domain/Errors";
 import type { AdminId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { Person } from "#domain/Person";
-import type { Email } from "#domain/Text";
+import type { Email, Slug } from "#domain/Text";
 import type { SignInNotice, SignInWay } from "#domain/Vocabulary";
 
 import { Actor } from "./Actor.ts";
@@ -39,8 +39,8 @@ export interface Login {
   readonly totpSince: DateTime.Utc | null;
   /** The names that their devices know their passkeys by, and whether each is enough alone. */
   readonly passkeys: ReadonlyArray<{ readonly credential: Uint8Array; readonly isVerified: boolean }>;
-  /** The accounts at other services with which they can sign in now. */
-  readonly identities: ReadonlyArray<unknown>;
+  /** The accounts at other services with which they can sign in now, in the order in which they were connected. */
+  readonly identities: ReadonlyArray<{ readonly provider: { readonly name: string; readonly slug: Slug } }>;
   /** Whether they want to get in with codes from a mail, which nobody of the staff does. */
   readonly mailCodes: boolean;
   /** What they have mails about. */
@@ -77,6 +77,14 @@ const ownWays = ({ identities, passkeys, passwordHash }: Login): ReadonlyArray<S
   ...Array.map(identities, () => "service" as const),
 ];
 
+/**
+ * Whether someone gets in by themselves only with two things: with a passkey that asks who holds it, or with a password and
+ * something else.
+ */
+export const isSafe = (login: Login): boolean =>
+  Array.some(login.passkeys, ({ isVerified }) => isVerified) ||
+  (Predicate.isNotNull(login.passwordHash) && isTwoStep(login));
+
 /** Whether someone has set up nothing yet, so that they need a link that still works. */
 export const isInvited = (login: Login): boolean => Array.isReadonlyArrayEmpty(ownWays(login));
 
@@ -110,7 +118,15 @@ const columns = {
   signInNotices: true,
   knownSince: true,
 } as const;
-const devices = { passkeys: { columns: { credential: true, isVerified: true } } } as const;
+const means = {
+  passkeys: { columns: { credential: true, isVerified: true } },
+  identities: {
+    columns: {},
+    where: { provider: { enabled: true } },
+    orderBy: { createdAt: "asc" },
+    with: { provider: { columns: { name: true, slug: true } } },
+  },
+} as const;
 
 /** What tells whether the address of someone is theirs. */
 export const proof = {
@@ -151,11 +167,10 @@ type Key<Id> = { readonly email: Email } | { readonly id: Id };
 
 export const adminBy = Effect.fnUntraced(function* (where: Key<AdminId>) {
   const { read } = yield* Database;
-  const found = yield* read.query.admins.findFirst({ where, columns: { ...columns, disabled: true }, with: devices });
+  const found = yield* read.query.admins.findFirst({ where, columns: { ...columns, disabled: true }, with: means });
   return Option.map(Option.fromUndefinedOr(found), ({ id, disabled, ...rest }): Login => ({
     ...rest,
     person: { _tag: "Admin", id },
-    identities: [],
     mailCodes: false,
     verifiedAt: null,
     secondStepsEndAt: null,
@@ -168,7 +183,7 @@ export const userBy = Effect.fnUntraced(function* (where: Key<UserId>) {
   const found = yield* read.query.users.findFirst({
     where,
     columns: { ...columns, mailCodes: true, verifiedAt: true, secondStepsEndAt: true },
-    with: { ...devices, identities: { columns: { subject: true }, where: { provider: { enabled: true } } } },
+    with: means,
   });
   return Option.map(Option.fromUndefinedOr(found), ({ id, ...rest }): Login => ({
     ...rest,
@@ -317,6 +332,7 @@ export const subjectIn = ({
 
 type Owned =
   | typeof tables.formerPasswords
+  | typeof tables.identities
   | typeof tables.passkeys
   | typeof tables.recoveryCodes
   | typeof tables.sessions

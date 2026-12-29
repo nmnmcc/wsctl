@@ -591,6 +591,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ColleagueLeaving: ({ at, name }) => `Scheduled the locking of the account of ${name} on ${format.instant(at)}`,
   ColleagueStays: ({ name }) => `Cancelled the locking of the account of ${name}`,
   ColleagueReturned: ({ name }) => `Unlocked the account of ${name}`,
+  ColleagueArrived: ({ role, service }) => `First sign-in with ${service}, with the role ${role}`,
+  RoleGivenByService: ({ role, service }) => `Role ${role} from ${service}`,
+  EmergencyAccountSet: ({ name, on }) =>
+    on ? `Made ${name} an emergency account` : `Ended ${name} as an emergency account`,
   AccessRequested: () => "Requested more permissions",
   AccessDeclined: ({ name }) => `Declined the permission request of ${name}`,
   LookedAsRole: ({ name }) => `Viewed the pages as the role ${name}`,

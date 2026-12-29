@@ -10,6 +10,7 @@ import { CustomerSide } from "#domain/api/CustomerSide";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Event } from "#domain/Hooks";
 import type {
+  AdminId,
   AnnouncementId,
   ApiKeyId,
   CalendarEventId,
@@ -300,6 +301,7 @@ export const staffReportPage = (name: ReportName, span: Span | null) =>
 export const staffExportPage = (id: ExportId) => link(() => StaffRoute.Export.href({ params: { id } }));
 export const staffServersPage = link(() => StaffRoute.Servers.href());
 export const staffBlocksPage = link(() => StaffRoute.Blocks.href());
+export const staffAdminPage = (id: AdminId) => link(() => StaffRoute.Admin.href({ params: { id } }));
 
 const tokenPages = {
   invite: "Invitation",
@@ -313,7 +315,8 @@ const tokenPages = {
 export const consentPage = (request: string) => link(() => CustomerRoute.Consent.href({ search: { request } }));
 
 /** Where a service with which customers sign in sends them back to. */
-export const signInReturnPage = (slug: Slug) => link(() => CustomerRoute.SignInWith.href({ params: { slug } }));
+export const signInReturnPage = (realm: Realm, slug: Slug) =>
+  link(() => (realm === "staff" ? StaffRoute : CustomerRoute).SignInWith.href({ params: { slug } }));
 
 /** Where a link leads that lets a customer into an account, choose a password, or verify an address. */
 export const tokenPage = (purpose: keyof typeof tokenPages, token: Redacted.Redacted) =>

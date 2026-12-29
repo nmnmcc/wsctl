@@ -354,7 +354,8 @@ shown first and count only after **Done**, which has to come within an hour. Unt
 left without any if the page closes in between.
 
 You can **demand** a second step of all staff and of all customers, in **Settings → Sign-in and security**. Whoever has
-none then sets one up before anything else, also if they were signed in already, and cannot remove the last one. API
+none then sets one up before anything else, also if they were signed in already, and cannot remove the last one. Staff who come from [the service of your
+company](#staff-with-the-account-of-your-company) need none here if you say that it asks for enough. API
 keys go on as before, because programs have nothing to show. Without the demand, look in **Settings → Administrators**
 who has one, and whether it is a passkey or an authenticator.
 
@@ -618,7 +619,69 @@ nothing else gets in with a [code from a mail](#signing-in), also if they had sw
 make a connection one to another service or another issuer: the accounts that people connected were accounts there, so they
 are forgotten, and people connect the ones that they have at the new place.
 
-Staff do not sign in with other services.
+### Staff with the account of your company
+
+If your company has one place that knows who works there, such as Google Workspace, Microsoft Entra ID, Okta or Keycloak, your
+staff sign in with it: nobody needs another password, and whoever leaves is out once their account there is gone. You set
+it up like a [service for customers](#with-other-services), and choose **Staff** under **Used by**. It takes the right to change
+settings and the right to change administrators. A service is for customers or for staff, never for both, and its redirect
+URL says which.
+
+**Who gets a role** is up to you:
+
+- Without an entry under **Roles by group**, colleagues give the roles in wsctl, as before. Everybody has to be there
+  already, and connects their account at the service with the one that they have.
+- With entries, the service says in which groups somebody is, and the first entry that fits gives the role. That
+  happens **each time** they sign in with it, so that a role that was changed here lasts until then. Whoever is in none of the
+  groups does not get in, and is signed out everywhere if they have an account. You can only give out roles that may do
+  no more than you.
+
+**Group claim** is the name under which the service tells the groups. A name with dots leads to what is inside of something
+else. If the service does not say anything by that name, nobody gets in with it, nobody loses anything, and the page of
+the service says so.
+
+| Service            | Group claim                      | What stands under **Group**                                                                                       |
+| ------------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Google Workspace   | `hd`                             | Your domain, such as `example.com`. Google tells no groups, so everybody gets the same role                       |
+| Microsoft Entra ID | `roles`                          | The value of an _app role_ of the app registration, which you assign to people or groups under _Enterprise apps_  |
+|                    | `groups`                         | The object ID of a group, once you have added the _groups claim_ under _Token configuration_                      |
+| Okta               | `groups`                         | The name of a group, once the app has a _groups claim_ of that name                                               |
+| Keycloak           | `realm_access.roles` or `groups` | The name of a role or a group, once a mapper of the client adds it to the ID token or to the answer of _userinfo_ |
+
+At Microsoft, enter the issuer of your own directory, as anybody can have an account in some other. Prefer app roles there:
+Entra ID leaves out the groups of somebody who is in more than 200 of them. At Google, always enter your domain as a group.
+Without it, any Google account could be connected that a colleague happens to have. GitHub cannot say who works for you,
+and is not there for staff.
+
+**New accounts** makes an account for whoever comes for the first time and gets a role by an entry. Somebody who has one
+already with the same address is not taken for the same person, as an address proves nothing. They sign in as before, once, and
+connect the two. Whoever was invited can accept the invitation with the service instead of a password.
+
+**Two-step sign-in here as well** asks for the [second step](#two-steps) in wsctl after the service. Without it, what the service
+asks for is enough, also if you demand a second step of all staff. So untick it only if the service asks for two things itself.
+
+**Required for staff** lets nobody of the staff any further without the service. A password or a passkey then leads only to a page
+from which they go to the service. Those who are signed in already go there as well before anything else.
+[API keys](api.md) go on, as programs have no account there: look under **Settings → API keys** when somebody leaves.
+
+One day the service is out of order, or its secret is over. That is what an **emergency account** is for. It gets in as before,
+and the service never changes its role. Before you can require the service there has to be at least one, which the database
+sees to for as long as you do. You make one with **Make emergency account** in the menu of an administrator. It has to have
+full access and to show two things, or a passkey that makes sure who holds it. Whenever somebody signs in with one while the service is required, all who see to administrators [get a
+mail](mail.md#what-is-sent-and-to-whom), unless they have turned off **Security alerts**. Make it an account of its own, keep its passkey in a safe, and try it once a year. If that is lost too, [`wsctl unlock`](operating.md#locked-out) on the server lets
+everybody in without the service.
+
+Whoever has only the service, and no password or passkey here, shows there again who they are [before what weighs
+much](#before-what-weighs-much). That opens another window, and the page that asked goes on by itself. wsctl
+has the service ask them anew. Google and Entra ID do not always say whether they did.
+
+The page of the service lists your staff: who has connected which account, with what else they get in, and who has an
+emergency account. If you stop offering it, tick **Notify them by email**, so that those who have nothing else get a link with which
+they set something up.
+
+wsctl learns that somebody has left when they come from the service the next time, and not before. Until then their [session
+goes on](#how-long-and-where), at most as long as you choose. So lock the account of a [colleague who
+leaves](#colleagues-who-leave) as well.
 
 ### In your other applications
 
@@ -808,7 +871,7 @@ tried what, and forgets it in the night after it has stopped to count. The addre
 After **three failed attempts** to sign in as staff within 15 minutes, nobody can sign in as staff with a password from there
 for 15 minutes. A passkey still works. Wrong passwords count for whatever address, so that nobody learns whose is one of
 staff, and so do wrong second steps. Whoever comes in takes back only their own wrong passwords. Who is told are
-the administrators who may do everything and want mails about **Many failed staff sign-ins**, once in an hour at
+the administrators who may do everything and want mails about **Security alerts**, once in an hour at
 most. All three numbers, and whether there is such a pause at all, are in **Settings → Sign-in and security**.
 
 In **Settings → Block list** you add rules of your own, with a reason for your colleagues and an end if you like. A rule is about
@@ -945,6 +1008,8 @@ who writes SQL by hand:
 - The books of an account go to another only as a whole, when two accounts [become one](billing.md#two-accounts-of-one-customer),
   and only in the same currency.
 - An account that was [erased](#erasing-a-customer) says nothing of its customer. The books, which keep it, stay as they were.
+- Somebody who may do everything can always sign in. While the staff need the service of their company, one of them has an
+  [emergency account](#staff-with-the-account-of-your-company) that gets in without it.
 
 This is what PostgreSQL answers to somebody who tries, once the first invoice is paid:
 

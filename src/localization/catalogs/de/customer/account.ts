@@ -49,13 +49,6 @@ export const account: CustomerTexts["account"] = {
     save: "Speichern",
     done: "Bestätigungslink gesendet; bis dahin gilt die alte Adresse",
   },
-  /** Above the two that follow. */
-  identities: {
-    disconnect: "Trennen",
-    question: (name: string) => `${name} trennen`,
-    consequence: "Keine Anmeldung mehr damit",
-    connect: "Verbinden",
-  },
   applications: {
     title: "Anwendungen",
     allowed: "Erlaubt",
