@@ -89,6 +89,19 @@ export const document: Messages["document"] = {
     bank: "Banque",
     reference: "Référence du virement",
   },
+  mandate: {
+    title: "Mandat de prélèvement SEPA",
+    agreement: (creditor) =>
+      `En donnant ce mandat, vous autorisez (A) ${creditor} à envoyer des instructions à votre banque pour débiter votre compte, et (B) votre banque à débiter votre compte conformément aux instructions de ${creditor}. Vous bénéficiez du droit d’être remboursé par votre banque selon les conditions décrites dans la convention que vous avez passée avec elle. Une demande de remboursement doit être présentée dans les 8 semaines suivant la date de débit de votre compte.`,
+    notice: (days) =>
+      plural(days, {
+        one: `Au plus tard ${days.text} jour avant chaque prélèvement, vous recevez un e-mail qui en indique le montant et la date.`,
+        many: `Au plus tard ${days.text} de jours avant chaque prélèvement, vous recevez un e-mail qui en indique le montant et la date.`,
+        other: `Au plus tard ${days.text} jours avant chaque prélèvement, vous recevez un e-mail qui en indique le montant et la date.`,
+      }),
+    creditorId: "Identifiant créancier SEPA",
+    reference: "Référence unique du mandat",
+  },
   page: (page, pages) => `Page ${page} sur ${pages}`,
   ticket: "Demande",
   openedAt: "Ouverte",

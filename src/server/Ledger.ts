@@ -11,6 +11,7 @@
  */
 import { eq } from "drizzle-orm";
 import { Array, Context, Effect, Option, pipe, Predicate, Struct } from "effect";
+import type { SecureRandom } from "effect/crypto";
 
 import * as Amount from "#domain/Amount";
 import { type CalendarDate, max } from "#domain/CalendarDate";
@@ -36,6 +37,7 @@ import {
   auditAccount,
   first,
   known,
+  type Herald,
   type Newsdesk,
   Office,
   officeWording,
@@ -43,6 +45,7 @@ import {
 import { Registry } from "./plugins/Registry.ts";
 import * as Tokens from "./security/Tokens.ts";
 import type { Vault } from "./security/Vault.ts";
+import type { Site } from "./Site.ts";
 
 export type Invoice = typeof tables.invoices.$inferSelect & {
   readonly items: ReadonlyArray<typeof tables.invoiceItems.$inferSelect>;
@@ -86,7 +89,19 @@ type Delivering = (
 ) => Effect.Effect<
   void,
   Failure | Refused,
-  Writer | Database | Office | Actor | Account | Jobs | Newsdesk | Delivery | Registry | Vault
+  | Account
+  | Actor
+  | Database
+  | Delivery
+  | Herald
+  | Jobs
+  | Newsdesk
+  | Office
+  | Registry
+  | SecureRandom.SecureRandom
+  | Site
+  | Vault
+  | Writer
 >;
 
 /** What a payment changes besides the books. */

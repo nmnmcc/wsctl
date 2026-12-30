@@ -27,6 +27,7 @@ import { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { isWrongIban } from "#domain/BankTransfers";
 import type { CalendarDate } from "#domain/CalendarDate";
+import { debitCurrency, isCreditorId, isDebitable } from "#domain/Debits";
 import { NotFound, Refused } from "#domain/Errors";
 import {
   type CorrectionId,
@@ -493,7 +494,7 @@ const bookOther = Effect.fnUntraced(function* (
         if (event._tag === "Paid") return yield* bookPayment(gateway, event);
         const ids = yield* aboutOf(payableId);
         if (event._tag === "Pending") {
-          const waiting = yield* Effect.forEach(ids, (id) => Holds.wait(id, named));
+          const waiting = yield* Effect.forEach(ids, (id) => Holds.wait(id, named, event.until));
           return Array.some(waiting, Boolean) ? yield* tellHowItStands("PaymentPending", payableId) : undefined;
         }
         yield* Payables.noteAttempt(payableId, true);
@@ -636,6 +637,11 @@ const bookAll = Effect.fnUntraced(function* (gateway: GatewayName, events: Reado
 /** Books what a processor has answered. Answers whether money has moved: if not, it will be told later. */
 const book = (gateway: GatewayName, events: ReadonlyArray<Event>) =>
   Effect.map(byItself(gateway, bookAll(gateway, events, unasked)), Struct.get("isBooked"));
+
+/** Books what the operator's own bank has told, as a processor would tell it. Told again, it changes nothing. */
+export const hear = Effect.fn("Payments.hear")((gateway: GatewayName, event: Event) =>
+  Effect.asVoid(byItself(gateway, bookOrKeep(gateway, event, unasked))),
+);
 
 /** How often one customer, or whoever has a link, may have processors do something. Stolen cards need many tries. */
 const tries = { limit: 30, window: "1 hour" } as const;
@@ -876,16 +882,20 @@ export const checkout = Effect.fn("Payments.checkout")(function* (
  * Saves the settings of a provider. One that takes only some currencies is
  * switched on only if one of them is on offer, in which customers pay or into
  * which their way converts. Nobody is told to send money to an IBAN that is
- * none.
+ * none, and nobody is debited for somebody whom the banks do not know.
  */
 export const saveGateway = (input: ModuleInput) =>
   Modules.saveGateway(
     input,
     Effect.fnUntraced(function* (opened) {
-      const { currencies } = opened;
-      if ("instructions" in opened && isWrongIban(opened.instructions.payee?.number ?? "")) {
+      const creditor = "debits" in opened ? opened.debits.creditor : undefined;
+      const currencies = creditor === undefined ? opened.currencies : [debitCurrency];
+      const account = "instructions" in opened ? (opened.instructions.payee?.number ?? "") : "";
+      if (isWrongIban(account) || (creditor !== undefined && !isDebitable(creditor.number))) {
         return yield* Ledger.refuse("iban_wrong");
       }
+      if (creditor !== undefined && !isCreditorId(creditor.identifier))
+        return yield* Ledger.refuse("creditor_id_wrong");
       const offered = yield* Currencies.list;
       return currencies === undefined || Array.some(offered, ({ code }) => Array.contains(currencies, code))
         ? undefined

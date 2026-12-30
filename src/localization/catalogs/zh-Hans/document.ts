@@ -87,6 +87,14 @@ export const document: Messages["document"] = {
     bank: "开户行",
     reference: "转账附言",
   },
+  mandate: {
+    title: "SEPA 直接扣款授权书",
+    agreement: (creditor) =>
+      `提交本授权书即表示您授权：(A) ${creditor} 向您的银行发出从您的账户扣款的指示；(B) 您的银行按照 ${creditor} 的指示从您的账户扣款。根据您与银行之间协议的条款，您有权要求银行退款。退款须在账户扣款之日起 8 周内提出。`,
+    notice: (days) => `每次扣款前至少 ${days.text} 天，您会收到注明金额和日期的邮件。`,
+    creditorId: "债权人识别号",
+    reference: "授权编号",
+  },
   page: (page, pages) => `第 ${page} 页，共 ${pages} 页`,
   ticket: "工单",
   openedAt: "创建时间",

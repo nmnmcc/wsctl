@@ -73,6 +73,7 @@
     "@nmnmcc/wsctl-proxmox": "workspace:*",
     "@nmnmcc/wsctl-pterodactyl": "workspace:*",
     "@nmnmcc/wsctl-resellerclub": "workspace:*",
+    "@nmnmcc/wsctl-sepa-debit": "workspace:*",
     "@nmnmcc/wsctl-solusvm1": "workspace:*",
     "@nmnmcc/wsctl-solusvm2": "workspace:*",
     "@nmnmcc/wsctl-stripe": "workspace:*",

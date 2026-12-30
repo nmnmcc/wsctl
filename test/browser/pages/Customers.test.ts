@@ -67,6 +67,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           `${shared}/transfer/banktransfer`,
           at("/pay/token"),
           at("/payment-method/token"),
+          at("/mandate/token"),
           at("/consent/stopped?why=address"),
         ]);
         const context = yield* visitor(browser, { baseURL: url, locale: "de" });

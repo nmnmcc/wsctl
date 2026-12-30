@@ -64,7 +64,10 @@ export const billing = {
     pending: "Payment under way",
     /** Beside it, for whoever has left the page of the provider without paying. */
     payAgain: "Pay again",
+    awaitedUntil: "Payment awaited until",
+    takenOn: "Debit date",
     awaited: "Payment under way, may take a few days",
+    awaitedOn: (day: string) => `Payment under way, debited on ${day}`,
     failed: "Payment failed",
     payAmount: (amount: string) => `Pay ${amount}`,
     noWay: "No payment method for this invoice",
@@ -159,6 +162,14 @@ export const billing = {
     atMost: (maximum: string) => `At most ${maximum}`,
     between: (minimum: string, maximum: string) => `From ${minimum} to ${maximum}`,
     empty: "No changes",
+  },
+  mandate: {
+    holder: "Account holder",
+    creditor: "Payee",
+    first: "First debit",
+    on: (number: string, amount: string, day: string) => `${number}: ${amount} on ${day}`,
+    give: "Give mandate",
+    over: "Page expired",
   },
   payMethods: {
     left: "Payment method saved",

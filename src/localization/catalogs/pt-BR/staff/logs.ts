@@ -160,6 +160,7 @@ export const logs: StaffTexts["logs"] = {
       tax_rates: "Aplicar as alíquotas publicadas",
       exchange_rates: "Atualizar as taxas de câmbio",
       costs: "Ler dos registradores os custos das extensões de domínio",
+      debits: "Preparar débitos diretos e registrar os cobrados",
       settlements: "Ler os repasses dos provedores de pagamento",
       reprice: "Atualizar os preços de domínios premium",
       price_change: "Anunciar novos preços e colocá-los na loja",

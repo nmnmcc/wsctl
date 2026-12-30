@@ -17,6 +17,9 @@ export const Variable = Schema.Literals([
   "amount",
   "at",
   "awaitedUntil",
+  "collectOn",
+  "creditorId",
+  "mandate",
   "balance",
   "change",
   "changes",
@@ -296,7 +299,7 @@ const ofMessages = {
   SuspensionMoved: ["invoice", "balance", "dueOn", "holdings", "day", "suspendOn", "transfer", "link"],
   InvoiceHeld: ["invoice", "event", "balance", "dueOn", "awaitedUntil", "holdings", "suspendOn", "transfer", "link"],
   InvoicePaid: ["invoice", "items", "lines", "total", "paidOn", "payMethod", "link"],
-  PaymentPending: ["invoice", "balance", "awaitedUntil", "link"],
+  PaymentPending: ["invoice", "balance", "awaitedUntil", "collectOn", "payMethod", "mandate", "creditorId", "link"],
   PaymentFailed: [
     "invoice",
     "holdings",

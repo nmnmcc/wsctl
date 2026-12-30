@@ -100,14 +100,38 @@ export interface Named {
  * What it told before counts once, and a payment that has begun takes the
  * place of one that the customer has only spoken of. Answers whether it is news.
  */
-export const wait = Effect.fn("Holds.wait")(function* (id: InvoiceId, { gateway, reference }: Named) {
+export const wait = Effect.fn("Holds.wait")(function* (
+  id: InvoiceId,
+  { gateway, reference }: Named,
+  /** The day by which its processor knows what became of it. Otherwise it is waited for as long as for any. */
+  knownBy?: CalendarDate.CalendarDate,
+) {
   const { settings, today } = yield* Office;
   const invoice = yield* Ledger.invoiceOf(id);
   const isOver = invoice.status !== "unpaid" || (yield* Ledger.isKnown(gateway, reference));
   if (isOver || invoice.hold?._tag === "Payment" || invoice.hold?._tag === "Collections") return false;
-  const until = CalendarDate.addDays(today, settings.paymentWaitDays);
+  const until = knownBy ?? CalendarDate.addDays(today, settings.paymentWaitDays);
   yield* hold(invoice, { _tag: "Payment", gateway, reference, until });
   return true;
+});
+
+/** Waits longer for a payment that is taken later than its customer was told. */
+export const extend = Effect.fn("Holds.extend")(function* (
+  invoices: ReadonlyArray<Pick<Ledger.Invoice, "hold" | "id">>,
+  { gateway, reference }: Named,
+  until: CalendarDate.CalendarDate,
+) {
+  yield* Effect.forEach(
+    invoices,
+    (invoice) =>
+      invoice.hold?._tag === "Payment" &&
+      invoice.hold.gateway === gateway &&
+      invoice.hold.reference === reference &&
+      invoice.hold.until < until
+        ? set(invoice, { ...invoice.hold, until })
+        : Effect.void,
+    { discard: true },
+  );
 });
 
 /** Why a payment did not go through: in the words of its processor, and as whoever pays is told it. */

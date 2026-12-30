@@ -13,6 +13,7 @@ import { EntranceApi } from "./Entrance.ts";
 import { ForwardConsentsApi } from "./ForwardConsents.ts";
 import { ElsewhereApi } from "./Identities.ts";
 import { FollowingApi, NewsApi, OwnMailsApi } from "./Mails.ts";
+import { MandatesApi } from "./Mandates.ts";
 import { MethodLinksApi } from "./MethodLinks.ts";
 import { OrdersApi } from "./Orders.ts";
 import { PaymentLinksApi } from "./PaymentLinks.ts";
@@ -46,6 +47,7 @@ const customer = HttpApi.make("customer")
     BillingApi,
     PaymentLinksApi,
     MethodLinksApi,
+    MandatesApi,
     AffiliateApi,
     AffiliateLinksApi,
   )

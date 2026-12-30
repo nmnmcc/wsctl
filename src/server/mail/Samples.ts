@@ -127,6 +127,9 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
   return {
     amount: money(25),
     awaitedUntil: format.day(addDays(today, 14)),
+    collectOn: format.day(addDays(today, 5)),
+    creditorId: "DE98ZZZ09999999999",
+    mandate: "K7Q2M4XW9T3B",
     at: format.instantWithZone(now),
     balance,
     closing: money(-8),

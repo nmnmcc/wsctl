@@ -41,7 +41,7 @@ export const Moves = <M>(
       : [
           {
             key: "awaited",
-            day: null,
+            day: awaited.on,
             way: awaited.gateway === null ? "" : moduleName(awaited.gateway, naming),
             state: HoldBadge(h, words, hold === "Transfer" ? "Transfer" : "Payment"),
             reference: awaited.reference ?? "",
@@ -107,7 +107,8 @@ export const Moves = <M>(
         columns: [
           { name: document.day, cell: ({ day }) => day !== null && Day(h, words, day) },
           { name: document.method, cell: ({ way }) => way },
-          { name: list.status, cell: ({ state }) => state },
+          // Of a payment that is under way this alone is always known.
+          { name: list.status, isName: true, cell: ({ state }) => state },
           {
             name: document.reference,
             cell: ({ href, reference }) => (href === null ? reference : h.a.attr("href", href).children(reference)),

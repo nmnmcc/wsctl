@@ -17,7 +17,7 @@ import { Database } from "./database/Database.ts";
 import { ticketFees, tickets } from "./database/schema/index.ts";
 import * as Jobs from "./Jobs.ts";
 import { balanceOf } from "./Ledger.ts";
-import { Herald, lockAccounts, operation } from "./Operation.ts";
+import { Herald, lockAccounts, operation, unheard } from "./Operation.ts";
 import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
 import { permitted } from "./Staff.ts";
 
@@ -181,8 +181,7 @@ export const witnessed = Effect.fn("Consequences.witnessed")(function* <A, E, R>
     }),
   ).pipe(
     Effect.provideService(Jobs.Jobs, jobs),
-    // Nobody hears of what does not happen.
-    Effect.provideService(Herald, Herald.of({ tell: () => Effect.void })),
+    Effect.provideService(Herald, unheard),
     Effect.catchTag("Undone", () => Effect.void),
   );
   return yield* Deferred.await(found);

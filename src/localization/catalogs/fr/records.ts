@@ -290,6 +290,14 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       many: `${format.number(count)} d’encaissements bancaires rouverts`,
       other: `${format.number(count)} encaissements bancaires rouverts`,
     }),
+  DebitFileMade: ({ amount, count, name }) =>
+    plural(format.count(count), {
+      one: `Fichier de prélèvements ${name} créé : ${format.number(count)} prélèvement, ${format.money(amount)}`,
+      many: `Fichier de prélèvements ${name} créé : ${format.number(count)} de prélèvements, ${format.money(amount)}`,
+      other: `Fichier de prélèvements ${name} créé : ${format.number(count)} prélèvements, ${format.money(amount)}`,
+    }),
+  DebitFileHandedIn: ({ name }) => `Fichier de prélèvements ${name} remis à la banque`,
+  DebitFileWithdrawn: ({ name }) => `Fichier de prélèvements ${name} abandonné`,
   InvoicesGathered: ({ amount, invoices }) =>
     `${format.list(invoices)} réunies pour un seul paiement de ${format.money(amount)}`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>

@@ -101,6 +101,7 @@ import * as CustomFields from "../CustomFields.ts";
 import * as DailyHistory from "../DailyHistory.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
+import * as Debits from "../Debits.ts";
 import * as Dispatches from "../Dispatches.ts";
 import * as Domains from "../Domains.ts";
 import * as Endings from "../Endings.ts";
@@ -1550,7 +1551,30 @@ const abouts = {
     // It may have come, or failed, before the mail is written.
     const [hold] = Array.flatMap(invoices, ({ hold: each }) => (each?._tag === "Payment" ? [each] : []));
     if (hold === undefined) return yield* new NotFound();
-    return { facts: (wording) => ({ ...facts(wording), awaitedUntil: wording.format.day(hold.until) }) };
+    // Of what is taken from their bank account customers are told before: how much, on which day, and with which mandate.
+    const debit = yield* Debits.underWay(message.payableId);
+    return {
+      facts: (wording) => {
+        const { day } = wording.format;
+        return debit === null
+          ? {
+              ...facts(wording),
+              awaitedUntil: day(hold.until),
+              collectOn: "",
+              payMethod: "",
+              mandate: "",
+              creditorId: "",
+            }
+          : {
+              ...facts(wording),
+              awaitedUntil: "",
+              collectOn: day(debit.day),
+              payMethod: debit.account,
+              mandate: debit.mandate,
+              creditorId: debit.creditorId,
+            };
+      },
+    };
   }),
   PaymentFailed: Effect.fnUntraced(function* (message) {
     const { facts, invoices } = yield* aboutPayable(message);

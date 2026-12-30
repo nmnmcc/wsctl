@@ -71,9 +71,11 @@ type Plain = Extract<
   | "balance"
   | "chargeOn"
   | "closing"
+  | "collectOn"
   | "commission"
   | "commissionFor"
   | "credit"
+  | "creditorId"
   | "customer"
   | "daysLate"
   | "deposit"
@@ -97,6 +99,7 @@ type Plain = Extract<
   | "ip"
   | "issuedOn"
   | "limit"
+  | "mandate"
   | "maturing"
   | "member"
   | "metric"
@@ -405,7 +408,18 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   SuspensionMoved: [rows("balance", "dueOn", maybe("holdings"), maybe("formerDay"), "suspendOn"), transfer, link],
   InvoiceHeld: [rows("balance", "dueOn", maybe("awaitedUntil"), maybe("holdings"), maybe("suspendOn")), transfer, link],
   InvoicePaid: [cost, rows("paidOn", maybe("payMethod")), link],
-  PaymentPending: [rows("invoice", "balance", "awaitedUntil"), link],
+  PaymentPending: [
+    rows(
+      "invoice",
+      "balance",
+      maybe("collectOn"),
+      maybe("payMethod"),
+      maybe("mandate"),
+      maybe("creditorId"),
+      maybe("awaitedUntil"),
+    ),
+    link,
+  ],
   PaymentFailed: [
     rows(
       maybe("holdings"),

@@ -64,6 +64,7 @@ export const titles: CustomerTexts["titles"] = {
   SharedPayment: "Pagamento",
   SharedTransfer: "Transferência bancária",
   MethodLink: "Adicionar forma de pagamento",
+  Mandate: "Débito direto SEPA",
   PayMethods: "Formas de pagamento",
   Quotes: "Orçamentos",
   Quote: "Orçamento",

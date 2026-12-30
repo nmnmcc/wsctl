@@ -391,6 +391,7 @@ export const CustomerRoute = Route.union({
     search: { payment: Schema.optional(Unpaid) },
   }),
   /** Where somebody leaves a payment method for a customer, as staff have asked them for with a link. */
+  Mandate: Route.make("/mandate/:token", { params: { token: Schema.String } }),
   MethodLink: Route.make("/payment-method/:token", {
     params: { token: Schema.String },
     search: { kept: Schema.optional(KeptOutcome) },
@@ -489,6 +490,7 @@ const open: ReadonlyArray<Name> = [
   "Unsubscribe",
   "SharedPayment",
   "SharedTransfer",
+  "Mandate",
   "MethodLink",
   "NewTicket",
   "LostTicket",

@@ -243,6 +243,8 @@ describe("The contract", () => {
       "paymentLinks.documentXml",
       "methodLinks.view",
       "methodLinks.keep",
+      "mandates.view",
+      "mandates.give",
       "affiliateLinks.visit",
       "store.front",
       "store.section",

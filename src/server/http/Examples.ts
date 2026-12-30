@@ -136,6 +136,8 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   locality: ["Berlin"],
   location: ["Frankfurt"],
   "mail template.name": ["Planned work"],
+  mandate: ["7KXQ2MB4T9WA"],
+  "mandate.number": ["DE02 1203 0000 0000 2020 51"],
   mailbox: ["info@example.com", "info"],
   "mailbox.address": ["info@example.com"],
   message: ["Every page has taken ten seconds since this morning."],

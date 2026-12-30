@@ -37,6 +37,7 @@ const {
   customerNotes,
   customers,
   dataRequests,
+  debits,
   disputes,
   domains,
   errands,
@@ -51,6 +52,7 @@ const {
   mergers,
   orderAssessments,
   orders,
+  mandates,
   methodLinks,
   passes,
   paymentLinks,
@@ -329,6 +331,9 @@ const sourcesOf = (
       receiptAddresses: own(receiptAddresses, receiptAddresses.customerId),
       creditEntries: own(creditEntries, creditEntries.customerId),
       payoutRequests: own(payoutRequests, payoutRequests.customerId),
+      // What they have let be taken from their bank account, and what was. The number of the account is sealed, and stays out.
+      mandates: own(mandates, mandates.customerId),
+      debits: own(debits, debits.customerId),
       disputes: own(disputes, disputes.customerId),
       // What their bank has told with the money, and by what their payments are known.
       bankEntries: of(

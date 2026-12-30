@@ -192,6 +192,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       one: `Reopened ${format.number(count)} bank payment`,
       other: `Reopened ${format.number(count)} bank payments`,
     }),
+  DebitFileMade: ({ amount, count, name }) =>
+    plural(format.count(count), {
+      one: `Created debit file ${name}: ${format.number(count)} direct debit, ${format.money(amount)}`,
+      other: `Created debit file ${name}: ${format.number(count)} direct debits, ${format.money(amount)}`,
+    }),
+  DebitFileHandedIn: ({ name }) => `Handed debit file ${name} in at the bank`,
+  DebitFileWithdrawn: ({ name }) => `Discarded debit file ${name}`,
   InvoicesGathered: ({ amount, invoices }) =>
     `Combined ${format.list(invoices)} into one payment of ${format.money(amount)}`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>

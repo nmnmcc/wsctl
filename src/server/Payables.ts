@@ -4,12 +4,12 @@
  * is, each of which gets its part.
  */
 import { eq, inArray } from "drizzle-orm";
-import { Array, Effect, Struct } from "effect";
+import { Array, Effect, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { NotFound } from "#domain/Errors";
 import { isPaying } from "#domain/Hold";
-import { type CustomerId, InvoiceId, JointPaymentId, type OrderId, type PayableId } from "#domain/Ids";
+import { type CustomerId, InvoiceId, JointPaymentId, type OrderId, PayableId } from "#domain/Ids";
 import type { InvoiceGathering } from "#domain/Payments";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -18,6 +18,7 @@ import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import type { Concern } from "./Modules.ts";
 import { Account, accountMoney, asked, auditAccount, first, inquiry, known, Office } from "./Operation.ts";
+import { ofInvoice } from "./Reference.ts";
 import { invoicePage, jointPaymentPage, orderPage, Within } from "./Site.ts";
 
 /** What is true of the invoices that are paid with it. */
@@ -50,6 +51,28 @@ export const invoicesOf = Effect.fn("Payables.invoicesOf")(function* (id: Payabl
     orderBy: { dueOn: "asc", id: "asc" },
   });
   return Array.isReadonlyArrayNonEmpty(found) ? found : yield* new NotFound();
+});
+
+/** The invoices that some payments are for, which staff find by their numbers. */
+export const namesOf = Effect.fn("Payables.namesOf")(function* (ids: ReadonlyArray<PayableId>) {
+  const { read } = yield* Database;
+  const found = yield* read.query.invoices.findMany({
+    ...ofInvoice,
+    with: { jointPayments: { columns: { id: true } } },
+    where: {
+      OR: [
+        { id: { in: Array.map(ids, (id) => InvoiceId.make(id)) } },
+        { jointPayments: { id: { in: Array.map(ids, (id) => JointPaymentId.make(id)) } } },
+      ],
+    },
+    orderBy: { dueOn: "asc", id: "asc" },
+  });
+  return (id: PayableId) =>
+    Array.filterMap(found, ({ jointPayments, ...invoice }) =>
+      PayableId.make(invoice.id) === id || Array.some(jointPayments, (joint) => PayableId.make(joint.id) === id)
+        ? Result.succeed(invoice)
+        : Result.failVoid,
+    );
 });
 
 /** Whether an invoice can be paid now. Nobody pays again while another payment is under way. */

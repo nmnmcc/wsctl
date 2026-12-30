@@ -5,7 +5,7 @@
  */
 import * as Antom from "@nmnmcc/wsctl-alipay-global/fake";
 import { Array, DateTime, Duration, Effect, Option, pipe, Record, Redacted, Schema, Stream } from "effect";
-import { HttpClientRequest } from "effect/http";
+import { HttpClient, HttpClientRequest } from "effect/http";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -23,6 +23,7 @@ import * as Inbound from "#server/Inbound";
 import * as Bank from "./Bank.ts";
 import { type Browser, given, open, signIn } from "./Browser.ts";
 import * as Company from "./Company.ts";
+import * as Debits from "./Debits.ts";
 import { Channels, pay, putEarlier, question, scan, suspiciousAt } from "./Elsewhere.ts";
 import { furnish, people, placeHosting, signUp, staffEmail, unwanted } from "./Sample.ts";
 import { passDay, settled, wait } from "./Time.ts";
@@ -49,10 +50,10 @@ interface Newcomer {
   readonly domain: string;
   /**
    * By card, which is charged by itself from then on, by a bank transfer that
-   * takes some days, by card but not any more, or for a year at once by
-   * scanning a code with Alipay.
+   * takes some days, by card but not any more, for a year at once by scanning
+   * a code with Alipay, or by debits from a bank account.
    */
-  readonly pays: "card" | "once" | "transfer" | "scan";
+  readonly pays: "card" | "once" | "transfer" | "scan" | "debit";
   /** How they found the operator, if they say so. */
   readonly origin?: "event" | "recommendation" | "search";
 }
@@ -74,7 +75,7 @@ const newcomers: ReadonlyArray<Newcomer> = [
     place: ["FR", "69001", "Lyon", "12 rue de la République"],
     product: "business",
     domain: "atelier-laurent.example",
-    pays: "card",
+    pays: "debit",
     origin: "recommendation",
   },
   {
@@ -248,10 +249,11 @@ export const length = pipe(Record.values(between), Array.reduce(Duration.days(da
 const pause = 7;
 
 /**
- * Connects what the sample leaves unconnected: a registrar, payments by card,
- * a tax authority, a service that looks for fraud, and the panel, which has accounts from before.
+ * Connects what the sample leaves unconnected: a registrar, payments by card
+ * and by debits, a tax authority, a service that looks for fraud, and the panel, which has accounts from before.
  */
-const connect = Effect.fnUntraced(function* ({ staff: { catalog, connections, setup } }: Browser) {
+const connect = Effect.fnUntraced(function* (office: Browser) {
+  const { catalog, connections, setup } = office.staff;
   yield* putEarlier;
   yield* setup.saveSettings({ payload: { dailyHour: 0 } });
   yield* connections.saveAccount({
@@ -261,6 +263,7 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, connections, se
       settings: { sandbox: true, apiKey: Redacted.make("played") },
     }),
   });
+  yield* Debits.offer(office);
   yield* connections.saveAccount({
     params: { kind: "gateway", name: "stripe" },
     payload: yield* given(AccountInput, {
@@ -362,7 +365,13 @@ const catchUp = Effect.fnUntraced(function* ({ staff: { logs, staffDomains } }: 
 });
 
 /** How each newcomer pays. */
-const ways = { card: "stripe", once: "stripe", transfer: "banktransfer", scan: "alipay-global" } as const;
+const ways = {
+  card: "stripe",
+  once: "stripe",
+  transfer: "banktransfer",
+  scan: "alipay-global",
+  debit: "sepadebit",
+} as const;
 
 /**
  * Someone becomes a customer and orders hosting. Who has a card pays at once,
@@ -427,6 +436,9 @@ const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
       Effect.fromOption(Array.head(all)),
     );
     yield* scan(client, gateway, shown.trade);
+  }
+  if (gateway === "sepadebit") {
+    yield* Effect.provideService(Debits.pay(customer, invoice.id, person), HttpClient.HttpClient, client);
   }
   if (pays === "once") {
     const methods = yield* customer.billing.payMethods();
@@ -667,6 +679,8 @@ export const live = Effect.gen(function* () {
       const newcomer = day % pause === 0 ? Array.get(newcomers, day / pause - 1) : Option.none();
       if (Option.isSome(newcomer)) yield* arrive(newcomer.value);
       yield* bookTransfers(office);
+      // The last file still waits for that.
+      if (day < days) yield* Debits.handIn(office);
       if (day === badDay) yield* struggle(office);
       yield* settled;
     }),

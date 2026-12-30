@@ -6,6 +6,7 @@
  */
 import { eq } from "drizzle-orm";
 import { Array, Context, DateTime, Effect, Layer, Option, pipe, Predicate, Result, Struct } from "effect";
+import type { SecureRandom } from "effect/crypto";
 
 import type { Refused } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
@@ -518,7 +519,16 @@ export class Postman extends Context.Service<
     this,
     Effect.gen(function* () {
       const context = yield* Effect.context<
-        BroughtReports | Database | Herald | Http | Mailer | Registry | Site | Storage | Vault
+        | BroughtReports
+        | Database
+        | Herald
+        | Http
+        | Mailer
+        | Registry
+        | SecureRandom.SecureRandom
+        | Site
+        | Storage
+        | Vault
       >();
       return Postman.of({
         deliver: (mail) =>

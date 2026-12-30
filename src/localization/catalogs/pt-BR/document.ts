@@ -89,6 +89,19 @@ export const document: Messages["document"] = {
     bank: "Banco",
     reference: "Identificação do pagamento",
   },
+  mandate: {
+    title: "Autorização de débito direto SEPA",
+    agreement: (creditor) =>
+      `Ao conceder esta autorização, você autoriza (A) ${creditor} a enviar instruções ao seu banco para debitar a sua conta e (B) o seu banco a debitar a sua conta de acordo com as instruções de ${creditor}. Você tem direito ao reembolso pelo seu banco nos termos e condições acordados com ele. O reembolso deve ser solicitado em até 8 semanas a contar da data do débito na sua conta.`,
+    notice: (days) =>
+      plural(days, {
+        one: `No máximo ${days.text} dia antes de cada débito, você recebe um e-mail com o valor e a data.`,
+        many: `No máximo ${days.text} de dias antes de cada débito, você recebe um e-mail com o valor e a data.`,
+        other: `No máximo ${days.text} dias antes de cada débito, você recebe um e-mail com o valor e a data.`,
+      }),
+    creditorId: "Identificador do credor",
+    reference: "Referência da autorização",
+  },
   page: (page, pages) => `Página ${page} de ${pages}`,
   ticket: "Chamado",
   openedAt: "Aberto em",

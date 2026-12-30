@@ -221,12 +221,14 @@ export const StatementUpload = Html.component({
             submission: () => idle,
           }),
         Failed: ({ failure }) => $.evolve({ submission: () => failed(failure) }),
-        Entered: ({ outcome: { entered, matched } }) => {
+        Entered: ({ outcome: { entered, matched, returned } }) => {
           const { texts, words } = $.reads;
+          const { bank: own } = texts.billing;
           const { count } = words.format;
-          return $.set(nothing)
+          const next = $.set(nothing)
             .run(address.push().pipe(Command.asNoop))
-            .send(ToastProvider, told(texts.billing.bank.entered(count(entered), count(matched))));
+            .send(ToastProvider, told(own.entered(count(entered), count(matched))));
+          return returned === 0 ? next : next.send(ToastProvider, told(own.cameBack(count(returned))));
         },
       });
     },

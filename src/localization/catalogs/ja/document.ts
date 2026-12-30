@@ -85,6 +85,14 @@ export const document: Messages["document"] = {
     bank: "銀行",
     reference: "振込時の記載事項",
   },
+  mandate: {
+    title: "SEPA 口座振替依頼書",
+    agreement: (creditor) =>
+      `この依頼書により、お客様は (A) ${creditor} がお客様の銀行に口座からの引き落としを指示すること、および (B) お客様の銀行が ${creditor} の指示に従って口座から引き落とすことを承認します。お客様は、銀行との契約条件に従い、銀行から払い戻しを受けることができます。払い戻しは、口座から引き落とされた日から 8 週間以内に請求してください。`,
+    notice: (days) => `引き落としの遅くとも ${days.text} 日前までに、金額と日付をメールでお知らせします。`,
+    creditorId: "債権者識別番号",
+    reference: "依頼書番号",
+  },
   page: (page, pages) => `${page} / ${pages} ページ`,
   ticket: "お問い合わせ",
   openedAt: "受付日時",

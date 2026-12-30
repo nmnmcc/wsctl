@@ -88,6 +88,18 @@ export const document: Messages["document"] = {
     bank: "Bank",
     reference: "Verwendungszweck",
   },
+  mandate: {
+    title: "SEPA-Lastschriftmandat",
+    agreement: (creditor) =>
+      `Durch Erteilung dieses Mandats ermächtigen Sie (A) ${creditor}, Zahlungen von Ihrem Konto mittels Lastschrift einzuziehen, und (B) Ihr Kreditinstitut, die von ${creditor} auf Ihr Konto gezogenen Lastschriften einzulösen. Sie können innerhalb von acht Wochen, beginnend mit dem Belastungsdatum, die Erstattung des belasteten Betrags verlangen. Es gelten dabei die mit Ihrem Kreditinstitut vereinbarten Bedingungen.`,
+    notice: (days) =>
+      plural(days, {
+        one: `Spätestens ${days.text} Tag vor jeder Lastschrift erhalten Sie eine E-Mail mit Betrag und Datum.`,
+        other: `Spätestens ${days.text} Tage vor jeder Lastschrift erhalten Sie eine E-Mail mit Betrag und Datum.`,
+      }),
+    creditorId: "Gläubiger-Identifikationsnummer",
+    reference: "Mandatsreferenz",
+  },
   page: (page, pages) => `Seite ${page} von ${pages}`,
   ticket: "Anfrage",
   openedAt: "Eröffnet",

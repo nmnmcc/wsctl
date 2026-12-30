@@ -1,6 +1,6 @@
 /** The invoices of an account as its customer goes through them, with how each is paid and what comes next. */
 import { and, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Order, pipe, Record, Result, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Order, pipe, Predicate, Record, Result, String, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
@@ -283,7 +283,7 @@ export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
     ...(yield* Billing.view(id)),
     ...(yield* entryOf(invoice)),
     orders,
-    awaited: Billing.awaitedOf(invoice.hold),
+    awaited: yield* Billing.awaitedOf(invoice.hold),
     movable: yield* Ahead.chargeSpan(id),
     objecting: yield* Objections.view(invoice),
     taxIdCheck: yield* taxIdCheckOf(invoice),
@@ -369,7 +369,7 @@ export const jointView = Effect.fn("OwnInvoices.jointView")(function* (id: Joint
       Ledger.movementFrom(parts[0].transaction, Amount.sumAll(Array.map(parts, Struct.get("amount")))),
     ),
     awaited: Option.getOrNull(
-      Array.head(Array.flatMap(found, ({ hold }) => Array.fromNullishOr(Billing.awaitedOf(hold)))),
+      Array.findFirst(yield* Effect.forEach(found, ({ hold }) => Billing.awaitedOf(hold)), Predicate.isNotNull),
     ),
     shares: yield* Billing.sharesOf(open),
     ways: Array.isReadonlyArrayEmpty(open) ? null : yield* Billing.waysFor(customer, id, open, balance),

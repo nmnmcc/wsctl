@@ -27,6 +27,7 @@ import postmarkPlugin from "@nmnmcc/wsctl-postmark";
 import proxmoxPlugin from "@nmnmcc/wsctl-proxmox";
 import pterodactylPlugin from "@nmnmcc/wsctl-pterodactyl";
 import resellerclubPlugin from "@nmnmcc/wsctl-resellerclub";
+import sepaDebitPlugin from "@nmnmcc/wsctl-sepa-debit";
 import solusvm1Plugin from "@nmnmcc/wsctl-solusvm1";
 import solusvm2Plugin from "@nmnmcc/wsctl-solusvm2";
 import stripePlugin from "@nmnmcc/wsctl-stripe";
@@ -42,6 +43,7 @@ import type { Candidate } from "./Loader.ts";
 
 const plugins = [
   ["@nmnmcc/wsctl-bank-transfer", bankTransferPlugin],
+  ["@nmnmcc/wsctl-sepa-debit", sepaDebitPlugin],
   ["@nmnmcc/wsctl-stripe", stripePlugin],
   ["@nmnmcc/wsctl-paypal", paypalPlugin],
   ["@nmnmcc/wsctl-gocardless", gocardlessPlugin],

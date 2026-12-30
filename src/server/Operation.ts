@@ -129,6 +129,9 @@ export class Herald extends Context.Service<
   { readonly tell: (news: News) => Effect.Effect<void, Failure, Writer | Office> }
 >()("wsctl/server/Herald") {}
 
+/** Where nothing really happens, nobody hears of it. */
+export const unheard = Herald.of({ tell: () => Effect.void });
+
 /** What the first change of a call has to note as well, for whoever makes sure that nothing is changed twice. */
 export const Claim = Context.Reference<Effect.Effect<void, Failure, Writer>>("wsctl/server/Claim", {
   defaultValue: () => Effect.void,

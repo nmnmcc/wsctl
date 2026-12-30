@@ -65,6 +65,8 @@ export const UnderWay = Schema.Struct({
   /** How it is made and what its processor calls it, as far as anybody told. */
   gateway: Schema.NullOr(Schema.String),
   reference: Schema.NullOr(Schema.String),
+  /** The day on which it is taken from a bank account, if the operator does that themselves. */
+  on: Schema.NullOr(CalendarDate),
   /** The last day on which it is waited for. Then everything goes on. */
   until: CalendarDate,
 });
