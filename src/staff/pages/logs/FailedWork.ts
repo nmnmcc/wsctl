@@ -83,7 +83,7 @@ export const FailedWork = Html.component({
                     .attr("href", StaffRoute.Failure.href({ params: { id } }))
                     .children(words.messages.vocabulary.task[task]),
               },
-              { name: daily.subject, cell: (work) => objectName(texts, work) },
+              { name: daily.subject, cell: (work) => objectName({ texts, words }, work) },
               { name: daily.trouble, cell: ({ task, trouble }) => TroubleText(h, { texts, words }, trouble, task) },
               { name: sales.service.failed.attempts, isNumber: true, cell: ({ tries }) => words.format.number(tries) },
               { name: sales.service.failed.last, cell: ({ createdAt }) => Recent(h, words, createdAt) },

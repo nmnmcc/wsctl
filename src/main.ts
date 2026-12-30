@@ -12,6 +12,7 @@ import {
   Path,
   Record,
   Redacted,
+  Result,
   Schema,
   Stdio,
   String,
@@ -289,7 +290,13 @@ const receive = Command.make("receive", {}, () =>
 /** Says of each plugin whether it loads, and why not. With one that does not, wsctl would not start. */
 const pluginsReport = Effect.gen(function* () {
   const found = Loader.found(yield* Installed.all);
-  yield* Effect.forEach(found, ({ name, origin, problems, source, version }) =>
+  // Those that come with wsctl are told of together, unless something is wrong with one.
+  const [told, included] = Array.partition(found, (plugin) =>
+    plugin.source === "bundled" && Array.isReadonlyArrayEmpty(plugin.problems)
+      ? Result.succeed(plugin)
+      : Result.fail(plugin),
+  );
+  yield* Effect.forEach(told, ({ name, origin, problems, source, version }) =>
     Console.log(
       Array.join(
         [
@@ -300,6 +307,7 @@ const pluginsReport = Effect.gen(function* () {
       ),
     ),
   );
+  yield* Console.log(`${included.length} included plugins load`);
   return Array.some(found, ({ problems }) => Array.isReadonlyArrayNonEmpty(problems))
     ? yield* new Ending.Ended({ code: Ending.codes.configuration })
     : undefined;

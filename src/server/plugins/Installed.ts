@@ -9,6 +9,8 @@ import { pathToFileURL } from "node:url";
 import { Array, Config, Data, Effect, FileSystem, Option, Path, Predicate, Result, Schema, String } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
+import { isPlugin } from "#plugin/Plugin";
+
 import * as Variables from "../Variables.ts";
 import { bundled } from "./Bundled.ts";
 import { Peers, unfit } from "./Fit.ts";
@@ -77,6 +79,20 @@ const shared = Effect.sync(() =>
   }),
 );
 
+/** That the migrations are where a plugin says that they are, as npm packs only what its author names. */
+const migrated = Effect.fnUntraced(function* (root: string, plugin: unknown) {
+  if (!isPlugin(plugin) || plugin.migrations === undefined) return undefined;
+  const files = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const folder = path.join(root, plugin.migrations);
+  const found = yield* Effect.orElseSucceed(files.readDirectory(folder), () => []);
+  return Array.isReadonlyArrayNonEmpty(found)
+    ? undefined
+    : yield* Effect.fail(
+        `There are no migrations in ${folder}, where it says that they are. A package has only what "files" in its package.json names.`,
+      );
+});
+
 /** Reads a plugin from its directory, or says why it cannot be. */
 const read = (origin: string, root: string, source: Loader.Candidate["source"]) =>
   Effect.gen(function* () {
@@ -90,26 +106,19 @@ const read = (origin: string, root: string, source: Loader.Candidate["source"]) 
           : `There is no package.json that can be read at ${root}.`,
       ),
     );
-    const failed = (problem: string): Loader.Candidate => ({
-      source,
-      origin,
-      version: manifest.version,
-      directory: root,
-      exported: Result.fail(problem),
-    });
     const problem = unfit(manifest);
-    if (Option.isSome(problem)) return failed(problem.value);
     const file = path.join(root, entryOf(manifest));
-    return yield* Effect.tryPromise({ try: () => import(pathToFileURL(file).href), catch: Loader.told }).pipe(
-      Effect.map((module: unknown): Loader.Candidate => ({
-        source,
-        origin,
-        version: manifest.version,
-        directory: root,
-        exported: Result.succeed(Predicate.hasProperty(module, "default") ? module.default : module),
-      })),
-      Effect.catch((cause) => Effect.succeed(failed(`Importing ${file} failed: ${cause}`))),
-    );
+    const exported = Option.isSome(problem)
+      ? Result.fail(problem.value)
+      : yield* Effect.tryPromise({ try: () => import(pathToFileURL(file).href), catch: Loader.told }).pipe(
+          Effect.mapError((cause) => `Importing ${file} failed: ${cause}`),
+          Effect.map((module: unknown): unknown =>
+            Predicate.hasProperty(module, "default") ? module.default : module,
+          ),
+          Effect.tap((plugin) => migrated(root, plugin)),
+          Effect.result,
+        );
+    return { source, origin, version: manifest.version, directory: root, exported } satisfies Loader.Candidate;
   }).pipe(
     Effect.catch((problem) =>
       Effect.succeed<Loader.Candidate>({

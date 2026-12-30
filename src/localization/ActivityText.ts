@@ -1,6 +1,7 @@
-import { Array } from "effect";
+import { Array, Option } from "effect";
 
 import { Activity } from "#domain/Activity";
+import { heardIn } from "#domain/Hearing";
 import { LoggedValue } from "#domain/Logged";
 
 import { moduleName, type Naming } from "./Cells.ts";
@@ -45,10 +46,19 @@ const valueText = (words: LogWords, value: LoggedValue): string => {
   });
 };
 
+/** The names by which wsctl knows modules and plugins, as the reader knows them. */
+const readable = (activity: Activity, naming: Naming): Activity => {
+  if ("gateway" in activity) return { ...activity, gateway: moduleName(activity.gateway, naming) };
+  if (!("task" in activity) || !("subject" in activity) || activity.task !== "hear") return activity;
+  return Option.match(heardIn(activity.subject), {
+    onNone: () => activity,
+    onSome: ({ listener }) => ({ ...activity, subject: moduleName(listener, naming) }),
+  });
+};
+
 /** What someone did, in the words of the reader. */
 export const activityText = (words: LogWords, activity: Activity): string =>
   Activity.match(
-    // The log keeps the name by which wsctl knows a processor.
-    "gateway" in activity ? { ...activity, gateway: moduleName(activity.gateway, words.naming) } : activity,
+    readable(activity, words.naming),
     words.messages.activity(words.format, (value) => valueText(words, value)),
   );

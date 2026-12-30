@@ -3,6 +3,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, ConfigProvider, Effect, FileSystem, Path, Record, String, Struct } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
+import { ActorKind } from "#domain/Vocabulary";
 import * as Installed from "#server/plugins/Installed";
 import * as Loader from "#server/plugins/Loader";
 import * as Scaffold from "#server/plugins/Scaffold";
@@ -64,6 +65,38 @@ layer(NodeServices.layer)("Plugins that are installed", (test) => {
       yield* set(Installed.install);
       assert.deepStrictEqual(yield* set(loaded), [{ name: "greeter", source: "archive", problems: [] }]);
       assert.isFalse(yield* files.exists(path.join(data, "plugins/node_modules/effect")));
+    }),
+  );
+
+  test.effect("say what is missing where npm has left the migrations out, as the package does not name them", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const data = yield* files.makeTempDirectoryScoped();
+      const source = path.join(data, "source");
+      const migrating = {
+        "package.json": String.replace('"exports"', '"files": ["index.js"], "exports"')(published["package.json"]),
+        "index.js": String.replace("provides:", 'migrations: "./drizzle", provides:')(published["index.js"]),
+        "drizzle/0000_first/migration.sql": "SELECT 1;",
+      };
+      yield* files.makeDirectory(path.join(source, "drizzle/0000_first"), { recursive: true });
+      yield* Effect.forEach(Record.toEntries(migrating), ([file, text]) =>
+        files.writeFileString(path.join(source, file), text),
+      );
+      const set = configured(`wsctl-greeter@file:${source}`, data);
+      yield* set(Installed.install);
+      const [problem = ""] = Array.flatMap(yield* set(loaded), ({ problems }) => problems);
+      assert.match(problem, /^There are no migrations in .*drizzle, .* "files" in its package\.json names\.$/);
+    }),
+  );
+
+  test.effect("are told in the guide who can have done what they hear of", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const guide = yield* files.readFileString("docs/plugins.md");
+      const [row] = yield* Effect.fromOption(String.match(/^\| `actor`, .*$/m)(guide));
+      const named = Array.map(Array.fromIterable(String.matchAll(/`(\w+)`/g)(row)), ([, name = ""]) => name);
+      assert.sameMembers(named, ["actor", "actorId", ...ActorKind.literals]);
     }),
   );
 

@@ -37,6 +37,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListTimeline } from "../logs/LogParts.ts";
+import { deedName } from "../logs/TroubleText.ts";
 import { AccountForm } from "./AccountForm.ts";
 import { CarriedPart, carriedFigures } from "./CarriedParts.ts";
 import { LastDays, LastTest, State } from "./ConnectionParts.ts";
@@ -222,7 +223,7 @@ export const Connection = Html.component({
                 {
                   name: logs.calls.action,
                   cell: ({ action, id }) =>
-                    h.a.attr("href", StaffRoute.LogEntry.href({ params: { id } })).children(action),
+                    h.a.attr("href", StaffRoute.LogEntry.href({ params: { id } })).children(deedName(texts, action)),
                 },
                 {
                   name: texts.titles.Customer,

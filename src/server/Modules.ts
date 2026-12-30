@@ -21,6 +21,7 @@ import {
   Schema,
   String,
   Struct,
+  pipe,
 } from "effect";
 
 import type { CalendarDate } from "#domain/CalendarDate";
@@ -40,7 +41,7 @@ import {
   Merchant,
   type ModuleInput,
   type ModuleName,
-  type ModuleKind,
+  ModuleKind,
   ModuleSettings,
   OpenSettings,
   type ModuleView,
@@ -52,7 +53,6 @@ import {
 } from "#domain/Modules";
 import * as Problem from "#domain/Problem";
 import { HostName } from "#domain/Text";
-import { moduleName } from "#localization/Cells";
 
 import * as ConnectionSecrets from "./ConnectionSecrets.ts";
 import * as ConnectionTests from "./ConnectionTests.ts";
@@ -1064,11 +1064,15 @@ export const formerAccessPoint = Effect.fn("Modules.formerAccessPoint")(function
     : yield* new Refused({ rule: "module_unavailable" });
 });
 
-/** What staff call a module of a plugin, in the operator's own language. */
+/** What staff call a module of a plugin, in the operator's own language, also while it is tried before it is ever set up. */
 export const nameOf = (module: string) =>
   inquiry(
-    Effect.map(Effect.all([officeWording, named]), ([{ translate }, modules]) =>
-      moduleName(module, { modules, translate }),
+    Effect.map(Effect.all([officeWording, Registry]), ([{ translate }, registry]) =>
+      pipe(
+        Array.flatMap(ModuleKind.literals, (kind) => Array.fromIterable<Module>(registry[kind].values())),
+        Array.findFirst(({ name }) => name === module),
+        Option.match({ onNone: () => module, onSome: ({ label }) => translate(label) }),
+      ),
     ),
   );
 

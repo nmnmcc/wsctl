@@ -1075,8 +1075,8 @@ export const StaffRoute = Route.union({
   }),
   Plugins: Route.make("/admin/plugins", {
     search: {
-      /** Only those that are on, or of which a newer version is out. */
-      only: Schema.optionalKey(Schema.Literals(["on", "behind"])),
+      /** Only those that do not come with wsctl, that are on, or of which a newer version is out. */
+      only: Schema.optionalKey(Schema.Literals(["added", "on", "behind"])),
       /** The one that the page tells more about. */
       open: Schema.optionalKey(ModuleName),
     },

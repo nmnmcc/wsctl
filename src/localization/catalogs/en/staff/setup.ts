@@ -1044,6 +1044,7 @@ export const setup = {
     unfit: "Needs another version of wsctl",
     /** Its package, or its directory. */
     packed: "Package",
+    added: "Added",
     brings: "Provides",
     /** What it is told of. */
     hears: "Events",

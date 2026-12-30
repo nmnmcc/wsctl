@@ -325,6 +325,7 @@ layer(world, { buildPerTest: true })("A connector of a plugin", (test) => {
         _tag: "ModuleError",
         reason: "Refused",
         detail: "Nobody has the key ••••••••.",
+        system: "CRM",
       });
       yield* saveKey("first");
       yield* World.handle(yield* onlyFor("crm"), 1);

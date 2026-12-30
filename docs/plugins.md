@@ -66,7 +66,7 @@ WSCTL_PLUGINS=@acme/wsctl-pay@1.4.0,/srv/wsctl/plugins/our-bank
 ```
 
 `wsctl plugins install` installs the npm packages that it names into `plugins` in `WSCTL_DATA_DIR`, with a lockfile and
-without running any script of theirs, and then says of each plugin whether it would load, and why not. `wsctl plugins`
+without running any script of theirs, and then says of each of them whether it would load, and why not, and of those that come with wsctl in one line. `wsctl plugins`
 says the same without installing anything. `wsctl migrate` brings the [tables](#tables) of the plugins up to date after
 those of wsctl, and has the database know what the plugins bring. `wsctl serve` never downloads: it loads what is installed, once, when it starts. So adding, updating or
 removing a plugin is what an [update](operating.md#updates) of wsctl is: install, migrate, restart.
@@ -87,7 +87,7 @@ docker compose up --detach
 ```
 
 A plugin is loaded whole, or wsctl does not start, as it would not with a part of its own missing. That is so when the
-plugin is not installed, when its import fails, when its default export was not made by `Plugin.make`, when it is made
+plugin is not installed, when its import fails, when its default export was not made by `Plugin.make`, when its [migrations](#tables) are not in its folder, when it is made
 for another version of wsctl, when an English text is missing, when a setting is of no shape that a form can show, or
 when a name that it uses was taken by a plugin that loaded before it. Every command that needs the plugins then names
 each one that cannot be loaded, with the reasons, and so does [`doctor`](installation.md#check-it).
@@ -752,13 +752,13 @@ export default Plugin.make({
 
 It gets the entry as the log keeps it (`Activity.Heard`):
 
-| Field              | What it is                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------------ |
-| `id`, `at`         | the ID of the entry, which is the same each time that the plugin is told of it, and its time     |
-| `activity`         | what happened: its name as `_tag`, such as `InvoicePaid`, and its data, such as `invoiceId`      |
-| `customerId`       | the account that it concerns, or `null`                                                          |
-| `userId`           | the person whom it concerns, if it is about somebody who signs in and not about an account       |
-| `actor`, `actorId` | who acted: `admin`, `customer`, `gateway`, `mail` or `system`, and which administrator or person |
+| Field              | What it is                                                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `id`, `at`         | the ID of the entry, which is the same each time that the plugin is told of it, and its time                                   |
+| `activity`         | what happened: its name as `_tag`, such as `InvoicePaid`, and its data, such as `invoiceId`                                    |
+| `customerId`       | the account that it concerns, or `null`                                                                                        |
+| `userId`           | the person whom it concerns, if it is about somebody who signs in and not about an account                                     |
+| `actor`, `actorId` | who acted: `admin`, `customer`, `visitor` without an account, `gateway`, `mail` or `system`, and which administrator or person |
 
 `Activity.Activity` is the schema of all activities. What is to be done once a day can wait for `DailyWorkDone`, which comes when the
 daily work of wsctl has come to its end.

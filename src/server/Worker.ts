@@ -7,6 +7,7 @@ import { Array, Cause, DateTime, Duration, Effect, Exit, Layer, Option, Schedule
 
 import { NotFound, Refused, type Rule } from "#domain/Errors";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
+import { hearing } from "#domain/Hearing";
 import type { AdminId, DomainId, InvoiceId, ServerId, ServiceId } from "#domain/Ids";
 import { isHandWork, Job, matterOf, type ServiceJob, taskOf } from "#domain/Job";
 import type { Trouble } from "#domain/Trouble";
@@ -234,7 +235,7 @@ const subjectOf = Job.match({
   Forget: ({ gateway }) => Modules.nameOf(gateway),
   Mail: ({ message }) => Effect.succeed(message._tag),
   Tell: ({ deliveryId }) => Effect.map(inquiry(Courier.find(deliveryId)), ({ hook }) => hook.name),
-  Hear: ({ event, listener }) => Effect.succeed(`${listener.name} ${event}`),
+  Hear: ({ event, listener }) => Effect.succeed(hearing(listener.name, event)),
   TaxId: ({ number }) => Effect.succeed(number),
   TaxIds: ({ authority }) => Modules.nameOf(authority),
   TaxRates: () => Effect.succeed(EuropeanUnion.database),
