@@ -438,7 +438,7 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
     services: new Set(Array.map(serviceRows, ({ id }) => id)),
     domains: new Set(Array.map(domains, (domain) => text(domain, "id"))),
   };
-  const lines: Readonly<Record<ImportFile, Lines>> = {
+  const lines: Readonly<Partial<Record<ImportFile, Lines>>> = {
     customers: Array.map(accounts, ({ row }) => row),
     contacts: Array.map(contacts, contactOf),
     services: serviceRows,

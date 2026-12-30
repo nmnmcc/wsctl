@@ -2,7 +2,7 @@
  * What the readers of other systems share: how to read answers that promise little, and how what was read becomes the
  * files and the plan of an import.
  */
-import { Array, BigDecimal, Effect, Match, Option, Predicate, Record, Schema, String } from "effect";
+import { Array, BigDecimal, Effect, Match, Option, Predicate, Record, Result, Schema, String } from "effect";
 
 import { ImportFile, type ImportPlan } from "#domain/Imports";
 
@@ -132,13 +132,17 @@ const unmarked = (written: string): string =>
 /** What was read as the files and the plan of an import, with what somebody has to know of besides. */
 export const taken = Effect.fnUntraced(function* (
   plan: typeof ImportPlan.Encoded,
-  lines: Readonly<Record<ImportFile, Lines>>,
+  lines: Readonly<Partial<Record<ImportFile, Lines>>>,
   told: Readonly<Partial<Record<Told, number>>>,
 ) {
-  const files = yield* Effect.forEach(
-    Array.filter(ImportFile.literals, (file) => Array.isReadonlyArrayNonEmpty(lines[file])),
-    (file) => Effect.map(fileOf(file, Array.map(lines[file], Record.map(unmarked))), (bytes) => [file, bytes] as const),
+  const own = Array.filterMap(ImportFile.literals, (file) => {
+    const rows = lines[file] ?? [];
+    return Array.isReadonlyArrayNonEmpty(rows) ? Result.succeed({ file, rows }) : Result.failVoid;
+  });
+  const files = yield* Effect.forEach(own, ({ file, rows }) =>
+    Effect.map(fileOf(file, Array.map(rows, Record.map(unmarked))), (bytes) => [file, bytes] as const),
   );
-  const marked = Array.filter(Array.flatMap(Record.values(lines), Array.flatMap(Record.values)), isMarked).length;
+  const texts = Array.flatMap(own, ({ rows }) => Array.flatMap(rows, Record.values));
+  const marked = Array.filter(texts, isMarked).length;
   return { files: Record.fromEntries(files), plan, told: { ...told, marked } };
 });

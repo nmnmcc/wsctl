@@ -17,9 +17,12 @@ import * as Logins from "../Logins.ts";
 import { Office } from "../Operation.ts";
 import { located, type Placed } from "../Places.ts";
 import { isUsable } from "../security/Passwords.ts";
+import type { Brought } from "./Catalogue.ts";
 import { type Ground, pair } from "./Ground.ts";
+import type { Filled } from "./Inquiries.ts";
 import {
   all,
+  cameBefore,
   type Candidate,
   candidates,
   finder,
@@ -31,6 +34,7 @@ import {
   repeats,
   unless,
   wherePossible,
+  withoutWhole,
 } from "./Passing.ts";
 import { readIn, type Tables } from "./Reading.ts";
 
@@ -51,6 +55,7 @@ interface Customer {
   readonly added: { readonly customer: NewCustomer; readonly user: NewUser } | null;
   readonly credit: Amount.Amount;
   readonly notes: string | undefined;
+  readonly filled: ReadonlyArray<Filled>;
 }
 
 type Account = typeof tables.customers.$inferSelect & { readonly email: string };
@@ -123,7 +128,7 @@ const freeNumbers = Effect.fnUntraced(function* (ids: ReadonlyArray<string>) {
 });
 
 /** The customers, with those who sign in to their accounts. Who owns several of them is one person. */
-export const customers = Effect.fn("People.customers")(function* (ground: Ground, files: Tables) {
+export const customers = Effect.fn("People.customers")(function* (ground: Ground, files: Tables, { asked }: Brought) {
   const { now, settings, today } = yield* Office;
   const random = yield* SecureRandom.SecureRandom;
   const { catalog, met, people, same } = ground;
@@ -143,6 +148,9 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
   );
   const ownCurrency = yield* Effect.orDie(Effect.fromOption(catalog.ownCurrency));
 
+  /** What was filled in for a customer in the fields that every customer has. */
+  const filledIn = (id: string) => asked.filled("customers", id, ({ of }) => of === "customers");
+
   /** What somebody has there goes to the account that is theirs here, which stays as it is. */
   const join = (record: RowOf<"customers">, { row }: Candidate<"customers">, account: Account) => {
     const line = judging("customers", row.line);
@@ -153,10 +161,13 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
         () => [line.problem("currency", { _tag: "Rule", rule: "accounts_currency_differs" })],
       ),
       Result.flatMap(({ decimals }) =>
-        Result.map(priceIn(line, decimals)("credit", record.credit), (credit): Fit<Customer> => ({
-          value: { owner: { ...account, decimals }, added: null, credit, notes: record.notes },
-          remarks: [{ _tag: "Joined" }],
-        })),
+        Result.map(
+          all({ credit: priceIn(line, decimals)("credit", record.credit), filled: filledIn(record.id) }),
+          ({ credit, filled }): Fit<Customer> => ({
+            value: { owner: { ...account, decimals }, added: null, credit, notes: record.notes, filled },
+            remarks: [{ _tag: "Joined" }],
+          }),
+        ),
       ),
     );
   };
@@ -184,8 +195,9 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
         ownerId: Result.fromNullishOr(ownerId, () => [
           line.problem(record.ownerEmail === undefined ? "email" : "ownerEmail", { _tag: "Taken", value: ownerEmail }),
         ]),
+        filled: filledIn(id),
       }),
-      Result.flatMap(({ currency, group, ownerId: owner }) =>
+      Result.flatMap(({ currency, filled, group, ownerId: owner }) =>
         Result.map(priceIn(line, currency.decimals)("credit", record.credit), (credit) => {
           const customer = {
             id: CustomerId.make(recordId),
@@ -225,6 +237,7 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
               added: { customer, user },
               credit,
               notes: record.notes,
+              filled,
             },
             remarks: [
               ...address.remarks,
@@ -238,7 +251,8 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
     );
   };
 
-  const given = yield* candidates(ground, "customers", files.customers, ({ registeredOn = "" }) => registeredOn);
+  const parts = [asked.parts.customers];
+  const given = yield* candidates(ground, "customers", files.customers, ({ registeredOn = "" }) => registeredOn, parts);
   const passed = pass("customers", given, judge);
   const users = pipe(
     passed.coming,
@@ -266,7 +280,8 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
     ({ owner }): Owner => owner,
     ({ customerId }) => ownerIn(ground, customerId),
   );
-  return { ...passed, users, find };
+  const lost = withoutWhole("customers", cameBefore(ground, "customers"), files.customers, parts);
+  return { ...passed, entries: [...passed.entries, ...lost], users, find };
 });
 export type Customers = Effect.Success<ReturnType<typeof customers>>;
 

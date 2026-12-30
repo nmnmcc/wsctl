@@ -24,13 +24,17 @@ import {
   columnsFor,
   columnsOf,
   ImportFile,
+  type ImportKind,
   isEmpty,
   type ImportFault,
   type ImportPlan,
   type ImportProblem,
   type ImportReport,
   type RowOf,
+  isPartFile,
   neededIn,
+  type PartFile,
+  partsOf,
 } from "#domain/Imports";
 import * as Problem from "#domain/Problem";
 
@@ -73,13 +77,18 @@ export const problemIn = (
 /** What of a value a report tells, so that a whole letter in the wrong column does not fill it. */
 const longest = 60;
 
-/** What stands in these is told nobody. */
-const secrets: ReadonlyArray<string> = ["password", "passwordHash"];
+/** What stands in these is told nobody. What was filled in for a field can be a password as well. */
+const secrets: Readonly<Partial<Record<ImportFile, ReadonlyArray<string>>>> = {
+  customers: ["passwordHash"],
+  services: ["password"],
+  answers: ["value"],
+};
+export const isSecret = (file: ImportFile, column: string): boolean => Array.contains(secrets[file] ?? [], column);
 
 /** What stood where something else belongs, as far as a report may say it. */
-const toldOf = (column: string, cell: string | undefined): { readonly value?: string } => {
+const toldOf = (file: ImportFile, column: string, cell: string | undefined): { readonly value?: string } => {
   const text = String.trim(cell ?? "");
-  if (text === "" || Array.contains(secrets, column)) return {};
+  if (text === "" || isSecret(file, column)) return {};
   return { value: text.length > longest ? `${String.slice(0, longest)(text)}…` : text };
 };
 
@@ -217,11 +226,25 @@ export const fileOf = (file: ImportFile, lines: Lines, ...more: ReadonlyArray<st
   return plain([columns, ...Array.map(lines, (line) => Array.map(columns, (column) => line[column] ?? ""))]);
 };
 
-const lineName = (file: ImportFile, line: number): string => `${file}:${line}`;
+const lineName = (file: ImportFile, line: number | string): string => `${file}:${line}`;
+
+/** Which record a line is a part of, with the column that says so. One that names none lacks the first that it could name. */
+export const wholeOf = (file: PartFile, cells: Cells) => {
+  const columns: Readonly<Record<string, ImportKind>> = partsOf[file];
+  const wholes = Array.map(Record.toEntries(columns), ([column, kind]) => ({
+    column,
+    kind,
+    id: String.trim(cells[column] ?? ""),
+  }));
+  return Option.orElse(
+    Array.findFirst(wholes, ({ id }) => String.isNonEmpty(id)),
+    () => Array.head(wholes),
+  );
+};
 
 /**
- * What of the files was refused, as files of their own, so that it can be corrected and taken over later. An invoice
- * keeps its lines. Another column says what is wrong with each.
+ * What of the files was refused, as files of their own, so that it can be corrected and taken over later. A record keeps
+ * its parts, such as an invoice its lines. Another column says what is wrong with each.
  */
 export const refusedIn = Effect.fn("Reading.refusedIn")(function* (
   files: Files,
@@ -239,7 +262,7 @@ export const refusedIn = Effect.fn("Reading.refusedIn")(function* (
     ),
     ({ name }) => name,
   );
-  const invoices = new Set(Array.flatMap(refused, ({ id, kind }) => (kind === "invoices" ? [id] : [])));
+  const wholes = new Set(Array.map(refused, ({ id, kind }) => lineName(kind, id)));
   const kept = yield* Effect.forEach(
     ImportFile.literals,
     Effect.fnUntraced(function* (file) {
@@ -248,8 +271,9 @@ export const refusedIn = Effect.fn("Reading.refusedIn")(function* (
       const { lines } = yield* sheetOf(file, bytes, plan);
       const own = Array.flatMap(lines, ({ cells, line }) => {
         const reason = reasons[lineName(file, line)];
-        const isOfInvoice = file === "lines" && invoices.has(cells["invoice"] ?? "");
-        if (reason === undefined && !isOfInvoice) return [];
+        const isPart =
+          isPartFile(file) && Option.exists(wholeOf(file, cells), ({ id, kind }) => wholes.has(lineName(kind, id)));
+        if (reason === undefined && !isPart) return [];
         return [{ ...cells, problem: Array.join(Array.dedupe(Array.map(reason ?? [], ({ text }) => text)), " ") }];
       });
       return Array.isReadonlyArrayEmpty(own) ? [] : [[file, yield* fileOf(file, own, "problem")] as const];
@@ -311,7 +335,7 @@ export const read = Effect.fn("Reading.read")(function* (files: Files, plan: Imp
             problemIn(file, line, path === "" ? null : path, {
               _tag: "Field",
               problem,
-              ...toldOf(path, cells[path]),
+              ...toldOf(file, path, cells[path]),
             }),
           ),
         ),
@@ -325,28 +349,56 @@ export const read = Effect.fn("Reading.read")(function* (files: Files, plan: Imp
   });
 
   const tables = yield* Effect.all({
+    currencies: tableOf("currencies", schemas.currencies),
+    groups: tableOf("groups", schemas.groups),
+    departments: tableOf("departments", schemas.departments),
+    statuses: tableOf("statuses", schemas.statuses),
+    products: tableOf("products", schemas.products),
+    options: tableOf("options", schemas.options),
+    values: tableOf("values", schemas.values),
+    prices: tableOf("prices", schemas.prices),
+    fields: tableOf("fields", schemas.fields),
+    extensions: tableOf("extensions", schemas.extensions),
+    terms: tableOf("terms", schemas.terms),
+    fees: tableOf("fees", schemas.fees),
     customers: tableOf("customers", schemas.customers),
     contacts: tableOf("contacts", schemas.contacts),
     services: tableOf("services", schemas.services),
+    choices: tableOf("choices", schemas.choices),
     domains: tableOf("domains", schemas.domains),
     invoices: tableOf("invoices", schemas.invoices),
     lines: tableOf("lines", schemas.lines),
     payments: tableOf("payments", schemas.payments),
     tickets: tableOf("tickets", schemas.tickets),
     messages: tableOf("messages", schemas.messages),
+    answers: tableOf("answers", schemas.answers),
   });
   const all = Array.map(ImportFile.literals, (file) => tables[file]);
   return {
     tables: {
+      currencies: tables.currencies.rows,
+      groups: tables.groups.rows,
+      departments: tables.departments.rows,
+      statuses: tables.statuses.rows,
+      products: tables.products.rows,
+      options: tables.options.rows,
+      values: tables.values.rows,
+      prices: tables.prices.rows,
+      fields: tables.fields.rows,
+      extensions: tables.extensions.rows,
+      terms: tables.terms.rows,
+      fees: tables.fees.rows,
       customers: tables.customers.rows,
       contacts: tables.contacts.rows,
       services: tables.services.rows,
+      choices: tables.choices.rows,
       domains: tables.domains.rows,
       invoices: called(tables.invoices.rows),
       lines: tables.lines.rows,
       payments: tables.payments.rows,
       tickets: tables.tickets.rows,
       messages: tables.messages.rows,
+      answers: tables.answers.rows,
     },
     faults: Array.flatMap(all, ({ faults }) => faults),
     ignored: Array.flatMap(all, ({ file, ignored }) => Array.map(ignored, (column) => ({ file, column }))),

@@ -25,7 +25,8 @@ import { pageOf, size } from "#domain/Page";
 import { actingAdmin } from "./Actor.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { type Ground, survey } from "./imports/Ground.ts";
+import { bring, type Brought } from "./imports/Catalogue.ts";
+import { type Ground, originsOf, survey } from "./imports/Ground.ts";
 import * as Holdings from "./imports/Holdings.ts";
 import { money } from "./imports/Money.ts";
 import * as People from "./imports/People.ts";
@@ -40,14 +41,14 @@ import { audit, Office, operation } from "./Operation.ts";
 export { names } from "./imports/Ground.ts";
 export type { Files } from "./imports/Reading.ts";
 
-/** Ends the transaction of an import that was only tried, so that nothing of it stays. */
+/** Ends the transaction of an import that was only tried, or cannot be done, so that nothing of it stays. */
 class Tried extends Data.TaggedError("Tried")<{ readonly report: ImportReport }> {}
 
 /** Judges every record, in the order in which they need each other. */
-const judge = Effect.fnUntraced(function* (ground: Ground, files: Tables, source: string) {
-  const customers = yield* People.customers(ground, files);
+const judge = Effect.fnUntraced(function* (ground: Ground, files: Tables, source: string, brought: Brought) {
+  const customers = yield* People.customers(ground, files, brought);
   const contacts = yield* People.contacts(ground, files, customers);
-  const services = yield* Holdings.services(ground, files, customers);
+  const services = yield* Holdings.services(ground, files, customers, brought);
   const domains = yield* Holdings.domains(ground, files, customers);
   return {
     customers,
@@ -55,7 +56,7 @@ const judge = Effect.fnUntraced(function* (ground: Ground, files: Tables, source
     services,
     domains,
     money: yield* money(ground, files, customers, services, domains, source),
-    conversations: yield* Tickets.tickets(ground, files, customers, services),
+    conversations: yield* Tickets.tickets(ground, files, customers, services, brought),
   } satisfies Judged;
 });
 
@@ -116,9 +117,11 @@ const attempt = Effect.fnUntraced(function* (files: Files, plan: ImportPlan, mod
   };
   if (Array.isReadonlyArrayNonEmpty(faults)) return nothing;
 
-  const ground = yield* survey(plan, rows);
-  const judged = yield* judge(ground, rows, source);
-  const entries = entriesOf(judged);
+  const before = yield* originsOf(source, rows);
+  const brought = yield* bring(rows, before);
+  const ground = yield* survey(plan, rows, before);
+  const judged = yield* judge(ground, rows, source, brought);
+  const entries = [...brought.entries, ...entriesOf(judged)];
   const counts = countsOf(entries);
   const met = Array.map(Array.fromIterable(ground.met), ([id, { account, ...meeting }]) => ({
     id,
@@ -127,7 +130,7 @@ const attempt = Effect.fnUntraced(function* (files: Files, plan: ImportPlan, mod
   }));
   const seen = { ...nothing, counts, entries, met, unassigned: unassignedIn(rows, entries) };
   const isWhole = Array.every(counts, ({ refused }) => refused === 0);
-  if (!isWhole && !mode.isPartial && !mode.isTrial) return seen;
+  if (!isWhole && !mode.isPartial && !mode.isTrial) return yield* new Tried({ report: seen });
 
   yield* write(judged);
   const numbers = yield* Numbers.follow(
@@ -139,7 +142,7 @@ const attempt = Effect.fnUntraced(function* (files: Files, plan: ImportPlan, mod
   const added = Array.reduce(counts, 0, (sum, count) => sum + count.added);
   const report = { ...seen, sums, numbers };
   if (added === 0) return report;
-  const id = yield* remember(judged, { source, adminId: yield* actingAdmin, counts, sums });
+  const id = yield* remember(judged, brought.origins, { source, adminId: yield* actingAdmin, counts, sums });
   yield* audit({ _tag: "ImportDone", source, added });
   if (!mode.isTrial) return { ...report, isDone: true, id };
   yield* Database.use(({ hold }) => hold);

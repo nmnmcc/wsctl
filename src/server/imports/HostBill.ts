@@ -375,7 +375,7 @@ export const read = Effect.fn("HostBill.read")(function* (access: Access) {
     domains: new Set(Array.map(domains, ({ domain }) => text(domain, "id"))),
   };
   const issued = Array.filter(invoices, (invoice) => text(invoice, "status") !== "Draft");
-  const lines: Readonly<Record<ImportFile, Lines>> = {
+  const lines: Readonly<Partial<Record<ImportFile, Lines>>> = {
     customers: Array.map(clients, (client) => customerOf(client, currencies)),
     contacts: Array.map(people, (person) => ({ ...profileOf(person), customer: text(person, "parent_id") })),
     services,

@@ -15,8 +15,22 @@ import { isBilledService, isLiveDomain, isOpenService, OpenDomainStatus } from "
 import type * as tables from "../database/schema/index.ts";
 import { Office } from "../Operation.ts";
 import { located, type PlacedRegistrant } from "../Places.ts";
-import { type Ground, type Origin, pair } from "./Ground.ts";
-import { all, both, type Candidate, candidates, finder, judging, noonOf, pass, repeats, unless } from "./Passing.ts";
+import type { Brought } from "./Catalogue.ts";
+import { type Catalog, type Ground, type Origin, pair } from "./Ground.ts";
+import {
+  all,
+  both,
+  cameBefore,
+  type Candidate,
+  candidates,
+  finder,
+  judging,
+  noonOf,
+  pass,
+  repeats,
+  unless,
+  withoutWhole,
+} from "./Passing.ts";
 import { type Customers, gatewayOf, type Owner, priceIn } from "./People.ts";
 import { readIn, type Tables } from "./Reading.ts";
 
@@ -25,6 +39,8 @@ type NewService = Omit<typeof tables.services.$inferInsert, "password"> & {
   readonly nextInvoice: CalendarDate.CalendarDate | null;
 };
 type NewDomain = typeof tables.domains.$inferInsert & { readonly id: DomainId };
+
+type Product = Result.Result.Success<ReturnType<Catalog["product"]>>;
 
 /** A service, as far as what belongs to it has to know. */
 export type Held = Pick<
@@ -65,7 +81,12 @@ export const ofOwner =
     Result.filterOrFail(find(id), isOwn(owner), () => ({ _tag: "OfAnother", kind, id }));
 
 /** The services. Add-ons come after what they are for, as they come and go with it. */
-export const services = Effect.fn("Holdings.services")(function* (ground: Ground, files: Tables, owners: Customers) {
+export const services = Effect.fn("Holdings.services")(function* (
+  ground: Ground,
+  files: Tables,
+  owners: Customers,
+  { asked, chosen, goods }: Brought,
+) {
   const { settings, today } = yield* Office;
   const { catalog, taken } = ground;
   const unbilled = unbilledIn(files, "service", today);
@@ -93,6 +114,13 @@ export const services = Effect.fn("Holdings.services")(function* (ground: Ground
     }),
   );
 
+  /** A product by what the files call it, or else by a name that it has here. */
+  const productOf = (text: string): Result.Result<Product, ImportFault> =>
+    Result.match(goods.find(text), {
+      onFailure: (fault) => (fault._tag === "NoRecord" ? catalog.product(text) : Result.fail(fault)),
+      onSuccess: (id) => Result.fromNullishOr(catalog.products.get(id), () => ({ _tag: "Gone", id: text })),
+    });
+
   const judge =
     (parentOf: (id: string) => Result.Result<Held, ImportFault>) =>
     (record: Service, { recordId, row }: Candidate<"services">) => {
@@ -106,7 +134,7 @@ export const services = Effect.fn("Holdings.services")(function* (ground: Ground
         // What nobody here knows is told at once, also of a line whose customer is rejected.
         const { owner, product, server } = yield* all({
           owner: must("customer", owners.find(record.customer)),
-          product: may("product", record.product, catalog.product),
+          product: may("product", record.product, productOf),
           server: may("server", record.server, catalog.server),
         });
         const price = priceIn(line, owner.decimals);
@@ -130,6 +158,12 @@ export const services = Effect.fn("Holdings.services")(function* (ground: Ground
                   ({ customerId }) => customerId !== owner.id,
                 )),
             () => problem("username", { _tag: "Taken", value: username }),
+          ),
+          choices: chosen.chosen(record.id, product?.id ?? null),
+          filled: asked.filled(
+            "services",
+            record.id,
+            ({ productId }) => productId !== null && productId === product?.id,
           ),
         });
         const { name, paidUntil, parent } = found;
@@ -178,18 +212,19 @@ export const services = Effect.fn("Holdings.services")(function* (ground: Ground
           overdueExempt: record.overdueExempt ?? false,
           subscription: record.subscription ?? "",
           gateway: gateway.value,
-          choices: [],
+          choices: found.choices,
           notes: record.notes ?? "",
           createdAt: noonOf(registeredOn),
         } satisfies NewService;
         return {
-          value: { service, password: record.password },
+          value: { service, password: record.password, filled: found.filled },
           remarks: [...gateway.remarks, ...unbilled(record.id, isBilledService(status) ? paidUntil : null)],
         };
       });
     };
 
-  const given = yield* candidates(ground, "services", files.services, ({ registeredOn }) => registeredOn);
+  const parts = [chosen.choices, asked.parts.services];
+  const given = yield* candidates(ground, "services", files.services, ({ registeredOn }) => registeredOn, parts);
   const isAddon = ({ row }: (typeof given)[number]) => row.cells["parent"] !== undefined;
   const addons = Array.filter(given, isAddon);
   const addonIds = new Set(Array.map(addons, ({ id }) => id));
@@ -206,7 +241,12 @@ export const services = Effect.fn("Holdings.services")(function* (ground: Ground
     judge((id) => (addonIds.has(id) ? Result.fail({ _tag: "Rule", rule: "services_depth" }) : parents(id))),
   );
   const passed = both(alone, below);
-  return { ...passed, find: finder(ground, "services", passed, Struct.get("service"), ofHere) };
+  const lost = withoutWhole("services", cameBefore(ground, "services"), files.services, parts);
+  return {
+    ...passed,
+    entries: [...passed.entries, ...lost],
+    find: finder(ground, "services", passed, Struct.get("service"), ofHere),
+  };
 });
 export type Services = Effect.Success<ReturnType<typeof services>>;
 
@@ -269,7 +309,8 @@ export const domains = Effect.fn("Holdings.domains")(function* (ground: Ground, 
         createdAt: noonOf(registeredOn),
       } satisfies NewDomain;
       return {
-        value: domain,
+        // What is over has nothing besides.
+        value: { domain, extras: isLiveDomain(status) ? Array.dedupe(record.extras ?? []) : [] },
         remarks: [...gateway.remarks, ...unbilled(record.id, isLiveDomain(status) ? found.paidUntil : null)],
       };
     });
@@ -280,7 +321,7 @@ export const domains = Effect.fn("Holdings.domains")(function* (ground: Ground, 
       ground,
       "domains",
       passed,
-      (domain): Registered => domain,
+      ({ domain }): Registered => domain,
       ({ recordId }) => ground.domains.get(recordId),
     ),
   };

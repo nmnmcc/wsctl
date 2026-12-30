@@ -15,10 +15,55 @@ export const plan: typeof ImportPlan.Encoded = {
   days: "ymd",
   decimal: ".",
   columns: { customers: { taxId: vatNumber } },
-  values: { services: { product: { "Basic 5 GB": "Starter" } } },
+  values: { tickets: { status: { "Waiting for the customer": "answered" } } },
 };
 
 const lines: Readonly<Record<ImportFile, Lines>> = {
+  currencies: [
+    { code: "EUR", rate: "1" },
+    { code: "USD", rate: "1.10" },
+  ],
+  groups: [{ name: "Resellers", discount: "10", taxExempt: "no" }],
+  departments: [{ name: "Billing", offered: "yes" }],
+  statuses: [{ name: "On hold", meaning: "held" }],
+  products: [
+    {
+      id: "1",
+      productGroup: "Web hosting",
+      name: "Basic 5 GB",
+      description: "One website with 5 GB of space.",
+      kind: "hosting",
+      status: "draft",
+      needsDomain: "yes",
+      taxed: "yes",
+    },
+    { id: "2", parents: "1", name: "Another address", description: "An IP address of its own.", taxed: "yes" },
+  ],
+  options: [
+    { id: "1", products: "1", optionGroup: "Basic", name: "Backups", kind: "select" },
+    { id: "2", products: "1", optionGroup: "Basic", name: "Mailboxes", kind: "quantity", maximum: "50" },
+  ],
+  values: [
+    { option: "1", id: "1", name: "Weekly" },
+    { option: "1", id: "2", name: "Daily" },
+  ],
+  prices: [
+    { product: "1", currency: "EUR", cycle: "monthly", price: "10.00", setupFee: "5.00" },
+    { product: "1", currency: "EUR", cycle: "annually", price: "100.00", setupFee: "0.00" },
+    { product: "2", currency: "EUR", cycle: "monthly", price: "2.00" },
+    { option: "1", value: "Daily", currency: "EUR", cycle: "monthly", price: "1.00" },
+    { option: "2", currency: "EUR", cycle: "monthly", price: "0.50" },
+  ],
+  fields: [
+    { id: "1", name: "Trade", kind: "choice", choices: "Agency, Shop, Other", internal: "no", atOrder: "yes" },
+    { id: "2", product: "1", name: "PHP version", kind: "line" },
+  ],
+  extensions: [{ name: ".com", authCode: "yes", graceDays: "30", redemptionDays: "30" }],
+  terms: [
+    { extension: ".com", currency: "EUR", term: "1", register: "12.00", transfer: "12.00", renew: "12.00" },
+    { extension: ".com", currency: "EUR", term: "2", register: "24.00", renew: "24.00" },
+  ],
+  fees: [{ extension: ".com", currency: "EUR", idProtection: "3.00", redemption: "80.00" }],
   customers: [
     {
       id: "1",
@@ -42,7 +87,7 @@ const lines: Readonly<Record<ImportFile, Lines>> = {
     {
       id: "10",
       customer: "1",
-      product: "Basic 5 GB",
+      product: "1",
       status: "active",
       domain: "example.com",
       username: "example",
@@ -55,14 +100,17 @@ const lines: Readonly<Record<ImportFile, Lines>> = {
       id: "11",
       customer: "1",
       parent: "10",
-      name: "Another address",
-      taxed: "yes",
+      product: "2",
       status: "active",
       cycle: "monthly",
       recurringAmount: "2.00",
       registeredOn: "2022-01-01",
       paidUntil: "2027-01-01",
     },
+  ],
+  choices: [
+    { service: "10", option: "1", value: "Daily" },
+    { service: "10", option: "2", value: "5" },
   ],
   domains: [
     {
@@ -75,6 +123,7 @@ const lines: Readonly<Record<ImportFile, Lines>> = {
       registeredOn: "2021-04-01",
       expiresOn: "2027-04-01",
       nameservers: "ns1.example.net ns2.example.net",
+      extras: "idProtection",
     },
   ],
   invoices: [
@@ -128,7 +177,7 @@ const lines: Readonly<Record<ImportFile, Lines>> = {
       number: "384512",
       department: "Support",
       subject: "The website is slow",
-      status: "answered",
+      status: "Waiting for the customer",
       service: "10",
     },
   ],
@@ -147,6 +196,10 @@ const lines: Readonly<Record<ImportFile, Lines>> = {
       writtenAt: "2026-12-01 10:30",
       message: "We have moved it to a faster server.",
     },
+  ],
+  answers: [
+    { field: "1", customer: "1", value: "Agency" },
+    { field: "2", service: "10", value: "8.4" },
   ],
 };
 

@@ -3,13 +3,14 @@
  * of its own in the database goes the way that everything goes there: an invoice is a draft until it has its lines.
  */
 import { and, eq, max, ne, sql } from "drizzle-orm";
-import { Array, Effect, Function, Order, Result, Struct } from "effect";
+import { Array, Effect, Function, Order, Predicate, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { CreditReason } from "#domain/Credit";
+import { agree } from "#domain/Discount";
 import type { CustomerId } from "#domain/Ids";
-import type { ImportKind } from "#domain/Imports";
+import type { OriginKind } from "#domain/Imports";
 
 import { Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
@@ -18,6 +19,7 @@ import { first, known } from "../Operation.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Support from "../Support.ts";
 import * as TicketStatuses from "../TicketStatuses.ts";
+import type { Brought } from "./Catalogue.ts";
 import { oneOf } from "./Ground.ts";
 import type { Domains, Services } from "./Holdings.ts";
 import type { Moneys } from "./Money.ts";
@@ -98,7 +100,23 @@ const holdings = Effect.fnUntraced(function* ({ domains, services }: Judged) {
     })),
   );
   yield* inParts(sealed, (some) => writer.insert(tables.services).values(some));
-  yield* inParts(valuesOf(domains), (some) => writer.insert(tables.domains).values(some));
+  const names = valuesOf(domains);
+  yield* inParts(
+    Array.map(names, ({ domain }) => domain),
+    (some) => writer.insert(tables.domains).values(some),
+  );
+  yield* inParts(
+    Array.flatMap(names, ({ domain, extras }) =>
+      Array.map(extras, (extra) => ({
+        domainId: domain.id,
+        extra,
+        status: "active" as const,
+        // The price of the domain has it already.
+        recurringAmount: agree(Amount.zero),
+      })),
+    ),
+    (some) => writer.insert(tables.domainExtras).values(some),
+  );
 });
 
 /** A column of values for a statement that changes each row by its own. */
@@ -260,8 +278,35 @@ const conversations = Effect.fnUntraced(function* ({ conversations: { messages, 
   yield* Effect.forEach(older, Support.settle, { discard: true });
 });
 
+/** What was filled in for custom fields. An account that was here before keeps what it has. */
+const answers = Effect.fnUntraced(function* ({ conversations: { tickets }, customers, services }: Judged) {
+  const writer = yield* Writer;
+  const vault = yield* Vault;
+  const given = [
+    ...Array.flatMap(valuesOf(customers), ({ filled, owner: { id: customerId } }) =>
+      Array.map(filled, (one) => ({ ...one, whose: { customerId } })),
+    ),
+    ...Array.flatMap(valuesOf(services), ({ filled, service: { id: serviceId } }) =>
+      Array.map(filled, (one) => ({ ...one, whose: { serviceId } })),
+    ),
+    ...Array.flatMap(valuesOf(tickets), ({ filled, ticket: { id: ticketId } }) =>
+      Array.map(filled, (one) => ({ ...one, whose: { ticketId } })),
+    ),
+  ];
+  const rows = yield* Effect.forEach(given, ({ field: { id: fieldId, of }, value, whose }) =>
+    Effect.gen(function* () {
+      const said =
+        Predicate.isString(value) || value === true
+          ? { value, secret: null }
+          : { value: null, secret: yield* vault.seal("field", value) };
+      return { fieldId, of, ...whose, ...said };
+    }),
+  );
+  yield* inParts(rows, (some) => writer.insert(tables.fieldValues).values(some).onConflictDoNothing());
+});
+
 const originsOf = <A>(
-  kind: ImportKind,
+  kind: OriginKind,
   { coming }: Pick<Passed<A>, "coming">,
   keep: (value: A) => { readonly id: string; readonly customerId?: CustomerId | null | undefined },
 ) =>
@@ -277,20 +322,23 @@ export const write = Effect.fn("Writing.write")(function* (judged: Judged) {
   yield* invoices(judged);
   yield* payments(judged);
   yield* conversations(judged);
+  yield* answers(judged);
 });
 
 /** Keeps that there was an import, and which record of the other system each new record was. */
 export const remember = Effect.fn("Writing.remember")(function* (
   { contacts, conversations: { messages, tickets }, customers, domains, money, services }: Judged,
+  goods: Brought["origins"],
   done: Pick<typeof tables.imports.$inferInsert, "adminId" | "counts" | "sums"> & { readonly source: string },
 ) {
   const writer = yield* Writer;
   const { id: importId } = yield* known(first(writer.insert(tables.imports).values(done).returning()));
   const kept = [
+    ...goods,
     ...originsOf("customers", customers, ({ owner: { id } }) => ({ id, customerId: id })),
     ...originsOf("contacts", contacts, Function.identity),
     ...originsOf("services", services, ({ service }) => service),
-    ...originsOf("domains", domains, Function.identity),
+    ...originsOf("domains", domains, ({ domain }) => domain),
     ...originsOf("invoices", money.invoices, ({ invoice }) => invoice),
     ...originsOf("payments", money.payments, Function.identity),
     ...originsOf("tickets", tickets, ({ ticket }) => ticket),
