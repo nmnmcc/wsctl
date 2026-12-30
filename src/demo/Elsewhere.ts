@@ -713,7 +713,7 @@ const networks = Array.join(
 const http = Layer.effect(
   Http,
   Effect.map(Channels, (played) => {
-    const clientOf = (isVerified: boolean, pinned: string | null) =>
+    const clientOf = (isVerified: boolean, pinned: string | null, shown: string | null = null) =>
       HttpClient.make((request, url) =>
         Option.match(Option.fromNullishOr(hosts.get(url.host)), {
           onNone: () =>
@@ -731,6 +731,7 @@ const http = Layer.effect(
               isVerified,
               isGuarded: false,
               pinned,
+              shown,
             };
             return Effect.map(played[channel].answer(received), ({ body, headers = {}, status = 200 }) =>
               HttpClientResponse.fromWeb(request, new Response(body, { status, headers })),
@@ -740,6 +741,7 @@ const http = Layer.effect(
       );
     return Http.of({
       verifying: clientOf(true, null),
+      identified: ({ certificate }) => Effect.succeed(clientOf(true, null, certificate)),
       pinned: (certificate) => clientOf(false, certificate),
       outward: listening,
     });

@@ -153,8 +153,9 @@ tickets](support.md#tickets-left-waiting), does what [was planned](support.md#pl
 It shows the files that wait for it to [the virus scanner](#a-virus-scanner).
 
 It also looks whether it is time to ask the servers what services use that are [paid for by
-that](integrations.md#what-services-use), which is every four hours, and publishes the [changes of
-products](billing.md#changes-of-a-product) whose time has come.
+that](integrations.md#what-services-use), which is every four hours, publishes the [changes of
+products](billing.md#changes-of-a-product) whose time has come, and tells the [invoice system of your
+country](billing.md#national-invoice-systems) what waits for it, or asks what came of it.
 
 ## Work in the background
 

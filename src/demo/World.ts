@@ -93,7 +93,15 @@ const offline = HttpClient.make((request) =>
     }),
   ),
 );
-const http = Layer.succeed(Http, Http.of({ verifying: offline, pinned: () => offline, outward: offline }));
+const http = Layer.succeed(
+  Http,
+  Http.of({
+    verifying: offline,
+    identified: () => Effect.succeed(offline),
+    pinned: () => offline,
+    outward: offline,
+  }),
+);
 
 /** Nor is there a program that looks at the files of whoever plays with it. */
 const scanner = Layer.succeed(Scanner, null);

@@ -24,6 +24,7 @@ import type { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as OwnCorrections from "#server/OwnCorrections";
 import * as OwnCredit from "#server/OwnCredit";
+import { Postman } from "#server/Postman";
 
 import { addAdmin, asAdmin } from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -149,7 +150,7 @@ const companyIn = Effect.fnUntraced(function* (country: string) {
   yield* Effect.forEach(["office", "chain"], (name) =>
     Modules.save("invoiceSystem", { name, enabled: true, settings: {} }),
   );
-  yield* addAdmin("Ada");
+  yield* addAdmin("Ada", [], { notices: { einvoices: "now" } });
 });
 
 const buyer = (values: Parameters<typeof World.addCustomer>[1] = {}) =>
@@ -204,7 +205,13 @@ const sheetOf = <E, R>(pdf: Effect.Effect<{ readonly content: Uint8Array }, E, R
   );
 const ownPdf = (customer: CustomerId, id: InvoiceId) => ofAccount(customer)(Documents.ownInvoicePdf(id));
 
-const states = layer(Post.layer.pipe(Layer.provide(Layer.succeed(World.Others, [state]))), { buildPerTest: true });
+/** The mails go with the files that they have, as in the program. */
+const world = Postman.layer.pipe(
+  Layer.provideMerge(Documents.enclosures),
+  Layer.provideMerge(World.layer),
+  Layer.provide(Layer.succeed(World.Others, [state])),
+);
+const states = layer(world, { buildPerTest: true });
 
 states("A system that gives numbers", (test) => {
   test.effect("has a document before its customer, who gets it with the number", () =>
@@ -336,7 +343,7 @@ states("A system that gives numbers", (test) => {
       World.isWith(note, { detail: null, isUnsettled: false });
       const letter = yield* Post.onlyLetter;
       assert.include(letter.text, "450: P_15 is wrong.");
-      assert.include(letter.text, "Refused");
+      assert.include(letter.text, "Rejected");
 
       const refused = InvoiceList.list({ status: "refused" }).pipe(
         inquiry,

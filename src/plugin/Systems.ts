@@ -31,6 +31,8 @@ export interface Received {
   readonly isGuarded: boolean;
   /** Where it need not be, the certificate that was trusted. */
   readonly pinned: string | null;
+  /** The certificate in PEM by which the module showed who it is, if it did. */
+  readonly shown: string | null;
 }
 
 /**
@@ -65,10 +67,12 @@ export const simulate = (answer: (received: Received) => Reply | Effect.Effect<R
       isVerified = true,
       isGuarded = false,
       pinned = null,
+      shown = null,
     }: {
       readonly isVerified?: boolean;
       readonly isGuarded?: boolean;
       readonly pinned?: string | null;
+      readonly shown?: string | null;
     }) =>
       HttpClient.make((request, url) =>
         Effect.gen(function* () {
@@ -80,6 +84,7 @@ export const simulate = (answer: (received: Received) => Reply | Effect.Effect<R
             isVerified,
             isGuarded,
             pinned,
+            shown,
           } satisfies Received;
           yield* Ref.update(log, (before) => [...before, received]);
           const given = answer(received);
@@ -92,6 +97,7 @@ export const simulate = (answer: (received: Received) => Reply | Effect.Effect<R
         Http,
         Http.of({
           verifying: clientOf({}),
+          identified: ({ certificate }) => Effect.succeed(clientOf({ shown: certificate })),
           pinned: (certificate) => clientOf({ isVerified: false, pinned: certificate }),
           outward: clientOf({ isGuarded: true }),
         }),

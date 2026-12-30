@@ -5,7 +5,7 @@
  * @since 0.1.0
  */
 import { Effect, type Schema, type Stream } from "effect";
-import type { Aead, Digest, Mac, SecureRandom, Signature } from "effect/crypto";
+import type { Aead, Cipher, Digest, KeyWrap, Mac, SecureRandom, Signature } from "effect/crypto";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { SettingsSchema } from "#domain/Modules";
@@ -45,6 +45,8 @@ export type Services =
   | Digest.Digest
   | Mac.Mac
   | Aead.Aead
+  | Cipher.Cipher
+  | KeyWrap.KeyWrap
   | Signature.Signature
   | SecureRandom.SecureRandom;
 

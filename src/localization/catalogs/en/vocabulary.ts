@@ -828,7 +828,7 @@ export const vocabulary: Messages["vocabulary"] = {
     waiting: "Waiting",
     sent: "Sent",
     accepted: "Accepted",
-    refused: "Refused",
+    refused: "Rejected",
   },
   submissionState: {
     waiting: "Waiting",

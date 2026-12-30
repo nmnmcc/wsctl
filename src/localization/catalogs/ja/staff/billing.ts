@@ -115,7 +115,7 @@ export const billing: StaffTexts["billing"] = {
     elsewhere: "受理済みにする",
     elsewhereHint: "システムに手作業で登録した書類の場合",
     file: "ファイル",
-    held: "お客様には未送付",
+    held: "顧客には未送付",
     mails: (count: Count) => `${count.text} 通のメールが待機中`,
     refused: "税務当局が却下",
   },

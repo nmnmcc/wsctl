@@ -143,8 +143,6 @@ const told = Effect.fnUntraced(function* (
       isCompany: payer.company !== "",
       taxId: payer.taxId,
       address: payer.address,
-      email: customer.email,
-      phone: customer.phone ?? "",
       receivesAt: receiving.systemAddress,
     },
     lines: described,

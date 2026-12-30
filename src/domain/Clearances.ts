@@ -28,8 +28,6 @@ const party = {
   /** The company, or the person. */
   name: Schema.String,
   taxId: Schema.String,
-  email: Schema.String,
-  phone: Schema.String,
 };
 
 /** What a document charges for one thing. The amounts of a credit note have no sign, as they stand on it. */
@@ -59,7 +57,13 @@ export const Document = Schema.Struct({
   currency: Currency,
   /** What one unit of the currency is worth in that of the country, and the day whose rate that is. */
   exchange: Schema.Struct({ rate: Schema.Finite, on: CalendarDate }),
-  seller: Schema.Struct({ ...party, registration: Schema.String, address: Address }),
+  seller: Schema.Struct({
+    ...party,
+    registration: Schema.String,
+    address: Address,
+    email: Schema.String,
+    phone: Schema.String,
+  }),
   buyer: Schema.Struct({
     ...party,
     /** Whether it is a company, by what the customer has said of themselves. */

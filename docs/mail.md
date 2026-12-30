@@ -155,6 +155,7 @@ services give. For all others, and if you have chosen another there, you can als
 | To staff: dispute decided                                                | A dispute is won or lost. The mail says what that means for the payment                                                                                                             |
 | To staff: refund failed                                                  | A provider tells that a refund it took has failed, such as one to a closed account                                                                                                  |
 | To staff: e-invoice delivered or failed                                  | An e-invoice, credit note or debit note [went through Peppol](billing.md#delivery-through-peppol), or could not                                                                     |
+| To staff: document rejected by a national invoice system                 | A [national invoice system](billing.md#national-invoice-systems) does not want an invoice, credit note or debit note as it is. The mail says why                                    |
 | To staff: emergency account used                                         | Somebody has signed in with an [emergency account](security.md#staff-with-the-account-of-your-company) while staff need the service of the company                                  |
 
 **Customers** get mails in their language. In **Contacts** they see in one table who gets what: the address of the account,
