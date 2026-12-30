@@ -8,7 +8,6 @@ import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
@@ -16,6 +15,7 @@ import { Words } from "#components/Words";
 import { type CampaignEntry, type MailingView, stageOf } from "#domain/Campaigns";
 import type { FollowUpEntry } from "#domain/FollowUps";
 
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { stateCondition } from "../../States.ts";

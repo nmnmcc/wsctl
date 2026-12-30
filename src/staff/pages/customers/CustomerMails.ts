@@ -4,10 +4,10 @@ import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
-import { Pager } from "#components/Pager";
 import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
 
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

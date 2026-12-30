@@ -6,7 +6,6 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
 import { Loaded } from "#components/Loaded";
-import { Pager } from "#components/Pager";
 import { Part } from "#components/Record";
 import { Day, Empty, Status } from "#components/Show";
 import { Table } from "#components/Table";
@@ -17,6 +16,7 @@ import { inOneLine } from "#domain/Places";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

@@ -7,14 +7,15 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Day } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ProjectTaskEntry, type ProjectTaskFilter, runningFor } from "#domain/Projects";
+import type { ViewConditions } from "#domain/SavedViews";
 
 import { Clock } from "../../Clock.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { stateCondition } from "../../States.ts";
@@ -147,6 +148,7 @@ export const Tasks = Html.component({
         ChoiceOfDue(texts, due),
       ];
 
+      const listed: ViewConditions = { _tag: "Tasks", filter: Struct.omit(filter, ["before"]) };
       return Page(h, {
         props: { title: titles.Tasks },
         view: (page) =>
@@ -162,7 +164,7 @@ export const Tasks = Html.component({
                   view(texts.overview.queue.week, counts?.tasks.week, { due: "week" }),
                 ],
                 list: "Tasks",
-                asked: { _tag: "Tasks", filter: Struct.omit(filter, ["before"]) },
+                asked: listed,
                 parts: [stateCondition("only", own.views, { mine: own.mine }), ...parts],
                 saving,
               },
@@ -174,8 +176,12 @@ export const Tasks = Html.component({
                   props: { isRunning: Array.some(entries, ({ timers }) => Array.isReadonlyArrayNonEmpty(timers)) },
                   view: () => TaskRows(h, { props: { rows: entries } }),
                 }),
-                Pager(h, before, { entries, next }, (more) =>
-                  StaffRoute.Tasks.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
+                Pager(
+                  h,
+                  before,
+                  { entries, next },
+                  (more) => StaffRoute.Tasks.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
+                  { asked: listed },
                 ),
               ),
             ),

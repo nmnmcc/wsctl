@@ -9,7 +9,6 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { ProgressLine } from "#components/Projects";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
@@ -18,10 +17,12 @@ import { Day, Status } from "#components/Show";
 import { ProjectBadge } from "#components/Status";
 import { Words, type Wording } from "#components/Words";
 import { ProjectEntry, type ProjectFilter, ProjectOrder, ProjectStanding, runningFor } from "#domain/Projects";
+import type { ViewConditions } from "#domain/SavedViews";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { Clock } from "../../Clock.ts";
 import { CustomerLink } from "../../Links.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
@@ -212,6 +213,7 @@ export const Projects = Html.component({
               ],
             });
 
+      const listed: ViewConditions = { _tag: "Projects", filter: Struct.omit(filter, ["before"]) };
       return Page(h, {
         props: { title: titles.Projects },
         view: (page) =>
@@ -237,7 +239,7 @@ export const Projects = Html.component({
                 label: own.state,
                 tabs,
                 list: "Projects",
-                asked: { _tag: "Projects", filter: Struct.omit(filter, ["before"]) },
+                asked: listed,
                 parts: parts(FilterChoice({ ...choice, value: state, options: states })),
                 saving: route.search.saving,
               },
@@ -272,8 +274,12 @@ export const Projects = Html.component({
                     view: () => ProjectRows(h, { props: { rows: entries, route } }),
                   }),
                 ),
-                Pager(h, before, { entries, next }, (more) =>
-                  StaffRoute.Projects.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
+                Pager(
+                  h,
+                  before,
+                  { entries, next },
+                  (more) => StaffRoute.Projects.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
+                  { asked: listed },
                 ),
               ),
             ),

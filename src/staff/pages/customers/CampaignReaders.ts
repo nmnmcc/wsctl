@@ -6,7 +6,6 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Filter, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
-import { Pager } from "#components/Pager";
 import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -15,6 +14,7 @@ import { CampaignId, CustomerId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 
 import { commands, queries } from "../../Client.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 

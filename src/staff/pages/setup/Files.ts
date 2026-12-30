@@ -13,7 +13,6 @@ import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Figures, Head, Part } from "#components/Record";
 import { Breaking } from "#components/Show";
 import { ScanBadge } from "#components/Status";
@@ -36,6 +35,7 @@ import {
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
