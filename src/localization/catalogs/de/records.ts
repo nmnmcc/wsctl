@@ -862,6 +862,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Aufgaben der täglichen Arbeiten von Hand gestartet: ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Test über die Benachrichtigung ${hook} gesendet`,
   ExportDownloaded: ({ name }) => `Export „${name}“ heruntergeladen`,
+  ReportDownloaded: ({ report }) => `Bericht „${report}“ heruntergeladen`,
+  ListExported: ({ kind }) => `Liste exportiert: ${vocabulary.takenList[kind]}`,
   ReportsSent: ({ reports }) => `Berichte versendet: ${reports}`,
   BooksHandedOver: ({ entries, month }) =>
     `Buchhaltung für ${format.month(month)} übergeben: ${plural(format.count(entries), { one: `${format.number(entries)} Buchung`, other: `${format.number(entries)} Buchungen` })}`,

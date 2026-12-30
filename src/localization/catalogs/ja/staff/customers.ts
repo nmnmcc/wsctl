@@ -257,6 +257,7 @@ export const customers: StaffTexts["customers"] = {
     oneStep: "2 段階認証なし",
     emailUnverified: "メール未確認",
     refused: "ログイン失敗",
+    silent: "未ログイン",
     emailHint: "ログインに使います。変更後は確認が必要です",
     languageHint: "ページとログイン関連のメール",
     pin: {

@@ -256,6 +256,7 @@ export const customers: StaffTexts["customers"] = {
     oneStep: "未啟用兩步驟驗證",
     emailUnverified: "電子郵件未確認",
     refused: "登入失敗",
+    silent: "從未登入",
     emailHint: "用於登入；變更後須確認",
     languageHint: "頁面與登入郵件",
     pin: {

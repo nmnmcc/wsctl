@@ -268,6 +268,7 @@ export const customers: StaffTexts["customers"] = {
     oneStep: "Sans connexion en deux étapes",
     emailUnverified: "E-mail non confirmé",
     refused: "Échec de connexion",
+    silent: "Jamais connecté",
     emailHint: "Pour la connexion ; une nouvelle doit être confirmée",
     languageHint: "Pages et e-mails de connexion",
     pin: {

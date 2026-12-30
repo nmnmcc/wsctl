@@ -23,7 +23,7 @@ import type { DisputeCause, DisputeOutcome, DisputeState } from "#domain/Dispute
 import type { Ideas } from "#domain/DomainIdeas";
 import type { Format as EinvoiceFormat } from "#domain/Electronic";
 import type { Obstacle, Rule, Stranger } from "#domain/Errors";
-import type { ExportColumn } from "#domain/Exports";
+import type { ExportColumn, TakenList } from "#domain/Exports";
 import type { ExtensionColumn } from "#domain/ExtensionPrices";
 import type { LateStage } from "#domain/Extensions";
 import type { FeeStanding } from "#domain/Fees";
@@ -415,6 +415,7 @@ export interface Vocabulary {
   readonly price: Readonly<Record<Cycle, (price: string) => string>>;
   readonly priceOfYears: (price: string, years: string) => string;
   readonly dataPart: Names<DataPart>;
+  readonly takenList: Names<TakenList>;
   readonly dataRequestKind: Names<DataRequestKind>;
   readonly dataRequestState: Names<DataRequestState>;
   readonly erasureGround: Names<ErasureGround>;

@@ -83,7 +83,7 @@ export const Export = Html.component({
                 h.section.class("stack stack-l").children(
                   Head(h, {
                     title: page.title(h.h1),
-                    about: own.kinds[wanted.kind],
+                    about: words.messages.vocabulary.takenList[wanted.kind],
                     actions: [
                       LinkButton(h, {
                         label: own.download,

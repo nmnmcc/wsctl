@@ -12,6 +12,7 @@ import { PostponableTask } from "./DailySchedule.ts";
 import { SomeTasks } from "./DailyWork.ts";
 import { DataRequestKind } from "./DataRequests.ts";
 import { DisputeState } from "./Disputes.ts";
+import { TakenList } from "./Exports.ts";
 import { HoldKind } from "./Hold.ts";
 import {
   ArticleId,
@@ -884,6 +885,9 @@ export const Activity = Schema.TaggedUnion({
   ReportsSent: { reports: Text },
   /** Somebody took the file of an export. */
   ExportDownloaded: { name: Text },
+  ReportDownloaded: { report: Text },
+  /** Staff took a list, or a part of one, as a file. */
+  ListExported: { kind: TakenList },
   /** Staff have given what was booked in a month to their accountant, or have said that they did not. The day is the first of it. */
   BooksHandedOver: { handoverId: BooksHandoverId, month: CalendarDate, entries: Schema.Int },
   BooksTakenBack: { month: CalendarDate },

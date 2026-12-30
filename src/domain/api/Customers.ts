@@ -50,7 +50,7 @@ import { TermCounts, TermsChange } from "../Terms.ts";
 import { Line, OptionalLine } from "../Text.ts";
 import { EntryLink, EntryRequest } from "../Users.ts";
 import { OpenCustomerStatus } from "../Vocabulary.ts";
-import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
@@ -96,7 +96,10 @@ export class CustomersApi extends HttpApiGroup.make("customers")
     /** The countries and the products by which the list of customers can be narrowed down. */
     HttpApiEndpoint.get("choices", "/customer-choices", { success: CustomerChoices, error }),
     /** Some customers, or all that match, for a spreadsheet, in the language of whoever asks. */
-    HttpApiEndpoint.get("file", "/customer-file", { query: CustomersInFile, success: csv, error }),
+    HttpApiEndpoint.get("file", "/customer-file", { query: CustomersInFile, success: csv, error }).annotate(
+      TakesAway,
+      "customers",
+    ),
     /** Puts several customers into a group, or takes them out of theirs. The answer names those that were refused. */
     HttpApiEndpoint.post("group", "/customer-groupings", {
       payload: Schema.Struct({ customers: some(CustomerId), ...Regrouping.fields }),

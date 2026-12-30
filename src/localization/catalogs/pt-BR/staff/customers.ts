@@ -268,6 +268,7 @@ export const customers: StaffTexts["customers"] = {
     oneStep: "Sem acesso em duas etapas",
     emailUnverified: "E-mail não confirmado",
     refused: "Falha no acesso",
+    silent: "Nunca acessou",
     emailHint: "Para o acesso; um novo precisa ser confirmado",
     languageHint: "Páginas e e-mails de acesso",
     pin: {

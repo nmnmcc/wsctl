@@ -107,7 +107,7 @@ import { Refusals, some } from "../Several.ts";
 import { InvoiceSimulation, MovedSuspension, MovedSuspensionFilter } from "../Simulation.ts";
 import { EarlierDocuments } from "../Submissions.ts";
 import { LinesInput, LinesSum } from "../WrittenLines.ts";
-import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
@@ -142,7 +142,7 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       query: InvoiceSumsFilter,
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
-    }),
+    }).annotate(TakesAway, "invoices"),
     /** Writes a draft. */
     HttpApiEndpoint.post("addInvoice", "/customers/:id/invoices", {
       params: customer,
@@ -258,7 +258,7 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       query: BillableSumsFilter,
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
-    }),
+    }).annotate(TakesAway, "billables"),
     /** Who pays for work that is about to be noted: in which currency, with which taxes, and when they get an invoice. */
     HttpApiEndpoint.get("payer", "/customers/:id/payer", { params: customer, success: Payer, error }),
     /** Notes work that is to be on an invoice of the customer. */
@@ -384,7 +384,7 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       query: StaffCorrectionSelection,
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
-    }),
+    }).annotate(TakesAway, "corrections"),
     /** Chooses the payment provider through which the invoice is paid and charged. */
     HttpApiEndpoint.put("chooseWay", "/invoices/:id/way", { params: invoice, payload: WayChoice, error }).annotate(
       NeedsOfStaff,
@@ -498,7 +498,7 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       query: TransactionSumsFilter,
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
-    }),
+    }).annotate(TakesAway, "transactions"),
     /** What came in and went out of the money that matches, for each currency by itself. */
     HttpApiEndpoint.get("transactionSums", "/transaction-sums", {
       query: TransactionSumsFilter,

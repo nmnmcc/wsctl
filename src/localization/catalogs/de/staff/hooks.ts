@@ -323,6 +323,8 @@ export const hooks: StaffTexts["hooks"] = {
     DailyWorkOrdered: "Tägliche Arbeiten von Hand gestartet",
     ReportsSent: "Berichte versendet",
     ExportDownloaded: "Export heruntergeladen",
+    ReportDownloaded: "Bericht heruntergeladen",
+    ListExported: "Liste exportiert",
     BooksHandedOver: "Buchhaltung übergeben",
     BooksTakenBack: "Übergabe der Buchhaltung zurückgenommen",
     TaxReturnFiled: "Steuererklärung abgegeben",

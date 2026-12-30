@@ -12,6 +12,7 @@ import { ContactId, CustomerId, PasskeyId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { Device } from "./Sessions.ts";
+import { some } from "./Several.ts";
 import { Email, Line, OptionalLine } from "./Text.ts";
 import { AccountMailKind, SignInWay } from "./Vocabulary.ts";
 
@@ -185,9 +186,9 @@ export const refusedFor = 30;
 
 /**
  * What staff look after with somebody who signs in: whether their address is not confirmed, whether they get into no open
- * account, and whether their last try to sign in, within the last 30 days, was refused.
+ * account, whether their last try to sign in, within the last 30 days, was refused, and whether they have never signed in.
  */
-export const UserState = Schema.Literals(["unverified", "unattached", "refused"]);
+export const UserState = Schema.Literals(["unverified", "unattached", "refused", "silent"]);
 export type UserState = typeof UserState.Type;
 
 /** What describes people, whichever part of the list is shown. */
@@ -213,6 +214,13 @@ export type UserSelection = typeof UserSelection.Type;
 export const UserFilter = Schema.Struct({ ...UserSelection.fields, before: Schema.optionalKey(UserId) });
 export type UserFilter = typeof UserFilter.Type;
 
+/** Which of them are in a file: all that match, or of those only the ones that staff have chosen. */
+export const UsersInFile = Schema.Struct({
+  ...UserSelection.fields,
+  users: Schema.optionalKey(some(UserId)),
+});
+export type UsersInFile = typeof UsersInFile.Type;
+
 /** Which people are counted. */
 export const UserCountsFilter = Schema.Struct(described);
 export type UserCountsFilter = typeof UserCountsFilter.Type;
@@ -225,6 +233,7 @@ export const UserCounts = Schema.Struct({
   unverified: Schema.Int,
   unattached: Schema.Int,
   refused: Schema.Int,
+  silent: Schema.Int,
 });
 export type UserCounts = typeof UserCounts.Type;
 

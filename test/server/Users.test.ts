@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Redacted, Result, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Redacted, Result, Schema, Stream, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { AccountOpening, ContactInput, CustomerEdit } from "#domain/Accounts";
@@ -9,7 +9,7 @@ import type { ContactId, CustomerId, UserId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
 import { deviceOf } from "#domain/Sessions";
 import { CountryCode, Email } from "#domain/Text";
-import type { EntryRequest, UserFilter } from "#domain/Users";
+import type { EntryRequest, UserFilter, UsersInFile } from "#domain/Users";
 import * as Accounts from "#server/Accounts";
 import { Actor, type ActorKind } from "#server/Actor";
 import * as Contacts from "#server/Contacts";
@@ -18,6 +18,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as EntryLinks from "#server/EntryLinks";
 import * as Erasure from "#server/Erasure";
+import * as Exports from "#server/Exports";
 import * as Handovers from "#server/Handovers";
 import { inquiry, known, ofAccount, Office, operation } from "#server/Operation";
 import * as PhonePins from "#server/PhonePins";
@@ -51,6 +52,15 @@ const endOf = (entry: Redacted.Redacted) => inquiry(EntryLinks.endOf(entry));
 /** What the people are called whom staff find like that. */
 const named = (filter: UserFilter) =>
   Effect.map(inquiry(Users.list(filter)), ({ entries }) => Array.map(entries, Struct.get("name")));
+
+/** The lines of a file of people. */
+const take = (which: UsersInFile) =>
+  inquiry(
+    Effect.gen(function* () {
+      const { content } = yield* Exports.ofUsers(which, { language: "en", timeZone: null });
+      return String.split("\r\n")(String.trimEnd(yield* Stream.mkString(Stream.decodeText(content))));
+    }),
+  );
 
 /** In which account the holder of a session is, and as what. */
 const place = (token: Redacted.Redacted) =>
@@ -161,6 +171,41 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       assert.deepStrictEqual(yield* named({ state: "refused" }), []);
       const today = yield* inquiry(Effect.map(Office, Struct.get("today")));
       assert.deepStrictEqual(yield* named({ from: today, until: today }), ["Charles Babbage"]);
+      assert.deepStrictEqual(yield* named({ state: "silent" }), ["Grace Hopper", "Ada Lovelace"]);
+      assert.strictEqual((yield* inquiry(Users.counts({}))).silent, 2);
+    }),
+  );
+
+  test.effect("leave as a file with what they get into, all that match or some of those", () =>
+    Effect.gen(function* () {
+      const ada = yield* World.addCustomer();
+      const grace = yield* World.addCustomer("Grace Hopper");
+      const { link } = yield* invite(ada.id, { email: charles });
+      yield* join(link).pipe(asGuest);
+      const { id } = yield* userWith(charles);
+      yield* operation(Accounts.open(id, opening)).pipe(asUser(id));
+      yield* World.onAccount(grace.id, Erasure.close(Erasure.wished));
+      yield* signIn(charles);
+
+      const [head, ...rows] = yield* take({});
+      assert.strictEqual(
+        head,
+        "Name,Email,Email confirmed,Language,Accounts as the owner,Accounts as a contact,Password,Passkey," +
+          "Sign-in services,Two-step sign-in,Registered on,Last sign-in",
+      );
+      const today = yield* inquiry(Effect.map(Office, Struct.get("today")));
+      assert.deepStrictEqual(
+        Array.map(rows, (row) => Array.map([0, 3, 4, 5, 6, 9, 11], (at) => String.split(",")(row)[at])),
+        [
+          ["Ada Lovelace", "English", "Ada Lovelace", "", "No", "No", ""],
+          ["Charles Babbage", "Français", "Analytical Engines", "Ada Lovelace", "Yes", "No", today],
+          ["Grace Hopper", "English", "", "", "No", "No", ""],
+        ],
+      );
+      assert.strictEqual((yield* take({ state: "silent" })).length, 3);
+      // Who was chosen before the list was narrowed down is not in it.
+      assert.strictEqual((yield* take({ state: "silent", users: [id] })).length, 1);
+      assert.strictEqual((yield* take({ users: [id] })).length, 2);
     }),
   );
 

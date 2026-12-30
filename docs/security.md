@@ -144,7 +144,9 @@ the address of the account and its contacts.
 In **Customers → People** staff see everyone who can sign in: which accounts they get into and as what, with what they sign in,
 whether two-step sign-in is on, whether their address is confirmed, and when and from where they last signed in. The list has
 [views](operating.md#saved-views) of those without two-step sign-in, those whose address is not confirmed, those who get into no
-open account, and those whose last try to sign in within 30 days was refused. The page of each has what they may do in these accounts and when they were last in
+open account, those whose last try to sign in within 30 days was refused, and those who have never signed in. **Export** makes a
+file for a spreadsheet of all that the list shows, or of those that are chosen in it. It needs **Export people**, as it has
+addresses of people, and the [log keeps who took one](operating.md#exports). The page of each has what they may do in these accounts and when they were last in
 them, the last times that they signed in or tried to, with the IP address, the [country of its network](#who-was-turned-away) and the device, and
 all places where they are signed in now. Tries that failed one after the other from the same place are one line. There staff also sign them out, in one
 place or everywhere, send links for a new password and take two-step sign-in away from whoever
@@ -839,7 +841,8 @@ changed the role, and when:
 - **Change** is for everything that has no permission of its own, and **Delete** for what is then gone.
 - **Read-only** chooses **View** everywhere, with the reports, the disputes, the balances at payment providers and all projects.
 - For customers: **Close accounts**, **Sign-in and contacts**, who can sign in and who gets mails, which covers owners, addresses and
-  second steps, and **Act as customer**, which is to [be in their account](#staff-in-the-account-of-a-customer) for a while.
+  second steps, **Act as customer**, which is to [be in their account](#staff-in-the-account-of-a-customer) for a while, and
+  **Export people**, which is to take those who sign in away as a file.
 - For billing: **Refunds**, **View disputes**, **Respond to disputes**, **Give up disputes**, and **Provider balances**, what payment
   providers hold for you.
 - For services and domains: **Passwords and transfer codes**, to see and set them and to get into panels, which is also needed to hand one to

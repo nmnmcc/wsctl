@@ -260,6 +260,7 @@ export const customers: StaffTexts["customers"] = {
     oneStep: "Ohne Anmeldung in zwei Schritten",
     emailUnverified: "E-Mail nicht bestätigt",
     refused: "Anmeldung fehlgeschlagen",
+    silent: "Noch nie angemeldet",
     emailHint: "Zum Anmelden; eine neue muss bestätigt werden",
     languageHint: "Seiten und Anmelde-E-Mails",
     pin: {

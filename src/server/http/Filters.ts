@@ -70,6 +70,7 @@ const usual: Words = {
   topic: "What the mail is about.",
   type: "Only pictures of this type.",
   until: "The last day that counts.",
+  users: "The IDs of the people that are meant, instead of all that match.",
   year: "Only what is of this year.",
   "account.taxes.country": "The country in which the account would be, by its code in ISO 3166, instead of its own.",
   "account.taxes.taxId": "The tax ID that the account would have, instead of its own.",

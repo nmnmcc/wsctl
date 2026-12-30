@@ -884,6 +884,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Lancement manuel d’une partie des tâches quotidiennes : ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Envoi d’un test par la notification ${hook}`,
   ExportDownloaded: ({ name }) => `Téléchargement de l’export « ${name} »`,
+  ReportDownloaded: ({ report }) => `Téléchargement du rapport « ${report} »`,
+  ListExported: ({ kind }) => `Liste exportée : ${vocabulary.takenList[kind]}`,
   ReportsSent: ({ reports }) => `Rapports envoyés : ${reports}`,
   BooksHandedOver: ({ entries, month }) =>
     `Comptabilité remise (${format.month(month)}) : ${plural(format.count(entries), { one: `${format.number(entries)} écriture`, many: `${format.number(entries)} d’écritures`, other: `${format.number(entries)} écritures` })}`,

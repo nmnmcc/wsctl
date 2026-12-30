@@ -41,7 +41,7 @@ import { Present } from "../Staff.ts";
 import { SystemView } from "../Systems.ts";
 import { Line } from "../Text.ts";
 import { Step, Trend } from "../Trend.ts";
-import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const failure = { id: FailureId };
@@ -61,7 +61,10 @@ export class LogsApi extends HttpApiGroup.make("logs")
      */
     HttpApiEndpoint.get("timelineEntry", "/timeline/:id", { params: { id: RecordId }, success: TimelineRecord, error }),
     /** What happened, from all logs, as a file for a spreadsheet (CSV), with the latest 10,000 entries that match. */
-    HttpApiEndpoint.get("timelineFile", "/timeline-file", { query: TimelineSelection, success: csv, error }),
+    HttpApiEndpoint.get("timelineFile", "/timeline-file", { query: TimelineSelection, success: csv, error }).annotate(
+      TakesAway,
+      "log",
+    ),
     /** The jobs that wsctl has given up, the newest first. */
     HttpApiEndpoint.get("failures", "/failures", { query: FailureFilter, success: Page(FailureEntry), error }),
     /** A job that wsctl has given up: each time that it was tried, what it was to do, and what was answered. */

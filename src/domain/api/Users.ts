@@ -3,7 +3,7 @@
  * themselves, and what staff do for them.
  */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { AccountOpening } from "../Accounts.ts";
 import { EmailChange, MailCodesChoice } from "../Credentials.ts";
@@ -30,6 +30,7 @@ import {
   UserFilter,
   UserProfile,
   UserView,
+  UsersInFile,
 } from "../Users.ts";
 import {
   AreaOfStaff,
@@ -40,11 +41,13 @@ import {
   StaffIdentity,
   UserAccess,
   VisitorAccess,
+  TakesAway,
 } from "./Access.ts";
 import { signInEndpoints } from "./SignIn.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
+const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 const account = { id: CustomerId };
 const invitation = { id: ContactId };
 
@@ -175,6 +178,10 @@ export class UsersApi extends HttpApiGroup.make("users")
     HttpApiEndpoint.get("list", "/users", { query: UserFilter, success: Page(ListedUser), error }),
     /** How many people there are in each part of the list. */
     HttpApiEndpoint.get("counts", "/user-counts", { query: UserCountsFilter, success: UserCounts, error }),
+    /** Some of them, or all that match, for a spreadsheet, in the language of whoever asks. */
+    HttpApiEndpoint.get("file", "/user-file", { query: UsersInFile, success: csv, error })
+      .annotate(TakesAway, "users")
+      .annotate(NeedsOfStaff, "customers.export"),
     /** Somebody who signs in on the side of customers, and the accounts they get into. */
     HttpApiEndpoint.get("get", "/users/:id", { params, success: UserView, error }),
     /** Changes the name, the language and the address of somebody who signs in on the side of customers. */

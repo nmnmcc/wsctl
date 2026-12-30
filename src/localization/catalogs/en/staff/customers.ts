@@ -261,6 +261,7 @@ export const customers = {
     oneStep: "Without two-step sign-in",
     emailUnverified: "Email not confirmed",
     refused: "Failed sign-in",
+    silent: "Never signed in",
     emailHint: "For signing in; a new one has to be confirmed",
     languageHint: "Pages and sign-in emails",
     pin: {

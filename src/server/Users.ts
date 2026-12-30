@@ -151,7 +151,7 @@ const shown = ({ verifiedAt, ...user }: Known): UserEntry => ({
 });
 
 /** With what somebody can sign in without a mail. */
-const has: Readonly<Record<OwnWay, SQL>> = {
+export const has: Readonly<Record<OwnWay, SQL>> = {
   password: isNotNull(users.passwordHash),
   // Of the others the device has not made sure who holds it, so that they are only good beside the password.
   passkey: sql`exists (select from ${passkeys} where ${passkeys.userId} = ${users.id} and ${passkeys.isAlone})`,
@@ -168,6 +168,7 @@ const states = Effect.map(Office, ({ now, today }): Readonly<Record<UserState, S
     where ${activities.userId} = ${users.id} and ${activities.activity} ->> '_tag' in ('SignedIn', 'SignInFailed')
       and ${activities.createdAt} > ${sql.param(DateTime.subtract(now, { days: refusedFor }), activities.createdAt)}
     order by ${activities.id} desc limit 1) = 'SignInFailed'`,
+  silent: isNull(users.lastLoginAt),
 }));
 
 /** The condition that a selection makes. */
@@ -187,6 +188,15 @@ const meant = Effect.fnUntraced(function* ({ from, search, state, twoStep, until
     twoStep === undefined ? undefined : twoStep === "on" ? Sessions.isTwoStep.user : not(Sessions.isTwoStep.user),
     state === undefined ? undefined : inState[state],
   );
+});
+
+/** Those that match, to be looked for among others. */
+export const thoseThatMatch = Effect.fn("Users.thoseThatMatch")(function* (selection: UserSelection) {
+  const { read } = yield* Database;
+  return read
+    .select({ id: users.id })
+    .from(users)
+    .where(yield* meant(selection));
 });
 
 /** The newest that match, as many as are wanted. */
@@ -213,10 +223,11 @@ export const counts = Effect.fn("Users.counts")(function* (filter: UserCountsFil
       unverified: those(inState.unverified),
       unattached: those(inState.unattached),
       refused: those(inState.refused),
+      silent: those(inState.silent),
     })
     .from(users)
     .where(yield* meant(filter));
-  return found ?? ({ all: 0, oneStep: 0, unverified: 0, unattached: 0, refused: 0 } satisfies UserCounts);
+  return found ?? ({ all: 0, oneStep: 0, unverified: 0, unattached: 0, refused: 0, silent: 0 } satisfies UserCounts);
 });
 
 /** The people that match, the newest first. */

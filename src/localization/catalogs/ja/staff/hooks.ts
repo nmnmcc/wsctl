@@ -318,6 +318,8 @@ export const hooks: StaffTexts["hooks"] = {
     DailyWorkOrdered: "日次処理の手動実行",
     ReportsSent: "レポートの送信",
     ExportDownloaded: "エクスポートのダウンロード",
+    ReportDownloaded: "レポートのダウンロード",
+    ListExported: "一覧のエクスポート",
     BooksHandedOver: "帳簿の提出",
     BooksTakenBack: "帳簿の提出の取り消し",
     TaxReturnFiled: "税務申告の提出",
