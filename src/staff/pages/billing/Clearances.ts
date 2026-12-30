@@ -99,8 +99,8 @@ export const Clearances = Html.component({
                 h.div(
                   ClearanceBadge(h, words, state),
                   detail !== null && h.div.class("small").children(detail),
-                  isHeld &&
-                    h.div.class("faint small").children(mails === 0 ? own.held : own.mails(words.format.count(mails))),
+                  isHeld && h.div.class("faint small").children(own.held),
+                  mails > 0 && h.div.class("faint small").children(own.mails(words.format.count(mails))),
                 ),
             },
             { name: own.registered, cell: ({ registered }) => registered },

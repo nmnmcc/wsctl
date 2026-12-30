@@ -68,6 +68,7 @@ export const shelves = (today: CalendarDate): Readonly<Record<InvoiceShelf, SQL 
     unpaid: isUnpaid,
     overdue: and(isUnpaid, lt(invoices.dueOn, today)),
     held: and(isUnpaid, isNotNull(invoices.hold)),
+    refused: sql`${invoices.id} in (select ${clearances.invoiceId} from ${clearances} where ${isRefused})`,
     draft: eq(invoices.status, "draft"),
   };
 };
@@ -81,16 +82,9 @@ const counted = (condition: SQL | undefined) => sql<number>`(count(*) filter (wh
 
 const isShelf = Schema.is(InvoiceShelf);
 
-/** Those of which a national system for invoices has refused a document. */
-const withRefused = sql`exists (
-  select from ${clearances} where ${clearances.invoiceId} = ${invoices.id} and ${isRefused}
-)`;
-
 /** The invoices of a status, or of a part of the list. */
 const being = (status: InvoiceSumsFilter["status"], today: CalendarDate): SQL | undefined =>
-  narrowed(status, (one) =>
-    isShelf(one) ? shelves(today)[one] : one === "refused" ? withRefused : eq(invoices.status, one),
-  );
+  narrowed(status, (one) => (isShelf(one) ? shelves(today)[one] : eq(invoices.status, one)));
 
 /** Whether somebody looks after them, and who. */
 const givenTo = Effect.fnUntraced(function* (assignee: AdminId | "mine" | "nobody") {
@@ -308,6 +302,7 @@ export const sums = Effect.fn("InvoiceList.sums")(function* (filter: InvoiceSums
       unpaid: counted(shelf.unpaid),
       overdue: counted(shelf.overdue),
       held: counted(shelf.held),
+      refused: counted(shelf.refused),
       draft: counted(shelf.draft),
       owed: sql`coalesce(sum(${open}) filter (where ${and(shelf.unpaid, being(filter.status, today))}), 0)`.mapWith(
         invoices.payable,
@@ -331,6 +326,7 @@ export const sums = Effect.fn("InvoiceList.sums")(function* (filter: InvoiceSums
       unpaid: added("unpaid"),
       overdue: added("overdue"),
       held: added("held"),
+      refused: added("refused"),
       draft: added("draft"),
     },
     owed: Array.map(owed, ({ currency, owed: sum }) => ({ amount: sum, currency })),

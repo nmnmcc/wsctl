@@ -418,8 +418,11 @@ export const Scheduled = Schema.Struct({
 });
 export type Scheduled = typeof Scheduled.Type;
 
-/** The parts of the list that staff go through every day. An unpaid invoice may be late, left alone, or both. */
-export const InvoiceShelf = Schema.Literals(["unpaid", "overdue", "held", "draft"]);
+/**
+ * The parts of the list that staff go through every day. An unpaid invoice may be late, left alone, or both. `refused` are
+ * those of which a national system for invoices has not taken all documents.
+ */
+export const InvoiceShelf = Schema.Literals(["unpaid", "overdue", "held", "refused", "draft"]);
 export type InvoiceShelf = typeof InvoiceShelf.Type;
 
 /** By what the staff's list can be put in order. A number follows the one before it, as invoices do. */
@@ -474,6 +477,7 @@ export const InvoiceSums = Schema.Struct({
     unpaid: Schema.Int,
     overdue: Schema.Int,
     held: Schema.Int,
+    refused: Schema.Int,
     draft: Schema.Int,
   }),
   /** What is still to be paid for those that match, in each currency by itself. */

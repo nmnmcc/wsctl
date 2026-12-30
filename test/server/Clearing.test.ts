@@ -351,6 +351,8 @@ states("A system that gives numbers", (test) => {
         asAdmin(yield* addAdmin("Eva")),
       );
       assert.deepStrictEqual(yield* refused, [id]);
+      const counted = Effect.map(inquiry(InvoiceList.sums({})), ({ counts }) => counts.refused);
+      assert.strictEqual(yield* counted, 1);
       World.isWith(yield* Effect.flip(operation(Clearing.again(note.id))), { rule: "document_awaits_invoice" });
 
       MutableRef.set(answer, taking);

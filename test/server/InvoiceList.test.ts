@@ -230,7 +230,7 @@ layer(World.layer, { buildPerTest: true })("What the list of invoices comes to",
       yield* World.setDay("2025-01-17");
       yield* operation(Billing.withOwnerOf(late)(Holds.put(late, { _tag: "Collections" })));
 
-      const counts = { all: 6, unpaid: 4, overdue: 3, held: 1, draft: 1 };
+      const counts = { all: 6, unpaid: 4, overdue: 3, held: 1, refused: 0, draft: 1 };
       assert.deepStrictEqual(yield* told(), { ...counts, owed: ["JPY 5000", "USD 2600"] });
       // Whichever part is asked for, the others say how many are in them.
       assert.deepStrictEqual(yield* told({ status: "overdue" }), { ...counts, owed: ["JPY 5000", "USD 2500"] });
@@ -241,7 +241,7 @@ layer(World.layer, { buildPerTest: true })("What the list of invoices comes to",
       }
 
       // They are those of what is asked for besides.
-      const none = { all: 0, unpaid: 0, overdue: 0, held: 0, draft: 0, owed: [] };
+      const none = { all: 0, unpaid: 0, overdue: 0, held: 0, refused: 0, draft: 0, owed: [] };
       const one = { ...none, all: 1, unpaid: 1, overdue: 1, owed: ["JPY 5000"] };
       assert.deepStrictEqual(yield* told({ customerId: kiku.id }), one);
       assert.deepStrictEqual(yield* told({ currency: "JPY" }), one);
