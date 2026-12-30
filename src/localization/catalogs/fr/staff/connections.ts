@@ -15,6 +15,7 @@ export const connections: StaffTexts["connections"] = {
     accessPoint: "Points d’accès",
     authority: "Administrations fiscales",
     rateSource: "Taux de change",
+    assessor: "Contrôle antifraude",
     connector: "Autres systèmes",
   },
   funds: {

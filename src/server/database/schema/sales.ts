@@ -22,6 +22,7 @@ import { Schema } from "effect";
 
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
+import { AssessmentState, Finding } from "#domain/Assessments";
 import { Holdings } from "#domain/Balances";
 import { Plan, Worth } from "#domain/Billables";
 import { Charge } from "#domain/Charge";
@@ -89,7 +90,7 @@ import { LinePart } from "#domain/Invoices";
 import type { Language } from "#domain/Language";
 import type { ExpiryMessage } from "#domain/Message";
 import { Statement, Tariff, UsageLimit, type Warning } from "#domain/Metering";
-import { GatewayName, type RegistrarName } from "#domain/Modules";
+import { GatewayName, type ModuleName, type RegistrarName } from "#domain/Modules";
 import { OrderedAs } from "#domain/Orders";
 import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
@@ -159,6 +160,7 @@ export const invoiceStatus = pgEnum("invoice_status", InvoiceStatus.literals);
 export const leading = pgEnum("leading", Leading.literals);
 export const certificateState = pgEnum("certificate_state", CertificateState.literals);
 export const orderStatus = pgEnum("order_status", OrderStatus.literals);
+export const assessmentState = pgEnum("assessment_state", AssessmentState.literals);
 export const quoteStage = pgEnum("quote_stage", QuoteStage.literals);
 export const serviceStatus = pgEnum("service_status", ServiceStatus.literals);
 
@@ -248,6 +250,28 @@ export const orders = snakeCase.table(
     index("orders_held_back")
       .on(t.acceptedAt)
       .where(sql`${t.withdrawal} ->> 'begins' = 'later'`),
+  ],
+);
+
+/** What a service that looks for fraud says of an order that a customer has placed. */
+export const orderAssessments = snakeCase.table(
+  "order_assessments",
+  {
+    orderId: uuid()
+      .$type<OrderId>()
+      .primaryKey()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    /** The service that was asked. */
+    module: text().$type<ModuleName>().notNull(),
+    state: assessmentState().notNull().default("waiting"),
+    finding: json(Finding),
+    answeredAt: instant(),
+  },
+  (t) => [
+    check(
+      "order_assessments_answered",
+      sql`(${t.state} = 'waiting') = (${t.finding} is null) and (${t.finding} is null) = (${t.answeredAt} is null)`,
+    ),
   ],
 );
 

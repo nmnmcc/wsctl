@@ -493,10 +493,7 @@ layer(database())("A container", (it) => {
         ),
       ]);
       assert.deepStrictEqual(yield* hypervisor.usage?.(account) ?? Effect.void, {
-        diskMegabytes: 1024,
-        diskLimit: 20_480,
-        trafficMegabytes: null,
-        trafficLimit: null,
+        disk: { used: 1024, limit: 20_480 },
       });
     }),
   );

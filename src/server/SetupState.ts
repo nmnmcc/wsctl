@@ -11,6 +11,7 @@ import * as Connections from "./Connections.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as MailSending from "./MailSending.ts";
 import * as Modules from "./Modules.ts";
 import * as Numbers from "./Numbers.ts";
 import { Office } from "./Operation.ts";
@@ -77,7 +78,7 @@ export const view = Effect.gen(function* () {
     isClosed: (yield* SiteClosings.view).isClosed,
     mailboxes: yield* Effect.all({
       read: read.$count(mailAccounts, isNotNull(mailAccounts.departmentId)),
-      sending: read.$count(mailAccounts, eq(mailAccounts.sends, true)),
+      sending: Effect.map(MailSending.sending, ({ _tag }) => (_tag === "Environment" ? 0 : 1)),
     }),
     templates: yield* Effect.all({
       changed: read.$count(mailTemplates, isChanged),

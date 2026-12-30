@@ -815,6 +815,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     payload: yield* given(UsagePrices, {
       disk: { included: 10_000, scheme: "graduated", steps: [{ from: 0, prices: { EUR: 100_000 } }] },
       traffic: null,
+      websites: null,
+      mailboxes: { included: 25_000, scheme: "graduated", steps: [{ from: 0, prices: { EUR: 500_000 } }] },
+      databases: null,
     }),
   });
   yield* catalog.saveProductDraft({

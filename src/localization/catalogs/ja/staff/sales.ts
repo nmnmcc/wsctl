@@ -247,6 +247,11 @@ export const sales: StaffTexts["sales"] = {
       sameAddress: "同じ IP アドレスの顧客",
       frauds: "不正注文",
       owed: "未払いの請求書",
+      assessment: "不正検査",
+      /** How likely a service takes a fraud to be. */
+      risk: (score: string) => `リスク 100 点中 ${score} 点`,
+      assessments: { waiting: "未回答", held: "疑いあり", passed: "問題なし" },
+      assessAgain: "不正検査をやり直す",
       customer: (country: string) => `顧客：${country}`,
       card: (country: string) => `カード：${country}`,
       matches: "一致",
@@ -415,11 +420,8 @@ export const sales: StaffTexts["sales"] = {
     terminateConsequence: "ファイル・データベース・メールボックスをすべて削除し、元に戻せません",
     terminateManyConsequence:
       "ファイル・データベース・メールボックスをすべて削除（別のサービスが使用中のアカウントを除く）、元に戻せません",
-    disk: "ディスク使用量",
-    traffic: "今月の転送量",
     ofLimit: (used: string, limit: string) => `${used}／${limit}`,
-    mostDisk: "過去 30 日間の最大ストレージ",
-    mostTraffic: "過去 30 日間の最大転送量",
+    mostOf: (what) => `${what}（過去 30 日間の最大）`,
     unlimited: (used: string) => `${used}（上限なし）`,
     metering: {
       read: "パネルに今すぐ問い合わせる",

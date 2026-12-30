@@ -2132,6 +2132,9 @@ layer(services, {
       yield* asked(() => page.getByRole("link", { name: `Pending ${waiting - 1}`, exact: true }).waitFor());
       assert.strictEqual(yield* asked(() => rows.count()), waiting);
       yield* shows(first);
+      yield* asked(() =>
+        page.locator(".pane-entry .head .status").getByText("Pending", { exact: true }).waitFor({ state: "detached" }),
+      );
       yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
       yield* stands("Pending");
 

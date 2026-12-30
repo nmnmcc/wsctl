@@ -3,8 +3,10 @@ import { Array } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import type { ClosedMeter, Quantity, ServiceUse, Tariff, UsageLimit, UsageOffer } from "#domain/Metering";
+import type { ClosedMeter, ServiceUse, Statement, Tariff, UsageLimit, UsageOffer } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
+import type { Metric } from "#domain/Vocabulary";
+import { usedText } from "#localization/Measures";
 
 import type { Fields } from "./Fields.ts";
 import * as Form from "./Form.ts";
@@ -13,12 +15,18 @@ import { Table } from "./Table.ts";
 import type { Wording } from "./Words.ts";
 
 /** What a unit costs, step by step. */
-const Prices = <M>(h: Html.H<M>, { format, messages }: Wording, currency: Currency, { scheme, steps }: Tariff) => {
+const Prices = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  currency: Currency,
+  { metric, tariff: { scheme, steps } }: { readonly metric: Metric; readonly tariff: Tariff },
+) => {
+  const { format, messages } = words;
   const { metering: own } = messages;
   return h.div.children(
     ...Array.map(steps, ({ from, price }, index) => {
       const each = format.unitPrice(price, currency);
-      return h.div.key(`${from}`).children(index === 0 ? each : own.beyond(each, format.quantity(from)));
+      return h.div.key(`${from}`).children(index === 0 ? each : own.beyond(each, usedText(words, metric, from)));
     }),
     steps.length > 1 && h.div.class("faint small").children(own.schemes[scheme]),
   );
@@ -31,7 +39,7 @@ export const OfferedUse = <M>(
   currency: Currency,
   offered: Array.NonEmptyReadonlyArray<UsageOffer>,
 ) => {
-  const { format, messages } = words;
+  const { messages } = words;
   const { metering: own, vocabulary } = messages;
   return Part(
     h,
@@ -43,14 +51,21 @@ export const OfferedUse = <M>(
       columns: [
         // Without another column at its side, each of them keeps its name in a narrow window, as the price needs it.
         { name: own.measured, cell: ({ metric }) => vocabulary.metric[metric], isBeside: true },
-        { name: own.includedMonthly, isNumber: true, cell: ({ tariff }) => format.quantity(tariff.included) },
-        { name: own.perUnit, isNumber: true, cell: ({ tariff }) => Prices(h, words, currency, tariff) },
+        {
+          name: own.includedMonthly,
+          isNumber: true,
+          cell: ({ metric, tariff }) => usedText(words, metric, tariff.included),
+        },
+        { name: messages.document.unitPrice, isNumber: true, cell: (offer) => Prices(h, words, currency, offer) },
       ],
     }),
   );
 };
 
-const usedOf = ({ format }: Wording, used: Quantity | null) => (used === null ? null : format.quantity(used));
+const usedOf = (
+  words: Wording,
+  { metric, statement: { used } }: { readonly metric: Metric; readonly statement: Statement },
+) => (used === null ? null : usedText(words, metric, used));
 
 /** What counts in this month, and what it costs until now. */
 export const RunningMeters = <M>(h: Html.H<M>, words: Wording, { cost, running }: ServiceUse) => {
@@ -62,9 +77,13 @@ export const RunningMeters = <M>(h: Html.H<M>, words: Wording, { cost, running }
     empty: { add: null },
     columns: [
       { name: own.measured, cell: ({ metric }) => vocabulary.metric[metric] },
-      { name: own.used, isNumber: true, cell: ({ statement }) => usedOf(words, statement.used) },
-      { name: own.included, isNumber: true, cell: ({ statement }) => format.quantity(statement.included) },
-      { name: own.perUnit, isNumber: true, cell: ({ tariff }) => Prices(h, words, cost.currency, tariff) },
+      { name: own.used, isNumber: true, cell: (meter) => usedOf(words, meter) },
+      {
+        name: own.included,
+        isNumber: true,
+        cell: ({ metric, statement }) => usedText(words, metric, statement.included),
+      },
+      { name: messages.document.unitPrice, isNumber: true, cell: (meter) => Prices(h, words, cost.currency, meter) },
       { name: own.cost, isNumber: true, cell: (meter) => format.money(meter.cost) },
     ],
     sums: [{ label: own.untilNow, value: format.money(cost), isTotal: true }],
@@ -87,7 +106,7 @@ export const PastMeters = <M, C extends View.Children<M>[number]>(
     columns: [
       { name: own.period, cell: ({ from, until }) => format.span({ from, until }) },
       { name: own.measured, cell: ({ metric }) => vocabulary.metric[metric] },
-      { name: own.used, isNumber: true, cell: ({ statement }) => usedOf(words, statement.used) },
+      { name: own.used, isNumber: true, cell: (meter) => usedOf(words, meter) },
       { name: own.cost, isNumber: true, cell: (meter) => format.money(meter.cost) },
       { name: document.invoice, cell: ({ invoice }) => (invoice === null ? null : invoiceOf(invoice)) },
     ],

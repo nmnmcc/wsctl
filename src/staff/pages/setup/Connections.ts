@@ -90,11 +90,11 @@ export const Connections = Html.component({
                 href: StaffRoute.Connections.href({ search: value === undefined ? {} : { only: value } }),
                 isCurrent: only === value,
               });
-              const mails = Array.filter(all, ({ what }) => what._tag === "Mail");
+              const isSent = Array.some(all, (one) =>
+                one.what._tag === "Mail" ? one.what.sends : kindOf(one.what) === "mail" && !isOff(one),
+              );
               return h.div.class("stack").children(
-                kind === "mail" &&
-                  !Array.some(mails, ({ what }) => what._tag === "Mail" && what.sends) &&
-                  Notice(h, "warn", h.span(texts.setup.mailAccounts.sendsNowhere)),
+                kind === "mail" && !isSent && Notice(h, "warn", h.span(texts.setup.mailAccounts.sendsNowhere)),
                 Views(h, titles.Connections, [
                   view(messages.common.all, undefined, all.length),
                   view(own.problems, "problems", Array.countBy(all, needsSomebody)),

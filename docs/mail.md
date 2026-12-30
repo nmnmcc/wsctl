@@ -5,8 +5,8 @@ order: 7
 ---
 
 wsctl sends its mails through a [mail account](#mail-accounts) that you choose on the pages, or else through the mail
-server in `WSCTL_SMTP_HOST`. Without either it writes them to the log and sends nothing. What was sent, and what was not
-and why, is in **Operations → Logs → Sent emails**. A mail that the server did not take is tried again for about three
+server in `WSCTL_SMTP_HOST`. Where no mail server can be reached, [a service](#without-a-mail-server) takes them. Without
+any of these it writes them to the log and sends nothing. What was sent, and what was not and why, is in **Operations → Logs → Sent emails**. A mail that the server did not take is tried again for about three
 hours, and then is in **Operations → Status → Health**.
 
 **Settings → Emails** begins with the way that they take: from which address and through which server, when the last one
@@ -534,7 +534,7 @@ program](notifications.md#what-is-sent-and-what-never-is) when an account is mad
 
 - **Tickets for department**: wsctl reads the mailbox and makes [tickets](#from-a-mailbox) of what arrives.
 - **Send all emails from this account**: everything that wsctl sends goes out through it, from its address. Only one
-  account does this. It takes precedence over `WSCTL_SMTP_HOST`.
+  account does this. It takes precedence over `WSCTL_SMTP_HOST`, and [a service](#without-a-mail-server) over it.
 
 An account can do both. The form begins with the address: from the DNS of its domain wsctl sees whether Google or Microsoft
 keeps the mailbox, or which servers the domain names for it, and fills in what it can. You can change all of it.
@@ -548,7 +548,7 @@ As links to sign in go out through these accounts, only a role with **Everything
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A mail server with a password | Its servers under **Reading (IMAP)** and **Sending (SMTP)**, or one of them, and the password                                                            |
 | Google                        | The client ID and the client secret of an OAuth client. Its type is web application                                                                      |
-| Microsoft 365                 | The tenant, the client ID and the client secret of an app registration                                                                                   |
+| Microsoft 365                 | The tenant, the client ID and the client secret of an app registration, into which either the owner of the mailbox lets wsctl or an administrator        |
 | Another provider with OAuth 2 | Its servers, its addresses for the consent and for tokens, the scopes, the client ID and the client secret                                               |
 | Mailgun, SendGrid, SparkPost  | The password of an SMTP user, or an API key that may send, and the region where the provider has one. The domain of the address has to be verified there |
 
@@ -573,13 +573,64 @@ such as `https://my.example.com/api/mail-accounts/consent`. Enter it at the prov
   address as redirect URI. The scope is `https://mail.google.com/`. If the app is internal to your Google Workspace, it needs
   no review. The consent for an external app that is still in testing ends after seven days.
 - **Microsoft 365:** in Microsoft Entra, register an app with that address as redirect URI of the platform web. Give it the
-  delegated permissions `IMAP.AccessAsUser.All`, `SMTP.Send` and `offline_access`, and make a client secret. To send, the
-  mailbox needs authenticated SMTP, which is off in many organizations. A client secret ends after two years at the latest:
-  enter that day as **Valid until**, and **Replace** the secret before it.
+  delegated permissions `IMAP.AccessAsUser.All` of Office 365 Exchange Online, and `Mail.Send` and `offline_access` of
+  Microsoft Graph, and make a client secret. A client secret ends after two years at the latest: enter that day as **Valid
+  until**, and **Replace** the secret before it.
 
 Save the account, then press **Sign in at the provider** and sign in there **as the mailbox**, not as yourself. wsctl
 renews the consent by itself from then on. If the owner takes it back, the account shows what the provider said, and you
 sign in once more. The same is necessary after a change of the address or the client ID.
+
+wsctl sends through Microsoft Graph, so the organization can leave authenticated SMTP turned off. Graph delivers a mail to
+everybody whom it names. So who gets a copy of a mail sees only their own address in it. Every mail is also among the sent
+items of the mailbox.
+
+### Microsoft without signing in
+
+Nobody signs in to a shared mailbox, and a consent ends with the account of whoever gave it. With **Microsoft 365 (app-only)**, an administrator of the organization lets in the app itself:
+
+1. In Microsoft Entra, register an app and make a client secret. It needs no redirect URI.
+2. Give it the application permission `Mail.Send` of Microsoft Graph if wsctl sends from the account, and `IMAP.AccessAsApp`
+   of Office 365 Exchange Online if it reads it. Press **Grant admin consent** there.
+3. To read, let the app into this mailbox with Exchange Online PowerShell. `<object ID>` is that of the app under **Enterprise
+   applications**, which is another one than under **App registrations**:
+
+   ```powershell
+   New-ServicePrincipal -AppId <client ID> -ObjectId <object ID>
+   Add-MailboxPermission -Identity support@example.com -User <object ID> -AccessRights FullAccess
+   ```
+
+The application permission `Mail.Send` holds for every mailbox of the organization. To let wsctl send from this one alone,
+leave it out, and give the app the role `Application Mail.Send` [for this mailbox in Exchange
+Online](https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac) instead. The address of the account has to be the
+username of the mailbox at Microsoft.
+
+### Without a mail server
+
+Many networks let no connection to a mail server out. A service that takes mails over HTTPS helps there. **Postmark** comes with
+wsctl, and [a plugin](plugins.md#a-service-that-delivers-emails) can bring others. The mail accounts of Mailgun, SendGrid and SparkPost
+above use SMTP.
+
+Choose the service under **Settings → All connections → New connection**, and enter from which address it sends and its key. While **Send
+all emails through it** is on, it goes before every mail account and before `WSCTL_SMTP_HOST`. Switch it off, and the mail
+account that sends goes on by itself. Only a role with **Everything** changes it, as with mail accounts.
+
+For Postmark:
+
+1. Verify the domain of the address under **Sender Signatures** there.
+2. Make a server of the type **Live**. One of the type **Sandbox** takes mails and delivers none. Enter its **Server API token**.
+3. If you write [news and offers](#news-and-offers), make a message stream of the type **Broadcast** there, as Postmark wants them apart
+   from invoices and other mails to one person. Enter its ID as **Message stream for newsletters**.
+
+wsctl hands over one mail for each reader. So who gets a copy of a mail sees only their own address in it. What comes back is
+kept by the service: wsctl does not hear of it, and [Mails that come back](#mails-that-come-back) stays empty. Postmark takes no
+more mails for an address from which one has come back, and says so in **Sent emails**.
+
+Postmark signs the mails with a key of its own. **Settings → Sender domains** says [whether they count as
+genuine](#whether-mails-count-as-genuine), once a test email from there has arrived.
+
+> **This was never tried with a real Postmark.** It is written from the public reference of its API. Send yourself a test email
+> before you rely on it.
 
 ## Tickets by mail
 

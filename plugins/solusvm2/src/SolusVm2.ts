@@ -226,11 +226,9 @@ export const solusvm2 = Panel.make({
             return yield* Failure.unreachable("SolusVM does not tell yet what the machine uses.");
           }
           return {
-            diskMegabytes: megabytes(usage.disk.actual_size),
-            diskLimit: specifications.disk * 1024,
-            trafficMegabytes: megabytes(usage.network.incoming + usage.network.outgoing),
+            disk: { used: megabytes(usage.disk.actual_size), limit: specifications.disk * 1024 },
             // SolusVM does not document the units of its limits.
-            trafficLimit: null,
+            traffic: { used: megabytes(usage.network.incoming + usage.network.outgoing), limit: null },
           };
         }),
         act: {

@@ -5,27 +5,34 @@
  * It follows the public reference of that API and nothing else. What an answer lacks is missing in the files, where the
  * check of the import finds it. What the API does not tell, or what wsctl has no place for, is counted.
  */
-import {
-  Array,
-  BigDecimal,
-  Effect,
-  Match,
-  Option,
-  Predicate,
-  Record,
-  Redacted,
-  Result,
-  Schema,
-  Stream,
-  String,
-} from "effect";
+import { Array, Effect, Option, Record, Redacted, Result, Stream, String } from "effect";
 import { HttpClientRequest } from "effect/http";
 
-import { ImportFile, type ImportPlan } from "#domain/Imports";
+import type { ImportFile, ImportPlan } from "#domain/Imports";
 
 import { exchange, Http, json } from "../modules/Http.ts";
 import { isRefusal, ModuleError, refused, unreachable } from "../modules/ModuleError.ts";
-import { fileOf, type Lines } from "./Reading.ts";
+import {
+  Answer,
+  count,
+  dayIn,
+  type Entry,
+  idIn,
+  isEntry,
+  isNothing,
+  isYes,
+  languageNamed,
+  movedBy,
+  namesOf,
+  politely,
+  sumOf,
+  taken,
+  text,
+  within,
+  worded,
+  yes,
+} from "./Answers.ts";
+import type { Lines } from "./Reading.ts";
 
 /** How somebody gets in: with a pair of API credentials, and with a key if the addresses that may ask are limited. */
 export interface Access {
@@ -35,57 +42,6 @@ export interface Access {
   readonly secret: Redacted.Redacted;
   readonly accessKey: Option.Option<Redacted.Redacted>;
 }
-
-type Entry = Readonly<Record<string, unknown>>;
-
-/**
- * What somebody has to know of besides the files:
- * - `drafts`: invoices that were never issued, which are not brought
- * - `attachments`: files of tickets, which are not brought
- * - `fields`: values of custom fields, which are not brought
- * - `options`: configurable options of services, which are not brought
- * - `extras`: what domains have besides the name, such as the protection of their owner, which is not brought
- * - `people`: people who sign in to an account beside its owner, who are not brought
- * - `passwords`: accounts of which no password came
- * - `marked`: texts that were written as HTML, such as `R&amp;D`, and are plain ones in the files
- */
-export const Told = Schema.Literals([
-  "drafts",
-  "attachments",
-  "fields",
-  "options",
-  "extras",
-  "people",
-  "passwords",
-  "marked",
-]);
-export type Told = typeof Told.Type;
-
-const isEntry = Predicate.isObject;
-
-/** What an answer says, whether it is written as a text, a number or a yes. */
-const text = (entry: Entry, name: string): string =>
-  Match.value(entry[name]).pipe(
-    Match.when(Match.string, (said) => said),
-    Match.when(Match.number, (number) => `${number}`),
-    Match.when(true, () => "yes"),
-    Match.orElse(() => ""),
-  );
-
-const isYes = (entry: Entry, name: string): boolean => Array.contains(["yes", "on", "1", "true"], text(entry, name));
-const yes = (is: boolean): string => (is ? "yes" : "");
-
-/** An ID of nothing is zero there. */
-const idIn = (entry: Entry, name: string): string => {
-  const id = text(entry, name);
-  return id === "0" ? "" : id;
-};
-
-/** The day of a day or of a moment. One that never was is written with zeros. */
-const dayIn = (entry: Entry, name: string): string => {
-  const day = String.slice(0, 10)(text(entry, name));
-  return String.startsWith("0000")(day) ? "" : day;
-};
 
 /** Some answers have a name such as `domains[domain][0][id]` where others have one thing in another. */
 const nested = (parts: ReadonlyArray<readonly [path: ReadonlyArray<string>, value: unknown]>): Entry =>
@@ -116,13 +72,11 @@ const listIn = (answer: Entry, name: string): ReadonlyArray<Entry> => {
   return Array.filter(entries, isEntry);
 };
 
-const Answer = Schema.Record(Schema.String, Schema.Unknown);
-
 /** Asks for one thing. */
 const asking = ({ accessKey, address, identifier, secret }: Access) =>
   Effect.fnUntraced(function* (action: string, given: Readonly<Record<string, string>> = {}) {
     const { verifying } = yield* Http;
-    const url = new URL("includes/api.php", String.endsWith("/")(address.href) ? address : new URL(`${address.href}/`));
+    const url = within(address, "includes/api.php");
     const request = HttpClientRequest.post(url).pipe(
       HttpClientRequest.bodyUrlParams({
         ...given,
@@ -192,18 +146,6 @@ const cycleOf = (entry: Entry): string => {
   return cycles[cycle] ?? String.toLowerCase(cycle);
 };
 
-/** Their names of a status are those of wsctl but for how they are written, such as `Transferred Away`. */
-const worded = (name: string): string => String.replaceAll(/[\s-]+/g, "_")(String.toLowerCase(name));
-
-const languages: Readonly<Record<string, string>> = {
-  english: "en",
-  german: "de",
-  french: "fr",
-  japanese: "ja",
-  "portuguese-br": "pt-BR",
-  chinese: "zh-Hans",
-};
-
 /** A number with the code of its country has a full stop behind that code. */
 const phoneIn = (entry: Entry): string => {
   const whole = text(entry, "phonenumberformatted");
@@ -228,7 +170,6 @@ const ownerIn = (client: Entry) => Array.findFirst(listIn(client, "users"), (use
 
 const customerOf = (listing: Entry, client: Entry, groups: ReadonlyMap<string, string>, passwordHash: string) => {
   const owner = Option.getOrElse(ownerIn(client), (): Entry => ({}));
-  const language = String.toLowerCase(text(client, "language"));
   return {
     id: text(listing, "id"),
     email: text(client, "email"),
@@ -237,7 +178,7 @@ const customerOf = (listing: Entry, client: Entry, groups: ReadonlyMap<string, s
     ...addressIn(client),
     taxId: text(client, "tax_id"),
     currency: text(client, "currency_code"),
-    language: languages[language] ?? "",
+    language: languageNamed(text(client, "language")),
     group: groups.get(idIn(client, "groupid")) ?? "",
     status: worded(text(client, "status")),
     registeredOn: dayIn(listing, "datecreated"),
@@ -338,24 +279,14 @@ const domainOf = (domain: Entry) => ({
   notes: text(domain, "notes"),
 });
 
-/** What an invoice asks for is not always its total there, from which something can have been taken already. */
-const sumOf = (invoice: Entry, names: ReadonlyArray<string>): string =>
-  BigDecimal.format(
-    BigDecimal.sumAll(Array.flatMap(names, (name) => Option.toArray(BigDecimal.fromString(text(invoice, name))))),
-  );
-
-/** Where invoices have numbers of their own, one without a number is only a request for payment. Elsewhere its ID is its number. */
 const invoiceOf = (invoice: Entry, areNumbered: boolean) => {
   const id = text(invoice, "id");
-  const number = text(invoice, "invoicenum");
   const status = worded(text(invoice, "status"));
   const isOpen = Array.contains(["unpaid", "collections", "payment_pending"], status);
-  const isRequest = areNumbered && isOpen && number === "";
   return {
     id,
     customer: text(invoice, "userid"),
-    number: isRequest ? "" : number || id,
-    proforma: isRequest ? id : "",
+    ...namesOf(id, text(invoice, "invoicenum"), areNumbered && isOpen),
     status: isOpen ? "unpaid" : status,
     issuedOn: dayIn(invoice, "date"),
     dueOn: dayIn(invoice, "duedate"),
@@ -390,10 +321,7 @@ const lineOf = (invoice: string, item: Entry, { domains, services }: Holding) =>
   };
 };
 
-const isNothing = (amount: string): boolean => Number(amount) === 0;
-
 const paymentOf = (transaction: Entry) => {
-  const [paid, returned] = [text(transaction, "amountin"), text(transaction, "amountout")];
   return {
     id: text(transaction, "id"),
     customer: text(transaction, "userid"),
@@ -401,7 +329,7 @@ const paymentOf = (transaction: Entry) => {
     gateway: text(transaction, "gateway"),
     reference: text(transaction, "transid"),
     paidOn: dayIn(transaction, "date"),
-    amount: isNothing(paid) ? `-${returned}` : paid,
+    amount: movedBy(text(transaction, "amountin"), text(transaction, "amountout")),
     fee: text(transaction, "fees"),
     refundOf: idIn(transaction, "refundid"),
     note: text(transaction, "description"),
@@ -456,35 +384,11 @@ const attachedTo = (message: Entry): number =>
 const filledIn = (entry: Entry, name: string): number =>
   Array.filter(listIn(entry, name), (field) => text(field, "value") !== "").length;
 
-const marks: Readonly<Record<string, string>> = {
-  "&lt;": "<",
-  "&gt;": ">",
-  "&quot;": '"',
-  "&#34;": '"',
-  "&#39;": "'",
-  "&#039;": "'",
-  "&amp;": "&",
-};
-const mark = new RegExp(Array.join(Record.keys(marks), "|"), "g");
-
-/** A text in which every such sign is written as HTML wants it was written as HTML. Any other is what it says. */
-const isMarked = (written: string): boolean =>
-  !/[<>"]/.test(written) &&
-  Option.isSome(String.search(mark)(written)) &&
-  !String.includes("&")(String.replaceAll(mark, "")(written));
-
-const unmarked = (written: string): string =>
-  // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Effect's own does not ask a function.
-  isMarked(written) ? written.replace(mark, (sign) => marks[sign] ?? sign) : written;
-
 /** What stands there for a status that is called otherwise here. */
-const values = { tickets: { status: { "Customer-Reply": "open" } } } satisfies ImportPlan["values"];
-
-const count = (entries: ReadonlyArray<Entry>, of: (entry: Entry) => number): number =>
-  Array.reduce(entries, 0, (sum, entry) => sum + of(entry));
-
-/** So many questions are asked at a time, as people work there meanwhile. */
-const politely = { concurrency: 4 };
+const plan: typeof ImportPlan.Encoded = {
+  source: "whmcs",
+  values: { tickets: { status: { "Customer-Reply": "open" } } },
+};
 
 /** Reads everything. It takes as long as the other side needs for a question for each account, invoice and ticket. */
 export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
@@ -552,7 +456,7 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
     messages: Array.flatMap(tickets, messagesOf),
   };
   const messages = Array.flatMap(tickets, (ticket) => [...listIn(ticket, "replies"), ...listIn(ticket, "notes")]);
-  const told: Readonly<Record<Told, number>> = {
+  return yield* taken(plan, lines, {
     drafts: drafts.length,
     attachments: count(messages, attachedTo),
     fields: count([...Array.map(accounts, ({ client }) => client), ...services], (entry) =>
@@ -569,12 +473,5 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
       (client) => Array.filter(listIn(client, "users"), (user) => !isYes(user, "is_owner")).length,
     ),
     passwords: Array.filter(accounts, ({ row }) => row.passwordHash === "").length,
-    marked: Array.filter(Array.flatMap(Record.values(lines), Array.flatMap(Record.values)), isMarked).length,
-  };
-  const plan = { source: "whmcs", values } satisfies typeof ImportPlan.Encoded;
-  const files = yield* Effect.forEach(
-    Array.filter(ImportFile.literals, (file) => Array.isReadonlyArrayNonEmpty(lines[file])),
-    (file) => Effect.map(fileOf(file, Array.map(lines[file], Record.map(unmarked))), (bytes) => [file, bytes] as const),
-  );
-  return { files: Record.fromEntries(files), plan, told };
+  });
 });

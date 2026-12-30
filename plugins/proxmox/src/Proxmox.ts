@@ -522,13 +522,8 @@ export const proxmox = Panel.make({
       const usage = Effect.fn("Proxmox.usage")(function* (account: Panel.Held) {
         const guest = yield* existing(account);
         const { disk, maxdisk } = yield* ask(get(pathTo(guest, "status", "current")), Disk);
-        return {
-          diskMegabytes: megabytes(disk),
-          diskLimit: megabytes(maxdisk),
-          // Proxmox counts from the last start of the guest.
-          trafficMegabytes: null,
-          trafficLimit: null,
-        };
+        // Proxmox counts traffic from the last start of the guest, so it is not told.
+        return { disk: { used: megabytes(disk), limit: megabytes(maxdisk) } };
       });
 
       return {

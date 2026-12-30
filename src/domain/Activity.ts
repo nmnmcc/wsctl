@@ -4,6 +4,7 @@
  */
 import { Schema } from "effect";
 
+import { RiskScore } from "./Assessments.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CampaignStatus } from "./Campaigns.ts";
 import { DataPart } from "./CustomerData.ts";
@@ -121,6 +122,8 @@ export type DomainAction = typeof DomainAction.Type;
 export const RecordKind = Schema.Literals([
   "accessPoint",
   "rateSource",
+  "relay",
+  "assessor",
   "connector",
   "admin",
   "affiliate",
@@ -337,6 +340,8 @@ export const Activity = Schema.TaggedUnion({
 
   OrderPlaced: Order,
   OrderAccepted: Order,
+  /** A service has said how likely the order is a fraud, and whether it waits for staff by that. */
+  OrderAssessed: { ...Order, score: RiskScore, isHeld: Schema.Boolean },
   /** Without a cause, nobody said one: the customer did it, or nobody has paid. */
   OrderCancelled: { ...Order, cause: Schema.optionalKey(CancelReason) },
   OrderMarkedFraud: Order,

@@ -94,8 +94,8 @@ export const Doing = <M>(
   /** What its panel has told last of its traffic, which it does not count anew every minute. */
   last: Usage | null,
 ) => {
-  const { machine: own, usage } = texts.services;
-  const { machine: shared } = words.messages;
+  const { machine: own } = texts.services;
+  const { machine: shared, vocabulary } = words.messages;
   const { cores, diskLimit, diskMegabytes, load, memoryLimit, memoryMegabytes } = machine;
   const { format } = words;
   const size = (label: string, used: number | null, limit: number | null, isBad = false) =>
@@ -117,7 +117,7 @@ export const Doing = <M>(
       diskLimit,
       diskMegabytes !== null && diskLimit !== null && diskMegabytes >= diskLimit * nearlyAll,
     ),
-    last !== null && size(usage.traffic, last.trafficMegabytes, last.trafficLimit),
+    last?.traffic !== undefined && size(vocabulary.metric.traffic, last.traffic.used, last.traffic.limit),
   );
 };
 

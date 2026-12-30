@@ -680,6 +680,33 @@ layer(database())("Enhance", (it) => {
     }),
   );
 
+  it.effect(
+    "tells what a subscription uses of all that its plan names, with the traffic of the month as it is now",
+    () =>
+      Effect.gen(function* () {
+        const at = `GET /api/orgs/${customer}/subscriptions/42`;
+        const { panel, requests } = yield* open({
+          [at]: json({
+            resources: [
+              { name: "diskspace", usage: 1_572_864_000, total: 10_737_418_240 },
+              { name: "transfer", usage: 0, total: 107_374_182_400 },
+              { name: "websites", usage: 2, total: 5 },
+              { name: "mailboxes", usage: 7 },
+            ],
+          }),
+          [`${at}/bandwidth`]: json(3_221_225_472),
+        });
+        assert.deepStrictEqual(yield* panel.usage?.(placed) ?? Effect.die("Nothing is told."), {
+          disk: { used: 1500, limit: 10_240 },
+          traffic: { used: 3072, limit: 102_400 },
+          websites: { used: 2, limit: 5 },
+          mailboxes: { used: 7, limit: null },
+          databases: undefined,
+        });
+        assert.deepStrictEqual(yield* requests, [[at], [`${at}/bandwidth?refreshCache=true`]]);
+      }),
+  );
+
   it.effect("tells how much each database takes", () =>
     Effect.gen(function* () {
       const { panel } = yield* open({

@@ -324,11 +324,20 @@ export const Items = <M>(h: Html.H<M>, reads: Reads, order: StaffOrderView, name
   );
 };
 
+/** How it looks what a service says that looks for fraud. */
+const assessed = { waiting: "warn", held: "bad", passed: "good" } as const;
+
 /** What there is to know before the order is accepted. What nothing is known of is there too. */
-export const Checks = <M>(h: Html.H<M>, { texts, visit, words }: Reads, { checks }: Pick<StaffOrderView, "checks">) => {
+export const Checks = <M, More extends View.Children<M>[number]>(
+  h: Html.H<M>,
+  { texts, visit, words }: Reads,
+  { checks }: Pick<StaffOrderView, "checks">,
+  /** What can be done about them. */
+  more: More,
+) => {
   const { checks: own } = texts.sales.order;
   const { format } = words;
-  const { account, country, earlier, email, failedPayments, frauds, owed, sameAddress } = checks;
+  const { account, assessment, country, earlier, email, failedPayments, frauds, owed, sameAddress } = checks;
   const nothing = h.span.class("faint").children("–");
   const found = (isFound: boolean) => (isFound ? Status(h, "bad", own.found) : Status(h, "good", own.none));
   const lines = <C extends View.Children<M>[number]>(all: ReadonlyArray<readonly [key: string, line: C]>) =>
@@ -360,7 +369,7 @@ export const Checks = <M>(h: Html.H<M>, { texts, visit, words }: Reads, { checks
 
   return Part(
     h,
-    { title: own.title },
+    { title: own.title, more },
     Rows(h, words, {
       key: ({ name }) => name,
       rows: Array.make(
@@ -414,6 +423,26 @@ export const Checks = <M>(h: Html.H<M>, { texts, visit, words }: Reads, { checks
           value: lines(Array.map(frauds, (order) => [order.id, OrderLink(h, visit, order)] as const)),
           result: found(Array.isReadonlyArrayNonEmpty(frauds)),
         },
+        ...(assessment === null
+          ? []
+          : [
+              {
+                name: own.assessment,
+                value: h.div.children(
+                  Array.join(
+                    [
+                      moduleName(assessment.by, words.naming),
+                      ...(assessment.answer === null ? [] : [own.risk(format.number(assessment.answer.score))]),
+                    ],
+                    " · ",
+                  ),
+                  ...Array.map(assessment.answer?.reasons ?? [], (reason) =>
+                    h.div.class("faint small").children(reason),
+                  ),
+                ),
+                result: Status(h, assessed[assessment.state], own.assessments[assessment.state]),
+              },
+            ]),
         ...(owed === undefined
           ? []
           : [

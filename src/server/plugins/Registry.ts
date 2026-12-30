@@ -12,12 +12,14 @@ import { Refused } from "#domain/Errors";
 import type { GatewayName, ModuleKind, ModuleName } from "#domain/Modules";
 
 import type { AccessPointModule } from "../modules/AccessPoint.ts";
+import type { AssessorModule } from "../modules/Assessor.ts";
 import type { AuthorityModule } from "../modules/Authority.ts";
 import type { ConnectorModule } from "../modules/Connector.ts";
 import type { RateSourceModule } from "../modules/ExchangeRates.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
 import type { PanelModule } from "../modules/Panel.ts";
 import type { RegistrarModule } from "../modules/Registrar.ts";
+import type { RelayModule } from "../modules/Relay.ts";
 
 /** What a module of each kind is. */
 export interface ModuleOf {
@@ -27,6 +29,8 @@ export interface ModuleOf {
   readonly registrar: RegistrarModule;
   readonly accessPoint: AccessPointModule;
   readonly rateSource: RateSourceModule;
+  readonly relay: RelayModule;
+  readonly assessor: AssessorModule;
   readonly connector: ConnectorModule;
 }
 

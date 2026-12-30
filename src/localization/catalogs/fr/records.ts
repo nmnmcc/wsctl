@@ -145,6 +145,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   application: "application",
   accessPoint: "point d’accès Peppol",
   rateSource: "source de taux de change",
+  relay: "service d’envoi d’e-mails",
+  assessor: "service antifraude",
   connector: "connecteur",
   authority: "administration fiscale",
   staffNote: "note",
@@ -330,6 +332,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DisputeAccepted: ({ reference }) => `Abandon du litige ${reference}`,
   OrderPlaced: ({ order }) => `Commande ${order} passée`,
   OrderAccepted: ({ order }) => `Commande ${order} acceptée`,
+  OrderAssessed: ({ order, score, isHeld }) =>
+    isHeld
+      ? `Commande ${order} contrôlée contre la fraude : ${format.number(score)} sur 100, en attente de l’équipe`
+      : `Commande ${order} contrôlée contre la fraude : ${format.number(score)} sur 100, rien de suspect`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined
       ? `Commande ${order} annulée`

@@ -269,6 +269,11 @@ export const sales: StaffTexts["sales"] = {
       sameAddress: "Autres à la même adresse IP",
       frauds: "Commandes frauduleuses",
       owed: "Factures impayées",
+      assessment: "Contrôle antifraude",
+      /** How likely a service takes a fraud to be. */
+      risk: (score: string) => `Risque : ${score} sur 100`,
+      assessments: { waiting: "Pas encore de réponse", held: "Suspecte", passed: "Rien de suspect" },
+      assessAgain: "Relancer le contrôle antifraude",
       customer: (country: string) => `Client : ${country}`,
       card: (country: string) => `Carte : ${country}`,
       matches: "Identique",
@@ -444,11 +449,8 @@ export const sales: StaffTexts["sales"] = {
     terminateConsequence: "Tous les fichiers, bases de données et boîtes e-mail sont supprimés ; action définitive",
     terminateManyConsequence:
       "Supprime tous les fichiers, bases de données et boîtes e-mail, sauf ceux des comptes utilisés par un autre service ; action définitive",
-    disk: "Espace disque",
-    traffic: "Trafic ce mois-ci",
     ofLimit: (used: string, limit: string) => `${used} sur ${limit}`,
-    mostDisk: "Stockage maximal sur 30 jours",
-    mostTraffic: "Trafic maximal sur 30 jours",
+    mostOf: (what) => `${what}, maximum sur 30 jours`,
     unlimited: (used: string) => `${used}, sans limite`,
     metering: {
       read: "Interroger le panneau maintenant",

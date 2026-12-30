@@ -13,8 +13,10 @@ import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
-import { OwnServiceView, type UsageMonth } from "#domain/Services";
+import { measures } from "#domain/Metering";
+import { OwnServiceView, type Reading, type UsageMonth } from "#domain/Services";
 import { Metric } from "#domain/Vocabulary";
+import { toldText } from "#localization/Measures";
 
 import { addresses, commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -24,7 +26,6 @@ import { Metering } from "./Metering.ts";
 import { GetUsage } from "./Queries.ts";
 import { rightsOf } from "./Rights.ts";
 import { Space } from "./Space.ts";
-import { sizeOf } from "./Used.ts";
 
 class ReadUsage extends UiHttpApi.CommandService<ReadUsage>()("customer/ReadUsage", {
   ...commands,
@@ -36,12 +37,10 @@ const RefreshButton = Action.make("RefreshButton", ServiceId, {
   args: (id) => ({ params: { id } }),
 });
 
-const usedIn = { disk: "diskMegabytes", traffic: "trafficMegabytes" } as const;
-
 /** The months of which something is known. */
 const known = (months: ReadonlyArray<UsageMonth>, metric: Metric) =>
   Array.flatMap(months, (month) => {
-    const used = month[usedIn[metric]];
+    const used = month.used[metric];
     return used === null ? [] : [{ from: month.from, used }];
   });
 
@@ -64,28 +63,29 @@ export const UsagePage = Html.component({
     update: { Chose: ($, { metric }) => $.set({ metric }) },
     view: (h, { metric }) => {
       const { texts, visit, words } = h.reads;
-      const { format } = words;
+      const { format, messages } = words;
+      const { metric: names } = messages.vocabulary;
       const { parts, usage: own } = texts.services;
       const { isLimiting, service } = h.props;
       const rights = rightsOf(visit, service);
-      const names = { disk: own.space, traffic: own.traffic };
       const last = Option.getOrNull(AsyncResult.value(h.queries.usage))?.last ?? null;
 
-      const tile = (label: string, used: number | null, limit: number | null) =>
-        used !== null &&
+      const tile = (told: Metric, { limit, used }: Reading) =>
         h.li
-          .key(label)
+          .key(told)
           .class("tile")
           .children(
-            h.span.class("faint").children(label),
-            h.div.class("figure").children(sizeOf(words, used)),
-            h.span.class("faint small").children(limit === null ? own.unlimited : own.upTo(sizeOf(words, limit))),
+            h.span.class("faint").children(names[told]),
+            h.div.class("figure").children(toldText(words, told, used)),
+            h.span
+              .class("faint small")
+              .children(limit === null ? own.unlimited : own.upTo(toldText(words, told, limit))),
           );
 
       return Page(h, {
         props: {
           title: parts.usage,
-          headTitle: words.messages.common.about(parts.usage, titleOf(words, service)),
+          headTitle: messages.common.about(parts.usage, titleOf(words, service)),
           isPrivate: true,
         },
         view: (page) =>
@@ -111,12 +111,12 @@ export const UsagePage = Html.component({
               const shown = Array.contains(there, metric) ? metric : Option.getOrNull(Array.head(there));
               const newest = Option.getOrNull(Array.last(months))?.from ?? null;
               return h.div.class("stack stack-l").children(
-                h.ul
-                  .class("tiles")
-                  .children(
-                    tile(own.space, now.diskMegabytes, now.diskLimit),
-                    tile(own.traffic, now.trafficMegabytes, now.trafficLimit),
-                  ),
+                h.ul.class("tiles").children(
+                  ...Array.flatMap(Metric.literals, (each) => {
+                    const reading = now[each];
+                    return reading === undefined ? [] : [tile(each, reading)];
+                  }),
+                ),
                 shown !== null &&
                   Part(
                     h,
@@ -134,18 +134,18 @@ export const UsagePage = Html.component({
                     },
                     Columns(
                       h,
-                      shown === "disk" ? own.atMonthsEnd : own.inEachMonth,
+                      measures[shown].comesTo === "average" ? own.atMonthsEnd : own.inEachMonth,
                       Array.map(known(months, shown), ({ from, used }) => ({
                         label: format.monthInShort(from),
                         value: used,
-                        written: sizeOf(words, used),
+                        written: toldText(words, shown, used),
                         isHot: from === newest,
                       })),
                     ),
                   ),
               );
             }),
-            rights.space && Space(h, { props: { service, limit: last?.diskLimit ?? null } }),
+            rights.space && Space(h, { props: { service, limit: last?.disk?.limit ?? null } }),
             Metering(h, { props: { service, isLimiting } }),
           ),
       });

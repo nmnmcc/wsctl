@@ -399,10 +399,8 @@ export const interworx = Panel.make({
           if (Option.isNone(found)) return yield* Failure.refused("InterWorx does not list the account.");
           const { bandwidth, bandwidth_used, storage, storage_used } = found.value;
           return {
-            diskMegabytes: storage_used,
-            diskLimit: limitOf(storage),
-            trafficMegabytes: bandwidth_used,
-            trafficLimit: limitOf(bandwidth),
+            disk: { used: storage_used, limit: limitOf(storage) },
+            traffic: { used: bandwidth_used, limit: limitOf(bandwidth) },
           };
         }),
       };

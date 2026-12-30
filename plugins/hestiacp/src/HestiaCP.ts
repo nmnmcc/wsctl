@@ -40,7 +40,8 @@ const User = Schema.Struct({
 });
 
 const Megabytes = Schema.FiniteFromString;
-const Limit = Schema.Union([Schema.Literal("unlimited"), Megabytes]);
+const none = "unlimited";
+const Limit = Schema.Union([Schema.Literal(none), Megabytes]);
 /** A database in the list of a user. */
 const Kept = Schema.Struct({ U_DISK: Megabytes });
 
@@ -55,6 +56,13 @@ const Shown = Schema.Struct({
   DISK_QUOTA: Limit,
   U_BANDWIDTH: Megabytes,
   BANDWIDTH: Limit,
+  U_WEB_DOMAINS: Schema.optionalKey(Schema.FiniteFromString),
+  WEB_DOMAINS: Schema.optionalKey(Limit),
+  U_MAIL_ACCOUNTS: Schema.optionalKey(Schema.FiniteFromString),
+  MAIL_DOMAINS: Schema.optionalKey(Limit),
+  MAIL_ACCOUNTS: Schema.optionalKey(Limit),
+  U_DATABASES: Schema.optionalKey(Schema.FiniteFromString),
+  DATABASES: Schema.optionalKey(Limit),
   /** How many backups are kept. */
   BACKUPS: Limit,
 });
@@ -133,11 +141,18 @@ const alphabet = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const limitOf = (limit: typeof Limit.Type): number | null => (limit === "unlimited" ? null : limit);
 
 /** HestiaCP limits the mailboxes of each domain. */
-const mailboxesIn = ({ MAIL_ACCOUNTS, MAIL_DOMAINS }: typeof Package.Type): number | null => {
+const mailboxesIn = ({
+  MAIL_ACCOUNTS,
+  MAIL_DOMAINS,
+}: Pick<typeof Package.Type, "MAIL_ACCOUNTS" | "MAIL_DOMAINS">): number | null => {
   const [each, domains] = [limitOf(MAIL_ACCOUNTS), limitOf(MAIL_DOMAINS)];
   if (each === 0 || domains === 0) return 0;
   return each === null || domains === null ? null : each * domains;
 };
+
+/** How much there is of something, if this version tells it. */
+const readingOf = (count: number | undefined, most: number | null) =>
+  count === undefined ? undefined : { used: count, limit: most };
 
 interface Outcome {
   readonly code: number;
@@ -313,12 +328,16 @@ export const hestiacp = Panel.make({
           yield* run("v-change-user-password", account.username, yield* passwordIn(account.password));
         }),
         usage: ({ username }) =>
-          Effect.map(user(username), ({ BANDWIDTH, DISK_QUOTA, U_BANDWIDTH, U_DISK }) => ({
-            diskMegabytes: U_DISK,
-            diskLimit: limitOf(DISK_QUOTA),
-            trafficMegabytes: U_BANDWIDTH,
-            trafficLimit: limitOf(BANDWIDTH),
-          })),
+          Effect.map(user(username), (its) => {
+            const { DATABASES = none, MAIL_ACCOUNTS = none, MAIL_DOMAINS = none, WEB_DOMAINS = none } = its;
+            return {
+              disk: { used: its.U_DISK, limit: limitOf(its.DISK_QUOTA) },
+              traffic: { used: its.U_BANDWIDTH, limit: limitOf(its.BANDWIDTH) },
+              websites: readingOf(its.U_WEB_DOMAINS, limitOf(WEB_DOMAINS)),
+              mailboxes: readingOf(its.U_MAIL_ACCOUNTS, mailboxesIn({ MAIL_ACCOUNTS, MAIL_DOMAINS })),
+              databases: readingOf(its.U_DATABASES, limitOf(DATABASES)),
+            };
+          }),
         space: ({ username }) =>
           Effect.map(
             Effect.all([

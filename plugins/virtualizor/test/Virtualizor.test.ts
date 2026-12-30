@@ -482,16 +482,12 @@ layer(database())("A machine of Virtualizor", (it) => {
       ]);
       const usage = hypervisor.usage ?? (() => Effect.die("Virtualizor tells what is used."));
       assert.deepStrictEqual(yield* usage(account), {
-        diskMegabytes: 12_800,
-        diskLimit: 51_200,
-        trafficMegabytes: 24_678,
-        trafficLimit: 512_000,
+        disk: { used: 12_800, limit: 51_200 },
+        traffic: { used: 24_678, limit: 512_000 },
       });
       assert.deepStrictEqual(yield* usage(account), {
-        diskMegabytes: 1024,
-        diskLimit: 20_480,
-        trafficMegabytes: 0,
-        trafficLimit: null,
+        disk: { used: 1024, limit: 20_480 },
+        traffic: { used: 0, limit: null },
       });
       assert.deepStrictEqual(yield* failureOf(usage(account)), {
         reason: "Refused",

@@ -10,14 +10,15 @@ import { Base64Url } from "effect/encoding";
 import { keyOf } from "#domain/Connections";
 import { AdminId, type DepartmentId, MailAccountId } from "#domain/Ids";
 import {
-  type ByConsent,
+  type ByToken,
   isByConsent,
+  isByToken,
   type MailAccountEdit,
   type MailAccountInput,
   type MailServer,
   MailService,
-  serversOf,
   usualPorts,
+  waysOf,
 } from "#domain/MailAccounts";
 import type { Email } from "#domain/Text";
 
@@ -99,38 +100,49 @@ const sealGrant = (grant: Consent.Grant) =>
 
 const openSecret = ({ secret }: Pick<Account, "secret">) => Vault.use((vault) => vault.open("mail", secret));
 
-const openGrant = Effect.fnUntraced(function* ({ grant }: Pick<Account, "grant">) {
-  if (Predicate.isNull(grant)) return yield* refused("Nobody has given the consent yet.");
+const openGrant = Effect.fnUntraced(function* ({ grant, service }: Pick<Account, "grant" | "service">) {
+  if (Predicate.isNull(grant)) {
+    return isByConsent(service) ? yield* refused("Nobody has given the consent yet.") : Consent.nothing;
+  }
   const opened = yield* Vault.use((vault) => vault.open("mail", grant));
   return yield* Effect.orDie(Schema.decodeEffect(Sealed)(Redacted.value(opened)));
 });
 
 /** The token that lets wsctl in for now. Two that renew it at the same time could each end what the other has got. */
-const tokenOf = Effect.fnUntraced(function* ({ id }: Pick<Account, "id">, service: ByConsent) {
-  const current = Effect.flatMap(inquiry(find(id)), (account) =>
-    Effect.all({ grant: openGrant(account), secret: openSecret(account), now: DateTime.now }),
-  );
-  const { grant, now } = yield* current;
-  if (Consent.isFresh(grant, now)) return grant.token;
+const tokenOf = Effect.fnUntraced(function* ({ id }: Pick<Account, "id">, service: ByToken, use: Consent.Use) {
+  const current = Effect.gen(function* () {
+    const account = yield* inquiry(find(id));
+    const grant = yield* openGrant(account);
+    return { grant, token: Consent.tokenFor(service, grant, use, yield* DateTime.now), of: account };
+  });
+  const { token: held } = yield* current;
+  if (Option.isSome(held)) return held.value;
   return yield* Effect.gen(function* () {
-    const last = yield* current;
-    if (Consent.isFresh(last.grant, last.now)) return last.grant.token;
-    const renewed = yield* Consent.renew(service, last.secret, last.grant);
-    const sealed = yield* sealGrant(renewed);
+    const { grant: last, of, token: since } = yield* current;
+    if (Option.isSome(since)) return since.value;
+    const { grant, token } = yield* Consent.renew(service, yield* openSecret(of), last, use);
+    const sealed = yield* sealGrant(grant);
     yield* operation(
       Writer.use((writer) => writer.update(mailAccounts).set({ grant: sealed }).where(eq(mailAccounts.id, id))),
     );
-    return renewed.token;
+    return token;
   }).pipe(exclusively(`consent:${id}`));
 });
 
-const proofOf = Effect.fnUntraced(function* (account: Account) {
-  const { service } = account;
-  const proof: Proof = isByConsent(service)
-    ? { _tag: "Token", secret: yield* tokenOf(account, service) }
-    : { _tag: "Password", secret: yield* openSecret(account) };
-  return proof;
-});
+const byToken = (secret: Redacted.Redacted): Proof => ({ _tag: "Token", secret });
+const byPassword = (secret: Redacted.Redacted): Proof => ({ _tag: "Password", secret });
+
+/** How wsctl shows for something that it does with an account who it is. */
+const proofOf = (account: Account) => (use: Consent.Use) =>
+  isByToken(account.service)
+    ? Effect.map(tokenOf(account, account.service, use), byToken)
+    : Effect.map(openSecret(account), byPassword);
+
+/** The same with a secret of which nobody knows yet whether it is any good. */
+const proofWith = (service: MailService, secret: Redacted.Redacted) => (use: Consent.Use) =>
+  isByToken(service)
+    ? Effect.map(Consent.renew(service, secret, Consent.nothing, use), ({ token }) => byToken(token))
+    : Effect.succeed(byPassword(secret));
 
 /** The name with which wsctl signs in. Services that know programs by a key have the same one for all of them. */
 const userOf = (service: MailService, address: Email): string =>
@@ -138,6 +150,7 @@ const userOf = (service: MailService, address: Email): string =>
     Password: ({ username }) => (username === "" ? address : username),
     Google: () => address,
     Microsoft: () => address,
+    MicrosoftApp: () => address,
     Consent: ({ username }) => (username === "" ? address : username),
     Mailgun: ({ username }) => username,
     SendGrid: () => "apikey",
@@ -156,48 +169,47 @@ const loginOf = (
   as: { user: userOf(service, address), proof },
 });
 
-const routeOf = (account: Plain, smtp: MailServer, proof: Proof): Route => ({
-  from: account.address,
-  login: loginOf(account, "smtp", smtp, proof),
-});
+/** The route on which mails leave from an account, if it can send. */
+const routeOf = (account: Plain, proof: Proof): Route | null => {
+  const { address: from, service } = account;
+  const { sending: way } = waysOf(service);
+  if (way === null) return null;
+  if (way !== "Graph") return { _tag: "Server", from, login: loginOf(account, "smtp", way, proof) };
+  return { _tag: "Graph", from, token: proof.secret, letIn: isByConsent(service) ? "person" : "program" };
+};
 
-/** Finds out whether the servers let wsctl in, as far as it uses them. */
-const tried = Effect.fn("MailAccounts.tried")(function* (account: Plain, proof: Proof) {
-  const { imap, smtp } = serversOf(account.service);
+/** Finds out whether wsctl is let in, as far as it uses the account. */
+const tried = Effect.fn("MailAccounts.tried")(function* <E, R>(
+  account: Plain,
+  proofFor: (use: Consent.Use) => Effect.Effect<Proof, E, R>,
+) {
+  const { imap } = waysOf(account.service);
   if (Predicate.isNotNull(account.departmentId) && Predicate.isNotNull(imap)) {
     const mailboxes = yield* Mailboxes;
-    yield* ConnectionTests.step("receive", Effect.scoped(mailboxes.open(loginOf(account, "imap", imap, proof))));
+    const opening = Effect.flatMap(proofFor("read"), (proof) => mailboxes.open(loginOf(account, "imap", imap, proof)));
+    yield* ConnectionTests.step("receive", Effect.scoped(opening));
   }
-  if (account.sends && Predicate.isNotNull(smtp)) {
+  if (account.sends) {
     const mailer = yield* Mailer;
-    yield* ConnectionTests.step("send", mailer.check(routeOf(account, smtp, proof)));
+    const checking = Effect.gen(function* () {
+      const route = routeOf(account, yield* proofFor("send"));
+      if (route !== null) yield* mailer.check(route);
+    });
+    yield* ConnectionTests.step("send", checking);
   }
 });
 
 /** The way into the mailbox of an account. */
 export const mailboxOf = Effect.fn("MailAccounts.mailboxOf")(function* (account: Account) {
-  const { imap } = serversOf(account.service);
+  const { imap } = waysOf(account.service);
   if (Predicate.isNull(imap)) return yield* refused("Nothing can be read from this account.");
-  return loginOf(account, "imap", imap, yield* proofOf(account));
+  return loginOf(account, "imap", imap, yield* proofOf(account)("read"));
 });
 
-/** The account from which wsctl sends, if there is one. */
-export const sending = Database.use(({ read }) => read.query.mailAccounts.findFirst({ where: { sends: true } }));
-
-/** The route on which mails leave from it. */
-export const routeFrom = Effect.fn("MailAccounts.routeFrom")(function* (account: Effect.Success<typeof sending>) {
-  const smtp = account === undefined ? null : serversOf(account.service).smtp;
-  return account === undefined || Predicate.isNull(smtp) ? null : routeOf(account, smtp, yield* proofOf(account));
+/** The route on which mails leave from an account. */
+export const routeFrom = Effect.fn("MailAccounts.routeFrom")(function* (account: Account) {
+  return routeOf(account, yield* proofOf(account)("send"));
 });
-export const outgoing = Effect.flatMap(sending, routeFrom);
-
-/** The address from which mails come, if any leave. */
-export const sender = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const { usual } = yield* Mailer;
-  const account = yield* read.query.mailAccounts.findFirst({ where: { sends: true }, columns: { address: true } });
-  return account?.address ?? usual?.from ?? null;
-}).pipe(Effect.withSpan("MailAccounts.sender"));
 
 /** Only one account sends at a time, so the one that has done so ends with it. */
 const replacing = (id: MailAccountId | null) =>
@@ -242,7 +254,8 @@ const saved = Effect.fnUntraced(function* (
 });
 
 export const add = Effect.fn("MailAccounts.add")(function* ({ secret, secretEndsOn, ...input }: MailAccountInput) {
-  const took = isByConsent(input.service) ? null : yield* timed(tried(input, { _tag: "Password", secret }));
+  const { service } = input;
+  const took = isByConsent(service) ? null : yield* timed(tried(input, proofWith(service, secret)));
   const sealed = yield* Vault.use((vault) => vault.seal("mail", secret));
   return yield* operation(
     Effect.gen(function* () {
@@ -270,7 +283,7 @@ const staysGranted = (before: Account, { address, service }: Plain): boolean =>
 /** Whether two settings lead to the same mailbox, however wsctl signs in there. */
 const isSameMailbox = (one: Plain, other: Plain): boolean =>
   userOf(one.service, one.address) === userOf(other.service, other.address) &&
-  serversOf(one.service).imap?.hostname === serversOf(other.service).imap?.hostname;
+  waysOf(one.service).imap?.hostname === waysOf(other.service).imap?.hostname;
 
 export const edit = Effect.fn("MailAccounts.edit")(function* (
   id: MailAccountId,
@@ -280,8 +293,9 @@ export const edit = Effect.fn("MailAccounts.edit")(function* (
   const changed = yield* changedSecret("mail", secret, Equal.equals(before.service, input.service));
   const asksConsent = isByConsent(input.service);
   const isGranted = asksConsent && staysGranted(before, input);
-  const proof: Proof = secret === undefined || asksConsent ? yield* proofOf(before) : { _tag: "Password", secret };
-  const took = asksConsent && !isGranted ? null : yield* timed(tried(input, proof));
+  const isKnown = secret === undefined || asksConsent;
+  const trying = Effect.suspend(() => tried(input, isKnown ? proofOf(before) : proofWith(input.service, secret)));
+  const took = asksConsent && !isGranted ? null : yield* timed(trying);
   return yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -320,17 +334,16 @@ export const remove = Effect.fn("MailAccounts.remove")(function* (id: MailAccoun
 /** Signs in once more, and does nothing else. */
 export const check = Effect.fn("MailAccounts.check")(function* (id: MailAccountId) {
   const account = yield* find(id);
-  yield* tried(account, yield* proofOf(account));
+  yield* tried(account, proofOf(account));
 });
 
 /** Signs in once more. An account that sends also sends a mail to whoever asks, and the mailbox of one that reads is read. */
 export const test = Effect.fn("MailAccounts.test")(function* (id: MailAccountId) {
   const account = yield* find(id);
-  const proof = yield* proofOf(account);
-  yield* tried(account, proof);
-  const { smtp } = serversOf(account.service);
-  if (account.sends && Predicate.isNotNull(smtp)) {
-    yield* ConnectionTests.step("mail", tryWay(routeOf(account, smtp, proof), account.address));
+  yield* tried(account, proofOf(account));
+  if (account.sends) {
+    const route = yield* routeFrom(account);
+    yield* ConnectionTests.step("mail", tryWay(route, account.address));
   }
   if (Predicate.isNotNull(account.departmentId)) yield* ConnectionTests.step("mailbox", readMailbox(id));
 });
@@ -393,9 +406,9 @@ export const consented = Effect.fn("MailAccounts.consented")(function* (
     const { code, error, error_description } = parameters;
     if (code === undefined) return yield* refused(error_description ?? error ?? "The service gave no consent.");
     const returnTo = yield* consentReturn;
-    const grant = yield* Consent.obtain(service, yield* openSecret(account), { code, verifier, returnTo });
-    const took = yield* timed(tried(account, { _tag: "Token", secret: grant.token }));
+    const { grant, tokens } = yield* Consent.obtain(service, yield* openSecret(account), { code, verifier, returnTo });
     const sealed = yield* sealGrant(grant);
+    const took = yield* timed(tried(account, (use) => Effect.succeed(byToken(tokens[use]))));
     return yield* operation(
       Effect.gen(function* () {
         const writer = yield* Writer;

@@ -136,6 +136,8 @@ const records: Readonly<Record<RecordKind, string>> = {
   application: "应用",
   accessPoint: "Peppol 接入点",
   rateSource: "汇率来源",
+  relay: "邮件发送服务",
+  assessor: "欺诈检测服务",
   connector: "连接器",
   authority: "税务机关",
   staffNote: "便笺",
@@ -295,6 +297,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DisputeAccepted: ({ reference }) => `放弃争议 ${reference}`,
   OrderPlaced: ({ order }) => `提交订单 ${order}`,
   OrderAccepted: ({ order }) => `接受订单 ${order}`,
+  OrderAssessed: ({ order, score, isHeld }) =>
+    isHeld
+      ? `已检测订单 ${order} 是否欺诈：满分 100，得分 ${format.number(score)}，等待员工处理`
+      : `已检测订单 ${order} 是否欺诈：满分 100，得分 ${format.number(score)}，未见可疑`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined ? `取消订单 ${order}` : `取消订单 ${order}：${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `将订单 ${order} 标记为欺诈`,

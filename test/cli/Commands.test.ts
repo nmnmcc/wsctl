@@ -477,6 +477,9 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       const silent = yield* run(["import", "whmcs", "moving", "--address=https://billing.example.com"], {});
       assert.match(silent.err, /^Set WSCTL_IMPORT_IDENTIFIER and WSCTL_IMPORT_SECRET to /);
       assert.strictEqual(silent.code, 78);
+      const keyless = yield* run(["import", "fossbilling", "moving", "--address=https://billing.example.com"], {});
+      assert.match(keyless.err, /^Set WSCTL_IMPORT_SECRET to the API key of an administrator /);
+      assert.strictEqual(keyless.code, 78);
     }),
   );
 

@@ -521,10 +521,7 @@ layer(database())("A server of Pterodactyl", (it) => {
       ]);
       const usage = panel.usage ?? (() => Effect.die("Pterodactyl tells what is used."));
       assert.deepStrictEqual(yield* usage(account), {
-        diskMegabytes: 124,
-        diskLimit: 512,
-        trafficMegabytes: null,
-        trafficLimit: null,
+        disk: { used: 124, limit: 512 },
       });
       yield* assertHeard;
     }),

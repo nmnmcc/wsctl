@@ -400,10 +400,14 @@ export const virtualizor = Panel.make({
               return yield* Failure.refused("Virtualizor has no statistics of the machine on its active server.");
             const { bandwidth, disk, used_bandwidth, used_disk } = found.value;
             return {
-              diskMegabytes: Math.round(used_disk * megabytesPerGigabyte),
-              diskLimit: Math.round(disk * megabytesPerGigabyte),
-              trafficMegabytes: Math.round(used_bandwidth * megabytesPerGigabyte),
-              trafficLimit: bandwidth === 0 ? null : Math.round(bandwidth * megabytesPerGigabyte),
+              disk: {
+                used: Math.round(used_disk * megabytesPerGigabyte),
+                limit: Math.round(disk * megabytesPerGigabyte),
+              },
+              traffic: {
+                used: Math.round(used_bandwidth * megabytesPerGigabyte),
+                limit: bandwidth === 0 ? null : Math.round(bandwidth * megabytesPerGigabyte),
+              },
             };
           }),
           act: {

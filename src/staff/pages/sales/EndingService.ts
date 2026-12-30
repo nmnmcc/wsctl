@@ -101,7 +101,7 @@ const EndingEffects = Html.component({
       const known = Option.getOrNull(AsyncResult.value(h.queries.quotes));
       const unused = known?.chosen?.credit ?? null;
       const days = Option.getOrElse(AsyncResult.value(h.queries.days), () => []);
-      const used = Option.getOrNull(Array.last(days))?.diskMegabytes ?? null;
+      const used = Option.getOrNull(Array.last(days))?.disk?.used ?? null;
       const found = Option.getOrElse(AsyncResult.value(h.queries.found), () => []);
       const isTold = ending.isMailed || Array.some(found, Consequence.guards.Mails);
       const more: ReadonlyArray<Effect | false> = [

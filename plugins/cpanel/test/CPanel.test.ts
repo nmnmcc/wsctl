@@ -40,6 +40,7 @@ const product = {
 
 /** What cPanel's own API answers that did what it was asked to. */
 const done = (data: string) => accepted(`{"uapi":{"status":1,"errors":null,"data":${data}}}`);
+const refusing = accepted('{"uapi":{"status":0,"errors":["The function does not exist."],"data":null}}');
 
 /** What asks a function of it for the account of these tests. */
 const asking = (name: string, parameters: Readonly<Record<string, string>> = {}, module = "Email") =>
@@ -438,17 +439,42 @@ layer(database())("cPanel", (it) => {
 
   it.effect("reads how much is used, in every unit", () =>
     Effect.gen(function* () {
-      const usage = Effect.fnUntraced(function* (used: string, limit: string) {
+      const usage = Effect.fnUntraced(function* (used: string, limit: string, resources = refusing) {
         const { panel } = yield* open({
           accountsummary: accepted(`{"acct":[{"diskused":"${used}","disklimit":"${limit}"}]}`),
+          uapi_cpanel: resources,
         });
         return yield* panel.usage?.(account) ?? Effect.die("There is no usage.");
       });
-      const unknown = { trafficMegabytes: null, trafficLimit: null };
-      assert.deepStrictEqual(yield* usage("150M", "2G"), { diskMegabytes: 150, diskLimit: 2048, ...unknown });
-      assert.deepStrictEqual(yield* usage("0M", "unlimited"), { diskMegabytes: 0, diskLimit: null, ...unknown });
-      assert.deepStrictEqual(yield* usage("2048K", "1.5G"), { diskMegabytes: 2, diskLimit: 1536, ...unknown });
-      assert.deepStrictEqual(yield* usage("100", "1T"), { diskMegabytes: 100, diskLimit: 1_048_576, ...unknown });
+      // An older version, or a package without that, tells the disk alone.
+      const diskOf = (used: string, limit: string) => Effect.map(usage(used, limit), ({ disk }) => disk);
+      assert.deepStrictEqual(yield* diskOf("150M", "2G"), { used: 150, limit: 2048 });
+      assert.deepStrictEqual(yield* diskOf("0M", "unlimited"), { used: 0, limit: null });
+      assert.deepStrictEqual(yield* diskOf("2048K", "1.5G"), { used: 2, limit: 1536 });
+      assert.deepStrictEqual(yield* diskOf("100", "1T"), { used: 100, limit: 1_048_576 });
+      assert.deepStrictEqual(
+        yield* usage(
+          "150M",
+          "2G",
+          done(
+            json([
+              { id: "disk_usage", usage: 157_286_400, maximum: 2_147_483_648, formatter: "format_bytes" },
+              { id: "bandwidth", usage: "3221225472", maximum: 10_737_418_240, formatter: "format_bytes" },
+              { id: "addon_domains", usage: 2, maximum: 4, formatter: null },
+              { id: "email_accounts", usage: 7, maximum: null, formatter: null },
+              // What an extension adds has a form of its own.
+              { id: "lvecpu", usage: "1.5 cores", maximum: {}, formatter: "percent" },
+            ]),
+          ),
+        ),
+        {
+          disk: { used: 150, limit: 2048 },
+          traffic: { used: 3072, limit: 10_240 },
+          websites: { used: 3, limit: 5 },
+          mailboxes: { used: 7, limit: null },
+          databases: undefined,
+        },
+      );
       yield* Effect.forEach(["", "M", "-1M", "NaN", "Infinity", "lots"], (nonsense) =>
         Effect.map(failureOf(usage(nonsense, "1G")), ({ reason }) => assert.strictEqual(reason, "Unreachable")),
       );
@@ -546,8 +572,8 @@ layer(database())("cPanel", (it) => {
         asking("add_pop", { email: "info", domain: "example.com", password: "a long secret phrase" }),
       ]);
       const taken = accepted('{"uapi":{"status":0,"errors":["The account info@example.com already exists."]}}');
-      const refusing = yield* mailOf((yield* open({ uapi_cpanel: taken })).panel);
-      const failure = yield* failureOf(refusing.addMailbox(account, { ...mailbox, quotaMegabytes: 500 }));
+      const mail = yield* mailOf((yield* open({ uapi_cpanel: taken })).panel);
+      const failure = yield* failureOf(mail.addMailbox(account, { ...mailbox, quotaMegabytes: 500 }));
       assert.deepStrictEqual(failure, { reason: "Refused", detail: "The account info@example.com already exists." });
     }),
   );
@@ -571,10 +597,10 @@ layer(database())("cPanel", (it) => {
         { address: "old@shop.example", usedMegabytes: 0, quotaMegabytes: null, suspended: true },
       ]);
       assert.deepStrictEqual(yield* calls, [asking("list_pops_with_disk")]);
-      const refusing = yield* open({
+      const suspending = yield* open({
         uapi_cpanel: accepted('{"uapi":{"status":0,"errors":["The account is suspended."],"data":null}}'),
       });
-      const failure = yield* failureOf((yield* mailOf(refusing.panel)).mailboxes(account));
+      const failure = yield* failureOf((yield* mailOf(suspending.panel)).mailboxes(account));
       assert.deepStrictEqual(failure, { reason: "Refused", detail: "The account is suspended." });
     }),
   );

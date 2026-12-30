@@ -17,10 +17,10 @@ import { CustomerRoute } from "#customer/routes";
 import { ProductGroupId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
-import { Measure } from "#domain/Packages";
 import { ProductGroupInput, type ProductGroupView } from "#domain/ProductGroups";
 import type { ProductEntry } from "#domain/Products";
 import type { InEach } from "#domain/Translated";
+import { Metric } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
@@ -165,7 +165,7 @@ const Comparison = <M>(
 
   // What packages limit is offered where a product is set up with one.
   const measures = Array.some(products, ({ module }) => module !== null)
-    ? Array.filter(Measure.literals, (measure) => !Array.some(traits.value, (trait) => trait.measure === measure))
+    ? Array.filter(Metric.literals, (measure) => !Array.some(traits.value, (trait) => trait.measure === measure))
     : [];
 
   return Part(

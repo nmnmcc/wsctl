@@ -48,7 +48,7 @@ import * as Returns from "./mail/Returns.ts";
 import { type Subject, subjectOf, type Template } from "./mail/Subjects.ts";
 import { tokenOf } from "./mail/Subscribers.ts";
 import { inUse } from "./mail/Template.ts";
-import { routeFrom, sending } from "./MailAccounts.ts";
+import * as MailSending from "./MailSending.ts";
 import type { Http } from "./modules/Http.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { Occasion } from "./Occasion.ts";
@@ -132,13 +132,13 @@ const namesOf = Effect.fnUntraced(function* ({ mail, subject }: Work, address: E
 });
 
 /**
- * The way that all mails take. That of an account may be closed for now. This
+ * The way that all mails take. It may be closed for now. This
  * is not about the mail, which goes once somebody has opened it again.
  */
 const closed = (detail: string) => Effect.succeed(Result.fail(new ModuleError({ reason: "Unreachable", detail })));
 const way = Effect.gen(function* () {
-  const account = yield* sending;
-  const route = yield* routeFrom(account).pipe(
+  const sending = yield* MailSending.sending;
+  const route = yield* MailSending.routeOf(sending).pipe(
     Effect.map(Result.succeed),
     Effect.catchTags({
       ModuleError: ({ detail }) => closed(detail),
@@ -146,7 +146,7 @@ const way = Effect.gen(function* () {
       NotFound: () => closed("The mail account has been removed."),
     }),
   );
-  return { accountId: account?.id ?? null, route };
+  return { accountId: sending._tag === "Account" ? sending.account.id : null, route };
 });
 type Way = Effect.Success<typeof way>;
 

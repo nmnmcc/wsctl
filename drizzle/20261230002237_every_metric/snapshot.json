@@ -1,0 +1,41 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "00047e87-9889-4cf7-ba13-3123475ce035",
+  "prevIds": [
+    "6ae4dea9-45bf-4d52-a37a-9458167eb006",
+    "34d19f43-e5f6-4b57-8c6e-64b2bdbfda8f"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "metric"
+      ],
+      "writes": [
+        "s|enum|public.metric"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"metric\"]",
+      "set": {
+        "values": [
+          "disk",
+          "traffic",
+          "websites",
+          "mailboxes",
+          "databases"
+        ]
+      }
+    }
+  ]
+}

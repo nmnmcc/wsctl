@@ -164,6 +164,10 @@ export const settings: Messages["settings"] = {
       label: "審核新客戶的訂單",
       help: "在首個服務或網域啟用之前，即使已付款，也須員工接受後才開通或註冊",
     },
+    assessKnownCustomers: {
+      label: "對既有客戶的訂單也偵測詐騙",
+      help: "關閉時，僅偵測首個服務或網域啟用之前的訂單；需要詐騙偵測服務",
+    },
     mailFirstInvoice: { label: "透過郵件傳送首張帳單" },
     firstInvoiceDays: { label: "訂單付款期限" },
     priceNoticeDays: {

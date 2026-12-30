@@ -1,14 +1,13 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Exit, Ref, Struct } from "effect";
+import { Array, DateTime, Effect, Exit, Record, Ref, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId, ServiceId } from "#domain/Ids";
-import { Quantity, type Scheme, UnitPrice, type UsagePrices } from "#domain/Metering";
+import { measures, Quantity, type Scheme, UnitPrice, type UsagePrices } from "#domain/Metering";
 import * as Rate from "#domain/Rate";
-import type { Usage as UseOfServer } from "#domain/Services";
 import { CurrencyCode } from "#domain/Text";
 import type { Metric } from "#domain/Vocabulary";
 import * as Billing from "#server/Billing";
@@ -30,26 +29,18 @@ import * as UsagePricing from "#server/UsagePrices";
 import { answerOf } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
-/** What a panel says that tells only some of it. */
-const told = (usage: Partial<UseOfServer>): UseOfServer => ({
-  diskMegabytes: null,
-  diskLimit: null,
-  trafficMegabytes: null,
-  trafficLimit: null,
-  ...usage,
-});
-
 const megabytes = (gigabytes: number) => gigabytes * 1024;
 
-/** A price for each gigabyte in cents, from as many gigabytes on. */
+const free: UsagePrices = Record.map(measures, () => null);
+
+/** A price for each gigabyte or mailbox in cents, from as many on. */
 const price = (
   metric: Metric,
   included: number,
   steps: Array.NonEmptyReadonlyArray<readonly [number, number]>,
   scheme: Scheme = "graduated",
 ): UsagePrices => ({
-  disk: null,
-  traffic: null,
+  ...free,
   [metric]: {
     included: Quantity.make(included * 1000),
     scheme,
@@ -70,7 +61,7 @@ type Machine = { readonly customerId: CustomerId; readonly id: ServiceId };
 /** Asks the panel on a day after it has told what a counter shows, in gigabytes. */
 const counts = Effect.fnUntraced(function* (machine: Machine, day: string, gigabytes: number) {
   yield* World.setDay(day);
-  yield* World.tellUse(machine.id, { trafficMegabytes: megabytes(gigabytes) });
+  yield* World.tellUse(machine.id, { traffic: { used: megabytes(gigabytes), limit: null } });
   yield* Provisioning.measure(machine);
 });
 
@@ -181,7 +172,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
       const machine = yield* World.meteredMachine(price("traffic", 0, [[0, 100]]));
       yield* counts(machine, "2025-03-30", 10);
       yield* World.setDay("2025-04-01");
-      yield* World.tellUse(machine.id, { trafficMegabytes: megabytes(17) });
+      yield* World.tellUse(machine.id, { traffic: { used: megabytes(17), limit: null } });
       const { customerId, id } = machine;
       yield* Effect.all(
         [
@@ -219,7 +210,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
       assert.strictEqual(silence?.since.pipe(DateTime.formatIsoDateUtc), "2025-03-03");
       assert.deepStrictEqual(yield* findings, [{ _tag: "UseUnknown", services: 1 }]);
 
-      yield* World.tellUse(machine.id, { trafficMegabytes: megabytes(25) });
+      yield* World.tellUse(machine.id, { traffic: { used: megabytes(25), limit: null } });
       yield* Usage.readServer(serverId);
       assert.isNull(yield* inquiry(Usage.silence(machine.id)));
       assert.isEmpty(yield* findings);
@@ -235,7 +226,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
       const other = yield* World.addCustomer("Lena");
       const second = yield* World.running(other.id, yield* Effect.fromNullishOr(productId));
       yield* World.tellUse(machine.id, unknownThere);
-      yield* World.tellUse(second.id, { trafficMegabytes: megabytes(4) });
+      yield* World.tellUse(second.id, { traffic: { used: megabytes(4), limit: null } });
       yield* Usage.readServer(yield* serverOf(machine.id));
       assert.isNotNull(yield* inquiry(Usage.silence(machine.id)));
       assert.deepStrictEqual((yield* useOf({ customerId: other.id, id: second.id })).cost, World.dollars(400));
@@ -249,7 +240,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
       const machine = yield* World.meteredMachine(price("disk", 10, [[0, 31]]));
       const fills = Effect.fnUntraced(function* (day: string, gigabytes: number) {
         yield* World.setDay(day);
-        yield* World.tellUse(machine.id, { diskMegabytes: megabytes(gigabytes) });
+        yield* World.tellUse(machine.id, { disk: { used: megabytes(gigabytes), limit: null } });
         yield* Provisioning.measure(machine);
       });
       yield* fills("2025-03-10", 50);
@@ -265,6 +256,38 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
             "Disk space: Plan 1 – example.com (2–31\u00a0Mar\u00a02025)",
             "Average of the days: 30 GB, included: 10 GB",
             "20 GB × US$0.31 × 30/31 of the month = US$6.00",
+          ],
+          "\n· ",
+        ),
+      });
+    }),
+  );
+
+  test.effect("is counted one by one if it is no size, such as mailboxes, of which each day counts", () =>
+    Effect.gen(function* () {
+      yield* World.setDay("2025-03-01");
+      const machine = yield* World.meteredMachine(price("mailboxes", 10, [[0, 50]]));
+      const adds = Effect.fnUntraced(function* (day: string, mailboxes: number) {
+        yield* World.setDay(day);
+        yield* World.tellUse(machine.id, {
+          disk: { used: 1, limit: null },
+          mailboxes: { used: mailboxes, limit: 100 },
+        });
+        yield* Provisioning.measure(machine);
+      });
+      yield* adds("2025-03-10", 10);
+      yield* adds("2025-03-20", 15);
+      const { running } = yield* useOf(machine);
+      World.isWith(running[0]?.statement, { used: 12_500, included: 10_000 });
+      yield* World.liveThrough("2025-04-01");
+      const invoice = yield* usageInvoice(machine.customerId);
+      World.isWith(invoice.line, {
+        amount: 125,
+        description: Array.join(
+          [
+            "Mailboxes: Plan 1 – example.com (1–31\u00a0Mar\u00a02025)",
+            "Average of the days: 12.5, included: 10",
+            "2.5 × US$0.50 = US$1.25",
           ],
           "\n· ",
         ),
@@ -313,7 +336,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
         yield* counts(machine, "2025-05-02", 104);
         assert.deepStrictEqual((yield* useOf(machine)).cost, World.dollars(200));
         // What costs nothing any more is counted until the month is over.
-        yield* operation(UsagePricing.save(product, { disk: null, traffic: null }));
+        yield* operation(UsagePricing.save(product, free));
         yield* World.liveThrough("2025-06-01");
         yield* counts(machine, "2025-06-02", 500);
         assert.deepStrictEqual(yield* billed(machine.customerId), [300, 200]);
@@ -327,7 +350,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
       const machine = yield* World.meteredMachine(price("traffic", 0, [[0, 100]]));
       yield* counts(machine, "2025-03-05", 10);
       yield* World.setDay("2025-03-08");
-      yield* World.tellUse(machine.id, { trafficMegabytes: megabytes(12) });
+      yield* World.tellUse(machine.id, { traffic: { used: megabytes(12), limit: null } });
       yield* Provisioning.terminate(machine, "asked");
       const { past, running } = yield* useOf(machine);
       assert.isEmpty(running);
@@ -336,7 +359,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
       assert.deepStrictEqual(yield* billed(machine.customerId), [1200]);
       assert.strictEqual(
         yield* answerOf(
-          World.onAccount(machine.customerId, Services.reportUsage(machine.id, told({ trafficMegabytes: 1 }))),
+          World.onAccount(machine.customerId, Services.reportUsage(machine.id, { traffic: { used: 1, limit: null } })),
         ),
         "service_not_active",
       );
@@ -504,7 +527,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
       );
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
       const wrong: UsagePrices = {
-        disk: null,
+        ...free,
         traffic: {
           included: Quantity.make(0),
           scheme: "graduated",

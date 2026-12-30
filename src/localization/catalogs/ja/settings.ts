@@ -173,6 +173,10 @@ export const settings: Messages["settings"] = {
       label: "新規顧客の注文を確認する",
       help: "最初のサービスまたはドメインが稼働するまでは、支払い済みでも、スタッフが承認するまで開設や登録を行いません",
     },
+    assessKnownCustomers: {
+      label: "既存顧客の注文も不正検査する",
+      help: "オフの場合は、最初のサービスまたはドメインが稼働するまでの注文だけが対象です。不正検知サービスが必要です",
+    },
     mailFirstInvoice: { label: "最初の請求書をメールで送る" },
     firstInvoiceDays: { label: "注文のお支払い期限" },
     priceNoticeDays: {

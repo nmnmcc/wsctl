@@ -134,8 +134,6 @@ export const services: CustomerTexts["services"] = {
     withdrawn: "臨時登入已取消",
   },
   usage: {
-    space: "空間",
-    traffic: "流量",
     of: (used: string, limit: string) => `${used} / ${limit}`,
     upTo: (limit: string) => `上限 ${limit}`,
     unlimited: "不限",

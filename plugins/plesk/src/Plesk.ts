@@ -232,18 +232,22 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
 
 type Connection = ReturnType<typeof connect>;
 
-/** What a service plan allows. Plesk writes -1 where there is no limit, and sizes in bytes. */
-const packageOf = (plan: Xml.Element): Panel.Package => {
+/** How much a plan or a subscription allows of something. Plesk writes -1 where there is no limit, and sizes in bytes. */
+const limitsOf = (holder: Xml.Element, ...path: ReadonlyArray<string>) => {
   const limits = new Map(
-    Array.map(within(plan, "limits", "limit"), (one) => {
+    Array.map(within(holder, ...path, "limits", "limit"), (one) => {
       const { name = "", value = "" } = textsAt(one);
       return [name, Option.getOrUndefined(Schema.decodeOption(Schema.FiniteFromString)(value))] as const;
     }),
   );
-  const most = (name: string, unit = 1) => {
+  return (name: string, unit = 1): number | null | undefined => {
     const limit = limits.get(name);
     return limit === undefined ? undefined : limit < 0 ? null : Math.round(limit / unit);
   };
+};
+
+const packageOf = (plan: Xml.Element): Panel.Package => {
+  const most = limitsOf(plan);
   return {
     name: textsAt(plan)["name"] ?? "",
     limits: {
@@ -387,7 +391,20 @@ const files = [
   "configs",
   "chroot",
 ];
-const bytesIn = Schema.decodeUnknownOption(Schema.FiniteFromString);
+const numberIn = Schema.decodeUnknownOption(Schema.NonEmptyString.pipe(Schema.decodeTo(Schema.FiniteFromString)));
+
+/** What a subscription uses, by the names that Plesk has for its kinds, in bytes. */
+const spaceIn = (found: Xml.Element) => {
+  const told = textsAt(found, "data", "disk_usage");
+  const sumOf = (...kinds: ReadonlyArray<string>) =>
+    Number.sumAll(Array.map(kinds, (kind) => Option.getOrElse(numberIn(told[kind]), () => 0))) / 2 ** 20;
+  return {
+    files: sumOf(...files),
+    mail: sumOf("mailboxes", "maillists"),
+    // Those of Windows stand by themselves.
+    databases: sumOf("dbases", "mysql_dbases", "mssql_dbases"),
+  };
+};
 
 const webspaceFor = Effect.fn("Plesk.webspaceFor")(function* (
   { list }: Connection,
@@ -570,24 +587,35 @@ export const plesk = Panel.make({
       const setStatus = (account: Panel.Account, status: string) =>
         change(account, Elements.element("gen_setup", ...texts({ status })));
 
-      /** What a subscription uses, by the names that Plesk has for its kinds, in bytes. */
-      const space = Effect.fn("Plesk.space")(function* (account: Panel.Held) {
+      /** Some things that Plesk knows of a subscription, in the order of its schema. */
+      const toldOf = Effect.fnUntraced(function* (account: Panel.Held, ...wanted: ReadonlyArray<string>) {
         const webspace = yield* webspaceOf(account);
-        const wanted = Elements.element("dataset", Elements.element("disk_usage"));
-        const [found] = yield* read("webspace", Elements.element("get", webspace, wanted));
-        if (found === undefined) return yield* Failure.refused("Plesk does not know this subscription.");
-        const told = textsAt(found, "data", "disk_usage");
-        const sumOf = (...kinds: ReadonlyArray<string>) =>
-          Number.sumAll(Array.map(kinds, (kind) => Option.getOrElse(bytesIn(told[kind]), () => 0))) / 2 ** 20;
-        return {
-          files: sumOf(...files),
-          mail: sumOf("mailboxes", "maillists"),
-          // Those of Windows stand by themselves.
-          databases: sumOf("dbases", "mysql_dbases", "mssql_dbases"),
+        const dataset = Elements.element("dataset", ...Array.map(wanted, (name) => Elements.element(name)));
+        const [found] = yield* read("webspace", Elements.element("get", webspace, dataset));
+        return found ?? (yield* Failure.refused("Plesk does not know this subscription."));
+      });
+
+      const space = (account: Panel.Held) =>
+        Effect.map(toldOf(account, "disk_usage"), (found) => ({
+          ...spaceIn(found),
           eachDatabase: null,
           folders: null,
-        };
-      });
+        }));
+
+      const usage = (account: Panel.Held) =>
+        Effect.map(toldOf(account, "limits", "stat", "disk_usage"), (found) => {
+          const { databases, files: ofFiles, mail } = spaceIn(found);
+          const most = limitsOf(found, "data");
+          const told = textsAt(found, "data", "stat");
+          // What there is none of can stand there without a number.
+          const countOf = (name: string) => Option.getOrElse(numberIn(told[name]), () => 0);
+          return {
+            disk: { used: Math.round(ofFiles + mail + databases), limit: most("disk_space", 2 ** 20) ?? null },
+            traffic: { used: Math.round(countOf("traffic") / 2 ** 20), limit: most("max_traffic", 2 ** 20) ?? null },
+            mailboxes: { used: countOf("box"), limit: most("max_box") ?? null },
+            databases: { used: countOf("db"), limit: most("max_db") ?? null },
+          };
+        });
 
       /** Gives a subscription the add-on plans that the options name, and takes away the others. */
       const addOns = Effect.fn("Plesk.addOns")(function* (account: Panel.Account, webspace: Xml.Element) {
@@ -636,6 +664,7 @@ export const plesk = Panel.make({
       return {
         mail: mailOf({ one, read }, siteOf),
         space,
+        usage,
         // The customer may be there without the subscription.
         earlier: Effect.fn("Plesk.earlier")(function* ({ id, username }) {
           const customerId = Option.getOrUndefined(yield* find("customer", id));

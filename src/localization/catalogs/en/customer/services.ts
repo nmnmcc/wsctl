@@ -150,8 +150,6 @@ export const services = {
     withdrawn: "Access ended",
   },
   usage: {
-    space: "Space",
-    traffic: "Traffic",
     of: (used: string, limit: string) => `${used} of ${limit}`,
     upTo: (limit: string) => `Limit ${limit}`,
     unlimited: "No limit",

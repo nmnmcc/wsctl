@@ -92,6 +92,7 @@ export const hooks: StaffTexts["hooks"] = {
   name: {
     OrderPlaced: "已送出訂單",
     OrderAccepted: "已接受訂單",
+    OrderAssessed: "已偵測訂單是否為詐騙",
     OrderCancelled: "已取消訂單",
     OrderReopened: "訂單已恢復為待處理",
     OrderNoted: "已修改訂單備註",

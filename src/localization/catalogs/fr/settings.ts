@@ -176,6 +176,10 @@ export const settings: Messages["settings"] = {
       label: "Vérifier les commandes des nouveaux clients",
       help: "Rien n’est installé ni enregistré avant l’accord de l’équipe, même payé, jusqu’au premier service ou domaine actif",
     },
+    assessKnownCustomers: {
+      label: "Contrôler aussi les commandes des clients connus contre la fraude",
+      help: "Sinon, seulement jusqu’au premier service ou domaine actif ; exige un service antifraude",
+    },
     mailFirstInvoice: { label: "Envoyer la première facture par e-mail" },
     firstInvoiceDays: { label: "Délai de paiement d’une commande" },
     priceNoticeDays: {

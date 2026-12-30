@@ -1,32 +1,28 @@
-/** How much there is of something, in words: what a package holds, and what was chosen for an option. */
+/** How much there is of something, in words: what a package holds, what of it is used, and what was chosen for an option. */
 import { Struct } from "effect";
 
-import type { Measure } from "#domain/Packages";
+import { measures, type Quantity, thousandths } from "#domain/Metering";
 import type { ChosenOption } from "#domain/Services";
 import type { InEach } from "#domain/Translated";
+import type { Metric } from "#domain/Vocabulary";
 
 import type { Format } from "./Format.ts";
 import type { Messages } from "./Messages.ts";
 import type { Words } from "./Words.ts";
 
-const megabytes = {
-  disk: true,
-  traffic: true,
-  websites: false,
-  mailboxes: false,
-  databases: false,
-} as const satisfies Record<Measure, boolean>;
+/** What a panel tells: megabytes, or how many there are. */
+export const toldText = ({ format }: { readonly format: Format }, metric: Metric, amount: number): string =>
+  measures[metric].isSize ? format.fileSize(amount * 2 ** 20) : format.number(amount);
 
 export const limitText = (
   { format, messages }: { readonly format: Format; readonly messages: Pick<Messages, "vocabulary"> },
-  measure: Measure,
+  metric: Metric,
   most: number | null,
-): string =>
-  most === null
-    ? messages.vocabulary.unlimited
-    : megabytes[measure]
-      ? format.fileSize(most * 2 ** 20)
-      : format.number(most);
+): string => (most === null ? messages.vocabulary.unlimited : toldText({ format }, metric, most));
+
+/** What is paid for by how much of it is used, in its unit. */
+export const usedText = ({ format }: { readonly format: Format }, metric: Metric, used: Quantity): string =>
+  measures[metric].isSize ? format.quantity(used) : format.number(used / thousandths);
 
 type Wording = Pick<Words<Pick<Messages, "vocabulary">>, "format" | "messages" | "translate">;
 

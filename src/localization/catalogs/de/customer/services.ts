@@ -139,8 +139,6 @@ export const services: CustomerTexts["services"] = {
     withdrawn: "Zugang beendet",
   },
   usage: {
-    space: "Speicherplatz",
-    traffic: "Datenverkehr",
     of: (used: string, limit: string) => `${used} von ${limit}`,
     upTo: (limit: string) => `Grenze ${limit}`,
     unlimited: "Ohne Begrenzung",

@@ -397,12 +397,7 @@ export const hetzner = Panel.make({
           if (ingoing_traffic === null || outgoing_traffic === null) {
             return yield* Failure.unreachable("Hetzner does not tell yet what the machine uses.");
           }
-          return {
-            diskMegabytes: null,
-            diskLimit: null,
-            trafficMegabytes: Math.round((ingoing_traffic + outgoing_traffic) / 1024 ** 2),
-            trafficLimit: null,
-          };
+          return { traffic: { used: Math.round((ingoing_traffic + outgoing_traffic) / 1024 ** 2), limit: null } };
         }),
         machine: Effect.fn("Hetzner.machine")(function* (account) {
           const machine = yield* existing(account);

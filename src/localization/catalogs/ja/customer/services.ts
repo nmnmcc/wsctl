@@ -133,8 +133,6 @@ export const services: CustomerTexts["services"] = {
     withdrawn: "アクセスを終了しました",
   },
   usage: {
-    space: "ディスク容量",
-    traffic: "データ転送量",
     of: (used: string, limit: string) => `${used} / ${limit}`,
     upTo: (limit: string) => `上限 ${limit}`,
     unlimited: "無制限",

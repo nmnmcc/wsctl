@@ -708,6 +708,7 @@ export const vocabulary: Messages["vocabulary"] = {
     compensate: "网络事件后补偿余额",
     reimburse: "撤回后退款",
     renewForOther: "代他人续费域名",
+    assess: "检测订单是否欺诈",
     push: "在浏览器中显示通知",
     daily: "每日任务",
     move: "移动文件",

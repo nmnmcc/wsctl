@@ -164,6 +164,10 @@ export const settings: Messages["settings"] = {
       label: "Check orders of new customers",
       help: "Nothing is set up or registered before staff accept, whatever is paid, until the first service or domain runs",
     },
+    assessKnownCustomers: {
+      label: "Check orders of known customers for fraud too",
+      help: "Without it, only until the first service or domain runs; needs a fraud check service",
+    },
     mailFirstInvoice: { label: "Email the first invoice" },
     firstInvoiceDays: { label: "Time to pay for an order" },
     priceNoticeDays: {

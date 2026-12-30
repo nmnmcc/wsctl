@@ -143,6 +143,13 @@ const answering = (
         }));
         return uapi(null);
       }
+      case "get_usages":
+        return uapi([
+          { id: "bandwidth", usage: 3 * 2 ** 30, maximum: 100 * 2 ** 30, formatter: "format_bytes" },
+          { id: "addon_domains", usage: 0, maximum: 0, formatter: null },
+          { id: "email_accounts", usage: Array.length(kept.mailboxes), maximum: 10, formatter: null },
+          { id: "mysql_databases", usage: 2, maximum: 5, formatter: null },
+        ]);
       case "fetchdiskusagewithextras":
         return uapi([
           {

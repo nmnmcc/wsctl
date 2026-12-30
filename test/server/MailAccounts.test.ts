@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Duration, Effect, Layer, Record, Redacted, Ref, Schema } from "effect";
+import { Array, Duration, Effect, Layer, Record, Redacted, Ref, Schema, String, Struct } from "effect";
 import { Base64Url } from "effect/encoding";
 import { TestClock } from "effect/testing";
 
@@ -8,6 +8,7 @@ import { MailAccountInput, MailAccountView, type MailService } from "#domain/Mai
 import { Email, HostName } from "#domain/Text";
 import { Database } from "#server/database/Database";
 import * as MailAccounts from "#server/MailAccounts";
+import * as MailSending from "#server/MailSending";
 import type { Http } from "#server/modules/Http";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Tokens from "#server/security/Tokens";
@@ -41,7 +42,15 @@ const fail = (isSo: boolean) =>
   World.Outside.use(({ trouble }) => Ref.set(trouble, isSo ? World.unreachable : undefined));
 
 const view = (id: MailAccountId) => Effect.map(inquiry(MailAccounts.view(id)), ({ account }) => account);
-const outgoing = inquiry(MailAccounts.outgoing);
+const outgoing = inquiry(MailSending.outgoing);
+/** The route to the mail server through which mails leave. */
+const toServer = outgoing.pipe(
+  Effect.filterOrFail(
+    (route) => route?._tag === "Server",
+    () => "No mail leaves through a mail server.",
+  ),
+  Effect.orDie,
+);
 
 layer(World.layer, { buildPerTest: true })("Mail accounts", (test) => {
   test.effect("are kept only if they work, as far as they are used", () =>
@@ -71,7 +80,7 @@ layer(World.layer, { buildPerTest: true })("Mail accounts", (test) => {
 
       const { secret: _, ...edit } = own;
       yield* MailAccounts.edit(id, { ...edit, address: Email.make("other@example.com") });
-      const route = yield* known(Effect.map(outgoing, (found) => found ?? undefined));
+      const route = yield* toServer;
       assert.strictEqual(route.from, "other@example.com");
       assert.deepStrictEqual(
         {
@@ -91,7 +100,7 @@ layer(World.layer, { buildPerTest: true })("Mail accounts", (test) => {
       const moved = { ...edit, service: { _tag: "SendGrid" } } as const;
       assert.strictEqual(yield* answerOf(MailAccounts.edit(id, moved)), "module_settings_incomplete");
       yield* MailAccounts.edit(id, { ...moved, secret: Redacted.make("key") });
-      const other = yield* known(Effect.map(outgoing, (found) => found ?? undefined));
+      const other = yield* toServer;
       World.isWith(other.login, { hostname: "smtp.sendgrid.net", port: 465, encryption: "implicit" });
       assert.strictEqual(other.login.as?.user, "apikey");
     }),
@@ -102,7 +111,7 @@ layer(World.layer, { buildPerTest: true })("Mail accounts", (test) => {
       const first = yield* MailAccounts.add(own);
       const second = yield* MailAccounts.add({ ...own, address: Email.make("two@example.com") });
       assert.isFalse((yield* view(first)).sends);
-      assert.strictEqual((yield* outgoing)?.from, "two@example.com");
+      assert.strictEqual((yield* toServer).from, "two@example.com");
       yield* operation(MailAccounts.remove(second));
       assert.isNull(yield* outgoing);
 
@@ -143,7 +152,7 @@ const through =
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.flatMap(Layer.build(http), (services) => Effect.provideContext(effect, services));
 
-const token = Effect.map(outgoing, (route) => Redacted.value(route?.login.as?.proof.secret ?? Redacted.make("")));
+const token = Effect.map(toServer, ({ login }) => Redacted.value(login.as?.proof.secret ?? Redacted.make("")));
 
 layer(World.layer, { buildPerTest: true })("A mail account with a consent", (test) => {
   test.effect("is used once its owner has consented, and renews what it has got", () =>
@@ -239,6 +248,88 @@ layer(World.layer, { buildPerTest: true })("A mail account with a consent", (tes
         assert.isTrue((yield* view(id)).isOpen);
         yield* MailAccounts.edit(id, { ...edit, address: Email.make("other@example.com") });
         assert.isFalse((yield* view(id)).isOpen);
+      }).pipe(through(http));
+    }),
+  );
+});
+
+/** Microsoft, which gives a token for one scope at a time. */
+const microsoft = service((form) => {
+  const scope = String.replace(/^offline_access /, "")(form.get("scope") ?? "");
+  const renewal = form.get("grant_type") === "client_credentials" ? "" : `, "refresh_token": "after ${scope}"`;
+  return { body: `{ "access_token": "for ${scope}", "expires_in": 3600${renewal} }` };
+});
+const reading = "https://outlook.office.com/IMAP.AccessAsUser.All";
+const tenant = { tenant: "example.com", clientId: "wsctl" };
+
+layer(World.layer, { buildPerTest: true })("A mail account at Microsoft", (test) => {
+  test.effect("is read by IMAP and sends through Graph, with a token for each", () =>
+    Effect.gen(function* () {
+      const { http, received } = yield* microsoft;
+      yield* Effect.gen(function* () {
+        const adminId = yield* addAdmin("Ada");
+        const admin = asAdmin(adminId);
+        const departmentId = yield* addDepartment("Desk");
+        const id = yield* MailAccounts.add({ ...own, departmentId, service: { _tag: "Microsoft", ...tenant } });
+        const url = yield* admin(operation(MailAccounts.ask(id)));
+        assert.strictEqual(
+          url.searchParams.get("scope"),
+          `offline_access ${reading} https://graph.microsoft.com/Mail.Send`,
+        );
+        yield* admin(MailAccounts.consented({ state: url.searchParams.get("state") ?? "", code: "code" }, adminId));
+        assert.deepStrictEqual(yield* calls, [`open ${address} at outlook.office365.com`, `check ${address}`]);
+        World.isWith((yield* outgoing) ?? undefined, { _tag: "Graph", from: address, letIn: "person" });
+
+        const forms = Effect.map(
+          received,
+          Array.map(({ body }) => Record.fromEntries(new URLSearchParams(body))),
+        );
+        const [first, second, ...others] = yield* forms;
+        World.isWith(first, { code: "code", scope: "offline_access https://graph.microsoft.com/Mail.Send" });
+        World.isWith(second, {
+          refresh_token: "after https://graph.microsoft.com/Mail.Send",
+          scope: `offline_access ${reading}`,
+        });
+        assert.isEmpty(others, "both are used until they end");
+
+        yield* TestClock.adjust(Duration.minutes(59));
+        yield* outgoing;
+        yield* outgoing;
+        const renewals = Array.drop(yield* forms, 2);
+        assert.deepStrictEqual(Array.map(renewals, Struct.pick(["refresh_token"])), [
+          { refresh_token: `after ${reading}` },
+        ]);
+      }).pipe(through(http));
+    }),
+  );
+
+  test.effect("needs nobody who signs in where an administrator lets in the program itself", () =>
+    Effect.gen(function* () {
+      const { http, received } = yield* microsoft;
+      yield* Effect.gen(function* () {
+        const id = yield* MailAccounts.add({ ...own, service: { _tag: "MicrosoftApp", ...tenant } });
+        assert.isTrue((yield* view(id)).isOpen);
+        assert.deepStrictEqual(yield* calls, [`check ${address}`]);
+        World.isWith((yield* outgoing) ?? undefined, { _tag: "Graph", from: address, letIn: "program" });
+        yield* outgoing;
+        const asked = yield* received;
+        assert.deepStrictEqual(
+          Array.map(asked, ({ url }) => url.href),
+          Array.replicate("https://login.microsoftonline.com/example.com/oauth2/v2.0/token", 2),
+        );
+        World.isWith(Record.fromEntries(new URLSearchParams(asked[1]?.body)), {
+          grant_type: "client_credentials",
+          client_id: "wsctl",
+          client_secret: "first",
+          scope: "https://graph.microsoft.com/.default",
+        });
+
+        // Whatever has come of the old secret is over with it.
+        const { secret: _, ...edit } = { ...own, service: { _tag: "MicrosoftApp" as const, ...tenant } };
+        yield* MailAccounts.edit(id, { ...edit, secret: Redacted.make("second") });
+        yield* outgoing;
+        const secrets = Array.map(yield* received, ({ body }) => new URLSearchParams(body).get("client_secret"));
+        assert.deepStrictEqual(secrets, ["first", "first", "second", "second"]);
       }).pipe(through(http));
     }),
   );

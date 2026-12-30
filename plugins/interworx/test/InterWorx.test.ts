@@ -600,11 +600,11 @@ layer(database())("A SiteWorx account", (it) => {
       // As in the documentation.
       assert.deepStrictEqual(
         yield* usage({ bandwidth_used: "0.00", bandwidth: 1023999998976, storage_used: "0.00", storage: "999999999" }),
-        { diskMegabytes: 0, diskLimit: null, trafficMegabytes: 0, trafficLimit: null },
+        { disk: { used: 0, limit: null }, traffic: { used: 0, limit: null } },
       );
       assert.deepStrictEqual(
         yield* usage({ bandwidth_used: 1536.25, bandwidth: 15360, storage_used: "12.5", storage: "1024" }),
-        { diskMegabytes: 12.5, diskLimit: 1024, trafficMegabytes: 1536.25, trafficLimit: 15360 },
+        { disk: { used: 12.5, limit: 1024 }, traffic: { used: 1536.25, limit: 15360 } },
       );
       const { panel } = yield* open({ "/nodeworx/siteworx listBandwidthAndStorageInMB": done([]) });
       assert.deepStrictEqual(yield* failureOf(panel.usage?.(account) ?? Effect.die("There is no usage.")), {

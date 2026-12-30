@@ -470,6 +470,7 @@ export const Settings = Html.component({
               "orders",
               fields.checkbox(cell("acceptPaidOrders"), said("acceptPaidOrders")),
               fields.checkbox(cell("checkNewCustomers"), counting("checkNewCustomers")),
+              fields.checkbox(cell("assessKnownCustomers"), said("assessKnownCustomers")),
               fields.checkbox(cell("mailFirstInvoice"), said("mailFirstInvoice")),
               counted(cell("firstInvoiceDays"), "days", said("firstInvoiceDays")),
               counted(cell("priceNoticeDays"), "days", said("priceNoticeDays")),

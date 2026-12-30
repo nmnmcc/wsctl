@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates or a report to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails, a fraud check or a report to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates) and [reports](#a-report) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders) and [reports](#a-report) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -32,6 +32,8 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-vies`                | VIES, for VAT numbers of the European Union   |
 | `@nmnmcc/wsctl-hmrc`                | HMRC, for VAT numbers of the United Kingdom   |
 | `@nmnmcc/wsctl-open-exchange-rates` | Open Exchange Rates, for about 170 currencies |
+| `@nmnmcc/wsctl-postmark`            | Postmark, which delivers emails               |
+| `@nmnmcc/wsctl-minfraud`            | MaxMind minFraud, which looks for fraud       |
 | `@nmnmcc/wsctl-cpanel`              | cPanel & WHM                                  |
 | `@nmnmcc/wsctl-directadmin`         | DirectAdmin                                   |
 | `@nmnmcc/wsctl-enhance`             | Enhance                                       |
@@ -135,7 +137,7 @@ back](operating.md#go-back) to the moment before undoes that. The provider does 
 more. If it is to forget the payment methods as well, remove them on the page of each customer while the plugin is still
 installed.
 
-Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points and sources of exchange rates each have their page, and a panel is chosen with a new server.
+Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points, sources of exchange rates, services that deliver emails and those that look for fraud each have their page, and a panel is chosen with a new server.
 
 ## Beginning a plugin
 
@@ -419,7 +421,7 @@ before they order. The `driver` does the rest:
 | `change`                        | gives it what the product and the options say now                                                                                                                                                                                                                                                                                     |
 | `setPassword` or `newPassword`  | gives it a password, or has the panel choose one                                                                                                                                                                                                                                                                                      |
 | `handOver`                      | has an account go to the user of another customer, where a customer is one user, if the panel can. The account names the new owner, and its data still say where it is. Nobody whom the old customer has let in there stays, and nothing else of theirs goes along. It answers as `create` does, also if the account is there already |
-| `usage`                         | tells how much disk space and traffic it uses, if the panel can. Products [can have a price for that](billing.md#paying-by-use), so traffic is what a counter shows, and never what came since the last call                                                                                                                          |
+| `usage`                         | tells how much it uses of its disk space, traffic, websites, mailboxes and databases, and how much it may, as far as the panel can. What it does not tell is left out. Products [can have a price for each](billing.md#paying-by-use), so traffic is what a counter shows, and never what came since the last call                    |
 | `machine`                       | tells what a machine does at the moment, if the panel can: whether it is on, its addresses, and what it uses of its processors, its memory and its disk. What it does not tell is `null`                                                                                                                                              |
 | `backups`                       | lists the backups of an account, and has one made, if the panel can. That only begins there. `schedule` says when the panel makes some by itself, and how many of them it keeps                                                                                                                                                       |
 | `backups.restoring`             | brings back parts of a backup, if the panel can. It says what always comes along and with what old passwords come back, as the customer is told both before. `restored` says later what has become of it                                                                                                                              |
@@ -555,6 +557,30 @@ and the same amount is in each currency, such as one dollar. wsctl asks for them
 day](billing.md#several-currencies) if they want that. A currency gets the rate of the first source that is on and knows it, in the
 order in which the plugins are loaded, and the European Central Bank comes last. Sources go together by a currency that both know, so tell
 the euro or the dollar with yours.
+
+## A service that delivers emails
+
+`Relay.make` takes the settings and `open`, which gives `from`, the address from which emails come, and `send`, which hands
+over a letter for one reader: its parts and headers for a service that asks for them, and `whole` for one that takes it as
+mail servers do. While it is on, [every email of wsctl](mail.md#without-a-mail-server) goes through it. `trial` finds out
+whether the service lets wsctl in, and sends nothing.
+
+Fail with `Failure.refused` only if the service will never take this letter, for example as nobody has the address. wsctl gives
+it up then. A key that has ended is `Failure.unreachable`, so that the letter goes once there is another.
+
+## A service that assesses orders
+
+`Assessor.make` takes the settings and `open`, which gives `assess`: how likely an order is a fraud, from 0 to 100, why, and
+whether staff have to look at it before anything of it is set up. wsctl asks it [about orders of
+customers](billing.md#fraud-checks) as soon as they are placed, and once more when staff want that. Of several that are on, the
+first is asked, in the order in which the plugins are loaded.
+
+An order that is `isSuspicious` waits for staff, and any other goes on. A failure lets nothing pass: the order waits, and
+wsctl asks again later. So never answer with a score of your own where the service gave none. `trial` finds out whether the
+service lets wsctl in, and tells it of nobody.
+
+`assess` gets more than most services need, such as the name of the customer. Tell yours only what it cannot do without, and
+write in the README what that is.
 
 ## A report
 

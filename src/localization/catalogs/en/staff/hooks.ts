@@ -99,6 +99,7 @@ export const hooks = {
   name: {
     OrderPlaced: "Order placed",
     OrderAccepted: "Order accepted",
+    OrderAssessed: "Order checked for fraud",
     OrderCancelled: "Order cancelled",
     OrderReopened: "Order set back to pending",
     OrderNoted: "Notes of an order changed",

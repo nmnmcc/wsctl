@@ -498,6 +498,7 @@ export const relations = defineRelations(schema, (r) => ({
     domains: r.many.domains(),
     upgrade: r.one.upgrades({ from: r.orders.upgradeId, to: r.upgrades.id }),
     withdrawals: r.many.contractWithdrawals(),
+    assessment: r.one.orderAssessments({ from: r.orders.id, to: r.orderAssessments.orderId }),
     postponements: r.many.postponements(),
     ticket: r.one.tickets({
       from: r.orders.id.through(r.ticketOrders.orderId),

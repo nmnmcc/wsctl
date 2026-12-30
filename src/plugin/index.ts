@@ -6,6 +6,7 @@
  */
 export * as AccessPoint from "./AccessPoint.ts";
 export * as Activity from "./Activity.ts";
+export * as Assessor from "./Assessor.ts";
 export * as Authority from "./Authority.ts";
 export * as Certificates from "./Certificates.ts";
 export * as Connector from "./Connector.ts";
@@ -22,6 +23,7 @@ export * as Plugin from "./Plugin.ts";
 export * as Random from "./Random.ts";
 export * as RateSource from "./RateSource.ts";
 export * as Registrar from "./Registrar.ts";
+export * as Relay from "./Relay.ts";
 export * as Report from "./Report.ts";
 export * as Sameness from "./Sameness.ts";
 export * as Setting from "./Setting.ts";

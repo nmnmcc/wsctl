@@ -903,6 +903,30 @@ layer(database())("A reseller at Plesk", (it) => {
     }),
   );
 
+  it.effect("tells what a subscription uses, with the traffic of the month, and nothing where it writes nothing", () =>
+    Effect.gen(function* () {
+      const { packets, panel } = yield* open({
+        "webspace get": done(
+          "<id>12</id><data><limits><overuse>notify</overuse>" +
+            `${limit("disk_space", "10737418240")}${limit("max_traffic", "-1")}${limit("max_box", "25")}</limits>` +
+            "<stat><traffic>3221225472</traffic><subdom/><box>7</box><db/></stat>" +
+            `<disk_usage>${megabytes("httpdocs", 900)}${megabytes("mailboxes", 90)}` +
+            `${megabytes("mysql_dbases", 10)}</disk_usage></data>`,
+        ),
+      });
+      assert.deepStrictEqual(yield* panel.usage?.(account) ?? Effect.die("Nothing is told."), {
+        disk: { used: 1000, limit: 10_240 },
+        traffic: { used: 3072, limit: null },
+        mailboxes: { used: 7, limit: 25 },
+        databases: { used: 0, limit: null },
+      });
+      assert.deepStrictEqual(yield* packets, [
+        "<webspace><get><filter><id>12</id></filter><dataset><limits></limits><stat></stat>" +
+          "<disk_usage></disk_usage></dataset></get></webspace>",
+      ]);
+    }),
+  );
+
   it.effect("tells its service plans, whose sizes are in bytes and where -1 is no limit", () =>
     Effect.gen(function* () {
       const { driver, packets } = yield* answeringWith({

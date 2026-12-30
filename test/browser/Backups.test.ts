@@ -1,6 +1,6 @@
 /** How whoever runs wsctl sets up its backups, and sees whether they are made. */
 import { assert, layer } from "@effect/vitest";
-import { Effect, HashMap, Layer, Ref } from "effect";
+import { Effect, HashMap, Layer, Ref, String } from "effect";
 
 import { SftpServer, user } from "../support/sftp.ts";
 import { asked, listenTo, obstacles, opened, wide } from "./person.ts";
@@ -46,7 +46,15 @@ layer(Layer.provideMerge(SftpServer.layer, services), { timeout: "2 minutes", ex
 
         yield* press("Back up now");
         yield* row(/ Verified .* Download: /u);
-        assert.strictEqual(HashMap.size(yield* Ref.get(server.files)), 1);
+        const label = yield* asked(() =>
+          page
+            .getByRole("button", { name: /^Download: /u })
+            .first()
+            .getAttribute("aria-label"),
+        );
+        // The daily work can be at another one by then, so there may be more than this.
+        const name = String.replace("Download: ", "")(label ?? "");
+        assert.isTrue(HashMap.has(yield* Ref.get(server.files), `backups/${name}`));
 
         yield* Ref.set(server.trouble, "full");
         yield* press("Back up now");

@@ -125,6 +125,7 @@ import { Mailboxes } from "#server/mail/Mailboxes";
 import { type Letter, Mailer, type Route } from "#server/mail/Mailer";
 import * as Modules from "#server/Modules";
 import type * as AccessPoint from "#server/modules/AccessPoint";
+import type * as Assessor from "#server/modules/Assessor";
 import * as Authority from "#server/modules/Authority";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
 import type * as Gateway from "#server/modules/Gateway";
@@ -247,6 +248,9 @@ export const validCertificate: ShownCertificate = {
   problem: null,
 };
 
+/** What a service says of an order that nobody has to look at. */
+export const harmless: Assessor.Assessment = { score: 1.5, reasons: [], reference: "r-1", isSuspicious: false };
+
 export class Outside extends Context.Service<
   Outside,
   {
@@ -282,6 +286,8 @@ export class Outside extends Context.Service<
     readonly costs: Ref.Ref<ReadonlyArray<ExtensionCosts>>;
     /** What the operator has left there. */
     readonly balance: Ref.Ref<Cost>;
+    /** What a service says of every order about which it is asked. */
+    readonly verdict: Ref.Ref<Assessor.Assessment>;
     /** The tax numbers that the authority knows. */
     readonly taxIds: Ref.Ref<HashSet.HashSet<string>>;
     /** The tax rates that are published. */
@@ -351,6 +357,7 @@ export class Outside extends Context.Service<
       domains: Ref.make(HashMap.empty<HostName, RegisteredDomain>()),
       costs: Ref.make<ReadonlyArray<ExtensionCosts>>(priceList),
       balance: Ref.make(cost("100.00")),
+      verdict: Ref.make<Assessor.Assessment>(harmless),
       taxIds: Ref.make(HashSet.empty<string>()),
       rates: Ref.make(HashMap.empty<CountryCode, Rate.Rate>()),
       exchangeRates: Ref.make(HashMap.make([CurrencyCode.make("EUR"), 1])),
@@ -634,10 +641,7 @@ const machines = (outside: Outer): Panel.PanelDriver => ({
       // An address in the network of the operator, which is nothing for customers.
       create: (account) => Effect.map(create(account), (created) => ({ ...created, ip: "10.0.0.5" })),
       usage: telling<Usage>(outside, ({ usage }) => usage, {
-        diskMegabytes: 1536.4,
-        diskLimit: 20_480,
-        trafficMegabytes: null,
-        trafficLimit: null,
+        disk: { used: 1536.4, limit: 20_480 },
       }),
       machine: (account) =>
         Effect.andThen(
@@ -928,7 +932,7 @@ const mailer = (outside: Outer) => {
   const { letters, returned, routes } = outside;
   return Mailer.of({
     usual: { address: "mail.example.com:587", from: Email.make("billing@example.com") },
-    check: ({ from }) => called(outside, `check ${from}`),
+    check: (route) => called(outside, `check ${(route._tag === "Relay" ? route.relay : route).from}`),
     send: (route, letter) =>
       Effect.gen(function* () {
         yield* Ref.update(routes, Array.append(route));
@@ -1098,6 +1102,19 @@ const plugins = Loader.playing(
               rates: Ref.get(outside.otherRates),
             }),
           ),
+        },
+      },
+      relay: {
+        postmark: {
+          from: Email.make("letters@example.com"),
+          trial: called(outside, "trial postmark"),
+          send: () => Effect.void,
+        },
+      },
+      assessor: {
+        minfraud: {
+          trial: asked(outside, "trial minfraud"),
+          assess: ({ number }) => Effect.andThen(called(outside, `assess ${number}`), Ref.get(outside.verdict)),
         },
       },
     };
@@ -1980,15 +1997,12 @@ export const runningMachine = machineAt(container, "pve.example.net");
 export const meteredMachine = (usage: UsagePrices) => machineAt(container, "pve.example.net", usage);
 
 /** Has the panel of a service say what it uses, or why it does not. */
-export const tellUse = Effect.fn("World.tellUse")(function* (id: ServiceId, usage: Partial<Usage> | ModuleError) {
+export const tellUse = Effect.fn("World.tellUse")(function* (id: ServiceId, usage: Usage | ModuleError) {
   const { accounts } = yield* Outside;
   const { username } = yield* serviceNow(id);
-  const told = Schema.is(ModuleError)(usage)
-    ? usage
-    : { diskMegabytes: null, diskLimit: null, trafficMegabytes: null, trafficLimit: null, ...usage };
   yield* Ref.update(
     accounts,
-    HashMap.modify(username, (account) => ({ ...account, usage: told })),
+    HashMap.modify(username, (account) => ({ ...account, usage })),
   );
 });
 

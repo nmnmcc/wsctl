@@ -31,7 +31,7 @@ import { compose } from "./mail/Letter.ts";
 import * as Samples from "./mail/Samples.ts";
 import { check, inUse } from "./mail/Template.ts";
 import { addressed, sendTrial, whoAsks } from "./mail/Trial.ts";
-import { outgoing } from "./MailAccounts.ts";
+import { outgoing } from "./MailSending.ts";
 import { asked, first, Office } from "./Operation.ts";
 import * as Postman from "./Postman.ts";
 import * as Sight from "./Sight.ts";

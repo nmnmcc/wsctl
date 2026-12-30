@@ -375,10 +375,15 @@ const plugins = Command.make("plugins", {}, () => pluginsReport).pipe(
 const installed = Requirements.after(Requirements.withoutPages, atWork);
 
 /** Reading another system and writing a sample need no installation. */
+/** The web, for a command that needs no installation. */
+const web = Layer.provide(Undici.layer, Layer.provide(Reach.layer, NodeDns.layer));
+
 const importing = Command.make("import").pipe(
   Command.withDescription("Import the customers of another system, with all that belongs to them"),
   Command.withSubcommands([
-    Command.provide(Importing.whmcs, Layer.provide(Undici.layer, Layer.provide(Reach.layer, NodeDns.layer))),
+    Command.provide(Importing.whmcs, web),
+    Command.provide(Importing.hostbill, web),
+    Command.provide(Importing.fossbilling, web),
     Importing.sample,
     Command.provide(Importing.tried, installed),
     Command.provide(Importing.run, installed),

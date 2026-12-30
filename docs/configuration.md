@@ -78,8 +78,8 @@ One of them hears of what others change. Each process opens up to two more, with
 
 With `starttls`, wsctl does not send over a connection that the server cannot encrypt.
 
-You need none of these if wsctl sends through a [mail account](mail.md#mail-accounts) that is entered on the pages. Such
-an account takes precedence.
+You need none of these if wsctl sends through a [mail account](mail.md#mail-accounts) or [a service](mail.md#without-a-mail-server)
+that is entered on the pages. Both take precedence.
 
 ## Where notifications and plugins may go
 
@@ -144,8 +144,8 @@ wsctl sends traces, metrics and logs to a collector of [OpenTelemetry](https://o
 `WSCTL_ADMIN_PASSWORD` gives `wsctl install` the password of the first administrator, so that it does not ask. Nothing
 else reads it.
 
-`WSCTL_IMPORT_IDENTIFIER`, `WSCTL_IMPORT_SECRET` and `WSCTL_IMPORT_ACCESS_KEY` let `wsctl import whmcs` into [the system that it
-reads](moving-in.md#from-a-whmcs). Nothing else reads them.
+`WSCTL_IMPORT_IDENTIFIER`, `WSCTL_IMPORT_SECRET` and `WSCTL_IMPORT_ACCESS_KEY` let `wsctl import whmcs`,
+`wsctl import hostbill` and `wsctl import fossbilling` into [the system that they read](moving-in.md#from-a-whmcs). Nothing else reads them.
 
 ## The secret key
 

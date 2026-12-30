@@ -371,11 +371,11 @@ export const pterodactyl = Panel.make({
           const { identifier, limits } = yield* existing(account);
           const { attributes } = yield* ask(get(client(`/servers/${identifier}/resources`)), Stats);
           return {
-            diskMegabytes: megabytes(attributes.resources.disk_bytes),
-            diskLimit: limits.disk === 0 ? null : limits.disk,
-            // Pterodactyl does not say for which time it counts traffic.
-            trafficMegabytes: null,
-            trafficLimit: null,
+            // Pterodactyl does not say for which time it counts traffic, so it is not told.
+            disk: {
+              used: megabytes(attributes.resources.disk_bytes),
+              limit: limits.disk === 0 ? null : limits.disk,
+            },
           };
         }),
         act: {

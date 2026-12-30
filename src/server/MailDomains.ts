@@ -16,7 +16,7 @@ import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import { uuid } from "./mail/Notices.ts";
 import { newId, tryAddress } from "./mail/Trial.ts";
-import { isOpen, outgoing } from "./MailAccounts.ts";
+import { isOpen } from "./MailAccounts.ts";
 import * as MailSending from "./MailSending.ts";
 import { asked, inquiry, Office, operation } from "./Operation.ts";
 import { examinationIn } from "./SenderFindings.ts";
@@ -28,13 +28,13 @@ const { mailAccounts, mailTrials } = tables;
 const senders = Effect.gen(function* () {
   const { read } = yield* Database;
   const way = yield* MailSending.way;
-  if (way._tag === "Nowhere") return [];
+  const usual = yield* MailSending.sender;
+  if (usual === null) return [];
   const templates = yield* read.query.mailTemplates.findMany({
     where: { disabled: false },
     columns: { delivery: true },
     orderBy: { id: "asc" },
   });
-  const usual = way._tag === "Server" ? way.from : way.address;
   const own = Array.flatMap(templates, ({ delivery }) => Array.fromNullishOr(delivery.senderAddress));
   const all = Array.map([usual, ...own], (address) => ({
     address,
@@ -133,7 +133,7 @@ export const test = Effect.fn("MailDomains.test")(function* (domain: string, rec
         former: yield* read.query.mailTrials.findFirst({ where: { domain } }),
         from: address,
         reader: Array.findFirst(yield* readers, (one) => one.address === recipient),
-        route: yield* outgoing,
+        route: yield* MailSending.outgoing,
       };
     }),
   );
@@ -217,8 +217,7 @@ export const arrivedElsewhere = Effect.fn("MailDomains.arrivedElsewhere")(functi
 const due = Effect.gen(function* () {
   const { read } = yield* Database;
   const { now, settings } = yield* Office;
-  const way = yield* MailSending.way;
-  if (!settings.sendMails || (way._tag === "Account" && !way.isOpen)) return [];
+  if (!settings.sendMails || !MailSending.isReady(yield* MailSending.way)) return [];
   const trials = yield* read.query.mailTrials.findMany();
   const addresses = Array.map(yield* readers, Struct.get("address"));
   return Array.flatMap(yield* senders, ({ domain }) => {

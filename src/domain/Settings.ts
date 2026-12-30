@@ -462,6 +462,8 @@ const usual = {
   acceptPaidOrders: setting(Schema.Boolean, true),
   /** Whether orders of customers without a running service wait until staff have looked at them. */
   checkNewCustomers: setting(Schema.Boolean, false),
+  /** Whether a service that looks for fraud also assesses orders of customers who have something running. */
+  assessKnownCustomers: setting(Schema.Boolean, false),
   mailFirstInvoice: setting(Schema.Boolean, true),
   /** How many days customers have for the first invoice of an order. */
   firstInvoiceDays: setting(Days, 0),
@@ -836,6 +838,7 @@ export const sectionOf: Readonly<
   panelPasswordSigns: "services",
   acceptPaidOrders: "services",
   checkNewCustomers: "services",
+  assessKnownCustomers: "services",
   mailFirstInvoice: "services",
   firstInvoiceDays: "services",
   priceNoticeDays: "services",

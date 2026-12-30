@@ -35,6 +35,7 @@ import {
   ChosenEndCause,
   EndCause,
   isForWebsites,
+  Metric,
   OptionKind,
   type ProductKind,
   Quantities,
@@ -297,18 +298,27 @@ export const PanelAbilities = Schema.Struct({
 });
 export type PanelAbilities = typeof PanelAbilities.Type;
 
-const Megabytes = Schema.Finite;
-
-/** What a service uses of its server. */
-export const Usage = Schema.Struct({
-  /** Nothing if the panel does not tell. */
-  diskMegabytes: Schema.NullOr(Megabytes),
+/** How much of something a service uses, and how much it may. */
+export const Reading = Schema.Struct({
+  used: Schema.Finite,
   /** Nothing if there is no limit. */
-  diskLimit: Schema.NullOr(Megabytes),
-  /** Nothing if the panel does not tell. */
-  trafficMegabytes: Schema.NullOr(Megabytes),
-  trafficLimit: Schema.NullOr(Megabytes),
+  limit: Schema.NullOr(Schema.Finite),
 });
+export type Reading = typeof Reading.Type;
+
+const Told = Schema.optional(Reading);
+
+/** What a service uses of its server. What the panel does not tell is left out. */
+export const Usage = Schema.Struct({
+  /** In megabytes, as it is now. */
+  disk: Told,
+  /** In megabytes, as the panel counts it for its current period, which is usually the month. */
+  traffic: Told,
+  /** The first one among them. */
+  websites: Told,
+  mailboxes: Told,
+  databases: Told,
+} satisfies Record<Metric, typeof Told>);
 export type Usage = typeof Usage.Type;
 
 /** What a service uses, as its panel told it last. */
@@ -319,10 +329,11 @@ export type UsageRead = typeof UsageRead.Type;
 export const UsageMonth = Schema.Struct({
   /** The first day of it on which the panel was asked. */
   from: CalendarDate,
-  /** What was there at the end of the month, or is there now. */
-  diskMegabytes: Schema.NullOr(Megabytes),
-  /** What went through in all of it. */
-  trafficMegabytes: Schema.NullOr(Megabytes),
+  /**
+   * What was there at the end of the month, or is there now, and the traffic of all of it. Disk space and traffic are in
+   * megabytes. Nothing where the panel did not tell.
+   */
+  used: Schema.Record(Metric, Schema.NullOr(Schema.Finite)),
 });
 export type UsageMonth = typeof UsageMonth.Type;
 
@@ -335,7 +346,7 @@ export const UsageHistory = Schema.Struct({
 });
 export type UsageHistory = typeof UsageHistory.Type;
 
-/** What a service used on a day. Traffic is what the panel counts for its current period, usually the month. */
+/** What a service used on a day. */
 export const UsageDay = Schema.Struct({ day: CalendarDate, ...Usage.fields });
 export type UsageDay = typeof UsageDay.Type;
 
@@ -373,9 +384,9 @@ export type ServiceEntry = typeof ServiceEntry.Type;
 /** How much of its space a service uses, as its panel told last. */
 export const Space = Schema.Struct({
   day: CalendarDate,
-  usedMegabytes: Megabytes,
+  usedMegabytes: Schema.Finite,
   /** Nothing if there is no limit. */
-  limitMegabytes: Schema.NullOr(Megabytes),
+  limitMegabytes: Schema.NullOr(Schema.Finite),
 });
 export type Space = typeof Space.Type;
 

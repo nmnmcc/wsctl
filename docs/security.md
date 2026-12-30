@@ -856,7 +856,7 @@ A role also decides [which kinds of work wait](operating.md#what-waits) for thos
 not see, and hides nothing on its own page.
 
 **Everything** is also what comes with later versions. Only a role with it changes what would open every other door: the settings
-under **Sign-in and security**, **Search, statistics, scripts** and **Data retention**, the mail accounts through which links to sign in
+under **Sign-in and security**, **Search, statistics, scripts** and **Data retention**, the mail accounts and services through which links to sign in
 are sent, the texts of the mails that have such a link or warn somebody, and where files are kept. What a role does not allow is not offered on the pages, and the API refuses
 it. [The reference](api.md) says for each call which permission it needs.
 
@@ -1147,7 +1147,8 @@ mails that they got; what they did, with the time and the IP address; and for do
 
 Some of it goes to others, because it has to: to the registrar (the registrant of a domain), to the payment provider (the
 invoice with name and address), to the panel (the name and the email address), to your mail server or the provider of your
-mail accounts, to a tax authority that you have switched on (the VAT number, with your own), to where your
+mail accounts or [the service that delivers your mails](mail.md#without-a-mail-server), to a tax authority that you have switched on (the VAT number, with your own), to a [service that looks for
+fraud](billing.md#fraud-checks) if you use one, to where your
 [notifications](notifications.md#what-is-sent-and-what-never-is) lead, and to a collector of OpenTelemetry if you have one.
 
 wsctl sends nothing to its makers.

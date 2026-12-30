@@ -14,6 +14,7 @@ import {
   Step,
   type StepState,
 } from "#domain/Health";
+import { MailWay } from "#domain/MailAccounts";
 import { failedProofs, missingProofs } from "#domain/MailDomains";
 import type { ModuleView } from "#domain/Modules";
 import { grants } from "#domain/Permission";
@@ -326,8 +327,7 @@ export const firstSteps = Effect.gen(function* () {
   const isDone = {
     company: Array.isReadonlyArrayEmpty(lacking),
     security: (yield* oneStepOnly) === 0,
-    // An account that waits for a consent sends nothing yet.
-    mail: way._tag === "Server" || (way._tag === "Account" && way.isOpen),
+    mail: MailSending.isReady(way),
     taxes: settings.taxes && counts.taxes > 0,
     currencies: currencies.length > 1,
     payment: gateways.length > 0,
@@ -342,7 +342,12 @@ export const firstSteps = Effect.gen(function* () {
   const modules = { payment: gateways, registrar: registrars };
   const names = {
     company: settings.companyName === "" ? [] : [settings.companyName],
-    mail: way._tag === "Nowhere" ? [] : way._tag === "Account" ? [way.address] : [way.from, way.address],
+    mail: MailWay.match(way, {
+      Relay: ({ address }) => Array.fromNullishOr(address),
+      Account: ({ address }) => [address],
+      Server: ({ address, from }) => [from, address],
+      Nowhere: () => [],
+    }),
     currencies: Array.map(currencies, Struct.get("code")),
   };
   const holdingOf = (step: Step): Holding | null =>

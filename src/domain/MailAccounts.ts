@@ -3,7 +3,7 @@ import { Predicate, Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { DepartmentId, MailAccountId } from "./Ids.ts";
-import { Secret } from "./Modules.ts";
+import { ModuleName, Secret } from "./Modules.ts";
 import { expects, fitting } from "./Problem.ts";
 import { Email, HostName, Line, OptionalLine, WebAddress } from "./Text.ts";
 
@@ -36,7 +36,7 @@ const EncryptedAddress = WebAddress.check(
 /** Where the data of customers is kept, which the law may have a say in. */
 const Region = Schema.Literals(["us", "eu"]);
 
-const own = {
+const servers = {
   /** Empty if it is the address. */
   username: OptionalLine,
   /** From where mails are read. */
@@ -47,15 +47,17 @@ const own = {
 
 /**
  * Who keeps an account. Google and Microsoft let programs in only with the
- * consent of whoever it belongs to (OAuth 2), and so do some others. The last
- * three only send.
+ * consent of whoever it belongs to (OAuth 2), and so do some others. At
+ * Microsoft, an administrator can instead let the program itself into
+ * mailboxes, also into those to which nobody signs in. The last three only send.
  */
 export const MailService = Schema.TaggedUnion({
-  Password: own,
+  Password: servers,
   Google: { clientId: Line },
   /** A tenant is an organization, by its ID or one of its domains. */
   Microsoft: { tenant: Line, clientId: Line },
-  Consent: { ...own, authorizeUrl: EncryptedAddress, tokenUrl: EncryptedAddress, scope: Line, clientId: Line },
+  MicrosoftApp: { tenant: Line, clientId: Line },
+  Consent: { ...servers, authorizeUrl: EncryptedAddress, tokenUrl: EncryptedAddress, scope: Line, clientId: Line },
   Mailgun: { username: Line, region: Region },
   SendGrid: {},
   SparkPost: { region: Region },
@@ -64,9 +66,11 @@ export type MailService = typeof MailService.Type;
 export const MailServiceName = Schema.Literals(Struct.keys(MailService.cases));
 export type MailServiceName = typeof MailServiceName.Type;
 
-interface Servers {
+interface Ways {
+  /** From where mails are read. */
   readonly imap: MailServer | null;
-  readonly smtp: MailServer | null;
+  /** Through what they are sent: a mail server, or Microsoft Graph, as most organizations at Microsoft have SMTP turned off. */
+  readonly sending: MailServer | "Graph" | null;
 }
 
 const at = (hostname: string, encryption: Encryption): MailServer => ({
@@ -75,27 +79,40 @@ const at = (hostname: string, encryption: Encryption): MailServer => ({
   encryption,
 });
 
-/** The servers of an account, as the services name them in their manuals. */
-export const serversOf: (service: MailService) => Servers = MailService.match({
-  Password: Struct.pick(["imap", "smtp"]),
-  Google: () => ({ imap: at("imap.gmail.com", "implicit"), smtp: at("smtp.gmail.com", "implicit") }),
-  Microsoft: () => ({ imap: at("outlook.office365.com", "implicit"), smtp: at("smtp.office365.com", "starttls") }),
-  Consent: Struct.pick(["imap", "smtp"]),
+const own = ({ imap, smtp }: { readonly imap: MailServer | null; readonly smtp: MailServer | null }): Ways => ({
+  imap,
+  sending: smtp,
+});
+const microsoft = (): Ways => ({ imap: at("outlook.office365.com", "implicit"), sending: "Graph" });
+
+/** The ways of the mails of an account, as the services name them in their manuals. */
+export const waysOf: (service: MailService) => Ways = MailService.match({
+  Password: own,
+  Google: () => ({ imap: at("imap.gmail.com", "implicit"), sending: at("smtp.gmail.com", "implicit") }),
+  Microsoft: microsoft,
+  MicrosoftApp: microsoft,
+  Consent: own,
   Mailgun: ({ region }) => ({
     imap: null,
-    smtp: at(region === "eu" ? "smtp.eu.mailgun.org" : "smtp.mailgun.org", "implicit"),
+    sending: at(region === "eu" ? "smtp.eu.mailgun.org" : "smtp.mailgun.org", "implicit"),
   }),
-  SendGrid: () => ({ imap: null, smtp: at("smtp.sendgrid.net", "implicit") }),
+  SendGrid: () => ({ imap: null, sending: at("smtp.sendgrid.net", "implicit") }),
   SparkPost: ({ region }) => ({
     imap: null,
-    smtp: at(region === "eu" ? "smtp.eu.sparkpostmail.com" : "smtp.sparkpostmail.com", "starttls"),
+    sending: at(region === "eu" ? "smtp.eu.sparkpostmail.com" : "smtp.sparkpostmail.com", "starttls"),
   }),
 });
 
-export type ByConsent = Extract<MailService, { readonly clientId: string }>;
+/** A service that lets a program in with a token, and gives one to a program that it knows by its secret. */
+export type ByToken = Extract<MailService, { readonly clientId: string }>;
+export const isByToken = (service: MailService): service is ByToken => "clientId" in service;
 
-/** Whether wsctl is let in by consent, and not with a password. */
-export const isByConsent = (service: MailService): service is ByConsent => "clientId" in service;
+export type ByConsent = Exclude<ByToken, { readonly _tag: "MicrosoftApp" }>;
+
+/** Whether whoever an account belongs to has to let wsctl in at the service, before it does anything. */
+export const wantsConsent = (service: MailServiceName): boolean =>
+  service === "Google" || service === "Microsoft" || service === "Consent";
+export const isByConsent = (service: MailService): service is ByConsent => wantsConsent(service._tag);
 
 /** The name of a key for DKIM, as it stands before `._domainkey` in the DNS. */
 const label = "[a-z0-9](?:[a-z0-9-]*[a-z0-9])?";
@@ -108,6 +125,7 @@ export const DkimSelector = Schema.String.check(
 const selectors: Partial<Readonly<Record<MailServiceName, ReadonlyArray<string>>>> = {
   Google: ["google"],
   Microsoft: ["selector1", "selector2"],
+  MicrosoftApp: ["selector1", "selector2"],
   SendGrid: ["s1", "s2"],
 };
 
@@ -143,9 +161,9 @@ const hasServers = [
   fitting<Used>(
     "departmentId",
     "mail_read",
-    ({ departmentId, service }) => Predicate.isNull(departmentId) || Predicate.isNotNull(serversOf(service).imap),
+    ({ departmentId, service }) => Predicate.isNull(departmentId) || Predicate.isNotNull(waysOf(service).imap),
   ),
-  fitting<Used>("sends", "mail_sent", ({ sends, service }) => !sends || Predicate.isNotNull(serversOf(service).smtp)),
+  fitting<Used>("sends", "mail_sent", ({ sends, service }) => !sends || Predicate.isNotNull(waysOf(service).sending)),
 ] as const;
 
 export const MailAccountInput = Schema.Struct({
@@ -199,6 +217,7 @@ export type SenderRecord = typeof SenderRecord.Type;
 const senders: Partial<Readonly<Record<MailServiceName, string>>> = {
   Google: "_spf.google.com",
   Microsoft: "spf.protection.outlook.com",
+  MicrosoftApp: "spf.protection.outlook.com",
   Mailgun: "mailgun.org",
 };
 
@@ -212,8 +231,13 @@ export const recordFor = (proof: SenderProof, address: Email, service: MailServi
   return sender === undefined ? null : `v=spf1 include:${sender} ~all`;
 };
 
-/** The way that the mails of wsctl take. A mail account goes before the mail server that the environment names. */
+/**
+ * The way that the mails of wsctl take. A service of a plugin goes before a mail account, and that before the mail server
+ * that the environment names.
+ */
 export const MailWay = Schema.TaggedUnion({
+  /** A service of a plugin, and the address from which the mails come. Without one, its settings have to be entered anew. */
+  Relay: { name: ModuleName, address: Schema.NullOr(Email) },
   /** A mail account. As long as somebody has to consent, no mail gets away. */
   Account: { ...Struct.pick(MailAccountView.fields, ["id", "address", "isOpen"]), service: MailServiceName },
   /** The mail server that the environment names, with its port, and the address from which the mails come. */

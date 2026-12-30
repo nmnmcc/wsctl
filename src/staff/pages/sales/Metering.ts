@@ -1,5 +1,5 @@
 /** What a service uses of what is paid for by how much of it is used: what this month costs so far, what came before, and its limit. */
-import { Array, Schema } from "effect";
+import { Array, Option, Record, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -14,10 +14,10 @@ import { Part } from "#components/Record";
 import { BareNotice, Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
-import { UsageLimit } from "#domain/Metering";
+import { measures, UsageLimit } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
-import { StaffServiceView, Usage } from "#domain/Services";
-import { isLiveService } from "#domain/Vocabulary";
+import { StaffServiceView } from "#domain/Services";
+import { isLiveService, Metric } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
 import { InvoiceLink } from "../../Links.ts";
@@ -53,9 +53,14 @@ const ReadButton = Action.make("ReadUsageButton", ServiceId, {
 });
 
 const ReadingForm = Form.about("ReadingForm", ServiceId, {
-  input: Schema.Struct({ diskMegabytes: Usage.fields.diskMegabytes, trafficMegabytes: Usage.fields.trafficMegabytes }),
+  input: Schema.Record(Metric, Schema.NullOr(Schema.Finite)),
   command: ReportUsage,
-  args: (measured, id) => ({ params: { id }, payload: { ...measured, diskLimit: null, trafficLimit: null } }),
+  args: (measured, id) => ({
+    params: { id },
+    payload: Record.getSomes(
+      Record.map(measured, (used) => Option.map(Option.fromNullOr(used), (known) => ({ used: known, limit: null }))),
+    ),
+  }),
 });
 
 const LimitForm = Form.about("UsageLimitForm", ServiceId, {
@@ -96,22 +101,22 @@ export const Metering = Html.component({
       const at = (form: "limit" | "reading") => StaffRoute.Service.href({ params: { id }, search: { form } });
       const onEmit = { Sent: () => Message.Finished() };
 
-      const reading = () =>
+      const reading = (counted: ReadonlyArray<Metric>) =>
         ReadingForm(h, {
-          props: { subject: id, initial: { diskMegabytes: null, trafficMegabytes: null }, success: own.kept },
+          props: { subject: id, initial: Record.map(measures, () => null), success: own.kept },
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
-              fields.optionalInteger(fields.cell("diskMegabytes"), {
-                label: vocabulary.metric.disk,
-                unit: own.megabytes,
-              }),
-              fields.optionalInteger(fields.cell("trafficMegabytes"), {
-                label: vocabulary.metric.traffic,
-                hint: own.counterHint,
-                unit: own.megabytes,
-              }),
+              ...Array.map(counted, (metric) =>
+                h.div.key(metric).children(
+                  fields.optionalInteger(fields.cell(metric), {
+                    label: vocabulary.metric[metric],
+                    ...(measures[metric].comesTo === "sum" && { hint: own.counterHint }),
+                    ...(measures[metric].isSize && { unit: own.megabytes }),
+                  }),
+                ),
+              ),
               fields.finish(messages.common.save, back),
             );
           },
@@ -177,7 +182,13 @@ export const Metering = Html.component({
               form:
                 open === null
                   ? null
-                  : h.div.key(open).children(open === "reading" ? reading() : limiting(limit, currency)),
+                  : h.div
+                      .key(open)
+                      .children(
+                        open === "reading"
+                          ? reading(Array.map(running, ({ metric }) => metric))
+                          : limiting(limit, currency),
+                      ),
             },
           }),
         );

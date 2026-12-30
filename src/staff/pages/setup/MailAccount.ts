@@ -18,7 +18,7 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { MailAccountId } from "#domain/Ids";
 import { TimelineEntry } from "#domain/Logs";
-import { consentPath, serversOf } from "#domain/MailAccounts";
+import { consentPath, isByConsent, isByToken, waysOf } from "#domain/MailAccounts";
 import type { MailDomain } from "#domain/MailDomains";
 import { addressIn } from "#domain/Site";
 
@@ -42,7 +42,6 @@ import {
   SecretForm,
   secretLabel,
   serviceLabel,
-  wantsConsent,
 } from "./MailAccountForm.ts";
 import { ProofTable } from "./MailDomainParts.ts";
 
@@ -234,7 +233,7 @@ export const MailAccount = Html.component({
       return LoadedPage(h, words, h.queries.connection, (known) => {
         const { account, dueAt, returned, secrets, standing, today } = known;
         const { address: title, departmentId, isOpen, readEvery, sends, service } = account;
-        const { imap, smtp } = serversOf(service);
+        const { imap, sending: way } = waysOf(service);
         const reads = departmentId !== null;
         const secretName = secretLabel(texts, service);
 
@@ -303,7 +302,7 @@ export const MailAccount = Html.component({
                         href: StaffRoute.MailAccount.href({ params, search: { do: "edit" } }),
                       },
                     }),
-                    isOpen && wantsConsent(service) && consent("side"),
+                    isOpen && isByConsent(service) && consent("side"),
                     Menu(h, {
                       props: {
                         subject: id,
@@ -333,51 +332,45 @@ export const MailAccount = Html.component({
                   [connections.endsOn, standing.secretEndsOn === null ? null : Day(h, words, standing.secretEndsOn)],
                 ]),
                 LastDays(h, words, texts, standing.days),
-                h.div
-                  .class("columns columns-l")
-                  .children(
-                    LastTest(h, words, texts, standing.test),
-                    h.section
-                      .class("card stack")
-                      .children(
-                        h.h2(connections.configuration),
-                        Facts(h, [
-                          [
-                            setup.servers.username,
-                            "username" in service && service.username !== "" ? service.username : null,
-                          ],
-                          [own.hostname.imap, imap === null ? null : imap.hostname],
-                          [own.hostname.smtp, smtp === null ? null : smtp.hostname],
-                          [
-                            own.department,
-                            reads
-                              ? Loaded(h, words, h.queries.departments, (departments) =>
-                                  h.span(
-                                    ...Array.flatMap(departments, (one) =>
-                                      one.id === departmentId ? [translate(one.name)] : [],
-                                    ),
-                                  ),
-                                )
-                              : own.unread,
-                          ],
-                          [own.interval, reads ? format.minutes(readEvery) : null],
-                          [own.afterwards, reads ? own.emptied : null],
-                          [own.sends, sends ? common.yes : common.no],
-                          ...("clientId" in service
-                            ? [
-                                [
-                                  own.clientId,
-                                  Copyable(h, { key: "client", props: { text: service.clientId } }),
-                                ] as const,
-                                [
-                                  own.register,
-                                  Copyable(h, { key: "address", props: { text: addressIn(visit.site, consentPath) } }),
-                                ] as const,
-                              ]
-                            : []),
-                        ]),
-                      ),
+                h.div.class("columns columns-l").children(
+                  LastTest(h, words, texts, standing.test),
+                  h.section.class("card stack").children(
+                    h.h2(connections.configuration),
+                    Facts(h, [
+                      [
+                        setup.servers.username,
+                        "username" in service && service.username !== "" ? service.username : null,
+                      ],
+                      [own.hostname.imap, imap === null ? null : imap.hostname],
+                      [own.hostname.smtp, way === null || way === "Graph" ? null : way.hostname],
+                      [
+                        own.department,
+                        reads
+                          ? Loaded(h, words, h.queries.departments, (departments) =>
+                              h.span(
+                                ...Array.flatMap(departments, (one) =>
+                                  one.id === departmentId ? [translate(one.name)] : [],
+                                ),
+                              ),
+                            )
+                          : own.unread,
+                      ],
+                      [own.interval, reads ? format.minutes(readEvery) : null],
+                      [own.afterwards, reads ? own.emptied : null],
+                      [own.sends, sends ? common.yes : common.no],
+                      [
+                        own.clientId,
+                        isByToken(service) ? Copyable(h, { key: "client", props: { text: service.clientId } }) : null,
+                      ],
+                      [
+                        own.register,
+                        isByConsent(service)
+                          ? Copyable(h, { key: "address", props: { text: addressIn(visit.site, consentPath) } })
+                          : null,
+                      ],
+                    ]),
                   ),
+                ),
                 Credentials(h, words, texts, {
                   secrets,
                   labelOf: (name) => (name === "grant" ? own.granted : secretName),

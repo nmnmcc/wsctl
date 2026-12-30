@@ -93,8 +93,8 @@ export type Setup = typeof Setup.Type;
 export const Quantities = Schema.Literals(["one", "several", "scaling"]);
 export type Quantities = typeof Quantities.Type;
 
-/** What panels measure of a service and what can have a price by how much of it is used. */
-export const Metric = Schema.Literals(["disk", "traffic"]);
+/** What panels measure of a service: what a package can limit, and what can have a price by how much of it is used. */
+export const Metric = Schema.Literals(["disk", "traffic", "websites", "mailboxes", "databases"]);
 export type Metric = typeof Metric.Type;
 
 /** A choice among values, a feature switched on, or a quantity. The last two have one value, which carries the price. */

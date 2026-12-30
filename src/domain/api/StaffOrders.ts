@@ -57,6 +57,11 @@ export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
       "orders.change",
     ),
     /**
+     * Asks the service again that looks for fraud, which answers within some seconds. An order that waits goes on if the
+     * service finds nothing now. There has to be an earlier question about it.
+     */
+    HttpApiEndpoint.post("assess", "/orders/:id/assessment", { params, error }).annotate(NeedsOfStaff, "orders.change"),
+    /**
      * Has everything in the order tried again now that a panel or a registrar could not do, whether wsctl has given it up or
      * waits for its next try.
      */

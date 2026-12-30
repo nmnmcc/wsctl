@@ -44,6 +44,7 @@ import * as Modules from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { following } from "./Occasion.ts";
 import { asked, inquiry, ofAccount, onItsOwn, operation } from "./Operation.ts";
+import * as OrderAssessments from "./OrderAssessments.ts";
 import * as Payments from "./Payments.ts";
 import * as Peppol from "./Peppol.ts";
 import * as Listening from "./plugins/Listening.ts";
@@ -150,6 +151,7 @@ const perform = Job.match({
   Compensate: Compensations.pay,
   Reimburse: ContractWithdrawals.reimburse,
   RefundCredit: CreditRefunds.carryOut,
+  Assess: ({ orderId }) => OrderAssessments.assess(orderId),
   RenewForOther: RenewalsForOthers.make,
   Push: Pushes.deliver,
   Daily: ({ runId }) =>
@@ -250,6 +252,7 @@ const subjectOf = Job.match({
   Compensate: ({ issueId }) => inquiry(Compensations.nameOf(issueId)),
   Reimburse: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   RefundCredit: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
+  Assess: ({ orderId }) => inquiry(OrderAssessments.numberOf(orderId)),
   RenewForOther: RenewalsForOthers.nameOf,
   Push: (job) => inquiry(Pushes.nameOf(job)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),

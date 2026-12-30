@@ -11,7 +11,7 @@ import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { ConnectionKind, type ConnectionView } from "#domain/Connections";
+import { ConnectionKind, type ConnectionView, kindOfModule } from "#domain/Connections";
 import type { Channel } from "#domain/Hooks";
 import { MailServiceName } from "#domain/MailAccounts";
 import type { AccountKind, Field, ModuleView } from "#domain/Modules";
@@ -23,12 +23,14 @@ import { Texts } from "../../Texts.ts";
 import { serviceLabel } from "./MailAccountForm.ts";
 import {
   ListAccessPoints,
+  ListAssessors,
   ListAuthorities,
   ListConnections,
   ListConnectors,
   ListGateways,
   ListRateSources,
   ListRegistrars,
+  ListRelays,
 } from "./Parts.ts";
 
 /** Something that can be connected. */
@@ -61,6 +63,8 @@ export const NewConnection = Html.component({
     accessPoint: { query: ListAccessPoints, args: () => ({}) },
     authority: { query: ListAuthorities, args: () => ({}) },
     rateSource: { query: ListRateSources, args: () => ({}) },
+    relay: { query: ListRelays, args: () => ({}) },
+    assessor: { query: ListAssessors, args: () => ({}) },
     connector: { query: ListConnectors, args: () => ({}) },
   },
 })
@@ -72,11 +76,21 @@ export const NewConnection = Html.component({
       const { connections: own, hooks, setup, titles } = texts;
       const { format, messages, translate } = words;
       const { find, kind } = h.props.route.search;
-      const { accessPoint, authority, connections: all, connector, gateway, rateSource, registrar } = h.queries;
+      const {
+        accessPoint,
+        assessor,
+        authority,
+        connections: all,
+        connector,
+        gateway,
+        rateSource,
+        registrar,
+        relay,
+      } = h.queries;
 
       const modules = (of: AccountKind, views: ReadonlyArray<ModuleView>): ReadonlyArray<Offer> =>
         Array.map(views, ({ fields, label, name, settings }) => ({
-          kind: of,
+          kind: kindOfModule(of),
           name: translate(label),
           needed: Array.map(Array.filter(fields, isLookedUp), (field) => translate(field.label)),
           existing: settings === null ? 0 : 1,
@@ -106,6 +120,7 @@ export const NewConnection = Html.component({
             existing: countOf(({ _tag }) => _tag === "Mail"),
             href: StaffRoute.NewMailAccount.href(),
           },
+          ...modules("relay", views.relay),
           hook(["Program"], [own.address]),
           hook(chats, [own.address]),
           hook(["Telegram"], [hooks.token, hooks.chat]),
@@ -127,6 +142,7 @@ export const NewConnection = Html.component({
           ...modules("accessPoint", views.accessPoint),
           ...modules("authority", views.authority),
           ...modules("rateSource", views.rateSource),
+          ...modules("assessor", views.assessor),
           ...modules("connector", views.connector),
         ];
       };
@@ -158,6 +174,8 @@ export const NewConnection = Html.component({
                   accessPoint,
                   authority,
                   rateSource,
+                  relay,
+                  assessor,
                   connector,
                 }),
                 ({ connections, ...views }) => {
@@ -199,6 +217,8 @@ export const NewConnection = Html.component({
       ListAccessPoints.layer,
       ListAuthorities.layer,
       ListRateSources.layer,
+      ListRelays.layer,
+      ListAssessors.layer,
       ListConnectors.layer,
     ]),
   );

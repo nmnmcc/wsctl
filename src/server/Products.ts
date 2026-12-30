@@ -11,7 +11,6 @@ import type { ProductGroupId, ProductId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 import { PanelPlan } from "#domain/Modules";
 import { convert } from "#domain/Money";
-import type { Measure } from "#domain/Packages";
 import {
   Delivery,
   inList,
@@ -33,7 +32,7 @@ import {
 } from "#domain/Products";
 import type { CurrencyCode } from "#domain/Text";
 import { resolve } from "#domain/Translated";
-import { LiveServiceStatus, type SoldProductStatus } from "#domain/Vocabulary";
+import { LiveServiceStatus, type Metric, type SoldProductStatus } from "#domain/Vocabulary";
 
 import { Actor, inPerson, system } from "./Actor.ts";
 import * as Announcements from "./Announcements.ts";
@@ -410,7 +409,7 @@ export const addPlain = Effect.fn("Products.addPlain")(function* ({ groupId, par
 });
 
 /** The group where new products belong. One that is new as well can compare them by what their packages hold. */
-export const shelfOf = (shelf: Shelf, measures: ReadonlyArray<Measure> = []) =>
+export const shelfOf = (shelf: Shelf, measures: ReadonlyArray<Metric> = []) =>
   Shelf.match(shelf, {
     Group: ({ id }) => Effect.succeed(id),
     NewGroup: ({ name }) => ProductGroups.addNamed(name, { measures }),

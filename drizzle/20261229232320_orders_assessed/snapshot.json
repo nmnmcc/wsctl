@@ -1,0 +1,220 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6ae4dea9-45bf-4d52-a37a-9458167eb006",
+  "prevIds": [
+    "99aeea45-e15e-4234-89e9-eb3ecdc47a06",
+    "1ee9750d-bdd5-4a1b-9da8-9e99a0a436c0",
+    "dc6f4c80-43ce-4ffb-9bd9-4e92eacdb2f2"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "assessment_state"
+      ],
+      "writes": [
+        "s|enum|public.assessment_state",
+        "n|enum|public.assessment_state",
+        "e|enum|public.assessment_state",
+        "n|type|public.assessment_state"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_assessments"
+      ],
+      "writes": [
+        "s|tbl|public.order_assessments",
+        "n|tbl|public.order_assessments",
+        "e|tbl|public.order_assessments",
+        "n|rel|public.order_assessments",
+        "n|type|public.order_assessments",
+        "n|rel|public.order_assessments_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.assessment_state"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_assessments"
+      ],
+      "writes": [
+        "s|fk|public.order_assessments.order_assessments_order_id_orders_id_fkey",
+        "n|fk|public.order_assessments.order_assessments_order_id_orders_id_fkey",
+        "e|fk|public.order_assessments.order_assessments_order_id_orders_id_fkey",
+        "n|con|public.order_assessments.order_assessments_order_id_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.order_assessments",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.order_assessments.order_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "order_assessments",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "assessment_state",
+        "values": [
+          "waiting",
+          "held",
+          "passed"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_assessments",
+        "name": "order_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_assessments",
+        "name": "module",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_assessments",
+        "name": "state",
+        "type": "assessment_state",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'waiting'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_assessments",
+        "name": "finding",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_assessments",
+        "name": "answered_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_assessments",
+        "name": "order_assessments_order_id_orders_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_assessments",
+        "name": "order_assessments_pkey",
+        "columns": [
+          "order_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_assessments",
+        "name": "order_assessments_answered",
+        "value": "(\"state\" = 'waiting') = (\"finding\" is null) and (\"finding\" is null) = (\"answered_at\" is null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

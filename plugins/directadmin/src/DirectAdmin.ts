@@ -77,8 +77,20 @@ const Size = Schema.NonEmptyString.pipe(
 );
 const Limit = Schema.Union([Schema.Literal("unlimited"), Size]);
 
-const Used = Schema.Struct({ quota: Size, bandwidth: Size });
-const Limits = Schema.Struct({ quota: Limit, bandwidth: Limit });
+const Used = Schema.Struct({
+  quota: Size,
+  bandwidth: Size,
+  vdomains: Schema.optional(Size),
+  nemails: Schema.optional(Size),
+  mysql: Schema.optional(Size),
+});
+const Limits = Schema.Struct({
+  quota: Limit,
+  bandwidth: Limit,
+  vdomains: Schema.optional(Limit),
+  nemails: Schema.optional(Limit),
+  mysql: Schema.optional(Limit),
+});
 
 const limitOf = (limit: typeof Limit.Type): number | null => (limit === "unlimited" ? null : Math.round(limit));
 
@@ -537,10 +549,8 @@ export const directadmin = Panel.make({
             ? Effect.map(
                 ask(`/api/resellers/${encodeURIComponent(username)}/usage`, ResellerUsage),
                 ({ bandwidthBytes, quotaBytes }) => ({
-                  diskMegabytes: megabytesOf(quotaBytes.usage),
-                  diskLimit: allocatedOf(quotaBytes),
-                  trafficMegabytes: megabytesOf(bandwidthBytes.usage),
-                  trafficLimit: allocatedOf(bandwidthBytes),
+                  disk: { used: megabytesOf(quotaBytes.usage), limit: allocatedOf(quotaBytes) },
+                  traffic: { used: megabytesOf(bandwidthBytes.usage), limit: allocatedOf(bandwidthBytes) },
                 }),
               )
             : Effect.map(
@@ -548,12 +558,21 @@ export const directadmin = Panel.make({
                   read("CMD_API_SHOW_USER_USAGE", { user: username }, Used),
                   read("CMD_API_SHOW_USER_CONFIG", { user: username }, Limits),
                 ]),
-                ([used, limits]) => ({
-                  diskMegabytes: Math.round(used.quota),
-                  diskLimit: limitOf(limits.quota),
-                  trafficMegabytes: Math.round(used.bandwidth),
-                  trafficLimit: limitOf(limits.bandwidth),
-                }),
+                ([used, limits]) => {
+                  const readingOf = (name: keyof typeof used) => {
+                    const [count, most] = [used[name], limits[name]];
+                    return count === undefined
+                      ? undefined
+                      : { used: Math.round(count), limit: most === undefined ? null : limitOf(most) };
+                  };
+                  return {
+                    disk: readingOf("quota"),
+                    traffic: readingOf("bandwidth"),
+                    websites: readingOf("vdomains"),
+                    mailboxes: readingOf("nemails"),
+                    databases: readingOf("mysql"),
+                  };
+                },
               ),
       };
     },

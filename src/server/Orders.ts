@@ -80,11 +80,12 @@ import { after, given, inAnyLanguage, matching, searchable } from "./database/Se
 import * as Domains from "./Domains.ts";
 import * as Failures from "./Failures.ts";
 import * as Invoices from "./Invoices.ts";
-import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
+import { mailCustomer, mailStaff } from "./Jobs.ts";
 import * as Judging from "./Judging.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, asked, auditAccount, first, inPart, known, Office, withAccount } from "./Operation.ts";
 import * as Ordering from "./Ordering.ts";
+import * as OrderReview from "./OrderReview.ts";
 import { stateOf } from "./OrderStates.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as PanelChoices from "./PanelChoices.ts";
@@ -140,7 +141,7 @@ interface Ordered {
 }
 
 /** An order for which no invoice was written counts as paid. */
-const isSettled = ({ invoice }: { readonly invoice: { readonly status: InvoiceStatus } | null }): boolean =>
+export const isSettled = ({ invoice }: { readonly invoice: { readonly status: InvoiceStatus } | null }): boolean =>
   invoice === null || invoice.status === "paid";
 
 type Invoiced = Parameters<typeof isSettled>[0];
@@ -234,7 +235,6 @@ const addService = Effect.fnUntraced(function* (
     id,
     parentId,
     domain,
-    setup: isLeftToStaff ? "never" : product.setup,
     lines: Array.map(lines, (line): Invoices.Line => ({ ...line, serviceId: id })),
   };
 });
@@ -448,13 +448,8 @@ export const book = Effect.fn("Orders.book")(function* (
   const registered = yield* addDomains(ordered, domains, wishes, hostings);
   yield* Renewals.prepare({ renewals, renewedServices });
   const forOthers = yield* RenewalsForOthers.order(renewalsForOthers);
-  if (!(yield* WithdrawalRights.isWaiting(order.id))) {
-    yield* Effect.forEach(
-      Array.filter(services, ({ setup }) => setup === "order"),
-      ({ id }) => provision(id, "create"),
-      { discard: true },
-    );
-  }
+  yield* OrderReview.assess(order.id);
+  yield* Effect.forEach(services, ({ id }) => Services.begin(id), { discard: true });
   return {
     order,
     services,

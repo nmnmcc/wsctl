@@ -173,6 +173,10 @@ export const settings: Messages["settings"] = {
       label: "Bestellungen neuer Kundenkonten prüfen",
       help: "Einrichtung und Registrierung erst nach Annahme durch das Team, auch bei Zahlung, bis der erste Dienst oder die erste Domain läuft",
     },
+    assessKnownCustomers: {
+      label: "Auch Bestellungen bekannter Kundenkonten auf Betrug prüfen",
+      help: "Sonst nur, bis der erste Dienst oder die erste Domain läuft; braucht einen Dienst zur Betrugsprüfung",
+    },
     mailFirstInvoice: { label: "Erste Rechnung per E-Mail senden" },
     firstInvoiceDays: { label: "Zeit zum Bezahlen einer Bestellung" },
     priceNoticeDays: {

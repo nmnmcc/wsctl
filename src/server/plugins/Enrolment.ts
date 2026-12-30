@@ -16,7 +16,8 @@ import { type Candidate, type Checked, fitting, loadable } from "./Loader.ts";
 
 /**
  * The kinds of drivers that records refer to, with their tables. What a tax authority said is kept as evidence only, and
- * nothing asks again of whoever has published a rate.
+ * nothing asks again of whoever has published a rate or delivered a letter. An order that waits for the word of a service
+ * that is gone waits for staff.
  */
 const tables = {
   panel: "panels",

@@ -298,6 +298,8 @@ export const ModuleKind = Schema.Literals([
   "registrar",
   "accessPoint",
   "rateSource",
+  "relay",
+  "assessor",
   "connector",
 ]);
 export type ModuleKind = typeof ModuleKind.Type;
@@ -309,6 +311,8 @@ export const AccountKind = ModuleKind.pick([
   "registrar",
   "accessPoint",
   "rateSource",
+  "relay",
+  "assessor",
   "connector",
 ]);
 export type AccountKind = typeof AccountKind.Type;
@@ -318,7 +322,7 @@ export const Named = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("gateway"), label: Words, means: Means }),
   Schema.Struct({ kind: Schema.Literal("registrar"), label: Words, abilities: Schema.Array(Ability) }),
   Schema.Struct({
-    kind: ModuleKind.pick(["authority", "panel", "accessPoint", "rateSource", "connector"]),
+    kind: ModuleKind.pick(["authority", "panel", "accessPoint", "rateSource", "relay", "assessor", "connector"]),
     label: Words,
   }),
 ]);

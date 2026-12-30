@@ -130,6 +130,44 @@ acceptance off.
 domain, nothing of their orders is set up, registered or transferred until staff accept the order, whatever is paid. From
 the first one on, everything goes by itself, in all accounts of that person.
 
+A [service that looks for fraud](#fraud-checks) holds back only the orders that it finds suspicious.
+
+### Fraud checks
+
+Whoever pays with a stolen card has a server for as long as it takes until its owner notices. A service that knows IP
+addresses, mailboxes and cards from the orders of thousands of shops sees many of these before anything is set up. **MaxMind
+minFraud** comes with wsctl, and a [plugin](plugins.md#a-service-that-assesses-orders) can bring another one.
+
+1. Open an account at [MaxMind](https://www.maxmind.com) with minFraud. MaxMind charges for each order that it looks at.
+2. Make a license key there on the page **Manage License Keys**, and note the account ID.
+3. Choose **MaxMind minFraud** in **Settings → All connections → New connection** and enter both there. Say which of its services you have
+   bought, and from which score an order is suspicious. A score is a probability in percent. 20 is a usual beginning.
+4. Switch it on.
+
+From then on an order that a customer places waits for the answer, which mostly comes within seconds. If the service finds
+nothing, the order goes on as it would have without it. If it finds the order suspicious, nothing of it is set up,
+registered or transferred, whatever is paid, until you have accepted it. **Checks** in the order has the score, and why it is
+so high if the service tells that. The customer reads nothing of it: for them the order waits, as others do.
+
+The service never decides more than that. It refuses no order, and nobody's money goes back by its word: you
+[accept or reject](#what-staff-do-with-an-order) what it has held back.
+
+- Only orders of people who have neither a service that runs nor a registered domain are checked. **Check orders of known
+  customers for fraud too** in **Settings → Orders and services** has all of them checked.
+- Orders that staff place are never checked.
+- If the service does not answer, the order waits, and wsctl asks again. After some hours it gives up, and the question is under
+  **Operations → Status → Health** among the **Failed jobs**. You can accept the order without an answer.
+- **Check for fraud again** beside the checks asks once more, for example after the customer has corrected their address. An
+  order that waits goes on if the answer is a good one. For one that you have accepted already, the answer changes nothing.
+- Rules that you make at MaxMind come before the score: **Accept** lets an order through, **Reject** and **Manual review**
+  hold it back.
+
+What MaxMind learns: the number, the time and the sum of the order, the IP address, the postal address, the phone number, the
+domain of the email address and an MD5 hash of all of it, and whether it is confirmed. It learns neither the name of the
+customer nor what they ordered. Your privacy notice has to say so.
+
+> **This was never tried with a real MaxMind.** It is written from the public reference of its API.
+
 ### What customers see after ordering
 
 If the account has credit and [new invoices take it](#credit), the checkout says how much of the order that pays, and asks only for
@@ -218,6 +256,7 @@ What an order says before you decide:
   - orders and accounts of others from the same IP address within a day
   - earlier orders that were fraud
   - what the customer owes besides this order, and for how long
+  - what a [service that looks for fraud](#fraud-checks) says of it, if you use one
 - What the customer wrote with the order stands below.
 
 The number of the order leads to its own page. There a line of time says when the order was placed, paid and accepted, how it
@@ -448,7 +487,7 @@ suspension and the renewal.
 
 - **Contents** has the service, its options and its add-ons, with what they cost in each period and the taxes in that.
 - **Account** has the server, the package, the username and the password, [where the domain leads](integrations.md#where-domains-lead),
-  and how much disk space and traffic is used of what is included.
+  and how much of the disk space, the traffic, the websites, the mailboxes and the databases is used.
 - **Unpaid invoices** is there while something is late. It has all overdue invoices of the customer, as a payment is
   often for more than one of them. **Overdue** beside it says [what comes of that](#suspension-and-deletion) for this service.
 - **Related** leads to its order, its domain, its tickets, and all invoices that it is on.
@@ -2141,12 +2180,12 @@ gone.
 ## Paying by use
 
 A product can also cost something for how much of its server a service uses. That comes on top of the price of the product,
-which can be 0. Two things are measured, in gigabytes of 1024 megabytes:
+which can be 0. Disk space and traffic are measured in gigabytes of 1024 megabytes, and the others counted one by one:
 
-| What           | What a month comes to                                      | What it costs                                                                                            |
-| -------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| **Disk space** | the average of all days for which the panel gave an answer | the price is for a whole month. A service that has run on 10 of 31 days pays 10/31 of it                 |
-| **Traffic**    | all that went through                                      | each gigabyte costs the same whenever it went through. The first month includes as much as any other one |
+| What                                                          | What a month comes to                                      | What it costs                                                                                            |
+| ------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Disk space**, **Websites**, **Mailboxes** and **Databases** | the average of all days for which the panel gave an answer | the price is for a whole month. A service that has run on 10 of 31 days pays 10/31 of it                 |
+| **Traffic**                                                   | all that went through                                      | each gigabyte costs the same whenever it went through. The first month includes as much as any other one |
 
 You set the prices under **Prices** of the product, in **Billing by usage**. This makes a terabyte of traffic a part of the
 product, and has each gigabyte beyond it cost 0.05 €, or 0.03 € beyond five terabytes:
@@ -2154,6 +2193,9 @@ product, and has each gigabyte beyond it cost 0.05 €, or 0.03 € beyond five 
 1. Tick **Traffic**, and enter 1000 in **Included per month**.
 2. Enter 0.05 as the price above 0.
 3. With **Add step**, have 0.03 hold above 5000.
+
+Mailboxes work alike: with 10 in **Included per month** and 0.50 as the price above 0, each one from the eleventh on costs
+0.50 € in a month, and half of that if it was there on half of its days.
 
 A program does the same [through the API](api.md):
 
@@ -2167,12 +2209,15 @@ curl --request PUT "$WSCTL/api/staff/products/$PRODUCT/usage-prices" --header "A
       { "from": 0, "prices": { "EUR": 50000 } },
       { "from": 5000000, "prices": { "EUR": 30000 } }
     ]
-  }
+  },
+  "websites": null,
+  "mailboxes": null,
+  "databases": null
 }'
 ```
 
-- In the API, **quantities** are in thousandths of a gigabyte, and **prices** in ten-thousandths of the smallest unit of the
-  currency. A gigabyte can cost a part of a cent.
+- In the API, **quantities** are in thousandths of a gigabyte or of a mailbox, and **prices** in ten-thousandths of the
+  smallest unit of the currency. A gigabyte can cost a part of a cent.
 - A **step** begins beyond its number of all that is used in the month, with what is included. With **Each step at its own
   price** (`graduated`), the units of each step cost what that step says. With **Everything at the price of the step
   reached** (`reached`), all of them cost what the last step says that was reached.
@@ -2191,7 +2236,7 @@ Traffic: Web hosting – example.com (1–31 Mar 2026)
 ```
 
 - Each step is rounded to the smallest unit of the currency, and the rounded amounts are added up.
-- The discount of a [customer group](#customer-groups) is in the price of a gigabyte already. [Promotions](#promotions) and
+- The discount of a [customer group](#customer-groups) is in the prices already. [Promotions](#promotions) and
   commissions of affiliates are for what the product costs, not for its use.
 - What came to nothing is not on the invoice. An invoice for use alone is due after 14 days, and one that is not paid
   [suspends](#suspension-and-deletion) the service from its due day on.
@@ -2212,8 +2257,8 @@ Traffic: Web hosting – example.com (1–31 Mar 2026)
 months came to, each with its invoice.
 
 - **Read from the panel now** does what the daily work does every four hours.
-- **Enter a reading** is for what a panel does not tell. Of disk space it is what is there now, and of traffic what a counter
-  shows: the first number says only where it begins, and each later one what went through since then.
+- **Enter a reading** is for what a panel does not tell. Of traffic it is what a counter shows: the first number says only
+  where it begins, and each later one what went through since then. Of everything else it is what is there now.
 - If the panel gives no answer, the page says since when, and why.
 
 **Customers see the same** under **Usage** of the service, and what this month costs until now on its first page.

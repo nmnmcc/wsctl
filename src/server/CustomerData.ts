@@ -48,6 +48,7 @@ const {
   invoices,
   jointPayments,
   mergers,
+  orderAssessments,
   orders,
   methodLinks,
   passes,
@@ -170,6 +171,7 @@ const sourcesOf = (
   const invoicesOf = sql`select ${invoices.id} from ${invoices} where ${invoices.customerId} = ${id}`;
   const quotesOf = sql`select ${quotes.id} from ${quotes} where ${quotes.customerId} = ${id}`;
   const projectsOf = sql`select ${projects.id} from ${projects} where ${projects.customerId} = ${id}`;
+  const ordersOf = sql`select ${orders.id} from ${orders} where ${orders.customerId} = ${id}`;
   const servicesOf = sql`select ${services.id} from ${services} where ${services.customerId} = ${id}`;
   const ticketsOf = sql`select ${tickets.id} from ${tickets} where ${tickets.customerId} = ${id}`;
   const isAbout = (about: AnyColumn) => sql`${holderOf(sql`(${about} ->> 'id')::uuid`)} = ${id}`;
@@ -395,6 +397,8 @@ const sourcesOf = (
       transactions: remarksOn(transactions, transactions.customerId, id),
       creditEntries: remarksOn(creditEntries, creditEntries.customerId, id),
       disputes: remarksOn(disputes, disputes.customerId, id),
+      // How likely a service took a fraud to be.
+      orderAssessments: of(orderAssessments, orderAssessments.orderId, ordersOf),
     },
   };
 };

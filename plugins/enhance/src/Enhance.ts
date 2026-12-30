@@ -72,6 +72,13 @@ const Subscribed = Schema.Struct({
   suspendedBy: Schema.optional(Schema.String),
 });
 
+/** What a subscription uses of all that its plan names. */
+const Using = Schema.Struct({
+  resources: Schema.Array(
+    Schema.Struct({ name: Schema.String, usage: Schema.Int, total: Schema.optional(Schema.Int) }),
+  ),
+});
+
 const Website = Schema.Struct({
   id: Schema.String,
   domain: Schema.Struct({ domain: Schema.String }),
@@ -133,6 +140,7 @@ const Restored = Schema.Struct({
 const Going = Schema.Struct({ action: Schema.String });
 
 const megabytesOf = (bytes: number): number => bytes / 1024 / 1024;
+const sizeOf = (bytes: number): number => Math.round(megabytesOf(bytes));
 
 /** How far the clock of Enhance may be behind. */
 const behind = Duration.minutes(2);
@@ -382,15 +390,15 @@ const packageOf = ({ name, resources = [] }: typeof Plan.Type): Panel.Package =>
         ({ total = null }) => total,
       ),
     );
-  const sizeOf = (resource: string) => {
+  const mostOf = (resource: string) => {
     const total = totalOf(resource);
-    return Predicate.isNumber(total) ? Math.round(total / 1024 / 1024) : total;
+    return Predicate.isNumber(total) ? sizeOf(total) : total;
   };
   return {
     name,
     limits: {
-      disk: sizeOf("diskspace"),
-      traffic: sizeOf("transfer"),
+      disk: mostOf("diskspace"),
+      traffic: mostOf("transfer"),
       websites: totalOf("websites"),
       mailboxes: totalOf("mailboxes"),
       databases: totalOf("mysqlDbs"),
@@ -614,6 +622,32 @@ export const enhance = Panel.make({
             yield* send(del(`${keys}/${encodeURIComponent(id)}`), [404]);
           }),
         },
+        usage: Effect.fn("Enhance.usage")(function* (account) {
+          const { orgId, subscription } = yield* placeOf(account);
+          const path = at`/orgs/${orgId}/subscriptions/${subscription}`;
+          const [{ resources }, traffic] = yield* Effect.all(
+            [
+              ask(get(path), Using),
+              // Without that it can be what was so half a day ago, and a month would end without its last hours.
+              ask(get(`${path}/bandwidth`, { urlParams: { refreshCache: "true" } }), Schema.Int),
+            ],
+            { concurrency: "unbounded" },
+          );
+          const of = (name: string) => Option.getOrUndefined(Array.findFirst(resources, (one) => one.name === name));
+          const mostOf = (total: number | undefined) => (total === undefined ? null : sizeOf(total));
+          const countOf = (name: string) => {
+            const found = of(name);
+            return found && { used: found.usage, limit: found.total ?? null };
+          };
+          const disk = of("diskspace");
+          return {
+            disk: disk && { used: sizeOf(disk.usage), limit: mostOf(disk.total) },
+            traffic: { used: sizeOf(traffic), limit: mostOf(of("transfer")?.total) },
+            websites: countOf("websites"),
+            mailboxes: countOf("mailboxes"),
+            databases: countOf("mysqlDbs"),
+          };
+        }),
         // It tells only the databases by themselves, and all else in one number.
         space: Effect.fn("Enhance.space")(function* (account) {
           const { databases: path } = yield* backupsOf(account);

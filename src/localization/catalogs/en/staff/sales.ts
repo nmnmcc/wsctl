@@ -258,6 +258,11 @@ export const sales = {
       sameAddress: "Others at the same IP address",
       frauds: "Fraudulent orders",
       owed: "Unpaid invoices",
+      assessment: "Fraud check",
+      /** How likely a service takes a fraud to be. */
+      risk: (score: string) => `Risk ${score} of 100`,
+      assessments: { waiting: "Not answered yet", held: "Suspicious", passed: "Not suspicious" },
+      assessAgain: "Check for fraud again",
       customer: (country: string) => `Customer: ${country}`,
       card: (country: string) => `Card: ${country}`,
       matches: "Match",
@@ -433,11 +438,8 @@ export const sales = {
     /** The same for several at once. */
     terminateManyConsequence:
       "Deletes all files, databases and mailboxes, except those of accounts that another service uses; cannot be undone",
-    disk: "Storage",
-    traffic: "Traffic this month",
     ofLimit: (used: string, limit: string) => `${used} of ${limit}`,
-    mostDisk: "Most storage in 30 days",
-    mostTraffic: "Most traffic in 30 days",
+    mostOf: (what: string) => `${what}, most in 30 days`,
     unlimited: (used: string) => `${used}, no limit`,
     metering: {
       read: "Read from the panel now",

@@ -714,6 +714,7 @@ export const vocabulary: Messages["vocabulary"] = {
     compensate: "ネットワーク障害後の残高の付与",
     reimburse: "撤回後の返金",
     renewForOther: "ほかの人のドメインの更新",
+    assess: "注文の不正検査",
     push: "ブラウザーでの通知の表示",
     daily: "日次処理",
     move: "ファイルを移動",

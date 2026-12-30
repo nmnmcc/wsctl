@@ -32,7 +32,13 @@ import {
   type SettingFields,
   severalLines,
 } from "#domain/Modules";
-import { Line as LineOfText, Notes, OptionalLine as OptionalLineOfText, WebAddress } from "#domain/Text";
+import {
+  Email as EmailAddress,
+  Line as LineOfText,
+  Notes,
+  OptionalLine as OptionalLineOfText,
+  WebAddress,
+} from "#domain/Text";
 import { TranslatedBody, TranslatedNotes } from "#domain/Translated";
 
 /** Marks the schemas of this module, which are the only ones that a form can draw. */
@@ -51,6 +57,14 @@ export const Line = LineOfText.annotate(shape);
  * @since 0.1.0
  */
 export const OptionalLine = OptionalLineOfText.annotate(shape);
+
+/**
+ * An email address that must be filled in, such as the one from which a
+ * service sends.
+ *
+ * @since 0.1.0
+ */
+export const Email = EmailAddress.annotate(shape);
 
 /**
  * Text of several lines that must be filled in, such as a public key in PEM.

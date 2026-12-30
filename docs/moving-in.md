@@ -1,6 +1,6 @@
 ---
 title: From another system
-description: How to bring customers, services, domains, invoices, payments, tickets and passwords from another billing system, from CSV files or from a WHMCS.
+description: How to bring customers, services, domains, invoices, payments, tickets and passwords from another billing system, from CSV files, a WHMCS, a HostBill or a FOSSBilling.
 order: 4.5
 ---
 
@@ -9,7 +9,7 @@ past with their numbers, what was paid, the tickets, and the passwords with whic
 system stay known, so an import can be done again later and brings only what is new since.
 
 It works from a CSV file for each kind of record. You write these files yourself, from what the other system exports, or
-wsctl writes them for you from [the API of a WHMCS](#from-a-whmcs). They are taken over [on a page](#on-the-page) or [at the
+wsctl writes them for you from the API of [a WHMCS](#from-a-whmcs), [a HostBill](#from-a-hostbill) or [a FOSSBilling](#from-a-fossbilling). They are taken over [on a page](#on-the-page) or [at the
 command line](#at-the-command-line), which do the same.
 
 An import
@@ -323,6 +323,85 @@ quotes, orders, affiliates, payment methods that are kept there, and the logs do
 > whether the next due date moves when an invoice is written or when it is paid, and whether special characters in
 > passwords were changed before they were hashed. If something is not as wsctl expects it, [tell
 > us](https://github.com/nmnmcc/wsctl/issues), without the data of your customers.
+
+## From a HostBill
+
+wsctl reads a HostBill through its [Admin API](https://api2.hostbillapp.com/remote.html) in the same way.
+
+1. In its settings, under **System Settings**, **Security settings** and **API Access**, add access for the address of the machine on
+   which you run wsctl, and let it use every function whose name begins with `get`.
+2. Read it into a new folder:
+
+   ```bash
+   export WSCTL_IMPORT_IDENTIFIER='the API ID'
+   export WSCTL_IMPORT_SECRET='the API key'
+   wsctl import hostbill moving --address https://billing.example.com
+   ```
+
+   All that is not a payment is a question of its own, so it takes a while, and HostBill writes each of them into its log.
+
+3. Go on as [above](#the-way) with `wsctl import try moving`.
+
+These come: clients with their credit, their password and their contacts, accounts with their add-ons, domains, invoices with their
+lines, transactions, and tickets with all replies and notes. Add-ons become services with a name of their own, which begin with
+the account that they belong to, as HostBill does not tell when they did. A password comes if HostBill has it as bcrypt, and whose
+does not chooses a [new one](#passwords). An invoice without a final number goes by its ID, unless others have one: then it is
+only a request for payment.
+
+wsctl counts what does not come: drafts of invoices, files attached to tickets, the options of accounts, and the protection of
+the owners of domains. It also counts accounts that HostBill does not renew by itself or that are to end, as they go on here.
+Products, prices, estimates, affiliates and kept payment methods do not come, and neither do VAT numbers, of which the reference
+says nothing.
+
+> **This was never tried with a real HostBill.** It is written from the public reference of its API alone, and tested against a
+> system that answers as the reference says. So look closely at the first trial. These are the points on which the reference says
+> little or something that can mean two things: whether amounts are in the currency of the client or in your main one, in which time zone times
+> are, what the price of an account is when there are several of it, and what the numbers of priorities mean, which are therefore not
+> read. If something is not as wsctl expects it, [tell us](https://github.com/nmnmcc/wsctl/issues), without the data of your
+> customers.
+
+## From a FOSSBilling
+
+wsctl reads a FOSSBilling through its [API](https://docs.fossbilling.org/extensions-and-development/api/) in the same way.
+
+1. Sign in there as an administrator who may see everything, and copy the **API key** from your profile. If
+   `allowed_ips` of the `api` in its `config.php` names the addresses that may ask, add that of the machine on which you run wsctl.
+2. Read it into a new folder:
+
+   ```bash
+   export WSCTL_IMPORT_SECRET='the API key'
+   wsctl import fossbilling moving --address https://billing.example.com
+   ```
+
+   FOSSBilling usually answers 1,000 questions in an hour, and each domain and each ticket is a question of its own. wsctl waits
+   for as long as it is told to and goes on. To have it at once, enter your address there under `whitelist_ips` of the
+   `rate_limiter` in `config.php` until you are done. If add-ons are hidden in the list of orders, each order is a question
+   too: turn on **Show Addon Orders in Orders List** in the settings of the orders first.
+
+3. Go on as [above](#the-way) with `wsctl import try moving`.
+
+These come: customers with their balance as credit, services and domains from the orders, invoices with their lines, transactions,
+and tickets with all messages and notes. Another address for invoices becomes a contact, and add-ons become services with a
+name of their own. A domain that is suspended there comes as expired. An invoice that reverses another one does not come:
+the other comes as refunded.
+
+- **Passwords do not come**, as the API does not tell what FOSSBilling has made of them. If you can read its database, add a
+  column `passwordHash` to `customers.csv`, with `pass` of the table `client` for each `id`. Without it, everybody chooses a
+  [new password](#passwords).
+- **Orders without invoices.** FOSSBilling writes no invoices for an order with **Issue Invoices Manually**. wsctl does, so it counts
+  them for you.
+  Give those the cycle `free`, or cancel them.
+- Orders for one week, four years or five years are rejected, as wsctl has no such cycle. Say in the plan which one they get.
+
+Drafts of invoices, files attached to tickets, custom fields and the protection of the owners of domains do not come either,
+and are counted. Products, prices, promotions, subscriptions at a payment provider and the logs do not come.
+
+> **This was never tried with a real FOSSBilling.** It is written from the public source of version 0.8.9, and tested against a
+> system that answers as that does. An older one can answer otherwise. The plan says that its times are in UTC, as they are
+> unless `i18n.timezone` in its `config.php` says something else. Then correct `timeZone`. If something is not as wsctl expects it, [tell
+> us](https://github.com/nmnmcc/wsctl/issues), without the data of your customers.
+
+## From anything else
 
 If you cannot use the API, or have another system, export what you can as CSV, say in the plan what the columns are called,
 and leave out what you do not have.

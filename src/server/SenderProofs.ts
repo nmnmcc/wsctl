@@ -8,23 +8,23 @@ import { type Email, mailDomainOf } from "#domain/Text";
 import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import { Footing } from "./Footing.ts";
+import * as MailSending from "./MailSending.ts";
 import { isAligned } from "./SenderFindings.ts";
 
 const keyOf = ({ domain, selector }: Signature): string => `${selector}._domainkey.${domain}`;
 
 /**
- * The names in the DNS under which the key can be that signs the mails of a domain: those that the mail account says, and
- * the one that the last test mail had. A key of somebody else, such as the service that sends, proves nothing of the domain.
+ * The names in the DNS under which the key can be that signs the mails of a domain: those that the mail account says, if
+ * one sends them, and the one that the last test mail had. A key of somebody else, such as the service that sends, proves
+ * nothing of the domain.
  */
 const keysOf = Effect.fnUntraced(function* (domain: string) {
   const { read } = yield* Database;
-  const account = yield* read.query.mailAccounts.findFirst({
-    where: { sends: true },
-    columns: { service: true, dkimSelector: true },
-  });
+  const sending = yield* MailSending.sending;
   const trial = yield* read.query.mailTrials.findFirst({ where: { domain }, columns: { examination: true } });
   const signed = Array.filter(trial?.examination?.signatures ?? [], (one) => isAligned(one.domain, domain));
-  const said = account === undefined ? [] : Array.map(selectorsOf(account), (selector) => ({ domain, selector }));
+  const said =
+    sending._tag === "Account" ? Array.map(selectorsOf(sending.account), (selector) => ({ domain, selector })) : [];
   return Array.dedupe(Array.map([...said, ...signed], keyOf));
 });
 

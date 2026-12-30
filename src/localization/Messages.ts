@@ -37,7 +37,6 @@ import type { ObjectionKind } from "#domain/Objections";
 import type { OrderColumn } from "#domain/Orders";
 import type { Learnt } from "#domain/Others";
 import type { OwnProductColumn } from "#domain/OwnProducts";
-import type { Measure } from "#domain/Packages";
 import type { PanelPage } from "#domain/PanelLinks";
 import type { FailureCause } from "#domain/Payments";
 import type { PayoutSource, PayoutState } from "#domain/Payouts";
@@ -75,6 +74,7 @@ import type {
   IssueKind,
   IssueStanding,
   MailKind,
+  Metric,
   NewsChoice,
   NewsPlace,
   OptionKind,
@@ -416,7 +416,7 @@ export interface Vocabulary {
   readonly quantities: Names<Quantities>;
   readonly setup: Names<Setup>;
   /** What is measured, and what packages limit. */
-  readonly metric: Names<Measure>;
+  readonly metric: Names<Metric>;
   /** Said of something that a package does not limit. */
   readonly unlimited: string;
   /** So many of a unit, such as 50 GB. */
@@ -624,6 +624,7 @@ export interface ReportWords {
     | ExtensionColumn
     | OwnCorrectionColumn
     | OwnProductColumn
+    | Metric
   >;
   readonly age: Names<Age>;
   readonly source: Names<Source>;

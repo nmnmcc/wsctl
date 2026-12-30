@@ -1,11 +1,13 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Option, Redacted } from "effect";
+import { Array, Effect, Option, Redacted, Ref } from "effect";
 import { Base64 } from "effect/encoding";
 import PostalMime from "postal-mime";
 
 import { Email } from "#domain/Text";
-import type { Letter, Route } from "#server/mail/Mailer";
+import type { GraphRoute, Letter, ServerRoute } from "#server/mail/Mailer";
+import type * as Relay from "#server/modules/Relay";
 
+import { json, type Reply, simulate } from "../support/http.ts";
 import * as Smtp from "../support/smtp.ts";
 import * as World from "../support/world.ts";
 
@@ -131,7 +133,8 @@ describe("Mailer", () => {
   it.live("sends from an account, and signs in there with its password or token", () =>
     Effect.gen(function* () {
       const { mailer, port, proofs, taken } = yield* Smtp.start();
-      const route = (_tag: "Password" | "Token"): Route => ({
+      const route = (_tag: "Password" | "Token"): ServerRoute => ({
+        _tag: "Server",
         from: Email.make("desk@example.org"),
         login: {
           hostname: "127.0.0.1",
@@ -179,6 +182,164 @@ describe("Mailer", () => {
         sender: "Unreachable 550 5.7.1 Who are you?",
         place: "Unreachable 554 Not from there",
       });
+    }),
+  );
+});
+
+const desk: GraphRoute = {
+  _tag: "Graph",
+  from: Email.make("desk@example.org"),
+  token: Redacted.make("secret"),
+  letIn: "program",
+};
+
+/** The mailer beside a Microsoft Graph that answers like this, and what that was asked. */
+const besideGraph = Effect.fnUntraced(function* (reply: Reply) {
+  const { http, received } = yield* simulate(() => reply);
+  return { ...(yield* Smtp.start({}, http)), received };
+});
+
+const complaint = (status: number, code: string, message: string) => json({ error: { code, message } }, status);
+
+describe("Mailer at Microsoft Graph", () => {
+  it.live("hands over whole letters, and each copy to its own reader alone", () =>
+    Effect.gen(function* () {
+      const { mailer, received, taken } = yield* besideGraph({ status: 202, body: null });
+      const bob = Email.make("bob@example.net");
+      const all = { ...letter, copies: [bob], unsubscribe: new URL("https://my.example/news/end") };
+      yield* mailer.send(desk, all);
+      yield* mailer.send({ ...desk, letIn: "person" }, { ...all, recipient: bob });
+      const asked = yield* received;
+      assert.deepStrictEqual(
+        Array.map(asked, ({ method, url }) => `${method} ${url.href}`),
+        [
+          "POST https://graph.microsoft.com/v1.0/users/desk%40example.org/sendMail",
+          "POST https://graph.microsoft.com/v1.0/me/sendMail",
+        ],
+      );
+      World.isWith(asked[0]?.headers, { authorization: "Bearer secret", "content-type": "text/plain" });
+
+      const letters = yield* Effect.forEach(asked, ({ body }) =>
+        Effect.andThen(Effect.fromResult(Base64.decodeString(body)), (text) =>
+          Effect.promise(() => PostalMime.parse(text)),
+        ),
+      );
+      assert.deepStrictEqual(
+        Array.map(letters, ({ cc = [], to = [] }) => Array.map([...to, ...cc], ({ address }) => address)),
+        [["ada@example.net"], ["bob@example.net"]],
+      );
+      const [first] = letters;
+      World.isWith(first, {
+        messageId: "<one@example.org>",
+        subject: "您好",
+        from: { name: "Müller & Söhne", address: "desk@example.org" },
+      });
+      assert.include(first?.text, "第一行\n第二行\n.");
+      assert.include(
+        Array.map(first?.headers ?? [], ({ key, value }) => `${key}: ${value}`),
+        "list-unsubscribe: <https://my.example/news/end>",
+      );
+      assert.isEmpty(yield* taken, "nothing goes to the mail server");
+    }),
+  );
+
+  it.live("knows what is about a letter, and what is about wsctl", () =>
+    Effect.gen(function* () {
+      const told = Effect.fnUntraced(function* (reply: Reply) {
+        const { mailer } = yield* besideGraph(reply);
+        const said = (attempt: ReturnType<typeof mailer.check>) =>
+          Effect.match(attempt, {
+            onFailure: ({ detail, reason }) => `${reason} ${detail}`,
+            onSuccess: () => "well",
+          });
+        return { sent: yield* said(mailer.send(desk, letter)), checked: yield* said(mailer.check(desk)) };
+      }, Effect.scoped);
+      // What a check hands over is no letter, and only who may send is told so.
+      const invalid = complaint(400, "ErrorMimeContentInvalidBase64String", "Invalid base64 string for MIME content.");
+      const outcomes = yield* Effect.all({
+        invalid: told(invalid),
+        large: told({ status: 413, body: "" }),
+        denied: told(complaint(403, "ErrorAccessDenied", "Access is denied.")),
+        busy: told(complaint(429, "ApplicationThrottled", "Come again later.")),
+        broken: told({ status: 503, body: "<html>" }),
+      });
+      const wrong = "ErrorMimeContentInvalidBase64String: Invalid base64 string for MIME content.";
+      assert.deepStrictEqual(outcomes, {
+        invalid: { sent: `Refused ${wrong}`, checked: "well" },
+        large: { sent: "Refused Microsoft Graph answered with status 413.", checked: "well" },
+        denied: {
+          sent: "Unreachable ErrorAccessDenied: Access is denied.",
+          checked: "Refused ErrorAccessDenied: Access is denied.",
+        },
+        busy: {
+          sent: "Unreachable ApplicationThrottled: Come again later.",
+          checked: "Unreachable ApplicationThrottled: Come again later.",
+        },
+        broken: {
+          sent: "Unreachable Microsoft Graph answered with status 503.",
+          checked: "Unreachable Microsoft Graph answered with status 503.",
+        },
+      });
+    }),
+  );
+});
+
+describe("Mailer at a service of a plugin", () => {
+  it.live("hands over a letter for each reader alone, in its parts and as a whole", () =>
+    Effect.gen(function* () {
+      const { mailer, taken } = yield* Smtp.start();
+      const got = yield* Ref.make<ReadonlyArray<Relay.Letter>>([]);
+      const from = Email.make("letters@example.org");
+      const route = {
+        _tag: "Relay",
+        relay: { from, send: (handed: Relay.Letter) => Ref.update(got, Array.append(handed)) },
+      } as const;
+      yield* mailer.check(route);
+      const bob = Email.make("bob@example.net");
+      const news = {
+        ...letter,
+        references: ["thread", "last"],
+        copies: [bob],
+        unsubscribe: new URL("https://my.example/news/end"),
+      };
+      yield* mailer.send(route, letter);
+      yield* mailer.send(route, { ...news, recipient: bob });
+      const [plain, copy] = yield* Ref.get(got);
+      assert(plain !== undefined && copy !== undefined);
+
+      World.isWith(plain, {
+        from: { name: "Müller & Söhne", address: from },
+        to: { name: "Ada, Countess <x@example.org>", address: "ada@example.net" },
+        replyTo: null,
+        subject: "您好",
+        isBulk: false,
+        headers: {
+          "Message-ID": "<one@example.org>",
+          "Auto-Submitted": "auto-generated",
+          "Content-Language": "zh-Hant",
+        },
+      });
+      World.isWith(copy, {
+        to: { name: "", address: bob },
+        isBulk: true,
+        headers: {
+          "Message-ID": "<one@example.org>",
+          "In-Reply-To": "<thread@example.org>",
+          References: "<thread@example.org> <last@example.org>",
+          "Auto-Submitted": "auto-generated",
+          "Content-Language": "zh-Hant",
+          "List-Unsubscribe": "<https://my.example/news/end>",
+          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
+      });
+      const whole = yield* copy.whole;
+      const mail = yield* Effect.promise(() => PostalMime.parse(whole));
+      assert.deepStrictEqual(
+        Array.map([...(mail.to ?? []), ...(mail.cc ?? [])], ({ address }) => address),
+        [bob],
+      );
+      World.isWith(mail, { messageId: "<one@example.org>", references: copy.headers["References"] });
+      assert.isEmpty(yield* taken, "nothing goes to the mail server");
     }),
   );
 });

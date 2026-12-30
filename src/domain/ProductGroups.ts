@@ -2,10 +2,11 @@
 import { Schema, SchemaIssue, Struct } from "effect";
 
 import { ProductGroupId, ProductId, TraitId } from "./Ids.ts";
-import { Measure, PackageLimits } from "./Packages.ts";
+import { PackageLimits } from "./Packages.ts";
 import { SearchTexts } from "./SearchTexts.ts";
 import { Slug } from "./Text.ts";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "./Translated.ts";
+import { Metric } from "./Vocabulary.ts";
 
 /** Something that the products of a section are compared by, such as "Storage". */
 const trait = {
@@ -15,13 +16,13 @@ const trait = {
    * The limit of its package that says how much a product has of it. Where the package of a product is not known, and where
    * there is none, what is entered here holds.
    */
-  measure: Schema.NullOr(Measure),
+  measure: Schema.NullOr(Metric),
   /** How much a product has of it, such as "10 GB". Without a text it simply has it, and one that is missing has not. */
   values: Schema.Record(ProductId, MaybeLine),
 };
 
 const named = Schema.makeFilter(
-  ({ measure, name }: { readonly measure: Measure | null; readonly name: typeof MaybeLine.Type }) =>
+  ({ measure, name }: { readonly measure: Metric | null; readonly name: typeof MaybeLine.Type }) =>
     measure === null && Struct.keys(name).length === 0
       ? { path: ["name"], issue: new SchemaIssue.MissingKey(undefined) }
       : undefined,
