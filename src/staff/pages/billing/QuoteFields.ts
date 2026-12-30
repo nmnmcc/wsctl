@@ -315,11 +315,11 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
               { ...reminder, value: reminder.value },
               { label: own.reminds, start: { days: 3, times: 1 }, isSwitch: true },
               (when) => {
-                const times = Form.at(when, "times");
+                const often = Form.at(when, "times");
                 return h.div.class("columns columns-s").children(
                   fields.integer(Form.at(when, "days"), { label: own.remindDays }),
                   fields.placeOf(
-                    { path: times.path, value: times.value - 1, set: (index) => times.set(index + 1) },
+                    { path: often.path, value: often.value - 1, set: (index) => often.set(index + 1) },
                     {
                       label: own.remindTimes,
                       options: Array.makeBy(mostReminders, (index) => format.number(index + 1)),

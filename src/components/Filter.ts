@@ -297,6 +297,25 @@ const Bar = Html.component({
           }),
         );
 
+      /** One end of what amounts lie between. */
+      const limit = (what: string, edge: typeof Limit.Type, currency: Currency) =>
+        named(
+          edge.name,
+          what,
+          Input(h, {
+            ...field(edge.name, what),
+            inputMode: "decimal",
+            unit: currency.code,
+            value:
+              typed?.name === edge.name
+                ? typed.text
+                : edge.value === undefined
+                  ? ""
+                  : format.amount({ amount: edge.value, currency }),
+            onUpdate: (text) => Message.Typed({ name: edge.name, text }),
+          }),
+        );
+
       /** Without a choice, the day stands there that counts then. */
       const day = (label: string, { name, value }: typeof Day.Type, usual?: CalendarDate) =>
         named(
@@ -368,23 +387,6 @@ const Bar = Html.component({
         },
         Amount: ({ currencies, from, label, name, until, value }) => {
           const chosen = currencyOf({ currencies, from, until, value });
-          const limit = (what: string, edge: typeof Limit.Type, currency: Currency) =>
-            named(
-              edge.name,
-              what,
-              Input(h, {
-                ...field(edge.name, what),
-                inputMode: "decimal",
-                unit: currency.code,
-                value:
-                  typed?.name === edge.name
-                    ? typed.text
-                    : edge.value === undefined
-                      ? ""
-                      : format.amount({ amount: edge.value, currency }),
-                onUpdate: (text) => Message.Typed({ name: edge.name, text }),
-              }),
-            );
           return [
             choice(
               name,

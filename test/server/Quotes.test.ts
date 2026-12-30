@@ -339,12 +339,14 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       const foreign = yield* operation(
         Quotes.create(input({ _tag: "Prospect", prospect, currency: CurrencyCode.make("EUR") }, { lines })),
       );
-      const amount = (cents: number) => Amount.Amount.make(cents);
-      assert.deepStrictEqual(yield* found({ totalFrom: amount(1100) }), [dear]);
-      assert.deepStrictEqual(yield* found({ totalUntil: amount(1100) }), [cheap]);
-      assert.deepStrictEqual(yield* found({ currency: CurrencyCode.make("EUR"), totalFrom: amount(1190) }), [foreign]);
+      assert.deepStrictEqual(yield* found({ totalFrom: Amount.Amount.make(1100) }), [dear]);
+      assert.deepStrictEqual(yield* found({ totalUntil: Amount.Amount.make(1100) }), [cheap]);
+      assert.deepStrictEqual(
+        yield* found({ currency: CurrencyCode.make("EUR"), totalFrom: Amount.Amount.make(1190) }),
+        [foreign],
+      );
       assert.deepStrictEqual(yield* found({ currency: CurrencyCode.make("USD") }), [cheap, dear]);
-      World.isWith(yield* inquiry(Quotes.counts({ totalFrom: amount(1100) })), { all: 1, draft: 1 });
+      World.isWith(yield* inquiry(Quotes.counts({ totalFrom: Amount.Amount.make(1100) })), { all: 1, draft: 1 });
     }),
   );
 
@@ -357,7 +359,6 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
         Effect.map((entries) => entries.length),
       );
       const { writtenAt } = yield* staffView(id);
-      yield* TestClock.adjust("2 minutes");
       yield* operation(Quotes.edit(id, input(toCustomer(customerId), { subject: "Two shops" })));
       const saved = yield* staffView(id);
       World.isWith(saved, { subject: "Two shops", version: 1 });

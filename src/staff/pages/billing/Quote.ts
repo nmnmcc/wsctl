@@ -417,6 +417,8 @@ export const Quote = Html.component({
                     .class("stack stack-l")
                     .children(
                       QuoteDraft(h, { key: id, props: { quote }, slots: { title: head.title, menu: actions(quote) } }),
+                      quote.service !== null &&
+                        Part(h, { title: titles.Service }, ServiceLink(h, words, visit, quote.service)),
                       NotesAbout(h, { props: { about: { _tag: "Quote", id } } }),
                       History(h, { props: { kind: "Quote", id } }),
                     )

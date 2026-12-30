@@ -106,7 +106,7 @@ layer(World.layer, { buildPerTest: true })("A quote for a change of a service", 
       const lines = [work, { ...change, discount: Rate.Rate.make(50_000) }];
       yield* operation(Quotes.edit(quoteId, { ...input, lines }));
       yield* operation(Quotes.send(quoteId));
-      const invoiceId = yield* accept(customerId, quoteId, 2);
+      const invoiceId = yield* accept(customerId, quoteId);
       const { read } = yield* Database;
       const items = yield* read.query.invoiceItems.findMany({ where: { invoiceId }, orderBy: { id: "asc" } });
       assert.lengthOf(items, 2);
@@ -162,7 +162,7 @@ layer(World.layer, { buildPerTest: true })("A quote for a change of a service", 
         refusal(edit(values), "quote_of_change", Option.getOrThrow(Array.head(Struct.keys(values)))),
       );
       yield* edit({ subject: "More room", validUntil: CalendarDate.make("2025-02-01") });
-      World.isWith(yield* viewOf(quoteId), { subject: "More room", version: 2 });
+      World.isWith(yield* viewOf(quoteId), { subject: "More room", version: 1 });
 
       yield* refusal(operation(Quotes.duplicate(quoteId)), "quote_of_change");
       yield* refusal(operation(Quotes.create(input)), "quote_of_change", "lines");

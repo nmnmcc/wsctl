@@ -3200,19 +3200,19 @@ layer(services, {
       // It speaks the language of its customer.
       const name = /^Wechsel von Starter zu Business/u;
       yield* asked(() => page.getByRole("heading", { level: 1, name }).waitFor());
-      yield* asked(() => page.getByText(/^Preis danach: /u).waitFor());
+      const details = page.getByRole("textbox", { name: /^Details/u });
+      assert.match(yield* asked(() => details.inputValue()), /^Preis danach: /u);
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
 
-      yield* asked(() => page.getByRole("link", { name: "Edit", exact: true }).click());
       const subject = page.getByRole("textbox", { name: "Subject" });
       yield* asked(() => subject.fill("More room for the shop"));
       const takeOut = page.getByRole("button", { name: /^Remove: \d+$/u });
       assert.isTrue(yield* asked(() => takeOut.first().isDisabled()));
       assert.strictEqual(yield* asked(() => page.getByLabel("With deposit").count()), 0);
-      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      // A draft saves itself.
       yield* asked(() => page.getByRole("heading", { level: 1, name: "More room for the shop" }).waitFor());
-      yield* asked(() => page.locator("aside, .beside").getByRole("link", { name: "Starter" }).first().waitFor());
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Starter" }).first().waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -3224,9 +3224,9 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.goto(at("/admin/quotes/new"), { waitUntil: "networkidle" }));
       const field = (name: string) => page.getByLabel(name, { exact: true });
-      yield* asked(() => field("Recipient").selectOption({ label: "Without an account" }));
+      yield* asked(() => page.getByRole("combobox", { name: "Customer or email" }).fill("ines.moreau@example.com"));
+      yield* asked(() => page.getByRole("option", { name: "ines.moreau@example.com" }).click());
       yield* asked(() => field("Name").fill("Ines Moreau"));
-      yield* asked(() => field("Email address").fill("ines.moreau@example.com"));
       yield* asked(() => field("Currency").selectOption("EUR"));
       yield* asked(() => page.getByRole("textbox", { name: "Subject" }).fill("Two servers"));
       yield* asked(() => page.getByLabel(/^Take from product/u).selectOption({ label: "VPS S, Yearly: €90.00" }));
@@ -3235,8 +3235,9 @@ layer(services, {
       yield* looks(page, problems);
       yield* asked(() => page.getByRole("button", { name: "Save quote" }).click());
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Two servers" }).waitFor());
-      yield* asked(() => page.getByText("Price from then on: €180.00, Yearly").waitFor());
+      yield* asked(() => page.getByText("Renewal: Yearly").waitFor());
 
+      yield* asked(() => page.locator("main .head").getByRole("button", { name: "More" }).click());
       yield* asked(() => page.getByRole("link", { name: "Accept for the customer" }).click());
       const front = page.locator("dialog[open]");
       const effects = front.locator(".effects li");
@@ -3643,7 +3644,9 @@ layer(services, {
       ];
       yield* Effect.forEach(kinds, (kind) =>
         Effect.gen(function* () {
-          const record = yield* firstOf(office, `${kind}?customerId=${id}`);
+          // A draft is written on its page, where the customer is chosen.
+          const part = kind === "quotes" ? "&stage=delivered" : "";
+          const record = yield* firstOf(office, `${kind}?customerId=${id}${part}`);
           yield* asked(() => page.goto(at(`/admin/${kind}/${record.id}`), { waitUntil: "networkidle" }));
           yield* asked(() => page.getByText("Wants a call before anything").first().waitFor());
           const whose = page

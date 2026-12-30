@@ -53,6 +53,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   address: ["info@example.org"],
   affiliate: ["Grace Hopper"],
   amount: [money],
+  connection: ["outgoing"],
   cause: CancelReason.literals,
   checks: [["web"], ["web", "mail"]],
   correction: [null, { kind: "credit_note", number: "CN-9" }],

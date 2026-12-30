@@ -317,7 +317,7 @@ export const sales = {
       check: { Plan: "Package", Space: "Disk space", Username: "Username", Key: "SSH key" },
       zone: "DNS",
       byItself: "Automatic",
-      byHand: "By hand",
+      byHand: "Manual",
       met: "Available",
       missing: "Missing",
       unknown: "unknown",

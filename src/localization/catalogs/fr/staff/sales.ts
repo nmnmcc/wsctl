@@ -336,7 +336,7 @@ export const sales: StaffTexts["sales"] = {
       check: { Plan: "Formule du panneau", Space: "Espace disque", Username: "Nom d’utilisateur", Key: "Clé SSH" },
       zone: "DNS",
       byItself: "Automatique",
-      byHand: "À la main",
+      byHand: "Manuel",
       met: "Disponible",
       missing: "Manquant",
       unknown: "inconnu",

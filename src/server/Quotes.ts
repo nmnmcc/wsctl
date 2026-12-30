@@ -317,12 +317,11 @@ export const edit = Effect.fn("Quotes.edit")((id: QuoteId, input: QuoteInput) =>
       yield* requireFitting(input, quote.customerId, yield* changeOf(id));
       yield* QuotedProducts.requireSold(input);
       const writer = yield* Writer;
-      const { now } = yield* Office;
       const isDraft = quote.stage === "draft";
       const values = yield* valuesOf(input);
       yield* writer
         .update(quotes)
-        .set({ ...values, writtenAt: now, version: isDraft ? quote.version : quote.version + 1 })
+        .set({ ...values, writtenAt: sql`now()`, version: isDraft ? quote.version : quote.version + 1 })
         .where(eq(quotes.id, id));
       yield* writer.delete(quoteItems).where(eq(quoteItems.quoteId, id));
       yield* addLines(id, Array.map(input.lines, written));
@@ -648,8 +647,8 @@ const fulfil = Effect.fnUntraced(function* (
   const order = yield* orderOf(quote.id);
   const place = Effect.fnUntraced(function* ({ held }: Pick<Order, "held">) {
     yield* Orders.admit;
-    const kept = yield* HeldOrders.open(held);
-    const { invoice, order: placed } = yield* HeldOrders.place(kept, {
+    const opened = yield* HeldOrders.open(held);
+    const { invoice, order: placed } = yield* HeldOrders.place(opened, {
       announce: notify,
       ...(beginsAtOnce === undefined ? {} : { beginsAtOnce }),
       notes,
@@ -660,7 +659,7 @@ const fulfil = Effect.fnUntraced(function* (
     // What was filled in is kept with the services and the domains from now on.
     yield* writer.delete(quoteOrders).where(eq(quoteOrders.quoteId, quote.id));
     if (Predicate.isNotNull(wanted) && wanted !== invoice.dueOn) yield* Invoices.defer(invoice.id, wanted);
-    if (kept.isByStaff) yield* Acceptance.acceptOwn(placed.id);
+    if (opened.isByStaff) yield* Acceptance.acceptOwn(placed.id);
     return invoice;
   });
   const raiseAll = raise(lines, dueOn, change?.orderId ?? sold?.order.id);
@@ -1003,11 +1002,11 @@ export const staffList = Effect.fn("Quotes.staffList")(function* ({ stage, ...fi
 /** The IDs of the quotes that match, for a query about something else of them. */
 export const thoseThatMatch = Effect.fnUntraced(function* ({ stage, ...filter }: QuoteSelection) {
   const { read } = yield* Database;
-  const asked = yield* reckoned(filter);
+  const selected = yield* reckoned(filter);
   return read
     .select({ id: quotes.id })
     .from(quotes)
-    .where(and(meant(quotes, asked), stage === undefined ? undefined : eq(quotes.stage, stage)));
+    .where(and(meant(quotes, selected), stage === undefined ? undefined : eq(quotes.stage, stage)));
 });
 
 /** So many of those that match at most, the newest first. */
