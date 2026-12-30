@@ -1117,6 +1117,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
           "content.countAnnouncementView",
           "content.missed",
           "content.countView",
+          "billing.openInvoice",
           "store.followNames",
           "store.quote",
           "services.look",

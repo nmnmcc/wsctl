@@ -2754,6 +2754,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       draft: "https://kopie.toechter.example/",
       costs: { terms: { _tag: "Hours", rate: null }, hours: 8 },
       ticketId: null,
+      invoiceId: null,
       taskListId: null,
       tasks: Array.map(
         [

@@ -135,6 +135,10 @@ export const FailedPayment = Schema.Struct({
   cause: Schema.NullOr(FailureCause),
 });
 
+/** The same for staff, in the words of the provider, which have its own code for the reason where it tells one. */
+export const StaffFailedPayment = Schema.Struct({ ...FailedPayment.fields, said: Schema.String });
+export type StaffFailedPayment = typeof StaffFailedPayment.Type;
+
 /** An invoice as its customer sees it, and what corrects it. All amounts are in the currency of the total. */
 export const InvoiceView = Schema.Struct({
   ...InvoiceEntry.fields,

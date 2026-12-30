@@ -397,7 +397,7 @@ const listedTerms = Effect.fnUntraced(function* (list: TaskLists.TaskList | null
 });
 
 export const create = Effect.fn("Projects.create")(function* (
-  { costs, tasks, ticketId, ...input }: ProjectInput,
+  { costs, invoiceId, tasks, ticketId, ...input }: ProjectInput,
   member: Member,
 ) {
   yield* switchedOn;
@@ -430,6 +430,7 @@ export const create = Effect.fn("Projects.create")(function* (
     },
   );
   yield* billPrice(project);
+  if (invoiceId !== null) yield* linkInvoice(project.id, invoiceId, member);
   return project.id;
 });
 

@@ -222,6 +222,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCancelled: () => "Rechnungsentwurf storniert",
   InvoiceCreated: ({ invoice: number, total }) => `Rechnung ${number} über ${format.money(total)} erstellt`,
   InvoiceIssued: ({ invoice: number }) => `Rechnung ${number} ausgestellt`,
+  InvoiceOpened: ({ invoice: number }) => `Rechnung ${number} geöffnet`,
   InvoiceEdited: ({ invoice: number }) => `Rechnung ${number} bearbeitet`,
   InvoiceReduced: ({ invoice: number }) => `Posten aus Rechnung ${number} entfernt`,
   InvoiceCancelled: ({ invoice: number }) => `Rechnung ${number} storniert`,

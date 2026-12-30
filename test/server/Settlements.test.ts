@@ -138,7 +138,7 @@ layer(World.layer, { buildPerTest: true })("What a provider sends to the bank", 
       assert(entry !== undefined);
       const match = World.onAccount(
         customerId,
-        BankEntries.match({ entries: [entry.id], invoices: [], waives: false, remembers: false }),
+        BankEntries.match({ entries: [entry.id], invoices: [], waives: false, remembers: false, notify: true }),
       ).pipe(grace);
       World.isWith(yield* Effect.flip(match), { rule: "bank_entry_settled" });
       yield* operation(BankEntries.setAside({ entries: [entry.id], isIgnored: false })).pipe(grace);

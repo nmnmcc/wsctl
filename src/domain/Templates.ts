@@ -806,6 +806,10 @@ export const OwnTemplateView = Schema.Struct({
 });
 export type OwnTemplateView = typeof OwnTemplateView.Type;
 
+/** A template of the operator's own by its name. */
+export const OwnTemplateName = Schema.Struct({ id: TemplateId, name: OwnTemplateInput.fields.name });
+export type OwnTemplateName = typeof OwnTemplateName.Type;
+
 /** A mail as it arrives. The text and the HTML say the same. */
 export const Rendition = Schema.Struct({
   subject: Schema.String,

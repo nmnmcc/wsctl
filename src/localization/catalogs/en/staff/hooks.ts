@@ -114,6 +114,7 @@ export const hooks = {
     OrderMarkedFraud: "Order marked as fraudulent",
     InvoiceCreated: "Invoice created",
     InvoiceIssued: "Draft invoice issued",
+    InvoiceOpened: "Invoice opened",
     InvoiceEdited: "Invoice edited",
     InvoiceReduced: "Items removed from an invoice",
     InvoicePaid: "Invoice paid",

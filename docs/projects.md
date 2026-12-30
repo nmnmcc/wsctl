@@ -23,7 +23,7 @@ their own. The mails about
 a project in **Operations → Logs** and at its customer are for the same people.
 
 **New project** asks for all of it at once: what it is, what it costs, and its tasks. One that comes from a ticket starts
-from **New project** under **Related** on the page of the ticket. It is linked to the ticket, and its customer and its
+from **New project** under **Related** on the page of the ticket, and one that comes from an invoice from the menu of the invoice. It is linked to the ticket, and its customer and its
 service are those of the ticket. The pages of a customer, of a ticket and of an
 invoice show their
 projects.

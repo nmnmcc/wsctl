@@ -107,6 +107,7 @@ export const hooks: StaffTexts["hooks"] = {
     OrderMarkedFraud: "订单被标记为欺诈",
     InvoiceCreated: "已创建账单",
     InvoiceIssued: "草稿已开具为账单",
+    InvoiceOpened: "账单已打开",
     InvoiceEdited: "已修改账单",
     InvoiceReduced: "已移除账单中的项目",
     InvoicePaid: "账单已付清",

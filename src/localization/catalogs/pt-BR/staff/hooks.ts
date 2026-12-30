@@ -123,6 +123,7 @@ export const hooks: StaffTexts["hooks"] = {
     OrderMarkedFraud: "Pedido marcado como fraude",
     InvoiceCreated: "Fatura criada",
     InvoiceIssued: "Rascunho emitido como fatura",
+    InvoiceOpened: "Fatura aberta",
     InvoiceEdited: "Fatura editada",
     InvoiceReduced: "Itens removidos de uma fatura",
     InvoicePaid: "Fatura paga",

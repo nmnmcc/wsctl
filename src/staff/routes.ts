@@ -689,7 +689,12 @@ export const StaffRoute = Route.union({
   }),
   Tasks: Route.make("/admin/projects/tasks", { search: { ...ProjectTaskFilter.fields, saving } }),
   NewProject: Route.make("/admin/projects/new", {
-    search: { customer: Schema.optionalKey(CustomerId), ticket: Schema.optionalKey(TicketId) },
+    search: {
+      customer: Schema.optionalKey(CustomerId),
+      ticket: Schema.optionalKey(TicketId),
+      /** The invoice of the customer that it shows. */
+      invoice: Schema.optionalKey(InvoiceId),
+    },
   }),
   Project: Route.make("/admin/projects/:id", {
     params: { id: ProjectId },

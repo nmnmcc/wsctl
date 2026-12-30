@@ -756,7 +756,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       const invoices = Array.make(yield* raised("Work"), yield* raised("More work"));
       yield* World.setRules({ mailsCarryDocuments: false });
       const enclosuresOf = flow(yield* Enclosures, Effect.flatten);
-      const reminder = { _tag: "PaymentReminder", invoices, payableId: null } as const;
+      const reminder = { _tag: "PaymentReminder", invoices, payableId: null, templateId: null } as const;
       assert.lengthOf(yield* enclosuresOf({ ...reminder, isEnclosed: true }), 2);
       assert.deepStrictEqual(yield* enclosuresOf({ ...reminder, isEnclosed: false }), []);
     }),

@@ -826,8 +826,10 @@ total, less credit notes, plus debit notes. Only then are services extended, set
 A payment has a reference, and the same reference of the same payment provider is booked only once, however often it is
 told. For money that comes without a payment provider, staff use **Record payment** on the page of the invoice. The
 amount is what is still open, and what is more than that becomes credit. The same rule protects you from entering one
-transfer twice: as soon as you type a reference that a payment has already, that payment is shown below it. Cash and
-cheques have no number: choose **Other**, say which, and leave the reference empty, and wsctl gives the payment a number. A
+transfer twice: as soon as you type a reference that a payment has already, that payment is shown below it. Without a
+reference it is one of the same customer, day, way and amount. A transfer can be entered without one, and wsctl gives it a number.
+So it does with cash and cheques: choose **Other** for them, and say which. Only for a provider that tells of its payments by
+itself, such as Stripe, the reference is needed, or the payment would be booked once more when it does. A
 program writes `{ "other": "Cash" }` as the `gateway`, where the name of a provider would stand.
 The day of the payment is the day on which the money arrived, which may be before today, and reports count it there.
 Above the button stands what will come of it: whether the invoice is paid, which automatic charge is called off, what
@@ -1277,7 +1279,8 @@ All others wait under **Unmatched**:
    their drafts and their credit. Each invoice gets what it needs as long as there is money left, and you can change how much.
 3. If there is too little, choose what becomes of the difference: **Waive** takes it back with a credit note, and **Leave unpaid**
    leaves the invoice open. What no invoice gets becomes credit of the customer.
-4. Look at the effects, such as a service that runs again, and choose **Match**. The customer gets the receipt as for any payment.
+4. Look at the effects, such as a service that runs again, and choose **Match**. The customer gets one mail for each payment that
+   you match, and one for an invoice that is issued by it and not paid in full. Without the tick at **Send email** they get none.
 
 So that nobody is reminded of what they have paid, unmatched money is on the page of an unpaid invoice and beside its customer
 under **Overdue** if it is probably from them: its payer was remembered for them, or else its text names one of their unpaid
@@ -1341,7 +1344,16 @@ The page of an invoice says at its head how many days it is late, and with what 
 there, as it cannot be charged. The line below leads from the last reminder, the last overdue notice and the last charge that
 failed to what comes next if nobody pays: a charge, a notice, a late fee, the suspension of what it is for.
 
-**Failed payments** has each attempt with its reason. **Activity log** has who did what, and which mails went to whom.
+**Failed payments** has each attempt with its provider, its payment method and its reason, and below that the code and the words
+of the provider, which only staff see. **Activity log** has who did what, and which mails went to whom.
+
+The course of an unpaid invoice also says when the customer last opened it on its page. That counts once a day for each person of
+the account, and not for staff who look at the account. Whoever only reads the mail or the PDF is not seen, so an invoice without
+that line may well have been read.
+
+**Related** leads to up to five other unpaid invoices of the customer with what is left to pay of each, and says in which format
+the invoice goes out as an e-invoice, if its recipient gets one. **New project** in the menu begins a
+[project](projects.md) that is linked to the invoice.
 
 ### Reminders of your own
 
@@ -1351,7 +1363,8 @@ them, up to the 20 invoices that have been due for longest, and press **Send rem
 
 A customer gets one mail about all of their invoices that you have chosen, whatever the automatic reminders do. With **Payment
 link** it leads to one page where all of them are paid at once, and with **Invoices as PDF** they go along as files, which is
-ticked at first if other mails have them too. If the customer has named a day on which they pay, enter it as **Agreed payment date**. Until that day has passed
+ticked at first if other mails have them too. **Template** has the usual text and those of your own templates about invoices that
+need no more than a reminder tells. If the customer has named a day on which they pay, enter it as **Agreed payment date**. Until that day has passed
 
 - they get no reminders, are not charged and pay no late fee,
 - what the invoices are for is neither suspended nor deleted, and
@@ -1359,7 +1372,7 @@ ticked at first if other mails have them too. If the customer has named a day on
 
 If the money is not there by then, everything goes on the next day, and the log says so.
 
-Before you send it, the form shows the **Effects**: how many mails go out, and which services are suspended on another day than
+Before you send it, the form shows who gets it, with their addresses, and the **Effects**: how many mails go out, and which services are suspended on another day than
 before. wsctl finds them out by doing all of it and taking it back again, so they are what will happen, as long as nothing else
 changes meanwhile. An invoice that is paid, on its way or in collection cannot be reminded of, and neither can one that the
 customer objects to or whose charge they have postponed.

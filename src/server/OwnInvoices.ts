@@ -20,6 +20,7 @@ import {
   type OwnInvoiceSummary,
   type OwnInvoiceView,
   type Scheduled,
+  type StaffFailedPayment,
 } from "#domain/Invoices";
 import { pageOf, size } from "#domain/Page";
 import type { Receivers } from "#domain/Payments";
@@ -30,6 +31,7 @@ import type { HostName } from "#domain/Text";
 import { paidWith as paidWithIn } from "#localization/Cells";
 import { purchasesName } from "#localization/Purchases";
 
+import { Actor } from "./Actor.ts";
 import * as Ahead from "./Ahead.ts";
 import * as Billing from "./Billing.ts";
 import * as Contacts from "./Contacts.ts";
@@ -39,10 +41,11 @@ import { after, comingTo, folded, given, matching, naming, searchable } from "./
 import * as Holds from "./Holds.ts";
 import * as InvoiceList from "./InvoiceList.ts";
 import * as Ledger from "./Ledger.ts";
+import * as Limits from "./Limits.ts";
 import { addressesOf } from "./mail/Readers.ts";
 import * as Modules from "./Modules.ts";
 import * as Objections from "./Objections.ts";
-import { Account, accountMoney, asked, Office } from "./Operation.ts";
+import { Account, accountMoney, asked, auditAccount, Office } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import * as OwnCharges from "./OwnCharges.ts";
 import * as OwnFiles from "./OwnFiles.ts";
@@ -177,7 +180,7 @@ export const list = Effect.fn("OwnInvoices.list")(function* (filter: OwnInvoiceF
   return pageOf(yield* find(filter, size + 1));
 });
 
-/** What was tried to pay an invoice in vain, the latest first. */
+/** What was tried to pay an invoice in vain, the latest first, as staff are told of it. */
 export const failuresOf = Effect.fnUntraced(function* (id: InvoiceId) {
   const { read } = yield* Database;
   const found = yield* read.query.activities.findMany({
@@ -190,13 +193,14 @@ export const failuresOf = Effect.fnUntraced(function* (id: InvoiceId) {
     limit: size,
   });
   const explain = yield* OwnCharges.explained;
-  return Array.flatMap(found, ({ activity, createdAt: at, id: key }): OwnInvoiceView["failures"] => {
+  return Array.flatMap(found, ({ activity, createdAt: at, id: key }): ReadonlyArray<StaffFailedPayment> => {
     if (activity._tag === "PaymentFailed") {
-      const { cause, gateway } = activity;
-      return [{ id: key, at, gateway, cause, method: "", payMethodId: null, amount: null }];
+      const { cause, gateway, reason: said } = activity;
+      return [{ id: key, at, gateway, cause, method: "", payMethodId: null, amount: null, said }];
     }
     if (activity._tag !== "ChargeFailed") return [];
-    return [{ id: key, at, ...Struct.pick(activity, ["gateway", "method", "amount"]), ...explain(activity, at) }];
+    const { amount, gateway, method, reason: said } = activity;
+    return [{ id: key, at, gateway, method, amount, said, ...explain(activity, at) }];
   });
 });
 
@@ -288,12 +292,31 @@ export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
     objecting: yield* Objections.view(invoice),
     taxIdCheck: yield* taxIdCheckOf(invoice),
     links: yield* PaymentLinks.openFor(id),
-    failures: yield* failuresOf(id),
+    failures: Array.map(yield* failuresOf(id), Struct.omit(["said"])),
     lastFailed: invoice.lastFailed,
     steps: yield* Ahead.stepsOf(id),
     fromCredit: yield* fromCreditOf([id]),
     receipt: yield* receiversOf([id]),
   } satisfies OwnInvoiceView;
+});
+
+/**
+ * Keeps that somebody of the account has opened an invoice. It is the same visit for a day. Staff who look at the account
+ * have not opened it for the customer, and once it is paid nobody asks whether it was read.
+ */
+export const opened = Effect.fn("OwnInvoices.opened")(function* (id: InvoiceId) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const actor = yield* Actor;
+  const invoice = yield* asked(
+    read.query.invoices.findFirst({
+      columns: { id: true, number: true, status: true },
+      where: { id, customerId: customer.id, ...Billing.issued },
+    }),
+  );
+  if (actor._tag !== "User" || invoice.status !== "unpaid") return;
+  if (!(yield* Limits.isFirst(["open invoice", id, actor.id], "1 day"))) return;
+  yield* auditAccount({ _tag: "InvoiceOpened", ...Ledger.reference(invoice) });
 });
 
 /** How the amounts of an invoice come about, as a file for a spreadsheet. */

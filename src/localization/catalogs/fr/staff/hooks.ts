@@ -122,6 +122,7 @@ export const hooks: StaffTexts["hooks"] = {
     OrderMarkedFraud: "Commande signalée comme frauduleuse",
     InvoiceCreated: "Facture créée",
     InvoiceIssued: "Brouillon émis comme facture",
+    InvoiceOpened: "Facture ouverte",
     InvoiceEdited: "Facture modifiée",
     InvoiceReduced: "Lignes retirées d’une facture",
     InvoicePaid: "Facture payée",

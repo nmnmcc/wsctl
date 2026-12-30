@@ -483,15 +483,16 @@ export const feeIn = <E, R>(
 const nameFor = (name: string) => (name === "" ? Tokens.text(10, "0123456789") : Effect.succeed(name));
 
 /**
- * Refuses money without the number that a bank or a payment provider gave it, or it would be booked once more when the
- * provider tells of it. Ways that staff name themselves, such as cash, have none.
+ * Refuses money without the number that a payment provider gave it, or it would be booked once more when the provider
+ * tells of it. Nobody tells of a transfer by itself, and ways that staff name themselves, such as cash, have no number.
  */
 export const checkReference = Effect.fnUntraced(function* ({
   gateway,
   reference: name,
 }: Pick<Payment, "gateway" | "reference">) {
-  const { gateway: providers } = yield* Registry;
-  return name === "" && providers.has(gateway) ? yield* refuse("payment_without_reference") : undefined;
+  const provider = (yield* Registry).gateway.get(gateway);
+  const isToldOf = provider !== undefined && provider.nature.means !== "transfer";
+  return name === "" && isToldOf ? yield* refuse("payment_without_reference") : undefined;
 });
 
 /** Enters money that moved into the books. What became of it is entered next. */

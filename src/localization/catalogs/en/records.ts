@@ -130,6 +130,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCancelled: () => "Cancelled an invoice draft",
   InvoiceCreated: ({ invoice: number, total }) => `Created invoice ${number} for ${format.money(total)}`,
   InvoiceIssued: ({ invoice: number }) => `Issued invoice ${number}`,
+  InvoiceOpened: ({ invoice: number }) => `Opened invoice ${number}`,
   InvoiceEdited: ({ invoice: number }) => `Edited invoice ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Removed items from invoice ${number}`,
   InvoiceCancelled: ({ invoice: number }) => `Cancelled invoice ${number}`,

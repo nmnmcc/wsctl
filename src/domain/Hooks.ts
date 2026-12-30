@@ -102,6 +102,7 @@ export const needsOfEvent = {
   InvoiceReopened: "billing",
   CreditNoteIssued: "billing",
   DebitNoteIssued: "billing",
+  InvoiceOpened: "billing",
   LateFeeAdded: "billing",
   PaymentReceived: "billing",
   PaymentRefunded: "billing",

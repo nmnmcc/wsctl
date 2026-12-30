@@ -268,6 +268,8 @@ export const Message = Schema.TaggedUnion({
     invoices: Schema.NonEmptyArray(InvoiceId),
     payableId: Schema.NullOr(PayableId),
     isEnclosed: Schema.Boolean,
+    /** The template of the operator's own whose words it has, if one was chosen. */
+    templateId: Schema.NullOr(TemplateId),
   },
   /** Asks for the payment of several invoices at once. */
   PaymentRequested: { payableId: PayableId, isEnclosed: Schema.Boolean },

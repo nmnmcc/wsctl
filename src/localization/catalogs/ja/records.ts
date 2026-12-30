@@ -216,6 +216,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCancelled: () => "請求書の下書きを取消",
   InvoiceCreated: ({ invoice: number, total }) => `請求書 ${number}（${format.money(total)}）を作成`,
   InvoiceIssued: ({ invoice: number }) => `請求書 ${number} を発行`,
+  InvoiceOpened: ({ invoice: number }) => `請求書 ${number} を閲覧`,
   InvoiceEdited: ({ invoice: number }) => `請求書 ${number} を編集`,
   InvoiceReduced: ({ invoice: number }) => `請求書 ${number} から明細を削除`,
   InvoiceCancelled: ({ invoice: number }) => `請求書 ${number} を取消`,

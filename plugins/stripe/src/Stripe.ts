@@ -163,6 +163,13 @@ const causeOf = ({ code, decline_code: declined }: typeof Trouble.Type) =>
     () => (Predicate.isNullish(code) ? undefined : ("declined" as const)),
   );
 
+/** What Stripe said, with its code for it, by which staff find in its documentation what to do. */
+const saidOf = ({ code, decline_code: declined, message }: typeof Trouble.Type, otherwise: string) => {
+  const named = declined ?? code ?? "";
+  const words = message ?? otherwise;
+  return named === "" ? words : `${named}: ${words}`;
+};
+
 const Customer = Schema.Struct({ id: Schema.String, metadata: Metadata });
 
 const Session = Schema.Struct({
@@ -344,7 +351,7 @@ const outcomeOf = (intent: typeof DetailedIntent.Type): ReadonlyArray<Gateway.Ev
   if (intent.status === "processing") return [{ _tag: "Pending", ...payment }];
   if (intent.status === "requires_payment_method" || intent.status === "canceled") {
     const trouble = intent.last_payment_error ?? {};
-    return [{ _tag: "Failed", ...payment, reason: trouble.message ?? intent.status, cause: causeOf(trouble) }];
+    return [{ _tag: "Failed", ...payment, reason: saidOf(trouble, intent.status), cause: causeOf(trouble) }];
   }
   if (intent.status !== "succeeded") return [];
   // Stripe tells the fee in the currency that it pays the operator in. The
@@ -660,10 +667,9 @@ const connect = (client: HttpClient.HttpClient, secretKey: Redacted.Redacted) =>
     // The words of Stripe would repeat a part of the key.
     if (answer.status === 401) return yield* Failure.refused("Stripe does not accept the secret key.");
     const { error } = yield* Http.json(Problem)(answer);
-    const detail = error.message ?? error.type;
     return yield* error.type === "card_error"
-      ? Failure.refused(detail, causeOf(error))
-      : Gateway.failure(answer.status, detail);
+      ? Failure.refused(saidOf(error, error.type), causeOf(error))
+      : Gateway.failure(answer.status, error.message ?? error.type);
   });
 
   const get = <S extends Schema.Constraint>(schema: S, path: string, parameters: UrlParams.Input = {}) =>

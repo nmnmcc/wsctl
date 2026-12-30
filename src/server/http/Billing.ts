@@ -47,6 +47,7 @@ import * as Renewals from "../Renewals.ts";
 import * as Rewriting from "../Rewriting.ts";
 import * as Several from "../Several.ts";
 import * as Simulation from "../Simulation.ts";
+import * as Templates from "../Templates.ts";
 import * as Transactions from "../Transactions.ts";
 import * as Ways from "../Ways.ts";
 import * as Withdrawals from "../Withdrawals.ts";
@@ -101,6 +102,7 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
     scheduled: () => Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(OwnInvoices.scheduled(session))),
     owed: () => readOwn(OwnInvoices.owed),
     invoice: ({ params }) => readOwn(OwnInvoices.view(params.id)),
+    openInvoice: ({ params }) => changeOwn(OwnInvoices.opened(params.id)),
     calculationFile: ({ params }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) =>
         Effect.map(readOwn(OwnInvoices.calculation(session, params.id)), send),
@@ -251,6 +253,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     resendInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.resend(params.id))),
     debtors: ({ query }) => inquiry(Debtors.list(query)),
     remind: ({ payload: { invoices, ...reminder } }) => Debtors.send(invoices, reminder),
+    reminderTemplates: () => inquiry(Templates.wordingFor("Invoice", "PaymentReminder")),
     foreseeReminders: ({ payload: { invoices, ...reminder } }) => Debtors.foresee(invoices, reminder),
     resendSeveral: ({ payload }) => Billing.onEach(payload.invoices, Billing.resend),
     hold: ({ payload: { invoices, ...holding } }) => Holding.hold(invoices, holding),

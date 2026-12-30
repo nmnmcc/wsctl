@@ -323,7 +323,7 @@ export const rule: Messages["rule"] = {
   payment_handed_over: "Paiement déjà remis au comptable ; seule la note est modifiable",
   payment_in_future: "Date de paiement postérieure à aujourd’hui",
   payment_refunded: "Une partie du paiement a été remboursée ; son montant est définitif",
-  payment_without_reference: "Référence de la banque ou du prestataire de paiement manquante",
+  payment_without_reference: "Référence du prestataire de paiement manquante",
   payment_under_way: "Paiement de cette facture déjà en cours",
   transfer_not_awaited: "Aucun virement n’est plus attendu pour cette facture",
   charge_not_automatic: "Le client ne paie pas automatiquement",

@@ -1606,7 +1606,7 @@ const abouts = {
       }),
     };
   }),
-  PaymentReminder: Effect.fnUntraced(function* ({ invoices: ids, payableId }) {
+  PaymentReminder: Effect.fnUntraced(function* ({ invoices: ids, payableId, templateId }) {
     const { read } = yield* Database;
     const { today } = yield* Office;
     const invoices = yield* read.query.invoices.findMany({
@@ -1618,7 +1618,13 @@ const abouts = {
     const [{ customer, dueOn, hold }] = invoices;
     const transfer = payableId === null ? null : yield* transferOf(payableId, customer.id);
     const link = payableId === null ? "" : (yield* Payables.pageOf({ id: payableId })).href;
+    // One that was deleted meanwhile leaves the words of a payment reminder.
+    const template =
+      templateId === null
+        ? undefined
+        : yield* read.query.mailTemplates.findFirst({ where: { id: templateId }, with: { files: true } });
     return {
+      template,
       facts: (wording) => {
         const { format } = wording;
         return {

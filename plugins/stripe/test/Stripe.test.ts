@@ -519,7 +519,7 @@ layer(database())("Notifications of Stripe", (it) => {
             status: '"requires_payment_method"',
             last_payment_error: '{"code":"account_closed","message":"The account is closed."}',
           },
-          { _tag: "Failed", ...payment, reason: "The account is closed.", cause: "closed" },
+          { _tag: "Failed", ...payment, reason: "account_closed: The account is closed.", cause: "closed" },
         ],
         [
           { status: '"canceled"', last_payment_error: "null" },

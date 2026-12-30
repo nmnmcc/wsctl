@@ -107,6 +107,7 @@ export const hooks: StaffTexts["hooks"] = {
     OrderMarkedFraud: "不正注文としての処理",
     InvoiceCreated: "請求書の作成",
     InvoiceIssued: "下書きからの請求書の発行",
+    InvoiceOpened: "請求書の閲覧",
     InvoiceEdited: "請求書の編集",
     InvoiceReduced: "請求書からの明細の削除",
     InvoicePaid: "請求書の支払い完了",

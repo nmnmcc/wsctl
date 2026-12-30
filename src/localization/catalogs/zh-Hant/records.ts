@@ -216,6 +216,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCancelled: () => "取消帳單草稿",
   InvoiceCreated: ({ invoice: number, total }) => `建立帳單 ${number}，金額 ${format.money(total)}`,
   InvoiceIssued: ({ invoice: number }) => `開立帳單 ${number}`,
+  InvoiceOpened: ({ invoice: number }) => `開啟帳單 ${number}`,
   InvoiceEdited: ({ invoice: number }) => `修改帳單 ${number}`,
   InvoiceReduced: ({ invoice: number }) => `移除帳單 ${number} 中的部分項目`,
   InvoiceCancelled: ({ invoice: number }) => `取消帳單 ${number}`,

@@ -317,7 +317,7 @@ export const rule: Messages["rule"] = {
   payment_handed_over: "Payment already handed over to the accountant; only the note can change",
   payment_in_future: "Payment date later than today",
   payment_refunded: "Part of the payment was refunded; its amount is final",
-  payment_without_reference: "Reference of the bank or payment provider missing",
+  payment_without_reference: "Reference of the payment provider missing",
   payment_under_way: "Payment for this invoice already under way",
   transfer_not_awaited: "Transfer for this invoice no longer expected",
   charge_not_automatic: "Customer does not pay automatically",

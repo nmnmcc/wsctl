@@ -318,7 +318,7 @@ export const rule: Messages["rule"] = {
   payment_handed_over: "Zahlung bereits an die Buchhaltung übergeben; nur der Vermerk ist änderbar",
   payment_in_future: "Zahlungsdatum nach dem heutigen Tag",
   payment_refunded: "Ein Teil der Zahlung wurde erstattet; der Betrag steht fest",
-  payment_without_reference: "Referenz der Bank oder des Zahlungsanbieters fehlt",
+  payment_without_reference: "Referenz des Zahlungsanbieters fehlt",
   payment_under_way: "Zahlung für diese Rechnung bereits unterwegs",
   transfer_not_awaited: "Auf eine Überweisung für diese Rechnung wird nicht mehr gewartet",
   charge_not_automatic: "Kein automatischer Einzug beim Kundenkonto",

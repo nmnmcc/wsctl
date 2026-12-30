@@ -11,9 +11,11 @@ import {
   type LastMail,
   mostOverdue,
   type Reminder,
+  type ReminderPreview,
 } from "#domain/Debtors";
+import { NotFound } from "#domain/Errors";
 import { isPaying, isRemindable } from "#domain/Hold";
-import type { CustomerId, InvoiceId } from "#domain/Ids";
+import type { CustomerId, InvoiceId, PayableId } from "#domain/Ids";
 import type { MessageName } from "#domain/Message";
 import { size } from "#domain/Page";
 
@@ -28,11 +30,22 @@ import { contentsOf } from "./InvoiceContents.ts";
 import * as InvoiceList from "./InvoiceList.ts";
 import * as Jobs from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
+import { addressesOf } from "./mail/Readers.ts";
 import * as Mergers from "./Mergers.ts";
-import { Account, accountMoney, auditAccount, customerOf, Office, operation, withAccount } from "./Operation.ts";
+import {
+  Account,
+  accountMoney,
+  auditAccount,
+  customerOf,
+  inquiry,
+  Office,
+  operation,
+  withAccount,
+} from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
 import * as Several from "./Several.ts";
+import * as Templates from "./Templates.ts";
 import { termsOf } from "./Terms.ts";
 import * as Unmatched from "./Unmatched.ts";
 import * as Ways from "./Ways.ts";
@@ -185,23 +198,30 @@ const refuseClosed = ({ hold, status }: Ledger.Invoice) => {
   return isRemindable(hold?._tag) ? Effect.void : Ledger.refuse("invoice_on_hold");
 };
 
-/** Reminds the customer of some of their invoices in one mail, and gives them time until the day that they have named. */
-const remind = Effect.fn("Debtors.remind")(function* (
+/** The mail about some invoices of one customer. */
+const mailOf = (
   ids: Array.NonEmptyReadonlyArray<InvoiceId>,
-  { hasLink, isEnclosed, until }: Reminder,
-) {
+  { isEnclosed, templateId }: Reminder,
+  payableId: PayableId | null,
+) => ({ _tag: "PaymentReminder", invoices: ids, payableId, isEnclosed, templateId }) as const;
+
+/** Makes sure that the words that are wanted are there and are fit for a reminder. */
+const checkWording = Effect.fnUntraced(function* ({ templateId }: Reminder) {
+  const fitting = yield* Templates.wordingFor("Invoice", "PaymentReminder");
+  const isThere = templateId === null || Array.some(fitting, ({ id }) => id === templateId);
+  return isThere ? undefined : yield* new NotFound();
+});
+
+/** Reminds the customer of some of their invoices in one mail, and gives them time until the day that they have named. */
+const remind = Effect.fn("Debtors.remind")(function* (ids: Array.NonEmptyReadonlyArray<InvoiceId>, reminder: Reminder) {
+  const { hasLink, until } = reminder;
   const { customer } = yield* Account;
   const found = yield* Effect.forEach(ids, Ledger.invoiceOf);
   yield* Effect.forEach(found, refuseClosed, { discard: true });
   if (until !== null) yield* Effect.forEach(found, (invoice) => Holds.promise(invoice, until), { discard: true });
   const [only, ...others] = ids;
   const together = Array.isReadonlyArrayEmpty(others) ? Effect.succeed(only) : Payables.gather({ invoices: ids });
-  yield* Jobs.mailCustomer(customer.id, {
-    _tag: "PaymentReminder",
-    invoices: ids,
-    payableId: hasLink ? yield* together : null,
-    isEnclosed,
-  });
+  yield* Jobs.mailCustomer(customer.id, mailOf(ids, reminder, hasLink ? yield* together : null));
   const amount = yield* accountMoney(Payables.balanceOf(found));
   return yield* auditAccount({ _tag: "PaymentReminded", invoices: Array.map(found, Ledger.nameOf), amount });
 });
@@ -222,6 +242,7 @@ export const charge = Effect.fn("Debtors.charge")(function* (id: InvoiceId) {
 
 /** Reminds the customers of some invoices, each in one mail. Answers the invoices of those who were not reminded. */
 export const send = Effect.fn("Debtors.send")(function* (ids: ReadonlyArray<InvoiceId>, reminder: Reminder) {
+  yield* inquiry(checkWording(reminder));
   const owners = yield* Billing.ownersOf(ids);
   const refused = yield* Several.each(owners, ({ id, invoices: own }) =>
     operation(withAccount(id)(remind(own, reminder))),
@@ -229,12 +250,19 @@ export const send = Effect.fn("Debtors.send")(function* (ids: ReadonlyArray<Invo
   return Array.flatMap(refused, ({ id: { invoices: own }, ...why }) => Array.map(own, (id) => ({ id, ...why })));
 });
 
-/** What such reminders would bring with them. */
+/** What such reminders would bring with them, and whom they would reach. */
 export const foresee = Effect.fn("Debtors.foresee")(function* (ids: ReadonlyArray<InvoiceId>, reminder: Reminder) {
+  yield* inquiry(checkWording(reminder));
+  const owners = yield* Billing.ownersOf(ids);
   const found = yield* Effect.forEach(
-    yield* Billing.ownersOf(ids),
+    owners,
     ({ id, invoices: own }) => Consequences.foreseen([id], withAccount(id)(remind(own, reminder))),
     { concurrency: 4 },
   );
-  return Consequences.together(found);
+  const readers = yield* inquiry(
+    Effect.forEach(owners, ({ id, invoices: own }) =>
+      Effect.map(addressesOf(id, mailOf(own, reminder, null)), (addresses) => ({ customerId: id, addresses })),
+    ),
+  );
+  return { readers, consequences: Consequences.together(found) } satisfies ReminderPreview;
 });

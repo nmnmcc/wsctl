@@ -1,6 +1,6 @@
 /** An invoice: how it stands and what comes next, what was tried to pay it, what it bills, and in front the ways to pay it. */
 import { Array, DateTime, Schema } from "effect";
-import { Command, Component, Router, UiSchema } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { DownloadButton, LinkButton } from "#components/Button";
@@ -28,7 +28,7 @@ import { clocksOf, orUtc } from "#domain/Zones";
 import { moduleName, paidWith } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 
-import { addresses } from "../../Client.ts";
+import { addresses, aside } from "../../Client.ts";
 import { History } from "../../History.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -47,10 +47,16 @@ import { Payment } from "./Payment.ts";
 import { PurchaseLinks } from "./PurchaseLinks.ts";
 import { ShareForm } from "./ShareForm.ts";
 
+class OpenInvoice extends UiHttpApi.CommandService<OpenInvoice>()("customer/OpenInvoice", {
+  ...aside,
+  group: "billing",
+  endpoint: "openInvoice",
+}) {}
+
 /** It only leads to the forms in front of the page, so it needs nothing itself. */
 const InvoiceMenu = More.make<InvoiceId, string, Readonly<Record<string, never>>>("InvoiceMenu", InvoiceId, {});
 
-const Message = UiSchema.TaggedEnum({ Begun: {}, Finished: {} });
+const Message = UiSchema.TaggedEnum({ Noted: {}, Begun: {}, Finished: {} });
 
 const { Invoice: address } = Router.navigable(CustomerRoute);
 
@@ -72,8 +78,17 @@ export const Invoice = Html.component({
   },
 })
   .make({
-    init: () => null,
+    // A browser that shows it counts, and not whoever only asks for the address.
+    init: ($) =>
+      $.set(null).run(
+        OpenInvoice.make({ params: $.props.route.params }).pipe(
+          // It is for the operator, so its reader does not have to know whether that worked.
+          Command.match({ onSuccess: () => Message.Noted(), onFailure: () => Message.Noted() }),
+          Command.skipOnRestore,
+        ),
+      ),
     update: {
+      Noted: ($) => $.model,
       Begun: ($) =>
         $.run(address.replace({ params: $.props.route.params, search: { payment: "pending" } }).pipe(Command.asNoop)),
       Finished: ($) => $.run(address.replace({ params: $.props.route.params }).pipe(Command.asNoop)),
@@ -484,4 +499,4 @@ export const Invoice = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetInvoice.layer, AwaitPayment.layer]));
+  .pipe(Component.provide([GetInvoice.layer, AwaitPayment.layer, OpenInvoice.layer]));

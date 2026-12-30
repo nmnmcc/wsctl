@@ -222,7 +222,12 @@ export const InvoiceForms = Html.component({
                           fee: fields.cell("fee"),
                           note: fields.cell("note"),
                         },
-                        { currency, direction: "in", hint: billing.money.owing(words.format.money(invoice.balance)) },
+                        {
+                          currency,
+                          customerId: invoice.customer.id,
+                          direction: "in",
+                          hint: billing.money.owing(words.format.money(invoice.balance)),
+                        },
                       ),
                       fields.checkbox(fields.cell("notify"), { label: billing.money.mailTo(email) }),
                       PaymentEffects(h, { props: { id, payment: readPayment(value), email } }),

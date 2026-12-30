@@ -112,6 +112,7 @@ export const hooks: StaffTexts["hooks"] = {
     OrderMarkedFraud: "Bestellung als Betrug markiert",
     InvoiceCreated: "Rechnung erstellt",
     InvoiceIssued: "Entwurf als Rechnung ausgestellt",
+    InvoiceOpened: "Rechnung geöffnet",
     InvoiceEdited: "Rechnung bearbeitet",
     InvoiceReduced: "Posten aus einer Rechnung entfernt",
     InvoicePaid: "Rechnung bezahlt",

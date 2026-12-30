@@ -102,6 +102,8 @@ export const billing = {
       `The customer objects; no reminders, charges or suspensions up to and including ${day}`,
     promiseHint: (day: string) => `No reminders, charges or suspensions up to and including ${day}`,
     awaitNoMore: "Stop waiting",
+    others: "Other unpaid invoices",
+    opened: "Opened",
     awaited: "Payment expected",
     awaitedReference: "Expected payment",
     collectHint: "No reminders, charges, late fees or suspensions",
@@ -311,6 +313,8 @@ export const billing = {
     record: (amount: string) => `Record ${amount}`,
     /** A payment that is in the books under the same number. */
     known: "Already recorded",
+    /** A payment without a number that is like one in the books. */
+    alike: "Same amount already recorded for this day",
     /** What it was before it is put right. */
     before: (amount: string) => `Previously ${amount}`,
     /** What is left to pay of an invoice, below what is paid of it. */

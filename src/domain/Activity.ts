@@ -263,6 +263,8 @@ export const Activity = Schema.TaggedUnion({
   InvoiceReopened: Invoice,
   CreditNoteIssued: { ...Invoice, note: Text, total: Money },
   DebitNoteIssued: { ...Invoice, note: Text, total: Money },
+  /** Its customer has looked at it on its page, before it was paid. */
+  InvoiceOpened: Invoice,
   InvoicePaid: Invoice,
   LateFeeAdded: { ...Invoice, fee: Money },
   PaymentReceived: { ...Invoice, ...Movement, amount: Money, gateway: Text },

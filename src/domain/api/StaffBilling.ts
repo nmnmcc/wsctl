@@ -40,7 +40,7 @@ import {
   CreditSums,
   StaffCreditEntryView,
 } from "../Credit.ts";
-import { Debtor, DebtorFilter, DebtorOrder, Reminder } from "../Debtors.ts";
+import { Debtor, DebtorFilter, DebtorOrder, Reminder, ReminderPreview } from "../Debtors.ts";
 import { Answer, DisputeCounts, DisputeCountsFilter, DisputeEntry, DisputeFilter, DisputeOrder } from "../Disputes.ts";
 import { DisputeView } from "../DisputeView.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
@@ -106,6 +106,7 @@ import { DeliveryView } from "../Peppol.ts";
 import { UpcomingRenewals } from "../Renewals.ts";
 import { Refusals, some } from "../Several.ts";
 import { InvoiceSimulation, MovedSuspension, MovedSuspensionFilter } from "../Simulation.ts";
+import { OwnTemplateName } from "../Templates.ts";
 import { LinesInput, LinesSum } from "../WrittenLines.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -408,10 +409,15 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       payload: Schema.Struct({ invoices, ...Reminder.fields }),
       ...several,
     }).annotate(NeedsOfStaff, "billing.change"),
-    /** Sends nothing. It says what such reminders would bring with them. */
+    /** The templates of the operator's own that a reminder can have: those about an invoice that need no more than one tells. */
+    HttpApiEndpoint.get("reminderTemplates", "/reminders/templates", {
+      success: Schema.Array(OwnTemplateName),
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Sends nothing. It says what such reminders would bring with them, and whom they would reach. */
     HttpApiEndpoint.post("foreseeReminders", "/reminders/consequences", {
       payload: Schema.Struct({ invoices, ...Reminder.fields }),
-      success: Consequences,
+      success: ReminderPreview,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** Sends the mails of several invoices again, one mail for each. */
