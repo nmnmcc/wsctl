@@ -14,6 +14,7 @@ import { Installation } from "./installation.ts";
 import {
   asked,
   browsers,
+  confirm,
   cutOff,
   entryIn,
   holding,
@@ -3354,6 +3355,8 @@ layer(services, {
   it.effect("let staff give a service to another customer who can take it, and say before what comes of it", () =>
     Effect.gen(function* () {
       const office = yield* Office;
+      const { url } = yield* Installation;
+      yield* confirm(office, url, "staff");
       const page = yield* opened(office);
       const problems = listenTo(page);
       yield* asked(() => page.setViewportSize(wide));
