@@ -71,11 +71,18 @@ const contactOf = ({ customerId, email, language, name, rights }: Contact, custo
   getsIn: rights !== null && includes(rights.permissions, "services.access"),
 });
 
-/** People read for themselves in their own language. They have no other conventions than the operator. */
-const userOf = ({ email, language, name }: User, settings: Settings): Reader => ({
+/** Of somebody without an account it is not known where they are, so nothing takes them to be where the operator is. */
+const readsAnywhere = (language: Language, timeZone: string | null = null): Reads => ({
+  language,
+  region: null,
+  timeZone,
+});
+
+/** People read for themselves in their own language, and live where the account does that they have or are a contact of. */
+const userOf = ({ email, language, name }: User, account: Reading | undefined): Reader => ({
   address: email,
   name,
-  reads: { language, region: companyCountry(settings), timeZone: null },
+  reads: account === undefined ? readsAnywhere(language) : { ...customerReads(account), language },
   customerId: null,
   getsIn: false,
 });
@@ -258,8 +265,17 @@ const ofPerson = Person.match({
   }),
   User: Effect.fnUntraced(function* ({ id }) {
     const { read } = yield* Database;
-    const { settings } = yield* Office;
-    return [userOf(yield* asked(read.query.users.findFirst({ where: { id } })), settings)];
+    const { contacts, owned, ...user } = yield* asked(
+      read.query.users.findFirst({
+        where: { id },
+        with: {
+          owned: { orderBy: { id: "asc" }, limit: 1 },
+          contacts: { orderBy: { id: "asc" }, limit: 1, with: { customer: true } },
+        },
+      }),
+    );
+    const accounts = [...owned, ...Array.map(contacts, ({ customer }) => customer)];
+    return [userOf(user, accounts[0])];
   }),
 });
 
@@ -305,10 +321,7 @@ const ofAddresses = Effect.fnUntraced(function* (
     ],
     own,
   );
-  const reads: Reads =
-    account === undefined
-      ? { language: language ?? settings.language, region: companyCountry(settings), timeZone: null }
-      : customerReads(account);
+  const reads: Reads = account === undefined ? readsAnywhere(language ?? settings.language) : customerReads(account);
   const guest = ticket?.guest;
   return Array.map(to, (one) =>
     Option.getOrElse(
@@ -343,7 +356,7 @@ const ofProspect = Effect.fnUntraced(function* (id: QuoteId) {
 
 /** Whoever makes an account at an address, or pays for a customer, of whom nothing else is known. */
 const ofStranger = (address: Email, language: Language, timeZone: string | null = null): ReadonlyArray<Reader> => [
-  { address, name: null, reads: { language, region: null, timeZone }, customerId: null, getsIn: false },
+  { address, name: null, reads: readsAnywhere(language, timeZone), customerId: null, getsIn: false },
 ];
 
 /** Whoever follows the network without an account, and an address that is asked whether somebody there wants to. */
@@ -353,9 +366,7 @@ const ofFollower = Effect.fnUntraced(function* (address: Email, message: Message
     message._tag === "FollowerInvited"
       ? message
       : yield* asked(read.query.followers.findFirst({ where: { email: address } }));
-  return [
-    { address, name: null, reads: { language, region: null, timeZone: null }, customerId: null, getsIn: false },
-  ] satisfies ReadonlyArray<Reader>;
+  return ofStranger(address, language);
 });
 
 const staffWithTheirWork = Database.use(({ read }) =>

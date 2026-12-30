@@ -235,6 +235,53 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       }),
   );
 
+  test.effect("to a person alone tell the time and the country as their account does", () =>
+    Effect.gen(function* () {
+      const japan = CountryCode.make("JP");
+      const tokyo = {
+        country: japan,
+        area: "13",
+        locality: "Chiyoda-ku",
+        district: "",
+        postcode: "100-0005",
+        sortingCode: "",
+        lines: ["1-1-1 Marunouchi"],
+      };
+      yield* World.setRules({ companyName: "Aoi", companyAddress: tokyo, timeZone: "Asia/Tokyo" });
+      const until = DateTime.makeUnsafe("2025-01-15T21:30:00Z");
+      const invitation = Effect.fnUntraced(function* (id: UserId, address: Email) {
+        yield* Post.clear;
+        yield* Post.deliver(
+          { _tag: "PersonAt", person: { _tag: "User", id }, address },
+          { _tag: "Invitation", link: Redacted.make("https://my.example/password/token"), until },
+        );
+        return (yield* Post.onlyLetter).text;
+      });
+      const asha = yield* World.addCustomer("Asha Rao", { address: pune });
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.customers).set({ timeZone: "Asia/Kolkata" }).where(eq(tables.customers.id, asha.id)),
+        ),
+      );
+      const hers = yield* invitation(asha.ownerId, asha.email);
+      assert.include(hers, "16 Jan 2025, 3:00\u00a0am");
+      assert.match(hers, /^Aoi · .* · Japan$/mu);
+
+      const hanako = yield* World.addCustomer("Hanako", { address: tokyo });
+      const atHome = yield* invitation(hanako.ownerId, hanako.email);
+      assert.include(atHome, "GMT+9");
+      assert.match(atHome, /^Aoi · .*100-0005$/mu);
+    }),
+  );
+
+  test.effect("to somebody of whom nothing is known tell the country, too", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyName: "Aoi", companyAddress: pune });
+      yield* Post.deliver({ _tag: "Addresses", customerId: null, to: [guest.guestEmail] }, { _tag: "Welcome" });
+      assert.match((yield* Post.onlyLetter).text, /^Aoi · .* · India$/mu);
+    }),
+  );
+
   test.effect("go where the customer wants them, and to the account if nobody else gets them", () =>
     Effect.gen(function* () {
       const { email: owner, id } = yield* World.addCustomer("Asha Rao", { mailKinds: ["general"] });
