@@ -214,6 +214,32 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("count an answer as given above the list of tickets, for as long as it waits to be sent", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/tickets"), { waitUntil: "networkidle" }));
+      const view = (name: string) =>
+        Effect.map(
+          asked(() => page.locator("main nav").getByRole("link", { name }).locator(".views-count").textContent()),
+          Number,
+        );
+      const seenIn = Effect.all([view("Needs reply"), view("All open")]);
+      const [waiting, all] = yield* seenIn;
+      const write = page.getByRole("region", { name: "Write" });
+      yield* asked(() => write.getByRole("textbox").first().fill("It is done."));
+      yield* asked(() => write.getByRole("button", { name: "Send and close" }).click());
+      const undo = page.locator(".toasts").getByRole("button", { name: "Undo" });
+      yield* asked(() => undo.waitFor());
+      assert.deepStrictEqual(yield* seenIn, [waiting - 1, all - 1]);
+      yield* asked(() => undo.click());
+      yield* asked(() => write.getByRole("textbox").first().waitFor());
+      assert.deepStrictEqual(yield* seenIn, [waiting, all]);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect(
     "take an answer back from the next page, go on with a colleague's, and hear of what they wrote meanwhile",
     () =>
