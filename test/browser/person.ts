@@ -1041,7 +1041,12 @@ const covered = (page: Page) =>
         // A link may go on in the next line, and then the middle of the whole may be beside it.
         const [box] = control.getClientRects();
         if (box === undefined) return [];
-        const there = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        // A message that says what was done goes by itself, and whoever presses waits for that or closes it.
+        const there =
+          document
+            .elementsFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+            // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+            .find((one) => one.closest(".toasts") === null) ?? null;
         // What lies over it is named, as that may be gone again by the time anybody looks.
         return control.contains(there)
           ? []
