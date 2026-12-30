@@ -882,10 +882,11 @@ layer(services, {
 
       yield* asked(() => found.getByRole("button", { name: "Select" }).click());
       yield* asked(() => found.getByRole("button", { name: "Selected" }).waitFor());
-      yield* asked(() => due.getByText("€24.20").waitFor());
+      // The plan brings the domain along.
+      yield* asked(() => due.getByText("€13.20").waitFor());
       // What a domain can have beside its name stands with the add-ons.
       yield* asked(() => page.getByRole("checkbox", { name: /^ID protection/u }).check());
-      yield* asked(() => due.getByText("€27.50").waitFor());
+      yield* asked(() => due.getByText("€16.50").waitFor());
 
       yield* asked(() => page.getByRole("link", { name: "12-month total" }).click());
       const year = page.getByRole("dialog");
@@ -893,10 +894,10 @@ layer(services, {
       yield* asked(() => year.getByRole("columnheader", { name: "Yearly" }).waitFor());
       assert.deepStrictEqual(Array.map(yield* rows, String.replaceAll(/\s+/gu, " ")), [
         "Business €144.00 €120.00",
-        "camille-cuisine.com €10.00 €10.00",
+        "camille-cuisine.com €0.00 €0.00",
         "ID protection €3.00 €3.00",
-        "Consumption tax 10%, Japan €15.70 €13.30",
-        "Total €172.70 €146.30",
+        "Consumption tax 10%, Japan €14.70 €12.30",
+        "Total €161.70 €135.30",
       ]);
       yield* asked(() => page.keyboard.press("Escape"));
       yield* asked(() => year.waitFor({ state: "detached" }));

@@ -222,26 +222,29 @@ layer(services, {
     Effect.gen(function* () {
       const { url } = yield* Installation;
       const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
-      /** Has a session end on a page, and somebody set out from there just before the page hears of it. */
-      const settingOut = Effect.fnUntraced(function* (wanted: string, setOut: string) {
+      /** Has a session end on a page, from where somebody sets out just before the page hears of it, and arrives. */
+      const settingOut = Effect.fnUntraced(function* (wanted: string, setOut: string, arrival: string) {
         yield* signIn(context, url, "customer", lena);
         const page = yield* opened(context);
         yield* asked(() => page.goto(at("/invoices"), { waitUntil: "networkidle" }));
         yield* ready(page);
         yield* asked(() => context.clearCookies());
         // What they want takes longer than the question that tells the page.
-        const told = page.waitForResponse((answer) => answer.status() === 401).then(() => page.waitForTimeout(500));
-        yield* asked(() => page.route(wanted, (route) => told.then(() => route.continue())));
+        const told = page.waitForResponse((answer) => answer.status() === 401);
+        yield* asked(() =>
+          page.route(wanted, (route) => told.then(() => page.waitForTimeout(500)).then(() => route.continue())),
+        );
         yield* asked(() => page.evaluate(`void (${setOut}, window.dispatchEvent(new Event("focus")))`));
-        return page;
+        yield* asked(() => page.waitForURL(arrival));
+        // What is held back still needs the page, also if nobody waits for it any more.
+        yield* asked(() => page.unrouteAll({ behavior: "wait" }));
       });
-      const away = yield* settingOut("**/store", `location.href = "${at("/store")}"`);
-      yield* asked(() => away.waitForURL("**/store"));
-      const within = yield* settingOut(
+      yield* settingOut("**/store", `location.href = "${at("/store")}"`, "**/store");
+      yield* settingOut(
         "**/api/tickets?*",
         `document.querySelector('header a[href="${at("/tickets")}"]').click()`,
+        `**/login?next=${encodeURIComponent(at("/tickets"))}`,
       );
-      yield* asked(() => within.waitForURL(`**/login?next=${encodeURIComponent(at("/tickets"))}`));
     }).pipe(Effect.scoped),
   );
 
