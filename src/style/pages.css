@@ -1162,6 +1162,11 @@ fieldset:has([value="sharp"]) > .radios {
 .targets .cell-field {
   max-inline-size: 6rem;
 }
+/* What is in a file is told whole, also where it takes some words. */
+.named-contents {
+  inline-size: 17rem;
+  max-inline-size: 100%;
+}
 /* The four times of a department stay beside each other in a narrow window, each below its name. */
 @container list (width < 40em) {
   .targets .list tbody {

@@ -32,15 +32,32 @@ const file = Schema.optionalKey(
 );
 
 const tables = {
+  currencies: file,
+  groups: file,
+  departments: file,
+  statuses: file,
+  products: file,
+  options: file,
+  values: file,
+  prices: file,
+  fields: file,
+  extensions: file,
+  terms: file,
+  fees: file,
+  promotions: file,
+  replies: file,
+  announcements: file,
   customers: file,
   contacts: file,
   services: file,
+  choices: file,
   domains: file,
   invoices: file,
   lines: file,
   payments: file,
   tickets: file,
   messages: file,
+  answers: file,
 } satisfies Record<ImportFile, typeof file>;
 
 /** A form with `input` as JSON, and a CSV file for each kind of record that comes. */
@@ -58,8 +75,10 @@ export class ImportsApi extends HttpApiGroup.make("imports")
     HttpApiEndpoint.get("imports", "/imports", { success: Schema.Array(ImportView), error }),
     /**
      * Takes over the records of another system, or tries to. The form has the field `input`, and for each kind of record
-     * a CSV file in a field of its name: `customers`, `contacts`, `services`, `domains`, `invoices`, `lines`, `payments`,
-     * `tickets` or `messages`. Everything is taken over at once or nothing is, and nothing comes twice. The answer says
+     * a CSV file in a field of its name. What is on sale comes in `currencies`, `groups`, `departments`, `statuses`,
+     * `products`, `options`, `values`, `prices`, `fields`, `extensions`, `terms`, `fees` and `promotions`, what staff have
+     * written in `replies` and `announcements`, and what customers have in `customers`, `contacts`, `services`,
+     * `choices`, `domains`, `invoices`, `lines`, `payments`, `tickets`, `messages` and `answers`. Everything is taken over at once or nothing is, and nothing comes twice. The answer says
      * of every record what became of it. Whether it is done says `isDone`, not the status of the answer.
      */
     HttpApiEndpoint.post("import", "/imports", { payload: withTables, success: ImportReport, error })

@@ -98,8 +98,10 @@ credit and debit notes, which are the only way to change what there is to pay. T
 
 ## Records from another system
 
-`Imports.ts` takes them over. `imports/Reading.ts` turns files into records, and one module for each kind judges all of them against what is
-there and against each other, and writes nothing. Only when all of it is judged does `imports/Writing.ts` write, in one transaction. A
+`Imports.ts` takes them over, in one transaction. `imports/Reading.ts` turns files into records. What is sold comes first, with promotions, canned replies and news: `imports/Catalogue.ts`
+judges it and has the same operations write it that staff use, so that it is as good as what they enter. Then one module for each kind
+judges the records of customers against what is there and against each other, and writes nothing. Only when all of it is judged does
+`imports/Writing.ts` write them. If one is rejected, the transaction ends without a trace, also of what is sold. A
 trial goes the same way to its end, has the database check what it would only check at the commit, and then fails on purpose.
 
 The table `origins` knows for each record its system, its kind, its ID there and here, and a digest of what the file said. By it a second import

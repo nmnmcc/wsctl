@@ -1,6 +1,6 @@
 /**
- * Taking over what another system knows: customers with the passwords that they have, what they buy, their invoices
- * and payments, and their tickets.
+ * Taking over what another system knows: what is on sale there and what it costs, customers with the passwords that they
+ * have, what they buy, their invoices and payments, and their tickets.
  *
  * Every record comes as a line of a table, and every table is a CSV file: `customers.csv`, `contacts.csv` and so on.
  * Records name each other by the IDs that they have in the other system. wsctl keeps for each what became of it, so
@@ -28,14 +28,17 @@ import { AdminId, CustomerId, ImportId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { NextNumber } from "./Numbering.ts";
+import { PaidCycle } from "./Prices.ts";
 import { ofIssue, Problem } from "./Problem.ts";
+import { PromotionCode } from "./Promotions.ts";
 import * as Rate from "./Rate.ts";
-import { Terms } from "./Terms.ts";
+import { GroupTerms, Terms } from "./Terms.ts";
 import {
   Body,
   CountryCode,
   CurrencyCode,
   Email,
+  Extension,
   HostName,
   Line,
   Notes,
@@ -47,11 +50,19 @@ import { usually } from "./Usual.ts";
 import {
   AccountMailKind,
   CustomerStatus,
+  DomainExtra,
   DomainStatus,
+  ExtensionLabel,
   InvoiceStatus,
+  OptionKind,
+  PayType,
   Priority,
+  ProductKind,
+  ProductStatus,
+  Quantities,
   ReplyAuthor,
   ServiceStatus,
+  TicketMeaning,
 } from "./Vocabulary.ts";
 
 /** The order of the parts of a day in the files. What separates them does not matter. */
@@ -97,7 +108,7 @@ const answers: Readonly<Record<string, boolean>> = {
 };
 
 /** Yes or no, in one of the ways in which programs say it. */
-const Answer = reading((text) => String.toLowerCase(String.trim(text)))
+export const Answer = reading((text) => String.toLowerCase(String.trim(text)))
   .check(Schema.makeFilter((text) => Record.has(answers, text), { expected: "yes or no", problem: unknown }))
   .pipe(
     Schema.decodeTo(
@@ -106,15 +117,32 @@ const Answer = reading((text) => String.toLowerCase(String.trim(text)))
     ),
   );
 
+/** Several texts in one field, with something between them that none of them has. */
+const partedBy =
+  (between: RegExp, written: string) =>
+  <All extends ReadonlyArray<unknown>>(parts: Schema.Codec<All, ReadonlyArray<string>>) =>
+    Schema.String.pipe(
+      Schema.decodeTo(
+        parts,
+        SchemaTransformation.transform<ReadonlyArray<string>, string>({
+          decode: (text) => Array.filter(Array.map(String.split(text, between), String.trim), String.isNonEmpty),
+          encode: (all) => Array.join(all, written),
+        }),
+      ),
+    );
+
 /** Several words in one field, with a space, a comma or a semicolon between them. */
-const inOneField = <Word>(words: Schema.Codec<ReadonlyArray<Word>, ReadonlyArray<string>>) =>
+const inOneField = partedBy(/[\s,;]+/, " ");
+
+/** Several texts in one field that can have spaces, with a comma or a semicolon between them. */
+const listed = partedBy(/[,;\n]/, ", ");
+
+/** A whole number from one to another. */
+const whole = (minimum: number, maximum: number) =>
   Schema.String.pipe(
     Schema.decodeTo(
-      words,
-      SchemaTransformation.transform<ReadonlyArray<string>, string>({
-        decode: (text) => Array.filter(String.split(text, /[\s,;]+/), String.isNonEmpty),
-        encode: (all) => Array.join(all, " "),
-      }),
+      Schema.Int.check(Schema.isBetween({ minimum, maximum })),
+      SchemaTransformation.transform({ decode: Number, encode: (count) => `${count}` }),
     ),
   );
 
@@ -218,6 +246,13 @@ const address = {
   country: maybe(CountryCode),
 };
 
+/** What is filled in for a custom field. */
+export const FieldKind = Schema.Literals(["line", "lines", "link", "password", "choice", "tick", "country"]);
+export type FieldKind = typeof FieldKind.Type;
+
+/** How many there are of something that is counted. */
+export const HowMany = whole(0, 1_000_000);
+
 /** The columns of each file, with what may stand in them. */
 export const columnsFor = (writing: Writing) => {
   const Day = reading((text) => dayOf(text, writing)).pipe(Schema.decodeTo(CalendarDate));
@@ -265,7 +300,188 @@ export const columnsFor = (writing: Writing) => {
       }),
     ),
   );
+  /** Whom the prices of an extension are for: everyone who pays in the currency, or a group of them. */
+  const payer = {
+    extension: Extension,
+    /** Without one, it is the currency in which the operator thinks. */
+    currency: maybe(CurrencyCode),
+    /** The name of a group of customers. */
+    group: maybe(Line),
+  };
   return {
+    currencies: Schema.Struct({
+      code: CurrencyCode,
+      /** What one unit of the currency in which the operator thought there is worth in it. */
+      rate: Sum,
+    }),
+    groups: Schema.Struct({
+      /** By which customers and prices name it. */
+      name: Line,
+      /** What it takes off everything. */
+      discount: maybe(Percent),
+      ...Record.map(GroupTerms.fields, () => maybe(Answer)),
+    }),
+    departments: Schema.Struct({
+      /** By which tickets and fields name it. */
+      name: Line,
+      /** Whether customers can choose it for a new ticket. Without a word they cannot before staff have looked at it. */
+      offered: maybe(Answer),
+    }),
+    statuses: Schema.Struct({
+      /** By which tickets name it. */
+      name: Line,
+      /** What it says of a ticket. Without a word, somebody has to answer it. */
+      meaning: maybe(TicketMeaning),
+    }),
+    products: Schema.Struct({
+      id: SourceId,
+      /** Where it stands in the store: the name of a group of products here, or of a new one. What has none is an add-on. */
+      productGroup: maybe(Line),
+      /** The products that an add-on can be had with. */
+      parents: maybe(inOneField(Schema.Array(SourceId))),
+      name: Line,
+      description: maybe(Notes),
+      kind: maybe(ProductKind),
+      /** Without one it is a draft, which nobody can order before staff have looked at it. */
+      status: maybe(ProductStatus),
+      /** Without a word, as its prices say. */
+      paid: maybe(PayType),
+      /** What sets it up, if staff do not: the name of a panel here, and of the package that it is there. */
+      panel: maybe(Line),
+      package: maybe(Line),
+      quantities: maybe(Quantities),
+      needsDomain: maybe(Answer),
+      taxed: maybe(Answer),
+      /** How many are left, if there is a limit. */
+      stock: maybe(whole(0, 1_000_000_000)),
+    }),
+    options: Schema.Struct({
+      id: SourceId,
+      products: inOneField(Schema.NonEmptyArray(SourceId)),
+      /** What staff call the options that some products share. Those of the same products and the same name stand together. */
+      optionGroup: maybe(Line),
+      name: Line,
+      /** The name under which the panel is told of the choice. */
+      key: maybe(OptionalLine),
+      kind: OptionKind,
+      /** How many there can be, if it is a quantity. */
+      minimum: maybe(HowMany),
+      maximum: maybe(HowMany),
+      hidden: maybe(Answer),
+    }),
+    values: Schema.Struct({
+      option: SourceId,
+      /** By which prices and choices name it, if they do not do that by its name. */
+      id: maybe(SourceId),
+      name: Line,
+      /** What the panel is told when it is chosen. */
+      key: maybe(OptionalLine),
+      /** Whether nobody can choose it any more. Who has it keeps it. */
+      hidden: maybe(Answer),
+    }),
+    prices: Schema.Struct({
+      /** What it is the price of: a product, or an option. */
+      product: maybe(SourceId),
+      option: maybe(SourceId),
+      /** Which of its values, by the ID or the name, if there are several to choose from. */
+      value: maybe(Line),
+      /** Without one, it is the currency in which the operator thinks. */
+      currency: maybe(CurrencyCode),
+      cycle: PaidCycle,
+      price: Sum,
+      setupFee: maybe(Sum),
+    }),
+    fields: Schema.Struct({
+      id: SourceId,
+      /** What it is asked for: the order of a product, or a ticket of a department by its name. Without either, every customer has it. */
+      product: maybe(SourceId),
+      department: maybe(Line),
+      name: Line,
+      description: maybe(Notes),
+      kind: maybe(FieldKind),
+      /** What there is to choose from, if it is a choice. */
+      choices: maybe(listed(Schema.NonEmptyArray(Line))),
+      /** Whether only staff see it. Without a word they do, as nobody else has been told of it. */
+      internal: maybe(Answer),
+      required: maybe(Answer),
+      /** Whether customers are asked for it when they order or sign up. */
+      atOrder: maybe(Answer),
+      onInvoice: maybe(Answer),
+    }),
+    extensions: Schema.Struct({
+      /** With the names of which domains end, such as `.com`. */
+      name: Extension,
+      /** The registrar here, by its name. Without one, staff register its domains. */
+      registrar: maybe(Line),
+      /**
+       * Whether customers can get domains with it. Without a word they cannot before staff have looked at it. Those that
+       * they have are renewed either way.
+       */
+      onSale: maybe(Answer),
+      /** Whether a transfer needs a code from the registrar before. */
+      authCode: maybe(Answer),
+      label: maybe(ExtensionLabel),
+      /** How long an expired domain can still be renewed, and after that be bought back. */
+      graceDays: maybe(whole(0, 365)),
+      redemptionDays: maybe(whole(0, 365)),
+    }),
+    terms: Schema.Struct({
+      ...payer,
+      /** For how many years the prices are. What has no price is not offered for so long. */
+      term: whole(1, 10),
+      register: maybe(Sum),
+      transfer: maybe(Sum),
+      renew: maybe(Sum),
+    }),
+    fees: Schema.Struct({
+      ...payer,
+      /** What a year of each extra costs. One without a price is not offered. */
+      idProtection: maybe(Sum),
+      records: maybe(Sum),
+      forwards: maybe(Sum),
+      /** What a renewal costs beside its price once the domain has expired, and what it costs to buy it back. */
+      grace: maybe(Sum),
+      redemption: maybe(Sum),
+    }),
+    promotions: Schema.Struct({
+      /** What customers enter to get it. */
+      code: PromotionCode,
+      /** What it takes off: a share in percent, an amount, whatever is above another price, or the setup fee. */
+      kind: Schema.Literals(["percent", "amount", "price", "setup"]),
+      /** The share, the amount or the other price. */
+      value: maybe(Sum),
+      /** Without one, it is the currency in which the operator thinks. In the others it is as much by their rates. */
+      currency: maybe(CurrencyCode),
+      /** Whether renewals cost less too, and how many if not all of them. */
+      recurring: maybe(Answer),
+      renewals: maybe(whole(1, 1_000_000)),
+      /** What it is for. Without any it is for all. One for extensions is for domains, and for no products. */
+      cycles: maybe(inOneField(Schema.UniqueArray(Cycle))),
+      products: maybe(inOneField(Schema.Array(SourceId))),
+      extensions: maybe(inOneField(Schema.UniqueArray(Extension))),
+      startsOn: maybe(Day),
+      endsOn: maybe(Day),
+      /** How often it can still be used. */
+      maxUses: maybe(whole(1, 1_000_000_000)),
+      oncePerCustomer: maybe(Answer),
+      newCustomersOnly: maybe(Answer),
+      presentCustomersOnly: maybe(Answer),
+      /** Whether it can be used at once. Without a word it is stopped until staff have looked at it. */
+      running: maybe(Answer),
+      notes: maybe(Notes),
+    }),
+    replies: Schema.Struct({
+      name: Line,
+      category: maybe(OptionalLine),
+      message: Body,
+    }),
+    announcements: Schema.Struct({
+      id: SourceId,
+      title: Line,
+      body: Body,
+      /** Without a time it is a draft. */
+      publishedAt: maybe(Moment),
+    }),
     customers: Schema.Struct({
       id: SourceId,
       /** Where everything about the account is sent. */
@@ -314,20 +530,13 @@ export const columnsFor = (writing: Writing) => {
       customer: SourceId,
       /** The service that it is an add-on for. */
       parent: maybe(SourceId),
-      /** The product here, by its name or by the last part of its address. */
+      /** The product, by the ID that it has in the files, or here by its name or by the last part of its address. */
       product: maybe(Line),
       /** What it is, if it is none of the products. */
       name: maybe(Line),
       /** Whether taxes are charged on it, if it is none of the products. */
       taxed: maybe(Answer),
-      quantity: maybe(
-        Schema.String.pipe(
-          Schema.decodeTo(
-            Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1_000_000 })),
-            SchemaTransformation.transform({ decode: Number, encode: (count) => `${count}` }),
-          ),
-        ),
-      ),
+      quantity: maybe(whole(1, 1_000_000)),
       status: ServiceStatus,
       domain: maybe(HostName),
       username: maybe(OptionalLine),
@@ -343,6 +552,9 @@ export const columnsFor = (writing: Writing) => {
       /** The first day that is not paid for. */
       paidUntil: maybe(Day),
       endedOn: maybe(Day),
+      /** The first day on which it is not there any more, if its end is asked for, and why in the words of whoever asked. */
+      endsOn: maybe(Day),
+      endsFor: maybe(Notes),
       /** Why it is suspended, for its customer to read. Without a reason, it is because nobody has paid. */
       suspendedFor: maybe(Line),
       overdueExempt: maybe(Answer),
@@ -350,6 +562,12 @@ export const columnsFor = (writing: Writing) => {
       /** The number of its subscription at the payment provider. */
       subscription: maybe(OptionalLine),
       notes: maybe(Notes),
+    }),
+    choices: Schema.Struct({
+      service: SourceId,
+      option: SourceId,
+      /** One of its values by the ID or the name, how many of a quantity there are, or whether it is switched on. */
+      value: Line,
     }),
     domains: Schema.Struct({
       id: SourceId,
@@ -359,14 +577,7 @@ export const columnsFor = (writing: Writing) => {
       registrar: maybe(Line),
       status: DomainStatus,
       /** For how many years it is renewed. */
-      years: maybe(
-        Schema.String.pipe(
-          Schema.decodeTo(
-            Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 })),
-            SchemaTransformation.transform({ decode: Number, encode: (count) => `${count}` }),
-          ),
-        ),
-      ),
+      years: maybe(whole(1, 10)),
       firstAmount: maybe(Sum),
       recurringAmount: Sum,
       registeredOn: Day,
@@ -376,6 +587,8 @@ export const columnsFor = (writing: Writing) => {
       endedOn: maybe(Day),
       autoRenew: maybe(Answer),
       nameservers: maybe(inOneField(Schema.Array(HostName))),
+      /** What it has besides, whose price is a part of what it costs. */
+      extras: maybe(inOneField(Schema.Array(DomainExtra))),
       gateway: maybe(OptionalLine),
       notes: maybe(Notes),
     }),
@@ -461,6 +674,14 @@ export const columnsFor = (writing: Writing) => {
       /** Whether its marks are those of Markdown. */
       markdown: maybe(Answer),
     }),
+    answers: Schema.Struct({
+      field: SourceId,
+      /** Who has filled it in, or for what: a customer, a service or a ticket, as the field is one of these. */
+      customer: maybe(SourceId),
+      service: maybe(SourceId),
+      ticket: maybe(SourceId),
+      value: Schema.String.check(Schema.isMaxLength(20_000)),
+    }),
   };
 };
 type Columns = ReturnType<typeof columnsFor>;
@@ -473,15 +694,32 @@ export type ImportColumn = { readonly [File in ImportFile]: keyof Columns[File][
 
 /** The files of an import, in the order in which their records need each other. */
 export const ImportFile = Schema.Literals([
+  "currencies",
+  "groups",
+  "departments",
+  "statuses",
+  "products",
+  "options",
+  "values",
+  "prices",
+  "fields",
+  "extensions",
+  "terms",
+  "fees",
+  "promotions",
+  "replies",
+  "announcements",
   "customers",
   "contacts",
   "services",
+  "choices",
   "domains",
   "invoices",
   "lines",
   "payments",
   "tickets",
   "messages",
+  "answers",
 ]);
 export type ImportFile = typeof ImportFile.Type;
 
@@ -508,6 +746,7 @@ export const ImportNames = Schema.Struct({
   currency: Names,
   gateway: Names,
   product: Names,
+  panel: Names,
   server: Names,
   registrar: Names,
   department: Names,
@@ -517,6 +756,13 @@ export const ImportNames = Schema.Struct({
 export type ImportNames = typeof ImportNames.Type;
 
 const naming: Readonly<Partial<Record<ImportFile, Readonly<Record<string, keyof ImportNames>>>>> = {
+  products: { panel: "panel" },
+  prices: { currency: "currency" },
+  fields: { department: "department" },
+  extensions: { registrar: "registrar" },
+  terms: { currency: "currency", group: "group" },
+  fees: { currency: "currency", group: "group" },
+  promotions: { currency: "currency" },
   customers: { group: "group", currency: "currency", gateway: "gateway" },
   services: { product: "product", server: "server", gateway: "gateway" },
   domains: { registrar: "registrar", gateway: "gateway" },
@@ -556,8 +802,19 @@ export const choiceIn = (file: ImportFile, column: string): Option.Option<Column
   );
 };
 
-/** Every record but the lines of invoices, which come and go with their invoice, has an ID and is remembered by it. */
+/** What has an entry of its own in the report of an import. */
 export const ImportKind = ImportFile.pick([
+  "currencies",
+  "groups",
+  "departments",
+  "statuses",
+  "products",
+  "options",
+  "fields",
+  "extensions",
+  "promotions",
+  "replies",
+  "announcements",
   "customers",
   "contacts",
   "services",
@@ -568,6 +825,55 @@ export const ImportKind = ImportFile.pick([
   "messages",
 ]);
 export type ImportKind = typeof ImportKind.Type;
+
+/** What is known by its name wherever it is, with the column that has it. Of the same name there is only one here. */
+const named = {
+  currencies: "code",
+  groups: "name",
+  departments: "name",
+  statuses: "name",
+  extensions: "name",
+  promotions: "code",
+  replies: "name",
+} as const;
+export type NamedKind = keyof typeof named;
+
+/** The column by which others name the records of a file. */
+export const keyIn = (kind: ImportKind): string =>
+  Record.get<string, string>(named, kind).pipe(Option.getOrElse(() => "id"));
+
+/** What is remembered by the ID that it had, as its name says nothing or can be another one here. */
+export const OriginKind = ImportKind.pick([
+  "products",
+  "options",
+  "fields",
+  "announcements",
+  "customers",
+  "contacts",
+  "services",
+  "domains",
+  "invoices",
+  "payments",
+  "tickets",
+  "messages",
+]);
+export type OriginKind = typeof OriginKind.Type;
+
+/**
+ * The files whose lines are parts of records in others, and come and go with these, by the columns that name them. A line
+ * is a part of the first of them that it names.
+ */
+export const partsOf = {
+  values: { option: "options" },
+  prices: { product: "products", option: "options" },
+  terms: { extension: "extensions" },
+  fees: { extension: "extensions" },
+  choices: { service: "services" },
+  lines: { invoice: "invoices" },
+  answers: { customer: "customers", service: "services", ticket: "tickets" },
+} as const satisfies Partial<Record<ImportFile, Readonly<Record<string, ImportKind>>>>;
+export type PartFile = keyof typeof partsOf;
+export const isPartFile = (file: ImportFile): file is PartFile => Record.has<string, unknown>(partsOf, file);
 
 /** The system that records come from. IDs are only told apart within one. */
 export const ImportSource = Schema.String.check(
@@ -638,6 +944,10 @@ export const ImportFault = Schema.TaggedUnion({
   Settled: {},
   /** The ticket has no message that both sides see. */
   Silent: {},
+  /** The option has nothing to choose from. */
+  NoValues: {},
+  /** It has a price for a cycle in which the product is not paid, such as once for what is paid every month. */
+  OtherCycle: {},
   /** Its customer has no address or no telephone number, which whoever a domain is for must have. */
   NoRegistrant: {},
   /** wsctl does not allow it. */
@@ -673,6 +983,14 @@ export const ImportRemark = Schema.TaggedUnion({
   Quiet: {},
   /** It goes to the account that is here already, as the plan says that both are the same customer. */
   Joined: {},
+  /** Something here has its name and is taken for it. That stays as it is. */
+  Met: {},
+  /** Its panel is known, but not the package that it is there. Staff set it up until somebody says which. */
+  NoPackage: { panel: Schema.String },
+  /** Nothing says what it costs, so nobody can order it. */
+  Unpriced: {},
+  /** It is for something that was here already, and might be on sale. Customers cannot choose it until staff show it. */
+  Hidden: {},
   /** Nobody has paid since this day, and there is no invoice. The daily work will invoice the time since. */
   Unbilled: { since: CalendarDate },
 });
@@ -692,7 +1010,7 @@ export const ImportEntry = Schema.Struct({
   kind: ImportKind,
   /** The ID that it has in the other system. */
   id: Schema.String,
-  /** Its line in the file of its kind. An invoice of which only lines are there has none. */
+  /** Its line in the file of its kind. A record of which only parts are there has none. */
   line: Schema.NullOr(Schema.Int),
   outcome: ImportOutcome,
   problems: Schema.Array(ImportProblem),
@@ -789,10 +1107,10 @@ export const ImportView = Schema.Struct({
 });
 export type ImportView = typeof ImportView.Type;
 
-/** Where a record here came from. */
+/** Where a record here came from. What goes by its name has no origin. */
 export const OriginView = Schema.Struct({
   source: ImportSource,
-  kind: ImportKind,
+  kind: OriginKind,
   id: Schema.String,
   /** Its ID here. */
   record: Schema.String,
@@ -803,7 +1121,7 @@ export type OriginView = typeof OriginView.Type;
 /** Which origins are asked for: those of one import, of one kind, or that of a record here. */
 export const OriginSearch = Schema.Struct({
   importId: Schema.optionalKey(ImportId),
-  kind: Schema.optionalKey(ImportKind),
+  kind: Schema.optionalKey(OriginKind),
   record: Schema.optionalKey(Schema.String.check(Schema.isUUID())),
   /** The list goes on after the origin of this record. */
   before: Schema.optionalKey(Schema.String.check(Schema.isUUID())),

@@ -285,7 +285,6 @@ layer(World.layer)("The reader of FOSSBilling", (it) => {
         extras: 1,
         passwords: 1,
         uninvoiced: 1,
-        ending: 1,
         marked: 1,
       });
 
@@ -309,6 +308,8 @@ layer(World.layer)("The reader of FOSSBilling", (it) => {
         orderBy: { registeredOn: "asc", recurringAmount: "desc" },
       });
       const [plan1, ended, space] = services;
+      const [end] = yield* read.query.cancelRequests.findMany();
+      World.isWith(end, { serviceId: space?.id, endsOn: "2025-02-01" });
       World.isWith(plan1, { quantity: 3, recurringAmount: 3570, domain: "navy.example", username: "navy" });
       World.isWith(ended, { status: "terminated", terminatedOn: "2021-05-01" });
       World.isWith(space, { parentId: plan1?.id, recurringAmount: 200, status: "active" });

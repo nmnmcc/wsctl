@@ -60,7 +60,7 @@ const ofOwner = (owner: FieldOwner): SQL | undefined =>
     Department: ({ departmentId }) => and(eq(fields.of, "department"), eq(fields.departmentId, departmentId)),
   });
 
-const ownerOf = ({ departmentId, of, productId }: Row): FieldOwner =>
+export const ownerOf = ({ departmentId, of, productId }: Pick<Row, "departmentId" | "of" | "productId">): FieldOwner =>
   of === "product" && productId !== null
     ? { _tag: "Product", productId }
     : of === "department" && departmentId !== null

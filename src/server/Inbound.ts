@@ -23,7 +23,6 @@ import {
   Struct,
 } from "effect";
 import { CliError } from "effect/cli";
-import { Base64 } from "effect/encoding";
 import PostalMime, { addressParser, type Email as Mail } from "postal-mime";
 
 import { isOver, permissionsAt } from "#domain/ContactRights";
@@ -57,6 +56,7 @@ import * as Incoming from "./Incoming.ts";
 import * as Jobs from "./Jobs.ts";
 import { refuse as forbid } from "./Ledger.ts";
 import { isReached, proof } from "./Logins.ts";
+import { textOf } from "./mail/HtmlText.ts";
 import * as Notices from "./mail/Notices.ts";
 import { answerIn, isForward } from "./mail/Quoted.ts";
 import * as Returns from "./mail/Returns.ts";
@@ -170,35 +170,6 @@ const inLines = (text: string): string =>
     String.trim,
   );
 
-/**
- * The text of an HTML document. The parser of messages writes it wherever a
- * message has plain text besides, so that the document is put into such one.
- */
-const textOf = (html: string) =>
-  Effect.map(
-    parse(
-      Array.join(
-        [
-          "Content-Type: multipart/mixed; boundary=_",
-          "",
-          "--_",
-          "Content-Type: text/plain",
-          "",
-          "",
-          "--_",
-          "Content-Type: text/html; charset=utf-8",
-          "Content-Transfer-Encoding: base64",
-          "",
-          Base64.encode(cut(longestHtml)(html)),
-          "--_--",
-          "",
-        ],
-        "\r\n",
-      ),
-    ),
-    ({ text = "" }) => text,
-  );
-
 /** The files that came with a message. What has no name is part of the text, such as a picture in it. */
 const filesIn = ({ attachments }: Mail) =>
   Array.flatMap(attachments, ({ content, filename }) =>
@@ -275,7 +246,7 @@ const arrivalOf = Effect.fnUntraced(function* (mail: Mail, department: Option.Op
     recipient: Option.getOrNull(recipient),
     departmentId: Option.getOrNull(Option.map(department, Struct.get("id"))),
     subject: inOneLine(mail.subject ?? ""),
-    message: plain === "" ? inLines(yield* textOf(mail.html ?? "")) : plain,
+    message: plain === "" ? inLines(yield* textOf(cut(longestHtml)(mail.html ?? ""))) : plain,
     answers: yield* Returns.answered(relativesOf(mail)),
     findings: findingsOf(mail),
     // Until it is in a ticket, none of them is kept.
