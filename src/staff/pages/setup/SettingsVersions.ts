@@ -12,7 +12,6 @@ import { Leave } from "#components/Leave";
 import { Lines } from "#components/Lines";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Panes } from "#components/Panes";
 import { Figures, Head, Part } from "#components/Record";
 import { Day, Empty, Moment } from "#components/Show";
@@ -24,6 +23,7 @@ import type { SettingsForm } from "#domain/Settings";
 import { RuleName, type SettingsVersion, SettingsVersionView, VersionNumber } from "#domain/SettingsVersions";
 
 import { commands, queries } from "../../Client.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { ValueLines } from "../../Values.ts";

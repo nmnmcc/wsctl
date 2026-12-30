@@ -5,11 +5,11 @@ import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
 import { Log } from "#components/Log";
-import { Pager } from "#components/Pager";
 import { Words } from "#components/Words";
 import { activityText } from "#localization/ActivityText";
 
 import { queries } from "../../Client.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { GetProject, ProjectPage } from "./Frame.ts";

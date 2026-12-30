@@ -123,6 +123,11 @@ export const mail: Messages["mail"] = {
   runsOncePaid: "Le service reprend dès réception du paiement. Un virement peut prendre quelques jours.",
   leavesBefore:
     "Pour éviter le nouveau prix : résilier avant ce jour ou désactiver le renouvellement, sur la page du produit.",
+  respite: {
+    Later: (day) => `échéance reportée au ${day}`,
+    Payment: (day) => `paiement attendu jusqu’au ${day}`,
+    Collections: () => "confiée au recouvrement",
+  },
   withoutPassword:
     "Le compte n’a pas de mot de passe. Pour vous connecter, faites-vous envoyer un code à cette adresse.",
   disputeOutcome: {

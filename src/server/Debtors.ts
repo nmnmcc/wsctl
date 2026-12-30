@@ -18,6 +18,7 @@ import type { MessageName } from "#domain/Message";
 import { size } from "#domain/Page";
 
 import * as Ahead from "./Ahead.ts";
+import * as Billing from "./Billing.ts";
 import * as Consequences from "./Consequences.ts";
 import { Database } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
@@ -205,21 +206,6 @@ const remind = Effect.fn("Debtors.remind")(function* (
   return yield* auditAccount({ _tag: "PaymentReminded", invoices: Array.map(found, Ledger.nameOf), amount });
 });
 
-/** Whose invoices some are. */
-const ownersOf = Effect.fnUntraced(function* (ids: ReadonlyArray<InvoiceId>) {
-  const { read } = yield* Database;
-  const found = yield* read
-    .select({ id: invoices.id, customerId: invoices.customerId })
-    .from(invoices)
-    .where(inArray(invoices.id, [...ids]))
-    .orderBy(invoices.dueOn, invoices.id)
-    .pipe(Effect.orDie);
-  return Array.map(Record.toEntries(Array.groupBy(found, ({ customerId }) => customerId)), ([id, own]) => ({
-    id,
-    invoices: Array.map(own, Struct.get("id")),
-  }));
-});
-
 /** Has an invoice of the account charged now, as on the day on which that happens by itself. */
 export const charge = Effect.fn("Debtors.charge")(function* (id: InvoiceId) {
   const { customer } = yield* Account;
@@ -236,7 +222,7 @@ export const charge = Effect.fn("Debtors.charge")(function* (id: InvoiceId) {
 
 /** Reminds the customers of some invoices, each in one mail. Answers the invoices of those who were not reminded. */
 export const send = Effect.fn("Debtors.send")(function* (ids: ReadonlyArray<InvoiceId>, reminder: Reminder) {
-  const owners = yield* ownersOf(ids);
+  const owners = yield* Billing.ownersOf(ids);
   const refused = yield* Several.each(owners, ({ id, invoices: own }) =>
     operation(withAccount(id)(remind(own, reminder))),
   );
@@ -246,7 +232,7 @@ export const send = Effect.fn("Debtors.send")(function* (ids: ReadonlyArray<Invo
 /** What such reminders would bring with them. */
 export const foresee = Effect.fn("Debtors.foresee")(function* (ids: ReadonlyArray<InvoiceId>, reminder: Reminder) {
   const found = yield* Effect.forEach(
-    yield* ownersOf(ids),
+    yield* Billing.ownersOf(ids),
     ({ id, invoices: own }) => Consequences.foreseen([id], withAccount(id)(remind(own, reminder))),
     { concurrency: 4 },
   );

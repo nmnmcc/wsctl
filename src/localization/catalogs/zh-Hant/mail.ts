@@ -120,6 +120,11 @@ export const mail: Messages["mail"] = {
   onceArrived: "入帳後即為您開通。",
   runsOncePaid: "入帳後服務即恢復。銀行轉帳可能需要幾天。",
   leavesBefore: "如不接受新價格，請在該日之前於產品頁面取消服務或關閉續費。",
+  respite: {
+    Later: (day) => `到期日改為 ${day}`,
+    Payment: (day) => `等待入帳，截至 ${day}`,
+    Collections: () => "已委託催收",
+  },
   withoutPassword: "該帳戶沒有密碼。登入時，可讓系統向此地址傳送驗證碼。",
   disputeOutcome: {
     won: "爭議結果對您有利，款項歸您所有。",

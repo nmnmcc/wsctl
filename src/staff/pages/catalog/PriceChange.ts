@@ -7,7 +7,6 @@ import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Figures, Head, Part } from "#components/Record";
 import { Day, Facts, Status } from "#components/Show";
 import { Timeline } from "#components/Timeline";
@@ -16,6 +15,7 @@ import { Words } from "#components/Words";
 import { PriceChangeId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
+import { Pager } from "../../Pager.ts";
 import { type PlannedBefore, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

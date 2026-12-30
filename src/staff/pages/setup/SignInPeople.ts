@@ -4,7 +4,6 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
-import { Pager } from "#components/Pager";
 import { Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -13,6 +12,7 @@ import { IdentityProviderId } from "#domain/Ids";
 
 import { queries } from "../../Client.ts";
 import { UserLink } from "../../Links.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

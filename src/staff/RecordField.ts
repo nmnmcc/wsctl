@@ -77,19 +77,25 @@ const offersOf = ({ texts, words }: { readonly texts: StaffTexts; readonly words
   };
 };
 
+interface Options extends Fields.Labelled {
+  /** The only kind of record that fits. */
+  readonly only?: Encoded["_tag"];
+}
+
 /** The field for a part of a form that holds a record, or none. */
 export const RecordField = <M, Whole extends object>(
   h: Html.H<M>,
   reads: { readonly texts: StaffTexts; readonly words: Wording },
   form: Fields.Parts<Whole>,
   { path, set, value }: Form.Cell<Encoded | null, Whole>,
-  options: Fields.Labelled,
+  { only, ...options }: Options,
 ) => {
   const { texts, words } = reads;
   const { todos: own } = texts.planning;
   const fields = Fields.of(h, words, form);
   const cell = { path, value: value === null ? "" : keyOf(value), set: (key: string) => set(read(key)) };
   const search = String.trim(fields.looking(cell));
+  const isMeant = ({ _tag }: Hit) => only === undefined || _tag === only;
   return Records(h, {
     props: { chosen: Option.getOrNull(decode(value)), search },
     view: ({ found, record }) =>
@@ -100,7 +106,7 @@ export const RecordField = <M, Whole extends object>(
             ? Array.flatMap(Option.toArray(AsyncResult.value(record)), offersOf(reads))
             : Array.flatMap(
                 Option.getOrElse(AsyncResult.value(found), (): Found => []),
-                ({ entries }) => Array.flatMap(entries, offersOf(reads)),
+                ({ entries }) => Array.flatMap(Array.filter(entries, isMeant), offersOf(reads)),
               ),
         empty: !isEnough(search) ? own.aboutHint : found.waiting ? words.messages.common.loading : own.aboutNone,
       }),

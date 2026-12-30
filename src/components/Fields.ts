@@ -28,7 +28,7 @@ import * as Rate from "#domain/Rate";
 import type { InEach } from "#domain/Translated";
 import { normalized } from "#domain/Unicode";
 
-import { Button, IconButton, type Look } from "./Button.ts";
+import { Button, IconButton, LinkButton, type Look } from "./Button.ts";
 import {
   type About,
   BareCheck,
@@ -49,11 +49,13 @@ import {
   TextField,
 } from "./Control.ts";
 import { Digits } from "./Digits.ts";
+import { wayBack } from "./Doubt.ts";
 import { explain } from "./Failure.ts";
 import { type Enclosures, problemOf, problemOfAll } from "./Files.ts";
 import * as Form from "./Form.ts";
 import { Icon, type IconName } from "./Icon.ts";
 import { Lookup, type Offer } from "./Lookup.ts";
+import { type Content, Head } from "./Record.ts";
 import { Secret } from "./Secret.ts";
 import { Said } from "./Show.ts";
 import { Finish, Outcome, type Submission, Submit } from "./Submission.ts";
@@ -1243,6 +1245,37 @@ export const of = <M, Whole extends object>(
     sections: around("stack stack-l"),
     /** A long form, each of whose groups has a surface of its own. */
     sheet: around(`form form-sheet form-${sheetLook}`),
+    /** A page that is nothing but a long form, which begins with its `head`. */
+    page: around("stack stack-l form-page"),
+    /** The top of such a page: what the form is about, what sends it, and the way back. It stays in view. */
+    head: ({
+      back,
+      label,
+      look,
+      more = null,
+      ...top
+    }: {
+      readonly title: Content<M>;
+      readonly state?: Content<M>;
+      readonly about?: Content<M>;
+      /** What the button says that sends the form. */
+      readonly label: string;
+      readonly look?: Look;
+      readonly back: string;
+      /** Another way to send it, such as one that keeps it as a draft. */
+      readonly more?: Content<M>;
+    }) =>
+      h.div.class("form-head").children(
+        Head(h, {
+          ...top,
+          actions: [
+            sending(label, look),
+            more,
+            LinkButton(h, { label: form.maySend ? wayBack(common, label) : common.close, href: back }),
+          ],
+        }),
+        outcome,
+      ),
     /** A form with something beside its fields, or below them in a narrow window, such as what it comes to. */
     beside: around("form-beside"),
     /** The rest of a page that has something beside it, where what comes first is no part of the form, such as a search. */

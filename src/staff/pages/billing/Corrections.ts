@@ -11,18 +11,19 @@ import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { currencies } from "#components/Profile";
 import { Head } from "#components/Record";
 import { Day } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CorrectionResult } from "#domain/Corrections";
+import type { ViewConditions } from "#domain/SavedViews";
 import { addressIn } from "#domain/Site";
 import { CorrectionKind } from "#domain/Vocabulary";
 
 import { addresses, queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
@@ -122,6 +123,7 @@ export const Corrections = Html.component({
         Unpaid: () => vocabulary.invoiceStatus.unpaid,
       });
 
+      const listed: ViewConditions = { _tag: "Corrections", filter };
       return Page(h, {
         props: { title: titles.Corrections },
         view: (page) =>
@@ -142,7 +144,7 @@ export const Corrections = Html.component({
                 label: setup.numbers.document,
                 tabs: Array.map(["all", ...CorrectionKind.literals] as const, view),
                 list: "Corrections",
-                asked: { _tag: "Corrections", filter },
+                asked: listed,
                 parts: [
                   stateCondition(
                     "kind",
@@ -194,8 +196,12 @@ export const Corrections = Html.component({
                     { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
                   ],
                 }),
-                Pager(h, before, corrections, (more) =>
-                  StaffRoute.Corrections.href({ search: { ...filter, ...more } }),
+                Pager(
+                  h,
+                  before,
+                  corrections,
+                  (more) => StaffRoute.Corrections.href({ search: { ...filter, ...more } }),
+                  { asked: listed },
                 ),
               ),
             ),

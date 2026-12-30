@@ -11,7 +11,6 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Head, Part } from "#components/Record";
 import { Day, Recent } from "#components/Show";
 import { Sorting } from "#components/Sorting";
@@ -21,9 +20,11 @@ import { Words } from "#components/Words";
 import type { CategoryRecord } from "#domain/Content";
 import type { CategoryId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
+import type { ViewConditions } from "#domain/SavedViews";
 
 import { commands, queries } from "../../Client.ts";
 import { nothingIn } from "../../Nothing.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Published, stateCondition, stateViews } from "../../States.ts";
@@ -197,11 +198,12 @@ export const Articles = Html.component({
               ],
             }),
             Array.isReadonlyArrayNonEmpty(articles.entries) && LanguageKey(h, h.reads, ["has", "outdated", "missing"]),
-            Pager(h, before, articles, (more) => at({ ...search, ...more })),
+            Pager(h, before, articles, (more) => at({ ...search, ...more }), { asked: listed }),
           ),
         );
       };
 
+      const listed: ViewConditions = { _tag: "Articles", filter: search };
       const parts = [
         FilterText({ label: own.search, name: "search", value: search.search }),
         FilterChoice({
@@ -249,7 +251,7 @@ export const Articles = Html.component({
                   href: (state) => at(state === undefined ? {} : { state }),
                 }),
                 list: "Articles",
-                asked: { _tag: "Articles", filter: search },
+                asked: listed,
                 parts: [stateCondition("state", announcements.state, states), ...parts],
                 saving,
               },

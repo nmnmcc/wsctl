@@ -8,16 +8,17 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { endonyms, Language } from "#domain/Language";
+import type { ViewConditions } from "#domain/SavedViews";
 import { spanOfMonth } from "#domain/Spans";
 
 import { queries } from "../../Client.ts";
 import { nothingIn } from "../../Nothing.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { publicationStates, Published, stateCondition, stateViews } from "../../States.ts";
@@ -87,6 +88,7 @@ export const Announcements = Html.component({
           options: Array.map(figures?.writers ?? [], ({ id, name }) => ({ value: id, label: name })),
         }),
       ];
+      const listed: ViewConditions = { _tag: "Announcements", filter: search };
       return Page(h, {
         props: { title: texts.titles.Announcements },
         view: (page) =>
@@ -106,7 +108,7 @@ export const Announcements = Html.component({
                   href: (state) => at(state === undefined ? {} : { state }),
                 }),
                 list: "Announcements",
-                asked: { _tag: "Announcements", filter: search },
+                asked: listed,
                 parts: [stateCondition("state", own.state, publicationStates(texts)), ...parts],
                 saving,
               },
@@ -149,7 +151,7 @@ export const Announcements = Html.component({
                   ],
                 }),
                 Array.isReadonlyArrayNonEmpty(announcements.entries) && LanguageKey(h, h.reads, ["has", "missing"]),
-                Pager(h, before, announcements, (more) => at({ ...search, ...more })),
+                Pager(h, before, announcements, (more) => at({ ...search, ...more }), { asked: listed }),
               ),
             ),
           ),

@@ -446,6 +446,7 @@ export const customers: StaffTexts["customers"] = {
     download: "下載（PDF）",
     send: "以郵件寄送",
     sent: "已寄出",
+    open: "寄送對帳單",
   },
   data: {
     about: "不含密碼、機密資訊和工單檔案",

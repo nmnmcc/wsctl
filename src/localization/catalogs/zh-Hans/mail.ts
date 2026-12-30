@@ -120,6 +120,11 @@ export const mail: Messages["mail"] = {
   onceArrived: "到账后即为您开通。",
   runsOncePaid: "到账后服务即恢复。银行转账可能需要几天。",
   leavesBefore: "如不接受新价格，请在该日之前于产品页面取消服务或关闭续费。",
+  respite: {
+    Later: (day) => `到期日改为 ${day}`,
+    Payment: (day) => `等待到账，截至 ${day}`,
+    Collections: () => "已委托催收",
+  },
   withoutPassword: "该账户没有密码。登录时，可让系统向此地址发送验证码。",
   disputeOutcome: {
     won: "争议结果对您有利，款项归您所有。",

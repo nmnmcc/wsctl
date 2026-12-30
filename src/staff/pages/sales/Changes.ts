@@ -11,7 +11,7 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { type Found, Pager } from "#components/Pager";
+import type { Found } from "#components/Pager";
 import { beside, calledIn, opening, Panes } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
@@ -19,6 +19,7 @@ import { Several } from "#components/Several";
 import { Day } from "#components/Show";
 import { Words } from "#components/Words";
 import { TransitionId } from "#domain/Ids";
+import type { ViewConditions } from "#domain/SavedViews";
 import {
   type TransitionCounts,
   type TransitionEntry,
@@ -30,6 +31,7 @@ import {
 
 import { queries } from "../../Client.ts";
 import { CustomerLink, serviceTitle } from "../../Links.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
@@ -154,8 +156,11 @@ export const Changes = Html.component({
       ];
 
       const nameOf = (entry: TransitionEntry) => transitionTitle(words, texts, entry);
+      const listed: ViewConditions = { _tag: "Changes", filter };
       const pager = (found: Found<NonNullable<TransitionFilter["before"]>>) =>
-        Pager(h, search.before, found, (more) => StaffRoute.Changes.href({ search: { ...filter, ...more } }));
+        Pager(h, search.before, found, (more) => StaffRoute.Changes.href({ search: { ...filter, ...more } }), {
+          asked: listed,
+        });
 
       return Page(h, {
         props: { title: titles.Changes },
@@ -172,7 +177,7 @@ export const Changes = Html.component({
                   href: StaffRoute.Changes.href({ search: { ...chosen, ...views[name] } }),
                 })),
                 list: "Changes",
-                asked: { _tag: "Changes", filter },
+                asked: listed,
                 parts,
                 saving: search.saving,
               },

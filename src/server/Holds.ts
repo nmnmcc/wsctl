@@ -40,6 +40,8 @@ export const put = Effect.fn("Holds.put")(function* (id: InvoiceId, input: HoldI
   const { today } = yield* Office;
   const invoice = yield* Ledger.invoiceOf(id);
   if (invoice.status !== "unpaid") return yield* Ledger.refuse("invoice_not_unpaid");
+  // What a processor tells later is only understood as long as it is known which payment that is about.
+  if (invoice.hold?._tag === "Payment" && invoice.hold.gateway !== null) return yield* Ledger.refuse("invoice_on_hold");
   if (input._tag === "Collections") return yield* hold(invoice, input);
   if (input.until < today) return yield* Ledger.refuse("due_too_early");
   return yield* hold(invoice, { ...input, gateway: null, reference: null });

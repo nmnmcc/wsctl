@@ -124,6 +124,11 @@ export const mail: Messages["mail"] = {
     "Der Dienst läuft wieder, sobald die Zahlung eingegangen ist. Eine Überweisung kann einige Tage dauern.",
   leavesBefore:
     "Ohne den neuen Preis: vor diesem Tag kündigen oder die Verlängerung abschalten, auf der Seite des Produkts.",
+  respite: {
+    Later: (day) => `nun fällig am ${day}`,
+    Payment: (day) => `Zahlung erwartet bis ${day}`,
+    Collections: () => "ans Inkasso übergeben",
+  },
   withoutPassword: "Das Konto hat kein Passwort. Zum Anmelden lassen Sie sich einen Code an diese Adresse senden.",
   disputeOutcome: {
     won: "Die Zahlungsanfechtung ist zu Ihren Gunsten entschieden. Das Geld bleibt bei Ihnen.",

@@ -11,7 +11,6 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Figures, Head } from "#components/Record";
 import * as Several from "#components/Several";
 import { Status } from "#components/Show";
@@ -22,6 +21,7 @@ import { AffiliateId } from "#domain/Ids";
 import { Refusals } from "#domain/Several";
 
 import { queries } from "../../Client.ts";
+import { countOf, Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -143,6 +143,8 @@ export const Affiliates = Html.component({
         }),
       });
 
+      const shelves = [shelf(undefined, common.all), shelf("reached", own.reached), shelf("below", own.below)];
+
       const money = (all: AffiliateFigures["money"], which: keyof AffiliateFigures["money"][number]) =>
         format.list(
           Array.filterMap(all, (one) =>
@@ -208,12 +210,7 @@ export const Affiliates = Html.component({
               ),
             ),
             !mayBegin && figures !== null && summary(figures),
-            !mayBegin &&
-              Views(h, own.views, [
-                shelf(undefined, common.all),
-                shelf("reached", own.reached),
-                shelf("below", own.below),
-              ]),
+            !mayBegin && Views(h, own.views, shelves),
             !mayBegin && Filter(h, FilterText({ label: own.search, name: "search", value: filter.search })),
             !mayBegin &&
               Loaded(h, words, h.queries.affiliates, (affiliates) => {
@@ -261,8 +258,12 @@ export const Affiliates = Html.component({
                       ],
                     }),
                   ),
-                  Pager(h, before, affiliates, (more) =>
-                    StaffRoute.Affiliates.href({ search: { ...search, ...more } }),
+                  Pager(
+                    h,
+                    before,
+                    affiliates,
+                    (more) => StaffRoute.Affiliates.href({ search: { ...search, ...more } }),
+                    { all: countOf(shelves) },
                   ),
                   Front(h, {
                     props: {

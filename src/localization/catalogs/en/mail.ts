@@ -121,6 +121,11 @@ export const mail: Messages["mail"] = {
   onceArrived: "Setup follows as soon as the payment has arrived.",
   runsOncePaid: "The service resumes as soon as the payment has arrived. A bank transfer can take a few days.",
   leavesBefore: "Without the new price: cancel before that day, or turn off renewal, on the page of the product.",
+  respite: {
+    Later: (day) => `now due on ${day}`,
+    Payment: (day) => `payment expected by ${day}`,
+    Collections: () => "handed over to collection",
+  },
   withoutPassword: "The account has no password. To sign in, have a code sent to this address.",
   disputeOutcome: {
     won: "You have won the dispute. The money is yours.",

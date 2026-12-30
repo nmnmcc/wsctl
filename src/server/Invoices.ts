@@ -400,10 +400,17 @@ const dropOrders = Effect.fnUntraced(function* (invoiceId: InvoiceId) {
  * Withdraws an unpaid invoice: one with a number of the books with a credit
  * note. What was paid for it becomes credit.
  */
-export const withdraw = Effect.fn("Invoices.withdraw")(function* (invoice: Ledger.Invoice, fate: Fate, reason: string) {
+export const withdraw = Effect.fn("Invoices.withdraw")(function* (
+  invoice: Ledger.Invoice,
+  fate: Fate,
+  reason: string,
+  isAnnounced = true,
+) {
   if (!isOpen(invoice)) return yield* Ledger.refuse("invoice_not_unpaid");
-  if (invoice.isFinal) yield* announce("CreditNoteIssued", yield* Corrections.creditAll(invoice, reason, fate));
-  else yield* discard(invoice, fate);
+  if (invoice.isFinal) {
+    const correctionId = yield* Corrections.creditAll(invoice, reason, fate);
+    if (isAnnounced) yield* announce("CreditNoteIssued", correctionId);
+  } else yield* discard(invoice, fate);
   yield* dropOrders(invoice.id);
   return yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceCancelled");
 });

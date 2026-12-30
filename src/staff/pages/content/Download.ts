@@ -12,7 +12,6 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Figures, Head, Part } from "#components/Record";
 import { Breaking, Day, Status } from "#components/Show";
 import { Rows } from "#components/Table";
@@ -29,6 +28,7 @@ import { DownloadId, DownloadVersionId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
 
 import { addresses, commands, queries } from "../../Client.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
