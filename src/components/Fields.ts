@@ -562,16 +562,10 @@ export const of = <M, Whole extends object>(
 
   /** Each line is an entry of its own. */
   const lines = (cell: Form.Cell<ReadonlyArray<string>, Whole>, options: Texted & { readonly rows?: number }) =>
-    inNotation(
-      cell,
-      {
-        show: Array.join("\n"),
-        read: (written) => pipe(String.split("\n")(written), Array.map(String.trim), Array.filter(String.isNonEmpty)),
-      },
-      options,
-      form.isRequired(cell, []),
-      { rows: options.rows ?? 2, autocomplete: options.autocomplete },
-    );
+    inNotation(cell, Form.inLines, options, form.isRequired(cell, []), {
+      rows: options.rows ?? 2,
+      autocomplete: options.autocomplete,
+    });
 
   /** A day, in the calendar of the browser. */
   const day = <Day extends string | null>(

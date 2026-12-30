@@ -253,6 +253,8 @@ export const store: CustomerTexts["store"] = {
     inside: "No carrinho",
     added: "Adicionado ao carrinho",
     remove: (name: string) => `Remover ${name}`,
+    edit: (name: string) => `Editar ${name}`,
+    update: "Atualizar carrinho",
     more: "Mais opções",
     moreOf: (name: string): string => `Mais opções para ${name}`,
     removed: (name: string): string => `Removido: ${name}`,

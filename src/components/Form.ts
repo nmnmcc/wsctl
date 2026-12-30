@@ -151,6 +151,34 @@ export const inNotation = <A, Whole>(
   { read, show }: Notation<A>,
 ): Cell<string, Whole> => ({ path, value: show(value), set: (text) => set(read(text)) });
 
+/** How what may be missing is written, such as a choice of none. */
+export const orNone: Notation<string | null> = {
+  show: (value) => value ?? "",
+  read: (text) => (text === "" ? null : text),
+};
+
+/** How a list is written that has one entry in each line. */
+export const inLines: Notation<ReadonlyArray<string>> = {
+  show: Array.join("\n"),
+  read: (text) => pipe(String.split("\n")(text), Array.map(String.trim), Array.filter(String.isNonEmpty)),
+};
+
+/** How a box that is ticked or not is written. */
+export const ticked: Notation<boolean> = { show: (is) => (is ? "yes" : ""), read: (text) => text !== "" };
+
+/** What a form holds with other texts in some of its fields, by their paths. One that it has no field for is left out. */
+export const withTexts = <Whole>(
+  keeps: (whole: Cell<Whole, Whole>) => ReadonlyArray<Cell<string, Whole>>,
+  values: Whole,
+  texts: Texts,
+): Whole =>
+  Array.reduce(Record.toEntries(texts), values, (value, [path, text]) =>
+    pipe(
+      Array.findFirst(keeps({ path: "", value, set: Function.identity }), (cell) => cell.path === path),
+      Option.match({ onNone: () => value, onSome: ({ set }) => set(text) }),
+    ),
+  );
+
 const anyhow = { disableChecks: true };
 
 /**
@@ -433,15 +461,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
     failed(failure, isDenial(failure) ? Option.getOrNull(blamedIn(failure, values)) : null);
   const textsOf = (values: Whole): Texts =>
     Record.fromIterableWith(keeps(wholeOf(values)), ({ path, value }) => [path, value]);
-  const withTexts = (values: Whole, texts: Texts): Whole =>
-    Array.reduce(Record.toEntries(texts), values, (whole, [path, text]) =>
-      pipe(
-        Array.findFirst(keeps(wholeOf(whole)), (cell) => cell.path === path),
-        Option.match({ onNone: () => whole, onSome: ({ set }) => set(text) }),
-      ),
-    );
   /** What it holds once somebody comes back to it. */
-  const withKept = (values: Whole, kept: Kept | null | undefined): Whole => withTexts(values, kept?.texts ?? {});
+  const withKept = (values: Whole, kept: Kept | null | undefined): Whole => withTexts(keeps, values, kept?.texts ?? {});
   /** What was edited since it held something else. What is as at first is not to be kept any more. */
   const editsIn = (values: Whole, known: Whole, before: Texts): Edits => {
     const first = textsOf(known);
@@ -604,9 +625,11 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           const before = changed(known, next, begun);
           // The browser says what it has kept a moment after the page is there. That holds where nobody has written since.
           const [now, first] = [textsOf(values), textsOf(known)];
-          const late = Record.filter(came, (_, path) => now[path] === first[path]);
+          // So does what it has a place for only now, such as the street once the invoice is for a company.
+          const unplaced = Record.filter($.props.kept?.texts ?? {}, (_, path) => !Record.has(now, path));
+          const late = { ...Record.filter(came, (_, path) => now[path] === first[path]), ...unplaced };
           return isWhole(merged) && isWhole(before)
-            ? { ...$.model, values: withTexts(merged, late), known: next, begun: before, awaitsOwn: false }
+            ? { ...$.model, values: withTexts(keeps, merged, late), known: next, begun: before, awaitsOwn: false }
             : $.model;
         },
         // Nothing is sent while the last thing is on its way, or by whoever only looks.

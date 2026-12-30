@@ -53,6 +53,8 @@ interface Context {
 interface OrderedContext<M> extends Context {
   /** The wait at whose end the product was kept, if it was sold out. */
   readonly waitId: StockWaitId | null;
+  /** Whether it is in the cart already, and is only changed. */
+  readonly isInCart: boolean;
   readonly referral: Parameters<typeof OrderSum<M, Removal, []>>[3]["referral"];
   /** Whether the costs of the first year are told in front of the page, and where they are. */
   readonly year: { readonly isOpen: boolean; readonly href: string };
@@ -434,7 +436,7 @@ const otherOf = (offers: ReadonlyArray<Offer>, chosen: Cycle.Cycle): Option.Opti
 /** What the configuration comes to, and what leads on with it. */
 const Coming = <M>(
   h: Html.H<M>,
-  { look, product, referral, texts, waitId, words, year }: OrderedContext<M>,
+  { isInCart, look, product, referral, texts, waitId, words, year }: OrderedContext<M>,
   form: Fields.Parts<Written>,
 ) => {
   const { value: written } = form.whole;
@@ -455,7 +457,7 @@ const Coming = <M>(
           quote,
           lines: quote === null ? [] : linesOf(words, quote),
           isWaiting: quoted.waiting,
-          place: TaxPlace(h, {}),
+          place: TaxPlace(h, { props: {} }),
           referral,
           toYear: year.href,
         },
@@ -466,12 +468,13 @@ const Coming = <M>(
           props: { name: domain?.source === "transfer" ? domain.name : null },
           view: (found) => {
             const isOff = isStuck(found, words.today);
-            return h.div
-              .class("order-ways")
-              .children(
-                Button(h, { label: texts.cart.checkOut, look: "main", type: "submit", isBusy: isPending, isOff }),
-                form.sends(Button(h, { label: texts.put, isBusy: isPending, isOff }), { ...written, leadsTo: "cart" }),
-              );
+            return h.div.class("order-ways").children(
+              Button(h, { label: texts.cart.checkOut, look: "main", type: "submit", isBusy: isPending, isOff }),
+              form.sends(Button(h, { label: isInCart ? texts.cart.update : texts.put, isBusy: isPending, isOff }), {
+                ...written,
+                leadsTo: "cart",
+              }),
+            );
           },
         }),
         Front(h, {

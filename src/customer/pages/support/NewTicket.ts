@@ -27,7 +27,7 @@ import { Priority } from "#domain/Vocabulary";
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { Visit } from "../../Visit.ts";
+import { unsentAt, Visit } from "../../Visit.ts";
 import { ListContacts } from "../account/ListContacts.ts";
 import { Hours } from "../content/Hours.ts";
 import { GetService } from "../services/Queries.ts";
@@ -88,20 +88,28 @@ const Open: Form.Sender<typeof Question.Type, OpenedTicket, OpenTicket | OpenTic
 const readPriority = Schema.decodeUnknownOption(Priority);
 const usualPriority: Priority = "medium";
 
+/** Who somebody without an account says that they are. */
+const guestIn = <Whole extends Pick<typeof Question.Encoded, "guest">>(whole: Form.Cell<Whole, Whole>) => {
+  const guest = Form.at(whole, "guest");
+  const { value } = guest;
+  return value === null ? [] : Array.map(["name", "email"] as const, (part) => Form.at({ ...guest, value }, part));
+};
+
 const QuestionForm = Form.make("QuestionForm", {
   input: Question,
   command: Open,
   args: Function.identity,
-  // What a department asks may be a secret, so nothing of that is kept, nor of a guest.
+  // What a department asks may be a secret, so nothing of that is kept.
   keeps: (whole) => [
     Form.at(whole, "departmentId"),
-    Form.inNotation(Form.at(whole, "serviceId"), { show: (id) => id ?? "", read: (id) => (id === "" ? null : id) }),
+    Form.inNotation(Form.at(whole, "serviceId"), Form.orNone),
     Form.inNotation(Form.at(whole, "priority"), {
       show: (priority) => priority,
       read: (text): Priority => Option.getOrElse(readPriority(text), () => usualPriority),
     }),
     Form.at(whole, "subject"),
     Form.at(whole, "message"),
+    ...guestIn(whole),
   ],
 });
 
@@ -172,9 +180,7 @@ export const NewTicket = Html.component({
         }),
       ];
       const contacts = Option.getOrElse(AsyncResult.value(h.queries.contacts), Array.empty);
-      // Only who is signed in is known to be the same person when they come back.
-      const unsentHere =
-        session === null ? null : keptOf(unsent, `${session.id} ${CustomerRoute.NewTicket.href({ search })}`);
+      const unsentHere = keptOf(unsent, unsentAt(visit, CustomerRoute.NewTicket.href({ search })));
 
       return Page(h, {
         props: { title: texts.titles.NewTicket },

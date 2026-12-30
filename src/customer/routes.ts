@@ -129,6 +129,8 @@ export const CustomerRoute = Route.union({
       domain: Schema.optionalKey(DomainSource),
       /** What was kept of it for whoever has waited for it. */
       kept: Schema.optionalKey(StockWaitId),
+      /** What is in the cart of it already and is changed. */
+      item: Schema.optionalKey(Schema.String),
       /** The costs of the first year stand in front of it. */
       price: Schema.optionalKey(Schema.Literal("year")),
     },

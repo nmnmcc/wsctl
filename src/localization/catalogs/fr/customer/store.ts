@@ -254,6 +254,8 @@ export const store: CustomerTexts["store"] = {
     inside: "Dans le panier",
     added: "Ajouté au panier",
     remove: (name: string) => `Retirer ${name}`,
+    edit: (name: string) => `Modifier ${name}`,
+    update: "Mettre à jour le panier",
     more: "Plus d’options",
     moreOf: (name: string): string => `Plus d’options pour ${name}`,
     removed: (name: string): string => `Retiré du panier : ${name}`,

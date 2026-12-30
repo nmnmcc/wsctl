@@ -235,6 +235,8 @@ export const store: CustomerTexts["store"] = {
     inside: "Im Warenkorb",
     added: "Im Warenkorb",
     remove: (name: string) => `${name} entfernen`,
+    edit: (name: string) => `${name} bearbeiten`,
+    update: "Warenkorb aktualisieren",
     more: "Weitere Optionen",
     moreOf: (name: string): string => `Weitere Optionen für ${name}`,
     removed: (name: string): string => `${name} entfernt`,

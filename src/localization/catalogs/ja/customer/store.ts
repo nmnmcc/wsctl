@@ -221,6 +221,8 @@ export const store: CustomerTexts["store"] = {
     inside: "カートに入っています",
     added: "カートに追加しました",
     remove: (name: string) => `${name} を外す`,
+    edit: (name: string) => `${name} を変更`,
+    update: "カートを更新",
     more: "その他の設定",
     moreOf: (name: string): string => `${name} のその他の設定`,
     removed: (name: string): string => `${name} を外しました`,

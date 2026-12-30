@@ -22,10 +22,11 @@ import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Configuration, Subject, usual, wantedOf } from "./Configuration.ts";
+import { again, Configuration, Subject, usual, wantedOf } from "./Configuration.ts";
 import { ConfigurationFields } from "./ConfigurationFields.ts";
 import { FreeOrder, isOrderedAtOnce } from "./FreeOrder.ts";
 import { OrderStages } from "./OrderPart.ts";
+import { openedIn } from "./Priced.ts";
 import {
   FollowDomains,
   ListExtensions,
@@ -48,7 +49,8 @@ const ConfigurationForm = Form.about("ConfigurationForm", Subject, {
 });
 
 const Message = UiSchema.TaggedEnum({
-  Configured: { wanted: Wanted, leadsTo: Configuration.fields.leadsTo },
+  /** What is in the cart by the ID of `item` is had like that from now on. */
+  Configured: { wanted: Wanted, leadsTo: Configuration.fields.leadsTo, item: Schema.NullOr(Schema.String) },
   /** Whoever orders says that nobody has recommended it. */
   Unreferred: {},
 });
@@ -125,10 +127,11 @@ export const Product = Html.component({
   .make({
     init: () => null,
     update: {
-      Configured: ($, { leadsTo, wanted }) =>
-        $.send(Basket, changing(Change.Added(wanted))).run(
-          (leadsTo === "cart" ? OpenCart.make() : Checkout.push()).pipe(Command.asNoop),
-        ),
+      Configured: ($, { item, leadsTo, wanted }) =>
+        $.send(
+          Basket,
+          changing(item === null ? Change.Added(wanted) : Change.Reconfigured({ id: item, ...wanted })),
+        ).run((leadsTo === "cart" ? OpenCart.make() : Checkout.push()).pipe(Command.asNoop)),
       Unreferred: ($) => $.send(Basket, changing(Change.Referred({ referral: null }))),
     },
     view: (h) => {
@@ -148,17 +151,25 @@ export const Product = Html.component({
         const linked = Option.getOrNull(AsyncResult.value(h.queries.kept));
         const kept = own?._tag === "Kept" ? own : linked?.productId === id ? linked : null;
         // Until it is known what is kept, there is nothing to configure.
-        const isAwaited = search.kept !== undefined && AsyncResult.isInitial(h.queries.kept);
+        const isAwaited =
+          (search.kept !== undefined && AsyncResult.isInitial(h.queries.kept)) ||
+          (search.item !== undefined && !basket.isRead);
         const isOver = search.kept !== undefined && kept === null && !isAwaited;
         const canOrder = (!isSoldOut || kept !== null) && !isAwaited;
-        const waitId = kept?.id ?? null;
-        const isAtOnce = isOrderedAtOnce(visit, product);
+        const chosen = Option.getOrNull(
+          Array.findFirst(contents.items, (item) => item.id === search.item && item.product.productId === id),
+        );
+        const waitId = kept?.id ?? chosen?.product.waitId ?? null;
+        const isAtOnce = chosen === null && isOrderedAtOnce(visit, product);
         const alone = Array.findFirst(
           contents.domains,
           (domain) => !Array.some(contents.items, (item) => item.product.domain === domain.name),
         );
         const inCart = Option.getOrNull(Option.map(alone, (domain) => format.host(domain.name)));
-        const initial = usual(product, search, kept ?? undefined, inCart);
+        const initial =
+          chosen === null
+            ? usual(product, search, kept ?? undefined, inCart)
+            : again(product, chosen.product, contents.domains);
         return Page(h, {
           props: {
             title: name.text,
@@ -192,19 +203,21 @@ export const Product = Html.component({
                     waitId,
                     configuration: initial,
                     here: CustomerRoute.Product.href({ params: route.params, search }),
+                    place: openedIn(visit),
                   },
                 }),
               canOrder &&
                 !isAtOnce &&
                 ConfigurationForm(h, {
-                  key: waitId ?? id,
+                  key: chosen?.id ?? waitId ?? id,
                   props: {
                     success: null,
                     subject: { productId: id, waitId, shelf: { group: group.slug, product: slug }, name, look },
                     initial,
                   },
                   onEmit: {
-                    Sent: ({ result, values }) => Message.Configured({ wanted: result, leadsTo: values.leadsTo }),
+                    Sent: ({ result, values }) =>
+                      Message.Configured({ wanted: result, leadsTo: values.leadsTo, item: chosen?.id ?? null }),
                   },
                   view: (form) =>
                     ConfigurationFields(
@@ -215,6 +228,7 @@ export const Product = Html.component({
                         look,
                         product,
                         waitId,
+                        isInCart: chosen !== null,
                         domains: contents.domains,
                         referral:
                           contents.referral === null

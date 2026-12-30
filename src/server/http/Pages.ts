@@ -22,7 +22,7 @@ import {
 } from "effect";
 import { Headers, HttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
-import { KeyValueStore } from "effect/persistence";
+import type { KeyValueStore } from "effect/persistence";
 import { type Route, Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 
@@ -33,6 +33,7 @@ import { RegistrarClient } from "#components/RegistrarClient";
 import { Rereading } from "#components/Rereading";
 import { SessionStanding } from "#components/SessionOver";
 import { SharedClient } from "#components/SharedClient";
+import { type UntilClosed, untilItEnds } from "#components/Storage";
 import { Unattended } from "#components/Unattended";
 import { App } from "#customer/App";
 import type { Contents } from "#customer/Basket";
@@ -48,7 +49,7 @@ import { Language } from "#domain/Language";
 import { inUse } from "#domain/OwnWords";
 import { Preview, type PreviewPage, previewPath } from "#domain/Preview";
 import { letsIn, secretParam } from "#domain/SecretAddress";
-import { languagesOffered, type Settings } from "#domain/Settings";
+import { companyCountry, languagesOffered, type Settings } from "#domain/Settings";
 import { addressIn, CustomerVisit, officeRules, type Reading, type SiteView, StaffVisit } from "#domain/Site";
 import { Email } from "#domain/Text";
 import { codeOf, scriptOf, WidgetPreview, widgetPreviewPath } from "#domain/Widgets";
@@ -64,6 +65,7 @@ import * as StaffTexts from "#staff/Texts";
 
 import * as Blocks from "../Blocks.ts";
 import * as Captcha from "../Captcha.ts";
+import * as Currencies from "../Currencies.ts";
 import type { Database } from "../database/Database.ts";
 import * as Entrance from "../Entrance.ts";
 import { frameOf } from "../Front.ts";
@@ -165,7 +167,7 @@ interface Side<A extends Place, Viewer, Clients, R, Admitting> {
     settings: Settings,
     route: A,
     standing: SiteClosings.Standing,
-  ) => Effect.Effect<Page, never, Clients | KeyValueStore.KeyValueStore | Router.Services>;
+  ) => Effect.Effect<Page, never, Clients | KeyValueStore.KeyValueStore | Router.Services | UntilClosed>;
 }
 
 /** A side with the clients that its pages call. */
@@ -272,8 +274,7 @@ const asked = ({ pathname }: URL, request: HttpServerRequest.HttpServerRequest) 
   `${pathname}${String.slice(1)(request.url)}`;
 
 /** What one page has for itself. It reads what the browser keeps only when it has arrived there. */
-const own = (routes: Route.AnyUnion, url: string) =>
-  Layer.merge(Router.static({ routes, url }), KeyValueStore.layerMemory);
+const own = (routes: Route.AnyUnion, url: string) => Layer.merge(Router.static({ routes, url }), untilItEnds);
 
 /** What somebody sees at an address of the site, in the words of the rules, and which status that has. */
 const seenBy = <A extends Place, Viewer, Clients, R, Admitting>(
@@ -297,10 +298,11 @@ const seenBy = <A extends Place, Viewer, Clients, R, Admitting>(
   },
 ) =>
   Effect.gen(function* () {
+    const { code } = yield* Currencies.chosen(reading.currency, reading.country ?? companyCountry(settings));
     const visit = {
       ...viewer,
       site: yield* siteView(settings, yield* side.names(viewer), standing.closed !== null),
-      reading,
+      reading: { ...reading, currency: code },
       openedAt: yield* DateTime.now,
     };
     const services = Context.merge(clients, yield* Layer.build(own(side.routes, here)));
@@ -547,7 +549,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
           unattended,
         ),
       ),
-      Layer.provide(KeyValueStore.layerMemory),
+      Layer.provide(untilItEnds),
     ),
     viewer: Effect.gen(function* () {
       const token = yield* HttpApiBuilder.securityDecode(staffCookie);

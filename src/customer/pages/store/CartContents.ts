@@ -4,11 +4,12 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Button, IconButton, LinkButton } from "#components/Button";
+import { Button, IconButton, LinkButton, LinkIconButton } from "#components/Button";
 import { Arriving } from "#components/Loaded";
 import { Breaking } from "#components/Show";
 import { Wrong } from "#components/Submission";
 import { Rows } from "#components/Table";
+import { Unsent } from "#components/Unsent";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { type CartQuote, dueOf } from "#domain/Store";
@@ -20,7 +21,7 @@ import { Visit } from "../../Visit.ts";
 import { Empty } from "./Empty.ts";
 import { type Line, linesIn, Removal } from "./Lines.ts";
 import { Changes, Due } from "./OrderSum.ts";
-import { inquiryOf, PriceBasket, problemOf } from "./Priced.ts";
+import { inquiryOf, PriceBasket, problemOf, strangerKnown } from "./Priced.ts";
 import { Promotion } from "./Promotion.ts";
 import { Entry } from "./Quoted.ts";
 
@@ -34,9 +35,12 @@ export const CartContents = Html.component({
   model: Schema.Struct({ removed: Schema.NullOr(Removal) }),
   message: Message,
   events: Events,
-  reads: { words: Words, texts: Texts, visit: Visit, basket: Basket },
+  reads: { words: Words, texts: Texts, visit: Visit, basket: Basket, unsent: Unsent },
   queries: {
-    priced: { query: PriceBasket, args: ({ reads: { basket, visit } }) => inquiryOf(visit, basket.contents) },
+    priced: {
+      query: PriceBasket,
+      args: ({ reads: { basket, unsent, visit } }) => inquiryOf(visit, basket.contents, strangerKnown(visit, unsent)),
+    },
   },
 })
   .make({
@@ -109,14 +113,18 @@ export const CartContents = Html.component({
                 { name: document.amount, cell: ({ amount }) => amount ?? "–", isNumber: true, isBeside: true },
                 {
                   name: null,
-                  cell: ({ removal }) =>
+                  cell: ({ edit, removal }) =>
                     removal !== null &&
-                    IconButton(h, {
-                      icon: "delete",
-                      label: own.remove(removal.name),
-                      isBare: true,
-                      onPress: Message.Removed({ removal }),
-                    }),
+                    h.div.class("row row-end").children(
+                      edit !== null &&
+                        LinkIconButton(h, { icon: "edit", label: own.edit(removal.name), isBare: true, href: edit }),
+                      IconButton(h, {
+                        icon: "delete",
+                        label: own.remove(removal.name),
+                        isBare: true,
+                        onPress: Message.Removed({ removal }),
+                      }),
+                    ),
                   isShort: true,
                 },
               ],
@@ -135,7 +143,7 @@ export const CartContents = Html.component({
               look: "main",
               href: CustomerRoute.Checkout.href(),
             }),
-            Button(h, { label: common.cancel, onPress: Message.Left() }),
+            Button(h, { label: common.back, onPress: Message.Left() }),
           ),
         );
       };

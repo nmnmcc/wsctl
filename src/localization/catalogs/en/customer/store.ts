@@ -249,6 +249,8 @@ export const store = {
     inside: "In the cart",
     added: "Added to the cart",
     remove: (name: string) => `Remove ${name}`,
+    edit: (name: string) => `Edit ${name}`,
+    update: "Update cart",
     more: "More options",
     moreOf: (name: string): string => `More options for ${name}`,
     removed: (name: string): string => `Removed ${name}`,

@@ -1,15 +1,15 @@
 /** How a product is ordered: the form for it, and what becomes of it in the cart. */
-import { Array, Option, pipe, Record, Schema } from "effect";
+import { Array, Option, pipe, Record, Schema, String, Struct } from "effect";
 
 import { choicesOf, Settings } from "#components/Choices";
-import { type KeptCart, KeptDomain, CartProduct, languageFor, Quantity } from "#domain/Cart";
+import { type KeptCart, KeptDomain, type KeptProduct, CartProduct, languageFor, Quantity } from "#domain/Cart";
 import { Cycle } from "#domain/Cycle";
 import { ProductId, StockWaitId } from "#domain/Ids";
 import { expects } from "#domain/Problem";
 import { SshKey } from "#domain/SshKey";
 import { type KeptStock, mostAwaited } from "#domain/StockWaits";
 import { DomainSource, Look, type StoreProduct } from "#domain/Store";
-import { HostName } from "#domain/Text";
+import { HostName, toLetters } from "#domain/Text";
 
 import { NewItem } from "../../Basket.ts";
 import type { Wanted } from "./Trial.ts";
@@ -79,7 +79,10 @@ type Kept = Pick<KeptStock, "choices" | "quantity">;
 const nothing: Kept = { choices: [], quantity: 1 };
 
 /** What is known of a product before anybody has chosen anything. */
-type Offered = Pick<StoreProduct, "addons" | "naming" | "offers" | "options" | "quantities" | "sources" | "takesKey">;
+type Offered = Pick<
+  StoreProduct,
+  "addons" | "naming" | "offers" | "options" | "quantities" | "sources" | "takesKey" | "temporaryUnder"
+>;
 
 /**
  * The product as it is offered at first: as it was asked for or else for the shortest time, with as little as possible.
@@ -128,6 +131,60 @@ export const usual = (
     }),
   ),
 });
+
+/** How the domain of something in the cart is come by. One that is not ordered along with it is there already. */
+const sourceOf = (
+  host: HostName,
+  domains: ReadonlyArray<KeptDomain>,
+  { sources, temporaryUnder }: Pick<Offered, "sources" | "temporaryUnder">,
+): DomainSource =>
+  pipe(
+    Array.findFirst(domains, (one) => one.name === host),
+    Option.map(({ kind }) => kind),
+    Option.filter((kind) => Array.contains(sources, kind)),
+    Option.getOrElse(() =>
+      temporaryUnder !== null && String.endsWith(`.${temporaryUnder}`)(host) ? "temporary" : "own",
+    ),
+  );
+
+/** What is in the cart as it was configured. What is offered no longer is as it is at first. */
+export const again = (
+  offered: Offered,
+  { addons, choices, cycle, domain: host, quantity, sshKey }: typeof KeptProduct.Type,
+  domains: ReadonlyArray<KeptDomain>,
+): Written => {
+  const source = host === null ? undefined : sourceOf(host, domains, offered);
+  const { domain, hosts, ...written } = usual(
+    offered,
+    { cycle, ...(source === undefined ? {} : { domain: source }) },
+    { choices, quantity },
+  );
+  const called = host === null ? "" : Option.getOrElse(toLetters(host), () => host);
+  const ordered = Array.findFirst(domains, (one) => one.name === host);
+  return {
+    ...written,
+    sshKey: offered.takesKey ? (sshKey ?? null) : null,
+    addons: Record.map(written.addons, (none, id) =>
+      Option.match(
+        Array.findFirst(addons, ({ productId }) => productId === id),
+        { onNone: () => none, onSome: (addon) => addon.quantity },
+      ),
+    ),
+    hosts: hosts === null ? null : [called],
+    domain:
+      domain === null || domain.source !== source
+        ? domain
+        : {
+            ...domain,
+            ...Option.match(ordered, {
+              onNone: () => ({}),
+              onSome: Struct.pick(["authCode", "extras", "language", "years"]),
+            }),
+            name: called,
+            wanted: source === "register" ? called : "",
+          },
+  };
+};
 
 /** The same in another cycle. An add-on that cannot be had in that goes. */
 export const inCycle = (written: Written, { addons }: Pick<StoreProduct, "addons">, cycle: Cycle): Written => ({

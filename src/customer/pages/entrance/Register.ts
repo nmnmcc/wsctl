@@ -5,7 +5,6 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { ListPlaces } from "#components/Address";
 import { LinkButton } from "#components/Button";
 import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
@@ -101,7 +100,6 @@ export const Register = Html.component({
       args: ({ reads: { visit } }) =>
         visit.site.registration === "closed" ? undefined : { params: { realm: "customer" } as const },
     },
-    places: { query: ListPlaces, args: () => ({}) },
   },
 })
   .make({
@@ -124,38 +122,36 @@ export const Register = Html.component({
       const { search } = h.props.route;
       const { register } = entrance;
       const { security, signIn } = words.messages.entrance;
-      const { begun, places } = h.queries;
+      const { begun } = h.queries;
       const { privacyUrl, termsUrl } = visit.frame;
       const intent = intentOf(visit, basket);
 
       /** What is asked once the address is known to be theirs. */
       const details = (email: string) =>
-        Loaded(h, words, places, ({ currencies }) =>
-          h.div.class("stack").children(
-            Confirmed(h, words, texts, email),
-            RegistrationForm(h, {
-              props: {
-                success: null,
-                subject: intent ?? {},
-                initial: {
-                  account: beginningOf(visit, "", { given: search.field ?? [], local: currencies }),
-                  isAgreed: termsUrl === null,
-                  password: null,
-                },
+        h.div.class("stack").children(
+          Confirmed(h, words, texts, email),
+          RegistrationForm(h, {
+            props: {
+              success: null,
+              subject: intent ?? {},
+              initial: {
+                account: beginningOf(visit, "", search.field),
+                isAgreed: termsUrl === null,
+                password: null,
               },
-              onEmit: { Sent: ({ result }) => Message.Registered({ codes: result, email }) },
-              view: (form) => {
-                const fields = Fields.of(h, words, form);
-                return fields.form(
-                  AccountFields(h, words, texts, visit, fields, fields.cell("account")),
-                  ...KeyFields(words, fields, fields.cell("password")),
-                  Agreement(texts, fields, fields.cell("isAgreed"), { termsUrl, privacyUrl }),
-                  ConsentField(texts, words, visit, fields, fields.cell("account")),
-                  fields.submit(register.create),
-                );
-              },
-            }),
-          ),
+            },
+            onEmit: { Sent: ({ result }) => Message.Registered({ codes: result, email }) },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(
+                AccountFields(h, words, texts, visit, fields, fields.cell("account")),
+                ...KeyFields(words, fields, fields.cell("password")),
+                Agreement(texts, fields, fields.cell("isAgreed"), { termsUrl, privacyUrl }),
+                ConsentField(texts, words, visit, fields, fields.cell("account")),
+                fields.submit(register.create),
+              );
+            },
+          }),
         );
 
       const anew = (now: BegunSignIn) =>

@@ -1,6 +1,8 @@
 /** What an order says besides what is in the cart, as the form of the checkout holds it, and the order that comes of it. */
 import { Array, Option, Record, Result, Schema, String, Struct } from "effect";
 
+import { at, type Cell, inNotation, orNone, ticked } from "#components/Form";
+import type { Kept } from "#components/Unsent";
 import type { Wording } from "#components/Words";
 import { Amount } from "#domain/Amount";
 import { KeptCart } from "#domain/Cart";
@@ -42,6 +44,29 @@ export const OrderInput = Schema.Struct({
   beginsAtOnce: Schema.Boolean,
 });
 export type OrderWritten = typeof OrderInput.Encoded;
+
+/**
+ * What a browser keeps of it until it is sent. Answers and passwords are not among it: any of them may be a secret, so they
+ * are asked for again.
+ */
+export const orderedIn = <Whole>(order: Cell<OrderWritten, Whole>): ReadonlyArray<Cell<string, Whole>> => [
+  at(order, "notes"),
+  at(order, "purchaseOrder"),
+  inNotation(at(order, "way"), orNone),
+  ...Array.map(["keeps", "isAgreed", "beginsAtOnce"] as const, (box) => inNotation(at(order, box), ticked)),
+];
+
+/** The same without a way to pay that is not offered for this order. */
+export const keptFor = (kept: Kept | null, ways: ReadonlyArray<OrderWay>): Kept | null =>
+  kept === null || kept.texts === null
+    ? kept
+    : {
+        ...kept,
+        texts: Record.filter(
+          kept.texts,
+          (text, path) => path !== "order.way" || text === "" || wayIn(ways, text) !== null,
+        ),
+      };
 
 /** A payment method that is kept, or a way to pay that the operator offers. */
 export const OrderWay = Schema.Struct({

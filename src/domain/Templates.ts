@@ -475,7 +475,7 @@ export const facts = {
   Customer: ["email", "unpaid", "invoices", "services", "domains", "link"],
   Service: ofService,
   Domain: ofDomain,
-  Invoice: [...ofMessages.InvoiceCreated, "paidOn"],
+  Invoice: [...ofMessages.InvoiceCreated, "paidOn", "startsOn"],
   Project: ["project", "status", "dueOn", "link"],
 } as const satisfies Record<Purpose, ReadonlyArray<Variable>>;
 

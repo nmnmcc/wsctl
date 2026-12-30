@@ -221,6 +221,8 @@ export const store: CustomerTexts["store"] = {
     inside: "已在购物车中",
     added: "已加入购物车",
     remove: (name: string) => `移除 ${name}`,
+    edit: (name: string) => `编辑 ${name}`,
+    update: "更新购物车",
     more: "更多选项",
     moreOf: (name: string): string => `${name} 的更多选项`,
     removed: (name: string): string => `已移除 ${name}`,

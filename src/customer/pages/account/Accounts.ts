@@ -5,7 +5,6 @@ import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { ListPlaces } from "#components/Address";
 import { LinkButton } from "#components/Button";
 import { Heading } from "#components/Editing";
 import { Effects } from "#components/Effects";
@@ -139,7 +138,6 @@ export const Accounts = Html.component({
   queries: {
     accounts: { query: ListAccounts, args: () => ({}) },
     invitations: { query: ListInvitations, args: () => ({}) },
-    places: { query: ListPlaces, args: () => ({}) },
   },
 })
   .make({
@@ -222,29 +220,27 @@ export const Accounts = Html.component({
               slots: {
                 form:
                   isOpening &&
-                  Loaded(h, words, h.queries.places, ({ currencies: local }) =>
-                    OpeningForm(h, {
-                      props: {
-                        subject: null,
-                        initial: { account: beginningOf(visit, visit.person?.name ?? "", { local }) },
-                      },
-                      onEmit: { Sent: ({ result }) => Message.Entered({ id: result }) },
-                      view: (form) => {
-                        const fields = Fields.of(h, words, form);
-                        const account = fields.cell("account");
-                        return fields.form(
-                          AccountFields(h, words, texts, visit, fields, account),
-                          languages.length > 1 &&
-                            fields.select(Form.at(account, "language"), {
-                              label: messages.common.language,
-                              options: languages,
-                            }),
-                          ConsentField(texts, words, visit, fields, account),
-                          fields.finish(own.create, CustomerRoute.Accounts.href()),
-                        );
-                      },
-                    }),
-                  ),
+                  OpeningForm(h, {
+                    props: {
+                      subject: null,
+                      initial: { account: beginningOf(visit, visit.person?.name ?? "") },
+                    },
+                    onEmit: { Sent: ({ result }) => Message.Entered({ id: result }) },
+                    view: (form) => {
+                      const fields = Fields.of(h, words, form);
+                      const account = fields.cell("account");
+                      return fields.form(
+                        AccountFields(h, words, texts, visit, fields, account),
+                        languages.length > 1 &&
+                          fields.select(Form.at(account, "language"), {
+                            label: messages.common.language,
+                            options: languages,
+                          }),
+                        ConsentField(texts, words, visit, fields, account),
+                        fields.finish(own.create, CustomerRoute.Accounts.href()),
+                      );
+                    },
+                  }),
               },
             }),
             Loaded(h, words, h.queries.accounts, (accounts) => {

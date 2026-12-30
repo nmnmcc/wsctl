@@ -251,6 +251,19 @@ const transferOf = Effect.fnUntraced(function* (id: PayableId, customerId: Custo
   };
 });
 
+/** The day on which what was ordered with an invoice begins, if it waits for that. */
+const startOf = Effect.fnUntraced(function* (invoiceId: InvoiceId) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const order = yield* read.query.orders.findFirst({
+    where: { invoiceId },
+    columns: WithdrawalRights.ofWait.columns,
+    with: { services: { columns: { status: true } }, domains: { columns: { status: true } } },
+  });
+  const startsOn = order === undefined ? null : Orders.courseOf(order, settings).waitsUntil;
+  return ({ format }: Wording) => ({ startsOn: startsOn === null ? "" : format.day(startsOn) });
+});
+
 /** When an invoice was paid, and with what. */
 const paymentOf = Effect.fnUntraced(function* ({
   customerId,
@@ -1574,21 +1587,8 @@ const abouts = {
   InvoicePaid: Effect.fnUntraced(function* (message) {
     const { facts, invoice } = yield* aboutInvoice("paid")(message);
     const payment = yield* paymentOf(invoice);
-    const { read } = yield* Database;
-    const { settings } = yield* Office;
-    const order = yield* read.query.orders.findFirst({
-      where: { invoiceId: invoice.id },
-      columns: WithdrawalRights.ofWait.columns,
-      with: { services: { columns: { status: true } }, domains: { columns: { status: true } } },
-    });
-    const startsOn = order === undefined ? null : Orders.courseOf(order, settings).waitsUntil;
-    return {
-      facts: (wording) => ({
-        ...facts(wording),
-        ...payment(wording),
-        startsOn: startsOn === null ? "" : wording.format.day(startsOn),
-      }),
-    };
+    const start = yield* startOf(invoice.id);
+    return { facts: (wording) => ({ ...facts(wording), ...payment(wording), ...start(wording) }) };
   }),
   PaymentPending: Effect.fnUntraced(function* (message) {
     const { facts, invoices } = yield* aboutPayable(message);
@@ -2986,8 +2986,16 @@ const aboutMatter = {
     const { facts, invoice } = yield* aboutInvoice(...IssuedStatus.literals)({ invoiceId: id });
     const settled = yield* invoice.status === "unpaid" ? chargeOf(invoice) : paymentOf(invoice);
     const transfer = yield* transferOf(invoice.id, invoice.customerId);
+    const start = yield* startOf(invoice.id);
     return {
-      facts: (wording) => ({ paidOn: "", chargeOn: "", ...facts(wording), ...settled(wording), ...transfer(wording) }),
+      facts: (wording) => ({
+        paidOn: "",
+        chargeOn: "",
+        ...facts(wording),
+        ...settled(wording),
+        ...transfer(wording),
+        ...start(wording),
+      }),
     };
   }),
   Project: ({ id }) => aboutProject(id),

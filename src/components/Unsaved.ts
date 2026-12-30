@@ -11,8 +11,8 @@ import { Doubting } from "./Doubt.ts";
 import { Words } from "./Words.ts";
 
 /**
- * What is lost with a step: nothing, not even that which the browser keeps for whoever is signed in, what is kept for as
- * long as the window is open, what is on the page, or what is in front of it and goes with any step.
+ * What is lost with a step: nothing, not even that which the browser keeps until it is sent, what is kept until somebody
+ * leaves the site, what is on the page, or what is in front of it and goes with any step.
  */
 export const Holding = Schema.Literals(["nothing", "session", "window", "page", "front"]);
 export type Holding = typeof Holding.Type;

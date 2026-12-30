@@ -1,15 +1,16 @@
 /** What is filled in for a new account, whether or not its owner has signed in here before. */
-import { Array, Option, pipe, Schema, Struct } from "effect";
-import type { View } from "effect/ui";
-import type { Html } from "effect/ui/html";
+import { Array, Function, Option, Schema, Struct } from "effect";
+import { Command, Component, UiSchema, type View } from "effect/ui";
+import { Html } from "effect/ui/html";
 
 import { blankAddress, CountryField, PartFields, wholly } from "#components/Address";
 import { QuestionFields } from "#components/CustomFields";
 import type { Fields } from "#components/Fields";
-import { at, type Cell } from "#components/Form";
+import { at, type Cell, inLines, inNotation, orNone } from "#components/Form";
 import { Icon } from "#components/Icon";
 import { dialled } from "#components/Phone";
 import { currencies, ReadingField } from "#components/Profile";
+import { Choose } from "#components/Rereading";
 import { Facts } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { AccountOpening } from "#domain/Accounts";
@@ -19,10 +20,12 @@ import { withAnswers, withQuestions } from "#domain/Questions";
 import type { CustomerVisit, SiteView } from "#domain/Site";
 import * as TaxId from "#domain/TaxId";
 import type { TaxIdState } from "#domain/TaxId";
-import { Line } from "#domain/Text";
+import { CountryCode, Line } from "#domain/Text";
 import type { ProfileField } from "#domain/Vocabulary";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { taxIdField } from "#localization/TaxId";
+
+import { Visit } from "../../Visit.ts";
 
 /** What a form asks for an account. Only whoever says that it is for a company is asked for its name. */
 export const OpeningInput = reachable(
@@ -36,6 +39,50 @@ export const openingOf = (values: typeof OpeningInput.Type) => ({
   company: values.company ?? "",
 });
 
+/** A field that may be left out, as the text that stands in it. */
+const textOf = <Whole>(cell: Cell<string | undefined, Whole>): Cell<string, Whole> => ({
+  ...cell,
+  value: cell.value ?? "",
+});
+
+/**
+ * What a browser keeps of it until it is sent. What the operator asks besides may be a secret, so nothing of that is among
+ * it.
+ */
+export const writtenIn = <Whole>(account: Cell<OpeningWritten, Whole>): ReadonlyArray<Cell<string, Whole>> => {
+  const { address, company } = account.value;
+  const place = at(account, "address");
+  return [
+    at(account, "name"),
+    textOf(at(account, "reading")),
+    // Whoever says that it is for a company may not have said for which one yet.
+    {
+      path: `${account.path}.buyer`,
+      value: company === null ? "person" : "company",
+      set: (buyer) => account.set({ ...account.value, company: buyer === "person" ? null : (company ?? "") }),
+    },
+    {
+      ...at(account, "company"),
+      value: company ?? "",
+      set: (name) => account.set({ ...account.value, company: name }),
+    },
+    at(account, "taxId"),
+    inNotation(at(account, "phone"), orNone),
+    inNotation(at(account, "marketing"), {
+      show: Function.identity<string>,
+      read: (text) => (text === "none" ? "none" : "all"),
+    }),
+    at(place, "country"),
+    at(place, "area"),
+    ...(address.lines === undefined
+      ? []
+      : [
+          ...Array.map(["postcode", "sortingCode", "locality", "district"] as const, (part) => at(wholly(place), part)),
+          inNotation(at(wholly(place), "lines"), inLines),
+        ]),
+  ];
+};
+
 /** Whether the operator has to know something of every customer. */
 export const demands = ({ requiredFields }: SiteView, field: ProfileField): boolean =>
   Array.contains(requiredFields, field);
@@ -46,23 +93,10 @@ export const demanding = (visit: CustomerVisit, fields: ReadonlyArray<ProfileFie
   site: { ...visit.site, requiredFields: Array.union(visit.site.requiredFields, fields) },
 });
 
-/** What such a form begins with, with the currency of the place if none was chosen, and what the address of the page gives. */
-export const beginningOf = (
-  visit: CustomerVisit,
-  name: string,
-  {
-    given = [],
-    local = {},
-  }: {
-    readonly given?: ReadonlyArray<string>;
-    /** What one pays with in each country. */
-    readonly local?: Readonly<Record<string, string>>;
-  } = {},
-): OpeningWritten => {
+/** What such a form begins with, with what the address of the page gives. */
+export const beginningOf = (visit: CustomerVisit, name: string, given: ReadonlyArray<string> = []): OpeningWritten => {
   const { reading, site } = visit;
   const { country } = reading;
-  const offered = (code: string | null | undefined) =>
-    Array.findFirst(site.currencies, (currency) => currency.code === code);
   return {
     name,
     reading: "",
@@ -75,15 +109,43 @@ export const beginningOf = (
     timeZone: null,
     // Only what somebody ticks themselves is consent.
     marketing: "none",
-    currency: pipe(
-      offered(reading.currency),
-      Option.orElse(() => offered(country === null ? null : local[country])),
-      Option.orElse(() => Array.head(site.currencies)),
-      Option.match({ onNone: () => "", onSome: ({ code }) => code }),
-    ),
+    currency: reading.currency ?? "",
     questions: givenTo(site.signUpFields, given),
   };
 };
+
+const readCountry = Schema.decodeOption(CountryCode);
+
+/**
+ * Has the country that somebody new gives in a form hold for all pages, as the one does that they choose in the store. So
+ * nothing costs one thing here and another thing there.
+ */
+const Settling = Html.component({
+  name: "Settling",
+  props: Schema.Struct({ country: Schema.String }),
+  model: Schema.Null,
+  message: UiSchema.TaggedEnum({ Settled: { country: CountryCode } }),
+  reads: { visit: Visit },
+})
+  .make({
+    init: () => null,
+    onPropsChange: ({ country }, previous) =>
+      country === previous.country
+        ? undefined
+        : Option.getOrUndefined(
+            Option.map(readCountry(country), (settled) => ({ _tag: "Settled" as const, country: settled })),
+          ),
+    update: {
+      Settled: ($, { country }) => {
+        const { reading, session } = $.reads.visit;
+        return session !== null || country === reading.country
+          ? $.model
+          : $.run(Choose.make({ choice: "country", value: country }).pipe(Command.asNoop));
+      },
+    },
+    view: (h) => h.div.attr("hidden", ""),
+  })
+  .pipe(Component.provide(Choose.layer));
 
 /** Where whoever has the account is. */
 export const PlaceFields = <M, Whole extends object>(
@@ -120,6 +182,7 @@ export const PlaceFields = <M, Whole extends object>(
         }),
     ),
     demands(site, "address") && PartFields(h, words, fields, wholly(at(account, "address")), true),
+    Settling(h, { props: { country: address.country } }),
   );
 };
 

@@ -2,7 +2,7 @@
  * The order itself on one page for everybody: who it is from, what is asked about what is in it, how it is paid, and beside
  * that what it comes to with the button that places it. Somebody new says who they are in place of signing in.
  */
-import { Array, Effect, Equal, Match, Option, Result, Schema, String, Struct } from "effect";
+import { Array, Effect, Equal, Match, Option, pipe, Result, Schema, String, Struct } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiSchema, type View } from "effect/ui";
@@ -23,6 +23,7 @@ import { Facts } from "#components/Show";
 import { Outcome, type Submission, Submit, Wrong } from "#components/Submission";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
+import { keptOf, type Known, Unsent, wrote } from "#components/Unsent";
 import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import { Amount } from "#domain/Amount";
@@ -32,7 +33,8 @@ import type { Newcomer } from "#domain/Identities";
 import { QuoteId } from "#domain/Ids";
 import { Placed } from "#domain/Orders";
 import { hasUsualParts } from "#domain/Places";
-import { type Known, nameOf, ownRegistrant, Registrant } from "#domain/Registrant";
+import { type Known as KnownBuyer, nameOf, ownRegistrant, Registrant } from "#domain/Registrant";
+import type { CustomerVisit } from "#domain/Site";
 import { dueOf } from "#domain/Store";
 import { HostName } from "#domain/Text";
 import { GetBegun } from "#entrance/Begun";
@@ -46,7 +48,7 @@ import { Basket, Change, changing, type Contents, countOf } from "../../Basket.t
 import { toCart } from "../../CartSheet.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { Visit } from "../../Visit.ts";
+import { unsentAt, Visit } from "../../Visit.ts";
 import { ListPayMethods, usableIn } from "../billing/Way.ts";
 import { WithdrawalPart } from "../withdrawals/Told.ts";
 import { Begun, begunOf, goingOn, PassOn, TakeOver } from "./Begun.ts";
@@ -59,14 +61,28 @@ import { canPoint, LeadChoice, Leading, leadOf, Pointing } from "./LeadChoice.ts
 import { type Line, linesIn, Removal } from "./Lines.ts";
 import { arriving, isPaidAtOnce, Onward, PayOrder } from "./Onward.ts";
 import { OrderFields, PurchaseOrder } from "./OrderFields.ts";
-import { beginningOrder, ChosenWay, type OrderWay, orderWays, wayChosen } from "./Ordering.ts";
+import { beginningOrder, ChosenWay, keptFor, type OrderWay, orderWays, wayChosen } from "./Ordering.ts";
 import { OrderPart, OrderStages } from "./OrderPart.ts";
 import { OrderSum, payLabel } from "./OrderSum.ts";
 import { OrderForm, PlaceOrder } from "./PlaceOrder.ts";
-import { asking, beginningWith, domainIn, inquiryOf, PriceBasket, type Priced, strangerOf } from "./Priced.ts";
+import {
+  asking,
+  beginningWith,
+  domainIn,
+  inquiryOf,
+  orderKept,
+  asOpened,
+  Opened,
+  openedIn,
+  PriceBasket,
+  type Priced,
+  strangerKnown,
+  strangerOf,
+} from "./Priced.ts";
 import { GetBuyer, ListExtensions, lookOf } from "./Queries.ts";
 import { cartOf } from "./Quoted.ts";
 import { Replacement } from "./Replacement.ts";
+import { TaxPlace } from "./TaxPlace.ts";
 import { Trial } from "./Trial.ts";
 
 /** Whoever the domains are for is told to the server with the order. That a registry would refuse them is known before. */
@@ -102,6 +118,23 @@ const filled = Form.filled(KeptDomain);
 
 /** A domain that the registrar would not register when it was ordered, although nothing had been said of that. */
 const Declined = Schema.Struct({ name: HostName, reason: Reason });
+
+/** What the browser has kept of whoever the domains are for, if that is not who the account is for. */
+const RegistrantText = Schema.fromJsonString(RegistrantWritten);
+const registrantPath = "registrant";
+const registrantOfOrder = (visit: CustomerVisit, unsent: Known) =>
+  keptOf(unsent, unsentAt(visit, CustomerRoute.Checkout.href({ search: { form: "registrant" } })));
+const registrantKept = (visit: CustomerVisit, unsent: Known) =>
+  pipe(
+    Option.fromNullishOr(registrantOfOrder(visit, unsent)?.texts?.[registrantPath]),
+    Option.flatMap(Schema.decodeOption(RegistrantText)),
+    Option.getOrNull,
+  );
+/** Has the browser keep them, or nobody. */
+const keeping = (visit: CustomerVisit, unsent: Known, registrant: typeof RegistrantWritten.Type | null) =>
+  wrote(registrantOfOrder(visit, unsent)?.name ?? "", {
+    [registrantPath]: registrant === null ? null : Option.getOrNull(Schema.encodeOption(RegistrantText)(registrant)),
+  });
 
 /** What an order needs that was refused, where the page has a place for that. It says there why. */
 type Remedy =
@@ -139,7 +172,6 @@ const Message = UiSchema.TaggedEnum({
   PassedOn: {},
   /** They change what their account says of them, and come back. */
   Edits: {},
-  Left: {},
   TakenOver: { begun: Schema.NullOr(Begun) },
 });
 
@@ -168,7 +200,8 @@ export const Checkout = Html.component({
   name: "Checkout",
   props: Schema.Struct({ route: CustomerRoute.subset(["Checkout"]) }),
   model: Schema.Struct({
-    /** What was said in the form, once something of it was changed. */
+    opened: Schema.NullOr(Opened),
+    /** What was said in the form, once it is there. */
     said: Schema.NullOr(Said),
     declined: Schema.NullOr(Declined),
     /** What they had seen that it costs, when that was not true any more. */
@@ -188,15 +221,17 @@ export const Checkout = Html.component({
     isLeft: Schema.Boolean,
   }),
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit, basket: Basket },
+  reads: { words: Words, texts: Texts, visit: Visit, basket: Basket, unsent: Unsent },
   // Its forms hold passwords and are not kept, so what is known of them is not either.
   restore: false,
   queries: {
     /** What the form is made of. It depends on nothing that is typed there, so that no answer takes the form away. */
     priced: {
       query: PriceBasket,
-      args: ({ model: { declined }, reads: { basket, visit } }) =>
-        inquiryOf(visit, orderable(basket.contents, declined)),
+      args: ({ model: { declined, opened }, reads: { basket, visit } }) => {
+        const then = asOpened(visit, opened);
+        return inquiryOf(then, orderable(basket.contents, declined), strangerKnown(then));
+      },
     },
     /** What it costs for somebody new where they say that they are. */
     price: {
@@ -238,6 +273,7 @@ export const Checkout = Html.component({
   .make({
     init: ($) =>
       $.set({
+        opened: null,
         said: null,
         declined: null,
         before: null,
@@ -252,7 +288,7 @@ export const Checkout = Html.component({
     subscriptions: ({ model: { removed } }) => [removed !== null && undone(removal, () => Message.TookBack())],
     update: {
       Said: ($, { said }) => {
-        const next = { ...$.model, said };
+        const next = { ...$.model, said, opened: $.model.opened ?? openedIn($.reads.visit) };
         const to = (form: "signIn" | "registrant") =>
           $.set(next).run(Here.Checkout.push({ search: { form } }).pipe(Command.asNoop));
         // It stays while they write, and is news only once: whoever has come back from the sign-in is not led there again.
@@ -296,16 +332,21 @@ export const Checkout = Html.component({
         who === "another"
           ? $.run(Here.Checkout.push({ search: { form: "registrant" } }).pipe(Command.asNoop))
           : who === "usual"
-            ? { ...$.model, registrant: null }
+            ? $.set({ ...$.model, registrant: null }).send(Unsent, keeping($.reads.visit, $.reads.unsent, null))
             : $.model,
-      Named: ($, { registrant }) => $.set({ ...$.model, registrant }).run(back),
+      Named: ($, { registrant }) =>
+        $.set({ ...$.model, registrant })
+          .send(Unsent, keeping($.reads.visit, $.reads.unsent, registrant))
+          .run(back),
       Pointed: ($, { domains, leading }) =>
         $.set({ ...$.model, leading }).send(Basket, changing(Change.Put({ items: [], domains }))),
       HandedOn: ($, { handedOn }) => $.set({ ...$.model, handedOn }).run(back),
       KeptBack: ($) => ({ ...$.model, handedOn: null }),
       Ordered: ($, { placed, way }) => {
         const { visit } = $.reads;
-        const next = $.set({ ...$.model, isLeft: true }).send(Basket, changing(Change.Ordered()));
+        const next = $.set({ ...$.model, isLeft: true })
+          .send(Basket, changing(Change.Ordered()))
+          .send(Unsent, keeping(visit, $.reads.unsent, null));
         return isPaidAtOnce(visit, placed, way)
           ? next.run(PayOrder.make({ placed, way }).pipe(Command.map((onward) => Message.Led({ placed, onward }))))
           : next.run(...arriving(visit, placed, Onward.cases.Order.make({ payment: null })));
@@ -315,6 +356,7 @@ export const Checkout = Html.component({
         const mayRead = visit.session !== null && mayAccess(visit.session, "quotes");
         return $.set({ ...$.model, isLeft: true })
           .send(Basket, changing(Change.Ordered()))
+          .send(Unsent, keeping(visit, $.reads.unsent, null))
           .send(ToastProvider, told(texts.store.checkout.quoteSent))
           .run((mayRead ? Here.Quote.replace({ params: { id } }) : Here.Home.replace({})).pipe(Command.asNoop));
       },
@@ -330,18 +372,13 @@ export const Checkout = Html.component({
       },
       PassedOn: ($) => $.run(...again),
       // What they have filled in is here again once they come back.
-      Edits: ($) => {
-        const { said } = $.model;
-        const next = $.set({ ...$.model, isLeft: true });
-        return said === null
-          ? next.run(toAccount)
-          : next.run(PassOn.make({ begun: said.begun }).pipe(Command.map(() => Message.Left())));
-      },
-      Left: ($) => $.run(toAccount),
+      Edits: ($) => $.run(toAccount),
       TakenOver: ($, { begun }) => ({ ...$.model, begun, registrant: begun?.registrant ?? $.model.registrant }),
     },
-    view: (h, { before, begun, declined, handedOn, isByCode, isLeft, leading, registrant, said }) => {
-      const { basket, texts, visit, words } = h.reads;
+    view: (h, { before, begun, declined, handedOn, isByCode, isLeft, leading, said, ...model }) => {
+      const { basket, texts, unsent, visit, words } = h.reads;
+      const registrant = model.registrant ?? registrantKept(visit, unsent);
+      const kept = orderKept(visit, unsent);
       const { profile } = texts.account;
       const { store, titles } = texts;
       const { cart, checkout: own, domain: domainTexts } = store;
@@ -389,6 +426,7 @@ export const Checkout = Html.component({
             referral:
               contents.referral === null ? null : { code: contents.referral.code, removed: Message.Unreferred() },
             isCart: true,
+            place: TaxPlace(h, { props: { isAsked: true } }),
           },
           Option.match(AsyncResult.error(quoted), {
             onNone: () => null,
@@ -518,13 +556,14 @@ export const Checkout = Html.component({
           return view({ priced, paidBy: orderWays(words, usableIn(h.queries.methods), priced.quote.ways, mayPay) });
         });
 
-      const ofCustomer = (reader: CustomerSession, buyer: Known) => {
+      const ofCustomer = (reader: CustomerSession, buyer: KnownBuyer) => {
         const mayKnow = mayAccess(reader, "profile");
         const usual = mayKnow ? Option.getOrNull(Option.map(ownRegistrant(buyer), nameOf)) : own.registrant.kept;
         return ordering(({ paidBy, priced }) =>
           OrderForm(h, {
             props: {
               success: null,
+              kept: keptFor(kept, paidBy),
               subject: { ...subjectOf(priced, paidBy), handedOn: goesTo, leadsTo: leadOf(contents, leading) },
               initial: {
                 order: goingOn(
@@ -632,6 +671,7 @@ export const Checkout = Html.component({
           return FirstOrderForm(h, {
             props: {
               success: null,
+              kept: keptFor(kept, paidBy),
               subject: { ...subjectOf(priced, paidBy), isFromElsewhere: newcomer !== null },
               initial: {
                 // The prices that they have seen are those that they pay.

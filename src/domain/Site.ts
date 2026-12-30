@@ -36,7 +36,10 @@ export const Reading = Schema.Struct({
   timeZone: Schema.String,
   /** Whether that is the reader's own time, chosen in their account or told by their browser, and not the operator's. */
   isOwnTime: Schema.Boolean,
-  /** In which a visitor wants to see prices. Customers see them in the currency of their account. */
+  /**
+   * In which a visitor sees prices: the one that they have chosen, or else that of the country. Customers see them in the
+   * currency of their account.
+   */
   currency: Schema.NullOr(CurrencyCode),
   /**
    * Where they are, as far as they have said it: in their account, or for a visitor by a choice in the store. Until then,

@@ -1335,6 +1335,16 @@ fieldset:has([value="sharp"]) > .radios {
     display: contents;
   }
 }
+/* Where a visitor is and what they pay with, side by side, as the one follows the other. */
+.order-taxed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--gap-m) 1rem;
+
+  & > :only-child {
+    grid-column: 1 / -1;
+  }
+}
 /* What cannot be ordered as it is, until something else takes its place. */
 .order-wrong {
   padding: 1rem;
