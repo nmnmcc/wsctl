@@ -108,7 +108,7 @@ const OptionFields = <M, Whole extends object>(
   words: Wording,
   fields: Fields.Fields<M, Whole>,
   settings: Form.Cell<Settings, Whole>,
-  { cycle }: PlanOffer,
+  { choices, cycle }: PlanOffer,
   option: ServiceOption,
 ) =>
   option.kind === "select" && option.values.length <= fewValues
@@ -120,7 +120,7 @@ const OptionFields = <M, Whole extends object>(
           end: priceWithTerm(words, price, cycle),
         })),
       })
-    : ChoiceField(words, fields, settings, option);
+    : ChoiceField(words, fields, settings, choices, option);
 
 /** The money that a change moves, and what the service costs afterwards. */
 const Difference = <M, Way extends View.Children<M>[number], Asking extends View.Children<M>[number]>(
@@ -202,7 +202,7 @@ const Difference = <M, Way extends View.Children<M>[number], Asking extends View
         Array.isReadonlyArrayNonEmpty(quote.usage) && OfferedUse(h, words, currency, quote.usage),
         asking(quote.withdrawal),
         Outcome(h, words, submission),
-        Submit(h, isPaid ? texts.billing.invoice.payAmount(format.money(due)) : own.apply, submission),
+        Submit(h, isPaid ? own.applyAndPay(format.money(due)) : own.apply, submission),
       );
   });
 };
@@ -241,13 +241,16 @@ export const Plan = Html.component({
         }
         const { may } = rightsOf(visit, service);
         const search = payment === "none" ? {} : { payment };
-        // The order says what comes of it, and has the ways to pay. Whoever may do neither sees that the change waits.
+        // Whoever has chosen no way to pay does so next. The order says what comes of a payment, and whoever may see
+        // neither sees that the change waits.
         return $.run(
-          (may("orders")
-            ? Order.push({ params: { id: invoice.order }, search })
-            : may("billing")
-              ? Invoice.push({ params: { id: invoice.id }, search })
-              : going(service)
+          (payment === "none" && may("billing")
+            ? Invoice.push({ params: { id: invoice.id }, search: { form: "pay" } })
+            : may("orders")
+              ? Order.push({ params: { id: invoice.order }, search })
+              : may("billing")
+                ? Invoice.push({ params: { id: invoice.id }, search })
+                : going(service)
           ).pipe(Command.asNoop),
         );
       },
@@ -259,6 +262,7 @@ export const Plan = Html.component({
       const { parts, plan: own } = texts.services;
       const { service } = h.props;
       const { addons, awaitedChange, cycle, id, outlook, owed, parentId, productId, quantity } = service;
+      const payable = owed === null ? null : payLink(owed);
       const rights = rightsOf(visit, service);
       const usable = usableIn(h.queries.methods);
       const money = (offer: PlanOffer) => priceWithTerm(words, offer.recurring, offer.cycle);
@@ -429,12 +433,13 @@ export const Plan = Html.component({
                 },
               ),
             owed !== null &&
+              payable !== null &&
               AsyncResult.isFailure(h.queries.plans) &&
               rights.may("billing") &&
               h.div.children(
                 LinkButton(h, {
                   label: texts.billing.invoice.payAmount(format.money(owed.balance)),
-                  href: payLink(owed.id),
+                  href: payable,
                   look: "main",
                 }),
               ),

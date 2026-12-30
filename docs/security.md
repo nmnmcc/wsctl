@@ -426,7 +426,8 @@ If there is no such colleague, use the [command line](operating.md#locked-out). 
 
 Somebody may find a computer that is unlocked, or get hold of a session. So wsctl asks **once more who is there** before
 somebody does what would let others in or could not be taken back: for a passkey, a code of the authenticator or a recovery
-code from whoever has set up a second step, and for the password from everyone else. It says again what was asked for, and for
+code from whoever has set up a second step, and for the password from everyone else. A customer who has none gets a code
+by mail and enters it in the same place, or shows it at the service with which they sign in. It says again what was asked for, and for
 whom or what, so that nobody confirms anything else. Then the same thing is done without being filled in again, and nobody is asked again for ten minutes. Signing in counts as well.
 
 This is so for

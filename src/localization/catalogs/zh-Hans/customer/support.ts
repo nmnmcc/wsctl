@@ -19,6 +19,10 @@ export const support: CustomerTexts["support"] = {
     message: "内容",
     priority: "优先级",
     answerBy: "回复期限",
+    leaving: (domain) => ({
+      subject: `${domain} 的转移码`,
+      message: `域名：${domain}\n需要：转移码（Auth Code），解除转移锁\n原因：转移到其他服务商`,
+    }),
     send: "发送",
     nobody: "没有接收消息的部门",
   },

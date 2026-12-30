@@ -15,7 +15,7 @@ import type { OwnQuoteAcceptance, QuotedOrder } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { answersIn } from "#domain/RegistryFields";
 import { SoldDomain, SoldProduct } from "#domain/Selling";
-import { extensionOf, type HostName } from "#domain/Text";
+import { extensionOf } from "#domain/Text";
 import { DomainExtra } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 import { priceWithTerm } from "#localization/Priced";
@@ -287,11 +287,11 @@ export const noticeOf = Effect.fn("HeldOrders.noticeOf")(function* ({
     readonly productId: ProductId;
     readonly addons: ReadonlyArray<{ readonly productId: ProductId }>;
   }>;
-  readonly domains: ReadonlyArray<{ readonly name: HostName }>;
+  readonly domains: HeldOrder["domains"];
 }) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const { settings } = yield* Office;
+  const { settings, today } = yield* Office;
   const { format, translate } = yield* accountWording;
   const exempt = WithdrawalRights.exemptIn(settings, {
     products: yield* read.query.products.findMany({
@@ -311,7 +311,11 @@ export const noticeOf = Effect.fn("HeldOrders.noticeOf")(function* ({
   return WithdrawalRights.noticeOf(
     WithdrawalRights.ruleOf(settings, customer),
     { canWait: true, isExempt: exempt.isAll, isFree: false },
-    [...Array.map(exempt.products, ({ name }) => translate(name)), ...Array.map(exempt.domains, format.host)],
+    {
+      domains,
+      exempt: [...Array.map(exempt.products, ({ name }) => translate(name)), ...Array.map(exempt.domains, format.host)],
+      today,
+    },
   );
 });
 

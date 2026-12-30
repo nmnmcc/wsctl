@@ -151,7 +151,7 @@ export const NewService = Html.component({
                         .class("stack")
                         .children(
                           ...Array.map(offered, (option) =>
-                            h.div.key(option.id).children(ChoiceField(words, fields, complete, option)),
+                            h.div.key(option.id).children(ChoiceField(words, fields, complete, [], option)),
                           ),
                         );
                     }),

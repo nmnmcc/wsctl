@@ -11,6 +11,7 @@ import type { PayableId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import { partsOf } from "#localization/Transfers";
 
+import { Database } from "./database/Database.ts";
 import * as Holds from "./Holds.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
@@ -20,6 +21,7 @@ import * as OwnAccount from "./OwnAccount.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
 import { invoiceName } from "./Reference.ts";
+import * as Services from "./Services.ts";
 
 type Invoices = Array.NonEmptyReadonlyArray<Ledger.Invoice>;
 
@@ -71,6 +73,12 @@ const viewOf = Effect.fnUntraced(function* (subject: Subject, gateway: GatewayNa
   const owed = yield* accountMoney(Payables.balanceOf(invoices));
   const converted = yield* Payments.conversionOf(id, gateway, owed);
   const awaited = yield* lastDaysOf({ payee }, invoices);
+  const { read } = yield* Database;
+  const isBilled = { lines: { invoiceId: { in: Array.map(invoices, Struct.get("id")) } } } as const;
+  const stopped = yield* read.query.services.findMany({
+    where: { status: "suspended", OR: [isBilled, { addons: { ...isBilled, product: { suspendsParent: true } } }] },
+    columns: { status: true, suspension: true },
+  });
   return {
     id,
     way,
@@ -89,6 +97,7 @@ const viewOf = Effect.fnUntraced(function* (subject: Subject, gateway: GatewayNa
       awaited === null
         ? null
         : Array.reduce(awaited, awaited[0].until, (first, { until }) => CalendarDate.min(first, until)),
+    isSuspended: Array.some(stopped, Services.isSuspendedOverdue),
   } satisfies BankTransfer;
 });
 

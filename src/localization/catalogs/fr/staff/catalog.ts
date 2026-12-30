@@ -488,6 +488,7 @@ export const catalog: StaffTexts["catalog"] = {
     redemptionDays: "Période de rédemption",
     label: "Étiquette",
     noLabel: "Aucune",
+    labelHint: "« En promotion » uniquement si l’enregistrement coûte moins que le renouvellement",
     categories: "Catégories",
     payers: "Groupe de clients",
     everyone: "Tous les clients",

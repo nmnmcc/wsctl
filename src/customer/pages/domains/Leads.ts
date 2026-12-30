@@ -78,9 +78,11 @@ export const Leads = Html.component({
       const { name, website } = domain;
       const { can } = rightsOf(visit, domain);
       const look = Option.getOrNull(AsyncResult.value(h.queries.look));
-      const leading = look?.leading ?? null;
+      const leading = look?.leading ?? (visit.site.looksAtDomains ? "unknown" : null);
       // Without name servers, as after its expiry, no name in it leads anywhere.
       const isGone = look?.addresses?.length === 0 && look.nameservers?.length === 0;
+      // Of a name that nobody looks at, and whose records are elsewhere, there is nothing to say.
+      if (leading === null && website === null && !can("records") && !can("forwards")) return h.div.attr("hidden", "");
       const zone = Option.getOrNull(AsyncResult.value(h.queries.records));
       const forwards = Option.getOrNull(AsyncResult.value(h.queries.forwards))?.forwards ?? [];
 

@@ -1,6 +1,7 @@
 /** How the documents of the operator would be printed if the draft of the rules held, with some more that are tried. */
 import { Array, Effect, Option, String } from "effect";
 
+import { accountName } from "#domain/Accounts";
 import { NotFound } from "#domain/Errors";
 import { paperLogoOf } from "#domain/Look";
 import { grants } from "#domain/Permission";
@@ -15,9 +16,6 @@ import { Printer } from "./Printer.ts";
 
 /** How many of each kind can be chosen. */
 const most = { limit: 20, orderBy: { id: "desc" } } as const;
-
-const nameIn = ({ company, name }: { readonly company: string; readonly name: string }) =>
-  company === "" ? name : company;
 
 const chosenBy = (document: ShownDocument, number: string, name: string): DocumentPreview["newest"][number] => ({
   document,
@@ -34,7 +32,7 @@ const newestOf = Effect.fnUntraced(function* (kind: ShownDocument["_tag"]) {
         where: { number: { isNotNull: true } },
         ...most,
       }),
-      Array.map(({ buyer, id, number }) => chosenBy({ _tag: "Invoice", id }, number ?? "", nameIn(buyer))),
+      Array.map(({ buyer, id, number }) => chosenBy({ _tag: "Invoice", id }, number ?? "", accountName(buyer))),
     ),
     Quote: Effect.map(
       read.query.quotes.findMany({
@@ -45,7 +43,7 @@ const newestOf = Effect.fnUntraced(function* (kind: ShownDocument["_tag"]) {
       }),
       Array.map(({ customer, id, number, prospect }) => {
         const buyer = customer ?? prospect;
-        return chosenBy({ _tag: "Quote", id }, number, buyer === null ? "" : nameIn(buyer));
+        return chosenBy({ _tag: "Quote", id }, number, buyer === null ? "" : accountName(buyer));
       }),
     ),
     CreditNote: Effect.map(
@@ -55,7 +53,9 @@ const newestOf = Effect.fnUntraced(function* (kind: ShownDocument["_tag"]) {
         where: { kind: "credit_note" },
         ...most,
       }),
-      Array.map(({ id, invoice: { buyer }, number }) => chosenBy({ _tag: "CreditNote", id }, number, nameIn(buyer))),
+      Array.map(({ id, invoice: { buyer }, number }) =>
+        chosenBy({ _tag: "CreditNote", id }, number, accountName(buyer)),
+      ),
     ),
   };
   return yield* found[kind];

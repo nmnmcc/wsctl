@@ -11,14 +11,32 @@ export interface Ideas {
   readonly after: ReadonlyArray<string>;
 }
 
-/** The host in the address of a page. */
-const hostIn = (text: string): string =>
+/**
+ * The domain in what somebody types or pastes, which may be the address of a page. `www.` belongs to none, unless nothing
+ * but an extension would be left. What is no domain stays much as it is, for whoever reads it to refuse.
+ *
+ * **Example** (The address of a page)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { domainIn } from "#domain/DomainIdeas";
+ *
+ * deepStrictEqual(domainIn(" https://www.My-Site.com/contact "), "my-site.com");
+ * deepStrictEqual(domainIn("www.com"), "www.com");
+ * ```
+ */
+export const domainIn = (text: string): string =>
   pipe(
-    text,
+    normalized("NFKC")(text),
+    String.trim,
+    String.toLowerCase,
+    String.replaceAll("。", "."),
     String.replace(/^https?:\/\//, ""),
     // Only what has a dot before it is an address, and not two words with a slash between them.
     String.replace(/^([^\s/?#]+\.[^\s/?#]+)[/?#].*$/, "$1"),
-    String.replace(/^www\./, ""),
+    String.replace(/^(\S+\.\S+):\d+$/, "$1"),
+    String.replace(/^www\.(?=[^.]+\.)/, ""),
   );
 
 /** The words of a text, of nothing but letters, digits and hyphens within them. */
@@ -34,7 +52,7 @@ const wordsIn = (text: string): ReadonlyArray<string> =>
 
 /** A wish as it is handed on: its words with a space between them, and the extension if there is one. */
 const plainly = (text: string): string => {
-  const host = pipe(normalized("NFKC")(text), String.trim, String.toLowerCase, String.replaceAll("。", "."), hostIn);
+  const host = domainIn(text);
   const ending = Option.match(String.match(/(\.[\p{L}\p{M}\p{N}-]+)+$/u)(host), {
     onNone: () => "",
     onSome: ([found]) => found,

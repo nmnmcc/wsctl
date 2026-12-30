@@ -398,16 +398,11 @@ export const domainLines = Effect.fnUntraced(function* (
   const { settings } = yield* Office;
   const { terms, wording } = buyer;
   const taxed = { taxable: settings.taxDomains };
-  const { extras, id, including, name } = domain;
+  const { id, including, name } = domain;
   const late = yield* feeNow(domain, extension);
   const renewal = wording.messages.invoice.renewal(wording.format.host(name), wording.format.count(years));
-  const kept = Array.filter(
-    extras,
-    ({ endsOn, recurringAmount, status: state }) =>
-      state === "active" && Predicate.isNull(endsOn) && recurringAmount > 0,
-  );
   const extraLines = yield* Effect.forEach(
-    kept,
+    Domains.renewedExtras(domain),
     Effect.fnUntraced(function* ({ extra, id: domainExtraId, lines: billed, recurringAmount }) {
       const start = Invoices.paidThrough(period.start, billed);
       const open = Domains.yearsOwed(start, period.end);
@@ -955,7 +950,9 @@ export const prepare = Effect.fn("Renewals.prepare")(function* ({
   renewals,
   renewedServices,
 }: Pick<PricedCart, "renewals" | "renewedServices">) {
-  yield* Effect.forEach(renewedServices, ({ service }) => Upgrades.withdraw(service.id), { discard: true });
+  yield* Effect.forEach(renewedServices, ({ service }) => Upgrades.withdraw(service.id, "neverPaid"), {
+    discard: true,
+  });
   yield* keepPrices(renewedServices);
   yield* take(renewals);
 });
@@ -997,7 +994,7 @@ const serviceLines = Effect.fnUntraced(function* (
   periods: Array.NonEmptyReadonlyArray<Cycle.Period>,
 ) {
   // What waits for payment was priced for the period that ends now.
-  yield* Upgrades.withdraw(service.id);
+  yield* Upgrades.withdraw(service.id, "neverPaid");
   yield* withdrawAhead(service);
   const endsOn = yield* Services.lastDayOf(service);
   const end = Array.lastNonEmpty(periods).end;
@@ -1357,7 +1354,7 @@ export const moveDueDays = Effect.fn("Renewals.moveDueDays")(function* (id: Serv
   yield* Effect.forEach(
     moved,
     Effect.fnUntraced(function* ({ service }) {
-      yield* Upgrades.withdraw(service.id);
+      yield* Upgrades.withdraw(service.id, "neverPaid");
       if (!isBilled) return yield* Services.revise(service, Services.dueOn(day));
       yield* Services.update(service.id, { nextInvoice: day });
       if (Predicate.isNotNull(service.nextInvoice)) yield* PlannedChanges.bring(service.id, service.nextInvoice, day);

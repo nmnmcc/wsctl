@@ -12,6 +12,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
 import { Empty } from "#components/Show";
+import { Unsent } from "#components/Unsent";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { KeptDomain, languageFor } from "#domain/Cart";
@@ -31,7 +32,7 @@ import { canBring, canOrder, Finds, usualDomain } from "./Domains.ts";
 import { ExtensionList } from "./ExtensionList.ts";
 import { linesIn, Removal } from "./Lines.ts";
 import { OrderCard } from "./OrderCard.ts";
-import { inquiryOf, PriceBasket } from "./Priced.ts";
+import { inquiryOf, PriceBasket, strangerKnown } from "./Priced.ts";
 import { TaxNote } from "./PriceList.ts";
 import { FollowDomains, ListExtensions, listLookOf, LookUpDomain, lookOf, SuggestDomains } from "./Queries.ts";
 import { SearchForm } from "./SearchForm.ts";
@@ -75,7 +76,7 @@ export const DomainSearch = Html.component({
   props: Schema.Struct({ route: CustomerRoute.subset(["DomainSearch"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit, basket: Basket },
+  reads: { words: Words, texts: Texts, visit: Visit, basket: Basket, unsent: Unsent },
   // What was found for another search never stands beside what is found for this one.
   queries: {
     found: {
@@ -114,7 +115,10 @@ export const DomainSearch = Html.component({
         ),
     },
     extensions: { query: ListExtensions, args: ({ reads }) => ({ query: listLookOf(reads.visit.reading) }) },
-    priced: { query: PriceBasket, args: ({ reads: { basket, visit } }) => inquiryOf(visit, basket.contents) },
+    priced: {
+      query: PriceBasket,
+      args: ({ reads: { basket, unsent, visit } }) => inquiryOf(visit, basket.contents, strangerKnown(visit, unsent)),
+    },
   },
 })
   .make({

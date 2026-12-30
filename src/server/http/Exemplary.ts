@@ -115,6 +115,7 @@ export const viewer = (language: Language, { currency: { code } }: Storefront) =
   const session: CustomerSession = {
     id: CustomerId.make(id),
     name,
+    company: "",
     email,
     as: { _tag: "Owner", id: person.id, name },
     errand: null,

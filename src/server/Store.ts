@@ -132,7 +132,7 @@ interface Shopper {
 /** As long as somebody has not said where they are, they pay what people in the country of the operator do. */
 export const unknown: Taxed = { address: null, taxId: "", confirmedTaxId: null, taxExempt: false };
 
-/** A visitor pays in the currency that they have chosen, if it is on offer, and a customer in that of the account. */
+/** A visitor pays in the currency that they have chosen, or in that of the place, and a customer in that of the account. */
 export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
   customerId,
   language,
@@ -153,7 +153,8 @@ export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       currency: Struct.pick(money, ["code", "decimals"]),
     } satisfies Shopper;
   }
-  const currency = Struct.pick(yield* Currencies.chosen(wanted), ["code", "decimals"]);
+  const place = stranger.address?.country ?? companyCountry(settings);
+  const currency = Struct.pick(yield* Currencies.chosen(wanted, place), ["code", "decimals"]);
   const { isServed, relief, taxes } = yield* Taxes.of(stranger);
   return {
     buyer: {
@@ -169,7 +170,7 @@ export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       billingDay: Pricing.billingDayOf(settings, today),
       seesHidden: false,
       prices,
-      country: stranger.address?.country ?? companyCountry(settings),
+      country: place,
     },
     currency,
   } satisfies Shopper;
@@ -662,6 +663,13 @@ const hindrance = (name: HostName, extension: StoreExtension): DomainState | nul
         ? null
         : "letters";
 
+/** The label of an extension. A sale is one only where somebody pays less at first than later. */
+const labelOf = ({ label, prices }: Pick<Pricing.OfferedExtension, "label" | "prices">) =>
+  label === "sale" &&
+  !Array.some(prices, ({ register, renew }) => register !== null && renew !== null && register < renew)
+    ? null
+    : label;
+
 export const extensionsFor = Effect.fnUntraced(function* (buyer: Viewer) {
   const { settings } = yield* Office;
   const found = yield* Pricing.findExtensions(buyer);
@@ -675,7 +683,8 @@ export const extensionsFor = Effect.fnUntraced(function* (buyer: Viewer) {
       const { registrar } = extension;
       return {
         extension: extension.tld,
-        ...Struct.pick(extension, ["authCodeRequired", "label", "shortest", "longest", "letters"]),
+        ...Struct.pick(extension, ["authCodeRequired", "shortest", "longest", "letters"]),
+        label: labelOf({ label: extension.label, prices }),
         international: yield* Pricing.isInternationalAt(settings, registrar),
         categories: Array.map(extension.categories, Struct.get("id")),
         extras: Array.map(yield* Pricing.extrasAt(registrar, extension), ({ extra, price }) => ({

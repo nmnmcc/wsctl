@@ -8,8 +8,7 @@ import * as Form from "#components/Form";
 import { dialled } from "#components/Phone";
 import { currencies, languages, newsChoices, ReadingField, ZoneField } from "#components/Profile";
 import { Settled } from "#components/Settled";
-import { type GroupView, NewCustomer } from "#domain/Accounts";
-import { reachable } from "#domain/Phone";
+import { type GroupView, located, NewCustomer } from "#domain/Accounts";
 import { withQuestions } from "#domain/Questions";
 import type { Reading, SiteView } from "#domain/Site";
 import type { TaxIdState } from "#domain/TaxId";
@@ -22,7 +21,7 @@ interface Reads extends Shared {
 }
 
 /** What staff write down about a customer, with the custom fields in place of the answers that are sent. */
-export const StaffProfile = reachable(withQuestions(NewCustomer.to.fields));
+export const StaffProfile = located(withQuestions(NewCustomer.to.fields));
 
 /** The place in a form that holds one part of it. */
 type Part<Whole, Name extends keyof typeof StaffProfile.Encoded> = Form.Cell<

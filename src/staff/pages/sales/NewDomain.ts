@@ -118,7 +118,7 @@ export const NewDomain = Html.component({
                 fields,
                 { ...own.groups, where: own.groups.managed },
                 {
-                  what: [fields.text(fields.cell("name"), { label: titles.Domain }), shared.status, shared.language],
+                  what: [fields.domain(fields.cell("name"), { label: titles.Domain }), shared.status, shared.language],
                   where: [
                     shared.registrar,
                     fields.lines(fields.cell("nameservers"), {

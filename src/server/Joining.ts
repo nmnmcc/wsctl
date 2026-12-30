@@ -5,7 +5,7 @@
 import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Predicate, type Redacted } from "effect";
 
-import { contactName } from "#domain/Accounts";
+import { accountName, contactName } from "#domain/Accounts";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import type { ContactId, CustomerId, UserId } from "#domain/Ids";
@@ -112,7 +112,7 @@ export const listOwn = Effect.fn("Joining.listOwn")(function* (id: UserId) {
     const until = CalendarDate.ofInstant(DateTime.setZone(expiresAt, settings.timeZone));
     return rights === null
       ? []
-      : [{ id: contactId, account: customer.name, owner: customer.owner?.name ?? null, rights, until }];
+      : [{ id: contactId, account: accountName(customer), owner: customer.owner?.name ?? null, rights, until }];
   });
   return [...(yield* Handovers.listOwn(id)), ...invited];
 });

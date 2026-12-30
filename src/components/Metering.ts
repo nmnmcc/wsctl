@@ -14,7 +14,7 @@ import { Part } from "./Record.ts";
 import { Table } from "./Table.ts";
 import type { Wording } from "./Words.ts";
 
-/** What a unit costs, step by step. */
+/** What a unit costs, step by step. That is said in words, which may take a second line where a number may not. */
 const Prices = <M>(
   h: Html.H<M>,
   words: Wording,
@@ -55,7 +55,7 @@ export const OfferedUse = <M>(
           isNumber: true,
           cell: ({ metric, tariff }) => usedText(words, metric, tariff.included),
         },
-        { name: messages.document.unitPrice, isNumber: true, cell: (offer) => Prices(h, words, currency, offer) },
+        { name: messages.document.unitPrice, cell: (offer) => Prices(h, words, currency, offer) },
       ],
     }),
   );
@@ -82,7 +82,7 @@ export const RunningMeters = <M>(h: Html.H<M>, words: Wording, { cost, running }
         isNumber: true,
         cell: ({ metric, statement }) => usedText(words, metric, statement.included),
       },
-      { name: messages.document.unitPrice, isNumber: true, cell: (meter) => Prices(h, words, cost.currency, meter) },
+      { name: messages.document.unitPrice, cell: (meter) => Prices(h, words, cost.currency, meter) },
       { name: own.cost, isNumber: true, cell: (meter) => format.money(meter.cost) },
     ],
     sums: [{ label: own.untilNow, value: format.money(cost), isTotal: true }],

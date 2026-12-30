@@ -40,7 +40,7 @@ import { Person } from "./Person.ts";
 import { ProductPart } from "./Products.ts";
 import { Departure, Heirs } from "./Staff.ts";
 import { FileKind } from "./StoredFile.ts";
-import { Email, HostName, Line, ZoneName } from "./Text.ts";
+import { CountryCode, Email, HostName, Line, ZoneName } from "./Text.ts";
 import { StaffNotice } from "./Vocabulary.ts";
 
 /**
@@ -130,7 +130,8 @@ export const Recipient = Schema.TaggedUnion({
   Newcomer: {
     email: Email,
     language: Language,
-    /** That of the browser in which they have just asked for the mail. */
+    /** Those of the browser in which they have just asked for the mail. */
+    region: Schema.optionalKey(Schema.NullOr(CountryCode)),
     timeZone: Schema.optionalKey(Schema.NullOr(ZoneName)),
   },
   /** Someone who is invited into an account. */

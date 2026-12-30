@@ -38,7 +38,7 @@ import {
 import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { Visit } from "../../Visit.ts";
+import { unsentAt, Visit } from "../../Visit.ts";
 import { Copies } from "./Copies.ts";
 import { Fee } from "./Fee.ts";
 import { LostTicket } from "./LostTicket.ts";
@@ -177,11 +177,7 @@ export const Ticket = Html.component({
       const { companyName } = visit.site;
       const mayOpen = (area: "billing" | "quotes" | "services") =>
         visit.session !== null && mayAccess(visit.session, area);
-      // Only who is signed in is known to be the same person when they come back.
-      const kept =
-        isGuest || visit.session === null
-          ? null
-          : keptOf(unsent, `${visit.session.id} ${CustomerRoute.Ticket.href({ params })}`);
+      const kept = keptOf(unsent, unsentAt(visit, CustomerRoute.Ticket.href({ params })));
 
       const voiceOf = ({ author, name }: ReplyView): Voice =>
         author === "staff"

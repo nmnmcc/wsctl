@@ -48,7 +48,7 @@ export const mail: Messages["mail"] = {
     see_files: "Ver arquivos",
     see_quote: "Ver orçamento",
     see_service: "Ver serviço",
-    see_services: "Ver serviços",
+    see_products: "Ver produtos",
     see_mail: "Ver e-mail",
     see_campaign: "Abrir campanha",
     see_servers: "Ver servidores",
@@ -121,6 +121,8 @@ export const mail: Messages["mail"] = {
     let_in: "acesso autorizado por outro dispositivo, sem a segunda etapa",
   },
   onceArrived: "Ativaremos o serviço assim que o pagamento for confirmado.",
+  runsOncePaid: "O serviço volta assim que o pagamento chegar. Uma transferência bancária pode levar alguns dias.",
+  leavesBefore: "Sem o novo preço: cancele antes desse dia ou desative a renovação, na página do produto.",
   respite: {
     Later: (day) => `vencimento adiado para ${day}`,
     Payment: (day) => `pagamento aguardado até ${day}`,

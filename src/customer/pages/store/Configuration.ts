@@ -2,8 +2,9 @@
 import { Array, Number, Option, pipe, Record, Result, Schema, String, Struct } from "effect";
 
 import { choicesOf, Settings } from "#components/Choices";
-import { type KeptCart, KeptDomain, CartProduct, languageFor, Quantity } from "#domain/Cart";
+import { type KeptCart, KeptDomain, type KeptProduct, CartProduct, languageFor, Quantity } from "#domain/Cart";
 import { Cycle } from "#domain/Cycle";
+import { domainIn } from "#domain/DomainIdeas";
 import { ProductId, StockWaitId } from "#domain/Ids";
 import { isWithin } from "#domain/Options";
 import { NewItem } from "#domain/OwnCart";
@@ -12,7 +13,7 @@ import type { PromotionCode } from "#domain/Promotions";
 import { SshKey } from "#domain/SshKey";
 import { type KeptStock, mostAwaited } from "#domain/StockWaits";
 import { DomainSource, Look, type StoreProduct } from "#domain/Store";
-import { HostName } from "#domain/Text";
+import { HostName, toLetters } from "#domain/Text";
 
 import type { ProductWish } from "../../routes.ts";
 import type { Wanted } from "./Trial.ts";
@@ -93,7 +94,10 @@ interface Ordered extends Omit<Subject, "name" | "shelf"> {
 }
 
 /** What is known of a product before anybody has chosen anything. */
-type Offered = Pick<StoreProduct, "addons" | "naming" | "offers" | "options" | "quantities" | "sources" | "takesKey">;
+type Offered = Pick<
+  StoreProduct,
+  "addons" | "naming" | "offers" | "options" | "quantities" | "sources" | "takesKey" | "temporaryUnder"
+>;
 
 /** Only what stands to choose from a list is there once. */
 const mayBe = ({ kind, ...range }: Offered["options"][number], quantity: number): boolean =>
@@ -175,7 +179,7 @@ export const usual = (
           source,
           // One that is new is looked for as well, which tells whether somebody can have it.
           wanted: source === "register" ? called : "",
-          name: called === "" && source === "own" ? (inCart ?? "") : called,
+          name: called === "" && source === "own" ? (inCart ?? "") : domainIn(called),
           years: 1,
           authCode: null,
           extras: wish.extra ?? [],
@@ -183,6 +187,54 @@ export const usual = (
         }),
       }),
     ),
+  };
+};
+
+/** How the domain of something in the cart is come by. One that is not ordered along with it is there already. */
+const sourceOf = (
+  host: HostName,
+  domains: ReadonlyArray<KeptDomain>,
+  { sources, temporaryUnder }: Pick<Offered, "sources" | "temporaryUnder">,
+): DomainSource =>
+  pipe(
+    Array.findFirst(domains, (one) => one.name === host),
+    Option.map(({ kind }) => kind),
+    Option.filter((kind) => Array.contains(sources, kind)),
+    Option.getOrElse(() =>
+      temporaryUnder !== null && String.endsWith(`.${temporaryUnder}`)(host) ? "temporary" : "own",
+    ),
+  );
+
+/** What is in the cart as it was configured. What is offered no longer is as it is at first. */
+export const again = (
+  offered: Offered,
+  { addons, choices, cycle, domain: host, quantity, sshKey }: typeof KeptProduct.Type,
+  domains: ReadonlyArray<KeptDomain>,
+): Written => {
+  const wish = {
+    cycle,
+    addon: Array.map(addons, (addon) => printCounted({ id: addon.productId, quantity: addon.quantity })),
+    ...(host === null
+      ? {}
+      : { domain: sourceOf(host, domains, offered), name: Option.getOrElse(toLetters(host), () => host) }),
+  };
+  const { domain, ...written } = usual(offered, wish, { choices, quantity });
+  return {
+    ...written,
+    sshKey: offered.takesKey ? (sshKey ?? null) : null,
+    domain:
+      domain === null
+        ? null
+        : {
+            ...domain,
+            ...pipe(
+              Array.findFirst(domains, (one) => one.name === host && one.kind === domain.source),
+              Option.match({
+                onNone: () => ({}),
+                onSome: Struct.pick(["authCode", "extras", "language", "years"]),
+              }),
+            ),
+          },
   };
 };
 

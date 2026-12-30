@@ -24,7 +24,7 @@ const visiting = (ip: string) => Effect.provideService(Actor, { _tag: "Guest", i
 const from = (name: string) =>
   Effect.provideServiceEffect(
     Arrivals.Arrival,
-    Arrivals.read({ userAgent: "", clocks: "", note: Redacted.make(""), from: name }),
+    Arrivals.read({ userAgent: "", clocks: "", note: Redacted.make(""), from: name, region: null }),
   );
 
 const originOf = (id: CustomerId) => inquiry(ofAccount(id)(Origins.ofAccount));

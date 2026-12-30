@@ -22,6 +22,7 @@ import * as SecondSteps from "../SecondSteps.ts";
 import * as Sessions from "../Sessions.ts";
 import * as SignIns from "../SignIns.ts";
 import { told } from "./Orders.ts";
+import { readingOf } from "./Reader.ts";
 
 const cookies = { customer: customerCookie, staff: staffCookie };
 
@@ -37,12 +38,15 @@ export const keep = Effect.fnUntraced(function* (realm: Realm, token: Redacted.R
 
 /** With what somebody comes, as their browser tells it. */
 const arrival = Effect.gen(function* () {
-  const { cookies: kept, headers } = yield* HttpServerRequest.HttpServerRequest;
+  const request = yield* HttpServerRequest.HttpServerRequest;
+  const { cookies: kept, headers } = request;
+  const { settings } = yield* office;
   return yield* Arrivals.read({
     userAgent: headers["user-agent"] ?? "",
     clocks: kept[cookieNames.timeZone] ?? "",
     note: yield* HttpApiBuilder.securityDecode(knownCookie),
     from: headers[fromHeader] ?? "",
+    region: readingOf(request, settings, null).region,
   });
 });
 

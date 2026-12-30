@@ -488,6 +488,7 @@ export const catalog: StaffTexts["catalog"] = {
     redemptionDays: "Período de resgate",
     label: "Etiqueta",
     noLabel: "Nenhuma",
+    labelHint: "“Em promoção” só enquanto o registro custa menos que a renovação",
     categories: "Categorias",
     payers: "Grupo de clientes",
     everyone: "Todos os clientes",

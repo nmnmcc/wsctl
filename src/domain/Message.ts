@@ -305,7 +305,10 @@ export const Message = Schema.TaggedUnion({
   PassGiven: { passId: PassId, link: Link },
   /** What programs for mail have to be told, for whoever gets a new mailbox. */
   MailboxSettings: { serviceId: ServiceId, address: Schema.String },
+  /** For anything but a debt. */
   ServiceSuspended: { serviceId: ServiceId },
+  /** It runs again once what is owed for it is paid. */
+  SuspendedUnpaid: { serviceId: ServiceId },
   ServiceUnsuspended: { serviceId: ServiceId },
   /** A service that is suspended is deleted with its data in some days if nobody pays for it until then. */
   DeletionAhead: { serviceId: ServiceId },
@@ -676,6 +679,7 @@ const mails = {
   PassGiven: ["product", "services"],
   MailboxSettings: ["product", "services"],
   ServiceSuspended: ["product", "services"],
+  SuspendedUnpaid: ["product", "services"],
   ServiceUnsuspended: ["product", "services"],
   DeletionAhead: ["product", "services"],
   ServiceMoved: ["product", "services"],

@@ -188,6 +188,22 @@ layer(World.layer, { buildPerTest: true })("A domain that comes with a product",
     }),
   );
 
+  test.effect("has extras that cost what they always do, with the domain and without what includes it", () =>
+    Effect.gen(function* () {
+      yield* World.charge({ idProtection: Amount.make(365) });
+      const productId = yield* plan(bringing({ lasts: "always" }));
+      const { id } = yield* World.addCustomer();
+      yield* World.running(
+        id,
+        productId,
+        { domains: [World.cartDomain("example.com", { extras: ["idProtection"] })] },
+        "annually",
+      );
+      const domain = yield* World.onlyDomain;
+      assert.deepStrictEqual(yield* seen(id, domain.id), { costs: 365, otherwise: 1565 });
+    }),
+  );
+
   test.effect("costs what others pay from the day on which its service ends", () =>
     Effect.gen(function* () {
       const { customerId, domain, service } = yield* both(bringing({ lasts: "always" }));

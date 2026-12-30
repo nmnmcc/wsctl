@@ -19,7 +19,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { isPayable } from "./Owed.ts";
-import { payLink } from "./PayLink.ts";
+import { waysToPay } from "./PayLink.ts";
 
 class Gather extends UiHttpApi.CommandService<Gather>()("customer/GatherInvoices", {
   ...commands,
@@ -72,7 +72,7 @@ export const PayInvoices = Html.component({
         return LinkButton(h, {
           label,
           look,
-          href: isShared ? CustomerRoute.Invoice.href({ params: { id }, search: { form: "share" } }) : payLink(id),
+          href: isShared ? CustomerRoute.Invoice.href({ params: { id }, search: { form: "share" } }) : waysToPay(id),
         });
       }
       return visit.site.jointPayments

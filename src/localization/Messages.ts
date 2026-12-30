@@ -367,6 +367,8 @@ export interface DocumentWords {
     readonly confirmed: (request: string) => string;
     /** For whoever has not ticked it. */
     readonly waits: string;
+    /** Behind that, with the names of the new domains that somebody else can still take. */
+    readonly unreserved: (names: string) => string;
     /** From what they withdraw, and what goes back. */
     readonly subject: string;
     readonly refund: string;
@@ -593,6 +595,10 @@ export interface MailWords {
   readonly signInChange: Names<SignInChange>;
   /** What comes next of an order that is not paid yet. */
   readonly onceArrived: string;
+  /** What comes of paying for something that is suspended. */
+  readonly runsOncePaid: string;
+  /** What somebody can do who does not want a new price. */
+  readonly leavesBefore: string;
   /** How staff leave an invoice alone. It stands behind its number. */
   readonly respite: Readonly<Record<RespiteKind, (day: string) => string>>;
   /** How whoever has made an account without a password signs in. */

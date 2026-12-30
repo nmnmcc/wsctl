@@ -34,6 +34,7 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   confirmed: (request) => `Com este pedido, você declarou: “${request}”`,
   waits:
     "A prestação começa após o prazo de arrependimento, porque você não pediu um início antecipado. É possível pedi-lo na página do pedido.",
+  unreserved: (names) => `Sem registro nem reserva até lá: ${names}`,
   subject: "Desistência de",
   refund: "Reembolso",
   provider: "No meio de pagamento original",

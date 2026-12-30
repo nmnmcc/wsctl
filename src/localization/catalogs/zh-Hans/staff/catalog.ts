@@ -452,6 +452,7 @@ export const catalog: StaffTexts["catalog"] = {
     redemptionDays: "赎回期",
     label: "标签",
     noLabel: "无",
+    labelHint: "“特价”仅在注册价低于续费价时显示",
     categories: "分类",
     payers: "客户组",
     everyone: "所有客户",

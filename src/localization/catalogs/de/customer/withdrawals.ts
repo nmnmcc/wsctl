@@ -20,9 +20,13 @@ export const withdrawals: CustomerTexts["withdrawals"] = {
   received: "Widerruf eingegangen",
   instructions: "Widerrufsbelehrung",
   waiting: "Beginnt nach der Widerrufsfrist",
+  starts: (day) => `Beginnt am ${day}`,
   beginNow: "Jetzt beginnen",
   begun: "Beginn verlangt",
-  otherwise: "Sonst beginnt die Bestellung nach der Widerrufsfrist",
+  otherwise: (day, unreserved) =>
+    unreserved === null
+      ? `Sonst beginnt die Bestellung frühestens am ${day}`
+      : `Sonst beginnt die Bestellung frühestens am ${day}. Bis dahin weder registriert noch reserviert: ${unreserved}`,
   must: "Für diese Bestellung nötig",
   order: (order) => `Bestellung ${order}`,
   exempt: (names) => `Kein Widerrufsrecht: ${names}`,

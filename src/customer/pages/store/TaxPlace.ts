@@ -1,5 +1,8 @@
-/** Where a visitor is taken to be for the taxes of what they order, as long as no form asks for their address. */
-import { Option, Schema } from "effect";
+/**
+ * Where a visitor is taken to be for the taxes of what they order, and in which currency they pay. The account of a customer
+ * says both.
+ */
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -10,38 +13,64 @@ import { Choose } from "#components/Rereading";
 import { Words } from "#components/Words";
 import { countries } from "#localization/Names";
 
+import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
-const Message = UiSchema.TaggedEnum({ Picked: { country: Schema.String } });
+const Message = UiSchema.TaggedEnum({
+  Picked: { choice: Schema.Literals(["country", "currency"]), value: Schema.String },
+});
 
 export const TaxPlace = Html.component({
   name: "TaxPlace",
+  props: Schema.Struct({
+    /** Whether a form beside it asks where they are. */
+    isAsked: Schema.optionalKey(Schema.Boolean),
+  }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, visit: Visit },
-  // The account of a customer says where they are.
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: { places: { query: ListPlaces, args: ({ reads }) => (reads.visit.session === null ? {} : undefined) } },
 })
   .make({
     init: () => null,
-    update: {
-      Picked: ($, { country }) => $.run(Choose.make({ choice: "country", value: country }).pipe(Command.asNoop)),
-    },
+    update: { Picked: ($, chosen) => $.run(Choose.make(chosen).pipe(Command.asNoop)) },
     view: (h) => {
-      const { visit, words } = h.reads;
+      const { isAsked = false } = h.props;
+      const {
+        texts: { store },
+        visit: { reading, session, site },
+        words,
+      } = h.reads;
       const places = Option.getOrNull(AsyncResult.value(h.queries.places));
-      const country = visit.reading.country ?? visit.site.companyCountry;
-      return visit.session === null && places !== null && country !== null
-        ? SelectField(h, words, {
+      const country = reading.country ?? site.companyCountry;
+      const fields = [
+        !isAsked &&
+          places !== null &&
+          country !== null &&
+          SelectField(h, words, {
             id: h.id("country"),
             name: "country",
             label: words.messages.common.country,
             isRequired: true,
             value: country,
             options: countries(words.format, places.countries),
-            onPick: (picked) => Message.Picked({ country: picked }),
-          })
-        : h.div.attr("hidden", "");
+            onPick: (value) => Message.Picked({ choice: "country", value }),
+          }),
+        reading.currency !== null &&
+          site.currencies.length > 1 &&
+          SelectField(h, words, {
+            id: h.id("currency"),
+            name: "currency",
+            label: store.currency,
+            isRequired: true,
+            value: reading.currency,
+            options: Array.map(site.currencies, ({ code }) => ({ value: code, label: code })),
+            onPick: (value) => Message.Picked({ choice: "currency", value }),
+          }),
+      ] as const;
+      return session !== null || Array.every(fields, (field) => field === false)
+        ? h.div.attr("hidden", "")
+        : h.div.class("order-taxed").children(...fields);
     },
   })
   .pipe(Component.provide([ListPlaces.layer, Choose.layer]));

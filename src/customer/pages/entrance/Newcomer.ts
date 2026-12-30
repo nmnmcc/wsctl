@@ -3,10 +3,8 @@ import { Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { ListPlaces } from "#components/Address";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import { Newcomer as Described } from "#domain/Identities";
 
@@ -52,7 +50,6 @@ export const Newcomer = Html.component({
   message: Message,
   events: Events,
   reads: { words: Words, texts: Texts, visit: Visit, basket: Basket },
-  queries: { places: { query: ListPlaces, args: () => ({}) } },
 })
   .make({
     init: () => null,
@@ -64,28 +61,26 @@ export const Newcomer = Html.component({
       const intent = intentOf(visit, basket);
       return intent === null
         ? OrderFirst(h, texts)
-        : Loaded(h, words, h.queries.places, ({ currencies }) =>
-            h.div.class("stack").children(
-              Confirmed(h, words, texts, email),
-              NewcomerForm(h, {
-                props: {
-                  success: null,
-                  subject: intent,
-                  initial: { account: beginningOf(visit, name, { local: currencies }), isAgreed: termsUrl === null },
-                },
-                onEmit: { Sent: ({ result }) => Message.Arrived(result) },
-                view: (form) => {
-                  const fields = Fields.of(h, words, form);
-                  return fields.form(
-                    AccountFields(h, words, texts, visit, fields, fields.cell("account")),
-                    Agreement(texts, fields, fields.cell("isAgreed"), { termsUrl, privacyUrl }),
-                    ConsentField(texts, words, visit, fields, fields.cell("account")),
-                    fields.submit(texts.entrance.register.create),
-                  );
-                },
-              }),
-            ),
+        : h.div.class("stack").children(
+            Confirmed(h, words, texts, email),
+            NewcomerForm(h, {
+              props: {
+                success: null,
+                subject: intent,
+                initial: { account: beginningOf(visit, name), isAgreed: termsUrl === null },
+              },
+              onEmit: { Sent: ({ result }) => Message.Arrived(result) },
+              view: (form) => {
+                const fields = Fields.of(h, words, form);
+                return fields.form(
+                  AccountFields(h, words, texts, visit, fields, fields.cell("account")),
+                  Agreement(texts, fields, fields.cell("isAgreed"), { termsUrl, privacyUrl }),
+                  ConsentField(texts, words, visit, fields, fields.cell("account")),
+                  fields.submit(texts.entrance.register.create),
+                );
+              },
+            }),
           );
     },
   })
-  .pipe(Component.provide([ListPlaces.layer, RegisterNewcomer.layer]));
+  .pipe(Component.provide(RegisterNewcomer.layer));

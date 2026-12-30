@@ -42,20 +42,21 @@ const isUnderWay = Effect.fnUntraced(function* (token: Redacted.Redacted, stage:
 /**
  * Begins with a code for an address, which may be nobody's. Whoever has it now
  * is written down, as it can be that of somebody else by the time the code is
- * entered. Answers the code and the token for the browser.
+ * entered. Answers the code. It is good together with the token that the
+ * browser has.
  */
 export const beginWithCode = Effect.fn("SignIns.beginWithCode")(function* (
   email: Email,
   person: Person | null,
   purpose: CodePurpose,
+  token: Redacted.Redacted,
 ) {
   const writer = yield* Writer;
   const { now } = yield* Office;
-  const { digest, token } = yield* Tokens.make;
   const code = yield* Tokens.text(6, "0123456789");
   const until = DateTime.addDuration(now, lifeOfCode);
   yield* writer.insert(signIns).values({
-    digest,
+    digest: yield* Tokens.digestOf(token),
     stage: "code",
     email,
     ...(person === null ? {} : Logins.subjectOf(person)),
@@ -65,7 +66,7 @@ export const beginWithCode = Effect.fn("SignIns.beginWithCode")(function* (
     sentAt: now,
     expiresAt: until,
   });
-  return { token, code: Redacted.make(code), until };
+  return { code: Redacted.make(code), until };
 });
 
 /** What comes next: another password, or the second step after what was shown first. */

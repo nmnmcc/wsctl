@@ -3,8 +3,6 @@ import { DateTime, Redacted, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Button } from "#components/Button";
-import { Countdown } from "#components/Countdown";
 import { explain, Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -15,6 +13,7 @@ import { Language } from "#domain/Language";
 import { CodePurpose } from "#domain/Vocabulary";
 
 import { EnterCode, SendCode } from "./Begun.ts";
+import { isSpent, SendAgain, SentCode } from "./SentCode.ts";
 import { Step } from "./Step.ts";
 import { Whose } from "./Whose.ts";
 
@@ -78,12 +77,6 @@ const Message = UiSchema.TaggedEnum({
 
 const Events = UiSchema.TaggedEnum({ Entered: {} });
 
-/** Whether nobody can try the code any more, however long it would have been valid. */
-const isSpent = (failure: Failure): boolean => failure._tag === "Refused" && failure.triesLeft === 0;
-
-/** Before that, a mail may still be on its way. */
-const patience = { minutes: 1 };
-
 /** Takes the code that was sent. */
 export const CodeStep = Html.component({
   name: "CodeStep",
@@ -120,11 +113,10 @@ export const CodeStep = Html.component({
     view: (h, another) => {
       const { words } = h.reads;
       const { back, sent } = h.props;
-      const { email, expiresAt, purpose, sender, sentAt } = sent;
-      const { format, messages } = words;
+      const { email, purpose, sentAt } = sent;
+      const { messages } = words;
       const { code: own, signIn } = messages.entrance;
-      const sendAgain = (look: "main" | "text") =>
-        Button(h, { label: own.send, look, isBusy: another._tag === "Pending", onPress: Message.SendAgain() });
+      const again = { isBusy: another._tag === "Pending", onPress: Message.SendAgain() };
       return Step(h, {
         slots: {
           step: h.div.class("stack").children(
@@ -139,42 +131,21 @@ export const CodeStep = Html.component({
               view: (form) => {
                 const { submission } = form;
                 if (submission._tag === "Failed" && isSpent(submission.failure)) {
-                  return h.div.class("stack").children(Wrong(h, explain(submission.failure, words)), sendAgain("main"));
+                  return h.div
+                    .class("stack")
+                    .children(Wrong(h, explain(submission.failure, words)), SendAgain(h, words, "main", again));
                 }
                 const fields = Fields.of(h, words, form);
                 const label = purpose === "sign_in" ? messages.common.signIn : own.goOn;
-                return h.div.class("stack").children(
-                  fields.form(
-                    fields.digits(fields.cell("code"), { label: signIn.mailCode, isNamed: true }),
-                    back === null ? fields.submit(label) : fields.finish(label, back),
-                  ),
-                  h.dl.class("facts").children(
-                    h.dt(own.valid),
-                    Countdown(h, {
-                      key: "valid",
-                      props: { until: expiresAt },
-                      view: ({ seconds }) =>
-                        h.dd
-                          .attr("role", "timer")
-                          .children(
-                            seconds !== null && (seconds === 0 ? own.isOver : own.left(format.countdown(seconds))),
-                          ),
-                    }),
-                    sender !== null && [h.dt(own.sender), h.dd(sender)],
-                    h.dt(own.again),
-                    Countdown(h, {
-                      key: "again",
-                      props: { until: DateTime.addDuration(sentAt, patience) },
-                      view: ({ seconds }) =>
-                        h.dd.children(
-                          seconds === 0
-                            ? sendAgain("text")
-                            : seconds !== null &&
-                                h.span.class("faint").children(own.againIn(format.countdown(seconds))),
-                        ),
-                    }),
-                  ),
-                );
+                return h.div
+                  .class("stack")
+                  .children(
+                    fields.form(
+                      fields.digits(fields.cell("code"), { label: signIn.mailCode, isNamed: true }),
+                      back === null ? fields.submit(label) : fields.finish(label, back),
+                    ),
+                    SentCode(h, words, sent, again),
+                  );
               },
             }),
             Outcome(h, words, another),

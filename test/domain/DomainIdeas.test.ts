@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Option, pipe, Result, Schema, String } from "effect";
 
-import { inPlainLetters, labelOf, namesNear, WantedDomain, wholeName } from "#domain/DomainIdeas";
+import { domainIn, inPlainLetters, labelOf, namesNear, WantedDomain, wholeName } from "#domain/DomainIdeas";
 import * as Problem from "#domain/Problem";
 import { Extension, toLetters } from "#domain/Text";
 
@@ -15,6 +15,23 @@ const near = (text: string, ideas = { before: ["my"], after: ["online", "shop"] 
 
 /** How a name is written with the letters a to z alone. */
 const plain = (text: string) => Option.map(inPlainLetters(read(text)), labelOf);
+
+it("A domain is read out of the address of a page", () => {
+  const addresses = [
+    "my-old-site.com",
+    " https://www.My-Old-Site.com/ ",
+    "www.my-old-site.com",
+    "http://my-old-site.com:8080/shop?q=1#top",
+    "my-old-site。com",
+  ];
+  assert.deepStrictEqual(Array.dedupe(Array.map(addresses, domainIn)), ["my-old-site.com"]);
+  // What is left would be none.
+  assert.deepStrictEqual(Array.map(["www.com", "www.my-old", "my site"], domainIn), [
+    "www.com",
+    "www.my-old",
+    "my site",
+  ]);
+});
 
 describe("What somebody writes to find a domain", () => {
   it("is a name, with an extension or without one", () => {

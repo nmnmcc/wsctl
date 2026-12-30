@@ -1128,6 +1128,10 @@ like your own fields](fields.md#what-registries-ask), as far as the registrar of
 A domain of the United Kingdom goes to another provider without a transfer code: whoever has it hands it over to the tag of
 the new one. Customers can do that by themselves, unless you switch off **Transfer to another provider by customers**.
 
+Any other domain goes with its transfer code, which customers read on its page **Transfer** as soon as the domain is unlocked.
+Where no registrar can tell the code, such as for a domain that you register by hand, the page has a button that asks for it
+in a ticket.
+
 Some registrars delete a domain before it expires. At first only staff can do that, as nobody gets it back for sure. **Deletion of
 domains by customers** allows it to customers as well.
 
@@ -1577,7 +1581,8 @@ that the money went back.
 Enter the account holder and the account number, which is an IBAN or whatever banks in your country ask for. The bank, the BIC
 and **Further instructions**, in every language that your customers read, are for whoever needs them. An IBAN with a mistake
 in it is not saved. The customer sees each of them with the amount and the number of the invoice as reference, and can copy each by
-itself. For an amount in euros to an IBAN there is a QR code as well, which banking apps in Europe read.
+itself. For an amount in euros to an IBAN there is a QR code as well, which banking apps in Europe read. A phone, which cannot
+scan its own screen, hands the code to the app as a picture.
 
 The same account is on the invoice and in each mail that asks for the money, with the reference and the further instructions, unless
 the customer has chosen another way to pay or is charged automatically. E-invoices name it, and commissions are paid from it, so you

@@ -25,6 +25,7 @@ import {
 } from "#domain/Store";
 import { CountryCode, CurrencyCode, Extension, HostName, Slug } from "#domain/Text";
 import type { ProductStatus } from "#domain/Vocabulary";
+import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Extensions from "#server/Extensions";
@@ -39,6 +40,7 @@ import * as Store from "#server/Store";
 import { Tallies } from "#server/Tallies";
 
 import * as Desk from "../support/desk.ts";
+import { addressIn } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
 /** Refuses what has more in it than its schema tells. */
@@ -209,6 +211,25 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
       assert.deepStrictEqual<unknown>([extensions[0]?.prices[0]?.register, taxes.levels], [1200, []]);
       yield* World.setRules({ taxes: true, taxDomains: true, taxInclusive: true });
       assert.deepStrictEqual<unknown>(yield* listed({ country, prices: "without_taxes" }), [833, 1000, false, levels]);
+    }),
+  );
+
+  test.effect("shows a visitor the currency of the place that they look from, unless they have chosen another", () =>
+    Effect.gen(function* () {
+      const [euro, usual] = [CurrencyCode.make("EUR"), CurrencyCode.make("USD")];
+      yield* operation(Currencies.add({ code: euro, decimals: 2, rate: 0.9 }));
+      const shown = Effect.fnUntraced(function* (look: Partial<Store.Visitor>) {
+        return (yield* inquiry(Store.front({ ...guest, ...look }))).currency.code;
+      });
+      const [france, poland] = [CountryCode.make("FR"), CountryCode.make("PL")];
+      assert.strictEqual(yield* shown({}), usual);
+      assert.strictEqual(yield* shown({ country: france }), euro);
+      assert.strictEqual(yield* shown({ country: france, currency: usual }), usual);
+      assert.strictEqual(yield* shown({ country: poland }), usual, "yen are not on offer");
+      // As long as somebody has not said where they are, they are taken to be where the company is.
+      yield* World.setRules({ companyAddress: addressIn("DE") });
+      assert.strictEqual(yield* shown({}), euro);
+      assert.strictEqual(yield* shown({ country: poland }), usual);
     }),
   );
 
@@ -874,6 +895,39 @@ layer(World.layer, { buildPerTest: true })("The list of extensions", (test) => {
       const { domains, taxes } = yield* Store.findDomains({ wanted: World.wish("ada") }, reader);
       assert.deepStrictEqual(taxes, listing.taxes);
       assert.deepStrictEqual(Array.map(domains, Struct.get("extension")), listing.extensions);
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("A sale", (test) => {
+  test.effect("is told only of an extension that costs less at first than later", () =>
+    Effect.gen(function* () {
+      const extensions = Array.map([".co.uk", ".org"], (extension) => Extension.make(extension));
+      yield* Effect.forEach(extensions, (extension, index) =>
+        operation(
+          Extensions.add({
+            extension,
+            ...World.anExtension({ registrar: "namesilo" }),
+            prices: [
+              {
+                currency: World.usd,
+                groupId: null,
+                years: 1,
+                register: Amount.make(900),
+                transfer: null,
+                renew: Amount.make(900 + index * 300),
+              },
+            ],
+          }),
+        ),
+      );
+      yield* operation(Extensions.change({ extensions, label: "sale" }));
+      const { extensions: sold } = yield* inquiry(Store.extensions(guest));
+      assert.deepStrictEqual<unknown>(Array.map(sold, Struct.pick(["extension", "label"])), [
+        { extension: ".com", label: null },
+        { extension: ".co.uk", label: null },
+        { extension: ".org", label: "sale" },
+      ]);
     }),
   );
 });

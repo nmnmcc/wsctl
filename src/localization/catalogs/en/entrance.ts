@@ -105,6 +105,7 @@ export const entrance = {
     object: "For",
     confirm: "Confirm",
     nothing: "No password or passkey set; signing in again confirms the identity",
+    sentTo: "Code sent to",
     again: "Sign in again",
   },
   security: {

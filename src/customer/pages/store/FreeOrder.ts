@@ -48,7 +48,7 @@ import { beginningOrder, OrderInput, placementOf } from "./Ordering.ts";
 import { OrderPart } from "./OrderPart.ts";
 import { OrderSum } from "./OrderSum.ts";
 import { Price } from "./Price.ts";
-import { PriceBasket, productIn } from "./Priced.ts";
+import { asOpened, Opened, PriceBasket, productIn } from "./Priced.ts";
 import { ListExtensions, lookOf, QuoteCart } from "./Queries.ts";
 import { refusalOf, wholePrice } from "./Quoted.ts";
 
@@ -128,25 +128,29 @@ export const FreeOrder = Html.component({
     configuration: Schema.toEncoded(Configuration),
     /** The page on which all of it stands. */
     here: Schema.String,
+    /** Where the reader is taken to be, which counts for the form as it is at first. */
+    place: Opened,
   }),
-  model: Schema.Null,
+  model: Schema.Struct({ opened: Opened }),
   message: UiSchema.TaggedEnum({ Ordered: { placed: Placed } }),
   reads: { words: Words, texts: Texts, visit: Visit, basket: Basket },
   queries: {
     /** What the form is made of, which depends on nothing that is chosen there. */
     priced: {
       query: PriceBasket,
-      args: ({ props: { configuration, product, waitId }, reads: { visit } }) =>
-        pipe(
-          pricedOf(configuration, { productId: product.id, waitId, look: lookOf(visit.reading) }),
-          Option.map((cart) => ({ ids: [product.id], cart, look: lookOf(visit.reading), stranger: null })),
+      args: ({ model: { opened }, props: { configuration, product, waitId }, reads: { visit } }) => {
+        const look = lookOf(asOpened(visit, opened).reading);
+        return pipe(
+          pricedOf(configuration, { productId: product.id, waitId, look }),
+          Option.map((cart) => ({ ids: [product.id], cart, look, stranger: null })),
           Option.getOrUndefined,
-        ),
+        );
+      },
     },
   },
 })
   .make({
-    init: () => null,
+    init: ({ props: { place } }) => ({ opened: place }),
     update: {
       Ordered: ($, { placed }) => $.run(...arriving($.reads.visit, placed, Onward.cases.Order.make({ payment: null }))),
     },

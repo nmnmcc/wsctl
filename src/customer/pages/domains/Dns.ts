@@ -26,6 +26,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { hrefOf as hrefOfService } from "../services/Address.ts";
 import { ListServices } from "../services/Queries.ts";
+import { Ask } from "../support/Ask.ts";
 import { hrefOf, visit as going } from "./Address.ts";
 import { Tabs } from "./Frame.ts";
 import { GetRecords } from "./Queries.ts";
@@ -180,12 +181,15 @@ export const Dns = Html.component({
                       ? own.keptElsewhere
                       : own.keptAt(format.list(Array.map(nameservers, format.host))),
                   ),
-                  site !== null &&
-                    h.p(
-                      h.a
-                        .attr("href", hrefOfService(site, "access"))
-                        .children(common.about(texts.services.panel.open, host)),
-                    ),
+                  site !== null
+                    ? h.p(
+                        h.a
+                          .attr("href", hrefOfService(site, "access"))
+                          .children(common.about(texts.services.panel.open, host)),
+                      )
+                    : // Only the operator can change them there, or knows where they are.
+                      (isLedHere(domain) || Array.isReadonlyArrayEmpty(nameservers)) &&
+                        h.p(Ask(h, { props: { about: { subject: host } } })),
                 ),
               ),
             can("records") &&

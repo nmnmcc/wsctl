@@ -452,6 +452,7 @@ export const catalog: StaffTexts["catalog"] = {
     redemptionDays: "請戻期間",
     label: "ラベル",
     noLabel: "なし",
+    labelHint: "「セール」は登録料が更新料より安い場合だけ表示",
     categories: "カテゴリー",
     payers: "顧客グループ",
     everyone: "すべての顧客",

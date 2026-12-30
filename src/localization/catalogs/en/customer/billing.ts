@@ -100,11 +100,16 @@ export const billing = {
     },
     transfer: {
       code: "QR code for banking apps",
+      /** What a telephone that cannot scan itself does with it. */
+      picture: "Send code to an app",
       announce: "Transfer made",
       /** What comes of pressing that button. */
       onceAnnounced: (button: string): string => `After “${button}”`,
       /** What does not happen until a day, as the money is waited for. */
       spared: "No reminder, charge or suspension until",
+      /** The same if what is paid for is suspended already. */
+      sparedSuspended: "No reminder or charge until",
+      suspended: "Suspension ends once the transfer has arrived, which can take a few days",
       withdraw: "Transfer not made",
       until: "Transfer due by",
       details: "Transfer details",
@@ -230,7 +235,7 @@ export const billing = {
     search: "Number or subject",
     ask: "Request a quote",
     askAgain: "Request again",
-    asked: "Reply pending",
+    asked: (company: string) => `Waiting for ${company}`,
     sentOn: "Sent",
     version: "Version",
     about: "Description",

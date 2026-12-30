@@ -103,7 +103,7 @@ const shape: Readonly<Record<Shape, string>> = {
   unique: "Cada item apenas uma vez",
   secure_address: "Formato: https://…",
   word: "Uma palavra, sem espaços nem vírgulas",
-  vat_number: "Formato: DE123456789",
+  vat_number: "Número de IVA em formato inválido",
   leitweg_id: "Formato: 04011000-1234512345-06, com dígitos verificadores corretos",
   bic: "Formato: BYLADEM1001, 8 ou 11 letras e dígitos",
   peppol_id: "ID Peppol da conta ausente",
@@ -166,6 +166,7 @@ export const common: Common = {
       many: `${days.text} dias em atraso`,
       other: `${days.text} dias em atraso`,
     }),
+  waitsUntil: (day) => `Aguardando até ${day}`,
   about: (what, name) => `${what}: ${name}`,
   opened: "Na tela",
   numbers: {

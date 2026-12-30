@@ -39,11 +39,10 @@ import type { Subject, Ticket } from "./Subjects.ts";
 type User = typeof tables.users.$inferSelect;
 
 /** Of somebody without an account it is not known where they are, so nothing takes them to be where the operator is. */
-const readsAnywhere = (language: Language, timeZone: string | null = null): Reads => ({
-  language,
-  region: null,
-  timeZone,
-});
+const readsAnywhere = (
+  language: Language,
+  { region = null, timeZone = null }: Partial<Pick<Reads, "region" | "timeZone">> = {},
+): Reads => ({ language, region, timeZone });
 
 /** People read for themselves in their own language, and live where the account does that they have or are a contact of. */
 const userOf = ({ email, language, name }: User, account: Reading | undefined): Reader => ({
@@ -202,8 +201,12 @@ const ofProspect = Effect.fnUntraced(function* (id: QuoteId) {
 });
 
 /** Whoever makes an account at an address, or pays for a customer, of whom nothing else is known. */
-const ofStranger = (address: Email, language: Language, timeZone: string | null = null): ReadonlyArray<Reader> => [
-  { address, name: null, reads: readsAnywhere(language, timeZone), customerId: null, getsIn: false },
+const ofStranger = (
+  address: Email,
+  language: Language,
+  browser: Partial<Pick<Reads, "region" | "timeZone">> = {},
+): ReadonlyArray<Reader> => [
+  { address, name: null, reads: readsAnywhere(language, browser), customerId: null, getsIn: false },
 ];
 
 /** Whoever follows the network without an account, and an address that is asked whether somebody there wants to. */
@@ -390,7 +393,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
         ofPerson(person),
         Array.map((reader) => ({ ...reader, address })),
       ),
-    Newcomer: ({ email, language, timeZone }) => Effect.succeed(ofStranger(email, language, timeZone)),
+    Newcomer: ({ email, language, ...browser }) => Effect.succeed(ofStranger(email, language, browser)),
     Contact: ({ id }) => ofContact(id),
     Addresses: ({ customerId, to }) => ofAddresses(to, customerId, subject),
     Payer: ({ language, to }) => Effect.succeed(ofStranger(to, language)),

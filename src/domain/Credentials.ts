@@ -66,19 +66,21 @@ export const PasswordChoice = Schema.Struct({
 });
 export type PasswordChoice = typeof PasswordChoice.Type;
 
+/** A code that was sent: where it went, and until when it is good. */
+const sentCode = {
+  email: Email,
+  /** From where it comes, if wsctl sends mails. */
+  sender: Schema.NullOr(Email),
+  sentAt: Schema.DateTimeUtc,
+  expiresAt: Schema.DateTimeUtc,
+};
+
 /** What a browser has begun, so that it can go on with that after the page was loaded again. */
 export const BegunSignIn = Schema.TaggedUnion({
   /** Nothing, or it is over. */
   Nothing: {},
   /** A code was sent, if the address belongs to somebody or is for a new account. */
-  Code: {
-    email: Email,
-    purpose: CodePurpose,
-    /** From where it comes, if wsctl sends mails. */
-    sender: Schema.NullOr(Email),
-    sentAt: Schema.DateTimeUtc,
-    expiresAt: Schema.DateTimeUtc,
-  },
+  Code: { ...sentCode, purpose: CodePurpose },
   SecondStep: asked,
   NewPassword: PasswordChoice.fields,
   /** They have shown that the address is theirs, and say next who they are. */
@@ -91,6 +93,8 @@ export const Confirmation = Schema.Struct({
   password: Schema.optionalKey(Password),
   code: Schema.optionalKey(SecondCode),
   passkey: Schema.optionalKey(PasskeyProof),
+  /** Whether another code is sent, as the one before has not arrived. */
+  another: Schema.optionalKey(Schema.Boolean),
 });
 export type Confirmation = typeof Confirmation.Type;
 
@@ -105,7 +109,9 @@ export const ConfirmationAnswer = Schema.TaggedUnion({
   },
   /** They have nothing but an account at another service, and show there again that it is them. */
   Elsewhere: { slug: Slug, name: Line },
-  /** Who came in another way has nothing to show here, and signs in again. */
+  /** A customer who has nothing of that shows a code, which was sent to the address with which they sign in. */
+  Code: sentCode,
+  /** Who of the staff has nothing at all to show here signs in again. */
   Nothing: {},
 });
 export type ConfirmationAnswer = typeof ConfirmationAnswer.Type;

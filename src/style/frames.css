@@ -114,9 +114,19 @@
 }
 .account-name {
   max-inline-size: 12rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  text-align: start;
+
+  &,
+  & > .menu-about {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & > .menu-about {
+    display: block;
+    line-height: inherit;
+  }
 }
 .account-who {
   display: grid;
@@ -1408,10 +1418,11 @@
     inline-size: 1.375rem;
     block-size: 1.375rem;
   }
+  /* It touches a corner of the cart, which can still be told by its shape. */
   & > .count {
     position: absolute;
     inset-block-start: 0;
-    inset-inline-start: 0.75rem;
+    inset-inline-start: 1.125rem;
   }
 }
 .site-menu {
@@ -1513,7 +1524,7 @@
     inline-size: var(--control);
 
     & > .count {
-      inset-inline-start: calc(50% + 0.125rem);
+      inset-inline-start: calc(50% + 0.3125rem);
     }
   }
   .site-menu {

@@ -33,7 +33,10 @@ class AddFee extends Command.Service<AddFee>()("test/AddFee", {
   error: Failure,
 }) {}
 
-const FeeForm = Form.make("FeeForm", { input: Fee, command: AddFee, args: (fee) => ({ fee }) });
+const adding = { input: Fee, command: AddFee, args: (fee: typeof Fee.Type) => ({ fee }) };
+const FeeForm = Form.make("FeeForm", adding);
+/** The same for a fee that is there already. */
+const FeeRecord = Form.about("FeeRecord", Schema.Null, adding);
 
 const Password = Schema.Struct({ password: Schema.Redacted(Line) });
 
@@ -49,46 +52,48 @@ const PasswordForm = Form.make("PasswordForm", {
   args: (password) => password,
 });
 
-const FeePage = Component.provide(
-  Html.component({
-    name: "FeePage",
-    props: Schema.Struct({ initial: Schema.toEncoded(Fee) }),
-    /** What the fee is called by now, also besides, if someone else has changed that. */
-    model: Schema.Struct({ name: Schema.NullOr(Schema.String) }),
-    message: UiSchema.TaggedEnum({ Renamed: { name: Schema.String } }),
-    reads: { words: Words },
-  }).make({
-    init: () => ({ name: null }),
-    update: { Renamed: (_, { name: next }) => ({ name: next }) },
-    view: (h, { name: called }) => {
-      const { words } = h.reads;
-      const { initial } = h.props;
-      return Telling(h, words, null, () =>
-        h.main(
-          h.button
-            .on("click", { _tag: "Renamed", name: called === null ? "Elsewhere" : "Elsewhere again" })
-            .children("Rename"),
-          FeeForm(h, {
-            props: {
-              subject: null,
-              initial: called === null ? initial : { ...initial, name: called, aliases: [called] },
-            },
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              return fields.form(
-                fields.text(fields.cell("name"), { label: "Name" }),
-                fields.amount(fields.cell("price"), euro, { label: "Preis" }),
-                fields.lines(fields.cell("aliases"), { label: "Weitere Namen" }),
-                fields.submit("Speichern"),
-              );
-            },
-          }),
-        ),
-      );
-    },
-  }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
-);
+const feePage = (Shown: typeof FeeForm) =>
+  Component.provide(
+    Html.component({
+      name: "FeePage",
+      props: Schema.Struct({ initial: Schema.toEncoded(Fee) }),
+      /** What the fee is called by now, also besides, if someone else has changed that. */
+      model: Schema.Struct({ name: Schema.NullOr(Schema.String) }),
+      message: UiSchema.TaggedEnum({ Renamed: { name: Schema.String } }),
+      reads: { words: Words },
+    }).make({
+      init: () => ({ name: null }),
+      update: { Renamed: (_, { name: next }) => ({ name: next }) },
+      view: (h, { name: called }) => {
+        const { words } = h.reads;
+        const { initial } = h.props;
+        return Telling(h, words, null, () =>
+          h.main(
+            h.button
+              .on("click", { _tag: "Renamed", name: called === null ? "Elsewhere" : "Elsewhere again" })
+              .children("Rename"),
+            Shown(h, {
+              props: {
+                subject: null,
+                initial: called === null ? initial : { ...initial, name: called, aliases: [called] },
+              },
+              view: (form) => {
+                const fields = Fields.of(h, words, form);
+                return fields.form(
+                  fields.text(fields.cell("name"), { label: "Name" }),
+                  fields.amount(fields.cell("price"), euro, { label: "Preis" }),
+                  fields.lines(fields.cell("aliases"), { label: "Weitere Namen" }),
+                  fields.save(),
+                );
+              },
+            }),
+          ),
+        );
+      },
+    }),
+    [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
+  );
+const FeePage = feePage(FeeForm);
 
 /** A number that names something rather than counts it. */
 const Port = Schema.Struct({ port: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65_535 })) });
@@ -819,6 +824,43 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       assert.deepStrictEqual(yield* Ref.get(sent), [
         Fee.make({ name: "Elsewhere", price: Amount.Positive.make(500), aliases: ["Elsewhere"] }),
       ]);
+    }),
+  );
+
+  effect(
+    "has nothing left to save once it was sent, also if something else of it was changed elsewhere meanwhile",
+    () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(feePage(FeeRecord), { initial: setup });
+        yield* play.type(price, "5,00");
+        yield* play.click(save);
+        yield* play.click(rename);
+        yield* play.expect(name).toHaveValue("Elsewhere");
+        const { answer } = yield* Fees;
+        yield* Deferred.succeed(answer, "fee");
+        yield* play.expect(save).toHaveAttribute("aria-busy", false);
+        yield* play.expect(name).toHaveValue("Elsewhere");
+        yield* play.expect(price).toHaveValue("5,00");
+        yield* play.expect(Locator.text(/^\d+ Änderung/u)).toBeAbsent();
+        // What somebody types from now on is all that is not saved.
+        yield* play.type(name, "Here");
+        yield* play.expect(Locator.text("1 Änderung")).toExist();
+      }),
+  );
+
+  effect("still has to save what somebody goes on typing while it is sent", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(feePage(FeeRecord), { initial: setup });
+      yield* play.type(price, "5,00");
+      yield* play.click(save);
+      yield* play.type(price, "6,00");
+      yield* play.click(rename);
+      const { answer } = yield* Fees;
+      yield* Deferred.succeed(answer, "fee");
+      yield* play.expect(save).toHaveAttribute("aria-busy", false);
+      yield* play.expect(price).toHaveValue("6,00");
+      yield* play.expect(name).toHaveValue("Elsewhere");
+      yield* play.expect(Locator.text("1 Änderung")).toExist();
     }),
   );
 

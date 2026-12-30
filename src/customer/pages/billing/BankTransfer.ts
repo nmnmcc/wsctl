@@ -11,7 +11,7 @@ import { LinkButton } from "#components/Button";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Part } from "#components/Record";
-import { Day, Facts } from "#components/Show";
+import { Day, Facts, Notice } from "#components/Show";
 import { HoldBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -23,13 +23,12 @@ import { moduleName, ownWayName } from "#localization/Cells";
 import { commands } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { payLink } from "./PayLink.ts";
+import { waysToPay } from "./PayLink.ts";
 import {
   AnnounceTransfer,
   GetTransfer,
   Payee,
   Remarks,
-  TransferCode,
   Transferred,
   Withdraw,
   WithdrawTransfer,
@@ -71,14 +70,14 @@ export const TransferDetails = Html.component({
       const { document, vocabulary } = words.messages;
       const { invoice: own, invoices: list } = texts.billing;
       const { token, transfer } = h.props;
-      const { id, invoices, isAnnounced, owed, waitsUntil, way } = transfer;
+      const { id, invoices, isAnnounced, isSuspended, owed, waitsUntil, way } = transfer;
       const { gateway } = way;
       const back = () => {
         if (token !== null) return CustomerRoute.SharedPayment.href({ params: { token } });
         const alone = Array.findFirst(invoices, (invoice) => invoice.id === id);
         return Option.match(alone, {
           onNone: () => CustomerRoute.JointPayment.href({ params: { id: JointPaymentId.make(id) } }),
-          onSome: (invoice) => payLink(invoice.id),
+          onSome: (invoice) => waysToPay(invoice.id),
         });
       };
       const Announcing = () => {
@@ -109,19 +108,21 @@ export const TransferDetails = Html.component({
                 !isAnnounced && waitsUntil !== null && Announcing(),
                 !isAnnounced && LinkButton(h, { label: own.transfer.otherWays, href: back() }),
               ],
+              notices: [isSuspended && Notice(h, "warn", own.transfer.suspended)],
               aside: [
-                TransferCode(h, texts, transfer),
                 waitsUntil !== null &&
                   Part(
                     h,
                     {
                       title: isAnnounced ? vocabulary.hold.Transfer : own.transfer.onceAnnounced(own.transfer.announce),
                     },
-                    Facts(h, [[own.transfer.spared, Day(h, words, waitsUntil)]]),
+                    Facts(h, [
+                      [isSuspended ? own.transfer.sparedSuspended : own.transfer.spared, Day(h, words, waitsUntil)],
+                    ]),
                   ),
               ],
             },
-            h.div.class("card").children(Payee(h, words, transfer)),
+            h.div.class("card").children(Payee(h, words, texts, transfer)),
             Remarks(h, words, transfer),
             Part(
               h,

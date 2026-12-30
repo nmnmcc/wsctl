@@ -472,10 +472,14 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
         renewed: renewals.length + renewedNames.length + renewedServices.length,
         total: totals.total,
       }),
-      Array.dedupe([
-        ...Array.map(exempt.products, ({ name }) => buyer.wording.translate(name)),
-        ...Array.map(exempt.domains, buyer.wording.format.host),
-      ]),
+      {
+        domains: Array.map(found.domains, Struct.get("item")),
+        exempt: Array.dedupe([
+          ...Array.map(exempt.products, ({ name }) => buyer.wording.translate(name)),
+          ...Array.map(exempt.domains, buyer.wording.format.host),
+        ]),
+        today,
+      },
     ),
   } satisfies CartQuote;
 });

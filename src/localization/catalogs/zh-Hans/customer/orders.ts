@@ -8,7 +8,6 @@ export const orders: CustomerTexts["orders"] = {
   search: "编号、内容",
   contents: "内容",
   product: "产品",
-  placed: "订购",
   /** Said on the day of the order. */
   received: "订单已收到",
   /** What the money of a transfer is waited for. */
@@ -18,6 +17,7 @@ export const orders: CustomerTexts["orders"] = {
   empty: "没有订单",
   title: (number: string) => `订单 ${number}`,
   onceArrived: "到账后开通",
+  onceWaited: (days) => `到账满 ${days.text} 天后开通`,
   setup: "开通",
   review: "审核",
   checking: "等待审核",
@@ -27,7 +27,6 @@ export const orders: CustomerTexts["orders"] = {
   cancel: "取消订单",
   withInvoice: "账单一并取消",
   cancelled: "订单已取消",
-  givenUp: "自动取消",
   made: "已生效",
   unmade: "未生效",
   otherWay: "更换付款方式",

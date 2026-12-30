@@ -168,7 +168,8 @@ export const LeadOrder = Html.component({
   queries: {
     priced: {
       query: PriceBasket,
-      args: ({ model, props, reads: { visit, words } }) => inquiryOf(visit, contentsOf(props, model, words.language)),
+      args: ({ model, props, reads: { visit, words } }) =>
+        inquiryOf(visit, contentsOf(props, model, words.language), null),
     },
     methods: {
       query: ListPayMethods,

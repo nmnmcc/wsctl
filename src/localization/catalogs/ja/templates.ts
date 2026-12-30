@@ -75,6 +75,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     PassGiven: "サイトへの一時アクセス",
     MailboxSettings: "メールボックスの設定",
     ServiceSuspended: "サービスの停止",
+    SuspendedUnpaid: "未払いのサービスの停止",
     ServiceUnsuspended: "サービスの再開",
     DeletionAhead: "未払いのサービスの削除の予告",
     ServiceMoved: "サービスのサーバー移行",

@@ -1,4 +1,4 @@
-/** What takes the space of a website: each kind beside the others, its databases, and its largest folders. */
+/** What takes the space of a website: each kind beside all that there is, its databases, and its largest folders. */
 import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
@@ -23,7 +23,13 @@ const kinds = ["files", "mail", "databases"] as const;
 
 export const Space = Html.component({
   name: "Space",
-  props: Schema.Struct({ service: OwnServiceView, limit: Schema.NullOr(Schema.Finite) }),
+  props: Schema.Struct({
+    service: OwnServiceView,
+    /** How much there is, if that is known and not endless. */
+    limit: Schema.NullOr(Schema.Finite),
+    /** Whether nothing else tells what the service uses. */
+    isAlone: Schema.Boolean,
+  }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -36,10 +42,12 @@ export const Space = Html.component({
       const { texts, visit, words } = h.reads;
       const { format } = words;
       const { backups, mail: ofMail, panel, pieces, usage: own } = texts.services;
-      const { limit, service } = h.props;
+      const { isAlone, limit, service } = h.props;
       const { shortcuts } = rightsOf(visit, service);
       // A panel that is silent now has nothing to do with what is shown above.
-      if (AsyncResult.isFailure(h.queries.space)) return h.div();
+      if (AsyncResult.isFailure(h.queries.space)) {
+        return isAlone ? h.p.class("faint").children(own.unknown) : h.div();
+      }
       const opening = (to: "databases" | "files", object: string) =>
         Array.contains(shortcuts, to) &&
         OpenPanel(h, {
@@ -55,7 +63,7 @@ export const Space = Html.component({
           });
           const all = Array.reduce(told, 0, (sum, { megabytes }) => sum + megabytes);
           const rest = limit === null ? null : Math.max(limit - all, 0);
-          const most = Math.max(...Array.map(told, ({ megabytes }) => megabytes), rest ?? 0);
+          const most = limit === null ? null : Math.max(limit, all);
           return h.div.class("stack stack-l").children(
             h.div.class("columns columns-l").children(
               Array.isReadonlyArrayNonEmpty(told) &&

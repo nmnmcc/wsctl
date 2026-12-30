@@ -14,22 +14,39 @@ interface Asked {
   readonly hint: string;
 }
 
+const namesIn = ({ format }: Wording, names: CartWithdrawal["unreserved"]) =>
+  Array.isReadonlyArrayEmpty(names) ? null : format.list(Array.map(names, format.host));
+
+/** The new domains that somebody else can still take while an order waits. */
+export const Unreserved = <M>(h: Html.H<M>, words: Wording, unreserved: CartWithdrawal["unreserved"]) => {
+  const names = namesIn(words, unreserved);
+  return names !== null && h.p.class("small").children(words.messages.document.withdrawal.unreserved(names));
+};
+
 export const WithdrawalPart = <M, C extends View.Children<M>[number]>(
   h: Html.H<M>,
-  { format, messages: { document } }: Wording,
+  words: Wording,
   { withdrawals: own }: CustomerTexts,
   /** Nothing if they have no such right, or if nobody knows yet what they order. */
   told: CartWithdrawal | null,
   /** The box to tick if it is to begin at once. It is empty at first, as nobody but them can say that. */
   box: (labelled: Asked) => C,
-) =>
-  told !== null &&
-  h.div
+) => {
+  if (told === null) return null;
+  const { format, messages } = words;
+  const { document } = messages;
+  return h.div
     .key("withdrawal")
     .class("stack")
     .children(
       told.begins !== "free" &&
-        box({ label: document.withdrawal.request, hint: told.begins === "choice" ? own.otherwise : own.must }),
+        box({
+          label: document.withdrawal.request,
+          hint:
+            told.beginsOn === null
+              ? own.must
+              : own.otherwise(format.day(told.beginsOn), namesIn(words, told.unreserved)),
+        }),
       h.p
         .class("small")
         .children(
@@ -40,3 +57,4 @@ export const WithdrawalPart = <M, C extends View.Children<M>[number]>(
       Array.isReadonlyArrayNonEmpty(told.exempt) &&
         h.p.class("faint small").children(own.exempt(format.list(told.exempt))),
     );
+};
