@@ -48,7 +48,8 @@ const add = (
 const put = (input: DownloadInput, text = "content") =>
   Attachments.withFiles(
     [upload("tool.zip", text)],
-    ([file]) => operation(Downloads.add({ ...input, version: { ...World.version, url: null } }, file)),
+    ([file]) => Downloads.add({ ...input, version: { ...World.version, url: null } }, file),
+    "downloads",
     "downloads",
   );
 
@@ -57,8 +58,8 @@ const release = (id: DownloadId, values: Partial<NewVersion> = {}) =>
 const putVersion = (id: DownloadId, text: string, values: Partial<NewVersion> = {}) =>
   Attachments.withFiles(
     [upload("tool.zip", text)],
-    ([file]) =>
-      operation(DownloadVersions.add(id, { ...World.version, isReplacing: false, ...values, url: null }, file)),
+    ([file]) => DownloadVersions.add(id, { ...World.version, isReplacing: false, ...values, url: null }, file),
+    "downloads",
     "downloads",
   );
 
@@ -329,7 +330,7 @@ layer(World.layer, { buildPerTest: true })("Downloads", (test) => {
       const id = yield* put(describe(category, "Tool"));
       yield* putVersion(id, "second", { isReplacing: true });
       yield* asked(
-        Attachments.withFiles([upload("lost.zip")], () => operation(Effect.fail("nobody wants it")), "downloads"),
+        Attachments.withFiles([upload("lost.zip")], () => Effect.fail("nobody wants it"), "downloads", "downloads"),
       );
       const before = yield* stored;
       yield* World.setDay("2090-01-01");

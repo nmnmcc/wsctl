@@ -322,6 +322,31 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("write to a customer about an invoice, which knows of the ticket then", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      const { id } = yield* firstOf(office, `invoices?status=unpaid&search=${lena}`);
+      yield* asked(() => page.goto(at(`/admin/invoices/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main .head").getByRole("button", { name: "More" }).click());
+      yield* asked(() => page.getByRole("link", { name: "New ticket", exact: true }).click());
+      const main = page.locator("main");
+      yield* asked(() => main.getByRole("combobox", { name: "Invoice" }).waitFor());
+      assert.strictEqual(yield* asked(() => main.getByRole("combobox", { name: "Invoice" }).inputValue()), id);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => main.getByRole("combobox", { name: "Department" }).selectOption({ index: 1 }));
+      yield* asked(() => main.getByRole("textbox", { name: "Subject" }).fill("The last invoice"));
+      yield* asked(() => main.getByRole("textbox", { name: "Message" }).fill("Did you get it?"));
+      yield* asked(() => main.getByRole("button", { name: "Send", exact: true }).click());
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "The last invoice" }).waitFor());
+      yield* asked(() => page.goto(at(`/admin/invoices/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByRole("link", { name: "The last invoice" }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("make a ticket of a message, and see before how both will stand", () =>
     Effect.gen(function* () {
       const office = yield* Office;
@@ -1760,6 +1785,34 @@ layer(services, {
       yield* asked(() => inFront.getByRole("button", { name: "Send 1 email" }).click());
       yield* asked(() => inFront.waitFor({ state: "detached" }));
       yield* asked(() => page.getByText("Sent", { exact: true }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("let staff give an overdue invoice to somebody, and find what each of them looks after", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const problems = listenTo(page);
+      const row = page.locator(".records tbody tr:not(.group)");
+      const bar = page.getByRole("group", { name: "Selection" });
+      const inFront = page.locator("dialog[open]");
+      const whose = page.locator("main .filter").getByLabel("Assigned to");
+
+      yield* asked(() => page.goto(at("/admin/invoices?status=overdue&assignee=nobody"), { waitUntil: "networkidle" }));
+      const number = yield* asked(() => row.locator("th a").innerText());
+      yield* asked(() => row.getByRole("checkbox").click());
+      yield* asked(() => bar.getByRole("button", { name: "More" }).click());
+      yield* asked(() => bar.getByRole("link", { name: "Assign" }).click());
+      yield* asked(() => inFront.getByLabel("Assigned to").selectOption({ label: "Ada" }));
+      yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* asked(() => row.waitFor({ state: "detached" }));
+
+      yield* asked(() => whose.selectOption({ label: "Ada" }));
+      yield* asked(() => row.getByText(number, { exact: true }).waitFor());
+      assert.match(page.url(), /assignee=/u);
+      assert.deepStrictEqual(yield* obstacles(page), []);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -3248,9 +3301,9 @@ layer(services, {
       });
       const move = Effect.fnUntraced(function* (name: string) {
         yield* asked(() => form.getByRole("option", { name }).click());
-        // What comes of it stands above the button, which moves as that arrives.
         yield* asked(() => form.getByRole("heading", { name: "Effects" }).waitFor());
-        yield* asked(() => form.getByRole("button", { name: "Move", exact: true }).click());
+        // What comes of it stands above the button, which moves as that arrives. A key finds it all the same.
+        yield* asked(() => form.getByRole("button", { name: "Move", exact: true }).press("Enter"));
         yield* asked(() => form.waitFor({ state: "detached" }));
         yield* asked(() => page.locator("main").getByRole("link", { name, exact: true }).first().waitFor());
       });

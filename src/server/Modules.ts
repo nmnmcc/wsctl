@@ -61,7 +61,7 @@ import type { AccessPoint } from "./modules/AccessPoint.ts";
 import type { Authority } from "./modules/Authority.ts";
 import type { Connector } from "./modules/Connector.ts";
 import type { RateSource } from "./modules/ExchangeRates.ts";
-import type { Gateway, GatewayModule } from "./modules/Gateway.ts";
+import type { Gateway, GatewayModule, Nature as GatewayNature } from "./modules/Gateway.ts";
 import { isModuleError, type ModuleError, ofSystem } from "./modules/ModuleError.ts";
 import type { Registrar } from "./modules/Registrar.ts";
 import { Occasion } from "./Occasion.ts";
@@ -71,6 +71,7 @@ import { registrarOf, Registry } from "./plugins/Registry.ts";
 import { Reach } from "./security/Reach.ts";
 import type { Sealed } from "./security/Sealed.ts";
 import { Vault } from "./security/Vault.ts";
+import { notificationsPage, type Site } from "./Site.ts";
 
 const Stored = Schema.Struct({
   enabled: Schema.Boolean,
@@ -261,12 +262,31 @@ const tried = (name: ModuleName, trial: Effect.Effect<void, ModuleError> | undef
 
 const nothingMore = () => Effect.void;
 
+/** What is stored besides what was entered, as only the system can tell it. */
+type AddsOf<Nature, Opened> = (
+  module: AccountModule<Nature, Opened>,
+  opened: Opened,
+  settings: Schema.JsonObject,
+) => Effect.Effect<Schema.JsonObject, ModuleError, Site>;
+const addsNothing = () => Effect.succeed({});
+
+/** Has a payment provider send its notifications here, if nobody has entered yet what they are known by. */
+const subscribed: AddsOf<GatewayNature, Gateway> = Effect.fnUntraced(function* (
+  { name, nature: { notifications } },
+  { subscribe },
+  settings,
+) {
+  if (notifications === null || subscribe === undefined || isGiven(settings[notifications.before])) return {};
+  const known = yield* subscribe(yield* notificationsPage(name));
+  return { [notifications.before]: Redacted.value(known) };
+});
+
 const { formerSettings } = tables;
 
 const spans = { now: null, hour: Duration.hours(1), day: Duration.days(1) } as const;
 
 /** What happens to an account before and after it is stored. */
-interface Saving<Opened, Next, NextNeeds, Fits, FitsNeeds> {
+interface Saving<Nature, Opened, Next, NextNeeds, Fits, FitsNeeds> {
   /** What is to be stored, by what is there. */
   readonly next: (module: AccountModule<unknown, unknown>, before: Before) => Effect.Effect<Account, Next, NextNeeds>;
   readonly trialOf: TrialOf<Opened>;
@@ -275,13 +295,14 @@ interface Saving<Opened, Next, NextNeeds, Fits, FitsNeeds> {
   readonly isSame: boolean;
   /** Whether the account can be used here, once it lets wsctl in. */
   readonly fits: (opened: Opened) => Effect.Effect<void, Fits, FitsNeeds>;
+  readonly addsOf: AddsOf<Nature, Opened>;
   /** For how long what was signed with a secret still counts once there is another. */
   readonly formerFor: Duration.Duration | null;
   /** The last day on which the system takes a secret that is entered, if whoever enters it says so. */
   readonly endsOn: CalendarDate | null;
 }
 
-interface Noting extends Pick<Saving<unknown, unknown, unknown, unknown, unknown>, "endsOn" | "formerFor"> {
+interface Noting extends Pick<Saving<unknown, unknown, unknown, unknown, unknown, unknown>, "endsOn" | "formerFor"> {
   readonly before: Before;
   readonly after: Account;
 }
@@ -319,7 +340,16 @@ const saveModule = Effect.fnUntraced(function* <Nature, Opened, Next, NextNeeds,
   kind: AccountKind,
   modules: ReadonlyMap<ModuleName, AccountModule<Nature, Opened>>,
   name: ModuleName,
-  { endsOn, fits, formerFor, isSame, merchantOf, next, trialOf }: Saving<Opened, Next, NextNeeds, Fits, FitsNeeds>,
+  {
+    addsOf,
+    endsOn,
+    fits,
+    formerFor,
+    isSame,
+    merchantOf,
+    next,
+    trialOf,
+  }: Saving<Nature, Opened, Next, NextNeeds, Fits, FitsNeeds>,
   noted: (module: Module) => Effect.Effect<void, Noted, NotedNeeds>,
 ) {
   const module = yield* moduleIn(modules, name);
@@ -333,6 +363,10 @@ const saveModule = Effect.fnUntraced(function* <Nature, Opened, Next, NextNeeds,
       onSome: (account) => Effect.tap(tried(name, trialOf(account)), fits(account)),
     }),
   );
+  const added = yield* Option.match(opened, {
+    onNone: () => Effect.succeed({}),
+    onSome: (account) => naming(name)(addsOf(module, account, wanted.settings)),
+  });
   const found = yield* Option.match(Option.flatMapNullishOr(opened, merchantOf), {
     onNone: () => Effect.succeed(null),
     onSome: Effect.orElseSucceed(() => null),
@@ -342,7 +376,8 @@ const saveModule = Effect.fnUntraced(function* <Nature, Opened, Next, NextNeeds,
       const writer = yield* Writer;
       const rows = yield* writer.select(stored).from(tables.settings).where(at(key)).for("update");
       const before = yield* ifReadable(unsealed(rows));
-      const after = yield* next(module, before);
+      const { enabled, settings: entered } = yield* next(module, before);
+      const after = { enabled, settings: Struct.assign(entered, added) };
       const former = Option.getOrNull(Option.flatMapNullishOr(before, Struct.get("merchant")));
       if (isSame && former !== null && found !== null && found.id !== former.id) {
         return yield* new Refused({ rule: "merchant_differs", detail: found.name });
@@ -374,6 +409,7 @@ const saveForm = Effect.fnUntraced(function* <Nature, Opened, Fits, FitsNeeds>(
   trialOf: TrialOf<Opened>,
   fits: (opened: Opened) => Effect.Effect<void, Fits, FitsNeeds>,
   merchantOf: MerchantOf<Opened> = nobodySays,
+  addsOf: AddsOf<Nature, Opened> = addsNothing,
 ) {
   const given = yield* jsonOf(entered);
   yield* saveModule(
@@ -387,6 +423,7 @@ const saveForm = Effect.fnUntraced(function* <Nature, Opened, Fits, FitsNeeds>(
       merchantOf,
       isSame: false,
       fits,
+      addsOf,
       formerFor: null,
       endsOn: null,
     },
@@ -403,7 +440,7 @@ export const saveGateway = Effect.fn("Modules.saveGateway")(function* <E, R>(
   fits: (opened: Gateway) => Effect.Effect<void, E, R>,
 ) {
   const { gateway: modules } = yield* Registry;
-  yield* saveForm("gateway", modules, input, trials.gateway, fits, Struct.get("merchant"));
+  yield* saveForm("gateway", modules, input, trials.gateway, fits, Struct.get("merchant"), subscribed);
 });
 
 export const saveRegistrar = Effect.fn("Modules.saveRegistrar")(function* (input: ModuleInput) {
@@ -471,6 +508,7 @@ export const replaceSecret = Effect.fn("Modules.replaceSecret")(function* (
         merchantOf,
         isSame: true,
         fits: nothingMore,
+        addsOf: addsNothing,
         formerFor: spans[former],
         endsOn,
       },
@@ -555,13 +593,26 @@ export const rateSourceList = viewsOf("rateSource").pipe(Effect.withSpan("Module
 
 export const connectorList = viewsOf("connector").pipe(Effect.withSpan("Modules.connectorList"));
 
+/** What the operator switches on at a provider, unless wsctl does. It does so for whoever may leave the setting empty. */
+const subscribing = ({ fields, nature: { notifications } }: GatewayModule) =>
+  notifications === null
+    ? null
+    : {
+        ...notifications,
+        isArranged: Array.some(
+          fields,
+          ({ input, isRequired, name }) =>
+            name === notifications.before && !isRequired && (input._tag === "Secret" || input._tag === "Text"),
+        ),
+      };
+
 /** What a payment provider tells of itself once it is set up. One that does not open tells nothing. */
 const gatewayView = Effect.fnUntraced(function* (module: GatewayModule) {
   const view = yield* moduleView("gateway", module);
   const set = view.settings === null ? Option.none() : yield* Effect.option(formerGateway(module.name));
   return {
     ...view,
-    notifications: module.nature.notifications,
+    notifications: subscribing(module),
     currencies: Option.getOrNull(Option.flatMapNullishOr(set, ({ currencies }) => currencies)),
     keeps: Option.exists(set, ({ charge }) => charge !== undefined),
     isTest: Option.getOrNull(Option.flatMapNullishOr(set, ({ isTest }) => isTest)),

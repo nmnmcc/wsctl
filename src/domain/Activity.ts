@@ -36,7 +36,7 @@ import {
 import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
 import { LoggedValue } from "./Logged.ts";
-import { Matter, RecordId, Related } from "./Matter.ts";
+import { AccountMatter, Matter, RecordId, Related } from "./Matter.ts";
 import { Purpose } from "./Message.ts";
 import { MachineAction } from "./Modules.ts";
 import { Money } from "./Money.ts";
@@ -534,6 +534,8 @@ export const Activity = Schema.TaggedUnion({
   TicketMessageDeleted: Ticket,
   /** A rule of the operator has done something with it. */
   TicketRuled: { ...Ticket, rule: Text },
+  /** Staff were reminded that an answer is due in it. */
+  TicketReplyDue: Ticket,
   TicketPlanned: Ticket,
   /** Something planned was done, or will not be any more. */
   TicketPlanSettled: { ...Ticket, state: PlanState.pick(["done", "dropped", "failed"]) },
@@ -575,9 +577,11 @@ export const Activity = Schema.TaggedUnion({
   ProjectInvoiceLinked: { ...Project, invoice: Text },
   ProjectInvoiceUnlinked: { ...Project, invoice: Text },
 
-  /** What staff wrote to one customer or to several. */
-  /** `purpose` is the message of wsctl that was sent, or what a mail that somebody wrote is about. */
-  MessageSent: { subject: Text, purpose: Purpose, customers: Schema.Int },
+  /**
+   * What staff wrote to one customer or to several, or a mail that was sent once more. `purpose` is the message of wsctl
+   * that was sent, or what a mail that somebody wrote is about. `matter` is the record that it is about, if it is a single one.
+   */
+  MessageSent: { subject: Text, purpose: Purpose, matter: Schema.NullOr(AccountMatter), customers: Schema.Int },
   /** A campaign begins, rests, goes on or ends. */
   CampaignMoved: { name: Text, status: CampaignStatus },
 

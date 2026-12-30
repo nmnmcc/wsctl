@@ -59,17 +59,6 @@ export const largest = (settings: Settings) => ByteSize.mebibytes(limitsOf(setti
 
 const refusal = (name: string) => new Refused({ rule: "attachment_refused", detail: name });
 
-/** The limits that hold for each kind of file that people send. */
-const limitsFor = {
-  attachments: "messages",
-  mails: "messages",
-  downloads: "downloads",
-  pictures: "pictures",
-  // Staff keep any file with an account, as they put any file up for download.
-  accounts: "downloads",
-  portraits: "pictures",
-} satisfies Record<Exclude<FileKind, "look">, FilePurpose>;
-
 /**
  * Whether pictures lose what tells where and with what they were taken. What staff put up for download, or keep with an
  * account, stays as it is to the last bit.
@@ -77,15 +66,15 @@ const limitsFor = {
 const losesTraces: Readonly<Record<FilePurpose, boolean>> = { messages: true, pictures: true, downloads: false };
 
 /**
- * Puts files where their kind goes and has an operation record them. What they are for limits them, wherever they stay. They are
- * removed unless it succeeds. Once they are written, nothing but the
- * operation itself decides about that, not even a visitor who leaves.
+ * Puts files where their kind goes and records them in an operation. What they are for limits them, wherever they stay.
+ * They are removed unless all of it succeeds, also that staff are told of what was found in them. Once they are written,
+ * nothing but the operation itself decides about that, not even a visitor who leaves.
  */
 export const withFiles = Effect.fn("Attachments.withFiles")(function* <E, R, A, E2, R2>(
   uploads: ReadonlyArray<Upload<E, R>>,
   record: (files: ReadonlyArray<StoredFile>) => Effect.Effect<A, E2, R2>,
-  kind: keyof typeof limitsFor,
-  purpose: FilePurpose = limitsFor[kind],
+  kind: Exclude<FileKind, "look">,
+  purpose: FilePurpose,
 ) {
   const { settings } = yield* office;
   const { megabytes, most, types } = limitsOf(settings)[purpose];
@@ -114,7 +103,7 @@ export const withFiles = Effect.fn("Attachments.withFiles")(function* <E, R, A, 
   );
   return yield* Effect.uninterruptibleMask((restore) =>
     restore(store).pipe(
-      Effect.flatMap((files) => Effect.tap(record(files), () => operation(Scans.tell(files)))),
+      Effect.flatMap((files) => operation(Effect.tap(record(files), () => Scans.tell(files)))),
       // What cannot be removed now is removed by the sweep.
       Effect.onError(() =>
         Effect.forEach(named, ({ storedAs }) => Effect.ignore(Stores.discard({ storedAs, storeId })), {

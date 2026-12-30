@@ -33,8 +33,11 @@ export const own = <A, E, R>(run: (id: CustomerId) => Effect.Effect<A, E, R>) =>
 /** Reads the account of whoever is signed in. */
 export const readOwn = <A, E, R>(effect: Effect.Effect<A, E, R>) => own((id) => inquiry(ofAccount(id)(effect)));
 
+/** What of an operation is done to the account of whoever is signed in. */
+export const withOwn = <A, E, R>(effect: Effect.Effect<A, E, R>) => own((id) => withAccount(id)(effect));
+
 /** Changes the account of whoever is signed in. */
-export const changeOwn = <A, E, R>(effect: Effect.Effect<A, E, R>) => own((id) => operation(withAccount(id)(effect)));
+export const changeOwn = <A, E, R>(effect: Effect.Effect<A, E, R>) => operation(withOwn(effect));
 
 const atItsEnd: Cancellation = { kind: "end_of_period", reason: "", stopDomain: false };
 

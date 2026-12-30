@@ -631,8 +631,12 @@ textarea {
     border-block-start: 1px solid var(--line);
   }
 }
+/* Lines with room of their own need none between them. */
+fieldset.field:has(> .check > .check-end) {
+  gap: 0;
+}
 /* Boxes of a group are as far apart as the choices of which one is taken. */
-.field > .check:not(.check-switch) + .check {
+.field > .check:not(.check-switch, :has(> .check-end)) + .check {
   margin-block-start: 0.75rem;
 }
 .check-bare {

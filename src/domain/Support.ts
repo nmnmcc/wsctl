@@ -31,6 +31,7 @@ import {
   DepartmentId,
   FieldId,
   IncomingMailId,
+  InvoiceId,
   MailFilterId,
   NetworkIssueId,
   ServiceId,
@@ -226,6 +227,8 @@ const byStaff = {
 export const TicketForCustomerInput = Schema.Struct({
   ...TicketInput.fields,
   ...byStaff,
+  /** The invoice of the customer that it is about. */
+  invoiceId: Schema.optionalKey(Schema.NullOr(InvoiceId)),
   /** The contact who asks for the customer. Without one it is the owner of the account. */
   contactId: Schema.optionalKey(Schema.NullOr(ContactId)),
 });
@@ -291,6 +294,8 @@ export const TicketFiling = Schema.Struct({
   subject: Line,
   /** The service of the customer that it is about. */
   serviceId: Schema.NullOr(ServiceId),
+  /** The invoice of the customer that it is about. */
+  invoiceId: Schema.NullOr(InvoiceId),
   departmentId: DepartmentId,
   status: TicketStatusId,
   priority: Priority,
@@ -640,7 +645,7 @@ export const TicketView = Schema.Struct({
   overdue: Schema.NullOr(Schema.Int),
   /** The address of a guest, to which the answers go. */
   guestEmail: Schema.NullOr(Email),
-  /** The invoices that the customer says are wrong. */
+  /** The invoices that it is about: those that the customer says are wrong, and the one that staff have named. */
   invoices: Schema.Array(InvoiceMention),
   /** The numbers of the tickets that have become a part of this one. They lead to it. */
   formerNumbers: Schema.Array(TicketNumber),
@@ -745,8 +750,10 @@ export const StaffTicketView = Schema.Struct({
   /** Who asks for the customer, if they sign in. */
   userId: Schema.NullOr(UserId),
   service: Schema.NullOr(ServiceName),
-  /** The invoices that the customer says are wrong. */
+  /** The invoices that it is about: those that the customer says are wrong, and the one that staff have named. */
   invoices: Schema.Array(InvoiceName),
+  /** The one of them that staff have named. */
+  invoiceId: Schema.NullOr(InvoiceId),
   /** The tickets that have become a part of it. */
   former: Schema.Array(FormerTicket),
 

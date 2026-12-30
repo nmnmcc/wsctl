@@ -1,6 +1,6 @@
 /** What wsctl takes out of the mailboxes of the departments, and what it leaves there. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Duration, Effect, Option, Redacted, Ref } from "effect";
+import { Array, Deferred, Duration, Effect, Fiber, Option, Redacted, Ref } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
@@ -13,6 +13,7 @@ import * as Failures from "#server/Failures";
 import * as Inbound from "#server/Inbound";
 import * as Incoming from "#server/Incoming";
 import { maxAttempts } from "#server/Jobs";
+import { Mailboxes } from "#server/mail/Mailboxes";
 import * as MailAccounts from "#server/MailAccounts";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Support from "#server/Support";
@@ -217,7 +218,7 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
       assert.deepStrictEqual(yield* left, [1, 2]);
       World.isWith(yield* view(accountId), { trouble: null });
 
-      const broken = { _tag: "File", accountId, validity: 1n, uid: 1, size: mail("Broken").length } as const;
+      const broken = { _tag: "File", accountId, validity: 1n, uid: 1 } as const;
       yield* World.handle(broken, maxAttempts);
       const [failure] = (yield* inquiry(Failures.list({}))).entries;
       World.isWith(failure ?? {}, { task: "file", subject: desk, matter: { _tag: "MailAccount", id: accountId } });
@@ -247,6 +248,40 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
         assert.deepStrictEqual([yield* subjects, yield* left], [["Two"], [1]]);
         World.isWith(yield* view(id), { trouble: null });
         yield* hold([], hangsUp);
+        yield* World.work;
+        yield* Collecting.collect(id);
+        assert.deepStrictEqual([yield* subjects, yield* left], [["Two", "One"], []]);
+      }),
+    );
+  }
+
+  for (const isStopped of [true, false]) {
+    const how = isStopped ? "has ended wsctl" : "took more time than there is";
+    test.effect(`goes on with the others if a round came to no end at one mail, as that ${how}`, () =>
+      Effect.gen(function* () {
+        const { id } = yield* account;
+        yield* arrive(mail("One"), mail("Two"));
+        /** A round, until it is over or begins to read the first mail, of which there is no end. */
+        const round = Effect.gen(function* () {
+          const isAtIt = yield* Deferred.make<void>();
+          const endless = Effect.andThen(Deferred.succeed(isAtIt, undefined), Effect.never);
+          const going = yield* Collecting.collect(id).pipe(
+            Effect.updateService(Mailboxes, ({ open }) => ({
+              open: (place) =>
+                Effect.map(open(place), (mailbox) => ({
+                  ...mailbox,
+                  read: (uid, most) => (uid === 1 ? endless : mailbox.read(uid, most)),
+                })),
+            })),
+            Effect.forkChild,
+          );
+          yield* Effect.raceFirst(Deferred.await(isAtIt), Fiber.join(going));
+          yield* isStopped ? Fiber.interrupt(going) : Effect.andThen(TestClock.adjust("15 minutes"), Fiber.join(going));
+        });
+        yield* round;
+        assert.deepStrictEqual(yield* subjects, []);
+        yield* round;
+        assert.deepStrictEqual(yield* subjects, ["Two"]);
         yield* World.work;
         yield* Collecting.collect(id);
         assert.deepStrictEqual([yield* subjects, yield* left], [["Two", "One"], []]);

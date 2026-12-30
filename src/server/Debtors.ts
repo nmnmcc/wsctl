@@ -32,6 +32,7 @@ import { Account, accountMoney, auditAccount, customerOf, Office, operation, wit
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
 import * as Several from "./Several.ts";
+import { termsOf } from "./Terms.ts";
 import * as Unmatched from "./Unmatched.ts";
 import * as Ways from "./Ways.ts";
 import { worth } from "./Worths.ts";
@@ -225,7 +226,8 @@ export const charge = Effect.fn("Debtors.charge")(function* (id: InvoiceId) {
   const invoice = yield* Ledger.invoiceOf(id);
   if (invoice.status !== "unpaid") return yield* Ledger.refuse("invoice_not_unpaid");
   if (isPaying(invoice.hold?._tag)) return yield* Ledger.refuse("payment_under_way");
-  const isAutomatic = Payments.isCharged(customer, Ledger.balanceOf(invoice));
+  const { chargeExempt } = yield* termsOf(customer);
+  const isAutomatic = Payments.isCharged({ ...customer, chargeExempt }, Ledger.balanceOf(invoice));
   const methods = isAutomatic ? yield* Payments.methodsFor(invoice) : [];
   if (Array.isReadonlyArrayEmpty(methods)) return yield* Ledger.refuse("charge_not_automatic");
   yield* Jobs.charge(id);

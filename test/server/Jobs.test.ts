@@ -6,7 +6,7 @@ import { TestClock } from "effect/testing";
 import { CustomerId, HookDeliveryId, MailId, UserId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 import * as JobQueue from "#server/database/Queue";
-import { Jobs, nextTries, tell, tellNow, type Turn, Unsettled } from "#server/Jobs";
+import { Jobs, maxAttempts, nextTries, tell, tellNow, type Turn, Unsettled } from "#server/Jobs";
 
 import * as World from "../support/world.ts";
 
@@ -159,6 +159,18 @@ layer(World.layer, { buildPerTest: true })("The queue of jobs", (test) => {
           Effect.raceFirst(ticking),
         );
         assert.isTrue(sawIt);
+      }),
+    );
+
+    real.effect("gives out a job once more after its last try has ended wsctl, so that somebody hears of it", () =>
+      Effect.gen(function* () {
+        const jobs = yield* Jobs;
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql`delete from jobs`;
+        yield* jobs.offer(job);
+        yield* sql`update jobs set attempts = ${maxAttempts}, acquired_at = now() - interval '1 hour', acquired_by = gen_random_uuid()`;
+        const attempt = yield* jobs.take("mail")((_, turn) => Effect.succeed(turn.attempt));
+        assert.strictEqual(attempt, maxAttempts + 1);
       }),
     );
 

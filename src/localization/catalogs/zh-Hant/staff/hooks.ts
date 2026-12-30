@@ -363,6 +363,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketRedacted: "已抹去工單中的內容",
     TicketMessageDeleted: "已刪除工單中的訊息",
     TicketRuled: "規則已套用於工單",
+    TicketReplyDue: "提醒員工回覆工單",
     TicketPlanned: "已為工單安排操作",
     TicketPlanSettled: "工單的安排已執行或取消",
     TicketBilled: "已從工單計費",

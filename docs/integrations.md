@@ -1259,32 +1259,34 @@ the staff get a mail. What was booked for the refund stays, and staff settle it.
 
 1. Enter the **Secret key** of the test mode, which begins with `sk_` or `rk_`, and its **Publishable key**, which begins
    with `pk_`.
-2. In Stripe, create a webhook endpoint with the address `https://my.example.com/api/gateways/stripe/notifications`, with
-   your own `WSCTL_URL` in front. The form shows the address and these events:
+2. Leave the **Webhook signing secret** empty. When you save, wsctl creates a webhook endpoint in Stripe and keeps its secret.
+   An endpoint that is there already for the same address is deleted, as Stripe tells its secret only once.
+3. Decide whether to **Keep payment methods for renewals**, and switch on **Offer to customers**.
 
-   ```text
-   checkout.session.completed
-   checkout.session.async_payment_succeeded
-   checkout.session.async_payment_failed
-   payment_intent.processing
-   payment_intent.succeeded
-   payment_intent.payment_failed
-   charge.refunded
-   refund.created
-   refund.updated
-   refund.failed
-   setup_intent.succeeded
-   payment_method.automatically_updated
-   mandate.updated
-   charge.dispute.created
-   charge.dispute.updated
-   charge.dispute.closed
-   charge.dispute.funds_withdrawn
-   charge.dispute.funds_reinstated
-   ```
+Stripe only takes an address that it can reach from outside, and a restricted key has to be allowed to write webhook endpoints.
+Otherwise create one there by hand, with the address `https://my.example.com/api/gateways/stripe/notifications` and your own
+`WSCTL_URL` in front, and enter its secret, which begins with `whsec_`. The form shows the address and these events:
 
-3. Enter its **Webhook signing secret**, which begins with `whsec_`.
-4. Decide whether to **Keep payment methods for renewals**, and switch on **Offer to customers**.
+```text
+checkout.session.completed
+checkout.session.async_payment_succeeded
+checkout.session.async_payment_failed
+payment_intent.processing
+payment_intent.succeeded
+payment_intent.payment_failed
+charge.refunded
+refund.created
+refund.updated
+refund.failed
+setup_intent.succeeded
+payment_method.automatically_updated
+mandate.updated
+charge.dispute.created
+charge.dispute.updated
+charge.dispute.closed
+charge.dispute.funds_withdrawn
+charge.dispute.funds_reinstated
+```
 
 Customers can pay by whatever you have switched on in Stripe and Stripe offers for the amount and their country, not only by
 card. With a publishable key, they pay in a form of Stripe on the page of the invoice, and keep a card or bank account there
@@ -1320,12 +1322,14 @@ payment methods, here and at Stripe.
 ### PayPal
 
 1. In PayPal's developer dashboard, create an app and enter its **Client ID** and **Secret**.
-2. In the same app, create a webhook with the address `https://my.example.com/api/gateways/paypal/notifications` and the
-   events `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`,
-   `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.REFUND.FAILED`, `CUSTOMER.DISPUTE.CREATED`, `CUSTOMER.DISPUTE.UPDATED` and
-   `CUSTOMER.DISPUTE.RESOLVED`.
-   Enter its **Webhook ID**.
+2. Leave the **Webhook ID** empty. When you save, wsctl creates a webhook in that app and keeps its ID. One that is there
+   already for the same address is used, with the events that it lacks.
 3. Decide whether to **Keep payment methods for renewals**, and switch on **Offer to customers**.
+
+To create the webhook by hand, give it the address `https://my.example.com/api/gateways/paypal/notifications` and the events
+`PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`,
+`PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.REFUND.FAILED`, `CUSTOMER.DISPUTE.CREATED`, `CUSTOMER.DISPUTE.UPDATED` and
+`CUSTOMER.DISPUTE.RESOLVED`, and enter its ID.
 
 PayPal takes the money only when the customer comes back to wsctl. Who closes the window before that has not paid.
 

@@ -47,6 +47,7 @@ import { QuoteView } from "#domain/Quotes";
 import { InvoiceName } from "#domain/Reference";
 import { SessionView } from "#domain/Sessions";
 import { ApiKeyInput } from "#domain/Staff";
+import { GroupTerms } from "#domain/Terms";
 import { Email, HostName } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
@@ -375,7 +376,6 @@ describe("The contract", () => {
       "account.declineRequest",
       "account.endGrants",
       "ownership.withdraw",
-      "ownData.withdraw",
       "self.endOtherSessions",
       "self.endSession",
       // Whoever has lost the second step is let in by a browser where they cannot show it again either.
@@ -522,9 +522,7 @@ const password = Redacted.make("correct horse battery");
 const resellers = {
   name: "Resellers",
   discount: 0,
-  overdueExempt: false,
-  separateInvoices: false,
-  separateLines: false,
+  ...Record.map(GroupTerms.fields, () => false),
 };
 
 const posting = (body: Schema.Json): Sent => ({ method: "POST", body });
@@ -1696,6 +1694,31 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       });
       assert.include(yield* placesIn({ input: '{ "text": "Hello" }' }), "payload.input.text");
       assert.include(yield* placesIn({ input: "{}", ticket: "Hello" }), "payload.ticket");
+    }),
+  );
+
+  test.effect("takes a file of a customer as it takes one with a message, and none that a message may not have", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ attachmentTypes: [".jpg"] });
+      const { id } = yield* World.addCustomer();
+      const headers = yield* ofUser((yield* World.ownerOf(id)).id);
+      const sending = Effect.fnUntraced(function* (name: string, content: Uint8Array<ArrayBuffer>) {
+        const form = new FormData();
+        form.set("input", '{ "answersId": null, "serviceId": null }');
+        form.set("files", new File([content], name));
+        return yield* send("/api/files", { method: "POST", form, headers });
+      });
+      const told = new TextEncoder().encode("52.5200 N");
+      const photo = Uint8Array.of(0xff, 0xd8, 0xff, 0xfe, 0, told.length + 2, ...told, 0xff, 0xd9);
+      const sent = yield* sending("rack.jpg", photo);
+      assert.strictEqual(sent.status, 200);
+      const file = yield* Effect.promise(() => sent.json());
+      const kept = yield* send(`/api/files/${file}`, { headers });
+      assert.deepStrictEqual(
+        new Uint8Array(yield* Effect.promise(() => kept.arrayBuffer())),
+        Uint8Array.of(0xff, 0xd8, 0xff, 0xd9),
+      );
+      World.isWith(yield* jsonOf(yield* sending("tool.exe", photo)), { rule: "attachment_refused" });
     }),
   );
 

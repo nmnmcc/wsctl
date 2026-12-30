@@ -183,10 +183,11 @@ const Splitting = Html.component({
               options: Array.map(ticket.replies, offerOf),
             }),
             h.div.class("stack stack-l").children(
-              fields.group(
-                "made",
-                { label: texts.titles.NewTicket },
-                fields.text(fields.cell("subject"), { label: tickets.subject }),
+              Part(
+                h,
+                { title: texts.titles.NewTicket },
+                // It has the whole width, as a subject is longer than what is chosen below it.
+                h.div.children(fields.text(fields.cell("subject"), { label: tickets.subject })),
                 h.div.class("columns columns-s").children(
                   fields.select(
                     {

@@ -605,6 +605,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketRedacted: ({ ticket }) => `Caviardage de texte dans la demande ${ticket}`,
   TicketMessageDeleted: ({ ticket }) => `Suppression d’un message de la demande ${ticket}`,
   TicketRuled: ({ rule, ticket }) => `Application de la règle « ${rule} » à la demande ${ticket}`,
+  TicketReplyDue: ({ ticket }) => `Rappel à l’équipe : réponse attendue à la demande ${ticket}`,
   TicketPlanned: ({ ticket }) => `Planification d’une action pour la demande ${ticket}`,
   TicketPlanSettled: ({ state, ticket }) =>
     ({

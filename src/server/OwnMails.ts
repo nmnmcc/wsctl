@@ -18,6 +18,7 @@ import { containing, naming } from "./database/Search.ts";
 import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
+import { matterOf } from "./mail/Matters.ts";
 import { following } from "./Occasion.ts";
 import { Account, asked, auditAccount } from "./Operation.ts";
 import { standingOf } from "./OwnMatters.ts";
@@ -180,6 +181,6 @@ export const repeat = Effect.fn("OwnMails.repeat")(function* (id: EmailLogId) {
   if (Option.isNone(next)) return yield* refuse("mail_not_repeatable");
   yield* Limits.allow(["repeatedMail", customer.id], { limit: 20, window: "1 day" });
   yield* Jobs.mail(next.value.recipient, next.value.message).pipe(following(mail.occasion));
-  const purpose = purposeOf(next.value.message);
-  return yield* auditAccount({ _tag: "MessageSent", subject: mail.subject, purpose, customers: 1 });
+  const [purpose, matter] = [purposeOf(next.value.message), yield* matterOf(next.value.message)];
+  return yield* auditAccount({ _tag: "MessageSent", subject: mail.subject, purpose, matter, customers: 1 });
 });

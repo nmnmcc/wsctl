@@ -44,13 +44,14 @@ import { Visit } from "../../Visit.ts";
 import { GetCounts } from "../../Waiting.ts";
 import { ListGroups } from "../customers/Groups.ts";
 import { ListAssignees } from "../planning/Assignees.ts";
+import { AssignWork } from "../planning/Assigning.ts";
 import { FinishButton, Finishing } from "../planning/Finishing.ts";
 import { draftLabel } from "../setup/Parts.ts";
 import { GetFirstSteps } from "./Counts.ts";
 import { aboutOf, customerOf, DueText, placeOf, stateOf } from "./Entries.ts";
 import { ChoiceOfDue, ChoiceOfWhose, WhoseCondition } from "./Narrowing.ts";
 import { Preview } from "./Preview.ts";
-import { AssignWork, Former, QueueActions, ScheduleWork } from "./QueueActions.ts";
+import { Former, QueueActions, ScheduleWork } from "./QueueActions.ts";
 import { askedOf, KindChoice, refetchInterval, Shelves } from "./Shelves.ts";
 import { StaffOnline } from "./StaffOnline.ts";
 

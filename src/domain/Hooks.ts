@@ -255,6 +255,7 @@ export const needsOfEvent = {
   TicketMailAdmitted: "support",
   TicketMailDismissed: "support",
   TicketRuled: "support",
+  TicketReplyDue: "support",
   TicketPlanned: "support",
   TicketPlanSettled: "support",
   TicketBilled: "support",

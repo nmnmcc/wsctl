@@ -591,6 +591,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketRedacted: ({ ticket }) => `Texto do chamado ${ticket} tarjado`,
   TicketMessageDeleted: ({ ticket }) => `Mensagem do chamado ${ticket} excluída`,
   TicketRuled: ({ rule, ticket }) => `Regra “${rule}” aplicada ao chamado ${ticket}`,
+  TicketReplyDue: ({ ticket }) => `Equipe lembrada de que o chamado ${ticket} precisa de resposta`,
   TicketPlanned: ({ ticket }) => `Ação agendada para o chamado ${ticket}`,
   TicketPlanSettled: ({ state, ticket }) =>
     ({

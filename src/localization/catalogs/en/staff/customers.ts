@@ -355,6 +355,7 @@ export const customers = {
     stays: "Kept",
     requests: "Cancellation requests",
     saved: "Closing saved",
+    ended: (products: string): string => `${products} ended`,
     closed: "Closed",
     erased: "Data erased",
     payout: "Payout of credit",

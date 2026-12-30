@@ -4,7 +4,7 @@ import { Array, Effect, Option, Redacted, Ref, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { allRights, type Rights } from "#domain/ContactRights";
-import type { CustomerFileId, CustomerId } from "#domain/Ids";
+import type { AdminId, CustomerFileId, CustomerId } from "#domain/Ids";
 import type { Addressee } from "#domain/Job";
 import type { MailAgain, Mailing } from "#domain/Mailings";
 import type { About, MailingKind, OpenMessage } from "#domain/Message";
@@ -15,13 +15,24 @@ import * as CustomerFiles from "#server/CustomerFiles";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Mails from "#server/Mails";
-import { inquiry, known, operation } from "#server/Operation";
+import { inquiry, known, operation, withAccount } from "#server/Operation";
+import * as OwnMails from "#server/OwnMails";
 import * as Projects from "#server/Projects";
 import * as Senders from "#server/Senders";
 import * as Templates from "#server/Templates";
 import * as Timeline from "#server/Timeline";
 
-import { addAdmin, addClerk, addContact, addDepartment, answerOf, asAdmin, open, upload } from "../support/desk.ts";
+import {
+  addAdmin,
+  addClerk,
+  addColleague,
+  addContact,
+  addDepartment,
+  answerOf,
+  asAdmin,
+  open,
+  upload,
+} from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
 import { blank } from "../support/projects.ts";
 import * as World from "../support/world.ts";
@@ -30,11 +41,11 @@ const keep = (customerId: CustomerId, name: string) =>
   Attachments.withFiles(
     [upload(name, "signed")],
     (stored) =>
-      World.onAccount(
-        customerId,
+      withAccount(customerId)(
         CustomerFiles.add({ title: name, standing: "internal", signBy: null, serviceId: null }, stored),
       ),
     "accounts",
+    "downloads",
   );
 
 const about = (
@@ -80,13 +91,14 @@ const beginningsOf = (topic: "Customer" | "Invoice") =>
   Effect.map(inquiry(Templates.beginnings(topic)), Array.map(Struct.get("message")));
 
 /** What staff have written about something. */
-const written = (topic: About): OpenMessage => ({
+const lettered = (subject: string, topic: About): OpenMessage => ({
   _tag: "Custom",
   about: topic,
-  draft: { en: { subject: "Your matter", body: "It is like this." } },
+  draft: { en: { subject, body: "It is like this." } },
   templateId: null,
   kind: "notice",
 });
+const written = (topic: About) => lettered("Your matter", topic);
 
 layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
   test.effect("to one customer go to whom staff choose, with files of the account", () =>
@@ -126,7 +138,7 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
       const send = (mailing: Mailing, ...names: ReadonlyArray<string>) =>
         Attachments.withFiles(
           Array.map(names, (name) => upload(name, "plan")),
-          (files) => operation(Mails.send(mailing, files)),
+          (files) => Mails.send(mailing, files),
           "accounts",
           "messages",
         ).pipe(asAdmin(writer));
@@ -347,6 +359,45 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
       assert.strictEqual(yield* reached(ofService(other), limited), no);
       assert.strictEqual(yield* reached(ofService(other), World.rightsTo("services")), "done");
       assert.strictEqual(yield* reached(ofService(other), World.rightsTo("support")), no);
+    }),
+  );
+
+  test.effect("are named in what was done only to staff who see the ticket or the project that they are about", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ projects: true });
+      const { id } = yield* World.addCustomer("Ada");
+      const bea = yield* addAdmin("Bea");
+      const [sales, support] = [yield* addDepartment("Sales"), yield* addDepartment("Support")];
+      const clara = yield* addColleague("Clara", ["customers", "projects", "support"], [support]);
+      const project = (title: string, assigneeId: AdminId) =>
+        operation(
+          Projects.create({ ...blank, title, assigneeId, customerId: id }, { id: bea, permissions: ["all"] }),
+        ).pipe(asAdmin(bea));
+      const messages = [
+        { _tag: "TicketOpened", replyId: (yield* open(id, support)).replyId },
+        { _tag: "TicketOpened", replyId: (yield* open(id, sales)).replyId },
+        lettered("Moved", { _tag: "Project", id: yield* project("Move", clara) }),
+        lettered("Not for Clara", { _tag: "Project", id: yield* project("Secret", bea) }),
+        lettered("Hello", { _tag: "Customer", id }),
+      ] satisfies ReadonlyArray<OpenMessage>;
+      yield* Effect.forEach(messages, (message, at) =>
+        Post.deliver({ _tag: "Owner", customerId: id }, message, Post.mailOf(at + 1)),
+      );
+      const mails = yield* logged;
+      assert.lengthOf(mails, messages.length);
+      yield* Effect.forEach(mails, (mail) =>
+        operation(Mails.again(id, mail.id, { to: { _tag: "Owner" }, language: "en" })).pipe(asAdmin(bea)),
+      );
+      yield* Effect.forEach(mails, (mail) => World.onAccount(id, OwnMails.repeat(mail.id)));
+
+      const subjects = Effect.map(inquiry(Timeline.of("Customer", id, {})), ({ entries }) =>
+        Array.flatMap(entries, (entry) =>
+          entry._tag === "Activity" && entry.activity._tag === "MessageSent" ? [entry.activity.subject] : [],
+        ),
+      );
+      const [hers, , moved, , hello] = Array.map(mails, Struct.get("subject"));
+      assert.lengthOf(yield* subjects.pipe(asAdmin(bea)), 2 * mails.length);
+      assert.sameMembers(yield* subjects.pipe(asAdmin(clara)), [hers, hers, moved, moved, hello, hello]);
     }),
   );
 

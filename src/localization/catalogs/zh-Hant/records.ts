@@ -513,6 +513,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketRedacted: ({ ticket }) => `抹去工單 ${ticket} 中的內容`,
   TicketMessageDeleted: ({ ticket }) => `刪除工單 ${ticket} 中的一則訊息`,
   TicketRuled: ({ rule, ticket }) => `對工單 ${ticket} 套用規則「${rule}」`,
+  TicketReplyDue: ({ ticket }) => `提醒員工工單 ${ticket} 需要回覆`,
   TicketPlanned: ({ ticket }) => `為工單 ${ticket} 安排預定操作`,
   TicketPlanSettled: ({ state, ticket }) =>
     ({

@@ -9,7 +9,6 @@ import type { Language } from "#domain/Language";
 
 import * as Announcements from "../Announcements.ts";
 import * as Articles from "../Articles.ts";
-import { withFiles } from "../Attachments.ts";
 import * as Categories from "../Categories.ts";
 import * as Colleagues from "../Colleagues.ts";
 import * as Compensations from "../Compensations.ts";
@@ -24,7 +23,7 @@ import { inquiry, office, operation } from "../Operation.ts";
 import * as Pictures from "../Pictures.ts";
 import type { Reader } from "../Readers.ts";
 import * as Several from "../Several.ts";
-import { download, keeping, picture, uploadsOf } from "./Files.ts";
+import { download, keeping, picture } from "./Files.ts";
 
 /** Does something for whoever reads, in the language that they want. */
 export const forReader = <A, E, R>(language: Language, run: (reader: Reader) => Effect.Effect<A, E, R>) =>
@@ -129,8 +128,7 @@ export const StaffContentLive = HttpApiBuilder.group(Api, "staffContent", (handl
     setArticleCounts: ({ params, payload }) => operation(Articles.setCounts(params.id, payload)),
     missedSearches: () => inquiry(Content.missedSearchList),
     downloads: ({ query }) => inquiry(Downloads.records(query)),
-    addDownload: ({ payload }) =>
-      keeping(payload, (input, [file]) => operation(Downloads.add(input, file)), "downloads"),
+    addDownload: ({ payload }) => keeping(payload, (input, [file]) => Downloads.add(input, file), "downloads"),
     downloadFigures: () => inquiry(Downloads.figures),
     download: ({ params }) => inquiry(Downloads.record(params.id)),
     downloadFile: ({ params, query }) =>
@@ -138,7 +136,7 @@ export const StaffContentLive = HttpApiBuilder.group(Api, "staffContent", (handl
     editDownload: ({ params, payload }) => operation(Downloads.edit(params.id, payload)),
     downloadVersions: ({ params, query }) => inquiry(DownloadVersions.records(params.id, query.before)),
     addDownloadVersion: ({ params, payload }) =>
-      keeping(payload, (input, [file]) => operation(DownloadVersions.add(params.id, input, file)), "downloads"),
+      keeping(payload, (input, [file]) => DownloadVersions.add(params.id, input, file), "downloads"),
     editDownloadVersion: ({ params, payload }) => operation(DownloadVersions.edit(params.id, params.version, payload)),
     offerDownloadVersion: ({ params }) => operation(DownloadVersions.offer(params.id, params.version)),
     withdrawDownloadVersion: ({ params }) => operation(DownloadVersions.withdraw(params.id, params.version)),
@@ -146,14 +144,10 @@ export const StaffContentLive = HttpApiBuilder.group(Api, "staffContent", (handl
     pictures: ({ query }) => inquiry(Pictures.list(query)),
     pictureFigures: () => inquiry(Pictures.figures),
     addPictures: ({ payload }) =>
-      Effect.flatMap(uploadsOf(payload), (uploads) =>
-        withFiles(uploads, (files) => operation(Effect.forEach(files, Pictures.add)), "pictures"),
-      ),
+      keeping({ input: null, ...payload }, (_, files) => Effect.forEach(files, Pictures.add), "pictures"),
     editPicture: ({ params, payload }) => operation(Pictures.rename(params.id, payload)),
     replacePicture: ({ params, payload }) =>
-      Effect.flatMap(uploadsOf(payload), (uploads) =>
-        withFiles(uploads, ([file]) => operation(Pictures.replace(params.id, file)), "pictures"),
-      ),
+      keeping({ input: null, ...payload }, (_, [file]) => Pictures.replace(params.id, file), "pictures"),
     removePictures: ({ payload }) => Several.each(payload.pictures, (id) => operation(Pictures.removeUnused(id))),
     removePicture: ({ params }) => operation(Pictures.remove(params.id)),
     networkIssues: ({ query }) => inquiry(Network.issueRecords(query)),

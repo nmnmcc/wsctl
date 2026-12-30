@@ -507,6 +507,7 @@ export const vocabulary: Messages["vocabulary"] = {
     priority: "Priorité",
     assignee: "Attribuée à",
     service: "Service concerné",
+    invoice: "Facture",
     copies: "Copies à",
     closedBy: "Fermeture autorisée pour",
     tags: "Étiquettes",

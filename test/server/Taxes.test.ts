@@ -107,9 +107,11 @@ layer(World.layer, { buildPerTest: true })("Prices that contain the tax of the o
       const german = yield* World.addCustomer("Grete", { address: addressIn("DE") });
       const somewhere = yield* World.addCustomer("Nemo");
       const exempt = yield* World.addCustomer("Red Cross", { address: addressIn("DE"), taxExempt: true });
+      const { id: groupId } = yield* World.addGroup("Embassies", { taxExempt: true });
+      const member = yield* World.addCustomer("Embassy", { address: addressIn("DE"), groupId });
       assert.deepStrictEqual<ReadonlyArray<number>>(
-        yield* Effect.forEach([id, german.id, somewhere.id, exempt.id, null], shown),
-        [10_000, 11_900, 11_900, 10_000, 11_900],
+        yield* Effect.forEach([id, german.id, somewhere.id, exempt.id, member.id, null], shown),
+        [10_000, 11_900, 11_900, 10_000, 10_000, 11_900],
       );
 
       const services = yield* inquiry(ofAccount(id)(OwnServices.list({})));

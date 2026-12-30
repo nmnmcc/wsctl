@@ -44,6 +44,7 @@ import { NetworkIssueInput } from "#domain/NetworkIssues";
 import { StaffNoteInput } from "#domain/Notes";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
+import { StaffPaymentLinkInput } from "#domain/PaymentLinks";
 import { PayoutWish } from "#domain/Payouts";
 import { markOf, PictureInput } from "#domain/Pictures";
 import { PriceChangeTerms } from "#domain/PriceChanges";
@@ -2174,6 +2175,10 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     payload: yield* given(GroupInput, {
       name: "Agencies",
       discount: 10_000,
+      taxExempt: false,
+      chargeExempt: false,
+      noticeExempt: false,
+      lateFeeExempt: false,
       overdueExempt: true,
       separateInvoices: false,
       separateLines: false,
@@ -2541,6 +2546,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     params: { id: asked.id },
     payload: yield* given(TicketPlanInput, {
       due: { _tag: "After", hours: 48 },
+      skipsRestDays: true,
       limit: "until_reply",
       does: {
         ...noAction,
@@ -2571,7 +2577,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   });
   // Lena says herself what her credit is used for. She was given something for the trouble, and wants to have most of it on
   // her bank account. What is left is less than any of her invoices, so that there is always a rest to pay.
-  const charging = Struct.omit(yield* visitor.customer.billing.charging(), ["currency"]);
+  const charging = Struct.omit(yield* visitor.customer.billing.charging(), ["currency", "isByHand"]);
   yield* visitor.customer.billing.chooseCharging({ payload: { ...charging, usesCredit: false } });
   yield* office.staff.staffBilling.adjustCredit({
     params: { id },
@@ -2611,7 +2617,12 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   // Lena is asked to pay all that is open with one payment.
   yield* office.staff.staffBilling.gatherInvoices({
     params: { id },
-    payload: { invoices: [waiting.invoice.id, advice], announce: true },
+    payload: yield* given(StaffPaymentLinkInput, {
+      invoices: [waiting.invoice.id, advice],
+      recipient: lena,
+      days: 14,
+      isEnclosed: true,
+    }),
   });
   const quote = yield* office.staff.staffQuotes.add({
     payload: yield* given(QuoteInput, {

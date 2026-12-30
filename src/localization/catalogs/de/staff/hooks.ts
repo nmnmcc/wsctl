@@ -368,6 +368,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketRedacted: "Text in einer Anfrage geschwärzt",
     TicketMessageDeleted: "Nachricht in einer Anfrage gelöscht",
     TicketRuled: "Regel auf eine Anfrage angewandt",
+    TicketReplyDue: "Team an eine fällige Antwort erinnert",
     TicketPlanned: "Aktion für eine Anfrage geplant",
     TicketPlanSettled: "Plan einer Anfrage erledigt oder verworfen",
     TicketBilled: "Arbeit aus einer Anfrage berechnet",

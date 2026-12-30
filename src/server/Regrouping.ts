@@ -1,14 +1,14 @@
 /** Putting customers into another group, and what that changes for them. */
 import { Array, Effect, Equal, HashMap, Number, Option, Record, Struct } from "effect";
 
-import type { GroupChange, GroupPrices, GroupSaving, Regrouping } from "#domain/Accounts";
+import type { GroupChange, GroupPrices, GroupSaving, GroupView, Regrouping } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
 import { isRecurring, monthsOf } from "#domain/Cycle";
 import type { Taxable } from "#domain/Discount";
 import type { CustomerGroupId, CustomerId } from "#domain/Ids";
 import { convert, type Money } from "#domain/Money";
 import { size } from "#domain/Page";
-import type { Rate } from "#domain/Rate";
+import * as Rate from "#domain/Rate";
 import type { ProductName } from "#domain/Reference";
 import { GroupTerm } from "#domain/Terms";
 import { LiveDomainStatus, LiveServiceStatus, OpenCustomerStatus } from "#domain/Vocabulary";
@@ -22,6 +22,7 @@ import { Account, asked, Office } from "./Operation.ts";
 import { itemName, itemTaxable, ofPayer, ofProduct, ofService, type Payer, payerFrom } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Taxes from "./Taxes.ts";
+import { ofTerms } from "./Terms.ts";
 
 type Agreed = { readonly [Term in GroupTerm]: boolean };
 
@@ -48,9 +49,7 @@ export const move = Effect.fn("Regrouping.move")(function* ({ groupId, keepsTerm
 const ofRegular = {
   columns: {
     ...ofPayer.columns,
-    overdueExempt: true as const,
-    separateInvoices: true as const,
-    separateLines: true as const,
+    ...ofTerms,
   },
   with: {
     ...ofPayer.with,
@@ -120,18 +119,19 @@ export const foresee = Effect.fn("Regrouping.foresee")(function* (
 });
 
 /** What everybody in a group pays in a month without its discount, with it, and with another one. */
-const priced = Effect.fnUntraced(function* (id: CustomerGroupId, former: Rate, discount: Rate) {
+const priced = Effect.fnUntraced(function* (group: GroupView, discount: Rate.Rate) {
   const { read } = yield* Database;
   const priceIn = yield* inMonth;
   const members = yield* read.query.customers.findMany({
     ...ofRegular,
-    where: { groupId: id, status: { in: [...OpenCustomerStatus.literals] } },
+    where: { groupId: group.id, status: { in: [...OpenCustomerStatus.literals] } },
     orderBy: { name: "asc", id: "asc" },
   });
   return Array.map(members, (customer) => {
-    const before = priceIn(customer, { discount: former });
-    const after = priceIn(customer, { discount });
-    return { customer, list: priceIn(customer, null), before, after, isOther: before.amount !== after.amount };
+    const before = priceIn(customer, group);
+    const after = priceIn(customer, { ...group, discount });
+    const list = priceIn(customer, { ...group, discount: Rate.zero });
+    return { customer, list, before, after, isOther: before.amount !== after.amount };
   });
 });
 
@@ -148,9 +148,9 @@ const heldBy = ({ services: held }: Regular) =>
   );
 
 /** What the customers of a group pay in a month, and what they would with another discount. */
-export const pricesOf = Effect.fn("Regrouping.pricesOf")(function* (id: CustomerGroupId, wanted?: Rate) {
-  const { discount } = yield* Accounts.getGroup(id);
-  const all = yield* priced(id, discount, wanted ?? discount);
+export const pricesOf = Effect.fn("Regrouping.pricesOf")(function* (id: CustomerGroupId, wanted?: Rate.Rate) {
+  const group = yield* Accounts.getGroup(id);
+  const all = yield* priced(group, wanted ?? group.discount);
   const own = yield* Currencies.standard;
   const currencies = yield* Currencies.list;
   const totalOf = (which: "after" | "before" | "list"): Money => ({
@@ -185,13 +185,13 @@ export const edit = Effect.fn("Regrouping.edit")(function* (
   id: CustomerGroupId,
   { tellsCustomers, ...input }: GroupChange,
 ) {
-  const { discount } = yield* Accounts.getGroup(id);
-  const all = tellsCustomers ? yield* priced(id, discount, input.discount) : [];
+  const group = yield* Accounts.getGroup(id);
+  const all = tellsCustomers ? yield* priced(group, input.discount) : [];
   yield* Accounts.editGroup(id, input);
   yield* Effect.forEach(
     Array.filter(all, ({ isOther }) => isOther),
     ({ customer: { id: customerId } }) =>
-      mailCustomer(customerId, { _tag: "DiscountChanged", customerId, before: discount, after: input.discount }),
+      mailCustomer(customerId, { _tag: "DiscountChanged", customerId, before: group.discount, after: input.discount }),
     { discard: true },
   );
 });

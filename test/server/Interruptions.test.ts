@@ -76,13 +76,13 @@ layer(World.layer, { buildPerTest: true })("What interrupts itself", (test) => {
         Ref.update(mailbox, Struct.assign({ mails: Array.map([1, 2], (uid) => ({ uid, bytes })) })),
       );
       const known = Database.use(({ read }) => read.query.takenMails.findMany({ orderBy: { uid: "asc" } })).pipe(
-        Effect.map(Array.map(Struct.pick(["uid", "isFiled"]))),
+        Effect.map(Array.map(Struct.pick(["uid", "intake"]))),
       );
       const tickets = Database.use(({ read }) => read.$count(tables.tickets));
       yield* withoutMails(Collecting.collect(id));
       assert.deepStrictEqual(yield* known, [
-        { uid: 1, isFiled: false },
-        { uid: 2, isFiled: false },
+        { uid: 1, intake: "left" },
+        { uid: 2, intake: "left" },
       ]);
       assert.lengthOf((yield* World.Outside.use(({ mailbox }) => Ref.get(mailbox))).mails, 2);
       assert.strictEqual(yield* tickets, 0);
@@ -100,6 +100,7 @@ layer(World.layer, { buildPerTest: true })("What interrupts itself", (test) => {
       yield* operation(
         Automation.plan(id, {
           due: { _tag: "After", hours: 2 },
+          skipsRestDays: false,
           limit: "always",
           does: { ...noAction, answer: "Is it well?" },
         }),

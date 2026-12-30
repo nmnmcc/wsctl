@@ -764,6 +764,8 @@ export const setup: StaffTexts["setup"] = {
     notifications: "通知",
     address: (name: string) => `${name} 用のアドレス：`,
     events: "イベント：",
+    arranged: (name: string) => `下の欄を空のままにすると、${name} に自動で登録`,
+    byHand: "手動で登録",
   },
   ways: {
     connection: "接続",

@@ -33,6 +33,12 @@ export const TermCounts = Schema.Record(Term, Schema.Int);
 export type TermCounts = typeof TermCounts.Type;
 
 /** Those that can hold for everyone in a group too, whatever their own account says. */
-export const GroupTerms = Terms.mapFields(Struct.pick(["overdueExempt", "separateInvoices", "separateLines"]));
+export const GroupTerms = Terms.mapFields(Struct.omit(["staysActive"]));
 export const GroupTerm = Schema.Literals(Struct.keys(GroupTerms.fields));
 export type GroupTerm = typeof GroupTerm.Type;
+
+type Agreed<Of extends GroupTerm> = { readonly [Term in Of]: boolean };
+
+/** Whether a term holds for somebody, because of their own account or of their group. */
+export const holds = <Of extends GroupTerm>(term: Of, own: Agreed<Of>, group: Agreed<Of> | null): boolean =>
+  own[term] || group?.[term] === true;

@@ -21,7 +21,7 @@ import { type HttpClient, HttpClientRequest } from "effect/http";
 
 const Settings = Schema.Struct({
   clientId: Setting.Line,
-  webhookId: Setting.Line,
+  webhookId: Setting.OptionalLine,
   sandbox: Setting.Flag,
   keepMethods: Setting.Flag,
   secret: Setting.Secret,
@@ -98,6 +98,17 @@ const Problem = Schema.Struct({
   error_description: Schema.optionalKey(Schema.String),
   details: Schema.optionalKey(
     Schema.Array(Schema.Struct({ issue: Schema.String, description: Schema.optionalKey(Schema.String) })),
+  ),
+});
+
+/** Where PayPal sends its notifications, and which. */
+const Webhooks = Schema.Struct({
+  webhooks: Schema.Array(
+    Schema.Struct({
+      id: Name,
+      url: Schema.String,
+      event_types: Schema.Array(Schema.Struct({ name: Schema.String })),
+    }),
   ),
 });
 
@@ -310,21 +321,24 @@ type Sender = (
   request: HttpClientRequest.HttpClientRequest,
 ) => Effect.Effect<Http.Answer, Failure.ModuleError>;
 
+/** What PayPal tells wsctl of. */
+const events = [
+  "PAYMENT.CAPTURE.COMPLETED",
+  "PAYMENT.CAPTURE.PENDING",
+  "PAYMENT.CAPTURE.DENIED",
+  "PAYMENT.CAPTURE.DECLINED",
+  "PAYMENT.CAPTURE.REFUNDED",
+  "PAYMENT.REFUND.FAILED",
+  "CUSTOMER.DISPUTE.CREATED",
+  "CUSTOMER.DISPUTE.UPDATED",
+  "CUSTOMER.DISPUTE.RESOLVED",
+];
+
 export const paypal = Gateway.make({
   settings: Settings,
   means: "online",
   notifications: {
-    events: [
-      "PAYMENT.CAPTURE.COMPLETED",
-      "PAYMENT.CAPTURE.PENDING",
-      "PAYMENT.CAPTURE.DENIED",
-      "PAYMENT.CAPTURE.DECLINED",
-      "PAYMENT.CAPTURE.REFUNDED",
-      "PAYMENT.REFUND.FAILED",
-      "CUSTOMER.DISPUTE.CREATED",
-      "CUSTOMER.DISPUTE.UPDATED",
-      "CUSTOMER.DISPUTE.RESOLVED",
-    ],
+    events,
     before: "webhookId",
   },
   open: Effect.fnUntraced(function* (settings) {
@@ -333,6 +347,7 @@ export const paypal = Gateway.make({
     // wsctl keeps what it opened while the settings stay, and so the token, which serves for hours.
     const send: Sender = yield* Http.authorized(client, grantWith(client));
     const base = baseOf(settings);
+    const webhooks = `${base}/v1/notifications/webhooks`;
 
     /** Names a request, so that PayPal does it only once. A name has 38 characters at most. */
     const nameRequest = (request: string) =>
@@ -370,6 +385,7 @@ export const paypal = Gateway.make({
     });
 
     const verify = Effect.fn("PayPal.verify")(function* ({ body, headers }: Gateway.Notification) {
+      if (settings.webhookId === "") return yield* Failure.refused("There is no webhook that it could be from.");
       const signed = yield* Schema.decodeUnknownEffect(Signature)(headers).pipe(
         Effect.catchTag("SchemaError", () => Failure.refused("The notification is not signed.")),
       );
@@ -451,8 +467,10 @@ export const paypal = Gateway.make({
         };
       }).pipe(Effect.withSpan("PayPal.balance")),
       trial: Effect.gen(function* () {
-        const id = yield* Gateway.named(Name, settings.webhookId);
-        yield* ask(Schema.Struct({ id: Name }), HttpClientRequest.get(`${base}/v1/notifications/webhooks/${id}`));
+        if (settings.webhookId !== "") {
+          const id = yield* Gateway.named(Name, settings.webhookId);
+          yield* ask(Schema.Struct({ id: Name }), HttpClientRequest.get(`${webhooks}/${id}`));
+        }
         const { scope = "" } = yield* grantWith(client)(settings);
         if (settings.keepMethods && !Array.contains(String.split(scope, " "), vault)) {
           return yield* Failure.refused(
@@ -523,6 +541,31 @@ export const paypal = Gateway.make({
         return yield* outcomeFor(captured);
       }),
 
+      subscribe: Effect.fn("PayPal.subscribe")(function* (url) {
+        const types = Array.map(events, (name) => ({ name }));
+        const { webhooks: there } = yield* ask(Webhooks, HttpClientRequest.get(webhooks));
+        const former = Array.findFirst(there, (one) => one.url === url.href);
+        // PayPal has only one webhook for an address, and does not take a change that changes nothing.
+        const told = Option.match(former, {
+          onNone: () => [],
+          onSome: ({ event_types }) => Array.map(event_types, ({ name }) => name),
+        });
+        if (Option.isSome(former) && Array.isReadonlyArrayEmpty(Array.difference(events, told))) {
+          return Redacted.make(former.value.id);
+        }
+        const { id } = yield* ask(
+          Schema.Struct({ id: Name }),
+          Option.match(former, {
+            onNone: () =>
+              HttpClientRequest.bodyJsonUnsafe(HttpClientRequest.post(webhooks), { url: url.href, event_types: types }),
+            onSome: ({ id: one }) =>
+              HttpClientRequest.bodyJsonUnsafe(HttpClientRequest.patch(`${webhooks}/${one}`), [
+                { op: "replace", path: "/event_types", value: types },
+              ]),
+          }),
+        );
+        return Redacted.make(id);
+      }),
       notified: Effect.fn("PayPal.notified")(function* (notification) {
         const { event_type: type } = yield* Gateway.notice(Schema.Struct({ event_type: Schema.String }))(notification);
         yield* verify(notification);

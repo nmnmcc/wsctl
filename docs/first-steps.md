@@ -16,7 +16,8 @@ restored](operating.md#changing-the-settings).
 address and the postal address of your company, a way for mails to leave, a way to pay, and a product. Each one asks for what
 it needs in front of the list, and leads to the next as soon as you save. Below them is what you may need later. Do not put off
 the [backups](operating.md#backups) among it for long. A step is done once there is what it is about, wherever you entered it, and
-one that you have begun says what it still lacks. Until the four are done, those that are left stand at the top of
+one that you have begun says what it still lacks. Each says what there is of it by now, such as the names of the payment providers,
+and **Test mode** as long as one of them only pretends to take money. Until the four are done, those that are left stand at the top of
 **Settings**, and **Workbench → To do** reminds you of them.
 
 Sign in at `/admin` first. Under your name there is **Sign-in and security**: set up two-step sign-in there before you
@@ -86,8 +87,8 @@ is in [Mail](mail.md).
 ## 5. A way to pay
 
 Press **New connection** in **Settings → Payment providers** and choose one. For **Bank transfer** you enter the account
-that customers send the money to. **Stripe** and **PayPal** need keys from there, and have to be told the address under
-**Notifications**. Switch on **Offer to customers** and save. [Panels, registrars and
+that customers send the money to. **Stripe** and **PayPal** need keys from there, with which wsctl also has them tell
+of each payment. Switch on **Offer to customers** and save. [Panels, registrars and
 payments](integrations.md#payment-providers) has the details.
 
 Begin with the test mode of the provider.

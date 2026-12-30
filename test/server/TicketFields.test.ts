@@ -457,6 +457,7 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
           operation(
             Automation.plan(opened.id, {
               due: { _tag: "After", hours: 1 },
+              skipsRestDays: false,
               limit: "always",
               does: { ...noAction, departmentId, field: { fieldId, value } },
             }),

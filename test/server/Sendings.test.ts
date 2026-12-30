@@ -37,8 +37,9 @@ const order = (
 ) =>
   withFiles(
     Array.map(files, (name) => upload(name)),
-    (kept) => operation(Sendings.add(ticket, { message: "Restarted.", ...values }, kept)),
+    (kept) => Sendings.add(ticket, { message: "Restarted.", ...values }, kept),
     "attachments",
+    "messages",
   ).pipe(asAdmin(admin));
 
 const undo = (admin: AdminId, ticket: TicketId) => operation(Sendings.undo(ticket)).pipe(asAdmin(admin));

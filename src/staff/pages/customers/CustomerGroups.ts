@@ -1,5 +1,5 @@
 /** Groups of customers who get the same discount and the same terms. */
-import { Array, Option, Schema, Struct } from "effect";
+import { Array, Option, Record, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -16,7 +16,7 @@ import { Words } from "#components/Words";
 import { GroupInput, type GroupView } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
 import { CustomerGroupId } from "#domain/Ids";
-import { GroupTerm } from "#domain/Terms";
+import { GroupTerm, GroupTerms } from "#domain/Terms";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -31,7 +31,7 @@ class AddGroup extends UiHttpApi.CommandService<AddGroup>()("staff/AddCustomerGr
 }) {}
 
 const AddForm = Form.make("AddForm", { input: GroupInput, command: AddGroup, args: (payload) => ({ payload }) });
-const blank = { name: "", discount: 0, overdueExempt: false, separateInvoices: false, separateLines: false };
+const blank = { name: "", discount: 0, ...Record.map(GroupTerms.fields, () => false) };
 
 const Menu = More.make("GroupMenu", CustomerGroupId, {
   remove: More.doing({

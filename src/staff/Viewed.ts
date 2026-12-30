@@ -8,7 +8,7 @@ import type { ProjectFilter } from "#domain/Projects";
 import { ViewConditions } from "#domain/SavedViews";
 import type { TicketFilter } from "#domain/Support";
 import type { TransitionFilter } from "#domain/Transitions";
-import type { WhoseWork } from "#domain/Workbench";
+import type { WhoseWork } from "#domain/WhoseWork";
 
 import { StaffRoute } from "./routes.ts";
 

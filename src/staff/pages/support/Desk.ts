@@ -9,7 +9,7 @@ import type { StaffSession } from "#domain/Access";
 import type { Language } from "#domain/Language";
 import { fieldPlaceholder, Placeholder } from "#domain/Placeholders";
 import {
-  type CannedReplyView,
+  CannedReplyView,
   type Colleague,
   ColleagueView,
   DepartmentView,
@@ -81,6 +81,7 @@ export const Choices = Schema.Struct({
   statuses: Schema.Array(TicketStatus),
   colleagues: Schema.Array(ColleagueView),
   placeholders: Schema.Array(FieldPlaceholder),
+  canned: Schema.Array(CannedReplyView),
 });
 export type Choices = typeof Choices.Type;
 
@@ -90,12 +91,14 @@ export const choices = {
   statuses: { query: ListStatuses, args: () => ({}) },
   colleagues: { query: ListColleagues, args: () => ({}) },
   placeholders: { query: ListPlaceholders, args: () => ({}) },
+  canned: { query: ListCannedReplies, args: () => ({}) },
 } as const;
 export const choicesLayer = Layer.mergeAll(
   ListDepartments.layer,
   ListStatuses.layer,
   ListColleagues.layer,
   ListPlaceholders.layer,
+  ListCannedReplies.layer,
 );
 
 /** Whether an administrator sees the tickets of a department. Those who belong to none see all. */

@@ -8,6 +8,7 @@ import {
   always,
   before,
   lengthOf,
+  onWorkday,
   workday,
   workdaysUntil,
   type WorkTime,
@@ -105,6 +106,15 @@ describe("Working days", () => {
     assert.deepStrictEqual(Array.map(["2026-12-23", "2026-12-28", "2026-12-30"], until), [0, 2, 4]);
     // What is due on a rest day is due with the day of work before it, and nothing before the start.
     assert.deepStrictEqual(Array.map(["2026-12-27", "2026-12-01"], until), [1, 0]);
+  });
+
+  const moved = (moment: string) => DateTime.formatIso(onWorkday({ ...berlin, restDays }, on(moment)));
+
+  it("take what falls between them, at the same time of the day", () => {
+    assert.strictEqual(moved("2026-12-24T20:00:00Z"), "2026-12-24T20:00:00.000Z");
+    assert.strictEqual(moved("2026-12-25T08:00:00Z"), "2026-12-28T08:00:00.000Z");
+    // The clocks change in the night before the Sunday.
+    assert.strictEqual(moved("2026-03-28T08:00:00Z"), "2026-03-30T07:00:00.000Z");
   });
 
   it("are all days where nobody ever works", () => {

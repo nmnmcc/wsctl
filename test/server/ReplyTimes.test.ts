@@ -191,6 +191,11 @@ layer(World.layer, { buildPerTest: true })("Reminders of an answer", (test) => {
       yield* Desk.answer(ada, id);
       yield* TestClock.adjust("1 day");
       assert.deepStrictEqual(yield* remindersOf, []);
+      const { events } = yield* Desk.staffView(ada, id);
+      assert.lengthOf(
+        Array.filter(events, ({ activity }) => activity._tag === "TicketReplyDue"),
+        3,
+      );
     }),
   );
 

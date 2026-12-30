@@ -70,6 +70,8 @@ const SettingFields = <M, Whole extends object>(
   );
 };
 
+const cannedOf = (canned: Choices["canned"]) => Array.map(canned, ({ id, name }) => ({ value: id, label: name }));
+
 const isSharing = Schema.is(Schema.Literals(["InTurn", "FewestOpen"]));
 
 /** To whom a ticket is given, as one choice among all. */
@@ -100,7 +102,7 @@ const controls = <M, Whole extends object>(
   told: Told,
   form: Fields.Parts<Whole>,
   cell: Form.Cell<typeof TicketAction.Encoded, Whole>,
-  { colleagues, departments, placeholders, statuses }: Choices,
+  { canned, colleagues, departments, placeholders, statuses }: Choices,
   { before, isAll }: { readonly before: string | null; readonly isAll: boolean },
 ) => {
   const { texts, words } = told;
@@ -163,6 +165,7 @@ const controls = <M, Whole extends object>(
       ),
     field: () => SettingFields(h, told, fields, Form.at(cell, "field"), settable),
     note: () => fields.writing(Form.at(cell, "note"), { label: own.note, rows: 2, isOwn: true }),
+    cannedId: () => select(Form.at(cell, "cannedId"), { label: own.canned, options: cannedOf(canned) }),
     answer: () =>
       fields.writing(Form.at(cell, "answer"), {
         label: own.answer,
@@ -195,6 +198,7 @@ export const ActionFields = <M, Whole extends object>(
       fields.pinned(),
       isSettable && fields.field(),
       fields.note(),
+      Array.isReadonlyArrayNonEmpty(offered.canned) && fields.cannedId(),
       fields.answer(),
     );
 };
@@ -214,7 +218,7 @@ const noTelling: Doing["tells"] = { adminIds: [], department: false };
 
 /** What each part of a rule does at first, once somebody has added it. What is written begins empty. */
 const begun = (
-  { departments, statuses }: Choices,
+  { canned, departments, statuses }: Choices,
   settable: ReadonlyArray<DepartmentField>,
 ): Partial<typeof TicketAction.Encoded> => ({
   status: statuses[0]?.id ?? null,
@@ -222,6 +226,7 @@ const begun = (
   priority: "high",
   assignment: { _tag: "InTurn" },
   pinned: true,
+  cannedId: canned[0]?.id ?? null,
   field: Option.getOrNull(
     Option.map(Array.head(settable), (field) => ({ fieldId: field.id, value: firstValue(field) })),
   ),
@@ -265,13 +270,17 @@ export const DeedRows = <M, Whole extends Doing>(
     tags: tickets.tag,
     pinned: actions.pin,
     note: actions.note,
+    cannedId: actions.canned,
     answer: actions.answer,
     field: actions.field,
     tells: own.tells,
   };
   const free = Array.filter(
     Deed.literals,
-    (deed) => !Array.contains(shown, deed) && (deed !== "field" || Array.isReadonlyArrayNonEmpty(settable)),
+    (deed) =>
+      !Array.contains(shown, deed) &&
+      (deed !== "field" || Array.isReadonlyArrayNonEmpty(settable)) &&
+      (deed !== "cannedId" || Array.isReadonlyArrayNonEmpty(offered.canned)),
   );
   const beginnings = begun(offered, settable);
 
@@ -422,10 +431,10 @@ export const Doings = <M>(
   h: Html.H<M>,
   told: Told,
   { does, tells = noTelling }: Pick<Doing, "does"> & Partial<Pick<Doing, "tells">>,
-  { colleagues, departments, statuses }: Choices,
+  { canned, colleagues, departments, statuses }: Choices,
 ) => {
   const { texts, words } = told;
-  const { answer, assignment, departmentId, field, note, pinned, priority, status, tags } = does;
+  const { answer, assignment, cannedId, departmentId, field, note, pinned, priority, status, tags } = does;
   const { actions: own, newTicket, rules, tickets } = texts.support;
   const setting = field === null ? undefined : settingText(told, departments, field);
   const named = Array.filter(colleagues, ({ id }) => Array.contains(tells.adminIds, id));
@@ -438,6 +447,7 @@ export const Doings = <M>(
     [own.pin, pinned === null ? null : pinned ? own.pinned : own.unpinned],
     [setting?.[0] ?? own.field, setting?.[1] ?? null],
     [own.note, beginningOf(note, 80)],
+    [own.canned, labelOf<string>(cannedOf(canned), cannedId)],
     [own.answer, beginningOf(answer, 80)],
     [
       rules.tells,

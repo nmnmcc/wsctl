@@ -545,7 +545,7 @@ export const StaffRoute = Route.union({
       /** Those that are overdue stand below their customers. */
       group: Schema.optionalKey(Schema.Literal("customer")),
       /** The form about those that are chosen, which is open in front of the list. */
-      form: Schema.optionalKey(Schema.Literals(["remind", "defer", "await", "cancel"])),
+      form: Schema.optionalKey(Schema.Literals(["remind", "defer", "await", "assign", "cancel"])),
       saving,
     },
   }),
@@ -568,15 +568,14 @@ export const StaffRoute = Route.union({
     search: { form: Schema.optionalKey(Schema.Literal("edit")) },
   }),
   Renewals: Route.make("/admin/customers/:id/renewals", { params: { id: CustomerId } }),
-  MergeInvoices: Route.make("/admin/customers/:id/merged-invoices", {
-    params: { id: CustomerId },
-    /** The invoice from which one comes. */
-    search: { chosen: Schema.optionalKey(InvoiceId) },
-  }),
   GatherInvoices: Route.make("/admin/customers/:id/joint-payments", {
     params: { id: CustomerId },
-    /** Without any, all of them are chosen at first. */
-    search: { chosen: Schema.optionalKey(Schema.Array(InvoiceId)) },
+    search: {
+      /** Without any, all of them are chosen at first. */
+      chosen: Schema.optionalKey(Schema.Array(InvoiceId)),
+      /** Whether one invoice shall take the place of all of them. */
+      way: Schema.optionalKey(Schema.Literal("merge")),
+    },
   }),
   Invoice: Route.make("/admin/invoices/:id", {
     params: { id: InvoiceId },
@@ -671,7 +670,12 @@ export const StaffRoute = Route.union({
     },
   }),
   NewTicket: Route.make("/admin/tickets/new", {
-    search: { customer: Schema.optionalKey(CustomerId), source: Schema.optionalKey(StaffSource) },
+    search: {
+      customer: Schema.optionalKey(CustomerId),
+      /** The invoice of theirs that it is about. */
+      invoice: Schema.optionalKey(InvoiceId),
+      source: Schema.optionalKey(StaffSource),
+    },
   }),
   Ticket: Route.make("/admin/tickets/:id", {
     params: { id: TicketId },
@@ -1010,7 +1014,7 @@ export const StaffRoute = Route.union({
   Ways: Route.make("/admin/payment-methods", {
     search: { edit: Schema.optionalKey(GatewayName), customer: Schema.optionalKey(CustomerId) },
   }),
-  Files: Route.make("/admin/files", { search: { edit: editing(StoreId) } }),
+  Files: Route.make("/admin/files", { search: { edit: editing(StoreId), before: Schema.optionalKey(RecordId) } }),
   /** With the settings in front of the list. */
   Backups: Route.make("/admin/backups", {
     search: { before: Schema.optionalKey(BackupRunId), do: Schema.optionalKey(Schema.Literal("settings")) },
@@ -1370,7 +1374,6 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewBillable: "billing.change",
   Billable: "billing",
   Renewals: "billing",
-  MergeInvoices: "billing.change",
   GatherInvoices: "billing.change",
   Invoice: "billing",
   Corrections: "billing",

@@ -588,6 +588,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketRedacted: ({ ticket }) => `Text in der Anfrage ${ticket} geschwärzt`,
   TicketMessageDeleted: ({ ticket }) => `Nachricht in Anfrage ${ticket} gelöscht`,
   TicketRuled: ({ rule, ticket }) => `Regel „${rule}“ auf Anfrage ${ticket} angewendet`,
+  TicketReplyDue: ({ ticket }) => `Team daran erinnert, dass eine Antwort auf Anfrage ${ticket} fällig ist`,
   TicketPlanned: ({ ticket }) => `Aktion für Anfrage ${ticket} geplant`,
   TicketPlanSettled: ({ state, ticket }) =>
     ({

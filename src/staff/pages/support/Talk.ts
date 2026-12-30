@@ -255,7 +255,7 @@ export const Talk = Html.component({
       const { composer, plans, ticket: own, tickets } = texts.support;
       const { common, vocabulary } = words.messages;
       const { drafts, isStale, search, ticket } = h.props;
-      const { colleagues, departments, placeholders, statuses } = h.queries;
+      const { canned, colleagues, departments, placeholders, statuses } = h.queries;
       const { id, requester } = ticket;
       const unadmitted = Array.filter(ticket.replies, Struct.get("held"));
       const seen = latestOf(ticket);
@@ -320,7 +320,7 @@ export const Talk = Html.component({
         () => ticket.status,
       );
 
-      const offers = AsyncResult.all({ colleagues, departments, statuses, placeholders });
+      const offers = AsyncResult.all({ canned, colleagues, departments, statuses, placeholders });
       const finished = () => Message.Finished();
       /** The form in front of the page that the address names. */
       const front = (offered: Choices) => {

@@ -13,6 +13,7 @@ import { BilledServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import type { relations } from "./database/relations.ts";
 import type { customers, invoices, services } from "./database/schema/index.ts";
+import { without } from "./Terms.ts";
 import { isUnreached } from "./Unreached.ts";
 
 /** What the database is asked of invoices. */
@@ -113,10 +114,6 @@ export const suspendedAfter = (
   return {
     status: { in: [...RunningServiceStatus.literals] },
     OR: [isLate, { addons: { ...isLate, product: { suspendsParent: true } } }],
-    customer: {
-      overdueExempt: false,
-      OR: [{ groupId: { isNull: true } } as const, { group: { overdueExempt: false } }],
-      ...(isToday && sparesUnreached ? isReached : {}),
-    },
+    customer: { AND: [without("overdueExempt"), ...(isToday && sparesUnreached ? [isReached] : [])] },
   };
 };

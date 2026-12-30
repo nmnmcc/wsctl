@@ -61,7 +61,7 @@ import {
   answerAlike,
   asStaff,
   attend,
-  checkService,
+  checkMatter,
   colleague,
   copiesNow,
   create,
@@ -122,6 +122,7 @@ const described = Effect.fnUntraced(function* (id: TicketId) {
     customer,
     department,
     guestName,
+    invoice,
     pinned,
     priority,
     service,
@@ -138,6 +139,7 @@ const described = Effect.fnUntraced(function* (id: TicketId) {
         customer: named,
         department: named,
         service: ofService,
+        invoice: { columns: { number: true } },
       },
     }),
   );
@@ -153,6 +155,7 @@ const described = Effect.fnUntraced(function* (id: TicketId) {
       service === undefined || service === null
         ? null
         : Service.make({ product: itemName(service), quantity: 1, domain: service.domain }),
+    invoice: Described.text(invoice?.number ?? null),
     copies: Described.texts(Array.map(copies, Struct.get("email"))),
     pinned: pinned ? Answer.make({ isSo: true }) : null,
     tags: Described.texts(tags),
@@ -201,17 +204,20 @@ export const takenBy = (
   entry: ActivityId | null,
 ): Taken | null => (Predicate.isNullish(now) || now === before || entry === null ? null : { to: now, by: entry });
 
-/** What a ticket is about has to belong to its customer. */
-const requireService = Effect.fnUntraced(function* (ticket: Ticket, serviceId: ServiceId | null | undefined) {
-  if (Predicate.isNullish(serviceId) || serviceId === ticket.serviceId) return;
-  yield* Predicate.isNull(ticket.customerId) ? new NotFound() : ofAccount(ticket.customerId)(checkService(serviceId));
+/** What a ticket is about has to belong to its customer. A guest has neither services nor invoices. */
+const requireMatter = Effect.fnUntraced(function* (
+  { customerId }: Ticket,
+  matter: Pick<TicketEdit, "invoiceId" | "serviceId">,
+) {
+  if (Predicate.isNullish(matter.serviceId) && Predicate.isNullish(matter.invoiceId)) return;
+  yield* Predicate.isNull(customerId) ? new NotFound() : ofAccount(customerId)(checkMatter(matter));
 });
 
 /** Files a ticket in another way, and tells whoever takes care of it now. */
 const file = Effect.fnUntraced(function* (ticket: Ticket, adminId: AdminId, { copies, ...filing }: TicketEdit) {
   const { id } = ticket;
-  const { assigneeId, serviceId } = filing;
-  yield* requireService(ticket, serviceId);
+  const { assigneeId } = filing;
+  yield* requireMatter(ticket, filing);
   yield* requireTaker(ticket, filing);
   const values = {
     ...filing,
@@ -356,6 +362,7 @@ export const move = Effect.fn("Filing.move")(function* (
             isSame || (Predicate.isNotNull(ticket.serviceId) && Array.contains(along, ticket.serviceId))
               ? ticket.serviceId
               : null,
+          invoiceId: isSame ? ticket.invoiceId : null,
         }),
       );
     }),
@@ -761,7 +768,7 @@ export const split = Effect.fn("Filing.split")(function* (
   return yield* asStaff(
     id,
     Effect.fnUntraced(function* (ticket, adminId) {
-      yield* requireService(ticket, serviceId);
+      yield* requireMatter(ticket, { serviceId });
       yield* requireTaker(ticket, { assigneeId });
       const { left, made: taken } = yield* parted(ticket, replies);
       const made = yield* create({

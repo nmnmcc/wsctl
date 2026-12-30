@@ -151,6 +151,7 @@ export const health: StaffTexts["health"] = {
     done: "完了",
     later: "任意",
     open: "未完了",
+    test: "テストモード",
     /** What of a step is not there yet. */
     lacks: (what) => `未入力：${what}`,
     ready: "必須の手順はすべて完了",

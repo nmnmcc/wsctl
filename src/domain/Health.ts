@@ -6,7 +6,7 @@ import { Connection } from "./Connections.ts";
 import { LimitedTask } from "./DailyWork.ts";
 import { HookId, ServerId } from "./Ids.ts";
 import { SenderProof } from "./MailAccounts.ts";
-import { RegistrarName } from "./Modules.ts";
+import { ModuleName, RegistrarName } from "./Modules.ts";
 import { Email } from "./Text.ts";
 import { ServerCheck } from "./Vocabulary.ts";
 
@@ -211,9 +211,21 @@ export type RequiredStep = typeof RequiredStep.Type;
 export const Lacking = Schema.Literals(["companyAddress", "companyEmail"]);
 export type Lacking = typeof Lacking.Type;
 
+/** What there is of what a step is about. */
+export const Holding = Schema.TaggedUnion({
+  Names: { names: Schema.NonEmptyArray(Schema.String) },
+  /** What plugins bring is called differently in each language. */
+  Modules: { modules: Schema.NonEmptyArray(ModuleName) },
+  Count: { count: Schema.Int },
+});
+export type Holding = typeof Holding.Type;
+
 export const StepState = Schema.Struct({
   step: Step,
   isDone: Schema.Boolean,
+  holding: Schema.NullOr(Holding),
+  /** Whether some of it does nothing real, such as an account for tests at a payment provider. */
+  isTest: Schema.Boolean,
   /** What is missing, if only a part of it is. */
   lacks: Schema.Array(Lacking),
 });

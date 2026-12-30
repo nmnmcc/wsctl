@@ -81,8 +81,9 @@ const planning = (text: string) =>
     const project = yield* operation(Projects.create({ ...blank, title: "Move" }, lead)).pipe(asAdmin(lead.id));
     yield* withFiles(
       [upload("plan.txt", text)],
-      (files) => operation(Projects.addFiles(project, files, lead)),
+      (files) => Projects.addFiles(project, files, lead),
       "attachments",
+      "messages",
     ).pipe(asAdmin(lead.id));
   });
 

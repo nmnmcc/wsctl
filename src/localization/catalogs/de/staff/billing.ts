@@ -131,9 +131,9 @@ export const billing: StaffTexts["billing"] = {
     save: "Entwurf speichern",
   },
   merging: {
+    title: "Rechnungen zusammenfassen",
     hint: "Eine Rechnung ersetzt sie, mit der frühesten Fälligkeit und allem Gezahlten",
     submit: "Zusammenfassen",
-    tooFew: "Weniger als zwei unbezahlte Rechnungen",
   },
   collecting: {
     title: "Einziehen",
@@ -141,10 +141,14 @@ export const billing: StaffTexts["billing"] = {
     send: "Link senden",
   },
   gathering: {
-    announce: "Den Link per E-Mail senden",
+    recipient: "Empfänger",
+    lasting: "Gültigkeit",
+    until: (day: string) => `Bis ${day}`,
     submit: "Link erstellen",
     link: "Zahlungslink",
     none: "Keine unbezahlten Rechnungen",
+    made: "Link erstellt",
+    sentTo: (address: string) => `Gesendet an ${address}`,
   },
   ahead: {
     none: "Nichts im Voraus zu berechnen",

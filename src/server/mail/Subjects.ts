@@ -628,9 +628,11 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
 const deletedOn = Effect.fnUntraced(function* (
   service: Parameters<typeof deletionOn>[0] & Parameters<typeof otherHolder>[0],
   endsOn: CalendarDate,
+  keptFor: number | null = null,
 ) {
   const { settings } = yield* Office;
-  const day = (yield* otherHolder(service)) === undefined ? deletionOn(service, endsOn, settings.keepEndedFor) : null;
+  const isAlone = (yield* otherHolder(service)) === undefined;
+  const day = isAlone ? deletionOn(service, endsOn, keptFor ?? settings.keepEndedFor) : null;
   return ({ format }: Wording) => (day === null ? "" : format.day(day));
 });
 
@@ -675,12 +677,12 @@ const priceOf = Effect.fnUntraced(function* ({
 const aboutEnding = Effect.fnUntraced(function* (id: CancelRequestId) {
   const { read } = yield* Database;
   const { today } = yield* Office;
-  const { endsOn, reason, serviceId } = yield* asked(
+  const { endsOn, keptFor, reason, serviceId } = yield* asked(
     read.query.cancelRequests.findFirst({ where: { id, withdrawnOn: { isNull: true } } }),
   );
   const { factsOf, service } = yield* aboutService(...ServiceStatus.literals)(serviceId);
   const isAhead = endsOn > today;
-  const until = yield* deletedOn(service, endsOn);
+  const until = yield* deletedOn(service, endsOn, keptFor);
   return {
     isAhead,
     facts: (wording: Wording) => ({
@@ -1388,6 +1390,7 @@ const abouts = {
     return { facts: ({ format }) => ({ customer, at: format.instantWithZone(at), link }) };
   }),
   DataRequested: aboutDataRequest,
+  DataRequestWithdrawn: aboutDataRequest,
   DataTold: Effect.fnUntraced(function* (message) {
     const { facts, request } = yield* aboutDataRequest(message);
     const { answer, answeredAt } = request;
@@ -1813,9 +1816,10 @@ const abouts = {
     const { settings } = yield* Office;
     const { domains, services, ...customer } = yield* Regrouping.regularOf(customerId);
     const taxation = yield* Taxes.now;
+    const taxExempt = customer.group?.taxExempt ?? false;
     const [now, next] = [
-      payerFrom({ ...customer, group: { discount: before } }, taxation),
-      payerFrom({ ...customer, group: { discount: after } }, taxation),
+      payerFrom({ ...customer, group: { taxExempt, discount: before } }, taxation),
+      payerFrom({ ...customer, group: { taxExempt, discount: after } }, taxation),
     ];
     const says = yield* saysTaxes;
     const { href } = yield* Site.servicesPage;

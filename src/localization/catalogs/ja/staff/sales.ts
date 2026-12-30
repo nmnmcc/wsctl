@@ -452,6 +452,7 @@ export const sales: StaffTexts["sales"] = {
       day: "日付",
       cause: "理由",
       refunds: "未使用期間分を残高に戻す",
+      keeps: "データの保管",
       deletion: "データの削除",
       deletionOf: (size: string) => `データの削除、${size}`,
       remains: "コントロールパネルがないため、データはサーバーに残ります",

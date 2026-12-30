@@ -349,6 +349,7 @@ export const customers: StaffTexts["customers"] = {
     stays: "保留",
     requests: "取消申请",
     saved: "关闭安排已保存",
+    ended: (products) => `${products} 已终止`,
     closed: "关闭",
     erased: "清除资料",
     payout: "余额提取",

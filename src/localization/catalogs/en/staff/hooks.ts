@@ -370,6 +370,7 @@ export const hooks = {
     TicketRedacted: "Words in a ticket blacked out",
     TicketMessageDeleted: "Message in a ticket deleted",
     TicketRuled: "Rule applied to a ticket",
+    TicketReplyDue: "Staff reminded of a reply that is due",
     TicketPlanned: "Action scheduled for a ticket",
     TicketPlanSettled: "Scheduled action for a ticket done or cancelled",
     TicketBilled: "Work billed from a ticket",

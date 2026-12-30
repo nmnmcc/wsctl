@@ -6,6 +6,7 @@
 import { Schema } from "effect";
 
 import { CustomerId, DownloadId, ProjectId, QuoteId, StoreId, TemplateId, TicketId } from "./Ids.ts";
+import { RecordId } from "./Matter.ts";
 import { Secret } from "./Modules.ts";
 import { expects } from "./Problem.ts";
 import { FileKind, Scan, StoredAs } from "./StoredFile.ts";
@@ -91,6 +92,7 @@ export type FilePlace = typeof FilePlace.Type;
 
 /** A file that nobody can load, and why. */
 export const ClosedFile = Schema.Struct({
+  id: RecordId,
   storedAs: StoredAs,
   name: Schema.String,
   size: Schema.Int,
@@ -117,7 +119,5 @@ export const FilesView = Schema.Struct({
   stores: Schema.Array(StoreView),
   kinds: Schema.Array(KindView),
   scanner: ScannerState,
-  /** At most 100 of them. */
-  closed: Schema.Array(ClosedFile),
 });
 export type FilesView = typeof FilesView.Type;

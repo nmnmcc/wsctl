@@ -139,6 +139,7 @@ import * as StatementSending from "./StatementSending.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
+import { isAgreed, without } from "./Terms.ts";
 import { troubleOf } from "./Trouble.ts";
 import * as Upgrades from "./Upgrades.ts";
 import * as Usage from "./Usage.ts";
@@ -374,7 +375,7 @@ const renewals = part({
     const isInvoiced = (nextInvoice: SQLWrapper, kind: Renewed) => {
       const last = (chargeDay: number | null) => sql`${horizon(kind, { chargeDay, chargeExempt: false })}::date`;
       const chosen = Array.map(Array.range(1, 31), (day) => sql`when ${day}::int then ${last(day)}`);
-      return sql`${nextInvoice} <= case case when ${customers.chargeExempt} then null else ${customers.chargeDay} end
+      return sql`${nextInvoice} <= case case when ${isAgreed("chargeExempt", customers)} then null else ${customers.chargeDay} end
         ${sql.join(chosen, sql` `)} else ${last(null)} end`;
     };
     const begins = ({ cycle, nextInvoice }: typeof services) =>
@@ -551,7 +552,7 @@ const announcedCharges = part({
         owed: true,
         chargesTried: 0,
         chargeTold: false,
-        customer: { payMethods: true, chargeExempt: false, chargeNoticeDays: { isNotNull: true } },
+        customer: { ...without("chargeExempt"), payMethods: true, chargeNoticeDays: { isNotNull: true } },
       }),
       with: { customer: { columns: { chargeExempt: true, chargeLimit: true, chargeNoticeDays: true } } },
     });
@@ -588,7 +589,7 @@ const charges = part({
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
     const keepers = yield* Payments.renewers;
-    const kept = { customer: { payMethods: true, chargeExempt: false } };
+    const kept = { customer: { payMethods: true } } as const;
     const invoices = yield* read.query.invoices.findMany({
       columns: {
         id: true,
@@ -604,7 +605,7 @@ const charges = part({
       with: { customer: { columns: { chargeExempt: true, chargeLimit: true } } },
       where: (yield* pursued)({
         owed: true,
-        customer: { chargeExempt: false },
+        customer: without("chargeExempt"),
         OR: [{ chargeOn: { lte: today } }, { dueOn: { lte: CalendarDate.addDays(today, settings.chargeDaysBefore) } }],
         AND: [Array.isReadonlyArrayNonEmpty(keepers) ? { OR: [kept, { gateway: { in: [...keepers] } }] } : kept],
       }),
@@ -696,7 +697,7 @@ const reminders = part({
       with: { items: ofSpared },
       where: (yield* pursued)({
         dueOn: { lte: CalendarDate.addDays(today, settings.remindDaysBefore ?? 0) },
-        OR: [{ dueOn: { gte: today } }, { customer: { noticeExempt: false } }],
+        OR: [{ dueOn: { gte: today } }, { customer: without("noticeExempt") }],
       }),
     });
     return pipe(
@@ -878,13 +879,13 @@ const keptNotice = 7;
 const keptAhead = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
-    const { settings, today } = yield* Office;
-    if (settings.keepEndedFor === null || settings.keepEndedFor <= keptNotice) return [];
+    const { today } = yield* Office;
     return yield* read.query.services.findMany({
       columns: { id: true, customerId: true, keptUntil: true },
       where: {
         keptUntil: { gt: today, lte: CalendarDate.addDays(today, keptNotice) },
-        RAW: ({ keptUntil, remindedOf }) => sql`${remindedOf} is distinct from ${keptUntil}`,
+        RAW: ({ keptUntil, remindedOf, terminatedOn }) =>
+          sql`${remindedOf} is distinct from ${keptUntil} and ${keptUntil} - ${terminatedOn} > ${keptNotice}`,
       },
     });
   }),

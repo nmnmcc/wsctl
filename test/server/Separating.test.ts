@@ -107,6 +107,7 @@ const fill = Effect.fnUntraced(function* (
   yield* operation(
     Automation.plan(ticket.id, {
       due: { _tag: "After", hours: 200 },
+      skipsRestDays: false,
       limit: "always",
       does: { ...noAction, note: `Look at ${name}` },
     }),

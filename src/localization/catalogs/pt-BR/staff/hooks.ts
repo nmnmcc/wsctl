@@ -379,6 +379,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketRedacted: "Texto de um chamado tarjado",
     TicketMessageDeleted: "Mensagem de chamado excluída",
     TicketRuled: "Regra aplicada a um chamado",
+    TicketReplyDue: "Equipe lembrada de uma resposta pendente",
     TicketPlanned: "Ação planejada para um chamado",
     TicketPlanSettled: "Plano de um chamado concluído ou descartado",
     TicketBilled: "Trabalho cobrado a partir de um chamado",

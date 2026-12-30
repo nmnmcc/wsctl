@@ -250,6 +250,10 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       yield* asked(() => page.setViewportSize(wide));
       yield* go(page, "/admin/connections/gateway/stripe");
       yield* asked(() => page.getByLabel("Secret key").fill("sk_test_1"));
+      // Whoever enters no secret of the webhook has wsctl make one, unless the address is told by hand.
+      yield* asked(() => page.getByText("Set up automatically at Stripe if the field below stays empty").waitFor());
+      yield* asked(() => page.getByText("Set up manually", { exact: true }).click());
+      yield* asked(() => page.getByText("/api/gateways/stripe/notifications").waitFor());
       yield* asked(() => page.getByLabel("Webhook signing secret").fill("whsec_1"));
       // One that is not offered yet is not tried, and Stripe is not asked by a test.
       yield* asked(() => page.getByLabel("Offer to customers").uncheck());

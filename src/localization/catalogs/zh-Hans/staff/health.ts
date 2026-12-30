@@ -139,6 +139,7 @@ export const health: StaffTexts["health"] = {
     done: "已完成",
     later: "可选",
     open: "待完成",
+    test: "测试模式",
     /** What of a step is not there yet. */
     lacks: (what) => `缺少：${what}`,
     ready: "必需步骤已全部完成",

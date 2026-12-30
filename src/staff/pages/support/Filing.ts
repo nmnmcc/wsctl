@@ -17,8 +17,9 @@ import { commands } from "../../Client.ts";
 import { Property } from "../../Properties.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ListCustomerServices } from "../customers/Records.ts";
+import { ListCustomerInvoices, ListCustomerServices } from "../customers/Records.ts";
 import { Choices, colleaguesIn, departmentsIn, statusesIn } from "./Desk.ts";
+import { GetInvoiceNamed, InvoicesOf } from "./InvoicesOf.ts";
 import { ServicesOf } from "./ServicesOf.ts";
 
 export class EditTicket extends UiHttpApi.CommandService<EditTicket>()("staff/EditTicket", {
@@ -28,7 +29,7 @@ export class EditTicket extends UiHttpApi.CommandService<EditTicket>()("staff/Ed
 }) {}
 
 export const filingOf = ({ assignee, service, status, ...ticket }: StaffTicketView): TicketFiling => ({
-  ...Struct.pick(ticket, ["subject", "departmentId", "priority", "pinned", "tags", "closedBy", "copies"]),
+  ...Struct.pick(ticket, ["subject", "departmentId", "invoiceId", "priority", "pinned", "tags", "closedBy", "copies"]),
   status: status.id,
   assigneeId: assignee?.id ?? null,
   serviceId: service?.id ?? null,
@@ -195,6 +196,22 @@ export const Filing = Html.component({
                 ),
             }),
           !isBrief &&
+            customerId !== null &&
+            InvoicesOf(h, {
+              props: { chosen: customerId, named: filing.invoiceId },
+              view: ({ options }) =>
+                h.div.children(
+                  Array.isReadonlyArrayNonEmpty(options) &&
+                    choosing(
+                      "invoice",
+                      vocabulary.ticketField.invoice,
+                      filing.invoiceId,
+                      [{ value: null, label: words.messages.common.none }, ...options],
+                      (invoiceId) => ({ invoiceId }),
+                    ),
+                ),
+            }),
+          !isBrief &&
             choosing(
               "closedBy",
               vocabulary.ticketField.closedBy,
@@ -209,4 +226,4 @@ export const Filing = Html.component({
       return h.section.class("card stack").children(h.h2(own.filing), shown);
     },
   })
-  .pipe(Component.provide(ListCustomerServices.layer));
+  .pipe(Component.provide([ListCustomerServices.layer, ListCustomerInvoices.layer, GetInvoiceNamed.layer]));

@@ -3,18 +3,21 @@ import { Array, Effect, Option, Schema, Stream, Struct } from "effect";
 
 import { Amount, Positive } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { CustomerId, InvoiceId } from "#domain/Ids";
+import type { AdminId, CustomerId, InvoiceId } from "#domain/Ids";
 import { InvoiceSumsFilter, StaffInvoiceFilter } from "#domain/Invoices";
 import { size } from "#domain/Page";
 import { CurrencyCode } from "#domain/Text";
 import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
+import * as Debtors from "#server/Debtors";
 import * as Holds from "#server/Holds";
 import * as InvoiceList from "#server/InvoiceList";
 import * as Invoices from "#server/Invoices";
 import { inquiry, operation } from "#server/Operation";
 import * as Transactions from "#server/Transactions";
+import * as Workbench from "#server/Workbench";
 
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const yen = { currency: CurrencyCode.make("JPY") };
@@ -149,6 +152,39 @@ layer(World.layer, { buildPerTest: true })("The list of invoices", (test) => {
       const { read } = yield* Database;
       const lines = yield* read.query.invoiceItems.findMany({ where: { serviceId: id }, columns: { invoiceId: true } });
       assert.deepStrictEqual(Array.dedupe(Array.map(lines, Struct.get("invoiceId"))), [invoice]);
+    }),
+  );
+
+  test.effect("is narrowed down to what somebody looks after, and to what nobody does", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const bo = yield* Desk.addAdmin("Bo");
+      const { id: customerId } = yield* World.addCustomer();
+      const [adas, bos, nobodys, former] = yield* Effect.all([
+        invoiceFor(customerId, 1000),
+        invoiceFor(customerId, 2000),
+        invoiceFor(customerId, 3000),
+        invoiceFor(customerId, 4000),
+      ]);
+      yield* World.setDay("2025-02-03");
+      const give = (id: InvoiceId, assigneeId: AdminId | null) =>
+        Effect.map(
+          Workbench.assign({ entries: [{ kind: "Invoice", id }], assigneeId }).pipe(Desk.asAdmin(ada)),
+          (refused) => assert.deepStrictEqual(refused, []),
+        );
+      yield* give(adas, ada);
+      yield* give(bos, bo);
+      yield* give(former, bo);
+      yield* give(former, null);
+
+      assert.deepStrictEqual(yield* found({ assignee: bo }), [bos]);
+      const forAda = (assignee: string) => found({ assignee }).pipe(Desk.asAdmin(ada));
+      assert.deepStrictEqual(yield* forAda("nobody"), [former, nobodys]);
+      assert.deepStrictEqual(yield* forAda("mine"), [former, nobodys, adas]);
+      const { counts, owed } = yield* inquiry(InvoiceList.sums({ assignee: bo })).pipe(Desk.asAdmin(ada));
+      assert.deepStrictEqual([counts.overdue, Array.map(owed, Struct.get("amount"))], [1, [2000]]);
+      const [debtor] = (yield* inquiry(Debtors.list({ assignee: bo })).pipe(Desk.asAdmin(ada))).entries;
+      World.isWith(debtor, { count: 1, owed: World.dollars(2000) });
     }),
   );
 

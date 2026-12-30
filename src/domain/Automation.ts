@@ -1,7 +1,7 @@
 /** What wsctl does with a ticket by itself, by a rule or once because somebody has planned it. */
 import { Array, Equal, Schema, Struct } from "effect";
 
-import { AdminId, DepartmentId, FieldId, TicketPlanId } from "./Ids.ts";
+import { AdminId, CannedReplyId, DepartmentId, FieldId, TicketPlanId } from "./Ids.ts";
 import { expects, type Shape } from "./Problem.ts";
 import { Notes, Tags } from "./Text.ts";
 import { TicketStatusId } from "./TicketStatus.ts";
@@ -39,7 +39,9 @@ export const TicketAction = Schema.Struct({
   pinned: Schema.NullOr(Schema.Boolean),
   /** What only staff see. */
   note: Notes,
-  /** What the side that asked is told. It can have placeholders. */
+  /** The canned reply that the side that asked is told, in their language, as it reads then. */
+  cannedId: Schema.NullOr(CannedReplyId),
+  /** What they are told as well, or else. It can have placeholders. */
   answer: Notes,
   field: Schema.NullOr(FieldSetting),
 });
@@ -53,6 +55,7 @@ export const noAction: TicketAction = {
   tags: [],
   pinned: null,
   note: "",
+  cannedId: null,
   answer: "",
   field: null,
 };
@@ -72,9 +75,13 @@ export const Due = Schema.TaggedUnion({
 export type Due = typeof Due.Type;
 
 /** What is done once with one ticket. */
-export const TicketPlanInput = Schema.Struct({ due: Due, limit: PlanLimit, does: TicketAction }).check(
-  Schema.makeFilter(({ does }) => doesSomething(does) || nothingDone, expects(shape)),
-);
+export const TicketPlanInput = Schema.Struct({
+  due: Due,
+  /** Whether it waits for the next day on which staff work, if they do not on the day on which it is due. */
+  skipsRestDays: Schema.Boolean,
+  limit: PlanLimit,
+  does: TicketAction,
+}).check(Schema.makeFilter(({ does }) => doesSomething(does) || nothingDone, expects(shape)));
 export type TicketPlanInput = typeof TicketPlanInput.Type;
 
 export const TicketPlanView = Schema.Struct({

@@ -23,6 +23,7 @@ import { addresses, commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Assigning } from "../planning/Assigning.ts";
 import { Reminders } from "./Reminders.ts";
 import { TimeField } from "./TimeField.ts";
 
@@ -140,19 +141,24 @@ export const InvoicesActions = Html.component({
       const areOwed = areIn("unpaid");
       const areFree = areOwed && Array.every(chosen, ({ hold }) => hold === null);
       const areWaited = areOwed && Array.every(chosen, ({ hold }) => !isPaying(hold));
+      const areOverdue = areOwed && Array.every(chosen, ({ dueOn }) => isBefore(dueOn, today));
       const areForServices =
-        areWaited &&
-        Array.every(
-          chosen,
-          ({ about, dueOn }) => isBefore(dueOn, today) && Array.some(about.first, Purchase.guards.Service),
-        );
+        areWaited && areOverdue && Array.every(chosen, ({ about }) => Array.some(about.first, Purchase.guards.Service));
       const areOfOne = chosen.length > 1 && Array.every(chosen, ({ customer }) => customer.id === customerId);
 
-      const titles = { remind: texts.billing.reminder.title, defer: own.defer, await: own.await, cancel: many.cancel };
+      const titles = {
+        remind: texts.billing.reminder.title,
+        defer: own.defer,
+        await: own.await,
+        assign: texts.overview.queue.assign,
+        cancel: many.cancel,
+      };
       const isPossible = {
         remind: mayChange && Array.every(chosen, ({ hold, status }) => status === "unpaid" && isRemindable(hold)),
         defer: mayChange && areOwed,
         await: mayChange && areOwed,
+        // Only what is overdue waits for somebody.
+        assign: mayChange && areOverdue,
         cancel: mayChange && areIn("draft", "unpaid"),
       };
       /** What they come to together, in each currency for itself. */
@@ -203,6 +209,7 @@ export const InvoicesActions = Html.component({
           href: addressIn(visit.site, addresses.staffDocuments.invoices({ query: { invoices: subject } })),
         },
         opening("await", "schedule"),
+        opening("assign", "customer"),
         areFree && {
           name: "collect",
           label: own.collect,
@@ -211,7 +218,7 @@ export const InvoicesActions = Html.component({
         },
         areFree && {
           name: "merge",
-          label: texts.titles.MergeInvoices,
+          label: texts.billing.merging.title,
           icon: "link",
           ...(areOfOne
             ? {
@@ -260,6 +267,11 @@ export const InvoicesActions = Html.component({
                 fields.finish(save, back),
               );
             },
+          }),
+        assign: () =>
+          Assigning(h, {
+            props: { entries: Array.map(chosen, ({ id }) => ({ kind: "Invoice" as const, id })), back },
+            onEmit: { Sent: Message.Sent },
           }),
         cancel: () =>
           CancelForm(h, {

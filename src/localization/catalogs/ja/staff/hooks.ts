@@ -363,6 +363,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketRedacted: "お問い合わせ内の文字の黒塗り",
     TicketMessageDeleted: "お問い合わせ内のメッセージの削除",
     TicketRuled: "お問い合わせへのルールの適用",
+    TicketReplyDue: "回答期限のスタッフへの通知",
     TicketPlanned: "お問い合わせへの予定の登録",
     TicketPlanSettled: "お問い合わせの予定の実行または取り消し",
     TicketBilled: "お問い合わせからの作業の請求",

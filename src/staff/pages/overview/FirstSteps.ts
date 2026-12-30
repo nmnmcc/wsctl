@@ -13,9 +13,10 @@ import { Part } from "#components/Record";
 import { Status } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
-import { isRequired, RequiredStep, type Step, type StepState, stepsLeft } from "#domain/Health";
+import { Holding, isRequired, RequiredStep, type Step, type StepState, stepsLeft } from "#domain/Health";
 import { MailAccountId } from "#domain/Ids";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { moduleName } from "#localization/Cells";
 
 import { connectionsOf } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -97,30 +98,40 @@ interface Reads {
   readonly words: Wording;
 }
 
+const heldText = ({ format, naming }: Wording, holding: Holding): string =>
+  Holding.match(holding, {
+    Names: ({ names }) => format.list(names),
+    Modules: ({ modules }) => format.list(Array.map(modules, (name) => moduleName(name, naming))),
+    Count: ({ count }) => format.number(count),
+  });
+
 /** A line for each step, which leads to where it is done and says whether it is. */
 const Steps = <M>(h: Html.H<M>, { texts, visit, words }: Reads, label: string, steps: ReadonlyArray<StepState>) => {
   const { first: own } = texts.health;
   return Lines(
     h,
     label,
-    Array.map(steps, ({ isDone, lacks, step }) => {
+    Array.map(steps, ({ holding, isDone, isTest, lacks, step }) => {
       const { href, icon, tag } = places[step];
       const address = href(isDone);
       return {
         key: step,
         name: own.step[step],
         icon,
+        about: holding === null ? undefined : heldText(words, holding),
         href: visit.sees(tag) && visit.opens(address) ? address : undefined,
-        end: isDone
-          ? Status(h, "good", own.done)
-          : isRequired(step) &&
-            Status(
-              h,
-              "warn",
-              Array.isReadonlyArrayEmpty(lacks)
-                ? own.open
-                : own.lacks(words.format.list(Array.map(lacks, (rule) => texts.settings.setting[rule].label))),
-            ),
+        end: isTest
+          ? Status(h, "warn", own.test)
+          : isDone
+            ? Status(h, "good", own.done)
+            : isRequired(step) &&
+              Status(
+                h,
+                "warn",
+                Array.isReadonlyArrayEmpty(lacks)
+                  ? own.open
+                  : own.lacks(words.format.list(Array.map(lacks, (rule) => texts.settings.setting[rule].label))),
+              ),
       };
     }),
   );
