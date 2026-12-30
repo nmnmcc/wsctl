@@ -161,7 +161,10 @@ export const fromBuild = (manifest: Manifest, { pathname }: URL): Tags => {
 
 const root = Effect.flatMap(Path.Path, (path) => Effect.orDie(path.fromFileUrl(new URL("../../../", import.meta.url))));
 
-const directory = Effect.flatMap(Path.Path, (path) => Effect.map(root, (own) => path.join(own, "dist", "client")));
+/** Where a build is. */
+export const directory = Effect.flatMap(Path.Path, (path) =>
+  Effect.map(root, (own) => path.join(own, "dist", "client")),
+);
 
 const manifestFile = Effect.gen(function* () {
   const path = yield* Path.Path;

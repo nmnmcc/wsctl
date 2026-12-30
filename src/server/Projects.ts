@@ -30,7 +30,7 @@ import type {
 } from "#domain/Ids";
 import { LoggedValue } from "#domain/Logged";
 import { convert, type Quoted } from "#domain/Money";
-import { pageOf, size } from "#domain/Page";
+import { type InParts, oneMore, pageOf } from "#domain/Page";
 import { grants, type Permission } from "#domain/Permission";
 import {
   EntrySpan,
@@ -1313,16 +1313,20 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
 });
 
 /** What has happened to a project, the latest first. */
-export const log = Effect.fn("Projects.log")(function* (id: ProjectId, member: Member, before?: ActivityId) {
+export const log = Effect.fn("Projects.log")(function* (
+  id: ProjectId,
+  member: Member,
+  { before, limit }: InParts<ActivityId> = {},
+) {
   yield* switchedOn;
   const { read } = yield* Database;
   yield* asked(read.query.projects.findFirst({ where: { id, ...seenBy(member) }, columns: { id: true } }));
   const found = yield* read.query.activities.findMany({
     ...Logs.entry,
     where: { id: after(before), RAW: ({ names }) => naming(names, [id]) },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
-  return pageOf(Array.map(found, Logs.entryOf));
+  return pageOf(Array.map(found, Logs.entryOf), { limit });
 });
 
 /** What a customer sees of a project. There are none for them if the operator shows no projects. */
@@ -1401,7 +1405,7 @@ const ownEntries = Effect.fnUntraced(function* (ids: ReadonlyArray<ProjectId>) {
   });
 });
 
-const findOwn = Effect.fnUntraced(function* ({ before, state: which }: OwnProjectFilter) {
+const findOwn = Effect.fnUntraced(function* ({ before, limit, state: which }: OwnProjectFilter) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const isReached = yield* Reach.ofProjects;
@@ -1419,7 +1423,7 @@ const findOwn = Effect.fnUntraced(function* ({ before, state: which }: OwnProjec
     },
     with: ofOwn,
     orderBy: ({ id, status }, { desc }) => [desc(goesOn(status)), desc(id)],
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
 });
 type OwnProject = Effect.Success<ReturnType<typeof findOwn>>[number];
@@ -1428,7 +1432,7 @@ type OwnProject = Effect.Success<ReturnType<typeof findOwn>>[number];
 export const ownList = Effect.fn("Projects.ownList")(function* (filter: OwnProjectFilter) {
   yield* shownToCustomers;
   const found = yield* findOwn(filter);
-  return pageOf(Array.map(found, yield* ownEntries(Array.map(found, Struct.get("id")))));
+  return pageOf(Array.map(found, yield* ownEntries(Array.map(found, Struct.get("id")))), filter);
 });
 
 /** How many projects of the account go on, and how many are done. */

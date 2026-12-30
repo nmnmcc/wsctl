@@ -9,6 +9,15 @@ export interface AllBut<A> {
   readonly allBut: A;
 }
 
+/** Within how many days something is, or for how many. `-0` is no number of them, as it leaves out those of `0`. */
+export const SomeDays = Schema.Int.check(
+  Schema.isBetween({ minimum: 0, maximum: 3650 }),
+  Schema.makeFilter((days: number) => !globalThis.Object.is(days, -0), {
+    expected: "a number without a sign",
+    problem: { _tag: "Unknown" },
+  }),
+);
+
 /** What can be asked for, or left out. */
 export const orAllBut = <A, E extends number | string>(value: Schema.Codec<A, E>) =>
   Schema.Union([

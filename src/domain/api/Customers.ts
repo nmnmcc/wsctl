@@ -13,7 +13,7 @@ import {
   CustomerCountsFilter,
   CustomerEdit,
   CustomerEntry,
-  CustomerFilter,
+  CustomersWanted,
   CustomerOrder,
   CustomersInFile,
   CustomerTotals,
@@ -65,7 +65,7 @@ export class CustomersApi extends HttpApiGroup.make("customers")
   .add(
     /** The customers, in the order that is wished for, the newest first without a wish. */
     HttpApiEndpoint.get("list", "/customers", {
-      query: CustomerFilter,
+      query: CustomersWanted,
       success: CustomerOrder.Part(CustomerEntry),
       error,
     }),

@@ -9,6 +9,7 @@ import { Locator, TestHost } from "effect/ui/testing";
 import { Button } from "#components/Button";
 import { Pager } from "#components/Pager";
 import { Words } from "#components/Words";
+import { pageOf } from "#domain/Page";
 
 import { reader, router } from "../support/reader.ts";
 
@@ -54,9 +55,7 @@ const ListPage = Component.provide(
         ...Array.map(places, ({ label, place }) =>
           Button(h, { label, look: "side", onPress: Message.Went({ place }) }).key(label),
         ),
-        Pager(h, before, { entries: Array.take(left, each), isLast: left.length <= each }, (more) =>
-          addressOf({ ...rest, ...more }),
-        ),
+        Pager(h, before, pageOf(left, { limit: each }), (more) => addressOf({ ...rest, ...more })),
       );
     },
   }),

@@ -189,10 +189,8 @@ layer(World.layer, { buildPerTest: true })("All that a customer has", (test) => 
       yield* operation(Writer.use((writer) => writer.insert(tables.domains).values(others)));
       const first = yield* listOf(id);
       assert.strictEqual(first.entries.length, size);
-      assert.isFalse(first.isLast);
-      const last = yield* Effect.fromNullishOr(first.entries.at(-1));
-      const second = yield* listOf(id, { before: last.id });
-      assert.isTrue(second.isLast);
+      const second = yield* listOf(id, { before: yield* Effect.fromNullishOr(first.next) });
+      assert.isNull(second.next);
       assert.strictEqual(second.entries.length, 4);
       assert.strictEqual(
         Array.dedupe(Array.map([...first.entries, ...second.entries], Struct.get("id"))).length,

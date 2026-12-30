@@ -1,6 +1,7 @@
-import { Array } from "effect";
+import { Array, Option } from "effect";
 
 import { Activity } from "#domain/Activity";
+import { heardIn } from "#domain/Hearing";
 import { LoggedValue } from "#domain/Logged";
 
 import { moduleName, type Naming } from "./Cells.ts";
@@ -47,13 +48,20 @@ const valueText = (words: LogWords, value: LoggedValue): string => {
   });
 };
 
-/** The same with the names that the reader has for what the log knows by another: a processor, and what wsctl left to the staff. */
-const inWords = (words: LogWords, activity: Activity): Activity =>
-  "gateway" in activity
-    ? { ...activity, gateway: moduleName(activity.gateway, words.naming) }
-    : "todo" in activity
-      ? { ...activity, todo: todoNamed(words, activity) }
-      : activity;
+/**
+ * The same with the names that the reader has for what the log knows by another: modules and plugins, and what wsctl left to
+ * the staff.
+ */
+const inWords = (words: LogWords, activity: Activity): Activity => {
+  const { naming } = words;
+  if ("gateway" in activity) return { ...activity, gateway: moduleName(activity.gateway, naming) };
+  if ("todo" in activity) return { ...activity, todo: todoNamed(words, activity) };
+  if (!("task" in activity) || !("subject" in activity) || activity.task !== "hear") return activity;
+  return Option.match(heardIn(activity.subject), {
+    onNone: () => activity,
+    onSome: ({ listener }) => ({ ...activity, subject: moduleName(listener, naming) }),
+  });
+};
 
 /** What someone did, in the words of the reader. */
 export const activityText = (words: LogWords, activity: Activity): string =>

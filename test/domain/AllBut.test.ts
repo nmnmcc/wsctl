@@ -1,12 +1,12 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Schema } from "effect";
 
-import { orAllBut, written } from "#domain/AllBut";
+import { orAllBut, SomeDays, written } from "#domain/AllBut";
 import { CustomerId } from "#domain/Ids";
 
 const Filter = Schema.Struct({
   status: Schema.optionalKey(orAllBut(Schema.Literals(["open", "closed"]))),
-  within: Schema.optionalKey(orAllBut(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 60 })))),
+  within: Schema.optionalKey(orAllBut(SomeDays)),
   id: Schema.optionalKey(orAllBut(CustomerId)),
 });
 const InAddress = Schema.toCodecStringTree(Filter);
@@ -29,12 +29,13 @@ describe("AllBut", () => {
         within: "-30",
         id: `-${id}`,
       });
+      assert.deepStrictEqual(yield* read({ within: "-0" }), { within: { allBut: 0 } });
     }),
   );
 
   it("is nothing where there is no such thing", () => {
     const isFilter = Schema.is(Schema.toEncoded(Filter));
-    const wrong = [{ status: "-new" }, { status: "--closed" }, { status: "-" }, { within: "-90" }, { id: "-1" }];
+    const wrong = [{ status: "-new" }, { status: "--closed" }, { status: "-" }, { within: "-9999" }, { id: "-1" }];
     assert.deepStrictEqual(Array.filter(wrong, isFilter), []);
     assert.isTrue(isFilter({ status: "-open", within: "-30" }));
   });

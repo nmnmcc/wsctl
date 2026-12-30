@@ -129,10 +129,20 @@ export class Herald extends Context.Service<
   { readonly tell: (news: News) => Effect.Effect<void, Failure, Writer | Office> }
 >()("wsctl/server/Herald") {}
 
-/** What the first change of a call has to note as well, for whoever makes sure that nothing is changed twice. */
-export const Claim = Context.Reference<Effect.Effect<void, Failure, Writer>>("wsctl/server/Claim", {
-  defaultValue: () => Effect.void,
-});
+interface Claimed {
+  /** Is done at the beginning of the transaction. */
+  readonly begun: Effect.Effect<void, Failure, Writer>;
+  /** Is done once the transaction is over and everything is changed. */
+  readonly ended: Effect.Effect<void>;
+}
+
+export const unclaimed: Claimed = { begun: Effect.void, ended: Effect.void };
+
+/**
+ * What belongs to the changes of a call besides, for whoever makes sure that nothing is changed twice, or once somebody else
+ * has changed it.
+ */
+export const Claim = Context.Reference<Claimed>("wsctl/server/Claim", { defaultValue: () => unclaimed });
 
 /** Runs an effect in a transaction. When it ends and everything is as it will be, others are told of what it did. */
 export const operation = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
@@ -140,15 +150,19 @@ export const operation = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     const { transaction } = yield* Database;
     const { tell } = yield* Herald;
     const occasion = yield* Occasion;
+    const { begun, ended } = yield* Claim;
     return yield* transaction(
       Effect.gen(function* () {
-        yield* yield* Claim;
+        yield* begun;
         const desk = yield* Ref.make<ReadonlyArray<News>>([]);
-        const result = yield* Effect.provideService(effect, Newsdesk, desk);
+        const result = yield* effect.pipe(
+          Effect.provideService(Newsdesk, desk),
+          Effect.provideService(Claim, unclaimed),
+        );
         yield* Effect.forEach(yield* Ref.get(desk), tell, { discard: true });
         return result;
       }).pipe(Effect.provideService(Office, yield* Effect.flatMap(rules, officeOf)), following(occasion)),
-    );
+    ).pipe(Effect.tap(ended));
   });
 
 /** Runs an effect that only reads, with the rules of the operator as they are now. */

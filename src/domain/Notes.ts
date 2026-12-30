@@ -7,6 +7,7 @@ import { Schema, Struct } from "effect";
 import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { AdminId, StaffNoteId, StaffNoteVersionId } from "./Ids.ts";
 import { RecordId, Related, RelatedKind } from "./Matter.ts";
+import { inParts, Page } from "./Page.ts";
 import { fitting } from "./Problem.ts";
 import { Reader } from "./Reader.ts";
 import { Hit } from "./Search.ts";
@@ -101,13 +102,12 @@ export const StaffNoteFilter = Schema.Struct({
   kind: Schema.optionalKey(RelatedKind),
   /** Only what is about the record with this ID. */
   about: Schema.optionalKey(RecordId),
-  before: Schema.optionalKey(StaffNoteId),
+  ...inParts(StaffNoteId),
 });
 export type StaffNoteFilter = typeof StaffNoteFilter.Type;
 
 export const StaffNotes = Schema.Struct({
-  entries: Schema.Array(StaffNoteEntry),
-  isLast: Schema.Boolean,
+  ...Page(StaffNoteEntry).fields,
   /** How many there are, whichever readers were asked for. */
   counts: Schema.Struct({ others: Schema.Int, author: Schema.Int }),
 });

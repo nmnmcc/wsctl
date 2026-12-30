@@ -20,9 +20,11 @@ import { InvoiceContent } from "./InvoiceContents.ts";
 import { GatewayName, Words } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
 import { PositiveOwnAmount } from "./OwnAmount.ts";
+import { inParts } from "./Page.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { SettlementOfPayment } from "./Settlements.ts";
+import { ofLate } from "./Since.ts";
 import { CurrencyCode, Email, Label, Line, OptionalLine } from "./Text.ts";
 import { TranslatedNotes } from "./Translated.ts";
 import { TransactionKind } from "./Vocabulary.ts";
@@ -146,7 +148,7 @@ export const OwnCharge = Schema.Struct({
 });
 export type OwnCharge = typeof OwnCharge.Type;
 
-export const OwnChargeFilter = Schema.Struct({ before: Schema.optionalKey(OwnCharge.fields.id) });
+export const OwnChargeFilter = Schema.Struct(inParts(OwnCharge.fields.id));
 export type OwnChargeFilter = typeof OwnChargeFilter.Type;
 
 /** What a list says of the payment method that is charged. */
@@ -539,9 +541,13 @@ export type TransactionSumsFilter = typeof TransactionSumsFilter.Type;
 
 export const TransactionFilter = Schema.Struct({
   ...TransactionSumsFilter.fields,
-  before: Schema.optionalKey(TransactionId),
+  ...inParts(TransactionId),
 });
 export type TransactionFilter = typeof TransactionFilter.Type;
+
+/** Which payments and refunds a program wants, that may know the others. */
+export const TransactionsWanted = Schema.Struct({ ...TransactionFilter.fields, ...ofLate });
+export type TransactionsWanted = typeof TransactionsWanted.Type;
 
 export const TransactionCountsFilter = Schema.Struct(
   Struct.pick(TransactionSumsFilter.fields, ["customerId", "invoiceId"]),

@@ -27,6 +27,7 @@ import { Language } from "./Language.ts";
 import { Secret } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
 import { PositiveOwnAmount } from "./OwnAmount.ts";
+import { inParts } from "./Page.ts";
 import type { Permission } from "./Permission.ts";
 import { expects, secretly } from "./Problem.ts";
 import { ProductName } from "./Reference.ts";
@@ -968,7 +969,7 @@ export type DeliveryEntry = typeof DeliveryEntry.Type;
 export const DeliveryFilter = Schema.Struct({
   /** How it stands with them. Those that are `undelivered` wait or were given up. */
   status: Schema.optionalKey(Schema.Literals(["undelivered", ...DeliveryStatus.literals])),
-  before: Schema.optionalKey(HookDeliveryId),
+  ...inParts(HookDeliveryId),
 });
 export type DeliveryFilter = typeof DeliveryFilter.Type;
 

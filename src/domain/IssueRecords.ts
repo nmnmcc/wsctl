@@ -9,6 +9,7 @@ import { FailureEntry, RetriedEntry } from "./Failures.ts";
 import { IssueUpdateId, NetworkIssueId, ServerId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Disturbance, IssuePhase, Measure, NetworkIssueEdit } from "./NetworkIssues.ts";
+import { inParts } from "./Page.ts";
 import { ServerHealth } from "./Servers.ts";
 import { TicketEntry } from "./Support.ts";
 import { TranslatedBody } from "./Translated.ts";
@@ -20,7 +21,7 @@ export type IssueStage = typeof IssueStage.Type;
 
 /** Which issues are asked for. */
 export const NetworkIssueFilter = Schema.Struct({
-  before: Schema.optionalKey(NetworkIssueId),
+  ...inParts(NetworkIssueId),
   stage: Schema.optionalKey(IssueStage),
   kind: Schema.optionalKey(orAllBut(IssueKind)),
   serverId: Schema.optionalKey(orAllBut(ServerId)),

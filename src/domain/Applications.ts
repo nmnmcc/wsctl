@@ -181,6 +181,10 @@ export const ConsentView = Schema.Struct({
 });
 export type ConsentView = typeof ConsentView.Type;
 
+/** The program that has sent somebody here to sign in. */
+export const SignInAsked = Schema.Struct({ name: Line, address: WebAddress });
+export type SignInAsked = typeof SignInAsked.Type;
+
 /** What a program wants that has sent somebody here to sign out. */
 export const SignOutAsked = Schema.Struct({
   /** Nothing if it does not say which one it is. */

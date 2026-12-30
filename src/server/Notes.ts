@@ -18,7 +18,7 @@ import type {
   StaffNoteView,
   TickedBox,
 } from "#domain/Notes";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import type { Reader } from "#domain/Reader";
 import type { Hit } from "#domain/Search";
@@ -147,9 +147,12 @@ export const list = Effect.fn("Notes.list")(function* (filter: StaffNoteFilter) 
       ),
     )
     .orderBy(desc(staffNotes.pinned), desc(staffNoteVersions.id))
-    .limit(size + 1);
-  const { entries, isLast } = pageOf(found);
-  return { entries: Array.map(entries, yield* describing(entries)), isLast, counts } satisfies StaffNotes;
+    .limit(oneMore(filter));
+  const { entries, next } = pageOf(
+    Array.map(found, (one) => ({ ...one, id: one.note.id })),
+    filter,
+  );
+  return { entries: Array.map(entries, yield* describing(entries)), next, counts } satisfies StaffNotes;
 });
 
 /** The notes that the calendar of the one who asks has on some days, by their titles. */

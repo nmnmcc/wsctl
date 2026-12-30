@@ -37,6 +37,11 @@ const permitted = HttpServerResponse.empty({
   },
 });
 
+const formType = "application/x-www-form-urlencoded";
+
+const isForm = ({ headers }: HttpServerRequest.HttpServerRequest) =>
+  String.startsWith(formType)(String.toLowerCase(headers["content-type"] ?? ""));
+
 /** The fields of a form. One that is sent twice counts as not sent. */
 const formOf = (request: HttpServerRequest.HttpServerRequest) =>
   Effect.map(
@@ -70,18 +75,22 @@ const told = <A, E, R>(
   ask: (
     fields: Readonly<Record<string, string>>,
     authorization: string | undefined,
-  ) => Effect.Effect<Result.Result<A, Applications.TokenError>, E, R>,
+  ) => Effect.Effect<Result.Result<A, Applications.Wrong>, E, R>,
 ) =>
   Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
+    if (!isForm(request)) {
+      const wrong: Applications.Wrong = { error: "invalid_request", error_description: `Send a form as ${formType}.` };
+      return answer(wrong, 400);
+    }
     const { authorization } = request.headers;
     const outcome = yield* ask(yield* formOf(request), authorization);
     return Result.match(outcome, {
       onSuccess: (body) => answer(body),
-      onFailure: (error) =>
-        error === "invalid_client"
-          ? answer({ error }, 401, authorization === undefined ? {} : { "www-authenticate": 'Basic realm="wsctl"' })
-          : answer({ error }, 400),
+      onFailure: (wrong) =>
+        wrong.error === "invalid_client"
+          ? answer(wrong, 401, authorization === undefined ? {} : { "www-authenticate": 'Basic realm="wsctl"' })
+          : answer(wrong, 400),
     });
   });
 
@@ -93,7 +102,17 @@ const userinfo = Effect.gen(function* () {
       ? yield* Applications.userinfo(Redacted.make(shown))
       : Option.none();
   return Option.match(claims, {
-    onNone: () => answer({ error: "invalid_token" }, 401, { "www-authenticate": 'Bearer error="invalid_token"' }),
+    onNone: () => {
+      const wrong: Applications.Wrong = {
+        error: "invalid_token",
+        error_description:
+          "The access_token belongs in the header Authorization as Bearer. There is none, or it has ended.",
+      };
+      const { error, error_description } = wrong;
+      return answer(wrong, 401, {
+        "www-authenticate": `Bearer error="${error}", error_description="${error_description}"`,
+      });
+    },
     onSome: (body) => answer(body),
   });
 });

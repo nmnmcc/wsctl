@@ -16,6 +16,7 @@ import { releasedFor } from "#domain/DataRequests";
 import type { Agreed, Taxable } from "#domain/Discount";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
+import { heardIn } from "#domain/Hearing";
 import { waitsUntil } from "#domain/Hold";
 import type {
   ActivityId,
@@ -2828,10 +2829,12 @@ const abouts = {
       }),
     );
     const { href: link } = yield* Site.staffFailurePage(id);
+    const heard = task === "hear" ? heardIn(subject) : Option.none();
+    const about = Option.isSome(heard) ? yield* Modules.nameOf(heard.value.listener) : subject;
     return {
       facts: (wording) => ({
         task: wording.messages.vocabulary.task[task],
-        subject,
+        subject: about,
         reason: troubleText(trouble, wording.messages),
         link,
       }),

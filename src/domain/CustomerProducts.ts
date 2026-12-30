@@ -4,9 +4,10 @@ import { Array, Option, Schema, Struct } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cycle, monthsOf, Recurring } from "./Cycle.ts";
 import { StaffDomainEntry } from "./Domains.ts";
-import { DomainId, ServerId, ServiceId } from "./Ids.ts";
+import { HeldId, ServerId } from "./Ids.ts";
 import { RegistrarName } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import { Term } from "./Reports.ts";
 import { StaffServiceEntry } from "./Services.ts";
 import { OptionalLine } from "./Text.ts";
@@ -36,7 +37,7 @@ export type CustomerProductSelection = typeof CustomerProductSelection.Type;
 export const CustomerProductFilter = Schema.Struct({
   ...CustomerProductSelection.fields,
   part: Schema.optionalKey(CustomerProductPart),
-  before: Schema.optionalKey(Schema.Union([ServiceId, DomainId])),
+  ...inParts(HeldId),
 });
 export type CustomerProductFilter = typeof CustomerProductFilter.Type;
 

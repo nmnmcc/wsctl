@@ -60,6 +60,7 @@ export const denialText = (denial: Denial, { format, messages }: Wording): strin
       return triesLeft === undefined ? text : texts.triesLeft(text, format.count(triesLeft));
     },
     Reused: () => texts.reused,
+    Outdated: () => texts.outdated,
     NotFound: () => texts.missing,
     Unauthorized: ({ why }) => texts.unauthorized[why],
     // The browser has solved the puzzle by itself, unless that failed or somebody closed the one of a service.

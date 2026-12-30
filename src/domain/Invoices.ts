@@ -2,7 +2,7 @@
 import { Schema, Struct } from "effect";
 
 import { Buyer } from "./Accounts.ts";
-import { orAllBut } from "./AllBut.ts";
+import { orAllBut, SomeDays } from "./AllBut.ts";
 import { Amount } from "./Amount.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
 import { CorrectionView } from "./Corrections.ts";
@@ -27,7 +27,7 @@ import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Objecting } from "./Objections.ts";
-import { ordering } from "./Page.ts";
+import { inParts, ordering } from "./Page.ts";
 import { Party } from "./Party.ts";
 import { OpenLink } from "./PaymentLinks.ts";
 import { FailureCause, KeptMethod, PaidBy, PaymentView, Receivers, StaffPaymentView, WaysToPay } from "./Payments.ts";
@@ -35,6 +35,7 @@ import { Purchase, Purchases } from "./Purchases.ts";
 import { Pursuit } from "./Pursuit.ts";
 import { CustomerName, InvoiceName, OrderName } from "./Reference.ts";
 import { Renewing } from "./Renewals.ts";
+import { ofLate } from "./Since.ts";
 import { TicketNumber } from "./Support.ts";
 import { Charged, Shares } from "./Tax.ts";
 import { CurrencyCode, Description, HostName, Notes, OptionalLine } from "./Text.ts";
@@ -343,7 +344,7 @@ export type OwnInvoiceSelection = typeof OwnInvoiceSelection.Type;
 
 export const OwnInvoiceFilter = Schema.Struct({
   ...OwnInvoiceSelection.fields,
-  before: Schema.optionalKey(InvoiceId),
+  ...inParts(InvoiceId),
 });
 export type OwnInvoiceFilter = typeof OwnInvoiceFilter.Type;
 
@@ -413,7 +414,7 @@ const narrowing = {
   /** Issued on this day or earlier. */
   issuedUntil: Schema.optionalKey(CalendarDate),
   /** Late for at least so many days. With 0 it is due today or was before. */
-  lateBy: Schema.optionalKey(orAllBut(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 })))),
+  lateBy: Schema.optionalKey(orAllBut(SomeDays)),
   /** Who looks after it while it is overdue. */
   assignee: Schema.optionalKey(WhoseWork),
   /** How it is to be paid, or how some of it was. */
@@ -433,6 +434,10 @@ export const StaffInvoiceFilter = Schema.Struct({
   ...InvoiceOrder.fields,
 });
 export type StaffInvoiceFilter = typeof StaffInvoiceFilter.Type;
+
+/** Which invoices a program wants, that may know the others. */
+export const InvoicesWanted = Schema.Struct({ ...StaffInvoiceFilter.fields, ...ofLate });
+export type InvoicesWanted = typeof InvoicesWanted.Type;
 
 /** Which invoices are added up. */
 export const InvoiceSumsFilter = Schema.Struct(narrowing);

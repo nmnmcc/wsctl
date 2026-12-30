@@ -68,6 +68,7 @@ import { office } from "../Operation.ts";
 import { Site } from "../Site.ts";
 import { wordingFor } from "../Wording.ts";
 import { languageOf, readingOf } from "./Reader.ts";
+import { heeded } from "./Unchanged.ts";
 import { address } from "./Whence.ts";
 
 /** Whether only staff may call it. */
@@ -170,10 +171,18 @@ const refusal = (errors: Misfits) => {
 const misfit = (error: HttpApiError.HttpApiSchemaError, endpoint: HttpApiEndpoint.Top) =>
   Effect.gen(function* () {
     const { issues } = problemsOf(yield* Effect.orElseSucceed(allOf(error, endpoint), () => error.cause.issue));
+    const placed = Array.map(issues, ({ message, path = [] }) => ({
+      path: [String.toLowerCase(error.kind), ...Array.map(path, keyOf)],
+      message,
+    }));
+    // What has several forms fits none of them, and is one place all the same.
+    const places = Record.values(
+      Array.groupBy(placed, ({ path }) => Array.join(Array.map(path, globalThis.String), ".")),
+    );
     return yield* refusal(
-      Array.map(Array.take(issues, told), ({ message, path = [] }) => ({
-        path: [String.toLowerCase(error.kind), ...Array.map(path, keyOf)],
-        message,
+      Array.map(Array.take(places, told), (each) => ({
+        path: Array.headNonEmpty(each).path,
+        message: Array.join(Array.dedupe(Array.map(each, Struct.get("message"))), ". "),
       })),
     );
   });
@@ -300,6 +309,7 @@ export const layer = Layer.effect(
         Effect.gen(function* () {
           const stray = yield* strays(endpoint);
           if (Array.isReadonlyArrayNonEmpty(stray)) return yield* refusal(Array.take(stray, told));
+          yield* heeded(endpoint);
           const response = yield* httpEffect;
           if (response.status === 415) return yield* unread(endpoint);
           return response.status === 413 ? yield* new TooLarge() : response;

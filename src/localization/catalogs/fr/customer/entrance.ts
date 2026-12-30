@@ -27,6 +27,7 @@ export const entrance: CustomerTexts["entrance"] = {
   },
   /** Above the sign-in, for whoever was signed in until now. */
   over: "Session expirée, ou fermée depuis un autre appareil ou par la confirmation de l’adresse e-mail",
+  onward: (name: string, host: string) => `Pour continuer vers ${name} (${host})`,
   verify: {
     confirm: "Confirmer",
     done: "Adresse confirmée",

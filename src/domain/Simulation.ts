@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { InvoiceId } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import { FlowStep } from "./Pursuit.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
 import { VersionInAddress } from "./SettingsVersions.ts";
@@ -21,8 +22,7 @@ export const MovedSuspension = Schema.Struct({
 export type MovedSuspension = typeof MovedSuspension.Type;
 
 export const MovedSuspensionFilter = Schema.Struct({
-  /** Begins after this invoice, of which the list goes back to the oldest. */
-  before: Schema.optionalKey(InvoiceId),
+  ...inParts(InvoiceId),
   /** By the rules of this version, as if they held again, instead of those of the draft. */
   version: Schema.optionalKey(VersionInAddress),
 });

@@ -1,11 +1,10 @@
 /** Where files lie: buckets of object stores, and which kind of file goes where. */
-import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
 import { StoreId } from "../Ids.ts";
 import { RecordId } from "../Matter.ts";
-import { Page } from "../Page.ts";
+import { inParts, Page } from "../Page.ts";
 import { Scan, StoredAs } from "../StoredFile.ts";
 import { ClosedFile, FilesView, Homes, StoreEdit, StoreInput } from "../Stores.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
@@ -23,7 +22,7 @@ export class StoresApi extends HttpApiGroup.make("stores")
     HttpApiEndpoint.get("files", "/files", { success: FilesView, error }),
     /** The files that nobody can load because of what the scanner says of them, and what each belongs to, the latest first. */
     HttpApiEndpoint.get("closedFiles", "/files/closed", {
-      query: { before: Schema.optionalKey(RecordId) },
+      query: inParts(RecordId),
       success: Page(ClosedFile),
       error,
     }),

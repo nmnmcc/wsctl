@@ -11,7 +11,7 @@ import {
   type StaffOrderEntry,
   type StaffOrderFilter,
 } from "#domain/Orders";
-import { size } from "#domain/Page";
+import { oneMore } from "#domain/Page";
 
 import { Database } from "./database/Database.ts";
 import { narrowed } from "./database/Narrowed.ts";
@@ -165,7 +165,7 @@ export const list = Effect.fn("OrderList.list")(function* (filter: StaffOrderFil
     .leftJoin(users, eq(users.id, orders.userId))
     .where(and(sequence.where, yield* meant(filter)))
     .orderBy(...sequence.orderBy)
-    .limit(size + 1);
+    .limit(oneMore(filter));
   const { entries, next } = sequence.partOf(found);
   const inside = yield* contentsIn(Array.map(entries, Struct.get("id")));
   return {

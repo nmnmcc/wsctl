@@ -56,7 +56,7 @@ import {
 } from "../IssueRecords.ts";
 import { Language } from "../Language.ts";
 import { IssueSummaryInput, IssueUpdateInput, NetworkIssueEdit, NetworkIssueInput } from "../NetworkIssues.ts";
-import { Page } from "../Page.ts";
+import { inParts, Page } from "../Page.ts";
 import { PictureFigures, PictureFilter, PictureInput, PictureOrder, PictureView } from "../Pictures.ts";
 import { Refusals, some } from "../Several.ts";
 import { Colleague } from "../Support.ts";
@@ -247,7 +247,7 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
     /** The versions of a file, the latest first, those included that were withdrawn within the last 30 days. */
     HttpApiEndpoint.get("downloadVersions", "/downloads/:id/versions", {
       params: download,
-      query: { before: Schema.optionalKey(DownloadVersionId) },
+      query: inParts(DownloadVersionId),
       success: Page(VersionRecord),
       error,
     }),

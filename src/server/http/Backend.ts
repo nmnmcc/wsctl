@@ -23,6 +23,7 @@ import * as MailConsent from "./MailConsent.ts";
 import * as MethodLinks from "./MethodLinks.ts";
 import * as PaymentLinks from "./PaymentLinks.ts";
 import * as Protocol from "./Protocol.ts";
+import * as Unchanged from "./Unchanged.ts";
 
 /** What comes with each request. */
 type Requested = HttpServerRequest.HttpServerRequest | Scope.Scope;
@@ -82,13 +83,13 @@ export class Backend extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const services = yield* Effect.context<Exclude<Effect.Services<Answer>, Requested>>();
-      const answer = yield* api;
-      return Backend.of({
-        answer: Effect.updateContext(answer, (request: Context.Context<Requested>) =>
-          Context.merge(services, request),
-        ).pipe(Effect.map(unkept)),
-      });
+      const known = yield* api;
+      const made = Effect.flatMap(known, (response) => Unchanged.versioned(unkept(response)));
+      const services = yield* Effect.context<Exclude<Effect.Services<typeof made>, Requested>>();
+      const answer = Effect.updateContext(made, (request: Context.Context<Requested>) =>
+        Context.merge(services, request),
+      );
+      return Backend.of({ answer: Effect.provideService(answer, Unchanged.Answering, Effect.orDie(answer)) });
     }),
   );
 }

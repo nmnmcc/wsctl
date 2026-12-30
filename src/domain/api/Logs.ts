@@ -34,7 +34,7 @@ import {
 import { RecordId, RelatedKind, Watchable } from "../Matter.ts";
 import { Notice, Reading } from "../Notices.ts";
 import { Numbered, NumberedKind } from "../Numbered.ts";
-import { Page } from "../Page.ts";
+import { Page, partOf } from "../Page.ts";
 import { Income, Overview } from "../Reports.ts";
 import { Found, Hit, Search, SearchFilter, SearchList } from "../Search.ts";
 import { Present } from "../Staff.ts";
@@ -54,7 +54,11 @@ export class LogsApi extends HttpApiGroup.make("logs")
      * What happened, from all logs in one list, the newest first: who did what, what other systems were asked, which
      * mails went out and came in, which work was given up, and at what wsctl itself has failed.
      */
-    HttpApiEndpoint.get("timeline", "/timeline", { query: TimelineFilter, success: Page(TimelineEntry), error }),
+    HttpApiEndpoint.get("timeline", "/timeline", {
+      query: TimelineFilter,
+      success: partOf(TimelineEntry, RecordId),
+      error,
+    }),
     /**
      * An entry of any log with all that it says, such as what another system was asked and what it has answered, and what
      * else follows from the same request.
@@ -185,7 +189,7 @@ export class OverviewApi extends HttpApiGroup.make("overview")
     HttpApiEndpoint.get("history", "/history/:kind/:id", {
       params: { kind: RelatedKind, id: RecordId },
       query: HistoryFilter,
-      success: Page(TimelineEntry),
+      success: partOf(TimelineEntry, RecordId),
       error,
     }).annotate(NeedsOfStaff, "any"),
     /** What the staff should look at, and what wsctl runs on. */

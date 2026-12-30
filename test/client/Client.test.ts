@@ -1,7 +1,7 @@
 /** The client of the API for other programs, with wsctl at the other end. */
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Cause, DateTime, Effect, Layer, Option, Redacted, Result, Schema, Stream } from "effect";
+import { Array, Cause, DateTime, Effect, Layer, Record, Redacted, Result, Schema, Stream } from "effect";
 import { FetchHttpClient, HttpEffect } from "effect/http";
 
 import * as Client from "#client/Client";
@@ -14,7 +14,9 @@ import { TooMany } from "#domain/Errors";
 import { CustomerId, InvoiceId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
 import { size } from "#domain/Page";
+import { Share } from "#domain/Rate";
 import { TicketForCustomerInput } from "#domain/Support";
+import { GroupTerms } from "#domain/Terms";
 import { CurrencyCode, Email } from "#domain/Text";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -115,6 +117,32 @@ layer(services, { buildPerTest: true })("The client", (test) => {
     }),
   );
 
+  test.effect("changes only what is still as it was read, also when the answer to that is lost", () =>
+    Effect.gen(function* () {
+      const wsctl = yield* Client.make({ url: origin, key: yield* addKey });
+      const reach = yield* network;
+      const terms = {
+        name: "Resellers",
+        discount: Share.make(0),
+        ...Record.map(GroupTerms.fields, () => false),
+      };
+      const id = yield* wsctl.customers.addGroup({ payload: terms }).pipe(withFetch(reach));
+      const read = wsctl.customers
+        .getGroup({ params: { id }, responseMode: "decoded-and-response" })
+        .pipe(withFetch(reach));
+      const [, before] = yield* read;
+      const rename = (name: string) =>
+        wsctl.customers
+          .editGroup({ params: { id }, payload: { ...terms, name, tellsCustomers: false } })
+          .pipe(Client.unlessChangedSince(before));
+      yield* patiently(rename("Partners").pipe(withFetch(losing(reach, 2).fetch)));
+      const late = yield* Effect.flip(rename("Friends").pipe(withFetch(reach)));
+      assert.strictEqual(late._tag, "Outdated");
+      const [group] = yield* read;
+      assert.strictEqual(group.name, "Partners");
+    }),
+  );
+
   test.effect("solves the puzzle, and does not send again what a stranger may have done", () =>
     Effect.gen(function* () {
       const stranger = yield* Client.make({ url: origin });
@@ -180,6 +208,30 @@ layer(services, { buildPerTest: true })("The client", (test) => {
     }),
   );
 
+  test.effect("says that no wsctl is there, if the address is another one", () =>
+    Effect.gen(function* () {
+      const wsctl = yield* Client.make({ url: "https://www.example.com/shop", key: Redacted.make("a key") });
+      const saidOf = (body: string, status: number, type: string) =>
+        Effect.map(
+          Effect.sandbox(wsctl.staffHosted.lookAgain()).pipe(
+            Effect.flip,
+            withFetch(() => Promise.resolve(new Response(body, { status, headers: { "content-type": type } }))),
+          ),
+          Cause.pretty,
+        );
+      const nobody = "No wsctl answers at https://www.example.com/shop.";
+      assert.include(yield* saidOf("<h1>Not Found</h1>", 404, "text/html"), nobody);
+      assert.include(yield* saidOf("Not Found", 404, "text/plain"), nobody);
+      assert.include(yield* saidOf("<h1>Welcome</h1>", 200, "text/html; charset=utf-8"), nobody);
+      // Who stands in front of wsctl says so when it is not there for a moment.
+      assert.notInclude(yield* saidOf("<h1>Bad Gateway</h1>", 501, "text/html"), nobody);
+      const reach = yield* network;
+      const here = yield* Client.make({ url: origin, key: Redacted.make("a key") });
+      const said = yield* Effect.sandbox(here.staffHosted.lookAgain()).pipe(Effect.flip, withFetch(reach));
+      assert.notInclude(Cause.pretty(said), "No wsctl answers");
+    }),
+  );
+
   test.effect("takes a call without what has a usual value, wherever that stands in it", () =>
     Effect.gen(function* () {
       const reach = withFetch(yield* network);
@@ -230,10 +282,6 @@ layer(services, { buildPerTest: true })("The client", (test) => {
       );
       const found = Array.map(yield* Stream.runCollect(all).pipe(reach), ({ name }) => name);
       assert.sameMembers(found, names);
-      // Most lists only say whether there is more, which begins after the last entry that one has.
-      const [entries, from] = Client.part({ entries: [{ id: "one" }, { id: "two" }], isLast: false });
-      assert.deepStrictEqual([entries.length, from], [2, Option.some({ before: "two" })]);
-      assert.deepStrictEqual(Client.part({ entries: [{ id: "three" }], isLast: true })[1], Option.none());
     }),
   );
 

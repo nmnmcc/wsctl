@@ -1,5 +1,5 @@
 /** Finds out who calls the API, and lets them do what they may. */
-import { Array, Context, Effect, Layer, Option, Predicate, Redacted, Schema } from "effect";
+import { Array, Context, Effect, Layer, Option, Predicate, Redacted, Schema, type Types } from "effect";
 import type { Digest } from "effect/crypto";
 import { HttpRouter, HttpServerRequest, type HttpServerResponse } from "effect/http";
 import { HttpApiBuilder, type HttpApiEndpoint, type HttpApiGroup } from "effect/http-api";
@@ -52,7 +52,8 @@ import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
 import * as Staff from "../Staff.ts";
 import type { Tallies } from "../Tallies.ts";
-import { byStranger, once } from "./Once.ts";
+import { byStranger, once as onlyOnce } from "./Once.ts";
+import { unlessChanged } from "./Unchanged.ts";
 import { address } from "./Whence.ts";
 
 const changesNothing = ["GET", "HEAD", "OPTIONS"];
@@ -64,6 +65,18 @@ interface Called {
 
 /** What an endpoint says of itself comes before what its group says of all. */
 const annotationsOf = ({ endpoint, group }: Called) => Context.merge(group.annotations, endpoint.annotations);
+
+/** Runs a call of somebody, unless they have made it before, or what it changes is no longer as they have read it. */
+const once = Effect.map(
+  Effect.all([onlyOnce, unlessChanged]),
+  ([firstTime, asRead]) =>
+    <R>(
+      somebody: Redacted.Redacted,
+      { endpoint }: Pick<Called, "endpoint">,
+      httpEffect: Effect.Effect<HttpServerResponse.HttpServerResponse, Types.unhandled, R>,
+    ) =>
+      firstTime(somebody, asRead(endpoint, httpEffect)),
+);
 
 /** Nobody has the empty credential, which stands for none. */
 const given = <A, E, R>(credential: Redacted.Redacted, find: Effect.Effect<Option.Option<A>, E, R>) =>
@@ -124,7 +137,7 @@ const noted = Effect.map(
 const staffAccess = Layer.effect(
   StaffAccess,
   Effect.gen(function* () {
-    const onlyOnce = yield* once;
+    const guarded = yield* once;
     const withNote = yield* noted;
     return (httpEffect, called) =>
       Effect.gen(function* () {
@@ -143,7 +156,7 @@ const staffAccess = Layer.effect(
         if (isIdle && !onlyReads) return yield* new Forbidden({ why: "read_only" });
         if (looksAs !== null && !onlyReads && !Context.get(annotations, WhileLooking))
           return yield* new Forbidden({ why: "looks_as_role" });
-        return yield* onlyOnce(callerOf(call), withNote(called, httpEffect)).pipe(
+        return yield* guarded(callerOf(call), called, withNote(called, httpEffect)).pipe(
           Effect.provideService(CurrentStaff, call),
           Effect.provideService(SessionToken, call.token),
           Effect.provideService(OwnSession, call.token),
@@ -214,7 +227,7 @@ const nobody = Effect.flatMap(HttpServerRequest.HttpServerRequest, ({ headers })
 
 const customerAccess = Layer.effect(
   CustomerAccess,
-  Effect.map(Effect.all([withServices, once]), ([supplied, onlyOnce]) =>
+  Effect.map(Effect.all([withServices, once]), ([supplied, guarded]) =>
     CustomerAccess.of({
       customerSession: (httpEffect, { credential: token, ...called }) =>
         Effect.gen(function* () {
@@ -231,7 +244,7 @@ const customerAccess = Layer.effect(
             return yield* new Forbidden({ why: "in_person" });
           const actor = actorOf(session, ip);
           yield* supplied(withinWebsite(session, called)).pipe(Effect.provideService(Actor, actor));
-          return yield* onlyOnce(token, httpEffect).pipe(
+          return yield* guarded(token, called, httpEffect).pipe(
             Effect.provideService(CurrentCustomer, { session, token, ip }),
             Effect.provideService(SessionToken, token),
             Effect.provideService(OwnSession, token),
@@ -246,15 +259,17 @@ const customerAccess = Layer.effect(
 const visitorAccess = Layer.effect(
   VisitorAccess,
   Effect.map(
-    Effect.all([withServices, once]),
-    ([supplied, onlyOnce]) =>
+    Effect.all([withServices, once, unlessChanged]),
+    ([supplied, guarded, asRead]) =>
       (httpEffect, called) =>
         Effect.gen(function* () {
           const token = yield* HttpApiBuilder.securityDecode(customerCookie);
           const ip = yield* address;
           const customer = Option.getOrNull(yield* supplied(given(token, Sessions.customerOf(token, ip))));
           yield* Predicate.isNull(customer) ? byStranger : mayLook(customer, called);
-          return yield* (Predicate.isNull(customer) ? httpEffect : onlyOnce(token, httpEffect)).pipe(
+          return yield* (
+            Predicate.isNull(customer) ? asRead(called.endpoint, httpEffect) : guarded(token, called, httpEffect)
+          ).pipe(
             Effect.provideService(CurrentVisitor, { customer, ip }),
             Effect.provideService(OwnSession, Predicate.isNull(customer) ? null : token),
             Effect.provideService(Actor, Predicate.isNull(customer) ? { _tag: "Guest", ip } : actorOf(customer, ip)),
@@ -286,16 +301,16 @@ const customerInPerson = Layer.succeed(CustomerInPerson, (httpEffect) =>
 
 const userAccess = Layer.effect(
   UserAccess,
-  Effect.map(Effect.all([withServices, once]), ([supplied, onlyOnce]) =>
+  Effect.map(Effect.all([withServices, once]), ([supplied, guarded]) =>
     UserAccess.of({
-      customerSession: (httpEffect, { credential: token }) =>
+      customerSession: (httpEffect, { credential: token, ...called }) =>
         Effect.gen(function* () {
           const found = yield* supplied(given(token, Sessions.userOf(token)));
           if (Option.isNone(found)) return yield* nobody;
           const session = found.value;
           const { id } = session;
           const ip = yield* address;
-          return yield* onlyOnce(token, httpEffect).pipe(
+          return yield* guarded(token, called, httpEffect).pipe(
             Effect.provideService(CurrentUser, { session, token, ip }),
             Effect.provideService(SessionToken, token),
             Effect.provideService(OwnSession, token),

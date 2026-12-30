@@ -19,7 +19,7 @@ import { Array, Effect, Number, Option, Schema, Struct } from "effect";
 import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import { type DueBy, reach } from "#domain/DueBy";
 import type { AdminId, ProjectId } from "#domain/Ids";
-import { size } from "#domain/Page";
+import { oneMore } from "#domain/Page";
 import {
   costOfTasks,
   type ProjectCounts,
@@ -225,7 +225,7 @@ export const list = Effect.fn("ProjectList.list")(function* (filter: ProjectFilt
       .leftJoin(admins, eq(admins.id, projects.assigneeId))
       .where(and(order.where, which))
       .orderBy(...order.orderBy)
-      .limit(size + 1),
+      .limit(oneMore(filter)),
   );
   const ids = Array.map(entries, Struct.get("id"));
   const [work, tasksOf] = yield* Effect.all([workOn(ids), tasksIn(ids)]);
@@ -316,7 +316,7 @@ export const tasks = Effect.fn("ProjectList.tasks")(function* (filter: ProjectTa
       .leftJoin(admins, eq(admins.id, projectTasks.assigneeId))
       .where(and(order.where, which))
       .orderBy(...order.orderBy)
-      .limit(size + 1),
+      .limit(oneMore(filter)),
   );
   const work = yield* workOn(Array.dedupe(Array.map(entries, ({ project }) => project.id)));
   return {

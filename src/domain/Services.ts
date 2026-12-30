@@ -20,6 +20,7 @@ import { Language } from "./Language.ts";
 import { ServiceUse } from "./Metering.ts";
 import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import { NewPassword } from "./Password.ts";
 import { PayMethodView } from "./Payments.ts";
 import { PlannedPrice } from "./Prices.ts";
@@ -28,6 +29,7 @@ import { PlanInOrder } from "./Purchases.ts";
 import { CustomerName, InvoiceName, OrderName, ProductName, ServiceName } from "./Reference.ts";
 import { OutlookEntry } from "./Renewals.ts";
 import { some } from "./Several.ts";
+import { ofLate } from "./Since.ts";
 import { NamedKey } from "./SshKey.ts";
 import { Suspension } from "./Suspension.ts";
 import { HostName, Line, Notes, OptionalLine } from "./Text.ts";
@@ -795,7 +797,7 @@ export const ServiceFilter = Schema.Struct({
   /** Part of a domain or of the name of an account at a panel. */
   search: Schema.optionalKey(OptionalLine),
   status: Schema.optionalKey(ServiceStatus),
-  before: Schema.optionalKey(ServiceId),
+  ...inParts(ServiceId),
 });
 export type ServiceFilter = typeof ServiceFilter.Type;
 
@@ -814,9 +816,13 @@ export type ServiceCountsFilter = typeof ServiceCountsFilter.Type;
 export const StaffServiceFilter = Schema.Struct({
   ...ServiceCountsFilter.fields,
   status: Schema.optionalKey(orAllBut(ServiceState)),
-  before: Schema.optionalKey(ServiceId),
+  ...inParts(ServiceId),
 });
 export type StaffServiceFilter = typeof StaffServiceFilter.Type;
+
+/** Which services a program wants, that may know the others. */
+export const ServicesWanted = Schema.Struct({ ...StaffServiceFilter.fields, ...ofLate });
+export type ServicesWanted = typeof ServicesWanted.Type;
 
 /** How many services match in each part of the list, whichever of them is shown. */
 export const ServiceCounts = Schema.Struct({
@@ -831,7 +837,7 @@ export type ServiceCounts = typeof ServiceCounts.Type;
 
 /** Which services a file is about: those that staff have chosen, or all that match. */
 export const ServicesInFile = Schema.Struct({
-  ...Struct.omit(StaffServiceFilter.fields, ["before"]),
+  ...Struct.omit(StaffServiceFilter.fields, ["before", "limit"]),
   services: Schema.optionalKey(some(ServiceId)),
 });
 export type ServicesInFile = typeof ServicesInFile.Type;

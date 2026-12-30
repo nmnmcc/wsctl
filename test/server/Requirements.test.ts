@@ -32,7 +32,20 @@ const right = {
 const saidOf = (...found: Parameters<typeof Requirements.ofFound>[0]) =>
   Array.map(Requirements.ofFound(found), ({ ok, says }) => [ok, says]);
 
+/** What is found of the tables, if so much is gone or pending. */
+const ofTables = (gone: ReadonlyArray<string>, pending: ReadonlyArray<string>) =>
+  Requirements.ofProgress({ applied: 1, pending, unknown: [], gone });
+
 layer(NodeServices.layer)("What wsctl needs", (it) => {
+  it("tells plugins that are gone from tables that have to be brought up to date", () => {
+    const { ok, says: lost } = ofTables(["club/club-points", "club"], []);
+    assert.isFalse(ok);
+    assert.match(lost, /is gone: club\/club-points, club\. .*WSCTL_PLUGINS/);
+    assert.notInclude(lost, "applies");
+    assert.include(ofTables([], ["club"]).says, "applies club.");
+    assert.isTrue(ofTables([], []).ok);
+  });
+
   it.effect("is what the guide of the installation says", () =>
     Effect.gen(function* () {
       const needed = below(yield* read("docs/installation.md"), "What you need");

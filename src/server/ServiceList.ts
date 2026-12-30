@@ -5,13 +5,14 @@ import { Array, Effect, HashMap, HashSet, Option, Order } from "effect";
 import { isAllBut } from "#domain/AllBut";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { ServiceId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import type {
   ServiceCounts,
   ServiceCountsFilter,
   ServiceState,
   StaffServiceEntry,
   StaffServiceFilter,
+  ServicesWanted,
 } from "#domain/Services";
 import { isLiveService, isRunningService, LiveServiceStatus } from "#domain/Vocabulary";
 
@@ -25,6 +26,7 @@ import { type ServiceCondition, suspendedAfter, unpaidFor } from "./LateServices
 import { Office } from "./Operation.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
 import * as Services from "./Services.ts";
+import { changedOf } from "./Since.ts";
 import * as Taxes from "./Taxes.ts";
 
 const { customers } = tables;
@@ -125,7 +127,7 @@ export const counts = Effect.fn("ServiceList.counts")(function* (filter: Service
   );
 });
 
-const select = Effect.fnUntraced(function* (where: ServiceCondition) {
+const select = Effect.fnUntraced(function* (where: ServiceCondition, limit: number) {
   const { read } = yield* Database;
   return yield* read.query.services.findMany({
     where,
@@ -137,7 +139,7 @@ const select = Effect.fnUntraced(function* (where: ServiceCondition) {
       cancelRequests: { where: { done: false }, columns: { endsOn: true } },
     },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit,
   });
 });
 type Found = Effect.Success<ReturnType<typeof select>>[number];
@@ -196,12 +198,14 @@ const entriesOf = Effect.fnUntraced(function* (entries: ReadonlyArray<Found>) {
 });
 
 /** The services that match, the newest first. */
-export const list = Effect.fn("ServiceList.list")(function* ({ before, ...filter }: StaffServiceFilter) {
-  const { entries, isLast } = pageOf(yield* select({ ...(yield* meant(filter)), id: after(before) }));
-  return { entries: yield* entriesOf(entries), isLast };
+export const list = Effect.fn("ServiceList.list")(function* ({ before, ...filter }: ServicesWanted) {
+  const isNews: ServiceCondition = { RAW: (service) => given(changedOf(service.id, filter)) };
+  const found = yield* select({ AND: [yield* meant(filter), isNews], id: after(before) }, oneMore(filter));
+  const { entries, next } = pageOf(found, filter);
+  return { entries: yield* entriesOf(entries), next };
 });
 
-/** Some services, not more than fit into a part of a list. */
+/** Some services. */
 export const those = Effect.fn("ServiceList.those")(function* (ids: ReadonlyArray<ServiceId>) {
-  return Array.isReadonlyArrayEmpty(ids) ? [] : yield* entriesOf(yield* select({ id: { in: [...ids] } }));
+  return Array.isReadonlyArrayEmpty(ids) ? [] : yield* entriesOf(yield* select({ id: { in: [...ids] } }, ids.length));
 });

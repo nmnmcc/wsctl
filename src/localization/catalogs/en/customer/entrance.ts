@@ -25,6 +25,8 @@ export const entrance = {
   },
   /** Above the sign-in, for whoever was signed in until now. */
   over: "Session expired, or ended on another device or because the email address was confirmed",
+  /** Below the title, for whoever an application has sent to sign in. */
+  onward: (name: string, host: string) => `To continue to ${name} (${host})`,
   verify: {
     confirm: "Confirm",
     done: "Address confirmed",

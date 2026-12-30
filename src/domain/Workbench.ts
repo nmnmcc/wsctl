@@ -7,12 +7,12 @@ import { DataRequestKind } from "./DataRequests.ts";
 import { DisputeCause } from "./Disputes.ts";
 import { DueBy } from "./DueBy.ts";
 import { EventName } from "./Hooks.ts";
-import { AdminId, CustomerGroupId, InvoiceId } from "./Ids.ts";
+import { ActivityId, AdminId, CustomerGroupId, InvoiceId } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { ActivityEntry } from "./Logs.ts";
 import { RecordId } from "./Matter.ts";
 import { Money } from "./Money.ts";
-import { ordering, Page } from "./Page.ts";
+import { inParts, ordering, Page } from "./Page.ts";
 import { PayoutSource } from "./Payouts.ts";
 import { Need, type Permission } from "./Permission.ts";
 import { Purchases } from "./Purchases.ts";
@@ -219,7 +219,7 @@ export const DoneFilter = Schema.Struct({
   day: Schema.optionalKey(CalendarDate),
   /** Only what was done in this way. */
   event: Schema.optionalKey(EventName),
-  before: Schema.optionalKey(RecordId),
+  ...inParts(ActivityId),
 });
 export type DoneFilter = typeof DoneFilter.Type;
 

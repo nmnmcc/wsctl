@@ -26,7 +26,7 @@ import {
   TimeEntryId,
 } from "./Ids.ts";
 import { Currency, Money } from "./Money.ts";
-import { ordering } from "./Page.ts";
+import { inParts, ordering } from "./Page.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
 import { Scan } from "./StoredFile.ts";
@@ -713,7 +713,7 @@ export type OwnProjectEntry = typeof OwnProjectEntry.Type;
 
 export const OwnProjectFilter = Schema.Struct({
   state: Schema.optionalKey(Schema.Literals(["open", "done"])),
-  before: Schema.optionalKey(ProjectId),
+  ...inParts(ProjectId),
 });
 export type OwnProjectFilter = typeof OwnProjectFilter.Type;
 

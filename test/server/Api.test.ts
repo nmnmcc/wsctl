@@ -282,6 +282,7 @@ describe("The contract", () => {
       "elsewhere.newcomer",
       "elsewhere.register",
       "elsewhere.order",
+      "arrivals.view",
       "partings.view",
       "calendarPrograms.calendar",
     ]);
@@ -1697,6 +1698,10 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         "query.before",
         "query.status",
       ]);
+      // What can be asked for or left out has two forms, and is told once with both.
+      const [status, ...others] = yield* misfitsOf(yield* send("/api/staff/customers?status=y", { headers }));
+      assert.deepStrictEqual(others, []);
+      assert.match(status?.message ?? "", /Expected "active" .*"open"$/u);
       // A list of many wrong items has no answer that is longer still.
       const many = { method: "POST", body: { ids: Array.replicate("x", 10_000), change: null } };
       assert.lengthOf(yield* problems("/api/staff/domains/many", many), 100);

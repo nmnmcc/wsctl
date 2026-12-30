@@ -169,19 +169,19 @@ export const ExtensionCosts = Html.component({
                 ),
               );
             }),
-            Loaded(h, words, h.queries.changes, ({ entries, isLast }) =>
+            Loaded(h, words, h.queries.changes, (changes) =>
               h.div.class("stack").children(
                 Several(
                   h,
                   words,
                   {
-                    rows: entries,
+                    rows: changes.entries,
                     name: named,
                     actions: visit.may("catalog.change") && actions,
                   },
                   List(h, words, {
                     label: titles.ExtensionCosts,
-                    rows: entries,
+                    rows: changes.entries,
                     name: named,
                     title: ({ extension }) => format.host(extension),
                     href: ({ extension, isSold, registrar }) =>
@@ -216,7 +216,7 @@ export const ExtensionCosts = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, search.before, { entries, isLast }, (more) =>
+                Pager(h, search.before, changes, (more) =>
                   StaffRoute.ExtensionCosts.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
                 ),
               ),

@@ -9,7 +9,7 @@ import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
 import { CancelRequestId, type ServiceId, TransitionId, UpgradeId } from "#domain/Ids";
-import { size } from "#domain/Page";
+import { oneMore } from "#domain/Page";
 import {
   type Ending,
   type ServicePlan,
@@ -306,12 +306,12 @@ const entriesOf = Effect.fnUntraced(function* (
 });
 
 /** Those that match: of what is still to come that which is next first, and of all others the latest. */
-export const list = Effect.fn("Transitions.list")(function* ({ before, ...filter }: TransitionFilter) {
+export const list = Effect.fn("Transitions.list")(function* ({ before, limit, ...filter }: TransitionFilter) {
   const { from, read, where } = yield* find(filter);
   const isAhead = filter.state === "open" || filter.state === "scheduled" || filter.state === "unpaid";
   const order = ordered(
     TransitionOrder,
-    { order: { by: "day", isDescending: !isAhead }, ...(before === undefined ? {} : { before }) },
+    { order: { by: "day", isDescending: !isAhead }, ...(before === undefined ? {} : { before }), limit },
     from.id,
     { day: sql`${from.day} - date '2000-01-01'` },
   );
@@ -322,7 +322,7 @@ export const list = Effect.fn("Transitions.list")(function* ({ before, ...filter
     .innerJoin(customers, eq(customers.id, services.customerId))
     .where(and(order.where, where))
     .orderBy(...order.orderBy)
-    .limit(size + 1);
+    .limit(oneMore({ limit }));
   const { entries, next } = order.partOf(found);
   return { entries: yield* entriesOf(entries), next };
 });

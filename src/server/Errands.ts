@@ -8,7 +8,7 @@ import type { CustomerSession } from "#domain/Access";
 import type { ErrandRequest, OwnErrand, OwnErrands } from "#domain/Errands";
 import { NotFound } from "#domain/Errors";
 import type { AdminId, ContactId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import { TicketNumber } from "#domain/Support";
 
 import * as Contacts from "./Contacts.ts";
@@ -82,7 +82,10 @@ export const begin = Effect.fn("Errands.begin")(function* (
 });
 
 /** The errands in the account, the latest first, with what was changed as far as whoever asks may see it. */
-export const ofAccount = Effect.fn("Errands.ofAccount")(function* (session: CustomerSession, { before }: OwnErrands) {
+export const ofAccount = Effect.fn("Errands.ofAccount")(function* (
+  session: CustomerSession,
+  { before, limit }: OwnErrands,
+) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const isTold = isToldTo(session);
@@ -95,7 +98,7 @@ export const ofAccount = Effect.fn("Errands.ofAccount")(function* (session: Cust
       activities: { columns: { id: true, activity: true }, orderBy: { id: "asc" } },
     },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
   return pageOf(
     Array.map(found, ({ activities, admin, ticket, ...errand }): OwnErrand => {
@@ -109,5 +112,6 @@ export const ofAccount = Effect.fn("Errands.ofAccount")(function* (session: Cust
         others: activities.length - changes.length,
       };
     }),
+    { limit },
   );
 });

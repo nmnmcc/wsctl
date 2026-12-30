@@ -9,7 +9,7 @@ import { Array, DateTime, Duration, Effect, Option, Predicate, Struct } from "ef
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import {
   type ListedUser,
   namedAccounts,
@@ -234,7 +234,7 @@ export const counts = Effect.fn("Users.counts")(function* (filter: UserCountsFil
 /** The people that match, the newest first. */
 export const list = Effect.fn("Users.list")(function* ({ before, ...selection }: UserFilter) {
   const { read } = yield* Database;
-  const { entries, isLast } = pageOf(yield* newest(selection, size + 1, before));
+  const { entries, next } = pageOf(yield* newest(selection, oneMore(selection), before), selection);
   const ids = Array.map(entries, Struct.get("id"));
   const found = yield* read.query.users.findMany({
     where: { id: { in: ids } },
@@ -251,7 +251,7 @@ export const list = Effect.fn("Users.list")(function* ({ before, ...selection }:
         accountCount: theirs.length,
       };
     }),
-    isLast,
+    next,
   };
 });
 

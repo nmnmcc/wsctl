@@ -10,15 +10,18 @@ call: what it does, who may make it, an example of what it takes and answers, an
 
 Your own installation describes itself at `/api/openapi.json`, in OpenAPI 3.1: every call has a name, a summary and an example
 there, and every schema the name that it has in the source of wsctl. Where one of several things can stand, each is a schema of
-its own, and the field `_tag` says which it is. A client of all calls is large. `/api/openapi/staff.json` has those with a key
-alone, and `/api/openapi/customers.json` the others.
+its own, and the field `_tag` says which it is. Each call names the rules that can forbid it, under the status 409. A client of
+all calls is large. `/api/openapi/staff.json` has only what a program can call with a key, and `/api/openapi/customers.json` what
+customers and visitors call. What staff only do in person, such as making a key, is in neither.
 
 Tools make clients from it. These were tried, and `ogen` for Go cannot read alternatives:
 
 | Language   | Tool                                                                                      | What to know                                                                                                                                           |
 | ---------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | TypeScript | [The client of wsctl](#typescript)                                                        | It is made with wsctl and needs no tool                                                                                                                |
+| TypeScript | [openapi-typescript](https://openapi-ts.dev) 7 with `openapi-fetch`                       | Types and a small client, under any license, for programs without Effect                                                                               |
 | Python     | [openapi-python-client](https://github.com/openapi-generators/openapi-python-client) 0.30 | It leaves out the calls that answer with a file, and forgets to import `Unset` in the three `PUT` calls that take files. Add it there if you need them |
+| PHP        | [A function of 25 lines](#php)                                                            | It needs no tool, and knows no types                                                                                                                   |
 | Go         | [oapi-codegen](https://github.com/oapi-codegen/oapi-codegen) 2                            | Set `always-prefix-enum-values: true` below `compatibility`, or names of values clash with names of types                                              |
 
 The description itself is free of any conditions, under [CC0](https://creativecommons.org/publicdomain/zero/1.0/): a
@@ -221,34 +224,56 @@ browser and no proxy on the way keeps what was meant for one reader. Only docume
 - What a call does not know, it refuses: a field, or a filter in the address. `errors` then names all that it knows. So a typo in a
   filter never answers with the records of everybody.
 - What is read has more than can be saved at the same address, such as the ID and what has a call of its own. So to change a
-  record, read it and send the fields that the call takes. `errors` names each one that is too many.
+  record, read it and send the fields that the call takes, [with the version](#change-only-what-you-have-read) that you have read.
+  `errors` names each field that is too many.
 - **Custom fields** are in `answers`, by their key: `{ "tax_office": "Berlin", "newsletter": true }`. Those that you leave out
   stay as they are. `GET /api/staff/customer-fields/asked` tells which there are.
 
 ## Lists and pagination
 
-Long lists come in pages of 50, the newest first:
+Long lists come in pages of 50, or of as many as `limit` says, up to 200. Most begin with the newest entry:
 
 ```json
-{ "entries": [], "isLast": true }
+{ "entries": [], "next": null }
 ```
 
-If `isLast` is `false`, ask for the next page with the ID of the last entry in `before`:
+`next` says where the next page begins, and is `null` on the last one. Put it into `before` to go on, and you have the whole list:
 
 ```bash
-LAST=$(curl --silent "$WSCTL/api/staff/transactions" --header "Authorization: Bearer $KEY" | jq --raw-output '.entries[-1].id')
-
-curl "$WSCTL/api/staff/transactions?before=$LAST" --header "Authorization: Bearer $KEY"
+NEXT=
+while [ "$NEXT" != null ]; do
+  curl --silent --get "$WSCTL/api/staff/transactions" --header "Authorization: Bearer $KEY" \
+    --data limit=200 ${NEXT:+--data-urlencode "before=$NEXT"} --output page.json
+  jq --compact-output '.entries[]' page.json
+  NEXT=$(jq --raw-output '.next' page.json)
+done
 ```
 
 The list of customers can be put in order: `?order=name` begins with A, and `?order=-name` with Z. The same goes for `owed`,
-`lastSignIn` and `nextDue`, and in the list of invoices for `number`, `issuedOn`, `dueOn`, `total` and `balance`. These lists
-answer `next` in place of `isLast`, which is `null` at the end, and otherwise the text to put into `before` for the next page.
-That text names the order as well.
+`lastSignIn` and `nextDue`, and in the list of invoices for `number`, `issuedOn`, `dueOn`, `total` and `balance`. There `next`
+names the order as well.
 
 Entries that are added meanwhile do not shift the pages. Most lists have filters, such as `?status=unpaid` for invoices and
 `?search=` for customers. A `-` before a value asks for all others: `?status=-closed` has the customers whose account is not
 closed. [The reference](https://nmnmcc.github.io/wsctl/docs/api/reference/) says of which filters that is true.
+
+### What has changed
+
+A program that keeps a copy, such as of the customers in a CRM or of the invoices in accounting, need not read everything again.
+The lists of customers, invoices, transactions, services and domains take `changedSince`, a moment in
+[ISO 8601](#values), and have only what is new since then or what the log says something of: an invoice that was paid, a service that was
+suspended. Of customers, everything in their account counts.
+
+```bash
+SINCE=$(date --utc --date "1 day ago" +%FT%TZ)
+
+curl --get "$WSCTL/api/staff/invoices" --header "Authorization: Bearer $KEY" \
+  --data changedSince=$SINCE --data limit=200
+```
+
+Keep the moment at which you begin to ask, and take it next time, less a few minutes: something that takes long counts from its
+beginning. So an entry may come twice, and none is left out. If **Settings → Data retention** has old entries of the log deleted, a moment
+before the first that is left gives you everything. What was deleted is in no list. Only a [webhook](notifications.md#webhooks) tells of that.
 
 `/api/staff/search?q=lovelace` looks in everything at once: customers, contacts, services, domains, invoices, orders, quotes,
 tickets, projects, servers, payments, disputes, cards and errors of wsctl. It answers with the best of each kind, and only with kinds that the key may see. Every word has
@@ -277,6 +302,7 @@ Everything else is for your program, and is the same in every language.
 | 404    | `{"title": …, "detail": …}`                       | There is no such call                                                                      |
 | 405    | `{"title": …, "detail": …}`                       | The address is right, but the method is not. The header `Allow` has those that are         |
 | 409    | `{"_tag": "Refused", "rule": …}`                  | A rule forbids it. `rule` names it, and the reference has those of each call               |
+| 412    | `{"_tag": "Outdated"}`                            | Somebody else [was faster](#change-only-what-you-have-read)                                |
 | 413    | `{"title": …}`                                    | The body has more than 2 MiB                                                               |
 | 415    | `{"title": …, "detail": …}`                       | The body has another format than the call reads. The header `Accept` names the right one   |
 | 428    | `{"_tag": "Unproven", "puzzle": { … }}`           | You have no key, and wsctl asks for [the solution of a puzzle](#a-puzzle)                  |
@@ -349,7 +375,31 @@ curl "$WSCTL/api/staff/customers/$CUSTOMER/invoices" --header "Authorization: Be
 - Keys are your own: nobody else sees your answers with them. So they need a key of the API or a session. Whoever has neither
   gets status 400.
 
-`GET`, `PUT`, `PATCH` and `DELETE` need no such key, as doing them twice changes no more than doing them once.
+`GET`, `PUT`, `PATCH` and `DELETE` need no such key without a [version](#change-only-what-you-have-read), as doing them twice changes no
+more than doing them once.
+
+## Change only what you have read
+
+A `PUT` replaces a whole record. If somebody else has changed it since your program has read it, that would be undone, such as a
+new price by a program that only mends a description. So every answer in JSON has its version in the header `ETag`, and `PUT`,
+`PATCH` and `DELETE` take it in the header `If-Match`:
+
+```bash
+VERSION=$(curl --silent "$WSCTL/api/staff/customer-groups/$GROUP" --header "Authorization: Bearer $KEY" \
+  --output group.json --write-out '%header{etag}')
+
+jq 'del(.id, .customers, .extensions, .createdAt) + { name: "Partners", tellsCustomers: false }' group.json |
+  curl --request PUT "$WSCTL/api/staff/customer-groups/$GROUP" --header "Authorization: Bearer $KEY" \
+    --header "If-Match: $VERSION" --json @-
+```
+
+If it is no longer as you have read it, nothing is changed and the answer has the status 412. Read it again, and make your change
+to what is there now. Without the header, the last one wins.
+
+The version is that of everything that your answer shows. A call without a `GET` of its own takes that of the record above it, such as
+`/products/{id}` for `/products/{id}/status`. [The reference](https://nmnmcc.github.io/wsctl/docs/api/reference/) names it for each call.
+A few calls have none, such as those that change several entries of a long list. They answer 400 to the header, and never leave it
+unnoticed. Send an [`Idempotency-Key`](#trying-again) with the version, or a call that you send again meets the change that it has made itself.
 
 ## Rate limits
 
@@ -375,8 +425,7 @@ seconds, and there is another try in 87. Tries come back one by one, not all at 
 
 A body can have 2 MiB, apart from attachments and the files of [an import](moving-in.md#by-a-program).
 
-To learn of changes, let wsctl [tell your program](notifications.md#webhooks) of them. Asking from time to time
-works as well: an answer that has not changed costs wsctl very little.
+To learn of changes, let wsctl [tell your program](notifications.md#webhooks) of them, or [ask for them](#what-has-changed).
 
 ## TypeScript
 
@@ -401,6 +450,24 @@ export const bill = Effect.fn(function* (customer: CustomerId, order: number) {
 
 `Client.once` gives the call [a key](#trying-again) that you can tell again. So if your program is stopped before it has the
 answer, it can begin from the start, and there is one invoice for the order.
+
+`Client.unlessChangedSince` changes [only what your program has read](#change-only-what-you-have-read), and fails with `Outdated`
+otherwise. It takes the answer that a call gives beside its value:
+
+```ts
+import { Client } from "@nmnmcc/wsctl-client";
+import type { CustomerGroupId } from "@nmnmcc/wsctl-client/values";
+import { Effect, Struct } from "effect";
+
+/** Gives a group of customers another name. */
+export const rename = Effect.fn(function* (wsctl: Client.Client, id: CustomerGroupId, name: string) {
+  const [group, answer] = yield* wsctl.customers.getGroup({ params: { id }, responseMode: "decoded-and-response" });
+  const terms = Struct.omit(group, ["id", "customers", "extensions", "createdAt"]);
+  yield* wsctl.customers
+    .editGroup({ params: { id }, payload: { ...terms, name, tellsCustomers: false } })
+    .pipe(Client.unlessChangedSince(answer));
+});
+```
 
 What the reference marks with a `?` can be left out here too, wherever it stands. The reference shows the JSON of a call, and in
 TypeScript some of it is a value with parts: an `order` that is `-total` there is `{ by: "total", isDescending: true }`, a moment is a
@@ -437,6 +504,58 @@ npm install https://github.com/nmnmcc/wsctl/releases/download/v0.1.0/nmnmcc-wsct
 ```
 
 Until version 0.1.0 is released, `pnpm --dir packages/client pack` makes that file in a copy of the source.
+
+## PHP
+
+PHP has all that a call needs, if its extension `curl` is there. This function makes any call of the reference:
+
+```php
+<?php
+
+/** Makes a call, and answers with what wsctl answers. */
+function wsctl(string $method, string $path, ?array $body = null, ?string $once = null): mixed
+{
+    $headers = ['Authorization: Bearer ' . getenv('KEY')];
+    $call = curl_init(getenv('WSCTL') . $path);
+    curl_setopt_array($call, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30]);
+    if ($body !== null) {
+        curl_setopt($call, CURLOPT_POSTFIELDS, json_encode($body, JSON_THROW_ON_ERROR));
+        $headers[] = 'Content-Type: application/json';
+    }
+    if ($once !== null) {
+        $headers[] = "Idempotency-Key: $once";
+    }
+    curl_setopt($call, CURLOPT_HTTPHEADER, $headers);
+
+    $answer = curl_exec($call);
+    if ($answer === false) {
+        throw new RuntimeException('No answer: ' . curl_error($call));
+    }
+    $status = curl_getinfo($call, CURLINFO_RESPONSE_CODE);
+    if ($status >= 400) {
+        throw new RuntimeException("$method $path: $answer", $status);
+    }
+    return $answer === '' ? null : json_decode($answer, true, flags: JSON_THROW_ON_ERROR);
+}
+```
+
+With it, a shop makes a customer and writes the invoice for an order. If the script is stopped and begins from the start, the
+last argument sees to it that both are [there once](#trying-again):
+
+```php
+$customer = wsctl('POST', '/api/staff/customers', [
+    'name' => 'Kim Lee', 'company' => '', 'email' => 'kim@example.com',
+    'address' => null, 'phone' => null, 'taxId' => '',
+    'language' => 'en', 'timeZone' => null, 'currency' => 'EUR', 'marketing' => 'none',
+], once: 'customer-1024');
+
+wsctl('POST', "/api/staff/customers/$customer/invoices", [
+    'due' => '2030-01-31', 'notes' => '',
+    'lines' => [['description' => 'Order 1024 in the shop', 'amount' => 2500, 'taxable' => true]],
+], once: 'order-1024');
+```
+
+A list in PHP that is empty becomes `[]`. Where a call takes an object without anything in it, write `new stdClass()`.
 
 ## A puzzle
 

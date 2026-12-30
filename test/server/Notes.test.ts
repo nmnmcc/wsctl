@@ -218,7 +218,7 @@ layer(World.layer, { buildPerTest: true })("Notes of staff", (test) => {
         const [first] = yield* Effect.forEach(Array.range(1, 52), (number) =>
           operation(Notes.add(note(`Note ${number}`))),
         );
-        const last = yield* operation(Notes.add(note("Last")));
+        yield* operation(Notes.add(note("Last")));
         yield* operation(Notes.edit(first, note("Changed")));
         const { entries } = yield* inquiry(Notes.list({ search: "note 30" }));
         assert.lengthOf(entries, 1);
@@ -230,13 +230,8 @@ layer(World.layer, { buildPerTest: true })("Notes of staff", (test) => {
           "Last",
           "Note 52",
         ]);
-        assert.isFalse(begin.isLast);
-        const rest = yield* inquiry(
-          Notes.list({
-            before: Array.lastNonEmpty(Array.appendAll([last], Array.map(begin.entries, Struct.get("id")))),
-          }),
-        );
-        assert.isTrue(rest.isLast);
+        const rest = yield* inquiry(Notes.list({ before: yield* Effect.fromNullishOr(begin.next) }));
+        assert.isNull(rest.next);
         assert.deepStrictEqual(Array.map(rest.entries, Struct.get("title")), ["Note 4", "Note 3", "Note 2"]);
         // What a note said before is not found any more.
         assert.strictEqual((yield* inquiry(Notes.list({ search: "note" }))).counts.others, 51);

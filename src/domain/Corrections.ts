@@ -11,6 +11,7 @@ import { NoteCreditChange } from "./Credit.ts";
 import { Format } from "./Electronic.ts";
 import { AdminId, CorrectionId, CustomerId, InvoiceId, InvoiceItemId, TransactionId } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import { Party } from "./Party.ts";
 import { PaidBy, PaymentView } from "./Payments.ts";
 import { expects } from "./Problem.ts";
@@ -113,7 +114,7 @@ export type OwnCorrectionSelection = typeof OwnCorrectionSelection.Type;
 
 export const OwnCorrectionFilter = Schema.Struct({
   ...OwnCorrectionSelection.fields,
-  before: Schema.optionalKey(OwnCorrectionEntry.fields.id),
+  ...inParts(OwnCorrectionEntry.fields.id),
 });
 export type OwnCorrectionFilter = typeof OwnCorrectionFilter.Type;
 
@@ -185,7 +186,7 @@ export type StaffCorrectionSelection = typeof StaffCorrectionSelection.Type;
 
 export const StaffCorrectionFilter = Schema.Struct({
   ...StaffCorrectionSelection.fields,
-  before: Schema.optionalKey(CorrectionId),
+  ...inParts(CorrectionId),
 });
 export type StaffCorrectionFilter = typeof StaffCorrectionFilter.Type;
 

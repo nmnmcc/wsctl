@@ -43,7 +43,7 @@ import {
 } from "#domain/Backups";
 import { NotFound, Refused } from "#domain/Errors";
 import type { BackupRunId, StoreId } from "#domain/Ids";
-import { pageOf, size as pageSize } from "#domain/Page";
+import { type InParts, oneMore, pageOf } from "#domain/Page";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as DailyHistory from "./DailyHistory.ts";
@@ -160,7 +160,7 @@ export const view = Effect.gen(function* () {
 }).pipe(Effect.withSpan("Backups.view"));
 
 /** How the copies were made and how it went where none came of it, the latest first. */
-export const runs = Effect.fn("Backups.runs")(function* (before?: BackupRunId) {
+export const runs = Effect.fn("Backups.runs")(function* ({ before, limit }: InParts<BackupRunId> = {}) {
   // Whether somebody still works on one also changes by itself.
   yield* beyond;
   const { read } = yield* Database;
@@ -171,9 +171,9 @@ export const runs = Effect.fn("Backups.runs")(function* (before?: BackupRunId) {
         sql<boolean>`(${isTaken("backup")} and not exists (select from ${backupRuns} as later where later.id > ${id}))`,
     },
     orderBy: { id: "desc" },
-    limit: pageSize + 1,
+    limit: oneMore({ limit }),
   });
-  return pageOf<BackupRun>(found);
+  return pageOf<BackupRun>(found, { limit });
 });
 
 /** A copy is asked for once a day, which takes longer on some days than on others. */

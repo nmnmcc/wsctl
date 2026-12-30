@@ -6,7 +6,7 @@ import * as Amount from "#domain/Amount";
 import { type Debtor, type DebtorFilter, DebtorOrder, mostOverdue, type Reminder } from "#domain/Debtors";
 import { isPaying, isRemindable } from "#domain/Hold";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
-import { size } from "#domain/Page";
+import { oneMore } from "#domain/Page";
 
 import * as Ahead from "./Ahead.ts";
 import * as Billing from "./Billing.ts";
@@ -92,7 +92,7 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
       .from(debts)
       .where(order.where)
       .orderBy(...order.orderBy)
-      .limit(size + 1),
+      .limit(oneMore(filter)),
   );
   const ids = Array.map(found, Struct.get("id"));
   const owners = yield* read.query.customers.findMany({

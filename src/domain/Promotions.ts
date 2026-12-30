@@ -9,6 +9,7 @@ import { Discount, DiscountKind } from "./Discount.ts";
 import { Rule } from "./Errors.ts";
 import { CustomerGroupId, CustomerId, ProductId, PromotionId } from "./Ids.ts";
 import { Currency, Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CountryCode, CurrencyCode, Extension, Notes, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -136,7 +137,7 @@ export type PromotionCountsFilter = typeof PromotionCountsFilter.Type;
 export const PromotionFilter = Schema.Struct({
   ...PromotionCountsFilter.fields,
   state: Schema.optionalKey(PromotionState),
-  before: Schema.optionalKey(PromotionId),
+  ...inParts(PromotionId),
 });
 export type PromotionFilter = typeof PromotionFilter.Type;
 

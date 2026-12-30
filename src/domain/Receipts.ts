@@ -5,6 +5,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { Reaction, ReceiptState } from "./Campaigns.ts";
 import { CustomerId, EmailLogId, TicketId } from "./Ids.ts";
 import { Language } from "./Language.ts";
+import { inParts } from "./Page.ts";
 import { CustomerName, OrderName } from "./Reference.ts";
 import { TicketNumber } from "./Support.ts";
 
@@ -42,12 +43,12 @@ export type Receipt = typeof Receipt.Type;
 
 /** Only those of whom something is true. */
 export const ReceiptFilter = Schema.Struct({
-  before: Schema.optionalKey(CustomerId),
+  ...inParts(CustomerId),
   state: Schema.optionalKey(ReceiptState),
   only: Schema.optionalKey(Reaction),
 });
 export type ReceiptFilter = typeof ReceiptFilter.Type;
 
 /** The same for all of them at once. */
-export const ReceiptSelection = Schema.Struct(Struct.omit(ReceiptFilter.fields, ["before"]));
+export const ReceiptSelection = Schema.Struct(Struct.omit(ReceiptFilter.fields, ["before", "limit"]));
 export type ReceiptSelection = typeof ReceiptSelection.Type;

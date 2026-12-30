@@ -3,7 +3,7 @@ import { and, count, desc, eq, getColumns, inArray, isNull, lt, notExists, or, s
 import { Array, Effect, Struct } from "effect";
 
 import type { PromotionId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import {
   type PromotionBatch,
   PromotionCode,
@@ -107,7 +107,7 @@ export const chosen = Effect.fn("Promotions.chosen")(function* ({ before, ...fil
     .from(promotions)
     .where(and(before === undefined ? undefined : lt(promotions.id, before), yield* isChosen(filter)))
     .orderBy(desc(promotions.id))
-    .limit(size + 1);
+    .limit(oneMore(filter));
 });
 
 /** The promotions that match, the newest first. */
@@ -143,6 +143,7 @@ export const list = Effect.fn("Promotions.list")(function* (filter: PromotionFil
       ...promotion,
       products: Array.flatMap(named, ({ id, name }) => (id === promotion.id ? [name] : [])),
     })),
+    filter,
   );
 });
 

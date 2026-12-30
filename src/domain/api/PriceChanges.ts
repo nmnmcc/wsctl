@@ -4,7 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
 import { PriceChangeId } from "../Ids.ts";
-import { Page } from "../Page.ts";
+import { inParts, Page } from "../Page.ts";
 import {
   PriceChangeChoices,
   PriceChangeCounts,
@@ -26,7 +26,7 @@ export class PriceChangesApi extends HttpApiGroup.make("priceChanges")
   .add(
     /** The changes of prices, the newest first. */
     HttpApiEndpoint.get("list", "/price-changes", {
-      query: { before: Schema.optionalKey(PriceChangeId), state: Schema.optionalKey(PriceChangeState) },
+      query: { ...inParts(PriceChangeId), state: Schema.optionalKey(PriceChangeState) },
       success: Page(PriceChangeEntry),
       error,
     }),

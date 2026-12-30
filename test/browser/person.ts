@@ -436,11 +436,35 @@ export const lost = Effect.fn("lost")(function* (page: Page) {
   ];
 });
 
+/** Addresses in a text that do not stand on the line of the words beside them. */
+export const offTheLine = (page: Page) =>
+  asked(() =>
+    page.locator(".breaking:visible").evaluateAll((places) =>
+      // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+      places.flatMap((place) => {
+        const beside = place.previousSibling;
+        // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
+        const end = beside instanceof Text ? beside.data.trimEnd().length : 0;
+        if (!(beside instanceof Text) || end === 0) return [];
+        const range = document.createRange();
+        range.setStart(beside, end - 1);
+        range.setEnd(beside, end);
+        const before = range.getBoundingClientRect();
+        range.selectNodeContents(place);
+        const [first] = range.getClientRects();
+        // One that begins the next line is somewhere else altogether.
+        const isBeside = first !== undefined && first.top < before.bottom && before.top < first.bottom;
+        return isBeside && Math.abs(first.bottom - before.bottom) > 1 ? [place.textContent] : [];
+      }),
+    ),
+  );
+
 /** What people cannot read as it is meant at the width that a page has now. */
 const unreadable = Effect.fnUntraced(function* (page: Page) {
   const { width } = page.viewportSize() ?? wide;
   const broken = Array.map(yield* brokenWords(page), (word) => `breaks a word at a width of ${width}: ${word}`);
-  return [...(yield* cuts(page)), ...broken];
+  const lifted = Array.map(yield* offTheLine(page), (address) => `lifts an address off its line: ${address}`);
+  return [...(yield* cuts(page)), ...broken, ...lifted];
 });
 
 /** The widths of phones and tablets, and some between them, at which a list may just have too little room. */

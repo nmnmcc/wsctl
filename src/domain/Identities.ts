@@ -15,6 +15,7 @@ import { LinkToken } from "./Credentials.ts";
 import { AdminId, IdentityProviderId, RoleId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Secret } from "./Modules.ts";
+import { inParts } from "./Page.ts";
 import { expects, fitting } from "./Problem.ts";
 import { Email, Line, Slug, WebAddress } from "./Text.ts";
 import { ProviderKind, SignInWay } from "./Vocabulary.ts";
@@ -139,7 +140,7 @@ export type ProviderPerson = typeof ProviderPerson.Type;
 export const ProviderPeopleFilter = Schema.Struct({
   /** Only those who have set up nothing else, so that they need a code by mail once the service is gone. */
   only: Schema.optionalKey(Schema.Literal("alone")),
-  before: Schema.optionalKey(UserId),
+  ...inParts(UserId),
 });
 export type ProviderPeopleFilter = typeof ProviderPeopleFilter.Type;
 

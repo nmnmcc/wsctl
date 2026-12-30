@@ -96,11 +96,9 @@ layer(World.layer, { buildPerTest: true })("A mistake", (test) => {
       yield* Effect.forEach(Array.range(1, 70), (number) =>
         Mistakes.note(String.padStart(32, "0")(`${number}`), asked),
       );
-      const { entries, isLast } = yield* inquiry(Logs.mistakes({}));
-      const before = entries.at(-1)?.id;
-      assert.isDefined(before);
+      const { entries, next } = yield* inquiry(Logs.mistakes({}));
+      const before = yield* Effect.fromNullishOr(next);
       const { entries: others } = yield* inquiry(Logs.mistakes({ before }));
-      assert.isFalse(isLast);
       assert.strictEqual(entries.length + others.length, 60);
     }),
   );

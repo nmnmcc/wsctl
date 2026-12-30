@@ -38,7 +38,7 @@ export const ProjectsLive = HttpApiBuilder.group(Api, "projects", (handlers) =>
     remove: ({ params }) => change((who) => Projects.remove(params.id, who)),
     setCosts: ({ params, payload }) => change((who) => Projects.setCosts(params.id, payload, who)),
     show: ({ params, payload }) => change((who) => Projects.show(params.id, params.part, payload.isShown, who)),
-    log: ({ params, query }) => look((who) => Projects.log(params.id, who, query.before)),
+    log: ({ params, query }) => look((who) => Projects.log(params.id, who, query)),
     watch: ({ params, payload }) => change((who) => Projects.watch(params.id, payload.watches, who)),
     colleagues: () => inquiry(workers),
     addTask: ({ params, payload }) => change((who) => Projects.addTask(params.id, payload, who)),

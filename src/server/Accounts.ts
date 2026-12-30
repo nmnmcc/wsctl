@@ -31,6 +31,7 @@ import {
   type CustomerEdit,
   type CustomerFacts,
   type CustomerFilter,
+  type CustomersWanted,
   CustomerOrder,
   type GroupInput,
   type Introduction,
@@ -53,7 +54,7 @@ import { isOver } from "#domain/ContactRights";
 import type { FieldKey } from "#domain/CustomFields";
 import type { CustomerGroupId, CustomerId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import { size } from "#domain/Page";
+import { oneMore, size } from "#domain/Page";
 import type { FirstWay, SignUp } from "#domain/Sessions";
 import type { Settings } from "#domain/Settings";
 import { GroupTerm, Term, type TermCounts, Terms, type TermsChange } from "#domain/Terms";
@@ -107,6 +108,7 @@ import { isWhole, postalOf, verifyChange, verifyPlace } from "./Places.ts";
 import { ofCustomer, ofInvoice } from "./Reference.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignIns from "./SignIns.ts";
+import { changedAccounts } from "./Since.ts";
 import { permitted } from "./Staff.ts";
 import * as Store from "./Store.ts";
 import * as TaxIds from "./TaxIds.ts";
@@ -794,7 +796,7 @@ export const productsOf = Effect.fnUntraced(function* (ids: ReadonlyArray<Custom
 });
 
 /** The customers that match, in the order that staff ask for. */
-export const list = Effect.fn("Accounts.list")(function* (filter: CustomerFilter) {
+export const list = Effect.fn("Accounts.list")(function* (filter: CustomersWanted) {
   const { read } = yield* Database;
   const { debts, may, seesHoldings, where } = yield* meant(filter);
   const nextOf = (table: typeof domains | typeof services, isLive: SQL) =>
@@ -835,9 +837,9 @@ export const list = Effect.fn("Accounts.list")(function* (filter: CustomerFilter
     .innerJoin(currencies, eq(currencies.code, customers.currency))
     .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
     .leftJoin(debts, eq(debts.customerId, customers.id))
-    .where(and(order.where, where))
+    .where(and(order.where, where, changedAccounts(customers.id, filter)))
     .orderBy(...order.orderBy)
-    .limit(size + 1);
+    .limit(oneMore(filter));
   const { entries, next } = order.partOf(found);
   const products = may("services") ? yield* productsOf(Array.map(entries, Struct.get("id"))) : {};
   return {

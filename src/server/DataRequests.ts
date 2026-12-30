@@ -26,7 +26,7 @@ import {
   type Telling,
 } from "#domain/DataRequests";
 import type { DataRequestId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import { OpenDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
 
 import { actingAdmin } from "./Actor.ts";
@@ -283,7 +283,13 @@ export const view = Effect.fn("DataRequests.view")(function* (id: DataRequestId)
 });
 
 /** The requests of all customers, the latest first. */
-export const list = Effect.fn("DataRequests.list")(function* ({ before, customerId, kind, state }: DataRequestFilter) {
+export const list = Effect.fn("DataRequests.list")(function* ({
+  before,
+  customerId,
+  kind,
+  limit,
+  state,
+}: DataRequestFilter) {
   const { read } = yield* Database;
   const found = yield* read
     .select({ request: dataRequests, customer: Struct.pick(customers, ["id", "name", "closing", "status"]) })
@@ -298,12 +304,13 @@ export const list = Effect.fn("DataRequests.list")(function* ({ before, customer
       ),
     )
     .orderBy(sql`${dataRequests.id} desc`)
-    .limit(size + 1);
+    .limit(oneMore({ limit }));
   return pageOf(
     Array.map(found, ({ customer, request }) => ({
       ...Struct.pick(entryOf(request, customer), ["id", "kind", "state", "askedAt", "dueOn"]),
       customer: Struct.pick(customer, ["id", "name"]),
     })),
+    { limit },
   );
 });
 

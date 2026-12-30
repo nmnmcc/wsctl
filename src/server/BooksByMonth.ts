@@ -21,7 +21,7 @@ import type {
 } from "#domain/Books";
 import { CalendarDate, Month, monthOf } from "#domain/CalendarDate";
 import { BookedId, BooksHandoverId, CustomerId, type InvoiceId, TransactionId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import { Rate } from "#domain/Rate";
 import { type BookAccounts, companyCountry } from "#domain/Settings";
 import { type Span, spanOf, spanOfMonth } from "#domain/Spans";
@@ -231,7 +231,7 @@ const subjectOf = (id: BookedId, { what }: Booked) => {
 /** What was booked in a month with its postings, on the accounts that it was handed over with or that hold now. */
 export const entries = Effect.fn("BooksByMonth.entries")(function* (
   month: Month,
-  { before, kind, only }: BooksEntryFilter & { readonly kind?: Booked["what"]["_tag"] },
+  { before, kind, limit, only }: BooksEntryFilter & { readonly kind?: Booked["what"]["_tag"] },
   { language, timeZone }: Omit<Reads, "region">,
 ) {
   const { settings } = yield* Office;
@@ -251,10 +251,11 @@ export const entries = Effect.fn("BooksByMonth.entries")(function* (
           'omission', bookings.omission)) as listed
       from bookings join ${customers} on ${customers.id} = bookings.customer_id
       ${Array.isReadonlyArrayEmpty(wanted) ? sql`` : sql`where ${sql.join(wanted, sql` and `)}`}
-      order by bookings.day desc, bookings.id desc limit ${size + 1}`),
+      order by bookings.day desc, bookings.id desc limit ${oneMore({ limit })}`),
   );
-  const { entries: listed, isLast } = pageOf(
+  const { entries: listed, next } = pageOf(
     yield* Effect.forEach(rows, (row) => Effect.map(Effect.orDie(decodeListed(row)), Struct.get("listed"))),
+    { limit },
   );
   const handovers = yield* handoversOf([month]);
   const found = yield* Effect.forEach(
@@ -288,7 +289,7 @@ export const entries = Effect.fn("BooksByMonth.entries")(function* (
       } satisfies BooksEntry;
     }),
   );
-  return { entries: found, isLast };
+  return { entries: found, next };
 });
 
 /** The newest invoice of some months that the accountant does not have. */
