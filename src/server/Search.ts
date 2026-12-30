@@ -396,7 +396,7 @@ export const places = {
   }),
 };
 
-/** What fits as well as something else comes in this order. */
+/** The kinds come in this order, and so does what fits as well as something else. */
 const kindsInOrder = sql`array[${sql.join(
   Array.map(HitKind.literals, (kind) => sql`${kind}`),
   sql`, `,
@@ -552,7 +552,10 @@ const loaded = Effect.fnUntraced(function* (found: ReadonlyArray<Candidate>) {
   return Array.getSomes(Array.map(found, (one) => Option.map(HashMap.get(byId, one.id), (hit) => ({ ...one, hit }))));
 });
 
-/** The best of each kind, for whoever is still typing. */
+/**
+ * The best of each kind, for whoever is still typing. The kinds keep their places, so that nobody opens a domain where a
+ * customer was, unless something of a kind is just what was typed, such as the number of an invoice.
+ */
 export const find = Effect.fn("Search.find")(function* ({ each = 20, q }: Search) {
   const search = String.trim(q);
   const kinds = yield* kindsFor(search);
@@ -563,7 +566,8 @@ export const find = Effect.fn("Search.find")(function* ({ each = 20, q }: Search
         select *, (count(*) over (partition by kind))::int as count,
           row_number() over (partition by kind order by closeness, id desc) as place
         from candidates
-      ) as ranked where place <= ${each} order by closeness, array_position(${kindsInOrder}, kind), place`,
+      ) as ranked where place <= ${each}
+      order by min(closeness) over (partition by kind) <> '0', array_position(${kindsInOrder}, kind), place`,
     Ranked,
   );
   const entries = yield* loaded(best);

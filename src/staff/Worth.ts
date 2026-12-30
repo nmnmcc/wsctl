@@ -29,7 +29,7 @@ export const Worth = <M>(
         ...Array.map(rates, ({ code, rate }) =>
           h.span
             .key(code)
-            .class("field-hint number")
+            .class("field-hint")
             .children(`1 ${worth.currency.code} = ${format.exchangeRate(rate)} ${code}`),
         ),
       );

@@ -311,10 +311,11 @@ export const Invoices = Html.component({
                           name: sales.state,
                           cell: (row, entry) => InvoiceState(row, words, texts, entry),
                         },
-                        areOwed && {
-                          name: document.method,
-                          cell: (_row, { way }) => way && wayText(words, texts, way),
-                        },
+                        areOwed &&
+                          filter.status !== "overdue" && {
+                            name: document.method,
+                            cell: (_row, { way }) => way && wayText(words, texts, way),
+                          },
                         filter.status === "overdue" && {
                           name: own.last,
                           cell: (row, { last }) => last && LastMailText(row, words, texts, last),

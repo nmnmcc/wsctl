@@ -334,14 +334,16 @@ the arrows choose, and Enter opens. It knows
 - invoices, orders and payments by their amount, written with its decimals or its currency, such as `267.75` or `€80`,
 - payments and disputes by the number that the payment provider gave them, and stored cards by their last four digits,
 - articles of the help by their titles and what they say in every language, drafts included,
-- and the pages of the staff by their names, among them each report and each email template.
+- and the pages of the staff, among them each report and each email template, by their names, by other words for the same, such
+  as `coupon` for the promotions, and by what is set on them.
 
 Parts of words are enough, and capitals and accents do not matter. _Mueller_ finds _Müller_, and the other way round. Everyone finds only what their role may see, and tickets
-only of their departments. People come before what is only named like them. Whoever may see customers also finds what a customer has by the customer: a name brings the services,
+only of their departments. The pages come first and then the records, always in the same order with the customers first. Only what is called just
+as you typed it, such as an invoice by its number, moves ahead of them, so Enter opens what you mean. Whoever may see customers also finds what a customer has by the customer: a name brings the services,
 domains, invoices, orders, quotes, tickets, projects and disputes of whoever is called that, after all that says the name itself.
 
 Below what fits best stands how many results there are. **Show all results** leads to one list of all of them, with what fits best first, and so does Enter as long as nothing is chosen.
-It says whose each thing is, how it stands, when something was last done with it, and how much it is about. Above it each kind
+Pages have a view of their own there. The list says whose each thing is, how it stands, when something was last done with it, and how much it is about. Above it each kind
 has a view of its own with the number of results, of which no more than 1,000 are counted.
 
 ## Making something

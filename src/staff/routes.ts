@@ -138,7 +138,7 @@ import { StaffQuoteFilter } from "#domain/Quotes";
 import { Rate } from "#domain/Rate";
 import { ReceiptFilter } from "#domain/Receipts";
 import { AnyReport } from "#domain/Reports";
-import { SearchFilter } from "#domain/Search";
+import { HitKind, SearchFilter } from "#domain/Search";
 import { LinkSecret } from "#domain/SecretAddress";
 import { StaffServiceFilter } from "#domain/Services";
 import { isGuarded, Renewed, RulesPage } from "#domain/Settings";
@@ -261,7 +261,14 @@ export const StaffRoute = Route.union({
   }),
   Done: Route.make("/admin/done", { search: DoneFilter.fields }),
 
-  Search: Route.make("/admin/search", { search: { ...SearchFilter.fields, q: text } }),
+  Search: Route.make("/admin/search", {
+    search: {
+      ...SearchFilter.fields,
+      q: text,
+      /** The pages of the staff are found as well, though no server is asked for them. */
+      kind: Schema.optionalKey(Schema.Literals([...HitKind.literals, "Page"])),
+    },
+  }),
 
   SignIn: Route.make("/admin/login", { search: { next: text } }),
   /** Where the service of the company sends back whoever signs in there. */

@@ -162,8 +162,8 @@ export const Search = Schema.Struct({
 export type Search = typeof Search.Type;
 
 /**
- * The kinds in the order of how well the best of each fits, and of each kind the best ones first, with how many there are.
- * Beyond a thousand of a kind nobody counts.
+ * The kinds of which something is found, customers first. A kind of which something is just what is looked for comes before
+ * the others. Of each kind the best ones come first, with how many there are. Beyond a thousand of a kind nobody counts.
  */
 export const Found = Schema.Array(Schema.Struct({ kind: HitKind, entries: Schema.Array(Hit), count: Schema.Int }));
 export type Found = typeof Found.Type;
