@@ -806,7 +806,8 @@ something there.
   nobody waits longer than a few seconds for it, and the daily work bills on time.
 - wsctl asks when somebody enters an address, checks out or changes it, and otherwise on the day on which something is
   billed. An answer counts for the rest of the month, as rates change on the first of one.
-- The page of the customer says at **Rates of the address** which service has told them, and when.
+- **Taxes** under **Billing** in the details of a customer says what they pay, and at **Rates of the address** which service
+  has told that, and when.
 - Visitors of whom only the country is known read that the tax depends on their exact address. The checkout has it as
   soon as they have entered that.
 - A [tax class](#tax-classes) has a field **Code at the tax service** then. With it the service says what the tax on that kind of

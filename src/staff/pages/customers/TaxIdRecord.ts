@@ -1,4 +1,7 @@
-/** What tax authorities have said about the number of a customer, as evidence, and the way to ask again. */
+/**
+ * Which taxes a customer pays and why: what tax authorities have said about their number, as evidence, with the way to ask
+ * again, and what a service has said of their address.
+ */
 import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
@@ -78,7 +81,7 @@ export const TaxIdRecord = Html.component({
       const current = Option.getOrNull(Option.map(read(customer.taxId), ({ text }) => text));
       return h.div.class("stack-l stack").children(
         h.div.class("stack").children(
-          taxIdState === null && h.p(own.none),
+          taxIdState === null && customer.taxId !== "" && h.p(own.none),
           h.div.class("row").children(
             taxIdState !== null && TaxIdBadge(h, words, taxIdState),
             taxIdState !== null &&
