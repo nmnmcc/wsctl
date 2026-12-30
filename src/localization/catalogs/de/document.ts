@@ -65,6 +65,7 @@ export const document: Messages["document"] = {
   past: "Dies ist eine Kopie einer Rechnung aus unserem früheren System.",
   pastLine: "Wie auf der Rechnung aus unserem früheren System angegeben",
   reverseCharge: "Steuerschuldnerschaft des Leistungsempfängers",
+  onReverseCharge: "Reverse-Charge",
   total: "Gesamtbetrag",
   deposit: (share) => `Anzahlung von ${share}, fällig bei Annahme`,
   rest: (days) => `Restbetrag, fällig ${plural(days, { one: `${days.text} Tag`, other: `${days.text} Tage` })} später`,

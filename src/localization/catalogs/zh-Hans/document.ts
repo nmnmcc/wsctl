@@ -64,6 +64,7 @@ export const document: Messages["document"] = {
   past: "本账单为我们原有系统所开账单的副本。",
   pastLine: "见我们原有系统所开的账单",
   reverseCharge: "反向征收（Reverse charge）",
+  onReverseCharge: "反向征收",
   total: "合计",
   deposit: (share) => `预付款 ${share}，接受报价时支付`,
   rest: ({ text }) => `余款，${text} 天后支付`,

@@ -221,7 +221,7 @@ const indianFacts = (
     ? []
     : [
         { label: document.supplyPlace, value: place },
-        { label: document.reverseCharge, value: vocabulary.answer[invoice.reverseCharge ? "yes" : "no"] },
+        { label: document.onReverseCharge, value: vocabulary.answer[invoice.reverseCharge ? "yes" : "no"] },
       ];
 };
 

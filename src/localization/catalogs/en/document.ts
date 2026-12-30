@@ -65,6 +65,7 @@ export const document: Messages["document"] = {
   past: "This is a copy of an invoice issued by our earlier system.",
   pastLine: "As stated on the invoice from our earlier system",
   reverseCharge: "Reverse charge",
+  onReverseCharge: "Reverse charge",
   total: "Total",
   deposit: (share) => `Deposit of ${share}, due on acceptance`,
   rest: (days) => `Remainder, due ${plural(days, { one: `${days.text} day`, other: `${days.text} days` })} later`,

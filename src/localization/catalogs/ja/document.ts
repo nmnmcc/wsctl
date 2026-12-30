@@ -62,6 +62,7 @@ export const document: Messages["document"] = {
   past: "この請求書は、以前のシステムで発行したものの写しです。",
   pastLine: "以前のシステムで発行した請求書に記載のとおり",
   reverseCharge: "リバースチャージ（Reverse charge）",
+  onReverseCharge: "リバースチャージ",
   total: "合計",
   deposit: (share) => `前払い金 ${share}（承諾時）`,
   rest: ({ text }) => `残金（${text} 日後）`,

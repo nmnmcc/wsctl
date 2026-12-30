@@ -65,6 +65,7 @@ export const document: Messages["document"] = {
   past: "Esta é uma cópia de uma fatura emitida pelo nosso sistema anterior.",
   pastLine: "Conforme a fatura emitida pelo nosso sistema anterior",
   reverseCharge: "Autoliquidação do IVA (reverse charge)",
+  onReverseCharge: "Reverse charge",
   total: "Total",
   deposit: (share) => `Entrada de ${share}, ao aceitar`,
   rest: (days) =>

@@ -65,6 +65,7 @@ export const document: Messages["document"] = {
   past: "Ceci est une copie d’une facture émise par notre ancien système.",
   pastLine: "Selon la facture émise par notre ancien système",
   reverseCharge: "Autoliquidation",
+  onReverseCharge: "Autoliquidation",
   total: "Total",
   deposit: (share) => `Acompte de ${share}, dû à l’acceptation`,
   rest: (days) =>

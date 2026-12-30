@@ -719,8 +719,8 @@ Nothing is invoiced for a service whose end was asked for, and nothing for an ac
 
 With **Charge taxes** on, wsctl looks for the [tax rules](first-steps.md#2-taxes) that fit the address of the customer.
 There are two levels, for countries where two taxes are due. On each level the most specific rule counts: one for the
-[tax class](#tax-classes) before one for everything, and then one for the area before one for the country before one for everywhere. As long as the address of a customer is not known, they count
-as someone at the address of your company.
+[tax class](#tax-classes) before one for everything, and then one for the area before one for the country before one for
+everywhere. As long as the address of a customer is not known, they count as someone at the address of your company.
 
 So do visitors until they choose a country, which they can beside the list of products, a product and a search for domains.
 From then on their browser remembers it, and the checkout begins with it. Without a choice they are asked there, and what they
@@ -2086,8 +2086,9 @@ with it, so that both say the same to the cent and the file never changes. Staff
 **XML (UBL)** and as **XML (CII)**, for the invoice and each of its credit and debit notes. Customers download it there
 too, unless their account receives PDF only.
 
-The code of a [tax class](#tax-classes) is in the lines of the e-invoice, with the name of the list that it is from: eight digits are
-from the Combined Nomenclature, four or six from the Harmonised System, and everything else, such as a CPA or a SAC, from a list for statistics.
+The code of a [tax class](#tax-classes) is in the lines of the e-invoice, with the name of the list that it is from:
+eight digits are from the Combined Nomenclature, four or six from the Harmonised System, and everything else, such as a
+CPA or a SAC, from a list for statistics.
 
 [Custom fields that are printed](#custom-fields-on-invoices) are in the e-invoice too: those of the customer below the
 notes, as the standard has no place of its own for them, and those of a service as attributes of what its line bills.
