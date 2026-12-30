@@ -435,6 +435,24 @@ export const OrderWork = Html.component({
                       .children(order.trackingLink.name)
                   : order.trackingLink.name,
             ],
+            [
+              titles.Bundle,
+              Array.isReadonlyArrayEmpty(order.bundles)
+                ? null
+                : h.div.children(
+                    ...Array.map(order.bundles, (bundle) =>
+                      h.div
+                        .key(bundle.id)
+                        .children(
+                          visit.sees("Bundle")
+                            ? h.a
+                                .attr("href", StaffRoute.Bundle.href({ params: { id: bundle.id } }))
+                                .children(words.translate(bundle.name))
+                            : words.translate(bundle.name),
+                        ),
+                    ),
+                  ),
+            ],
             [own.label, order.label === null ? none : LabelTag(h, order.label)],
           ]),
         );

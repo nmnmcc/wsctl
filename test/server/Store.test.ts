@@ -36,6 +36,7 @@ import * as Options from "#server/Options";
 import * as ProductGroups from "#server/ProductGroups";
 import * as Promotions from "#server/Promotions";
 import * as PromotionSales from "#server/PromotionSales";
+import type * as Shoppers from "#server/Shoppers";
 import * as Store from "#server/Store";
 import { Tallies } from "#server/Tallies";
 
@@ -46,8 +47,8 @@ import * as World from "../support/world.ts";
 /** Refuses what has more in it than its schema tells. */
 const exact = { onExcessProperty: "error" } as const;
 
-const guest: Store.Visitor = { customerId: null, language: "en" };
-const as = (customerId: CustomerId): Store.Visitor => ({ customerId, language: "en" });
+const guest: Shoppers.Visitor = { customerId: null, language: "en" };
+const as = (customerId: CustomerId): Shoppers.Visitor => ({ customerId, language: "en" });
 const jpy = CurrencyCode.make("JPY");
 
 const slugsOf = ({ groups }: Storefront) =>
@@ -63,7 +64,7 @@ const monthly = (price: number) => ({
 const offer = (cycle: Cycle, price: number): Offer => ({ cycle, price: Amount.make(price), setupFee: zero });
 
 /** When the first product ends that somebody orders today. */
-const termFor = (visitor: Store.Visitor) =>
+const termFor = (visitor: Shoppers.Visitor) =>
   Effect.map(inquiry(Store.product(Slug.make("plan-1"), visitor)), Struct.get("term"));
 
 /** Puts a customer into a group that pays a fifth less. */
@@ -192,7 +193,7 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
       yield* World.setRules({ taxes: true, taxDomains: true });
       yield* World.addTax("FR", 20_000, { en: "VAT", fr: "TVA" });
       yield* World.addProduct({ prices: { monthly: 1000 } });
-      const listed = Effect.fnUntraced(function* (look: Partial<Store.Visitor>) {
+      const listed = Effect.fnUntraced(function* (look: Partial<Shoppers.Visitor>) {
         const { groups, taxes } = yield* inquiry(Store.front({ ...guest, ...look }));
         const [offered] = groups[0]?.products[0]?.offers ?? [];
         const extensions = yield* inquiry(Store.extensions({ ...guest, ...look }));
@@ -218,7 +219,7 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
     Effect.gen(function* () {
       const [euro, usual] = [CurrencyCode.make("EUR"), CurrencyCode.make("USD")];
       yield* operation(Currencies.add({ code: euro, decimals: 2, rate: 0.9 }));
-      const shown = Effect.fnUntraced(function* (look: Partial<Store.Visitor>) {
+      const shown = Effect.fnUntraced(function* (look: Partial<Shoppers.Visitor>) {
         return (yield* inquiry(Store.front({ ...guest, ...look }))).currency.code;
       });
       const [france, poland] = [CountryCode.make("FR"), CountryCode.make("PL")];
@@ -320,7 +321,7 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
           ],
         }),
       );
-      const pricesOf = Effect.fnUntraced(function* (visitor: Store.Visitor) {
+      const pricesOf = Effect.fnUntraced(function* (visitor: Shoppers.Visitor) {
         const { extensions } = yield* inquiry(Store.extensions(visitor));
         return Array.flatMap(extensions, ({ extension, prices }) => (extension === ".net" ? prices : []));
       });
@@ -880,7 +881,7 @@ layer(World.layer, { buildPerTest: true })("The list of extensions", (test) => {
       yield* operation(Extensions.addCategory({ name: { en: "Nothing" }, extensions: [] }));
       const country = yield* operation(Extensions.addCategory({ name: { en: "Countries", de: "Länder" }, extensions }));
       yield* operation(Extensions.change({ extensions, label: "hot" }));
-      const german: Store.Visitor = { ...guest, language: "de" };
+      const german: Shoppers.Visitor = { ...guest, language: "de" };
       const { categories, extensions: sold } = yield* inquiry(Store.extensions(german));
       assert.deepStrictEqual<unknown>(categories, [{ id: country, name: { text: "Länder", language: "de" } }]);
       assert.deepStrictEqual<unknown>(Array.map(sold, Struct.pick(["extension", "label", "categories"])), [
@@ -890,7 +891,7 @@ layer(World.layer, { buildPerTest: true })("The list of extensions", (test) => {
       const found = yield* Store.findDomains({ wanted: World.wish("ada"), category: country }, guest);
       assert.deepStrictEqual<unknown>(Array.map(found.domains, Struct.get("name")), ["ada.co.uk"]);
       // What was found costs what the list says, also for whoever reads prices with taxes.
-      const reader: Store.Visitor = { ...guest, prices: "with_taxes" };
+      const reader: Shoppers.Visitor = { ...guest, prices: "with_taxes" };
       const listing = yield* inquiry(Store.extensions(reader));
       const { domains, taxes } = yield* Store.findDomains({ wanted: World.wish("ada") }, reader);
       assert.deepStrictEqual(taxes, listing.taxes);

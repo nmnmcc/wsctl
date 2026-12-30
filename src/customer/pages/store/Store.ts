@@ -17,6 +17,7 @@ import { countries } from "#localization/Names";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { BundleList } from "./BundleList.ts";
 import { ExtraList, isNamed, listedIn, PriceList, TaxNote } from "./PriceList.ts";
 import { listLookOf, ShowFront } from "./Queries.ts";
 import { Sections } from "./Sections.ts";
@@ -53,6 +54,10 @@ export const Store = Html.component({
             Loaded(h, words, h.queries.front, ({ currency, extras, groups, taxes }) => {
               const all = listedIn(groups);
               const found = Array.filter(all, (one) => name === undefined || isNamed(one, name));
+              const bundles = Array.filter(
+                Array.flatMap(groups, (group) => group.bundles),
+                (one) => name === undefined || isNamed(one, name),
+              );
               return h.div.class("stack stack-l").children(
                 Sections(h, words, store, groups, null),
                 Filter(
@@ -88,7 +93,8 @@ export const Store = Html.component({
                   ? h.div
                       .class("stack")
                       .children(PriceList(h, words, texts, { currency, rows: found }), TaxNote(h, words, store, taxes))
-                  : Empty(h, { text: store.nothing }),
+                  : Array.isReadonlyArrayEmpty(bundles) && Empty(h, { text: store.nothing }),
+                Array.isReadonlyArrayNonEmpty(bundles) && BundleList(h, words, store, { currency, rows: bundles }),
                 Array.isReadonlyArrayNonEmpty(extras) &&
                   name === undefined &&
                   ExtraList(h, words, texts, { currency, products: all, rows: extras }),

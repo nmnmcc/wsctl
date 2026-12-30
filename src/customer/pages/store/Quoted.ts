@@ -37,9 +37,9 @@ export const refusalOf = (words: Wording, result: Asked): Option.Option<string> 
   Option.orElse(
     Option.map(AsyncResult.error(result), (error) => explain(error, words)),
     () =>
-      Option.flatMap(AsyncResult.value(result), ({ domains, products }) =>
+      Option.flatMap(AsyncResult.value(result), ({ bundles, domains, products }) =>
         pipe(
-          Array.flatMap([...products, ...domains], ({ refusal }) => (refusal === null ? [] : [refusal])),
+          Array.flatMap([...products, ...domains, ...bundles], ({ refusal }) => (refusal === null ? [] : [refusal])),
           Array.head,
           Option.map((refusal) => refusalText(refusal, words.messages)),
         ),

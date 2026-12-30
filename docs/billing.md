@@ -2675,6 +2675,7 @@ that is paid for.
   invoice on, and whoever leaves it pays the full price again.
 - [Promotions](#promotions) are codes for an order. They lower prices by a percentage or an amount, replace them by a lower one, or
   waive the setup fee.
+- [Bundles](#bundles) are products and domains that cost less together.
 
 Staff see and change the price that was agreed, before the discount of the group. The customer sees what is left of it.
 
@@ -2724,6 +2725,38 @@ promotion begins with the same terms and needs another code.
 
 **End** stops a code at once, and **Resume** lets it go on. What was ordered with it is renewed as was agreed. Only a
 promotion that nobody has used can be deleted.
+
+## Bundles
+
+**Products → Bundles** has what you sell together at a price of its own, such as a plan with a domain and a certificate. **New
+bundle** puts one together from two parts or more:
+
+- A **product** comes with the billing cycle, the options and the add-ons that you choose. What you leave open, customers choose
+  themselves. They can order other add-ons besides, at the usual price.
+- A **domain** gets its name from the customer. You can say with which extensions, whether it is registered or transferred, for
+  how many years, and what it has besides.
+
+**Price** is one of two. **One price for the bundle** is an amount in each currency that covers everything that the bundle has,
+setup fees included. wsctl divides it over the parts in proportion to what each costs by itself, to the last cent, so every line
+of the invoice, its tax and its renewals go by the part. **Discount on each part** takes a percentage or an amount off some parts
+or all of them. One price for the bundle, and an amount off a part, need a cycle or a number of years that you have chosen, as they
+would be too much or too little for another one. Beside the form you see what each part costs by itself and in the bundle, in every currency. A currency without an
+amount, or in which a part has no price, does not have the bundle.
+
+With **Also for renewals**, each renewal costs as much less as the first payment. Otherwise the parts are renewed at the usual
+price. The page of the bundle tells customers which of the two it is.
+
+A bundle stands in the section of the store that you choose, below the products. Without one, only those find it who have its
+link, which its page copies. **First day**, **Last day** and **Maximum orders** limit it, and **End** ends it before.
+
+Customers go through what you have left open, part by part, on one page. The price holds as long as every part is in the cart. If
+they take one out, the cart says how much discount that costs, the others stay at the price of each by itself, and **Undo** brings
+the bundle back. If the bundle ends while it is in a cart, the order is refused with the reason, and whoever wants the parts all
+the same takes the bundle off them. A promotion code takes nothing off the parts of a bundle, only off what is ordered beside it.
+
+The page of a bundle shows when it was ordered, with what, and what those orders have brought in. An order has its bundles under
+**Source**. A change counts for new orders: whoever has ordered already keeps the price that was agreed. A bundle that
+was ordered, and a product that is in one, cannot be deleted.
 
 ## Tracking links
 

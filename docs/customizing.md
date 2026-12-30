@@ -270,6 +270,9 @@ So `https://my.example.com/store/hosting/starter?cycle=annually&promotion=SPRING
 stand in the links that you copy. A promotion code also works in links to the store, to a section of it, to `/domain-search`
 and to `/checkout`.
 
+A [bundle](billing.md#bundles) has an address of its own, such as `https://my.example.com/bundles/first-website`. What its
+customers choose is not in the link.
+
 With `to=checkout`, customers see the form of the product only if something is left to be filled in, such as a domain, or if
 it cannot be ordered so. Whoever follows the link twice has the product in the cart once.
 

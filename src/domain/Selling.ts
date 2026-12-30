@@ -1,5 +1,5 @@
 /** What staff sell to a customer: an order that they place, at the prices of the catalogue or at others. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { Whereabouts } from "./Address.ts";
 import { Price } from "./Amount.ts";
@@ -34,7 +34,7 @@ export type OwnFees = typeof OwnFees.Type;
 const fees = Schema.NullOr(OwnFees).pipe(usually(null));
 
 export const SoldProduct = Schema.Struct({
-  ...CartProduct.fields,
+  ...Struct.omit(CartProduct.fields, ["bundled"]),
   fees,
   addons: extrasOf(Schema.Struct({ ...CartAddon.fields, fees })).pipe(usually([])),
 });
@@ -49,7 +49,7 @@ export const OwnDomainFees = Schema.Struct({
 export type OwnDomainFees = typeof OwnDomainFees.Type;
 
 export const SoldDomain = Schema.Struct({
-  ...CartDomain.fields,
+  ...Struct.omit(CartDomain.fields, ["bundled"]),
   fees: Schema.NullOr(OwnDomainFees).pipe(usually(null)),
 });
 export type SoldDomain = typeof SoldDomain.Type;
@@ -162,3 +162,7 @@ export const Choosable = Schema.Struct({
   ),
 });
 export type Choosable = typeof Choosable.Type;
+
+/** The same for whoever puts a product into a bundle. */
+export const BundleChoosable = Schema.Struct({ ...Choosable.fields, quantities: Quantities });
+export type BundleChoosable = typeof BundleChoosable.Type;

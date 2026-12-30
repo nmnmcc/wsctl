@@ -5,6 +5,7 @@ export const titles: CustomerTexts["titles"] = {
   Store: "Loja",
   ProductGroup: "Produtos",
   Product: "Produto",
+  Bundle: "Combo",
   DomainSearch: "Buscar domínio",
   Whois: "WHOIS",
   Referral: "Indicação",

@@ -25,6 +25,7 @@ import * as tables from "./database/schema/index.ts";
 import { Account, accountMoney, known, first, Office } from "./Operation.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as PayoutRequests from "./PayoutRequests.ts";
+import * as Shoppers from "./Shoppers.ts";
 import { affiliateLink } from "./Site.ts";
 import * as Store from "./Store.ts";
 import * as Taxes from "./Taxes.ts";
@@ -114,7 +115,7 @@ const promoted = Effect.gen(function* () {
     where: { id: { in: Array.map(offered, Struct.get("id")) } },
     columns: { id: true, name: true, commission: true, taxable: true },
   });
-  const { taxes } = yield* Taxes.of(Store.unknown);
+  const { taxes } = yield* Taxes.of(Shoppers.unknown);
   const { withProduct } = yield* Affiliates.termsOn(today);
   return yield* Effect.forEach(
     Array.flatMap(offered, ({ group, id, offers: [{ cycle, price }], slug }) =>

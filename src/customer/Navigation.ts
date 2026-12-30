@@ -132,6 +132,7 @@ const home: Readonly<Record<Tag, { readonly area: Area | null; readonly of: Tag 
   Store: { area: null, of: "Store" },
   ProductGroup: { area: null, of: "Store" },
   Product: { area: null, of: "Store" },
+  Bundle: { area: null, of: "Store" },
   DomainSearch: { area: null, of: "DomainSearch" },
   Whois: { area: null, of: "DomainSearch" },
   Checkout: { area: null, of: "Store" },

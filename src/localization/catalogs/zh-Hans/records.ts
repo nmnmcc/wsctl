@@ -28,6 +28,7 @@ export const invoice: Messages["invoice"] = {
   setupFee: (name) => `${name} – 开通费`,
   unused: (name) => `${name}，未使用的天数`,
   promotion: (code, name) => `优惠码 ${code} – ${name}`,
+  bundle: (bundle, name) => `${bundle}：${name}`,
   registration: (domain, n) => `注册域名 ${domain}，${n.text} 年`,
   transfer: (domain, n) => `转入域名 ${domain}，延长 ${n.text} 年`,
   renewal: (domain, n) => `续费域名 ${domain}，${n.text} 年`,
@@ -187,6 +188,7 @@ export const records: Messages["records"] = {
   ticketStatus: "工单状态",
   tld: "域名后缀",
   trackingLink: "跟踪链接",
+  bundle: "组合包",
   user: "用户",
 };
 

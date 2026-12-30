@@ -9,13 +9,12 @@ import * as Form from "#components/Form";
 import { Arriving, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Path } from "#components/Place";
-import { beginningOf, foreign, Prose } from "#components/Prose";
-import { Figures, Head } from "#components/Record";
+import { beginningOf, foreign } from "#components/Prose";
+import { Head } from "#components/Record";
 import { Notice, Status } from "#components/Show";
 import { Wrong } from "#components/Submission";
-import { type Wording, Words } from "#components/Words";
+import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
-import type { StoreProduct } from "#domain/Store";
 
 import * as About from "../../About.ts";
 import { Basket, Change, changing } from "../../Basket.ts";
@@ -40,9 +39,9 @@ import {
   ShowWait,
 } from "./Queries.ts";
 import { Recommendations } from "./Recommendations.ts";
-import type { StoreTexts } from "./Shelf.ts";
 import { SoldOut } from "./SoldOut.ts";
 import { StraightOn } from "./StraightOn.ts";
+import { Described, Told } from "./Told.ts";
 import { Trial, Wanted } from "./Trial.ts";
 
 const ConfigurationForm = Form.about("ConfigurationForm", Subject, {
@@ -60,64 +59,6 @@ const Message = UiSchema.TaggedEnum({
 });
 
 const { Checkout } = Router.navigable(CustomerRoute);
-
-/** What the operator has written about a product. */
-const Described = <M>(h: Html.H<M>, words: Wording, { description }: StoreProduct) =>
-  description.text === ""
-    ? null
-    : h.div.class("narrow").attr("lang", foreign(words, description)).children(Prose(h, description.text));
-
-/** What there is to know of a product before one configures it. */
-const Told = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, product: StoreProduct) => {
-  const { description, includedDomain, periods, termDays, traits } = product;
-  const { format, messages } = words;
-  if (
-    description.text === "" &&
-    includedDomain === null &&
-    periods === null &&
-    termDays === null &&
-    Array.isReadonlyArrayEmpty(traits)
-  ) {
-    return null;
-  }
-  return h.div
-    .class("stack")
-    .children(
-      Described(h, words, product),
-      Figures(h, [
-        ...Array.map(
-          traits,
-          ({ name, value }) =>
-            [
-              name.text,
-              value === null ? texts.included : h.span.attr("lang", foreign(words, value)).children(value.text),
-            ] as const,
-        ),
-        [texts.year.count, periods === null ? null : format.number(periods)],
-        [texts.lasts, termDays === null ? null : format.days(termDays)],
-        [
-          texts.domain.title,
-          includedDomain === null
-            ? null
-            : h.div(
-                messages.invoice.includedWith(product.name.text),
-                h.div
-                  .class("small faint")
-                  .children(
-                    Array.join(
-                      [
-                        format.list(Array.map(includedDomain.extensions, format.host)),
-                        ...Array.map(includedDomain.cycles, (cycle) => messages.vocabulary.cycle[cycle]),
-                        messages.vocabulary.inclusionTerm[includedDomain.lasts],
-                      ],
-                      " · ",
-                    ),
-                  ),
-              ),
-        ],
-      ]),
-    );
-};
 
 export const Product = Html.component({
   name: "Product",

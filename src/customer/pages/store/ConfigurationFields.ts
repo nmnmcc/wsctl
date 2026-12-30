@@ -1,5 +1,5 @@
 /** What there is to choose for a product, part by part, with what each choice costs and what all of them come to. */
-import { Array, Option, pipe, Result, Schema, String } from "effect";
+import { Array, Option, pipe, Result, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -21,7 +21,7 @@ import * as Amount from "#domain/Amount";
 import type { KeptDomain } from "#domain/Cart";
 import * as Cycle from "#domain/Cycle";
 import { WantedDomain } from "#domain/DomainIdeas";
-import type { StockWaitId } from "#domain/Ids";
+import type { ProductId, StockWaitId } from "#domain/Ids";
 import { comesWith } from "#domain/IncludedDomains";
 import type { Currency } from "#domain/Money";
 import type { PromotionCode } from "#domain/Promotions";
@@ -47,13 +47,16 @@ import { TaxPlace } from "./TaxPlace.ts";
 import { isStuck, RegistryRecord, TransferChecks } from "./TransferChecks.ts";
 
 /** What every part of a configuration is made from. */
-interface Context {
+interface Surroundings {
   readonly words: Wording;
   readonly texts: StoreTexts;
   readonly look: Look;
-  readonly product: StoreProduct;
   /** The domains that are in the cart already. */
   readonly domains: ReadonlyArray<KeptDomain>;
+}
+
+interface Context extends Surroundings {
+  readonly product: StoreProduct;
 }
 
 interface OrderedContext<M> extends Context {
@@ -169,6 +172,20 @@ const isWanted = (name: string): boolean => Option.isSome(Schema.decodeOption(Wa
 
 type DomainWritten = NonNullable<Written["domain"]>;
 
+/** What a domain is ordered for, and how it can be come by. */
+interface Naming extends Pick<StoreProduct, "sources" | "temporaryUnder"> {
+  /** Nothing where it is no domain for a single product. */
+  readonly productId: ProductId | null;
+  /** What there is to know of it before it is chosen. */
+  readonly about: string | null;
+  /** Whether a name can be taken. */
+  readonly takes: (name: HostName) => boolean;
+  /** Whether a new name costs nothing with what it is for. */
+  readonly comes: (found: FoundDomain) => boolean;
+  /** Whether they say for how many years they want it. */
+  readonly hasYears: boolean;
+}
+
 /** Another way to come by a domain. What is new has to be found first, and any other name is known. */
 const from = (domain: DomainWritten, source: DomainWritten["source"]): DomainWritten => ({
   ...domain,
@@ -181,10 +198,10 @@ const from = (domain: DomainWritten, source: DomainWritten["source"]): DomainWri
 /** What was found for a name, one of which is taken for the product. One that somebody has may be theirs. */
 const Found = <M, Whole extends object>(
   h: Html.H<M>,
-  { look, product: { includedDomain, sources }, texts, words }: Context,
+  { look, texts, words }: Surroundings,
+  { comes, sources, takes }: Naming,
   form: Fields.Parts<Whole>,
   cell: Form.Cell<DomainWritten, Whole>,
-  cycle: Cycle.Cycle,
 ) => {
   const { domain } = texts;
   const { format } = words;
@@ -193,26 +210,33 @@ const Found = <M, Whole extends object>(
     form.changes(Button(h, { label, isOff }), cell.set({ ...cell.value, ...next }));
   const action = (found: FoundDomain, isAwaited: boolean) => {
     const host = format.host(found.name);
+    if (!takes(found.name)) return null;
     if (isAwaited) return taking(domain.take, {}, true);
     if (canOrder(found)) return taking(host === name ? domain.chosen : domain.take, { name: host }, host === name);
     return found.state === "taken" && Array.contains(sources, "transfer")
       ? taking(domain.bring, { source: "transfer", name: host })
       : null;
   };
-  const comes = ({ extension, premium }: FoundDomain) =>
-    includedDomain !== null &&
-    extension !== null &&
-    premium === null &&
-    comesWith(includedDomain, cycle, { extension: extension.extension, kind: "register" });
   return Availability(h, {
     props: { name: wanted, look },
-    view: (found) => h.div(Loaded(h, words, found, (finds) => Finds(h, words, texts, finds, { action, comes }))),
+    view: (found) =>
+      h.div(
+        Loaded(h, words, found, (finds) =>
+          Finds(
+            h,
+            words,
+            texts,
+            { ...finds, domains: Array.filter(finds.domains, ({ name: one }) => takes(one)) },
+            { action, comes },
+          ),
+        ),
+      ),
   });
 };
 
 /** An address below a name of the operator, of which only the beginning is chosen. */
 const AddressField = <M, Whole extends object>(
-  { texts: { domain }, words: { format } }: Context,
+  { texts: { domain }, words: { format } }: Surroundings,
   fields: Fields.Fields<M, Whole>,
   { path, set, value }: Form.Cell<string, Whole>,
   under: HostName,
@@ -230,18 +254,18 @@ const AddressField = <M, Whole extends object>(
     },
   );
 
-const DomainPart = <M, Whole extends object>(
+export const DomainPart = <M, Whole extends object>(
   h: Html.H<M>,
-  context: Context,
+  context: Surroundings,
+  naming: Naming,
   fields: Fields.Fields<M, Whole>,
   form: Fields.Parts<Whole>,
   cell: Form.Cell<DomainWritten, Whole>,
-  cycle: Cycle.Cycle,
 ) => {
-  const { domains, look, product, texts, words } = context;
+  const { domains, look, texts, words } = context;
   const { domain } = texts;
   const { source } = cell.value;
-  const { sources, temporaryUnder } = product;
+  const { about, hasYears, productId, sources, temporaryUnder } = naming;
   const way = Form.at(cell, "source");
   const unnamed = form.problem(Form.at(cell, "name").path);
   const isOnly = Array.isReadonlyArrayEmpty(Array.drop(sources, 1));
@@ -254,7 +278,7 @@ const DomainPart = <M, Whole extends object>(
   }
   return OrderPart(
     h,
-    { title: domain.title },
+    { title: domain.title, about },
     // Where there is only one way to come by it, there is nothing to choose.
     isOnly
       ? h.p(domain.sources[source])
@@ -289,11 +313,12 @@ const DomainPart = <M, Whole extends object>(
               : { refused: domain.chooseOne }),
         })
       : (address ?? fields.domain(Form.at(cell, "name"), { label: domain.name, hint: domain.nameHint })),
-    source === "register" && isWanted(cell.value.wanted) && Found(h, context, form, cell, cycle),
+    source === "register" && isWanted(cell.value.wanted) && Found(h, context, naming, form, cell),
     source === "own" &&
+      productId !== null &&
       // One that is ordered as well leads to the product by itself.
       !Array.some(domains, ({ name }) => name === cell.value.name) &&
-      Directions(h, { key: "directions", props: { productId: product.id, name: cell.value.name } }),
+      Directions(h, { key: "directions", props: { productId, name: cell.value.name } }),
     source === "transfer" &&
       RegistryRecord(h, {
         key: "checks",
@@ -307,7 +332,7 @@ const DomainPart = <M, Whole extends object>(
       TermFields(h, words, texts, fields, look, {
         kind: source,
         name: cell.value.name,
-        years: null,
+        years: hasYears ? Form.at(cell, "years") : null,
         authCode: Form.at(cell, "authCode"),
         language: Form.at(cell, "language"),
       }),
@@ -455,6 +480,7 @@ const uselessCode = ({ messages }: Wording, { promotion }: CartQuote): Line | nu
         name: promotion.code,
         lang: undefined,
         address: null,
+        bundle: null,
         details: [],
         cycle: "",
         amount: null,
@@ -541,7 +567,7 @@ export const ChoiceParts = <M, Whole extends object>(
   written: Form.Cell<Written, Whole>,
 ) => {
   const { look, product, texts, words } = context;
-  const { addons, currency, offers, options, quantities, usage } = product;
+  const { addons, currency, includedDomain, offers, options, quantities, usage } = product;
   const fields = Fields.of(h, words, form);
   const { cycle } = written.value;
 
@@ -580,7 +606,26 @@ export const ChoiceParts = <M, Whole extends object>(
             ),
         );
   return [
-    naming !== null && DomainPart(h, context, fields, form, naming, cycle),
+    naming !== null &&
+      DomainPart(
+        h,
+        context,
+        {
+          ...Struct.pick(product, ["sources", "temporaryUnder"]),
+          productId: product.id,
+          about: null,
+          takes: () => true,
+          comes: ({ extension, premium }) =>
+            includedDomain !== null &&
+            extension !== null &&
+            premium === null &&
+            comesWith(includedDomain, cycle, { extension: extension.extension, kind: "register" }),
+          hasYears: false,
+        },
+        fields,
+        form,
+        naming,
+      ),
     ...Array.map(few, (option) =>
       h.div
         .key(option.id)

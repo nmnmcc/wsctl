@@ -32,6 +32,7 @@ export const invoice: Messages["invoice"] = {
   setupFee: (name) => `${name} – setup fee`,
   unused: (name) => `${name}, unused days`,
   promotion: (code, name) => `Promotion ${code} – ${name}`,
+  bundle: (bundle, name) => `${bundle} – ${name}`,
   registration: (domain, n) =>
     `Registration of ${domain} for ${plural(n, { one: `${n.text} year`, other: `${n.text} years` })}`,
   transfer: (domain, n) =>
@@ -911,6 +912,7 @@ export const records: Messages["records"] = {
   ticketStatus: "ticket status",
   tld: "domain extension",
   trackingLink: "tracking link",
+  bundle: "bundle",
   user: "person",
 };
 

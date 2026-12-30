@@ -156,6 +156,8 @@ export interface InvoiceWords {
   /** The days of a plan that are paid back when it changes. */
   readonly unused: (name: string) => string;
   readonly promotion: (code: string, name: string) => string;
+  /** What a bundle takes off one of its parts. */
+  readonly bundle: (bundle: string, name: string) => string;
   readonly registration: (domain: string, years: Count) => string;
   readonly transfer: (domain: string, years: Count) => string;
   readonly renewal: (domain: string, years: Count) => string;

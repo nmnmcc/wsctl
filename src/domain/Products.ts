@@ -273,6 +273,8 @@ export const RetirementOutlook = Schema.Struct({
   pendingOrders: Schema.Int,
   /** Promotions that are for this product by name and have not ended. */
   promotions: Schema.Int,
+  /** Bundles with it that have not ended. Nobody can order them any more after that. */
+  bundles: Schema.Int,
 });
 export type RetirementOutlook = typeof RetirementOutlook.Type;
 

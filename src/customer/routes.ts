@@ -158,6 +158,15 @@ export const CustomerRoute = Route.union({
       price: Schema.optionalKey(Schema.Literal("year")),
     },
   }),
+  /** Products and domains that are sold together. */
+  Bundle: Route.make("/bundles/:bundle", {
+    params: { bundle: Slug },
+    search: {
+      ...linked,
+      /** What the parts share that are in the cart already and are changed. */
+      set: Schema.optionalKey(Schema.String),
+    },
+  }),
   /** Where a link from a mail leads with which somebody shows that an address is theirs that is to hear of a product. */
   ConfirmWait: Route.make("/waiting/:token", { params: { token: Schema.String } }),
   /** Whoever has a domain elsewhere can bring it here. */
@@ -474,6 +483,7 @@ const open: ReadonlyArray<Name> = [
   "Store",
   "ProductGroup",
   "Product",
+  "Bundle",
   "DomainSearch",
   "Whois",
   // Whoever has no account renews domains there.

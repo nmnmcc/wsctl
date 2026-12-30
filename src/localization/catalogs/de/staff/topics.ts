@@ -36,6 +36,7 @@ export const topics: StaffTexts["topics"] = {
   Extras: "Zusatzleistungen, Zubehör",
   Extensions: "TLD, Domainpreise, Registrierung",
   Promotions: "Gutscheine, Coupons, Rabatte",
+  Bundles: "Pakete, Sets, Sonderangebote",
   TrackingLinks: "Kampagnen, Klicks, Besuche, UTM",
   PriceChanges: "Preiserhöhung, Preisliste",
   Health: "Status, Überwachung, fehlgeschlagene Aufträge, Fehler",

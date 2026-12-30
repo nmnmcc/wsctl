@@ -20,6 +20,7 @@ import {
   Narrowing,
   QuoteRequest,
   Recommended,
+  StoreBundle,
   StoreExtensions,
   Storefront,
   StoreProduct,
@@ -41,6 +42,8 @@ export class StoreApi extends HttpApiGroup.make("store")
     HttpApiEndpoint.get("section", "/groups/:slug", { params, query: ListLook, success: StoreSection, error }),
     /** A product with its prices and everything that can be chosen. */
     HttpApiEndpoint.get("product", "/products/:slug", { params, query: Look, success: StoreProduct, error }),
+    /** A bundle of products and domains that are sold together, with what is left to choose of each. */
+    HttpApiEndpoint.get("bundle", "/bundles/:slug", { params, query: Look, success: StoreBundle, error }),
     /**
      * What the operator recommends beside some products, three at most. What is among these, is sold out, or belongs to the
      * account already is left out.

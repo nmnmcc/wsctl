@@ -43,6 +43,16 @@ export const store: CustomerTexts["store"] = {
   endsAfter: (n: Count): string => `${n.text} 日後に終了`,
   addons: "追加オプション",
   recommended: "あわせておすすめ",
+  /** Products and domains that are sold together at a price of their own. */
+  bundles: {
+    title: "セット",
+    one: "セット",
+    contents: "内容",
+    /** What the parts cost by themselves. */
+    apart: (price: string): string => `個別の合計 ${price}`,
+    endsOn: "販売最終日",
+    renewals: { title: "契約の更新", reduced: "同じ割引を適用", usual: "通常価格" },
+  },
   put: "カートに入れる",
   copyReferral: "アフィリエイトリンクをコピー",
   /** Parts of the form in which something is not as the link to the page wants it. */
@@ -220,6 +230,8 @@ export const store: CustomerTexts["store"] = {
     more: "その他の設定",
     moreOf: (name: string): string => `${name} のその他の設定`,
     removed: (name: string): string => `${name} を外しました`,
+    unbundled: (name: string, bundle: string, amount: string): string =>
+      `${name} を外しました（${bundle} の割引 ${amount} は適用されません）`,
     years: (n: Count): string => `${n.text} 年`,
     checkOut: "ご注文手続き",
     checkOutFor: (amount: string): string => `ご注文手続き（${amount}）`,

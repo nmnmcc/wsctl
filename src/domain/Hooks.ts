@@ -550,6 +550,7 @@ const areaOfRecord: Readonly<Record<RecordKind, EventArea>> = {
   projectStatus: "projects",
   promotion: "catalog",
   trackingLink: "catalog",
+  bundle: "catalog",
   quote: "billing",
   registrar: "settings",
   role: "admins",

@@ -22,7 +22,19 @@ import { contentsIn, placerOf } from "./Orders.ts";
 import { paidAs, stateNow } from "./OrderStates.ts";
 import { invoiceName } from "./Reference.ts";
 
-const { admins, currencies, customers, domains, invoices, orderLabels, orders, services, ticketOrders, users } = tables;
+const {
+  admins,
+  currencies,
+  customers,
+  domains,
+  invoices,
+  orderBundles,
+  orderLabels,
+  orders,
+  services,
+  ticketOrders,
+  users,
+} = tables;
 
 /** Finds orders by their number, their customer, a domain in them, or the address that they came from. */
 const mentioning = Effect.fnUntraced(function* (search: string) {
@@ -71,6 +83,7 @@ const meant = Effect.fnUntraced(function* (filter: OrderSelection) {
     status,
     ticketId,
     trackingLinkId,
+    bundleId,
   } = filter;
   const { read } = yield* Database;
   const conditions: ReadonlyArray<SQL | undefined> = [
@@ -79,6 +92,12 @@ const meant = Effect.fnUntraced(function* (filter: OrderSelection) {
     narrowed(labelId, (one) => eq(orders.labelId, one)),
     promotionId === undefined ? undefined : eq(orders.promotionId, promotionId),
     trackingLinkId === undefined ? undefined : eq(orders.trackingLinkId, trackingLinkId),
+    bundleId === undefined
+      ? undefined
+      : inArray(
+          orders.id,
+          read.select({ id: orderBundles.orderId }).from(orderBundles).where(eq(orderBundles.bundleId, bundleId)),
+        ),
     ticketId === undefined
       ? undefined
       : inArray(

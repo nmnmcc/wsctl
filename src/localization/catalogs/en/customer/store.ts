@@ -51,6 +51,16 @@ export const store = {
   endsAfter: (n: Count): string => plural(n, { one: `Ends after ${n.text} day`, other: `Ends after ${n.text} days` }),
   addons: "Add-ons",
   recommended: "Goes well with it",
+  /** Products and domains that are sold together at a price of their own. */
+  bundles: {
+    title: "Bundles",
+    one: "Bundle",
+    contents: "Contents",
+    /** What the parts cost by themselves. */
+    apart: (price: string): string => `${price} separately`,
+    endsOn: "Available until",
+    renewals: { title: "Renewals", reduced: "With the same discount", usual: "At the usual price" },
+  },
   put: "Add to cart",
   copyReferral: "Copy affiliate link",
   /** Parts of the form in which something is not as the link to the page wants it. */
@@ -248,6 +258,9 @@ export const store = {
     more: "More options",
     moreOf: (name: string): string => `More options for ${name}`,
     removed: (name: string): string => `Removed ${name}`,
+    /** The same of a part of a bundle, whose price was only for all of them. */
+    unbundled: (name: string, bundle: string, amount: string): string =>
+      `Removed ${name}, ${bundle} discount of ${amount} lost`,
     years: (n: Count): string => plural(n, { one: `${n.text} year`, other: `${n.text} years` }),
     checkOut: "Checkout",
     checkOutFor: (amount: string): string => `Checkout ${amount}`,

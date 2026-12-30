@@ -20,7 +20,8 @@ import type { Wanted } from "./Trial.ts";
 
 const { authCode, extras, language, name, years } = KeptDomain.fields;
 
-const Domain = Schema.Struct({
+/** How a domain is come by, and what there is to say of it. */
+export const DomainWritten = Schema.Struct({
   source: DomainSource,
   /** What is looked for to find a new name. */
   wanted: Schema.String,
@@ -49,7 +50,7 @@ export const Configuration = Schema.Struct({
   options: Settings,
   addons: Extras,
   /** Nothing if the product has no domain. */
-  domain: Schema.NullOr(Domain),
+  domain: Schema.NullOr(DomainWritten),
   /** The names of the servers, each of which is ordered by itself. Nothing if the product is none that has such a name. */
   hosts: Schema.NullOr(Hosts),
   /** The key that gets into them. Nothing if it is the password alone. */
@@ -305,7 +306,7 @@ export const inCycle = (written: Written, { addons }: Pick<StoreProduct, "addons
 });
 
 /** What is configured comes to one entry of a cart, or to one for each server. */
-const productsOf = (
+export const productsOf = (
   { addons, cycle, options, quantity, sshKey }: Configuration,
   { productId, waitId }: Pick<Subject, "productId" | "waitId">,
   names: ReadonlyArray<HostName | null>,
@@ -324,9 +325,11 @@ const productsOf = (
     ),
   }));
 
-const namesOf = ({ domain, hosts }: Configuration): ReadonlyArray<HostName | null> => hosts ?? [domain?.name ?? null];
+export const namesOf = ({ domain, hosts }: Configuration): ReadonlyArray<HostName | null> =>
+  hosts ?? [domain?.name ?? null];
 
-const domainsOf = (domain: Configuration["domain"], { language: reader }: Look): ReadonlyArray<KeptDomain> => {
+/** The domain that is ordered with something, if there is one that is not there already. */
+export const domainsOf = (domain: Configuration["domain"], { language: reader }: Look): ReadonlyArray<KeptDomain> => {
   if (domain === null) return [];
   const { source: kind, wanted: _, ...terms } = domain;
   // Any other name is there already, or is one of the operator's.
@@ -362,7 +365,10 @@ export const pricedOf = (written: Written, which: Ordered): Option.Option<KeptCa
   pipe(
     Schema.decodeOption(Configuration)({ ...written, domain: null, hosts: null, sshKey: null }),
     Option.map((configuration) => {
-      const chosen = { ...configuration, domain: Option.getOrNull(Schema.decodeUnknownOption(Domain)(written.domain)) };
+      const chosen = {
+        ...configuration,
+        domain: Option.getOrNull(Schema.decodeUnknownOption(DomainWritten)(written.domain)),
+      };
       const { hosts } = written;
       // A name that is half written is that of a server as well.
       return hosts !== null && Array.isReadonlyArrayNonEmpty(hosts)

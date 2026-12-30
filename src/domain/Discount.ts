@@ -6,16 +6,16 @@ import * as Rate from "./Rate.ts";
 import * as Tax from "./Tax.ts";
 import { CurrencyCode } from "./Text.ts";
 
-/** One amount for each currency. Whoever pays in another one cannot use the discount. */
-const amounts = Schema.Record(CurrencyCode, Amount.Price).check(
+/** One amount for each currency. Whoever pays in another one cannot have it. */
+export const Amounts = Schema.Record(CurrencyCode, Amount.Price).check(
   Schema.isMinProperties(1, { problem: { _tag: "Missing" } }),
 );
 
 export const Discount = Schema.TaggedUnion({
   Percent: { rate: Rate.Share.check(Schema.isGreaterThan(0)) },
-  Fixed: { amounts },
+  Fixed: { amounts: Amounts },
   /** Another price, if it is lower. */
-  Override: { amounts },
+  Override: { amounts: Amounts },
   FreeSetup: {},
 });
 export type Discount = typeof Discount.Type;
@@ -30,7 +30,7 @@ export interface Fees {
 
 /** The amounts off in the currency of the fees, each at most what it is taken off. */
 export const off = (discount: Discount, { price, setup }: Fees, currency: CurrencyCode): Fees => {
-  const each = (all: typeof amounts.Type, less: (amount: Amount.Amount) => Amount.Amount): Fees => ({
+  const each = (all: typeof Amounts.Type, less: (amount: Amount.Amount) => Amount.Amount): Fees => ({
     price: Option.match(Record.get(all, currency), { onNone: () => Amount.zero, onSome: less }),
     setup: Amount.zero,
   });

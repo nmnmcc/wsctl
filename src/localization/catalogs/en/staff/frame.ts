@@ -93,6 +93,7 @@ export const frame = {
     pictures: "No pictures",
     priceChanges: "No price changes",
     promotions: "No promotions",
+    bundles: "No bundles",
     trackingLinks: "No tracking links",
     replies: "No canned replies",
     rules: "No rules",

@@ -9,7 +9,7 @@ import type { CustomerId, InvoiceId, OrderId, PayMethodId, ProductId, TicketId }
 import type { Language } from "#domain/Language";
 import { KeptMethod } from "#domain/Payments";
 import { PromotionCode } from "#domain/Promotions";
-import type { Assortment, Choosable, Reduction, Sale, SellableProduct, Sold, SoldCart } from "#domain/Selling";
+import type { Assortment, Reduction, Sale, SellableProduct, Sold, SoldCart } from "#domain/Selling";
 import { needsName } from "#domain/TemporaryAddress";
 import { SoldProductStatus } from "#domain/Vocabulary";
 
@@ -131,18 +131,7 @@ export const assortment = Effect.gen(function* () {
 /** What can be chosen with a product in a cycle. */
 export const choosable = Effect.fn("Selling.choosable")(function* (id: ProductId, cycle: Cycle.Cycle) {
   const { buyer, currency } = yield* sellingTo;
-  const product = yield* asked(Pricing.findProduct(id, currency.code));
-  return {
-    options: Upgrades.optionsIn(product, cycle, buyer, currency),
-    addons: Array.map(product.addons, (addon) => ({
-      ...Struct.pick(addon, ["id", "name", "quantities"]),
-      price: pipe(
-        Pricing.offerIn(addon, cycle),
-        Option.map(({ fees }) => ({ amount: Pricing.charged(fees, buyer, addon).price, currency })),
-        Option.getOrNull,
-      ),
-    })),
-  } satisfies Choosable;
+  return Upgrades.choosableIn(yield* asked(Pricing.findProduct(id, currency.code)), cycle, buyer, currency);
 });
 
 /** What is taken off, as the one who wants it would enter it. */

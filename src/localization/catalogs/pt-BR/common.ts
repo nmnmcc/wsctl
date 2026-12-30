@@ -45,6 +45,7 @@ const shape: Readonly<Record<Shape, string>> = {
   certificate_fingerprint: "SHA-256: 32 pares de 0–9 e A–F, separados por dois-pontos",
   key_digest: "40 a 128 caracteres de 0–9 e A–F",
   file_extension: "Formato: .pdf",
+  fixed_term: "Só com prazo definido",
   file_size: "Arquivo grande demais",
   file_type: "Tipo de arquivo não aceito",
   needs_consent: "Somente novidade ou oferta, pois um e-mail sobre um carrinho exige consentimento",

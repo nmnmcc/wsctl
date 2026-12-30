@@ -269,7 +269,19 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   "package.name": ["starter"],
   packageName: ["starter"],
   paid: [0],
-  parts: [["Web hosting"]],
+  parts: [
+    ["Web hosting"],
+    [
+      {
+        content: { _tag: "Product", productId: id, cycle: "annually", quantity: 1, choices: [], addons: [] },
+        discount: { _tag: "Percent", rate: 20_000 },
+      },
+      {
+        content: { _tag: "Domain", extensions: ["de"], kinds: ["register"], years: 1, extras: [] },
+        discount: { _tag: "Percent", rate: 50_000 },
+      },
+    ],
+  ],
   party: ["Kim Lee"],
   partyAccount: ["DE02 1203 0000 0000 2020 51"],
   password: ["correct horse battery staple"],

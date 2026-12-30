@@ -37,6 +37,7 @@ export const invoice: Messages["invoice"] = {
   setupFee: (name) => `${name} – taxa de instalação`,
   unused: (name) => `${name}, dias não utilizados`,
   promotion: (code, name) => `Promoção ${code} – ${name}`,
+  bundle: (bundle, name) => `${bundle} – ${name}`,
   registration: (domain, n) => `Registro de ${domain} por ${years(n)}`,
   transfer: (domain, n) => `Transferência de ${domain}, com extensão de ${years(n)}`,
   renewal: (domain, n) => `Renovação de ${domain} por ${years(n)}`,
@@ -196,6 +197,7 @@ export const records: Messages["records"] = {
   ticketStatus: "status de chamados",
   tld: "extensão de domínio",
   trackingLink: "link de rastreamento",
+  bundle: "combo",
   user: "pessoa",
 };
 

@@ -71,6 +71,8 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | payment under way                    | Zahlung unterwegs                       | paiement en cours              | pagamento em andamento    | 入金待ち           | 付款处理中  | 付款處理中    |
 | deposit (part of a quote due first)  | Anzahlung                               | acompte                        | entrada                   | 前払い金           | 预付款      | 預付款        |
 | ticket                               | Anfrage                                 | demande                        | chamado                   | お問い合わせ       | 工单        | 工單          |
+| bundle (sold together)               | Bundle                                  | offre groupée                  | combo                     | セット             | 组合包      | 組合包        |
+| tracking link                        | Tracking-Link                           | lien de suivi                  | link de rastreamento      | 計測リンク         | 跟踪链接    | 追蹤連結      |
 | affiliate programme                  | Partnerprogramm                         | programme d’affiliation        | programa de afiliados     | アフィリエイト     | 推广计划    | 推廣計畫      |
 
 ## What private customers can withdraw from

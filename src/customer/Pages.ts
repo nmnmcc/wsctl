@@ -19,6 +19,7 @@ export const pages = {
   ProductGroup: Component.lazy("ProductGroup", () =>
     import("./pages/store/ProductGroup.ts").then((file) => file.ProductGroup),
   ),
+  Bundle: Component.lazy("Bundle", () => import("./pages/store/Bundle.ts").then((file) => file.Bundle)),
   Product: Component.lazy("Product", () => import("./pages/store/Product.ts").then((file) => file.Product)),
   DomainSearch: Component.lazy("DomainSearch", () =>
     import("./pages/store/DomainSearch.ts").then((file) => file.DomainSearch),
@@ -184,6 +185,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute, session
     Store: (route) => pages.Store(h, of(route)),
     ProductGroup: (route) => pages.ProductGroup(h, of(route)),
     Product: (route) => pages.Product(h, of(route)),
+    Bundle: (route) => pages.Bundle(h, of(route)),
     DomainSearch: (route) => pages.DomainSearch(h, of(route)),
     Whois: (route) => pages.Whois(h, of(route)),
     Referral: (route) => pages.Referral(h, of(route)),

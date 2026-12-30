@@ -21,6 +21,8 @@ import { counted } from "#localization/Counted";
 import { priceWithTerm } from "#localization/Priced";
 import { firstOf } from "#localization/Purchases";
 
+import * as BundlePrices from "./BundlePrices.ts";
+import type * as CartPricing from "./CartPricing.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database } from "./database/Database.ts";
 import type * as tables from "./database/schema/index.ts";
@@ -48,6 +50,8 @@ const HeldOrder = Schema.Struct({
     }),
   ),
   promotion: Schema.NullOr(PromotionCode),
+  /** What the bundles in it take off. */
+  held: Schema.Array(BundlePrices.HeldBundle),
   /** What the group of the customer took off everything. */
   discount: Rate.Rate,
   /** The day whose prices these are. */
@@ -73,7 +77,7 @@ export const open = Effect.fnUntraced(function* (sealed: Sealed<"order">) {
  * a registry asks what it likes for some names.
  */
 const changesByDay = (
-  { domains, products }: Pick<Pricing.PricedCart, "domains" | "products">,
+  { domains, products }: Pick<CartPricing.PricedCart, "domains" | "products">,
   { billingDay }: Pricing.Buyer,
 ): boolean =>
   Array.some(domains, ({ premium }) => Predicate.isNotNull(premium)) ||
@@ -170,7 +174,7 @@ export const hold = Effect.fn("HeldOrders.hold")(function* ({
   const { today } = yield* Office;
   const buyer = yield* Pricing.buyerOf(account.customer);
   yield* Pricing.admitBuyer(buyer, cart);
-  const { domains, products, totals } = yield* Renewals.cart(
+  const { domains, held, products, totals } = yield* Renewals.cart(
     { ...cart, renewals: [], renewedServices: [], renewedNames: [] },
     buyer,
   );
@@ -198,6 +202,7 @@ export const hold = Effect.fn("HeldOrders.hold")(function* ({
       extraFees: Array.map(extras, Struct.pick(["extra", "price"])),
     })),
     promotion: cart.promotion,
+    held,
     discount: buyer.terms.discount,
     since: today,
   };
@@ -360,7 +365,7 @@ export const place = Effect.fn("HeldOrders.place")(function* (
   const buyer = yield* Pricing.buyerOf(customer);
   const priced = yield* Renewals.cart(
     {
-      ...Struct.pick(order, ["domains", "products", "promotion", "since"]),
+      ...Struct.pick(order, ["domains", "held", "products", "promotion", "since"]),
       renewals: [],
       renewedServices: [],
       renewedNames: [],

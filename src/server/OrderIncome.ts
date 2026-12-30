@@ -1,7 +1,7 @@
 /** What orders are worth: those that used a promotion, say, or that somebody placed after following a link. */
 import { and, count, countDistinct, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
-import { Array, Effect } from "effect";
+import { Array, Effect, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Cycle } from "#domain/Cycle";
@@ -56,7 +56,7 @@ const figuresOf = (lines: Effect.Success<typeof sold>) => ({
   ordered: sql`coalesce(sum(${worth(sql`${lines.amount}`)}), 0)`.mapWith(Number),
   /** What of that is paid. */
   income: sql`coalesce(sum(${worth(sql`${lines.amount}`)}) filter (where ${isPaid}), 0)`.mapWith(Number),
-  /** What promotions took off. */
+  /** What promotions and bundles took off. */
   off: sql`coalesce(sum(${worth(sql`${lines.off}`)}), 0)`.mapWith(Number),
 });
 
@@ -181,3 +181,31 @@ export const spread = <A extends { readonly day: CalendarDate.CalendarDate }>(
     }),
   };
 };
+
+/** What came of what is offered for some days: when it was ordered, for what, and what that brought in. */
+export const during = Effect.fn("OrderIncome.during")(function* (
+  which: SQL,
+  { endsOn, startsOn }: Readonly<Record<"endsOn" | "startsOn", CalendarDate.CalendarDate | null>>,
+  today: CalendarDate.CalendarDate,
+) {
+  const { days, income, off, sold: items } = yield* course(which);
+  // Its days say when it was ordered, and where it has none, the orders do.
+  const earliest = days[0]?.day ?? today;
+  const from = CalendarDate.min(startsOn ?? earliest, earliest);
+  const until = endsOn === null ? today : CalendarDate.min(endsOn, today);
+  const { parts, step } = CalendarDate.isBefore(until, from)
+    ? { step: "day" as const, parts: [] }
+    : spread(days, { from, until });
+  return {
+    income,
+    off,
+    span: {
+      step,
+      parts: Array.map(parts, ({ found, from: start }) => ({
+        from: start,
+        orders: Array.reduce(found, 0, (sum, one) => sum + one.orders),
+      })),
+    },
+    sold: Array.map(items, Struct.omit(["ordered"])),
+  };
+});

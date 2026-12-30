@@ -43,6 +43,16 @@ export const store: CustomerTexts["store"] = {
   endsAfter: (n: Count): string => `${n.text} 天後終止`,
   addons: "附加服務",
   recommended: "搭配推薦",
+  /** Products and domains that are sold together at a price of their own. */
+  bundles: {
+    title: "組合包",
+    one: "組合包",
+    contents: "內容",
+    /** What the parts cost by themselves. */
+    apart: (price: string): string => `分開購買共 ${price}`,
+    endsOn: "有效期至",
+    renewals: { title: "續費", reduced: "享有相同優惠", usual: "依原價" },
+  },
   put: "加入購物車",
   copyReferral: "複製推廣連結",
   /** Parts of the form in which something is not as the link to the page wants it. */
@@ -220,6 +230,8 @@ export const store: CustomerTexts["store"] = {
     more: "更多選項",
     moreOf: (name: string): string => `${name} 的更多選項`,
     removed: (name: string): string => `已移除 ${name}`,
+    unbundled: (name: string, bundle: string, amount: string): string =>
+      `已移除 ${name}，${bundle} 的優惠 ${amount} 不再適用`,
     years: (n: Count): string => `${n.text} 年`,
     checkOut: "結帳",
     checkOutFor: (amount: string): string => `結帳 ${amount}`,

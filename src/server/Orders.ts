@@ -11,7 +11,15 @@ import { after as daysAfter, isRecurring } from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
 import { Refused } from "#domain/Errors";
 import type { Hold } from "#domain/Hold";
-import { type CustomerId, DomainId, type OrderId, type RenewalForOtherId, ServiceId, type UserId } from "#domain/Ids";
+import {
+  type BundleId,
+  type CustomerId,
+  DomainId,
+  type OrderId,
+  type RenewalForOtherId,
+  ServiceId,
+  type UserId,
+} from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import type { OrderCourse } from "#domain/OrderCourse";
 import {
@@ -59,6 +67,7 @@ import { Actor, byStaff } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import { changeFrom, ofChange } from "./AwaitedChanges.ts";
 import * as Blocks from "./Blocks.ts";
+import * as BundlePrices from "./BundlePrices.ts";
 import * as Carts from "./Carts.ts";
 import * as Corrections from "./Corrections.ts";
 import { isVerified } from "./Credentials.ts";
@@ -404,10 +413,24 @@ export const wantedIn = Effect.fnUntraced(function* (priced: OrderedCart) {
   };
 });
 
+/** Records how often each bundle is in an order. */
+const recordBundles = Effect.fnUntraced(function* (orderId: OrderId, bundles: ReadonlyArray<BundleId>) {
+  if (Array.isReadonlyArrayEmpty(bundles)) return;
+  const writer = yield* Writer;
+  yield* writer.insert(tables.orderBundles).values(
+    Array.map(Array.dedupe(bundles), (bundleId) => ({
+      orderId,
+      bundleId,
+      times: Array.countBy(bundles, (one) => one === bundleId),
+    })),
+  );
+});
+
 /** Records what comes of a cart that is priced: services and domains that wait to be set up, and the lines for them. */
 export const book = Effect.fn("Orders.book")(function* (
   {
     domains,
+    held,
     products,
     promotion,
     renewals,
@@ -438,6 +461,7 @@ export const book = Effect.fn("Orders.book")(function* (
       })),
     }),
   });
+  yield* recordBundles(order.id, Array.map(held, Struct.get("bundleId")));
   const ordered: Ordered = { record: { orderId: order.id, gateway }, isPaid, asking };
   const services = Array.flatten(yield* Effect.forEach(products, (item) => addItem(ordered, item)));
   const hostings = Array.filter(services, ({ parentId }) => Predicate.isNull(parentId));
@@ -520,6 +544,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const { settings } = yield* Office;
   yield* admit;
   if (Predicate.isNotNull(cart.promotion)) yield* Pricing.lockPromotion(cart.promotion);
+  yield* BundlePrices.lock(cart);
   const buyer = yield* Pricing.buyerOf(customer);
   yield* Pricing.admitBuyer(buyer, cart);
   const priced = yield* Renewals.cart(cart, buyer);
@@ -976,6 +1001,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
         label: true,
         promotion: { columns: { code: true, discount: true } },
         trackingLink: { columns: { id: true, name: true } },
+        bundles: { columns: { id: true, name: true }, orderBy: { id: "asc" } },
         services: {
           columns: {
             ...ofService.columns,
@@ -1337,7 +1363,7 @@ const quoteOf = Effect.fnUntraced(function* (id: OrderId) {
 /** An order as staff see it. */
 export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
   const order = yield* details(id);
-  const { admin, customer, domains, invoice, ip, label, promotion, services, trackingLink, user } = order;
+  const { admin, bundles, customer, domains, invoice, ip, label, promotion, services, trackingLink, user } = order;
   const seen = told(order);
   const { settings, today } = yield* Office;
   const { heldFor, keptFor } = yield* goingOn(order);
@@ -1375,6 +1401,7 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
       Option.getOrNull,
     ),
     trackingLink,
+    bundles,
     checks: yield* Judging.checksOf(order),
     payment: yield* Judging.paymentOf(order),
     failures: yield* Failures.about(contained(order)),

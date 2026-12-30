@@ -8,7 +8,7 @@
  * saved, and when the stock of a product runs out or fills up again. Customers
  * see the prices of their group, and quotes are never kept.
  */
-import { and, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   Array,
   Effect,
@@ -26,21 +26,18 @@ import {
 } from "effect";
 
 import * as Amount from "#domain/Amount";
+import type { BundleContent } from "#domain/Bundles";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Cart, CartDomain } from "#domain/Cart";
 import type { PremiumCosts } from "#domain/Costs";
 import * as Cycle from "#domain/Cycle";
-import { charged, type Fees, type Taxable } from "#domain/Discount";
+import { charged, type Taxable } from "#domain/Discount";
 import { nameWith, type WantedDomain, wholeName } from "#domain/DomainIdeas";
 import { Refused } from "#domain/Errors";
 import { fits, takes, lengthOf } from "#domain/Extensions";
-import type { CustomerId, ProductGroupId, ProductId } from "#domain/Ids";
+import type { OptionValueId, ProductGroupId, ProductId } from "#domain/Ids";
 import type { IncludedDomain } from "#domain/IncludedDomains";
-import type { Currency } from "#domain/Money";
 import { PromotionRefusal } from "#domain/Promotions";
-import * as Rate from "#domain/Rate";
-import type { SearchTexts } from "#domain/SearchTexts";
-import { companyCountry } from "#domain/Settings";
 import {
   type CartQuote,
   comparedBy,
@@ -48,12 +45,12 @@ import {
   type FoundDomain,
   type FoundDomains,
   type FoundSoFar,
-  type ListedTaxes,
-  type ListLook,
   type Look,
   type Narrowing,
   type Offer,
   type Recommended,
+  type StoreBundle,
+  type StoreBundlePart,
   type StoreExtension,
   type StoreExtensions,
   type StoreExtra,
@@ -62,11 +59,8 @@ import {
   type StoreProduct,
   type StoreSection,
 } from "#domain/Store";
-import * as Tax from "#domain/Tax";
-import type { Taxed } from "#domain/TaxRules";
 import { givenUnder, needsName } from "#domain/TemporaryAddress";
 import {
-  type CountryCode,
   type CurrencyCode,
   type Extension,
   extensionOf,
@@ -74,18 +68,17 @@ import {
   isInternational,
   type Slug,
 } from "#domain/Text";
-import type { Found, Translated } from "#domain/Translated";
 import { OpenServiceStatus, SoldProductStatus } from "#domain/Vocabulary";
 import { cannotMove } from "#domain/Whois";
+import { counted } from "#localization/Counted";
 import { quantityText } from "#localization/Measures";
 
 import { Actor, columns } from "./Actor.ts";
+import * as BundleOffers from "./BundleOffers.ts";
 import * as CartQuotes from "./CartQuotes.ts";
-import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Limits from "./Limits.ts";
-import type { Finding } from "./modules/Authority.ts";
 import { asked, first, inquiry, known, ofAccount, Office } from "./Operation.ts";
 import * as PanelChoices from "./PanelChoices.ts";
 import * as Premiums from "./Premiums.ts";
@@ -93,134 +86,26 @@ import * as Pricing from "./Pricing.ts";
 import * as Registration from "./Registration.ts";
 import * as Renewals from "./Renewals.ts";
 import { isWorkOfStaff } from "./Services.ts";
+import {
+  listed,
+  maybeTextFor,
+  offerFor,
+  searchTextsFor,
+  type Shopper,
+  shopperOf,
+  taxesFor,
+  textsFor,
+  unknown,
+  type Viewer,
+  type Visitor,
+} from "./Shoppers.ts";
 import * as StockWaits from "./StockWaits.ts";
 import { Tallies } from "./Tallies.ts";
-import * as Taxes from "./Taxes.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
 import * as Traits from "./Traits.ts";
 import * as UsagePrices from "./UsagePrices.ts";
 import * as Whois from "./Whois.ts";
 import * as WithdrawalRights from "./WithdrawalRights.ts";
-import { wordingFor } from "./Wording.ts";
-
-/** Who looks at the store, and how. */
-export interface Visitor extends ListLook {
-  /** The account that they are signed in to. */
-  readonly customerId: CustomerId | null;
-  /** What decides the taxes of somebody without one, as far as they have said it. */
-  readonly stranger?: Taxed;
-  /** Whether they may know of the credit of the account. */
-  readonly seesCredit?: boolean;
-  /** Whether they still choose what they want, so that nothing has been refused to them yet. */
-  readonly isUndecided?: boolean;
-  /** What an authority has just said of the number of that one. */
-  readonly finding?: Finding | null;
-}
-
-/** Whoever looks at prices, and how these are listed for them. */
-interface Viewer extends Pricing.Buyer {
-  readonly prices: ListLook["prices"];
-  /** Where a visitor is taken to be for the taxes. */
-  readonly country: CountryCode | null;
-}
-
-interface Shopper {
-  readonly buyer: Viewer;
-  readonly currency: Currency;
-}
-
-/** As long as somebody has not said where they are, they pay what people in the country of the operator do. */
-export const unknown: Taxed = { address: null, taxId: "", confirmedTaxId: null, taxExempt: false };
-
-/** A visitor pays in the currency that they have chosen, or in that of the place, and a customer in that of the account. */
-export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
-  customerId,
-  language,
-  currency: wanted,
-  country,
-  region,
-  prices,
-  stranger = country === undefined ? unknown : { ...unknown, address: { country, area: "" } },
-}: Visitor) {
-  const { read } = yield* Database;
-  const { settings, today } = yield* Office;
-  if (Predicate.isNotNull(customerId)) {
-    const { money, ...customer } = yield* asked(
-      read.query.customers.findFirst({ where: { id: customerId }, with: { money: true } }),
-    );
-    return {
-      buyer: { ...(yield* Pricing.buyerOf({ ...customer, language })), prices, country: null },
-      currency: Struct.pick(money, ["code", "decimals"]),
-    } satisfies Shopper;
-  }
-  const place = stranger.address?.country ?? companyCountry(settings);
-  const currency = Struct.pick(yield* Currencies.chosen(wanted, place), ["code", "decimals"]);
-  const { isServed, relief, taxes } = yield* Taxes.of(stranger);
-  return {
-    buyer: {
-      id: null,
-      currency: currency.code,
-      wording: wordingFor({ language, region: region ?? null, timeZone: null }, settings),
-      region: region ?? null,
-      groupId: null,
-      terms: { discount: Rate.zero, relief },
-      taxes,
-      isServed,
-      // Who orders registers on the same day.
-      billingDay: Pricing.billingDayOf(settings, today),
-      seesHidden: false,
-      prices,
-      country: place,
-    },
-    currency,
-  } satisfies Shopper;
-});
-
-/** Chooses for each text of the operator the language to show it in. */
-const textsFor =
-  ({ wording }: Pricing.Buyer) =>
-  (text: Translated) =>
-    wording.find(text) ?? { text: "", language: wording.language };
-
-/** The same for a text that need not be there. */
-const maybeTextFor =
-  ({ wording }: Pricing.Buyer) =>
-  (text: Translated): Found | null =>
-    wording.find(text) ?? null;
-
-/** What search engines are told in the language of the buyer, if the operator has written anything for them. */
-const searchTextsFor = ({ wording }: Pricing.Buyer, { description, title }: SearchTexts) => ({
-  title: wording.find(title)?.text ?? null,
-  description: wording.find(description)?.text ?? null,
-});
-
-/** An amount as it is listed, with the taxes of the reader in it or without them. */
-const listed = (
-  amount: Amount.Amount,
-  { prices, taxes }: Pick<Viewer, "prices" | "taxes">,
-  { taxable }: Taxable,
-): Amount.Amount => {
-  if (prices === undefined) return amount;
-  const { subtotal, total } = Tax.compute(taxes, [{ amount, taxable }]);
-  return prices === "with_taxes" ? total : subtotal;
-};
-
-/** What the reader is told of the taxes on what is listed. */
-const taxesFor = ({ country, prices, taxes, wording }: Viewer): ListedTaxes => ({
-  country,
-  areIncluded: prices === undefined ? taxes.inclusive : prices === "with_taxes",
-  levels: pipe(
-    [taxes.tax1, taxes.tax2],
-    Array.map(({ name, rate }) => ({ name: wording.translate(name), rate })),
-    Array.filter(({ name }) => name !== ""),
-  ),
-});
-
-/** What something costs whoever looks at it. */
-const offerFor = (cycle: Cycle.Cycle, fees: Fees, viewer: Viewer, what: Taxable): Offer => {
-  const { price, setup } = Pricing.charged(fees, viewer, what);
-  return { cycle, price: listed(price, viewer, what), setupFee: listed(setup, viewer, what) };
-};
 
 /** The cycles in which a product can be ordered, the shortest first, with what it costs the buyer. */
 const offersOf = (product: Pick<Pricing.Product, "taxable"> & Pricing.Sold, buyer: Viewer): ReadonlyArray<Offer> =>
@@ -271,6 +156,7 @@ const sectionOf = (
     readonly products: ReadonlyArray<Entry>;
   },
   compared: Compared,
+  bundles: StoreGroup["bundles"],
   buyer: Viewer,
 ): StoreGroup => {
   const textOf = textsFor(buyer);
@@ -302,6 +188,7 @@ const sectionOf = (
       traits: Array.map(traits, (trait) => ({ id: trait.id, name: textOf(trait.name) })),
     }),
     products,
+    bundles,
   };
 };
 
@@ -390,6 +277,7 @@ const sections = Effect.fnUntraced(function* (
     Array.map(Array.flatMap(found, Struct.get("products")), Struct.get("id")),
     buyer.currency,
   );
+  const bundlesIn = yield* BundleOffers.inGroups(Array.map(found, Struct.get("id")), buyer);
   const sold = Array.map(found, (group) => ({
     ...group,
     products: Array.getSomes(
@@ -397,7 +285,7 @@ const sections = Effect.fnUntraced(function* (
     ),
   }));
   return {
-    groups: Array.map(sold, (group) => sectionOf(group, compared, buyer)),
+    groups: Array.map(sold, (group) => sectionOf(group, compared, bundlesIn(group.id), buyer)),
     extras: extrasOf(Array.flatMap(sold, Struct.get("products")), buyer),
     taxes: taxesFor(buyer),
   };
@@ -416,7 +304,7 @@ export const sectionWith = Effect.fn("Store.sectionWith")(function* (
   return {
     currency,
     taxes: taxesFor(buyer),
-    group: sectionOf({ ...found, products: [priced(buyer.currency)] }, yield* Traits.inGroups([id]), buyer),
+    group: sectionOf({ ...found, products: [priced(buyer.currency)] }, yield* Traits.inGroups([id]), [], buyer),
     extras: [],
   } satisfies StoreSection;
 });
@@ -428,7 +316,7 @@ export const front = Effect.fn("Store.front")(function* (visitor: Visitor) {
   return {
     currency,
     ...listing,
-    groups: Array.filter(groups, ({ products }) => products.length > 0),
+    groups: Array.filter(groups, ({ bundles, products }) => products.length + bundles.length > 0),
   } satisfies Storefront;
 });
 
@@ -542,13 +430,11 @@ const broughtFrom = (
   return Array.isReadonlyArrayNonEmpty(extensions) ? { ...includedDomain, extensions } : null;
 };
 
-/** A product by its address, also one that is not listed, with everything that can be chosen for it. */
-export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor: Visitor) {
-  const { buyer, currency } = yield* shopperOf(visitor);
+/** A product with everything that can be chosen for it. */
+const detailsOf = Effect.fnUntraced(function* (found: Pricing.Product, { buyer, currency }: Shopper) {
   const { today } = yield* Office;
+  const { id } = found;
   const textOf = textsFor(buyer);
-  const { id } = yield* asked(standing(slug));
-  const found = yield* known(Pricing.findProduct(id, buyer.currency));
   const entry = yield* asked(Effect.succeed(Option.getOrUndefined(entryOf(found, buyer))));
   const group = yield* asked(Effect.succeed(found.group ?? undefined));
   const maybeTextOf = maybeTextFor(buyer);
@@ -597,6 +483,91 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
     ),
     usage: yield* UsagePrices.offersFor(found, buyer),
   } satisfies StoreProduct;
+});
+
+/** A product by its address, also one that is not listed. */
+export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor: Visitor) {
+  const shopper = yield* shopperOf(visitor);
+  const { id } = yield* asked(standing(slug));
+  return yield* detailsOf(yield* known(Pricing.findProduct(id, shopper.buyer.currency)), shopper);
+});
+
+/** What a bundle leaves to choose of a product in it, and what it has chosen, in words. */
+const bundledProduct = Effect.fnUntraced(function* (
+  { _tag, productId, ...given }: typeof BundleContent.cases.Product.Type,
+  hasDomain: boolean,
+  shopper: Shopper,
+) {
+  const { buyer } = shopper;
+  const { wording } = buyer;
+  const found = yield* known(Pricing.findProduct(productId, buyer.currency));
+  const { naming, sources, ...details } = yield* detailsOf(found, shopper);
+  const offers = Array.filter(details.offers, ({ cycle }) => given.cycle === null || cycle === given.cycle);
+  const isGiven = (id: OptionValueId) => Array.some(given.choices, ({ value }) => value === id);
+  const chosen = yield* Pricing.chosenFor(found, buyer, {
+    choices: given.choices,
+    cycle: given.cycle ?? details.offers[0].cycle,
+  });
+  const takesDomain = hasDomain && naming === "domain";
+  return {
+    _tag,
+    given,
+    takesDomain,
+    product: {
+      ...details,
+      offers: Array.isReadonlyArrayNonEmpty(offers) ? offers : details.offers,
+      // As many are ordered as the bundle has.
+      quantities: "one" as const,
+      naming: takesDomain ? null : naming,
+      sources: takesDomain ? [] : sources,
+      options: Array.filter(details.options, ({ values }) => !Array.some(values, ({ id }) => isGiven(id))),
+      addons: Array.filter(details.addons, ({ id }) => !Array.some(given.addons, (one) => one.productId === id)),
+    },
+    includes: [
+      ...Array.flatMap(chosen, ({ choice, label }) => (isGiven(choice.value) ? [label] : [])),
+      ...Array.flatMap(given.addons, (addon) =>
+        Array.flatMap(found.addons, ({ id, name }) =>
+          id === addon.productId ? [counted(wording, wording.translate(name), addon.quantity)] : [],
+        ),
+      ),
+    ],
+  };
+});
+
+/** What is left to choose of a part of a bundle. */
+const bundledPart = Effect.fnUntraced(function* (content: BundleContent, hasDomain: boolean, shopper: Shopper) {
+  const part: StoreBundlePart =
+    content._tag === "Domain" ? content : yield* bundledProduct(content, hasDomain, shopper);
+  return part;
+});
+
+/** A bundle by its address, also one that is in no section, with everything that can be chosen for its parts. */
+export const bundle = Effect.fn("Store.bundle")(function* (slug: Slug, visitor: Visitor) {
+  const { read } = yield* Database;
+  const shopper = yield* shopperOf(visitor);
+  const { buyer, currency } = shopper;
+  const textOf = textsFor(buyer);
+  const [found] = (yield* BundleOffers.find(eq(tables.bundles.slug, slug), buyer)).bundles;
+  const { description, endsOn, groupId, name, offer, parts, recurring, ...rest } = yield* asked(Effect.succeed(found));
+  const group =
+    groupId === null
+      ? undefined
+      : yield* read.query.productGroups.findFirst({ where: { id: groupId }, columns: { slug: true, name: true } });
+  const contents = Array.map(parts, Struct.get("content"));
+  const hasDomain = Array.some(contents, ({ _tag }) => _tag === "Domain");
+  return {
+    ...Struct.pick(rest, ["id", "slug"]),
+    name: textOf(name),
+    description: textOf(description),
+    group: group === undefined ? null : { slug: group.slug, name: textOf(group.name) },
+    currency,
+    taxes: taxesFor(buyer),
+    endsOn,
+    recurring,
+    offer,
+    // What nobody can order has nothing to choose, and may not even have a price.
+    parts: offer === null ? [] : yield* Effect.forEach(contents, (content) => bundledPart(content, hasDomain, shopper)),
+  } satisfies StoreBundle;
 });
 
 const mostRecommended = 3;

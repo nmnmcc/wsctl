@@ -11,6 +11,7 @@ import { ApplicationsLive, ArrivalsLive, ConsentsLive, PartingsLive } from "./Ap
 import { BackupsLive } from "./Backups.ts";
 import { BankLive } from "./Bank.ts";
 import { BillingLive, StaffBillingLive } from "./Billing.ts";
+import { StaffBundlesLive } from "./Bundles.ts";
 import { CampaignsLive, FollowUpsLive } from "./Campaigns.ts";
 import { CatalogLive } from "./Catalog.ts";
 import { ComparisonLive } from "./Comparison.ts";
@@ -103,6 +104,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     StaffAffiliatesLive,
     TrackingLinksLive,
     StaffTrackingLinksLive,
+    StaffBundlesLive,
     LogsLive,
     OverviewLive,
     HooksLive,

@@ -189,6 +189,7 @@ export const RecordKind = Schema.Literals([
   "ticketStatus",
   "tld",
   "trackingLink",
+  "bundle",
   "user",
 ]);
 export type RecordKind = typeof RecordKind.Type;

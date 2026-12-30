@@ -28,6 +28,7 @@ export const invoice: Messages["invoice"] = {
   setupFee: (name) => `${name}　初期費用`,
   unused: (name) => `${name}（未使用の日数）`,
   promotion: (code, name) => `プロモーション ${code}　${name}`,
+  bundle: (bundle, name) => `${bundle}：${name}`,
   registration: (domain, n) => `ドメイン登録 ${domain}（${n.text} 年）`,
   transfer: (domain, n) => `ドメイン移管 ${domain}（${n.text} 年延長）`,
   renewal: (domain, n) => `ドメイン更新 ${domain}（${n.text} 年）`,
@@ -188,6 +189,7 @@ export const records: Messages["records"] = {
   ticketStatus: "お問い合わせのステータス",
   tld: "ドメイン拡張子",
   trackingLink: "計測リンク",
+  bundle: "セット",
   user: "ユーザー",
 };
 

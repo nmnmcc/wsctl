@@ -40,6 +40,7 @@ import { Certificate, CertificateState, Leading } from "#domain/Hosted";
 import type {
   AdminId,
   AffiliateId,
+  BundleId,
   AwaitedForwardId,
   BillableId,
   CancelRequestId,
@@ -143,7 +144,18 @@ import {
 import type { Placed, PlacedRegistrant } from "../../Places.ts";
 import { bytes, day, id, instant, json, ownAmount, sealed } from "../columns.ts";
 import { searchable } from "../Search.ts";
-import { currencies, customerGroups, cycle, metric, products, promotions, servers, setup, tlds } from "./catalog.ts";
+import {
+  bundles,
+  currencies,
+  customerGroups,
+  cycle,
+  metric,
+  products,
+  promotions,
+  servers,
+  setup,
+  tlds,
+} from "./catalog.ts";
 import { actorKind, contacts, customers, users, payMethods } from "./customers.ts";
 import { gateways, registrars } from "./drivers.ts";
 import { admins, documentKind, isClosed, storeOf } from "./system.ts";
@@ -2419,6 +2431,27 @@ export const trackingLinks = snakeCase.table(
     unique("tracking_links_slug_taken").on(t.slug),
     index().on(t.promotionId),
     check("tracking_links_days", sql`${t.days} between 1 and 365`),
+  ],
+);
+
+/** How often an order has a bundle. A bundle that was ordered is not deleted. */
+export const orderBundles = snakeCase.table(
+  "order_bundles",
+  {
+    orderId: uuid()
+      .$type<OrderId>()
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    bundleId: uuid()
+      .$type<BundleId>()
+      .notNull()
+      .references(() => bundles.id),
+    times: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orderId, t.bundleId] }),
+    index().on(t.bundleId),
+    check("order_bundles_times", sql`${t.times} > 0`),
   ],
 );
 

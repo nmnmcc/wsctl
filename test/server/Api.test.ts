@@ -261,6 +261,7 @@ describe("The contract", () => {
       "store.front",
       "store.section",
       "store.product",
+      "store.bundle",
       "store.recommended",
       "store.directions",
       "store.extensions",

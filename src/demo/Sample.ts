@@ -13,6 +13,7 @@ import { ArticleTextInput } from "#domain/ArticleTexts";
 import { noAction, TicketPlanInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput, TrustedNetworkInput } from "#domain/Blocks";
+import { BundleInput } from "#domain/Bundles";
 import { CalendarEventInput } from "#domain/Calendar";
 import * as CalendarDate from "#domain/CalendarDate";
 import { CampaignInput } from "#domain/Campaigns";
@@ -1224,6 +1225,44 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   yield* Effect.forEach(promotions, (one) =>
     Effect.flatMap(given(PromotionInput, one), (payload) => catalog.addPromotion({ payload })),
   );
+  const bundle: typeof BundleInput.Encoded = {
+    name: {
+      en: "First website",
+      de: "Erste Website",
+      fr: "Premier site",
+      ja: "はじめてのウェブサイト",
+      "pt-BR": "Primeiro site",
+      "zh-Hans": "第一个网站",
+      "zh-Hant": "第一個網站",
+    },
+    slug: "first-website",
+    description: {
+      en: "A plan and a name of your own",
+      de: "Ein Tarif und ein eigener Name",
+      fr: "Une formule et un nom à vous",
+      ja: "プランと自分だけのドメイン",
+      "pt-BR": "Um plano e um nome só seu",
+      "zh-Hans": "一个套餐和一个属于您的域名",
+      "zh-Hant": "一個方案和一個屬於您的網域",
+    },
+    groupId: hosting.id,
+    parts: [
+      {
+        content: { _tag: "Product", productId: starter, cycle: null, quantity: 1, choices: [], addons: [] },
+        discount: { _tag: "Percent", rate: 20_000 },
+      },
+      {
+        content: { _tag: "Domain", extensions: ["com", "org"], kinds: ["register"], years: 1, extras: [] },
+        discount: { _tag: "Percent", rate: 50_000 },
+      },
+    ],
+    sums: null,
+    recurring: false,
+    startsOn: null,
+    endsOn: null,
+    maxUses: null,
+  };
+  yield* Effect.flatMap(given(BundleInput, bundle), (payload) => staff.staffBundles.add({ payload }));
   const link = { promotionId: null, days: 30 };
   const links: ReadonlyArray<typeof TrackingLinkInput.Encoded> = [
     { ...link, name: "Flyer at the trade fair", slug: "fair", target: "/domain-search" },

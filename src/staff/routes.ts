@@ -7,6 +7,7 @@ import { AffiliateFilter } from "#domain/Affiliates";
 import { BankEntryFilter } from "#domain/BankEntries";
 import { BillableFilter, BillableShelf } from "#domain/Billables";
 import { BooksEntryFilter, BooksYearFilter } from "#domain/Books";
+import { BundleFilter } from "#domain/Bundles";
 import { CalendarKind } from "#domain/Calendar";
 import { CalendarDate, Month } from "#domain/CalendarDate";
 import { MailingsFilter, MailState, ReaderKind } from "#domain/Campaigns";
@@ -49,6 +50,7 @@ import {
   BackupRunId,
   BillableId,
   BlockId,
+  BundleId,
   CalendarEventId,
   CampaignId,
   CannedReplyId,
@@ -958,6 +960,13 @@ export const StaffRoute = Route.union({
   }),
   Promotion: Route.make("/admin/promotions/:id", { params: { id: PromotionId } }),
   EditPromotion: Route.make("/admin/promotions/:id/edit", { params: { id: PromotionId } }),
+  Bundles: Route.make("/admin/bundles", { search: BundleFilter.fields }),
+  NewBundle: Route.make("/admin/bundles/new", {
+    /** The one that it is a copy of. */
+    search: { from: Schema.optionalKey(BundleId) },
+  }),
+  Bundle: Route.make("/admin/bundles/:id", { params: { id: BundleId } }),
+  EditBundle: Route.make("/admin/bundles/:id/edit", { params: { id: BundleId } }),
   /** Links that count who follows them, with the form for a new one in front of them. */
   TrackingLinks: Route.make("/admin/tracking-links", {
     search: { ...TrackingLinkFilter.fields, edit: Schema.optionalKey(Schema.Literal("new")) },
@@ -1463,6 +1472,10 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewPromotion: "catalog.change",
   Promotion: "catalog",
   EditPromotion: "catalog.change",
+  Bundles: "catalog",
+  NewBundle: "catalog.change",
+  Bundle: "catalog",
+  EditBundle: "catalog.change",
   TrackingLinks: "catalog",
   TrackingLink: "catalog",
   Extensions: "catalog",

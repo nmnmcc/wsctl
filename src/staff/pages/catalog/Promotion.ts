@@ -4,12 +4,11 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Columns } from "#components/Chart";
 import { Copyable } from "#components/Copyable";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Detail, Figures, Part, PartLink } from "#components/Record";
+import { Detail, Figures, Part } from "#components/Record";
 import { Facts } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -20,7 +19,6 @@ import type { SiteView } from "#domain/Site";
 
 import { commands, queries } from "../../Client.ts";
 import { RecordLog } from "../../History.ts";
-import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { taken } from "../../Taken.ts";
 import { Texts } from "../../Texts.ts";
@@ -28,6 +26,7 @@ import { Visit } from "../../Visit.ts";
 import { GetCatalogChoices, ListProducts } from "./Parts.ts";
 import { GetPromotion } from "./PromotionForm.ts";
 import { domainsOf, lastingOf, periodOf, PromotionState } from "./PromotionParts.ts";
+import { latest, LatestOrders, SoldTable, Span } from "./UseParts.ts";
 
 class GetPromotionUse extends UiHttpApi.QueryService<GetPromotionUse>()("staff/GetPromotionUse", {
   ...queries,
@@ -78,9 +77,6 @@ const linkWith = ({ url }: Pick<SiteView, "url">, { code, domains }: PromotionVi
   ).href;
 };
 
-/** As many of its orders are shown. The list of orders has them all. */
-const latest = 5;
-
 export const Promotion = Html.component({
   name: "Promotion",
   props: Schema.Struct({ route: StaffRoute.subset(["Promotion"]) }),
@@ -99,7 +95,7 @@ export const Promotion = Html.component({
     orders: {
       query: ListPromotedOrders,
       args: ({ props: { route }, reads: { visit } }) =>
-        visit.sees("Orders") ? { query: { promotionId: route.params.id } } : undefined,
+        visit.sees("Orders") ? { query: { promotionId: route.params.id, limit: latest } } : undefined,
     },
   },
 })
@@ -113,56 +109,12 @@ export const Promotion = Html.component({
       const own = catalog.promotions;
       const { choices, orders, products, promotion: wanted, use } = h.queries;
 
-      const Used = ({ income, off, sold, span: { parts, step } }: PromotionUse) => [
-        Array.some(parts, ({ orders: count }) => count > 0) &&
-          Part(
-            h,
-            { title: step === "day" ? own.byDay : own.byMonth },
-            Columns(
-              h,
-              words,
-              titles.Orders,
-              Array.map(parts, ({ from, orders: count }) => ({
-                label: step === "day" ? format.dayInShort(from) : format.monthInShort(from),
-                value: count,
-                written: format.number(count),
-              })),
-            ),
-          ),
+      const Used = ({ income, off, sold, span }: PromotionUse) => [
+        Span(h, words, span, { ...own, label: titles.Orders, countOf: ({ orders: count }) => count }),
         Part(
           h,
           { title: own.items },
-          Table(h, words, {
-            rows: sold,
-            key: ({ cycle, extension, product, years }) =>
-              `${product === null ? "" : words.translate(product)} ${extension ?? ""} ${cycle ?? ""} ${years ?? ""}`,
-            empty: { text: messages.common.none, add: null },
-            columns: [
-              {
-                name: titles.Product,
-                cell: ({ extension, product }) =>
-                  product !== null ? words.translate(product) : extension === null ? "–" : format.host(extension),
-              },
-              {
-                name: catalog.products.cycle,
-                cell: ({ cycle, years }) =>
-                  cycle !== null
-                    ? messages.vocabulary.cycle[cycle]
-                    : years === null
-                      ? "–"
-                      : catalog.extensions.years(format.count(years)),
-              },
-              { name: titles.Orders, isNumber: true, cell: ({ orders: count }) => format.number(count) },
-              { name: own.given, isNumber: true, cell: (line) => format.money(line.off) },
-              { name: own.income, isNumber: true, cell: (line) => format.money(line.income) },
-            ],
-            sums: Array.isReadonlyArrayNonEmpty(sold)
-              ? [
-                  { label: own.given, value: format.money(off), isTotal: false },
-                  { label: own.income, value: format.money(income), isTotal: true },
-                ]
-              : [],
-          }),
+          SoldTable(h, words, texts, { income, sold }, { name: own.given, all: off, of: (line) => line.off }),
         ),
       ];
 
@@ -314,42 +266,7 @@ export const Promotion = Html.component({
               },
               visit.may("reports.promotions") &&
                 Loaded(h, words, use, (known) => h.div.class("stack stack-l").children(...Used(known))),
-              visit.sees("Orders") &&
-                uses > 0 &&
-                Part(
-                  h,
-                  {
-                    title: titles.Orders,
-                    more: PartLink(h, words, {
-                      href: StaffRoute.Orders.href({ search: { promotionId: id } }),
-                      label: messages.common.seeAll,
-                      of: titles.Orders,
-                    }),
-                  },
-                  Loaded(h, words, orders, ({ entries }) =>
-                    Table(h, words, {
-                      rows: Array.take(entries, latest),
-                      key: (order) => order.id,
-                      empty: { text: messages.common.none, add: null },
-                      columns: [
-                        {
-                          name: titles.Order,
-                          cell: (order) =>
-                            h.a
-                              .attr("href", StaffRoute.Order.href({ params: { id: order.id } }))
-                              .children(order.number),
-                        },
-                        { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
-                        { name: texts.sales.orderedOn, cell: ({ placedOn }) => format.day(placedOn) },
-                        {
-                          name: catalog.charges.amount,
-                          isNumber: true,
-                          cell: ({ total }) => format.money(total),
-                        },
-                      ],
-                    }),
-                  ),
-                ),
+              visit.sees("Orders") && uses > 0 && LatestOrders(h, words, texts, visit, orders, { promotionId: id }),
               visit.sees("Log") && RecordLog(h, { props: { id } }),
             ),
         });

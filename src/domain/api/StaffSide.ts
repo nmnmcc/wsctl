@@ -4,6 +4,7 @@ import { HttpApi } from "effect/http-api";
 import { ApplicationsApi } from "./Applications.ts";
 import { BackupsApi } from "./Backups.ts";
 import { BankApi } from "./Bank.ts";
+import { StaffBundlesApi } from "./Bundles.ts";
 import { CampaignsApi, FollowUpsApi } from "./Campaigns.ts";
 import { CatalogApi } from "./Catalog.ts";
 import { ComparisonApi } from "./Comparison.ts";
@@ -88,6 +89,7 @@ const staff = HttpApi.make("staff")
     StaffBillingApi,
     StaffAffiliatesApi,
     StaffTrackingLinksApi,
+    StaffBundlesApi,
     LogsApi,
     OverviewApi,
     HooksApi,

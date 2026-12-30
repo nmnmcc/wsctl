@@ -162,6 +162,7 @@ export const catalog = {
     continuing: "Services that continue",
     pendingOrders: "Orders to accept, unchanged",
     namedBy: "Promotions for this product, unchanged",
+    inBundles: "Bundles with this product, unchanged",
     draftNotice: "Draft, not in the store yet",
     unpublished: "Unpublished",
     unpublishedChanges: "Unpublished changes",
@@ -420,6 +421,32 @@ export const catalog = {
       copy: "Copy codes",
       show: "Show codes",
     },
+  },
+  bundles: {
+    /** What the search looks through. */
+    sought: "Name, address",
+    contents: "Contents",
+    part: (number: string): string => `Part ${number}`,
+    addProduct: "Add product",
+    addDomain: "Add domain",
+    /** Of what the bundle does not say itself. */
+    open: "Customer’s choice",
+    addons: "Included add-ons",
+    pricing: { label: "Price", sum: "One price for the bundle", parts: "Discount on each part" },
+    price: "Bundle price",
+    priceHint: "Empty: not sold in this currency",
+    noGroup: "None, only by link",
+    /** What the parts cost by themselves, and what they cost together. */
+    apart: "Separately",
+    within: "In the bundle",
+    /** Where customers can choose something that costs more. */
+    least: (price: string): string => `from ${price}`,
+    trial: "Prices",
+    missing: "Not sold in this currency",
+    link: "Link to the bundle",
+    items: "Ordered with this bundle",
+    endQuestion: (name: string): string => `End “${name}”`,
+    endConsequence: "Nobody can order the bundle any more; agreed renewals keep their price",
   },
   trackingLinks: {
     add: "New tracking link",
