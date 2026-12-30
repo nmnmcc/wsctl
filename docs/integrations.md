@@ -1631,3 +1631,35 @@ tells no reason when a delivery fails, so **Failed** says only that it did. Its 
 The page of the access point says how many documents arrived and how many failed among those that it was given this month,
 for how many customers it is there, and names the last ten documents with how long each took. Only staff who may see invoices
 see that.
+
+## Programs for accounting
+
+They get [each invoice, credit note and debit note](operating.md#straight-into-a-program-for-accounting) as soon as it is
+issued. There is one so far: [Lexware Office](https://www.lexware.de), which was called lexoffice before and is for companies in Germany.
+
+Make an API key at [app.lexware.de/addons/public-api](https://app.lexware.de/addons/public-api), with access to contacts, vouchers, files
+and the profile, and enter it with **Settings → All connections → New connection**. wsctl asks for nothing else: whether you
+are a small business, and where you tax sales to private persons elsewhere in the European Union, it reads from
+Lexware Office itself.
+
+Each document becomes a voucher there, with its PDF. It stays open until you assign its payment in Lexware Office, whose API
+takes no payments. Whoever pays becomes a contact. A contact that you have already is used if it has the same email
+address and the same name, and it then gets the address, the phone number and the VAT number that wsctl has. One with several
+addresses, email addresses, phone numbers or persons is left as it is, as Lexware Office lets nobody else change it.
+
+| Sold to                                                                 | Category at Lexware Office                              |
+| ----------------------------------------------------------------------- | ------------------------------------------------------- |
+| anyone, by a small business                                             | Einnahmen als Kleinunternehmer                          |
+| Germany, or with your taxes outside the European Union                  | Dienstleistungen                                        |
+| companies elsewhere in the European Union, who owe the tax              | Fremdleistungen §13b                                    |
+| others elsewhere in the European Union, if you tax them as in Germany   | Elektronische Dienstleistungen                          |
+| others elsewhere in the European Union, if you tax them where they live | Elektronische Dienstleistung in EU-Land steuerpflichtig |
+| outside the European Union, without taxes                               | Dienstleistungen an Drittländer                         |
+
+Have your tax adviser look at the first ones of each kind. Lexware Office keeps books in euros only, so documents in other
+currencies do not go there. Documents with two different taxes, with a payment in advance beside other things, or for which a
+company in Germany owes the tax have no place there that wsctl could know. They are among the
+[failed jobs](operating.md#work-in-the-background), and you enter them there by hand.
+
+> **This was never tried with a real Lexware Office.** It is written from the [public reference of its
+> API](https://developers.lexware.io/docs/).

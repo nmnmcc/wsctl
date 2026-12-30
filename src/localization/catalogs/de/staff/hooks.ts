@@ -134,6 +134,8 @@ export const hooks: StaffTexts["hooks"] = {
     DisputeOpened: "Zahlung angefochten",
     DisputeChanged: "Status einer Zahlungsanfechtung geändert",
     DeliveryChanged: "Zustellung einer E-Rechnung über Peppol geändert",
+    DocumentSubmitted: "Dokument in einem Buchhaltungsprogramm erfasst",
+    EarlierDocumentsSubmitted: "Frühere Dokumente an ein Buchhaltungsprogramm übergeben",
     DisputeAnswered: "Nachweise zu einer Zahlungsanfechtung gespeichert",
     DisputeAccepted: "Zahlungsanfechtung anerkannt",
     DraftCreated: "Rechnungsentwurf angelegt",

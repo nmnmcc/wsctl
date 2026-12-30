@@ -129,6 +129,8 @@ export const hooks: StaffTexts["hooks"] = {
     DisputeOpened: "支払いへの異議申し立て",
     DisputeChanged: "異議申し立ての状況の変更",
     DeliveryChanged: "Peppol での電子請求書の配信状況の変更",
+    DocumentSubmitted: "会計ソフトへの書類の登録",
+    EarlierDocumentsSubmitted: "会計ソフトへの過去の書類の送信",
     DisputeAnswered: "異議申し立てへの証拠の提出",
     DisputeAccepted: "異議申し立ての受け入れ",
     DraftCreated: "請求書の下書きの作成",

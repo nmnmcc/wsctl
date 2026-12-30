@@ -30,6 +30,7 @@ import type { AccountKind, ModuleInput, ModuleName, ModuleSettings, ModuleView }
 import { mailDomainOf } from "#domain/Text";
 
 import * as Applications from "./Applications.ts";
+import * as Bookkeeping from "./Bookkeeping.ts";
 import { dayIn } from "./Books.ts";
 import * as ConnectionSecrets from "./ConnectionSecrets.ts";
 import * as ConnectionTests from "./ConnectionTests.ts";
@@ -324,6 +325,7 @@ export const standing = Effect.gen(function* () {
     ...(yield* signIns(tested)),
     ...(yield* applications(tested)),
     ...(yield* modules("accessPoint", Modules.accessPointList, tested)),
+    ...(yield* modules("bookkeeper", Modules.bookkeeperList, tested)),
     ...(yield* modules("authority", Modules.authorityList, tested)),
     ...(yield* modules("rateSource", Modules.rateSourceList, tested)),
     ...(yield* modules("relay", Modules.relayList, tested)),
@@ -569,6 +571,7 @@ export const account = Effect.fn("Connections.account")(function* (kind: Account
       formerUntil: yield* Modules.formerUntil(kind, name),
       funds: kind === "registrar" ? yield* Funds.view(name) : null,
       documents: kind === "accessPoint" ? yield* Peppol.carriedBy(name) : null,
+      submitted: kind === "bookkeeper" ? yield* Bookkeeping.submittedTo(name) : null,
     },
   } satisfies AccountConnection;
 });
@@ -660,6 +663,7 @@ const saves = {
   rateSource: Modules.saveRateSource,
   relay: Modules.saveRelay,
   assessor: Modules.saveAssessor,
+  bookkeeper: Modules.saveBookkeeper,
   connector: Modules.saveConnector,
 } as const;
 

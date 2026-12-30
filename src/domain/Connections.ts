@@ -13,6 +13,7 @@ import { AccountKind, AccountView, ModuleName, Words } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { CarriedDocuments } from "./Peppol.ts";
 import type { Permission } from "./Permission.ts";
+import { SubmittedDocuments } from "./Submissions.ts";
 import { ProviderKind } from "./Vocabulary.ts";
 
 /** One of them, by what it is. */
@@ -41,6 +42,7 @@ export const ConnectionKind = Schema.Literals([
   "hook",
   "signIn",
   "accessPoint",
+  "bookkeeper",
   "authority",
   "rateSource",
   "assessor",
@@ -189,6 +191,8 @@ export const AccountStanding = Schema.Struct({
   funds: Schema.NullOr(RegistrarFunds),
   /** What an access point has delivered. */
   documents: Schema.NullOr(CarriedDocuments),
+  /** What a program for accounting has got. */
+  submitted: Schema.NullOr(SubmittedDocuments),
 });
 export type AccountStanding = typeof AccountStanding.Type;
 

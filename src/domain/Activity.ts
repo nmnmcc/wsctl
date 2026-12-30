@@ -126,6 +126,7 @@ export const RecordKind = Schema.Literals([
   "rateSource",
   "relay",
   "assessor",
+  "bookkeeper",
   "connector",
   "admin",
   "affiliate",
@@ -339,6 +340,14 @@ export const Activity = Schema.TaggedUnion({
     correction: Schema.NullOr(Schema.Struct({ kind: CorrectionKind, number: Text })),
     state: DeliveryState,
   },
+  /** The invoice, or one of its credit and debit notes, is in the books of a program for accounting. */
+  DocumentSubmitted: {
+    ...Invoice,
+    correction: Schema.NullOr(Schema.Struct({ kind: CorrectionKind, number: Text })),
+    program: Text,
+  },
+  /** A program for accounting is to get the documents that it lacks since a day. */
+  EarlierDocumentsSubmitted: { program: Text, since: CalendarDate, count: Schema.Int },
   /** Evidence was written down. Until it is submitted, it can still change. */
   DisputeAnswered: { ...Dispute, isSubmitted: Schema.Boolean },
   DisputeAccepted: Dispute,

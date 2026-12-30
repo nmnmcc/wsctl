@@ -34,6 +34,7 @@ import {
   type AccountKind,
   type AccountView,
   type AuthorityName,
+  type BookkeeperName,
   type GatewayName,
   type GatewayView,
   Merchant,
@@ -60,6 +61,7 @@ import * as tables from "./database/schema/index.ts";
 import type { AccessPoint } from "./modules/AccessPoint.ts";
 import type { Assessor } from "./modules/Assessor.ts";
 import type { Authority } from "./modules/Authority.ts";
+import type { Bookkeeper } from "./modules/Bookkeeper.ts";
 import type { Connector } from "./modules/Connector.ts";
 import type { RateSource } from "./modules/ExchangeRates.ts";
 import type { Gateway, GatewayModule, Nature as GatewayNature } from "./modules/Gateway.ts";
@@ -241,6 +243,7 @@ const trials = {
   rateSource: ({ latest, trial }: RateSource) => trial ?? Effect.asVoid(latest),
   relay: ({ trial }: Relay) => trial,
   assessor: ({ trial }: Assessor) => trial,
+  bookkeeper: ({ trial }: Bookkeeper) => trial,
   connector: ({ trial }: Connector) => trial ?? undefined,
 } as const;
 
@@ -477,6 +480,11 @@ export const saveAssessor = Effect.fn("Modules.saveAssessor")(function* (input: 
   yield* saveForm("assessor", modules, input, trials.assessor, nothingMore);
 });
 
+export const saveBookkeeper = Effect.fn("Modules.saveBookkeeper")(function* (input: ModuleInput) {
+  const { bookkeeper: modules } = yield* Registry;
+  yield* saveForm("bookkeeper", modules, input, trials.bookkeeper, nothingMore);
+});
+
 export const saveConnector = Effect.fn("Modules.saveConnector")(function* (input: ModuleInput) {
   const { connector: modules } = yield* Registry;
   yield* saveForm("connector", modules, input, trials.connector, nothingMore);
@@ -543,6 +551,7 @@ export const replaceSecret = Effect.fn("Modules.replaceSecret")(function* (
     rateSource: () => change(registry.rateSource, trials.rateSource),
     relay: () => change(registry.relay, trials.relay),
     assessor: () => change(registry.assessor, trials.assessor),
+    bookkeeper: () => change(registry.bookkeeper, trials.bookkeeper),
     connector: () => change(registry.connector, trials.connector),
   };
   yield* changes[kind]();
@@ -608,7 +617,7 @@ export const accessPointList = viewsOf("accessPoint").pipe(Effect.withSpan("Modu
 export const rateSourceList = viewsOf("rateSource").pipe(Effect.withSpan("Modules.rateSourceList"));
 export const relayList = viewsOf("relay").pipe(Effect.withSpan("Modules.relayList"));
 export const assessorList = viewsOf("assessor").pipe(Effect.withSpan("Modules.assessorList"));
-
+export const bookkeeperList = viewsOf("bookkeeper").pipe(Effect.withSpan("Modules.bookkeeperList"));
 export const connectorList = viewsOf("connector").pipe(Effect.withSpan("Modules.connectorList"));
 
 /** What the operator switches on at a provider, unless wsctl does. It does so for whoever may leave the setting empty. */
@@ -656,6 +665,7 @@ export const account = Effect.fn("Modules.account")(function* (kind: AccountKind
     accessPoint: accessPoints,
     assessor: assessors,
     authority: authorities,
+    bookkeeper: bookkeepers,
     connector: connectors,
     gateway: gateways,
     rateSource: rateSources,
@@ -682,6 +692,7 @@ export const account = Effect.fn("Modules.account")(function* (kind: AccountKind
     rateSource: () => plainly(rateSources),
     relay: () => plainly(relays),
     assessor: () => plainly(assessors),
+    bookkeeper: () => plainly(bookkeepers),
     connector: () => plainly(connectors),
   } satisfies Record<AccountKind, unknown>;
   const view: AccountView = yield* views[kind]();
@@ -917,6 +928,7 @@ const known = Effect.gen(function* () {
     accessPoint,
     assessor: assessors,
     authority: authorities,
+    bookkeeper: bookkeepers,
     connector: connectors,
     gateway: gateways,
     panel,
@@ -944,6 +956,7 @@ const known = Effect.gen(function* () {
       ...Array.map(among("rateSource", rateSources), called("rateSource")),
       ...Array.map(among("relay", relays), called("relay")),
       ...Array.map(among("assessor", assessors), called("assessor")),
+      ...Array.map(among("bookkeeper", bookkeepers), called("bookkeeper")),
       ...Array.map(among("connector", connectors), called("connector")),
     ],
   };
@@ -1017,6 +1030,19 @@ export const assessorInUse = Effect.gen(function* () {
 
 export const assessor = Effect.fn("Modules.assessor")(function* (name: ModuleName) {
   return yield* chosen(name, "assessor", (yield* Registry).assessor);
+});
+
+/** The programs for accounting that are in use, by their names, with the currencies that they take. */
+export const bookkeepersInUse = Effect.gen(function* () {
+  const { bookkeeper: modules } = yield* Registry;
+  const names = yield* offeredOf("bookkeeper", modules.values());
+  return Array.filterMap(modules.values(), ({ name, nature }) =>
+    Array.contains(names, name) ? Result.succeed({ name, ...nature }) : Result.failVoid,
+  );
+}).pipe(Effect.withSpan("Modules.bookkeepersInUse"));
+
+export const bookkeeper = Effect.fn("Modules.bookkeeper")(function* (name: BookkeeperName) {
+  return yield* chosen(name, "bookkeeper", (yield* Registry).bookkeeper);
 });
 
 /** A connector that is in use, if it is. */
@@ -1174,6 +1200,7 @@ export const attempt = Effect.fn("Modules.attempt")(function* (
     rateSource: () => those(registry.rateSource, trials.rateSource),
     relay: () => those(registry.relay, trials.relay),
     assessor: () => those(registry.assessor, trials.assessor),
+    bookkeeper: () => those(registry.bookkeeper, trials.bookkeeper),
     connector: () => those(registry.connector, trials.connector),
   };
   return yield* attempts[kind]();
@@ -1190,6 +1217,7 @@ export const test = Effect.fn("Modules.test")(function* (kind: AccountKind, name
     rateSource: () => testOf(kind, registry.rateSource, name, trials.rateSource),
     relay: () => testOf(kind, registry.relay, name, trials.relay),
     assessor: () => testOf(kind, registry.assessor, name, trials.assessor),
+    bookkeeper: () => testOf(kind, registry.bookkeeper, name, trials.bookkeeper),
     connector: () => testOf(kind, registry.connector, name, trials.connector),
   };
   return yield* tests[kind]();

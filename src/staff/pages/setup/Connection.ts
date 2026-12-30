@@ -20,6 +20,7 @@ import { TimelineEntry } from "#domain/Logs";
 import {
   AccountKind,
   type AccountView,
+  BookkeeperName,
   type Field,
   FormerFor,
   ModuleName,
@@ -41,7 +42,9 @@ import { CarriedPart, carriedFigures } from "./CarriedParts.ts";
 import { LastDays, LastTest, State } from "./ConnectionParts.ts";
 import { ConnectionTest } from "./ConnectionTest.ts";
 import { Credentials } from "./Credentials.ts";
+import { EarlierDocumentsForm } from "./EarlierDocuments.ts";
 import { FundsParts, fundsFigures } from "./FundsParts.ts";
+import { SubmittedPart, submittedFigures } from "./SubmittedParts.ts";
 
 class GetAccount extends UiHttpApi.QueryService<GetAccount>()("staff/GetAccount", {
   ...queries,
@@ -129,12 +132,13 @@ export const Connection = Html.component({
 
       const figures = (
         { isTest }: AccountView,
-        { documents, funds, succeededAt, today, took: average }: AccountStanding,
+        { documents, funds, submitted, succeededAt, today, took: average }: AccountStanding,
       ) =>
         Figures(h, [
           [own.succeededAt, succeededAt === null ? "–" : Moment(h, words, succeededAt)],
           ...(funds === null ? [] : fundsFigures(h, words, texts, funds)),
           ...(documents === null ? [] : carriedFigures(h, words, texts, documents)),
+          ...(submitted === null ? [] : submittedFigures(h, words, texts, visit, submitted)),
           [own.callsToday, format.number(today.calls)],
           [own.unanswered, format.number(today.unanswered)],
           [own.averageTime, average === null ? "–" : took(average)],
@@ -147,26 +151,36 @@ export const Connection = Html.component({
           const value = settings?.[setting];
           if (value === undefined || (occasion !== null && settings?.[occasion.setting] !== occasion.is)) return [];
           const text = settingText(words, field, value);
-          return [[translate(label), text] as const];
+          return text === null || text === "" ? [] : [[translate(label), text] as const];
         });
-        return h.section.class("card stack").children(
-          h.h2(own.configuration),
-          Facts(h, [
-            [own.merchant, merchant],
-            ...told,
-            [
-              own.noticesTo,
-              notifications === null
-                ? null
-                : Copyable(h, {
-                    key: "notices",
-                    props: { text: addressIn(visit.site, notificationsPath(name)) },
-                  }),
-            ],
-          ]),
-          kind === "gateway" &&
-            h.p(h.a.attr("href", StaffRoute.Ways.href({ search: { edit: name } })).children(texts.titles.Ways)),
-          kind === "registrar" && h.p(h.a.attr("href", StaffRoute.Extensions.href()).children(texts.titles.Extensions)),
+        const further =
+          kind === "gateway"
+            ? h.a.attr("href", StaffRoute.Ways.href({ search: { edit: name } })).children(texts.titles.Ways)
+            : kind === "registrar"
+              ? h.a.attr("href", StaffRoute.Extensions.href()).children(texts.titles.Extensions)
+              : null;
+        // Many are told a key and nothing else, which is among the credentials.
+        const isEmpty =
+          further === null && merchant === null && notifications === null && Array.isReadonlyArrayEmpty(told);
+        return (
+          !isEmpty &&
+          h.section.class("card stack").children(
+            h.h2(own.configuration),
+            Facts(h, [
+              [own.merchant, merchant],
+              ...told,
+              [
+                own.noticesTo,
+                notifications === null
+                  ? null
+                  : Copyable(h, {
+                      key: "notices",
+                      props: { text: addressIn(visit.site, notificationsPath(name)) },
+                    }),
+              ],
+            ]),
+            further !== null && h.p(further),
+          )
         );
       };
 
@@ -295,11 +309,19 @@ export const Connection = Html.component({
                     credentials(account, standing),
                     standing.funds !== null && FundsParts(h, words, texts, standing.funds, name),
                     standing.documents !== null && CarriedPart(h, words, texts, visit, standing.documents),
+                    standing.submitted !== null && SubmittedPart(h, words, texts, visit, standing.submitted, name),
                     !account.isMute && visit.sees("Log") && calls(),
                     Front(h, {
                       props: { title: search.edit === undefined ? null : label, name: "edit" },
                       slots: { form: search.edit === undefined ? null : form(account) },
                     }),
+                    kind === "bookkeeper" &&
+                      Front(h, {
+                        props: { title: search.earlier === undefined ? null : own.submitted.earlier, name: "earlier" },
+                        slots: {
+                          form: EarlierDocumentsForm(h, { props: { name: BookkeeperName.make(name) } }),
+                        },
+                      }),
                     Front(h, {
                       props: {
                         title: secret === undefined ? null : own.replacing(labelOf(account, secret)),

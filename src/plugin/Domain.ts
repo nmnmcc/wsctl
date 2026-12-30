@@ -1,12 +1,14 @@
 /**
- * What modules read of wsctl and write back: languages, countries, addresses,
- * days, texts in several languages, and the forms of names and addresses.
+ * What modules read of wsctl and write back: languages, countries, those of
+ * the European Union, addresses, days, texts in several languages, and the
+ * forms of names and addresses.
  *
  * @since 0.1.0
  */
 export type { Address } from "#domain/Address";
 export { CalendarDate } from "#domain/CalendarDate";
 export { TransferStep } from "#domain/Domains";
+export { memberStates } from "#domain/EuropeanUnion";
 export * as Days from "#domain/CalendarDate";
 export type { ServiceId } from "#domain/Ids";
 export { Language } from "#domain/Language";

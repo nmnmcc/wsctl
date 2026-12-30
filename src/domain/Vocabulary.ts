@@ -140,6 +140,10 @@ export type Standing = typeof Standing.Type;
 export const DocumentKind = Schema.Literals(["invoice", "proforma", "credit_note", "debit_note"]);
 export type DocumentKind = typeof DocumentKind.Type;
 
+/** The documents by which customers owe more or less. A pro forma invoice only asks for money. */
+export const BillKind = DocumentKind.pick(["invoice", "credit_note", "debit_note"]);
+export type BillKind = typeof BillKind.Type;
+
 /** What counts up without gaps: each kind of document by its sequence, and the tickets. */
 export const Counter = Schema.Literals([...DocumentKind.literals, "ticket"]);
 export type Counter = typeof Counter.Type;

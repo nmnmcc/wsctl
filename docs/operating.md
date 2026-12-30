@@ -774,7 +774,29 @@ Each month has two files:
   documents in it come to together. Book the rest by hand. Its texts are German, and its signs those of Windows-1252, which DATEV reads
   by default. All customers share the account of what they owe, as wsctl does not number them as debtors.
 
-No other format is written.
+No other format is written. A program for accounting that wsctl speaks to gets the documents themselves instead.
+
+### Straight into a program for accounting
+
+wsctl can enter each invoice, credit note and debit note into the program with which you keep your books, with its PDF and
+whoever pays it. [Lexware Office](integrations.md#programs-for-accounting) comes with wsctl, and a
+[plugin](plugins.md#a-program-for-accounting) can bring another one. Set it up with **Settings → All connections → New
+connection**. From then on each document goes there once it is issued, mostly within a few minutes, and only once.
+
+- **Send earlier documents** on the page of the program has it get those that it lacks since a day of your choice, such as
+  the first of the year. It needs **Change** of billing.
+- The page says how many documents were entered this month, how many wait, and how many failed, and names the last ten with a
+  link to each in the program. Only staff who may see invoices see that.
+- A document that the program refuses is among the [failed jobs](#work-in-the-background), with the reason in the words of the program.
+  Have it tried again there once the reason is gone, or enter it by hand. If the program does not answer, wsctl asks
+  again for some hours before it gives up.
+- Whoever pays is known there as they are in wsctl now, and is brought up to date with each document. Of a customer who was
+  [erased](security.md#erasing-a-customer) the program only learns what the document says.
+- If you use several programs, each of them gets every document.
+
+Not everything goes there: no payments, no drafts and pro forma invoices, no invoices that only sell credit, as that is no revenue, and
+no documents in a currency in which the program keeps no books. The page of the program does not count these. Use either this or the
+files above for the same months, or everything is booked twice.
 
 ## Tax returns
 

@@ -178,6 +178,9 @@ export type DeliveryId = typeof DeliveryId.Type;
 export const DeliveryStepId = id().pipe(Schema.brand("DeliveryStepId"));
 export type DeliveryStepId = typeof DeliveryStepId.Type;
 
+export const SubmissionId = id().pipe(Schema.brand("SubmissionId"));
+export type SubmissionId = typeof SubmissionId.Type;
+
 export const InvoiceItemId = id().pipe(Schema.brand("InvoiceItemId"));
 export type InvoiceItemId = typeof InvoiceItemId.Type;
 

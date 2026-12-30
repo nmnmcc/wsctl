@@ -693,6 +693,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxRates: "采用公布的税率",
     costs: "从注册商读取域名后缀的成本",
     deliver: "通过 Peppol 送达电子账单",
+    submit: "向会计软件发送单据",
     mail: "发送邮件",
     mailbox: "读取邮箱",
     file: "接收邮件",
@@ -756,6 +757,11 @@ export const vocabulary: Messages["vocabulary"] = {
     waiting: "等待中",
     transit: "传送中",
     delivered: "已送达",
+    failed: "失败",
+  },
+  submissionState: {
+    waiting: "等待中",
+    entered: "已录入",
     failed: "失败",
   },
   machineAction: {

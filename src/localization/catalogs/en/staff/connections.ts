@@ -13,6 +13,7 @@ export const connections = {
     hook: "Chat and webhooks",
     signIn: "Sign-in services",
     accessPoint: "Access points",
+    bookkeeper: "Accounting",
     authority: "Tax authorities",
     rateSource: "Exchange rates",
     assessor: "Fraud checks",
@@ -37,6 +38,19 @@ export const connections = {
     givenAt: "Handed over",
     took: "Time taken",
     state: "Status",
+  },
+  /** What a program for accounting has got. */
+  submitted: {
+    entered: "Entered this month",
+    waiting: "Waiting",
+    failed: "Failed",
+    earlier: "Send earlier documents",
+    since: "Issued since",
+    send: "Send documents",
+    ordered: (count: Count) =>
+      plural(count, { one: `Sending ${count.text} document`, other: `Sending ${count.text} documents` }),
+    nothing: "No documents missing",
+    open: "Open in the program",
   },
   states: {
     good: "Working",

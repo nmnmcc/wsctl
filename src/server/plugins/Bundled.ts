@@ -15,6 +15,7 @@ import hestiacpPlugin from "@nmnmcc/wsctl-hestiacp";
 import hetznerPlugin from "@nmnmcc/wsctl-hetzner";
 import hmrcPlugin from "@nmnmcc/wsctl-hmrc";
 import interworxPlugin from "@nmnmcc/wsctl-interworx";
+import lexwarePlugin from "@nmnmcc/wsctl-lexware";
 import minfraudPlugin from "@nmnmcc/wsctl-minfraud";
 import molliePlugin from "@nmnmcc/wsctl-mollie";
 import namecheapPlugin from "@nmnmcc/wsctl-namecheap";
@@ -54,6 +55,7 @@ const plugins = [
   ["@nmnmcc/wsctl-hmrc", hmrcPlugin],
   ["@nmnmcc/wsctl-open-exchange-rates", openExchangeRatesPlugin],
   ["@nmnmcc/wsctl-postmark", postmarkPlugin],
+  ["@nmnmcc/wsctl-lexware", lexwarePlugin],
   ["@nmnmcc/wsctl-minfraud", minfraudPlugin],
   ["@nmnmcc/wsctl-cpanel", cpanelPlugin],
   ["@nmnmcc/wsctl-plesk", pleskPlugin],

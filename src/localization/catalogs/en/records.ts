@@ -230,6 +230,15 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `Invoice ${number} through Peppol: ${vocabulary.deliveryState[state]}`
       : `${vocabulary.documentKind[correction.kind]} ${correction.number} on invoice ${number} through Peppol: ${vocabulary.deliveryState[state]}`,
+  DocumentSubmitted: ({ correction, invoice: number, program }) =>
+    correction === null
+      ? `Entered invoice ${number} in ${program}`
+      : `Entered ${vocabulary.documentKind[correction.kind]} ${correction.number} on invoice ${number} in ${program}`,
+  EarlierDocumentsSubmitted: ({ count, program, since }) =>
+    plural(format.count(count), {
+      one: `Sent ${format.number(count)} document since ${format.day(since)} to ${program}`,
+      other: `Sent ${format.number(count)} documents since ${format.day(since)} to ${program}`,
+    }),
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `Submitted evidence for dispute ${reference}` : `Saved evidence for dispute ${reference}`,
   DisputeAccepted: ({ reference }) => `Gave up dispute ${reference}`,
@@ -829,6 +838,7 @@ export const records: Messages["records"] = {
   rateSource: "source of exchange rates",
   relay: "email delivery service",
   assessor: "fraud check service",
+  bookkeeper: "accounting program",
   connector: "connector",
   authority: "tax authority",
   staffNote: "note",

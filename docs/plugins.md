@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails, a fraud check or a report to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails, a fraud check, a program for accounting or a report to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders) and [reports](#a-report) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [programs for accounting](#a-program-for-accounting) and [reports](#a-report) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -34,6 +34,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-open-exchange-rates` | Open Exchange Rates, for about 170 currencies |
 | `@nmnmcc/wsctl-postmark`            | Postmark, which delivers emails               |
 | `@nmnmcc/wsctl-minfraud`            | MaxMind minFraud, which looks for fraud       |
+| `@nmnmcc/wsctl-lexware`             | Lexware Office, for accounting in Germany     |
 | `@nmnmcc/wsctl-cpanel`              | cPanel & WHM                                  |
 | `@nmnmcc/wsctl-directadmin`         | DirectAdmin                                   |
 | `@nmnmcc/wsctl-enhance`             | Enhance                                       |
@@ -137,7 +138,7 @@ back](operating.md#go-back) to the moment before undoes that. The provider does 
 more. If it is to forget the payment methods as well, remove them on the page of each customer while the plugin is still
 installed.
 
-Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points, sources of exchange rates, services that deliver emails and those that look for fraud each have their page, and a panel is chosen with a new server.
+Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points, sources of exchange rates, services that deliver emails, those that look for fraud and programs for accounting each have their page, and a panel is chosen with a new server.
 
 ## Beginning a plugin
 
@@ -581,6 +582,21 @@ service lets wsctl in, and tells it of nobody.
 
 `assess` gets more than most services need, such as the name of the customer. Tell yours only what it cannot do without, and
 write in the README what that is.
+
+## A program for accounting
+
+`Bookkeeper.make` takes the settings, the `currencies` in which the program keeps books if it does not take any, and `open`,
+which gives two functions. `customer` has the program know whoever pays, and answers with by what it knows them: wsctl gives that back
+with the next document. `enter` enters an invoice, a credit note or a debit note, with what it charges and its PDF, and answers with
+the address at which people find it there. wsctl calls both [for each document](operating.md#straight-into-a-program-for-accounting) that is
+issued, one document after the other.
+
+An answer can be lost on its way, and then the same document comes again. So look whether the program has one of this kind and number
+before you enter it. Fail with `Failure.refused` and a reason that says what to do if the program has no place for a
+document: staff read it, and enter the document by hand. Never enter it in a way that is only nearly right.
+
+The amounts of a credit note have no sign, as on the document. `advance` is what becomes credit of the customer, which is no
+revenue yet. `where`, `email` and `phone` are `null` for a customer who was erased.
 
 ## A report
 

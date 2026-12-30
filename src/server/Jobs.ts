@@ -39,6 +39,7 @@ import {
   type PushBrowserId,
   type ServerId,
   type ServiceId,
+  type SubmissionId,
   type SettingsPlanId,
   type UpgradeId,
   type TrialId,
@@ -57,7 +58,7 @@ import { Vault } from "./security/Vault.ts";
  * Jobs of one lane do not wait for those of another: a mail does not wait until all domains are looked up, nor for a
  * program that does not answer, or a plugin that takes its time.
  */
-export type Lane = "files" | "intake" | "mail" | "news" | "plugins" | "upkeep" | "work";
+export type Lane = "books" | "files" | "intake" | "mail" | "news" | "plugins" | "upkeep" | "work";
 
 const laneOf = Job.match({
   Provision: (): Lane => "work",
@@ -88,6 +89,8 @@ const laneOf = Job.match({
   Reimburse: (): Lane => "work",
   RefundCredit: (): Lane => "work",
   Assess: (): Lane => "work",
+  // Programs for accounting take few requests at once.
+  Submit: (): Lane => "books",
   RenewForOther: (): Lane => "work",
   Push: (): Lane => "news",
   Daily: (): Lane => "upkeep",
@@ -326,6 +329,7 @@ export class Jobs extends Context.Service<
       const hurry = yield* hurrying;
       const { afterCommit } = yield* SqlClient.SqlClient;
       const queues = yield* Effect.all({
+        books: laneQueue("books"),
         files: laneQueue("files"),
         intake: laneQueue("intake"),
         mail: laneQueue("mail"),
@@ -451,6 +455,10 @@ export const forget = (method: {
 /** Asks an authority about the number of a customer. */
 export const askAuthority = (customerId: CustomerId, number: string) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "TaxId", customerId, number }, { id: `taxId:${customerId}:${number}` }));
+
+/** Has a program for accounting get a document of an invoice. */
+export const submit = (submissionId: SubmissionId, invoiceId: InvoiceId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Submit", submissionId, invoiceId }, { id: `submit:${submissionId}` }));
 
 /** Has a service asked how likely an order is a fraud. */
 export const assessOrder = (orderId: OrderId) =>

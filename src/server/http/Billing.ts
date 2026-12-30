@@ -13,6 +13,7 @@ import * as BankTransfers from "../BankTransfers.ts";
 import * as BillableList from "../BillableList.ts";
 import * as Billables from "../Billables.ts";
 import * as Billing from "../Billing.ts";
+import * as Bookkeeping from "../Bookkeeping.ts";
 import * as Charging from "../Charging.ts";
 import * as Collections from "../Collections.ts";
 import * as CorrectionList from "../CorrectionList.ts";
@@ -193,6 +194,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     invoiceCourse: ({ params }) => inquiry(InvoiceCourse.of(params.id)),
     invoiceLog: ({ params, query }) => inquiry(Billing.log(params.id, query.before)),
     deliveries: ({ params }) => inquiry(Peppol.deliveriesOf(params.id)),
+    submitEarlier: ({ params, payload }) => operation(Bookkeeping.submitEarlier(params.bookkeeper, payload)),
     editInvoice: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Billing.edit(params.id, payload))),
     issueInvoice: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Effect.asVoid(Invoices.publish(params.id, payload.announce)))),
