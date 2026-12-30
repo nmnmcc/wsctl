@@ -377,6 +377,10 @@ export const vocabulary: Messages["vocabulary"] = {
     new: "新上市",
     sale: "特價",
   },
+  inclusionTerm: {
+    first: "僅首個期限",
+    always: "服務存續期間的每個期限",
+  },
   domainExtra: {
     idProtection: "註冊資訊保護",
     records: "DNS 紀錄",
@@ -469,6 +473,7 @@ export const vocabulary: Messages["vocabulary"] = {
     status: "狀態",
     price: "價格",
     priceGuaranteedUntil: "價格保證至",
+    includedIn: "包含於",
     years: "每次續費年數",
     premium: "溢價續費",
     expiresOn: "到期日",
@@ -652,7 +657,6 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   task: {
     create: "開通服務",
-    createSilently: "開通服務（不傳送歡迎郵件）",
     change: "變更服務方案",
     suspendOverdue: "暫停逾期的服務",
     unsuspendPaid: "恢復已付款的服務",

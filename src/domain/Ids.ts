@@ -322,6 +322,9 @@ export type InvoiceLinkId = typeof InvoiceLinkId.Type;
 export const PassId = id().pipe(Schema.brand("PassId"));
 export type PassId = typeof PassId.Type;
 
+export const CartId = id().pipe(Schema.brand("CartId"));
+export type CartId = typeof CartId.Type;
+
 export const StockWaitId = id().pipe(Schema.brand("StockWaitId"));
 export type StockWaitId = typeof StockWaitId.Type;
 

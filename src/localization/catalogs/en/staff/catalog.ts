@@ -245,7 +245,8 @@ export const catalog = {
     days: "days",
     setup: "Setup",
     panel: "Panel",
-    noPanel: "None (manual)",
+    noPanel: "None, set up by staff",
+    nothing: "None, nothing to set up",
     /** The head of the column that says on which servers it is set up, and as which package there. */
     whereabouts: "Server and package",
     /** What the search looks through. */
@@ -262,6 +263,9 @@ export const catalog = {
     anyServer: "Any server",
     when: "Setup timing",
     requireDomain: "Domain required",
+    includedDomain: "Included domain",
+    includedTerm: "Free of charge",
+    includedHint: "One per line, such as .com; each for the shortest time it is sold",
     temporaryUnder: "Temporary addresses below",
     temporaryUnderHint: "Such as tokyo1.example.net",
     nameserversHint: "One per line; empty: those of the server",
@@ -352,6 +356,7 @@ export const catalog = {
     domainKinds: "Registration or transfer",
     years: "Years",
     notes: "Internal notes",
+    link: "Link to the store",
     uses: "Used",
     refused: "Rejected",
     reason: "Reason",

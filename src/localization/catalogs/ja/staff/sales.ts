@@ -623,6 +623,7 @@ export const sales: StaffTexts["sales"] = {
       unsold: "ストアで販売していない",
       promoted: "プロモーション",
       premium: "プレミアムドメイン",
+      included: "サービスに含まれる",
       planned: "別の変更が予定済み",
       ending: "適用前に終了",
     },

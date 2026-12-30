@@ -53,6 +53,22 @@ layer(World.layer, { buildPerTest: true })("Tries", (test) => {
     }),
   );
 
+  test.effect("come back at once if they were none", () =>
+    Effect.gen(function* () {
+      const process = yield* another;
+      const key = ["code", "192.0.2.1"] as const;
+      const [take, give] = [Limits.allow(key, limit), Limits.giveBack(key, limit)];
+      yield* Effect.gen(function* () {
+        yield* Effect.replicateEffect(Effect.andThen(take, give), 30, { discard: true });
+        yield* Effect.replicateEffect(take, 10, { discard: true });
+        yield* Effect.flip(take);
+        yield* give;
+        yield* take;
+        yield* Effect.flip(take);
+      }).pipe(Effect.provideContext(process));
+    }),
+  );
+
   test.effect("say how long it takes until there is another", () =>
     Effect.gen(function* () {
       const process = yield* another;

@@ -87,8 +87,8 @@ export interface Around {
 
 const isMemberState = Schema.is(MemberState);
 
-/** In place of the code of a country: a rate that somebody enters, or the one of each country. */
-const [entered, each] = ["entered", "each"] as const;
+/** In place of the code of a country: a rate that somebody enters. */
+const entered = "entered";
 
 export const ruleFields = <M>(
   h: Html.H<M>,
@@ -249,31 +249,30 @@ export const unionFields = <M>(
   const own = setup.taxRules;
   const { format } = words;
   const fields = Fields.of(h, words, form);
-  const { rateOf } = form.whole.value;
+  const { way } = form.whole.value;
+  const adds = way !== "none";
   return fields.form(
-    home !== null &&
-      isMemberState(home) &&
-      fields.radios(
-        {
-          path: "rateOf",
-          value: rateOf ?? each,
-          set: (next) => ({ ...form.whole.value, rateOf: next === each ? null : next }),
-        },
-        {
-          label: own.rate,
-          options: [
-            { value: each, label: own.ofDestination },
-            { value: home, label: own.publishedIn(format.country(home)) },
-          ],
-        },
-      ),
-    fields.translated(fields.cell("name"), { label: setup.name, hint: own.nameHint }),
-    Facts(h, [
-      [own.unionMissing, format.list(Array.map(countries(format, missing.countries), ({ label }) => label))],
-      [own.unionUntaxed, Array.isReadonlyArrayNonEmpty(missing.areas) && own.unionAreas],
-    ]),
+    fields.radios(
+      { path: "way", value: way, set: (next) => ({ ...form.whole.value, way: next }) },
+      {
+        label: own.unionSales,
+        options: [
+          { value: "theirs", label: own.ofDestination },
+          ...(home !== null && isMemberState(home)
+            ? [{ value: "ours" as const, label: own.publishedIn(format.country(home)) }]
+            : []),
+          { value: "none", label: own.unsold },
+        ],
+      },
+    ),
+    adds && fields.translated(fields.cell("name"), { label: setup.name, hint: own.nameHint }),
+    adds &&
+      Facts(h, [
+        [own.unionMissing, format.list(Array.map(countries(format, missing.countries), ({ label }) => label))],
+        [own.unionUntaxed, Array.isReadonlyArrayNonEmpty(missing.areas) && own.unionAreas],
+      ]),
     fields.finish(
-      own.unionAdd(format.count(missing.countries.length + missing.areas.length)),
+      adds ? own.unionAdd(format.count(missing.countries.length + missing.areas.length)) : words.messages.common.save,
       StaffRoute.TaxRules.href(),
     ),
   );

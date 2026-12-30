@@ -3,7 +3,7 @@ import { Array, Option, Schema, Struct } from "effect";
 import { Route } from "effect/ui";
 
 import { Obstacle } from "#domain/Applications";
-import { Years } from "#domain/Cart";
+import { Quantity, Years } from "#domain/Cart";
 import { AnnouncementFilter, FindingKind } from "#domain/Content";
 import { OwnCorrectionFilter } from "#domain/Corrections";
 import { SignInPart } from "#domain/Credentials";
@@ -49,6 +49,7 @@ import { OwnDomainPart } from "#domain/OwnDomains";
 import { OwnProductFilter } from "#domain/OwnProducts";
 import { KeptOutcome, OwnChargeFilter, Unpaid } from "#domain/Payments";
 import { OwnProjectFilter } from "#domain/Projects";
+import { PromotionCode } from "#domain/Promotions";
 import { OwnQuoteFilter } from "#domain/Quotes";
 import { letsIn, LinkSecret } from "#domain/SecretAddress";
 import { ServicePart } from "#domain/Services";
@@ -56,6 +57,7 @@ import { SpanFilter } from "#domain/Spans";
 import { DomainSource, DomainState, Narrowing } from "#domain/Store";
 import { OwnTicketFilter, TicketNumber } from "#domain/Support";
 import { HostName, NameLanguage, Line, OptionalLine, Slug } from "#domain/Text";
+import { DomainExtra } from "#domain/Vocabulary";
 import { RecordKind, RecordUse } from "#domain/Zone";
 
 const text = Schema.optional(Schema.String);
@@ -108,25 +110,45 @@ const productSearch = {
   form: Schema.optionalKey(Schema.Literal("domains")),
 };
 
-/** A product of the store as an address names it: `hosting/start`. */
-const ProductPath = Schema.TemplateLiteralParser([Slug, "/", Slug]);
-export type ProductPath = typeof ProductPath.Type;
+/** What every link into the store can bring along: the code of a promotion, which comes into the cart. */
+const linked = { promotion: Schema.optionalKey(PromotionCode) };
+
+/**
+ * What a link chooses of a product, so that a website, a mail or an advertisement leads to just what it speaks of. What
+ * is offered no longer is left out and said on the page, so an ID may be one that nothing has.
+ */
+export const ProductWish = Schema.Struct({
+  cycle: Schema.optionalKey(Cycle),
+  quantity: Schema.optionalKey(Schema.FiniteFromString.pipe(Schema.decodeTo(Quantity))),
+  /** Values of its options, each as `id`, or as `id:3` for so many of it. */
+  choice: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** Its add-ons in the same way. */
+  addon: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** How one wants to come by the domain for it. */
+  domain: Schema.optionalKey(DomainSource),
+  /** What that domain is called, or the server. */
+  name: text,
+  /** What that domain has besides. */
+  extra: Schema.optionalKey(Schema.Array(DomainExtra)),
+});
+export type ProductWish = typeof ProductWish.Type;
 
 export const CustomerRoute = Route.union({
   Home: Route.make("/"),
 
-  Store: Route.make("/store", { search: { name: text } }),
+  Store: Route.make("/store", { search: { name: text, ...linked } }),
   ProductGroup: Route.make("/store/:group", {
     params: { group: Slug },
     /** How often one wants to pay. */
-    search: { cycle: Schema.optionalKey(Cycle) },
+    search: { cycle: Schema.optionalKey(Cycle), ...linked },
   }),
   Product: Route.make("/store/:group/:product", {
     params: { group: Slug, product: Slug },
     search: {
-      cycle: Schema.optionalKey(Cycle),
-      /** How one wants to come by the domain for it. */
-      domain: Schema.optionalKey(DomainSource),
+      ...ProductWish.fields,
+      ...linked,
+      /** Whoever comes goes straight on to order what the link has chosen, if there is nothing left to say. */
+      to: Schema.optionalKey(Schema.Literal("checkout")),
       /** What was kept of it for whoever has waited for it. */
       kept: Schema.optionalKey(StockWaitId),
       /** The costs of the first year stand in front of it. */
@@ -139,6 +161,7 @@ export const CustomerRoute = Route.union({
   DomainSearch: Route.make("/domain-search", {
     search: {
       name: text,
+      ...linked,
       ...Narrowing.fields,
       /** Only names in it are shown. */
       state: Schema.optionalKey(DomainState),
@@ -156,16 +179,19 @@ export const CustomerRoute = Route.union({
   }),
   /** What the registry says of a name, such as who has it. */
   Whois: Route.make("/domain-search/:name", { params: { name: HostName } }),
-  /** The link of an affiliate, which leads on to a product or to the whole store. */
-  Referral: Route.make("/a/:code", { params: { code: Line }, search: { to: Schema.optionalKey(ProductPath) } }),
+  /** The link of an affiliate, which leads on to a page of the store with all that its address chooses, or to the first. */
+  Referral: Route.make("/a/:code", { params: { code: Line }, search: { to: text } }),
   Checkout: Route.make("/checkout", {
     search: {
+      ...linked,
       /** What stands in front of the order. */
       form: Schema.optionalKey(Schema.Literals(["signIn", "registrant", "handOn"])),
       /** The domain of which there is more to choose, also in front of it. */
       domain: Schema.optionalKey(HostName),
       /** Whoever comes back from another service makes their account with it. */
       with: Schema.optionalKey(Schema.Literal("elsewhere")),
+      /** Whoever comes to the cart that is kept with them has to be signed in. */
+      own: Schema.optionalKey(Schema.Literal("yes")),
     },
   }),
 
@@ -274,7 +300,7 @@ export const CustomerRoute = Route.union({
       commissions: Schema.optionalKey(CommissionId),
       payouts: Schema.optionalKey(PayoutId),
       /** The product to which the link leads that is given to others. */
-      to: Schema.optionalKey(ProductPath),
+      to: text,
       /** What stands in front of the page. */
       form: Schema.optionalKey(Schema.Literals(["payout", "qr"])),
     },
@@ -483,7 +509,8 @@ const open: ReadonlyArray<Name> = [
   "NotFound",
 ];
 /** Whether a page is there for visitors. */
-export const isOpen = ({ _tag }: CustomerRoute): boolean => Array.contains(open, _tag);
+export const isOpen = (route: CustomerRoute): boolean =>
+  Array.contains(open, route._tag) && !(route._tag === "Checkout" && route.search.own !== undefined);
 
 /** The page for customers that has an address, if it is one of the installation at a place. */
 export const pageAt = (address: string, place: URL): Option.Option<CustomerRoute> => {
@@ -506,6 +533,10 @@ const nextOf = ({ search }: CustomerRoute): Option.Option<CustomerRoute> =>
  */
 export const isSecret = (route: CustomerRoute): boolean =>
   letsIn(route.params) || hasKey(route) || route._tag === "SignInWith" || Option.exists(nextOf(route), isSecret);
+
+/** The code of a promotion that a link to the page has brought along. */
+export const codeIn = ({ search }: CustomerRoute): PromotionCode | null =>
+  "promotion" in search ? (search.promotion ?? null) : null;
 
 /** The pages for who is signed in, whether or not they have chosen an account. */
 const personal: ReadonlyArray<Name> = ["Accounts", "Security", "Consent"];

@@ -127,7 +127,7 @@ const serviceEntry = (
 
 /** A domain, and each of its extras. */
 const domainEntries = (
-  { extras, firstAmount, firstDiscount, item, line, period, recurringAmount }: Pricing.PricedDomain,
+  { extras, firstAmount, firstDiscount, inclusion, item, line, period, recurringAmount }: Pricing.PricedDomain,
   { terms, wording }: Pricing.Buyer,
 ): ReadonlyArray<Entry<DomainLine>> => {
   const { format, messages } = wording;
@@ -147,13 +147,21 @@ const domainEntries = (
         {
           extra: null,
           name: host,
-          details: [messages.invoice.forYears[item.kind](format.count(item.years))],
+          details: [
+            messages.invoice.forYears[item.kind](format.count(item.years)),
+            ...(inclusion === null
+              ? []
+              : [
+                  messages.invoice.includedWith(wording.translate(inclusion.product.name)),
+                  messages.vocabulary.inclusionTerm[inclusion.lasts],
+                ]),
+          ],
           amount: Amount.sum(firstAmount, firstDiscount),
         },
       ],
       off: firstDiscount,
       taxable,
-      returning: every(recurringAmount, 1),
+      returning: inclusion?.lasts === "always" ? null : every(recurringAmount, 1),
     },
     ...Array.map(extras, ({ extra, line: { amount }, recurringAmount: yearly }) => ({
       lines: [{ extra, name: messages.vocabulary.domainExtra[extra], details: [host], amount }],
@@ -377,6 +385,7 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
   const credit =
     seesCredit && buyer.id !== null ? yield* ofAccount(buyer.id)(Invoices.creditAtOnce(totals.total)) : Amount.zero;
   const left = Amount.subtract(totals.total, credit);
+  const hindrance = Pricing.hindranceOf(buyer, wanted);
   const found = { products: Array.getSuccesses(cart.products), domains: Array.getSuccesses(cart.domains) };
   const exempt = WithdrawalRights.exemptIn(settings, {
     products: Array.flatMap(found.products, (item) => Array.map([item, ...item.addons], Struct.get("product"))),
@@ -402,11 +411,12 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
       name,
       kind,
       ...Result.match(priced, {
-        onFailure: (refusal) => ({ refusal, lines: [], premium: false, fields: [] }),
-        onSuccess: ({ domain: { premium }, entries: own, fields }) => ({
+        onFailure: (refusal) => ({ refusal, lines: [], premium: false, includedYears: null, fields: [] }),
+        onSuccess: ({ domain: { includedYears, premium }, entries: own, fields }) => ({
           refusal: null,
           lines: linesOf(own),
           premium: Predicate.isNotNull(premium),
+          includedYears,
           fields: Array.map(fields, RegistryFields.readBy(buyer.wording)),
         }),
       }),
@@ -446,6 +456,7 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
     credit,
     later: laterOf(entries, buyer.taxes),
     year: yearOf(entries, cart, buyer, today),
+    refusal: hindrance === null ? null : { rule: hindrance },
     // What the credit pays needs no way to pay.
     ways:
       credit > 0 && credit === totals.total

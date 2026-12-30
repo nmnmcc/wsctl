@@ -7,6 +7,7 @@ import type { Html } from "effect/ui/html";
 import { Button } from "#components/Button";
 import { rangeText } from "#components/Choices";
 import { Segments } from "#components/Control";
+import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
@@ -21,17 +22,21 @@ import type { KeptDomain } from "#domain/Cart";
 import * as Cycle from "#domain/Cycle";
 import { WantedDomain } from "#domain/DomainIdeas";
 import type { StockWaitId } from "#domain/Ids";
+import { comesWith } from "#domain/IncludedDomains";
 import type { Currency } from "#domain/Money";
-import type { FoundDomain, Look, Offer, StoreProduct } from "#domain/Store";
+import type { PromotionCode } from "#domain/Promotions";
+import type { CartQuote, FoundDomain, Look, Offer, StoreProduct } from "#domain/Store";
 import { chosenOf, longestAddress, shortestAddress } from "#domain/TemporaryAddress";
 import type { HostName } from "#domain/Text";
+import { refusalText } from "#localization/Refusals";
 
+import type { ProductWish } from "../../routes.ts";
 import { Availability } from "./Availability.ts";
-import { inCycle, mostServers, pricedOf, type Written } from "./Configuration.ts";
+import { inCycle, mostServers, pricedOf, wishFor, type Written } from "./Configuration.ts";
 import { Directions } from "./Directions.ts";
 import { canOrder, Extensions, extraFields, Finds, TermFields } from "./Domains.ts";
 import { FirstYear } from "./FirstYear.ts";
-import { linesOf, type Removal } from "./Lines.ts";
+import { type Line, linesOf, type Removal } from "./Lines.ts";
 import { OrderPart } from "./OrderPart.ts";
 import { OrderSum } from "./OrderSum.ts";
 import { Price } from "./Price.ts";
@@ -54,6 +59,10 @@ interface OrderedContext<M> extends Context {
   /** The wait at whose end the product was kept, if it was sold out. */
   readonly waitId: StockWaitId | null;
   readonly referral: Parameters<typeof OrderSum<M, Removal, []>>[3]["referral"];
+  /** The code that is in the cart already. */
+  readonly promotion: PromotionCode | null;
+  /** The link to what is chosen, for others, and what the button says that copies it. */
+  readonly link: (wish: ProductWish) => { readonly text: string; readonly label: string };
   /** Whether the costs of the first year are told in front of the page, and where they are. */
   readonly year: { readonly isOpen: boolean; readonly href: string };
 }
@@ -173,9 +182,10 @@ const from = (domain: DomainWritten, source: DomainWritten["source"]): DomainWri
 /** What was found for a name, one of which is taken for the product. One that somebody has may be theirs. */
 const Found = <M, Whole extends object>(
   h: Html.H<M>,
-  { look, product: { sources }, texts, words }: Context,
+  { look, product: { includedDomain, sources }, texts, words }: Context,
   form: Fields.Parts<Whole>,
   cell: Form.Cell<DomainWritten, Whole>,
+  cycle: Cycle.Cycle,
 ) => {
   const { domain } = texts;
   const { format } = words;
@@ -190,9 +200,14 @@ const Found = <M, Whole extends object>(
       ? taking(domain.bring, { source: "transfer", name: host })
       : null;
   };
+  const comes = ({ extension, premium }: FoundDomain) =>
+    includedDomain !== null &&
+    extension !== null &&
+    premium === null &&
+    comesWith(includedDomain, cycle, { extension: extension.extension, kind: "register" });
   return Availability(h, {
     props: { name: wanted, look },
-    view: (found) => h.div(Loaded(h, words, found, (finds) => Finds(h, words, texts, finds, { action }))),
+    view: (found) => h.div(Loaded(h, words, found, (finds) => Finds(h, words, texts, finds, { action, comes }))),
   });
 };
 
@@ -222,6 +237,7 @@ const DomainPart = <M, Whole extends object>(
   fields: Fields.Fields<M, Whole>,
   form: Fields.Parts<Whole>,
   cell: Form.Cell<DomainWritten, Whole>,
+  cycle: Cycle.Cycle,
 ) => {
   const { domains, look, product, texts, words } = context;
   const { domain } = texts;
@@ -274,7 +290,7 @@ const DomainPart = <M, Whole extends object>(
               : { refused: domain.chooseOne }),
         })
       : (address ?? fields.text(Form.at(cell, "name"), { label: domain.name, hint: domain.nameHint })),
-    source === "register" && isWanted(cell.value.wanted) && Found(h, context, form, cell),
+    source === "register" && isWanted(cell.value.wanted) && Found(h, context, form, cell, cycle),
     source === "own" &&
       // One that is ordered as well leads to the product by itself.
       !Array.some(domains, ({ name }) => name === cell.value.name) &&
@@ -431,15 +447,31 @@ const otherOf = (offers: ReadonlyArray<Offer>, chosen: Cycle.Cycle): Option.Opti
   );
 };
 
+/** The code of a promotion that takes nothing off, with the reason. */
+const uselessCode = ({ messages }: Wording, { promotion }: CartQuote): Line | null =>
+  promotion === null || promotion.refusal === null
+    ? null
+    : {
+        key: "code",
+        name: promotion.code,
+        lang: undefined,
+        address: null,
+        details: [],
+        cycle: "",
+        amount: null,
+        refusal: refusalText(promotion.refusal, messages),
+        removal: null,
+      };
+
 /** What the configuration comes to, and what leads on with it. */
 const Coming = <M>(
   h: Html.H<M>,
-  { look, product, referral, texts, waitId, words, year }: OrderedContext<M>,
+  { link, look, product, promotion, referral, texts, waitId, words, year }: OrderedContext<M>,
   form: Fields.Parts<Written>,
 ) => {
   const { value: written } = form.whole;
   const { domain } = written;
-  const priced = (one: Written) => Option.getOrNull(pricedOf(one, { productId: product.id, waitId, look }));
+  const priced = (one: Written) => Option.getOrNull(pricedOf(one, { productId: product.id, waitId, look, promotion }));
   return Price(h, {
     props: { cart: priced(written), look },
     view: (quoted) => {
@@ -453,7 +485,7 @@ const Coming = <M>(
         texts,
         {
           quote,
-          lines: quote === null ? [] : linesOf(words, quote),
+          lines: quote === null ? [] : [...linesOf(words, quote), ...Array.fromNullishOr(uselessCode(words, quote))],
           isWaiting: quoted.waiting,
           place: TaxPlace(h, {}),
           referral,
@@ -474,6 +506,7 @@ const Coming = <M>(
               );
           },
         }),
+        Copyable(h, { props: { ...link(wishFor(product, written)), look: "text" } }),
         Front(h, {
           props: { title: year.isOpen && quote !== null ? texts.year.title : null, name: "price" },
           slots: {
@@ -546,7 +579,7 @@ export const ChoiceParts = <M, Whole extends object>(
             ),
         );
   return [
-    naming !== null && DomainPart(h, context, fields, form, naming),
+    naming !== null && DomainPart(h, context, fields, form, naming, cycle),
     ...Array.map(few, (option) =>
       h.div
         .key(option.id)

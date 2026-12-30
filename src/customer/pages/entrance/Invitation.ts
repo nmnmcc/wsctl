@@ -22,7 +22,7 @@ import { CustomerId } from "#domain/Ids";
 import { RecoveryCodes } from "#domain/Password";
 import { InvitationAnswer, InvitationView } from "#domain/Users";
 import { GetBegun } from "#entrance/Begun";
-import { KeyFields, keyFor, KeyInput } from "#entrance/FirstKey";
+import { KeyFields, keyFor, KeyInput, usualKey } from "#entrance/FirstKey";
 import { FreshCodes } from "#entrance/FreshCodes";
 import { Steps } from "#entrance/Steps";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
@@ -209,7 +209,7 @@ export const Invitation = Html.component({
           AnswerForm(h, {
             props: {
               subject: { token, isInvited },
-              initial: { name: open.name ?? "", language: words.language, password: null },
+              initial: { name: open.name ?? "", language: words.language, password: usualKey(words) },
             },
             onEmit: { Sent: ({ result }) => Message.Began({ codes: result, email }) },
             view: (form) => {

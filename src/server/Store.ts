@@ -35,6 +35,7 @@ import { nameWith, type WantedDomain, wholeName } from "#domain/DomainIdeas";
 import { Refused } from "#domain/Errors";
 import { fits, takes, lengthOf } from "#domain/Extensions";
 import type { CustomerId, ProductGroupId } from "#domain/Ids";
+import type { IncludedDomain } from "#domain/IncludedDomains";
 import type { Currency } from "#domain/Money";
 import { PromotionRefusal } from "#domain/Promotions";
 import * as Rate from "#domain/Rate";
@@ -90,6 +91,7 @@ import * as Premiums from "./Premiums.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Registration from "./Registration.ts";
 import * as Renewals from "./Renewals.ts";
+import { isWorkOfStaff } from "./Services.ts";
 import * as StockWaits from "./StockWaits.ts";
 import { Tallies } from "./Tallies.ts";
 import * as Taxes from "./Taxes.ts";
@@ -108,6 +110,8 @@ export interface Visitor extends ListLook {
   readonly stranger?: Taxed;
   /** Whether they may know of the credit of the account. */
   readonly seesCredit?: boolean;
+  /** Whether they still choose what they want, so that nothing has been refused to them yet. */
+  readonly isUndecided?: boolean;
   /** What an authority has just said of the number of that one. */
   readonly finding?: Finding | null;
 }
@@ -149,7 +153,7 @@ export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
     } satisfies Shopper;
   }
   const currency = Struct.pick(yield* Currencies.chosen(wanted), ["code", "decimals"]);
-  const { relief, taxes } = yield* Taxes.of(stranger);
+  const { isServed, relief, taxes } = yield* Taxes.of(stranger);
   return {
     buyer: {
       id: null,
@@ -159,6 +163,7 @@ export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       groupId: null,
       terms: { discount: Rate.zero, relief },
       taxes,
+      isServed,
       // Who orders registers on the same day.
       billingDay: Pricing.billingDayOf(settings, today),
       seesHidden: false,
@@ -508,16 +513,32 @@ const standing = Effect.fn("Store.standing")(function* (slug: Slug) {
 });
 
 /** When something would end that somebody orders today, as far as it begins without anybody looking at it. */
-const termOf = Effect.fnUntraced(function* ({ setup, termDays }: Pricing.Product, isNewcomer: boolean) {
+const termOf = Effect.fnUntraced(function* (product: Pricing.Product, isNewcomer: boolean) {
+  const { setup, termDays } = product;
   const { settings, today } = yield* Office;
   const { acceptPaidOrders, checkNewCustomers, remindLastDay } = settings;
   const isLeftToStaff =
-    setup === "never" || (setup === "accept" && !acceptPaidOrders) || (isNewcomer && checkNewCustomers);
+    setup === "never" ||
+    isWorkOfStaff(product) ||
+    (setup === "accept" && !acceptPaidOrders) ||
+    (isNewcomer && checkNewCustomers);
   if (Predicate.isNull(termDays) || isLeftToStaff) return null;
   const endsOn = CalendarDate.addDays(today, termDays);
   const remindedOn = Predicate.isNull(remindLastDay) ? null : CalendarDate.addDays(endsOn, -remindLastDay);
   return { endsOn, remindedOn: remindedOn !== null && CalendarDate.isAfter(remindedOn, today) ? remindedOn : null };
 });
+
+/** The domain that comes with a product, as far as somebody can order it for one that is sold. */
+const broughtFrom = (
+  { includedDomain, requireDomain }: Pick<Pricing.Product, "includedDomain" | "requireDomain">,
+  sold: ReadonlyArray<Pick<StoreExtension, "extension">>,
+): IncludedDomain | null => {
+  if (includedDomain === null || !requireDomain) return null;
+  const extensions = Array.filter(includedDomain.extensions, (one) =>
+    Array.some(sold, ({ extension }) => extension === one),
+  );
+  return Array.isReadonlyArrayNonEmpty(extensions) ? { ...includedDomain, extensions } : null;
+};
 
 /** A product by its address, also one that is not listed, with everything that can be chosen for it. */
 export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor: Visitor) {
@@ -562,6 +583,7 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
     }[naming ?? "none"],
     takesKey: yield* PanelChoices.takesKey(found),
     temporaryUnder,
+    includedDomain: broughtFrom(found, extensions),
     term: yield* termOf(found, Predicate.isNull(buyer.id)),
     options: pipe(
       optionsOf(found),
@@ -918,10 +940,17 @@ export const confirm = Effect.fn("Store.confirm")(function* ({
 
 const codes: Limits.Limit = { limit: 60, window: "1 minute" };
 
-/** Nobody shall find the codes of promotions by trying. */
-const limitCodes = Effect.fnUntraced(function* ({ promotion }: Cart) {
-  const { ip } = columns(yield* Actor);
-  if (Predicate.isNotNull(promotion)) yield* Limits.allow(["promotion", Limits.visitorOf(ip)], codes);
+/**
+ * Nobody shall find the codes of promotions by trying. Whoever has one asks with it at each change of their order, and many
+ * behind the same address may have it from the same mail, so only what is no code counts.
+ */
+const limitCodes = Effect.fnUntraced(function* ({ promotion: code }: Cart) {
+  if (code === null) return;
+  const tries = ["promotion", Limits.visitorOf(columns(yield* Actor).ip)] as const;
+  yield* Limits.allow(tries, codes);
+  const { read } = yield* Database;
+  const found = yield* read.query.promotions.findFirst({ where: { code }, columns: { id: true } });
+  if (found !== undefined) yield* Limits.giveBack(tries, codes);
 });
 
 const renewedNames: Limits.Limit = { limit: 300, window: "1 hour" };
@@ -964,7 +993,7 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
   yield* limitCodes(cart);
   yield* limitNames(cart);
   const { buyer, currency } = yield* shopperOf(visitor);
-  const { customerId, finding = null, seesCredit = false, stranger = unknown } = visitor;
+  const { customerId, finding = null, isUndecided = false, seesCredit = false, stranger = unknown } = visitor;
   const taxId = yield* customerId === null
     ? TaxIdStates.ofStranger(stranger, finding)
     : ofAccount(customerId)(TaxIdStates.ofPayer);
@@ -982,6 +1011,6 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
         );
   const rule = WithdrawalRights.ruleOf(settings, who);
   const quoted = yield* CartQuotes.quoteOf(cart, renewals, buyer, currency, taxId, seesCredit, rule);
-  yield* noteRefusal(quoted.promotion);
+  if (!isUndecided) yield* noteRefusal(quoted.promotion);
   return { ...quoted, taxedIn: buyer.country } satisfies CartQuote;
 });

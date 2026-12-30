@@ -45,6 +45,7 @@ import type {
   TraitId,
   TrialId,
 } from "#domain/Ids";
+import { IncludedDomain } from "#domain/IncludedDomains";
 import type { Quantity, Scheme, UnitPrice } from "#domain/Metering";
 import type { ModuleName, PanelName, RegistrarName } from "#domain/Modules";
 import { PackageLimits } from "#domain/Packages";
@@ -179,6 +180,8 @@ export const servers = snakeCase.table(
     /** Empty if the secret is a key that lets wsctl in by itself. Which panels have such keys their drivers say. */
     username: text().notNull(),
     secret: sealed("server").notNull(),
+    /** Whether it has let wsctl in since staff last said where it is and how. */
+    isLetIn: boolean().notNull().default(false),
     nameservers: json(Schema.Array(HostName)).notNull(),
     maxAccounts: integer(),
     disabled: boolean().notNull().default(false),
@@ -319,7 +322,7 @@ export const products = snakeCase.table(
     /** What search engines show. */
     searchTexts: json(SearchTexts).notNull().default(noSearchTexts),
     kind: productKind().notNull(),
-    /** What sets it up. Without one there is nothing to set up, or staff do. */
+    /** The panel that sets it up. Without one staff do, unless it says that there is nothing to do. */
     module: text()
       .$type<PanelName>()
       .references(() => panels.name),
@@ -328,6 +331,8 @@ export const products = snakeCase.table(
     serverGroup: text().notNull().default(""),
     /** What an add-on sets at the account of the service that it is for, if it has no account of its own. */
     feature: json(Feature),
+    /** Whether there is nothing to set up, so that nobody has to do anything for it. */
+    needsNothing: boolean().notNull().default(false),
     /** Whether the service that it is for is suspended as well as long as it is not paid. */
     suspendsParent: boolean().notNull().default(false),
     payType: payType().notNull(),
@@ -345,6 +350,8 @@ export const products = snakeCase.table(
     taxable: boolean().notNull().default(true),
     /** For how long a private customer can withdraw from a contract about it, if they can. */
     withdrawable: withdrawable().notNull().default("throughout"),
+    /** The domain that comes with it at no extra cost. */
+    includedDomain: json(IncludedDomain),
     status: productStatus().notNull().default("listed"),
     /** The first day on which nobody can order it any more, and what its address in the store leads to from then on. */
     retiresOn: day(),
@@ -383,6 +390,7 @@ export const products = snakeCase.table(
     index().on(t.groupId),
     check("products_place", sql`num_nonnulls(${t.groupId}, ${t.slug}) <> 1`),
     check("products_feature", sql`${t.feature} is null or (${t.module} is null and ${t.groupId} is null)`),
+    check("products_nothing", sql`not ${t.needsNothing} or (${t.module} is null and ${t.feature} is null)`),
     check("products_in_stock", sql`${t.stock} >= 0`),
     check("products_billing_day", sql`${t.billingDay} between 1 and 31`),
     check("products_charge_next_days", sql`${t.chargeNextDays} >= 0`),

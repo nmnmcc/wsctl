@@ -215,6 +215,10 @@ export const settings: Messages["settings"] = {
       label: "手入力の明細に課税する",
       help: "スタッフが請求書や見積書に書く明細の初期値",
     },
+    sellsInUnion: {
+      label: "他の EU 諸国の個人にも販売する",
+      help: "VAT 番号が確認済みの企業はいつでも注文できます",
+    },
 
     registration: { label: "アカウントの作成" },
     verifyEmail: { label: "注文にはメールアドレスの確認を必須にする" },

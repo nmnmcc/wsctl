@@ -1,0 +1,112 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e46f15c1-ed56-4c1e-84a3-ca8925f4bc6d",
+  "prevIds": [
+    "46dc0cc1-47ac-49e5-95c0-05a50940447a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "needs_nothing"
+      ],
+      "writes": [
+        "s|col|public.products.needs_nothing",
+        "n|col|public.products.needs_nothing",
+        "e|col|public.products.needs_nothing"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "left_to_staff_at"
+      ],
+      "writes": [
+        "s|col|public.services.left_to_staff_at",
+        "n|col|public.services.left_to_staff_at",
+        "e|col|public.services.left_to_staff_at"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|ck|public.products.products_nothing",
+        "n|ck|public.products.products_nothing",
+        "e|ck|public.products.products_nothing",
+        "n|con|public.products.products_nothing"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.needs_nothing",
+        "n|col|public.products.module",
+        "n|col|public.products.feature"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "needs_nothing",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "left_to_staff_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_nothing",
+        "value": "not \"needs_nothing\" or (\"module\" is null and \"feature\" is null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

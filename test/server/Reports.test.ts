@@ -10,7 +10,7 @@ import * as Rate from "#domain/Rate";
 import { ReportName, reports } from "#domain/Reports";
 import { TicketNumber } from "#domain/Support";
 import * as Tax from "#domain/Tax";
-import { CountryCode, CurrencyCode, Tag } from "#domain/Text";
+import { CountryCode, CurrencyCode, Extension, Tag } from "#domain/Text";
 import type { TicketStatusId } from "#domain/TicketStatus";
 import type { Translated } from "#domain/Translated";
 import { cellText } from "#localization/Cells";
@@ -492,6 +492,24 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       assert.deepStrictEqual(yield* tableOf("recurring"), [
         "Product | Plan 1 | USD | 1 | $5.00 | 90.9%",
         "Domain | .com | USD | 1 | $0.50 | 9.1%",
+      ]);
+    }),
+  );
+
+  test.effect("count nothing for a domain that a service includes", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada");
+      const includedDomain = {
+        extensions: [Extension.make(".com")],
+        kinds: ["register"],
+        cycles: [],
+        lasts: "always",
+      } as const;
+      const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { includedDomain } });
+      yield* World.running(id, product, { domains: [World.cartDomain("example.com")] });
+      assert.deepStrictEqual(yield* tableOf("recurring"), [
+        "Product | Plan 1 | USD | 1 | $10.00 | 100%",
+        "Domain | .com | USD | 1 | $0.00 | 0%",
       ]);
     }),
   );

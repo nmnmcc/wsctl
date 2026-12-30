@@ -8,6 +8,7 @@ import { ToastProvider } from "effect/ui/kit";
 import { LinkButton } from "#components/Button";
 import { Offered } from "#components/Changes";
 import { ChoiceField, choicesOf, Settings, settingsOf } from "#components/Choices";
+import { renewalsOf } from "#components/domain/AttachedDomains";
 import { type Effect, Effects } from "#components/Effects";
 import type { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
@@ -165,6 +166,7 @@ const Difference = <M, Way extends View.Children<M>[number], Asking extends View
             },
           ]
         : []),
+      ...Array.map(renewalsOf(words, quote.domains), ([name, end]) => ({ icon: "domain" as const, name, end })),
     ];
     return h.div
       .class("stack")

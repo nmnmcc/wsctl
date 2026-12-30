@@ -131,7 +131,7 @@ const writing = ({ currency }: Account["Service"], buyer: Pricing.Buyer) => {
     );
   };
 
-  const ofDomain = ({ extras, item, line, recurringAmount }: Pricing.PricedDomain) => {
+  const ofDomain = ({ extras, inclusion, item, line, recurringAmount }: Pricing.PricedDomain) => {
     const host = format.host(item.name);
     const { taxable } = line;
     return [
@@ -140,7 +140,12 @@ const writing = ({ currency }: Account["Service"], buyer: Pricing.Buyer) => {
           host,
           format.count(item.years),
         ),
-        details: [then(recurringAmount, taxable, format.months(12 * item.years))],
+        details: [
+          ...(inclusion === null
+            ? []
+            : [invoice.includedWith(translate(inclusion.product.name)), vocabulary.inclusionTerm[inclusion.lasts]]),
+          ...(inclusion?.lasts === "always" ? [] : [then(recurringAmount, taxable, format.months(12 * item.years))]),
+        ],
         unitPrice: line.amount,
         taxable,
       }),
@@ -169,6 +174,7 @@ export const hold = Effect.fn("HeldOrders.hold")(function* ({
   const account = yield* Account;
   const { today } = yield* Office;
   const buyer = { ...(yield* Pricing.buyerOf(account.customer)), seesHidden: isByStaff };
+  yield* Pricing.admitBuyer(buyer, cart);
   const { domains, products, totals } = yield* Renewals.cart(
     { ...cart, renewals: [], renewedServices: [], renewedNames: [] },
     buyer,

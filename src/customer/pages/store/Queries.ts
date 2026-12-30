@@ -28,6 +28,12 @@ export class ShowWait extends UiHttpApi.QueryService<ShowWait>()("customer/ShowW
   group: "orders",
   endpoint: "stockWait",
 }) {}
+/** What an affiliate has of the programme, with the code in their links. */
+export class GetAffiliate extends UiHttpApi.QueryService<GetAffiliate>()("customer/GetAffiliate", {
+  ...queries,
+  group: "affiliate",
+  endpoint: "get",
+}) {}
 /** What is kept of a product for whoever has waited for it. */
 export class ShowKept extends UiHttpApi.QueryService<ShowKept>()("customer/ShowKept", {
   ...queries,

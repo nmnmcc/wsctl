@@ -94,6 +94,7 @@ export const list = Effect.gen(function* () {
       kind: products.kind,
       module: products.module,
       feature: products.feature,
+      needsNothing: products.needsNothing,
       payType: products.payType,
       setup: products.setup,
       stock: products.stock,
@@ -132,9 +133,10 @@ const planColumns = ({ name, settings }: PanelPlan) =>
 
 /** What each way to deliver a product sets. The others are cleared. */
 const deliveryColumns = (delivery: Delivery) => {
-  const none = { module: null, moduleSettings: {}, serverGroup: "", feature: null };
+  const none = { module: null, moduleSettings: {}, serverGroup: "", feature: null, needsNothing: false };
   return Delivery.match(delivery, {
     Staff: () => Effect.succeed(none),
+    Nothing: () => Effect.succeed({ ...none, needsNothing: true }),
     Account: ({ plan, serverGroup }) =>
       Effect.map(planColumns(plan), (columns) => ({ ...none, ...columns, serverGroup })),
     Feature: ({ feature }) => Effect.succeed({ ...none, feature }),
@@ -145,10 +147,11 @@ const deliveryOf = Effect.fnUntraced(function* ({
   feature,
   module: name,
   moduleSettings: settings,
+  needsNothing,
   serverGroup,
 }: typeof products.$inferSelect) {
   if (Predicate.isNotNull(feature)) return Delivery.make({ _tag: "Feature", feature });
-  if (Predicate.isNull(name)) return Delivery.make({ _tag: "Staff" });
+  if (Predicate.isNull(name)) return Delivery.make({ _tag: needsNothing ? "Nothing" : "Staff" });
   const plan = yield* Effect.orDie(Schema.decodeEffect(Plan)({ name, settings }));
   return Delivery.make({ _tag: "Account", plan, serverGroup });
 });
@@ -289,6 +292,7 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
       "arrivesOn",
       "taxable",
       "withdrawable",
+      "includedDomain",
       "status",
       "welcomeTemplateId",
       "termDays",
@@ -398,6 +402,7 @@ export const addPlain = Effect.fn("Products.addPlain")(function* ({ groupId, par
     stock: null,
     taxable: true,
     withdrawable: "throughout",
+    includedDomain: null,
     welcomeTemplateId: null,
     termDays: null,
     farewellTemplateId: null,
@@ -418,10 +423,10 @@ export const shelfOf = (shelf: Shelf, measures: ReadonlyArray<Metric> = []) =>
 /** Begins with a product, in a group that may be new as well, or with an add-on. */
 export const start = Effect.fn("Products.start")(function* ({
   cycle,
+  delivery,
   kind,
   name,
   place,
-  plan,
   price,
   status,
 }: ProductStart) {
@@ -430,7 +435,7 @@ export const start = Effect.fn("Products.start")(function* ({
     parents: place._tag === "Addon" ? place.parents : [],
     name,
     kind,
-    delivery: plan === null ? { _tag: "Staff" } : { _tag: "Account", plan, serverGroup: "" },
+    delivery,
     // An account or a machine is reached by a name of its own.
     requireDomain: kind !== "other" && place._tag !== "Addon",
     status,

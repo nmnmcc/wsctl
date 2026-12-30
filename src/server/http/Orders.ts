@@ -1,12 +1,14 @@
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { personIn } from "#domain/Access";
 import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { OrderId } from "#domain/Ids";
 import type { Refusal } from "#domain/Orders";
 
 import * as Acceptance from "../Acceptance.ts";
+import * as Carts from "../Carts.ts";
 import * as ContractWithdrawals from "../ContractWithdrawals.ts";
 import * as Exports from "../Exports.ts";
 import * as Judging from "../Judging.ts";
@@ -50,6 +52,9 @@ export const OrdersLive = HttpApiBuilder.group(Api, "orders", (handlers) =>
       return told(yield* changeOwn(Orders.place(payload)));
     }),
     renew: ({ payload }) => Effect.map(changeOwn(Orders.renew(payload)), told),
+    cart: () => Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(Carts.own(personIn(session)))),
+    keepCart: ({ payload }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => changeOwn(Carts.keep(personIn(session), payload))),
     stockWait: ({ params }) => readOwn(StockWaits.own(params.id)),
     awaitStock: ({ params, payload }) => changeOwn(StockWaits.wait(params.id, payload)),
     forgoStock: ({ params }) => changeOwn(StockWaits.leave(params.id)),

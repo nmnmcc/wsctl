@@ -8,6 +8,7 @@ export const health: StaffTexts["health"] = {
     well: "Alles in Ordnung",
     fine: "In Ordnung",
     check: {
+      BackupDirectoryClosed: "Verzeichnis für Backups",
       SecretsLost: "Schlüssel der hinterlegten Geheimnisse",
       KeyReplaced: "Alter Schlüssel der hinterlegten Geheimnisse",
       ServerSilent: "Server",
@@ -126,6 +127,7 @@ export const health: StaffTexts["health"] = {
     VariableUnknown: (names: string) => `wsctl unbekannt und ohne Wirkung: ${names}`,
     DiskFull: (free: string, size: string) =>
       `Nur ${free} von ${size} frei auf dem Datenträger mit den Dateien von wsctl`,
+    BackupDirectoryClosed: (detail: string) => `In das Verzeichnis für Backups lässt sich nichts schreiben (${detail})`,
     MailServerClosed: (server: string, detail: string) => `Kein Zugang zum Mailserver ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `Kein Eintrag für ${records} im DNS von ${domain}`,
     SenderDoubted: (domain: string, proofs: string) =>
@@ -190,6 +192,15 @@ export const health: StaffTexts["health"] = {
     test: "Testmodus",
     /** What of a step is not there yet. */
     lacks: (what) => `Fehlt: ${what}`,
+    missing: { unionTaxes: "andere EU-Staaten", serverAnswer: "Verbindung", extensionPrice: "Preis" },
+    count: {
+      taxes: (count: Count) => plural(count, { one: `${count.text} Regel`, other: `${count.text} Regeln` }),
+      server: (count: Count) => plural(count, { one: `${count.text} Server`, other: `${count.text} Server` }),
+      product: (count: Count) => plural(count, { one: `${count.text} Produkt`, other: `${count.text} Produkte` }),
+      extensions: (count: Count) => plural(count, { one: `${count.text} Endung`, other: `${count.text} Endungen` }),
+      colleagues: (count: Count) => plural(count, { one: `${count.text} Person`, other: `${count.text} Personen` }),
+      order: (count: Count) => plural(count, { one: `${count.text} Bestellung`, other: `${count.text} Bestellungen` }),
+    },
     ready: "Keine erforderlichen Schritte offen",
     left: (steps: Count) =>
       plural(steps, {

@@ -185,9 +185,6 @@ const SetupStates = Html.component({
   })
   .pipe(Component.provide([GetOrderNow.layer, GetServer.layer, GetAccount.layer]));
 
-/** Whoever ordered it without a mail does not have to think of that again. */
-const isWelcomed = ({ failedSetup }: StaffServiceView) => failedSetup?.isWelcomed ?? true;
-
 /** Tries it once more, with what staff correct. */
 export const SetupAgain = Html.component({
   name: "SetupAgain",
@@ -210,7 +207,7 @@ export const SetupAgain = Html.component({
       const { billing, sales, titles } = texts;
       const own = sales.service;
       const { back, isBeside, service } = h.props;
-      const { account, domain, id, panel, parent, serverId, username } = service;
+      const { account, domain, id, isWelcomed, panel, parent, serverId, username } = service;
       return Loaded(h, words, h.queries.places, ({ servers }) =>
         AgainForm(h, {
           props: {
@@ -220,7 +217,7 @@ export const SetupAgain = Html.component({
               packageName: account?.packageName ?? null,
               username,
               domain,
-              isMailed: isWelcomed(service),
+              isMailed: isWelcomed,
             }),
           },
           view: (form) => {
@@ -280,7 +277,7 @@ export const ByHand = Html.component({
       const { billing, sales, titles } = texts;
       const own = sales.service;
       const { back, service } = h.props;
-      const { domain, id, nextDue, parent, username } = service;
+      const { domain, id, isWelcomed, nextDue, panel, parent, username } = service;
       return ByHandForm(h, {
         props: {
           subject: id,
@@ -288,7 +285,7 @@ export const ByHand = Html.component({
             username,
             domain,
             note: "",
-            isMailed: isWelcomed(service),
+            isMailed: isWelcomed,
             ...(nextDue === null ? {} : { nextDue }),
           }),
         },
@@ -303,7 +300,7 @@ export const ByHand = Html.component({
             fields.text(fields.cell("note"), { label: texts.logs.failures.note }),
           ];
           return fields.form(
-            h.p.class("faint small").children(own.failed.byHandConsequence),
+            panel !== null && h.p.class("faint small").children(own.failed.byHandConsequence),
             h.div.class("form-pairs").children(h.div.class("stack").children(...short)),
             fields.checkbox(isMailed, { label: billing.refunding.notify }),
             isMailed.value && Welcomed(h, { props: { id } }),

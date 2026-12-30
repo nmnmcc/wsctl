@@ -22,8 +22,6 @@ import {
   isNothing,
   isYes,
   languageNamed,
-  movedBy,
-  namesOf,
   politely,
   sumOf,
   taken,
@@ -279,14 +277,14 @@ const domainOf = (domain: Entry) => ({
   notes: text(domain, "notes"),
 });
 
-const invoiceOf = (invoice: Entry, areNumbered: boolean) => {
+const invoiceOf = (invoice: Entry) => {
   const id = text(invoice, "id");
   const status = worded(text(invoice, "status"));
   const isOpen = Array.contains(["unpaid", "collections", "payment_pending"], status);
   return {
     id,
     customer: text(invoice, "userid"),
-    ...namesOf(id, text(invoice, "invoicenum"), areNumbered && isOpen),
+    number: text(invoice, "invoicenum"),
     status: isOpen ? "unpaid" : status,
     issuedOn: dayIn(invoice, "date"),
     dueOn: dayIn(invoice, "duedate"),
@@ -329,7 +327,8 @@ const paymentOf = (transaction: Entry) => {
     gateway: text(transaction, "gateway"),
     reference: text(transaction, "transid"),
     paidOn: dayIn(transaction, "date"),
-    amount: movedBy(text(transaction, "amountin"), text(transaction, "amountout")),
+    amount: text(transaction, "amountin"),
+    refund: text(transaction, "amountout"),
     fee: text(transaction, "fees"),
     refundOf: idIn(transaction, "refundid"),
     note: text(transaction, "description"),
@@ -439,18 +438,20 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
     services: new Set(Array.map(serviceRows, ({ id }) => id)),
     domains: new Set(Array.map(domains, (domain) => text(domain, "id"))),
   };
-  const areNumbered = Array.some(issued, (invoice) => text(invoice, "invoicenum") !== "");
   const lines: Readonly<Record<ImportFile, Lines>> = {
     customers: Array.map(accounts, ({ row }) => row),
     contacts: Array.map(contacts, contactOf),
     services: serviceRows,
     domains: Array.map(domains, domainOf),
-    invoices: Array.map(invoices, ({ invoice }) => invoiceOf(invoice, areNumbered)),
+    invoices: Array.map(invoices, ({ invoice }) => invoiceOf(invoice)),
     lines: Array.flatMap(invoices, ({ invoice, whole }) =>
       Array.map(listIn(whole, "items"), (item) => lineOf(text(invoice, "id"), item, holding)),
     ),
     payments: Array.flatMap(accounts, ({ transactions }) =>
-      Array.filter(Array.map(transactions, paymentOf), ({ amount }) => !isNothing(amount)),
+      Array.filter(
+        Array.map(transactions, paymentOf),
+        ({ amount, refund }) => !isNothing(amount) || !isNothing(refund),
+      ),
     ),
     tickets: Array.map(tickets, (ticket) => ticketOf(ticket, holding.services)),
     messages: Array.flatMap(tickets, messagesOf),

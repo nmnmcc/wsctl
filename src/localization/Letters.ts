@@ -547,6 +547,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   StaffDigest: [plain("{{#entries}}\n{{at}} · {{subject}}\n{{link}}\n\n{{/entries}}")],
   StaffFailure: [rows("task", maybe("subject"), "reason"), link],
   StaffTodo: [rows(maybe("doneBy")), details, link],
+  StaffSetup: [rows("customer", "service"), link],
   StaffView: [details, link],
   StaffReports: [
     rows("period"),

@@ -659,6 +659,7 @@ export const sales: StaffTexts["sales"] = {
       unsold: "Absent de la boutique",
       promoted: "Promotion",
       premium: "Domaine premium",
+      included: "Inclus dans un service",
       planned: "Autre modification prévue",
       ending: "Se termine avant",
     },

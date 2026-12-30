@@ -40,7 +40,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { dayChoices, decimalChoices } from "../../Writing.ts";
 import { addedIn, ImportCounts, ImportFindings, ImportStateMark, isRefusing, telling } from "./ImportFindings.ts";
-import { freeFor, PlanInput, type PlanValues, withUnknown } from "./ImportPlanning.ts";
+import { freeFor, kindNamed, PlanInput, type PlanValues, withUnknown } from "./ImportPlanning.ts";
 
 const group = "imports";
 
@@ -133,15 +133,6 @@ const read = Schema.decodeResult(PlanInput);
 
 const isPlan = ({ name }: File): boolean => pipe(name, String.toLowerCase, String.endsWith(".json"));
 
-/** The records that a file has by its name, unless another one has them already. */
-const kindOf = (name: string, taken: ReadonlyArray<ImportFile | null>): ImportFile | null =>
-  Option.getOrNull(
-    Array.findFirst(
-      ImportFile.literals,
-      (kind) => String.toLowerCase(name) === `${kind}.csv` && !Array.contains(taken, kind),
-    ),
-  );
-
 const dropping: Html.DropTargetOptions = { accepts: ["Files"], dropEffect: "copy", preventDefault: "always" };
 
 const { Imports: address } = Router.navigable(StaffRoute);
@@ -222,7 +213,7 @@ export const NewImport = Html.component({
         const next = $.set({
           ...model,
           files: [...model.files, ...tables],
-          kinds: Array.reduce(tables, model.kinds, (kinds, { name }) => [...kinds, kindOf(name, kinds)]),
+          kinds: Array.reduce(tables, model.kinds, (kinds, { name }) => [...kinds, kindNamed(name, kinds)]),
           tried: null,
         });
         return Option.match(Array.findLast(files, isPlan), {
@@ -326,6 +317,7 @@ export const NewImport = Html.component({
                               id: `import-kind-${index}`,
                               label: words.messages.common.about(own.contents, file.name),
                               isRequired: true,
+                              blank: common.choose,
                               name: `kind-${index}`,
                               options: Array.map(
                                 Array.filter(ImportFile.literals, (one) => one === kind || !Array.contains(kinds, one)),
@@ -347,6 +339,7 @@ export const NewImport = Html.component({
                       },
                     ],
                   }),
+                Array.isReadonlyArrayNonEmpty(files) && !isKnown && h.p(Status(h, "warn", own.contentsOpen)),
                 plan !== null &&
                   h.p
                     .class("row")

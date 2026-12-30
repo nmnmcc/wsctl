@@ -8,6 +8,7 @@ export const health: StaffTexts["health"] = {
     well: "Tout est en ordre",
     fine: "En ordre",
     check: {
+      BackupDirectoryClosed: "Répertoire des sauvegardes",
       SecretsLost: "Clé des secrets enregistrés",
       KeyReplaced: "Ancienne clé des secrets enregistrés",
       ServerSilent: "Serveurs",
@@ -151,6 +152,7 @@ export const health: StaffTexts["health"] = {
     VariableUnknown: (names: string) => `Inconnues de wsctl et sans effet : ${names}`,
     DiskFull: (free: string, size: string) =>
       `Seulement ${free} libres sur ${size} sur le disque des fichiers de wsctl`,
+    BackupDirectoryClosed: (detail: string) => `Rien ne peut être écrit dans le répertoire des sauvegardes (${detail})`,
     MailServerClosed: (server: string, detail: string) => `Pas d’accès au serveur de messagerie ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `Aucun enregistrement ${records} dans le DNS de ${domain}`,
     SenderDoubted: (domain: string, proofs: string) => `Échec de ${proofs} pour le dernier e-mail de test de ${domain}`,
@@ -224,6 +226,41 @@ export const health: StaffTexts["health"] = {
     test: "Mode test",
     /** What of a step is not there yet. */
     lacks: (what) => `Il manque : ${what}`,
+    missing: { unionTaxes: "autres pays de l’UE", serverAnswer: "connexion", extensionPrice: "prix" },
+    count: {
+      taxes: (count: Count) =>
+        plural(count, { one: `${count.text} règle`, many: `${count.text} de règles`, other: `${count.text} règles` }),
+      server: (count: Count) =>
+        plural(count, {
+          one: `${count.text} serveur`,
+          many: `${count.text} de serveurs`,
+          other: `${count.text} serveurs`,
+        }),
+      product: (count: Count) =>
+        plural(count, {
+          one: `${count.text} produit`,
+          many: `${count.text} de produits`,
+          other: `${count.text} produits`,
+        }),
+      extensions: (count: Count) =>
+        plural(count, {
+          one: `${count.text} extension`,
+          many: `${count.text} d’extensions`,
+          other: `${count.text} extensions`,
+        }),
+      colleagues: (count: Count) =>
+        plural(count, {
+          one: `${count.text} personne`,
+          many: `${count.text} de personnes`,
+          other: `${count.text} personnes`,
+        }),
+      order: (count: Count) =>
+        plural(count, {
+          one: `${count.text} commande`,
+          many: `${count.text} de commandes`,
+          other: `${count.text} commandes`,
+        }),
+    },
     ready: "Aucune étape requise en attente",
     left: (steps: Count) =>
       plural(steps, {

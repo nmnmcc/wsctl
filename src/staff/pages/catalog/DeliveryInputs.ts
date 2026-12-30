@@ -4,12 +4,14 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
-import type * as Form from "#components/Form";
+import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
+import { Recurring } from "#domain/Cycle";
+import { InclusionTerm } from "#domain/IncludedDomains";
 import { blankSettings, type ModuleSettings, openOf, type PanelPlan, type PanelView } from "#domain/Modules";
 import type { PackageServer } from "#domain/Packages";
-import { ProductKind, Setup } from "#domain/Vocabulary";
+import { DomainKind, ProductKind, Setup } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { brought, ModuleFields } from "../../ModuleFields.ts";
@@ -37,11 +39,74 @@ const named = <A extends string>(names: Readonly<Record<A, string>>, values: Rea
 /** Stands for a setting that no panel names, such as a feature of cPanel. */
 const another = "~another";
 
-/** What is set up without an account of its own. */
-const withoutPanel = {
-  Staff: { _tag: "Staff" },
-  Feature: { _tag: "Feature", feature: { key: "", value: "" } },
-} as const satisfies Partial<Record<Values["delivery"]["_tag"], Values["delivery"]>>;
+/** What comes with a product once staff say that a domain does. */
+const blankInclusion = {
+  extensions: [],
+  kinds: ["register"],
+  cycles: [],
+  lasts: "first",
+} as const satisfies Values["includedDomain"];
+
+/** Which domain costs nothing beside a product that is ordered for one. */
+const InclusionInputs = <M>(
+  fields: Fields.Fields<M, Values>,
+  { catalog: { products: own, promotions }, titles }: StaffTexts,
+  { vocabulary }: Wording["messages"],
+  whole: Form.Cell<Values, Values>,
+) => {
+  const { includedDomain: included, payment } = whole.value;
+  const set = (includedDomain: Values["includedDomain"]): Values => ({ ...whole.value, includedDomain });
+  const chosen = { path: "includedDomain", value: included ?? blankInclusion, set };
+  return [
+    fields.checkbox(
+      { path: "includedDomain", value: included !== null, set: (isOn) => set(isOn ? blankInclusion : null) },
+      { label: own.includedDomain },
+    ),
+    included !== null &&
+      fields.lines(Form.at(chosen, "extensions"), { label: titles.Extensions, hint: own.includedHint, rows: 3 }),
+    included !== null &&
+      fields.checks(Form.at(chosen, "kinds"), {
+        label: promotions.domainKinds,
+        options: named(vocabulary.domainKind, DomainKind.literals),
+      }),
+    included !== null &&
+      payment._tag === "Recurring" &&
+      fields.checks(Form.at(chosen, "cycles"), {
+        label: promotions.cycles,
+        hint: promotions.noneMeansAll,
+        options: named(vocabulary.cycle, Recurring.literals),
+      }),
+    included !== null &&
+      fields.radios(Form.at(chosen, "lasts"), {
+        label: own.includedTerm,
+        options: named(vocabulary.inclusionTerm, InclusionTerm.literals),
+      }),
+  ] as const;
+};
+
+/** The ways in which every product can be set up, by the name of what sets it up. */
+export const usualWays = (panels: CatalogChoices["panels"]) => ({
+  Staff: { _tag: "Staff" } as const,
+  Nothing: { _tag: "Nothing" } as const,
+  ...Record.fromEntries(
+    Array.map(panels, (panel) => [panel.name, { _tag: "Account", plan: blankPlan(panel), serverGroup: "" } as const]),
+  ),
+});
+
+/** What sets a product up, by the name that it has in the ways. */
+export const wayOf = (delivery: Values["delivery"]): string =>
+  delivery._tag === "Account" ? delivery.plan.name : delivery._tag;
+
+/** What the form calls these ways. */
+export const waysToSetUp = (
+  words: Wording,
+  { catalog: { products: own } }: StaffTexts,
+  panels: CatalogChoices["panels"],
+) => [
+  { value: "Staff", label: own.noPanel },
+  { value: "Nothing", label: own.nothing },
+  ...Array.map(panels, ({ label, name }) => ({ value: name, label: words.translate(label) })),
+];
 
 /** What can be said about the account of its own that a service gets, if it gets one. */
 export const AccountInputs = <M>(
@@ -136,18 +201,11 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
     ];
   };
 
-  const accounts = Record.fromEntries(Array.map(panels, (panel) => [panel.name, blankPlan(panel)]));
-  const ways: ReadonlyArray<{ readonly value: string; readonly label: string }> = [
-    { value: "Staff", label: own.noPanel },
-    ...(place === null ? [{ value: "Feature" as const, label: own.feature }] : []),
-    ...Array.map(
-      Array.filter(
-        panels,
-        ({ enabled, name }) => enabled || (delivery._tag === "Account" && delivery.plan.name === name),
-      ),
-      ({ label, name }) => ({ value: name, label: words.translate(label) }),
-    ),
-  ];
+  const offered = Array.filter(panels, ({ enabled, name }) => enabled || wayOf(delivery) === name);
+  const ways: Readonly<Record<string, Values["delivery"]>> = {
+    ...usualWays(offered),
+    Feature: { _tag: "Feature", feature: { key: "", value: "" } },
+  };
   const mails = Array.map(welcomeTemplates, ({ id, name }) => ({ value: id, label: name }));
   const mail = (part: "farewellTemplateId" | "welcomeTemplateId", label: string) =>
     Array.isReadonlyArrayNonEmpty(mails) &&
@@ -165,6 +223,9 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
         fields.checkbox(fields.cell("requireDomain"), {
           label: kind === "server" ? own.requireHostname : own.requireDomain,
         }),
+      ...(place !== null && kind !== "server" && whole.value.requireDomain
+        ? InclusionInputs(fields, texts, words.messages, whole)
+        : []),
       place !== null &&
         kind !== "server" &&
         fields.optionalText(fields.cell("temporaryUnder"), {
@@ -172,7 +233,7 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
           hint: own.temporaryUnderHint,
         }),
       stock,
-      marks(["kind", "requireDomain", "temporaryUnder"]),
+      marks(["kind", "requireDomain", "includedDomain", "temporaryUnder"]),
     ),
     fields.group(
       "setUp",
@@ -181,19 +242,16 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
       fields.select(
         {
           path: "delivery",
-          value: delivery._tag === "Account" ? delivery.plan.name : delivery._tag,
-          set: (way): Values => {
-            const plan = accounts[way];
-            return {
-              ...whole.value,
-              delivery:
-                plan === undefined
-                  ? withoutPanel[way === "Feature" ? way : "Staff"]
-                  : { _tag: "Account", plan, serverGroup: "" },
-            };
-          },
+          value: wayOf(delivery),
+          set: (way): Values => ({ ...whole.value, delivery: ways[way] ?? delivery }),
         },
-        { label: own.panel, options: ways },
+        {
+          label: own.panel,
+          options: [
+            ...waysToSetUp(words, texts, offered),
+            ...(place === null ? [{ value: "Feature", label: own.feature }] : []),
+          ],
+        },
       ),
       mail("welcomeTemplateId", own.welcome),
       ...AccountInputs(h, words, texts, form, { panels, servers }),

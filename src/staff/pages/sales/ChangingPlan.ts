@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Offered } from "#components/Changes";
 import { ChoiceField, choicesOf, Settings, settingsOf } from "#components/Choices";
+import { renewalsOf } from "#components/domain/AttachedDomains";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { RadioRows } from "#components/RadioRows";
@@ -160,22 +161,26 @@ const Difference = <M>(
 ) => {
   const { format, messages } = words;
   const { charge, credit } = quote.shares;
-  return startsOn === null
-    ? Calculation(
-        h,
-        words,
-        texts,
-        [
-          ...Array.map(charge, (share) => ({ name: words.translate(quote.product.name), share })),
-          ...Array.map(credit, (share) => ({ name: plan, share, isBack: true })),
-        ],
-        quote,
-      )
-    : Facts(h, [
-        [messages.common.change.after, format.money(quote.recurring)],
-        [messages.common.change.cycle, messages.vocabulary.cycle[quote.cycle]],
-        [texts.sales.change.starts, Day(h, words, startsOn)],
-      ]);
+  const difference =
+    startsOn === null
+      ? Calculation(
+          h,
+          words,
+          texts,
+          [
+            ...Array.map(charge, (share) => ({ name: words.translate(quote.product.name), share })),
+            ...Array.map(credit, (share) => ({ name: plan, share, isBack: true })),
+          ],
+          quote,
+        )
+      : Facts(h, [
+          [messages.common.change.after, format.money(quote.recurring)],
+          [messages.common.change.cycle, messages.vocabulary.cycle[quote.cycle]],
+          [texts.sales.change.starts, Day(h, words, startsOn)],
+        ]);
+  return h.div
+    .class("stack")
+    .children(difference, Array.isReadonlyArrayNonEmpty(quote.domains) && Facts(h, renewalsOf(words, quote.domains)));
 };
 
 const Events = UiSchema.TaggedEnum({ Done: { invoice: Schema.NullOr(InvoiceName) } });

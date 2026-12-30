@@ -19,7 +19,8 @@ export const Price = Html.component({
   queries: {
     quote: {
       query: QuoteCart,
-      args: ({ props: { cart, look } }) => (cart === null ? undefined : { query: look, payload: cart }),
+      args: ({ props: { cart, look } }) =>
+        cart === null ? undefined : { query: look, payload: { ...cart, isUndecided: true } },
       debounce: "300 millis",
     },
   },

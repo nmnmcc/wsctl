@@ -39,10 +39,14 @@ export const begun = (away: Away, name: string, says: string, now: number): Opti
   return Option.some(before === null ? says : `${says} It has been so for ${lasted(before, now)}.`);
 };
 
+/** Whether the program goes on without what is away. A command that ends with it says so itself, and its log need not. */
+export const GoesOn = Context.Reference<boolean>("wsctl/server/Outages/GoesOn", { defaultValue: () => true });
+
 /** Tells the log that something is away, in a sentence of its own. What is done for it is tried again by itself. */
 export const began = Effect.fnUntraced(function* (name: string, says: string) {
   const line = begun(yield* Away, name, says, (yield* DateTime.now).epochMilliseconds);
-  yield* Option.match(line, { onNone: () => Effect.void, onSome: (text) => Effect.logWarning(text) });
+  const level = (yield* GoesOn) ? "Warn" : "Debug";
+  yield* Option.match(line, { onNone: () => Effect.void, onSome: (text) => Effect.logWithLevel(level)(text) });
 });
 
 /**

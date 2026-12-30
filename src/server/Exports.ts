@@ -48,6 +48,7 @@ import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
 import * as Disputes from "./Disputes.ts";
 import * as DomainList from "./DomainList.ts";
+import { priceOn } from "./IncludedDomains.ts";
 import * as InvoiceList from "./InvoiceList.ts";
 import * as Modules from "./Modules.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
@@ -148,7 +149,7 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
         expiresOn: domains.expiresOn,
         nextDue: domains.nextDue,
         autoRenew: domains.autoRenew,
-        recurring: money(sql`${domains.recurringAmount}`),
+        recurring: money(priceOn(domains.nextInvoice)),
       },
       from: owned(domains, domains.customerId),
       order: sql`${domains.name}, ${domains.id}`,

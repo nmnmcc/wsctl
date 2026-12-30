@@ -399,6 +399,10 @@ export const vocabulary: Messages["vocabulary"] = {
     new: "Nouveau",
     sale: "En promotion",
   },
+  inclusionTerm: {
+    first: "Première période uniquement",
+    always: "Chaque période tant que le service existe",
+  },
   domainExtra: {
     idProtection: "Protection des données du titulaire",
     records: "Enregistrements DNS",
@@ -491,6 +495,7 @@ export const vocabulary: Messages["vocabulary"] = {
     status: "Statut",
     price: "Prix",
     priceGuaranteedUntil: "Prix garanti jusqu’au",
+    includedIn: "Inclus dans",
     years: "Années par renouvellement",
     premium: "Renouvellement premium",
     expiresOn: "Expire le",
@@ -674,7 +679,6 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   task: {
     create: "Créer un service",
-    createSilently: "Créer un service sans e-mail de bienvenue",
     change: "Changer la formule d’un service",
     suspendOverdue: "Suspendre un service en retard de paiement",
     unsuspendPaid: "Réactiver un service payé",

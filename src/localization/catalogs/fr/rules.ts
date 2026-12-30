@@ -278,6 +278,10 @@ export const rule: Messages["rule"] = {
   module_unavailable:
     "Non pris en charge par le panneau, le bureau d’enregistrement, le serveur de messagerie ou le stockage",
   merchant_differs: "Nouvelle valeur appartenant à un autre compte",
+  mail_server_without_tls: "Serveur de messagerie joint, mais sans TLS dès le début ; STARTTLS peut fonctionner",
+  mail_server_without_starttls:
+    "Serveur de messagerie joint, mais sans STARTTLS ; TLS ou un autre port peut fonctionner",
+  mail_server_silent: "Serveur de messagerie joint, mais sans réponse ; TLS peut fonctionner",
   module_unreachable:
     "Panneau, bureau d’enregistrement, prestataire de paiement, serveur de messagerie, stockage ou autre système injoignable",
   plugin_refused: "Refusé par une extension ; rien de modifié",
@@ -357,6 +361,7 @@ export const rule: Messages["rule"] = {
   price_notice_short: "Clients prévenus trop tard",
   price_notice_again: "Clients déjà prévenus ; un nouvel e-mail est nécessaire",
   price_changed: "Prix modifié entre-temps",
+  country_not_served: "Commandes depuis ce pays uniquement avec un numéro de TVA confirmé",
   price_not_held: "Prix variable d’un jour à l’autre, donc pas de devis possible",
   price_guaranteed: "Prix garanti, donc pas de hausse",
   password_not_held: "Commande avec mot de passe, donc pas de devis possible",

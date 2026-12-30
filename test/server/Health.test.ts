@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, type Context, DateTime, Duration, Effect, Layer, Stream, Struct, Option } from "effect";
+import { Array, type Context, DateTime, Duration, Effect, Layer, Option, Ref, Stream, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
@@ -8,16 +8,19 @@ import { DailyRunId } from "#domain/Ids";
 import { usualDelivery } from "#domain/Templates";
 import { Email } from "#domain/Text";
 import * as Backups from "#server/Backups";
+import { Database, Writer } from "#server/database/Database";
 import * as Queue from "#server/database/Queue";
+import { tldPrices } from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
 import { Footing } from "#server/Footing";
 import * as Health from "#server/Health";
 import { Jobs } from "#server/Jobs";
 import * as Look from "#server/Look";
 import * as Modules from "#server/Modules";
-import { refused } from "#server/modules/ModuleError";
-import { inquiry, operation } from "#server/Operation";
+import { ModuleError, refused } from "#server/modules/ModuleError";
+import { inquiry, known, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
+import * as Provisioning from "#server/Provisioning";
 import * as Staff from "#server/Staff";
 import { Storage } from "#server/stores/Storage";
 import * as Templates from "#server/Templates";
@@ -102,6 +105,23 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
       World.isWith(refusal, { rule: "file_not_stored" });
       assert.notProperty(refusal, "detail");
       assert.include((yield* inquiry(Health.state)).fine, "StorageClosed");
+    }),
+  );
+
+  test.effect("says that the directory for backups is not there, also while no backup goes to it", () =>
+    Effect.gen(function* () {
+      yield* copiedElsewhere;
+      const storage = yield* Storage;
+      const detail = "/mnt/backup is not there.";
+      const found = (look: typeof storage.disk.look) =>
+        inquiry(Health.state).pipe(
+          Effect.provideService(Storage, { ...storage, copies: { ...storage.disk, title: "/mnt/backup", look } }),
+        );
+      assert.deepStrictEqual((yield* found(refused(detail))).findings, [{ _tag: "BackupDirectoryClosed", detail }]);
+      assert.include((yield* found(Effect.void)).fine, "BackupDirectoryClosed");
+      // Nobody has asked for one.
+      const none = yield* inquiry(Health.state).pipe(Effect.provideService(Storage, { ...storage, copies: null }));
+      assert.notInclude(none.fine, "BackupDirectoryClosed");
     }),
   );
 
@@ -204,6 +224,36 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
     }),
   );
 
+  test.effect("counts a server only once it has let wsctl in, and extensions only once one has a price", () =>
+    Effect.gen(function* () {
+      const { trouble } = yield* World.Outside;
+      const { read } = yield* Database;
+      yield* operation(Writer.use((writer) => writer.delete(tldPrices)));
+      const { id } = yield* known(read.query.servers.findFirst({ orderBy: { id: "asc" } }));
+      const told = Effect.map(inquiry(Health.firstSteps), (steps) =>
+        Array.flatMap(steps, ({ isDone, lacks, step }) =>
+          step === "server" || step === "extensions" ? [{ step, isDone, lacks }] : [],
+        ),
+      );
+      const lacking = [
+        { step: "server" as const, isDone: false, lacks: ["serverAnswer" as const] },
+        { step: "extensions" as const, isDone: false, lacks: ["extensionPrice" as const] },
+      ];
+      yield* Ref.set(trouble, new ModuleError({ reason: "Unreachable", detail: "No answer." }));
+      yield* Provisioning.connection(id);
+      assert.deepStrictEqual(yield* told, lacking);
+      yield* Ref.set(trouble, undefined);
+      // Whoever only looks at the steps knocks at no server.
+      assert.deepStrictEqual(yield* told, lacking);
+      yield* Provisioning.connection(id);
+      yield* operation(World.addExtension(".shop", { registrar: "namesilo" }));
+      assert.deepStrictEqual(yield* told, [
+        { step: "server", isDone: true, lacks: [] },
+        { step: "extensions", isDone: true, lacks: [] },
+      ]);
+    }),
+  );
+
   test.effect("is not asked for before customers can come, which takes some steps", () =>
     Effect.gen(function* () {
       const left = Effect.map(inquiry(Health.firstSteps), stepsLeft);
@@ -239,7 +289,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
         isTest,
       ]);
       assert.deepInclude(steps, ["payment", { _tag: "Modules", modules: ["banktransfer"] }, false]);
-      assert.deepInclude(steps, ["product", { _tag: "Count", count: 1 }, false]);
+      assert.deepInclude(steps, ["product", { _tag: "Count", of: "product", count: 1 }, false]);
       assert.deepInclude(steps, ["order", null, false]);
       yield* operation(
         Payments.saveGateway({

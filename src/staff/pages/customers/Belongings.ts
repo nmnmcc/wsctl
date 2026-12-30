@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 
 import type { Addressee } from "#domain/Job";
 import type { Addressed } from "#domain/Mailings";
-import { About } from "#domain/Message";
+import { Chosen } from "#domain/Message";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
@@ -19,7 +19,7 @@ export class GetBelongings extends UiHttpApi.QueryService<GetBelongings>()("staf
 /** Those that belong to what a mail is about, as soon as that is chosen. */
 export const Belonging = Html.component({
   name: "Belonging",
-  props: Schema.Struct({ about: Schema.Option(About) }),
+  props: Schema.Struct({ about: Schema.Option(Chosen) }),
   model: Schema.Null,
   message: Schema.Never,
   queries: {

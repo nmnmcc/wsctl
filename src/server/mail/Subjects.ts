@@ -20,6 +20,7 @@ import { waitsUntil } from "#domain/Hold";
 import type {
   ActivityId,
   CancelRequestId,
+  CartId,
   ContractWithdrawalId,
   CorrectionId,
   CustomerId,
@@ -75,6 +76,7 @@ import {
   type ReplyAuthor,
   RunningServiceStatus,
   ServiceStatus,
+  SoldProductStatus,
 } from "#domain/Vocabulary";
 import { activityText } from "#localization/ActivityText";
 import { permissionsIn } from "#localization/Allowed";
@@ -106,6 +108,7 @@ import * as Fees from "../Fees.ts";
 import * as ForwardConsents from "../ForwardConsents.ts";
 import * as GuestKeys from "../GuestKeys.ts";
 import { tellingOf } from "../hooks/Telling.ts";
+import { termPrice, withIncluded } from "../IncludedDomains.ts";
 import * as Invoices from "../Invoices.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
 import * as Logs from "../Logs.ts";
@@ -118,7 +121,7 @@ import * as OwnNameservers from "../OwnNameservers.ts";
 import { wayIn } from "../PanelChoices.ts";
 import * as Payables from "../Payables.ts";
 import * as Payments from "../Payments.ts";
-import { agreedFor, withPlanned } from "../PlannedPrices.ts";
+import { withPlanned } from "../PlannedPrices.ts";
 import * as PluginReports from "../PluginReports.ts";
 import * as PriceChanges from "../PriceChanges.ts";
 import * as Pricing from "../Pricing.ts";
@@ -778,6 +781,7 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
     const { customer: payer, ...domain } = yield* asked(
       read.query.domains.findFirst({
         where: { id, status: { in: [...statuses] }, expiresOn: { isNotNull: true } },
+        extras: withIncluded,
         with: { customer: { ...ofPayer, columns: { ...ofPayer.columns, groupId: true } }, ...withPlanned },
       }),
     );
@@ -785,7 +789,7 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
     const late = yield* Domains.lateTerms(domain, yield* Pricing.findExtension(prices, domain.extension));
     const { href } = yield* Site.domainPage(domain.name);
     const { whole } = payerFrom(payer, yield* Taxes.now);
-    const agreed = agreedFor(domain, domain.planned, domain.nextDue);
+    const agreed = termPrice(domain, domain.planned, domain.nextDue);
     const renewal = whole(agreed, { taxable: settings.taxDomains });
     const says = yield* saysTaxes;
     // One that is to be paid says itself what it costs.
@@ -2660,6 +2664,25 @@ const abouts = {
       }),
     };
   }),
+  StaffSetup: Effect.fnUntraced(function* ({ serviceId: id }) {
+    const { read } = yield* Database;
+    // Whoever was quicker than the mail has set it up already.
+    const service = yield* asked(
+      read.query.services.findFirst({
+        where: { id, status: "pending" },
+        with: { product: ofProduct, customer: ofName },
+      }),
+    );
+    const { href: link } = yield* Site.staffServicePage(id);
+    return {
+      facts: (wording) => ({
+        customer: service.customer.name,
+        product: calledIn(wording, service),
+        domain: service.domain === null ? "" : wording.format.host(service.domain),
+        link,
+      }),
+    };
+  }),
   StaffView: Effect.fnUntraced(function* ({ count, names, viewId: id }) {
     const { read } = yield* Database;
     const { conditions, name: view } = yield* asked(read.query.savedViews.findFirst({ where: { id } }));
@@ -2941,6 +2964,34 @@ const aboutProject = Effect.fnUntraced(function* (id: ProjectId) {
   };
 });
 
+/** What somebody has left in their cart, as far as it is still sold. */
+const aboutCart = Effect.fnUntraced(function* (id: CartId) {
+  const { read } = yield* Database;
+  const { contents } = yield* asked(read.query.carts.findFirst({ where: { id } }));
+  const products = yield* read.query.products.findMany({
+    columns: { id: true, name: true },
+    where: {
+      id: { in: Array.map(contents.items, ({ product }) => product.productId) },
+      status: { in: [...SoldProductStatus.literals] },
+    },
+  });
+  if (Array.isReadonlyArrayEmpty(products) && Array.isReadonlyArrayEmpty(contents.domains))
+    return yield* new NotFound();
+  const { href: link } = yield* Site.ownCartPage;
+  return {
+    facts: (wording: Wording) => ({
+      holdings: listed(
+        [
+          ...Array.map(products, ({ name }) => wording.translate(name)),
+          ...Array.map(contents.domains, ({ name }) => wording.format.host(name)),
+        ],
+        wording.format.list,
+      ),
+      link,
+    }),
+  };
+});
+
 /** What staff write about. They can write of what is over as well, but not of an invoice that nobody has got yet. */
 const aboutMatter = {
   Customer: ({ id }) => aboutCustomer(id),
@@ -2955,6 +3006,7 @@ const aboutMatter = {
     };
   }),
   Project: ({ id }) => aboutProject(id),
+  Cart: ({ id }) => aboutCart(id),
 } satisfies { readonly [Name in Matter["_tag"]]: (matter: Extract<Matter, { readonly _tag: Name }>) => Uses<Name> };
 
 /** What staff have written. Who sends it and what goes along is in the template with which they began. */

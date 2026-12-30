@@ -24,6 +24,7 @@ import { Words } from "#components/Words";
 import { LinkToken } from "#domain/Credentials";
 import { Administrator, AdministratorByLink, Company, includesTaxes } from "#domain/Installation";
 import { RecoveryCodes } from "#domain/Password";
+import { KeyFields, usualKey } from "#entrance/FirstKey";
 import { FreshCodes } from "#entrance/FreshCodes";
 import { makePasskey } from "#entrance/Passkeys";
 import { Step } from "#entrance/Step";
@@ -166,7 +167,9 @@ export const Installation = Html.component({
           initial: {
             token,
             administrator:
-              administrator === null ? { name: "", email: "", language, password: null } : written(administrator),
+              administrator === null
+                ? { name: "", email: "", language, password: usualKey(words) }
+                : written(administrator),
           },
         },
         onEmit: { Sent: ({ result }) => Message.Examined({ administrator: result }) },
@@ -183,21 +186,7 @@ export const Installation = Html.component({
                 type: "email",
                 autocomplete: "username",
               }),
-              fields.segments(
-                {
-                  path: "way",
-                  value: password.value === null ? "passkey" : "password",
-                  set: (way) => password.set(way === "passkey" ? null : Redacted.make("")),
-                },
-                {
-                  label: security.ways.title,
-                  options: [
-                    { value: "passkey", label: signIn.passkey },
-                    { value: "password", label: signIn.password },
-                  ],
-                },
-              ),
-              password.value !== null && fields.newPassword({ ...password, value: password.value }, signIn.password),
+              ...KeyFields(words, fields, password),
               fields.select(Form.at(whole, "language"), { label: own.pagesIn, options: languages }),
               fields.submit(code.goOn),
             ),
@@ -333,8 +322,7 @@ export const Installation = Html.component({
                           h.h2(own.log),
                           h.pre.class("card").children("docker compose logs --tail 5 wsctl"),
                           h.h2(recover.command),
-                          h.pre.class("card").children("node src/main.ts install"),
-                          signsIn,
+                          h.pre.class("card").children("wsctl install"),
                         ),
                 ),
           ),
