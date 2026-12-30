@@ -62,7 +62,9 @@ export const frame: StaffTexts["frame"] = {
     todo: "タスク",
     event: "予定",
     note: "メモ",
+    unentered: "サーバーとレジストラから引き継ぐ",
   },
+  manual: "マニュアル",
   forbidden: {
     needed: "必要な権限",
     role: "役割",

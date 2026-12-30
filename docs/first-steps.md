@@ -179,7 +179,8 @@ again on the page of that person. Nobody can give away permissions that they do 
 In **Settings → Departments**, give each department its address. For each person, choose whose tickets they see and
 [what they get mails about](mail.md#what-is-sent-and-to-whom), which they can change in their profile.
 
-In **Profile** everybody also chooses their name as one field, the language of the pages and of their mails, their
+The menu of your own name at the top has all that is yours. It says with what you sign in, how many keys for programs you have, and
+whether wsctl is well. In **Profile** everybody also chooses their name as one field, the language of the pages and of their mails, their
 time zone, their [signature](support.md#writing) and a picture, which stands for them above every page and in **Settings
 → Administrators**. Whether the pages are light or dark is chosen in the menu of the account, for each device, as what
 suits one screen may not suit another.

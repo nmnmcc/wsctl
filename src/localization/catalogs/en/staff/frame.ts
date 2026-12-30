@@ -65,7 +65,9 @@ export const frame = {
     todo: "To-do",
     event: "Event",
     note: "Note",
+    unentered: "Import from servers and registrars",
   },
+  manual: "Manual",
   /** On a page that whoever looks may not see. */
   forbidden: {
     needed: "Permission needed",

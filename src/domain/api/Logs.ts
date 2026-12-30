@@ -33,11 +33,13 @@ import {
 } from "../Logs.ts";
 import { RecordId, RelatedKind, Watchable } from "../Matter.ts";
 import { Notice, Reading } from "../Notices.ts";
+import { Numbered, NumberedKind } from "../Numbered.ts";
 import { Page } from "../Page.ts";
 import { Income, Overview } from "../Reports.ts";
 import { Found, Hit, Search, SearchFilter, SearchList } from "../Search.ts";
 import { Present } from "../Staff.ts";
 import { SystemView } from "../Systems.ts";
+import { Line } from "../Text.ts";
 import { Step, Trend } from "../Trend.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -164,6 +166,12 @@ export class OverviewApi extends HttpApiGroup.make("overview")
     HttpApiEndpoint.get("record", "/records/:kind/:id", {
       params: { kind: RelatedKind, id: RecordId },
       success: Hit,
+      error,
+    }).annotate(NeedsOfStaff, "any"),
+    /** Whether there is something with a number that people use for it, and which number the newest of its kind has. */
+    HttpApiEndpoint.get("numbered", "/numbers/:kind/:number", {
+      params: { kind: NumberedKind, number: Line },
+      success: Numbered,
       error,
     }).annotate(NeedsOfStaff, "any"),
     /**

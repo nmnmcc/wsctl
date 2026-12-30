@@ -413,6 +413,7 @@ const Frame = Html.component({
                   },
                   slots: {
                     more: null,
+                    last: null,
                     late: errand === null ? OwnAccounts(h, { props: { isShown: hasSeenAccounts } }) : null,
                   },
                   onEmit: {

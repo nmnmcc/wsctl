@@ -62,7 +62,9 @@ export const frame: StaffTexts["frame"] = {
     todo: "待辦",
     event: "行程",
     note: "便箋",
+    unentered: "從伺服器和註冊商匯入",
   },
+  manual: "手冊",
   forbidden: {
     needed: "需要的權限",
     role: "角色",

@@ -7,6 +7,8 @@ import { Missing } from "#components/Missing";
 import type { Wording } from "#components/Words";
 import { pageKey } from "#domain/SecretAddress";
 
+import { LatestNumber } from "./LatestNumber.ts";
+import { numberedAt } from "./Numbered.ts";
 import { StaffRoute } from "./routes.ts";
 
 export const pages = {
@@ -659,6 +661,9 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     DailyTasks: (route) => pages.DailyTasks(h, of(route)),
     DailyTask: (route) => pages.DailyTask(h, of(route)),
     Failure: (route) => pages.Failure(h, of(route)),
-    NotFound: () => Missing(h, { key }),
+    NotFound: (route) => {
+      const sought = numberedAt(route);
+      return Missing(h, { key, slots: { known: sought === null ? null : LatestNumber(h, { props: sought }) } });
+    },
   });
 };

@@ -155,11 +155,13 @@ export const Profile = Html.component({
                             autocomplete: "name",
                           }),
                           h.div.class("columns columns-s").children(
-                            fields.select(fields.cell("language"), {
-                              label: own.language,
-                              hint: own.languageHint,
-                              options: languages,
-                            }),
+                            h.div.id("language").children(
+                              fields.select(fields.cell("language"), {
+                                label: own.language,
+                                hint: own.languageHint,
+                                options: languages,
+                              }),
+                            ),
                             ZoneField(h, words, fields, fields.cell("timeZone"), {
                               label: own.timeZone,
                               none: own.timeZoneNone,
@@ -205,7 +207,7 @@ export const Profile = Html.component({
                           },
                         ),
                         NoticeFields(h, fields, texts, fields.cell("notices"), visit.may),
-                      ),
+                      ).id("notices"),
                     ),
                     fields.save(),
                   );

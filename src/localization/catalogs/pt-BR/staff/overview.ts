@@ -68,6 +68,7 @@ export const overview: StaffTexts["overview"] = {
     system: "Sistema",
     unread: "Não lida",
     numbered: (kind, number) => `${kind} ${number}`,
+    latestNumber: "Último número",
     said: (who, what) => `${who}: ${what}`,
     dailyWork: (day) => `Tarefas diárias, ${day}`,
     /** Of a network issue that they look after. */

@@ -96,7 +96,7 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
 });
 
 /**
- * These are about whoever looks, and the planning of their own work, which every colleague does. Whoever sees a list may
+ * These are about whoever looks, and the planning of their own work, which every colleague does, and takes back as well. Whoever sees a list may
  * keep views of it, whoever sees a record may watch it, and whoever sees what payment providers hold also has them asked
  * anew, which changes nothing there. Whoever sees a role that may do no more than they do may look at the pages as it does.
  */
@@ -126,6 +126,7 @@ const own = [
   "Domain",
   "DomainPart",
   "Domains",
+  "Done",
   "Invoice",
   "Invoices",
   "Mailings",

@@ -245,7 +245,7 @@ export const Credits = Html.component({
                           ...(before === undefined ? {} : { changesBefore: before }),
                         },
                       }),
-                    { name: "changes" },
+                    { name: own.moves },
                   ),
                 ),
               ),

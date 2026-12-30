@@ -354,11 +354,14 @@ Below what fits best stands how many results there are. **Show all results** lea
 Pages have a view of their own there. The list says whose each thing is, how it stands, when something was last done with it, and how much it is about. Above it each kind
 has a view of its own with the number of results, of which no more than 1,000 are counted.
 
+Who has only a number can write it into the address, such as `/admin/orders/1042`, and comes to that order. The same goes for
+`customers`, `invoices`, `quotes` and `tickets`. If nothing has the number, the page says which one the newest has.
+
 ## Making something
 
 **New** in the bar at the top leads from every page to what you make every day: customers, orders, invoices, quotes, tickets, to-dos,
 events and notes. Below stands what is there already and is only entered: a payment that came in, work or anything else to be billed, a service,
-or a domain. On the
+or a domain, or everything that servers and registrars have and wsctl does not know yet. On the
 pages of a customer all of it is for that customer. Elsewhere you are asked for whom it is. The keys beside the names lead there too,
 one after the other, such as `N` and then `T` for a ticket, or `N` and then `P` for a payment. `Ctrl+/`, or `⌘/` on a Mac, lists
 all keys. Where something is made, the cursor stands in the first field that is still empty.

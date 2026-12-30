@@ -54,8 +54,9 @@ import { Email } from "#domain/Text";
 import { codeOf, scriptOf, WidgetPreview, widgetPreviewPath } from "#domain/Widgets";
 import type { SharedMessages } from "#localization/Messages";
 import { App as StaffApp } from "#staff/App";
-import { clients as staffClients } from "#staff/Client";
+import { clients as staffClients, StaffQuestions } from "#staff/Client";
 import { Connection } from "#staff/Connection";
+import { numberedAt, pageOf } from "#staff/Numbered";
 import { Outbox } from "#staff/Outbox";
 import { Pad } from "#staff/Pad";
 import { pages as staffPages } from "#staff/Pages";
@@ -140,6 +141,8 @@ interface Side<A extends Place, Viewer, Clients, R, Admitting> {
   readonly preferences: (viewer: Viewer) => Preferences | null;
   /** Where they are sent if a page, whose address is `here`, is not for them. */
   readonly detour: (viewer: Viewer, route: A, here: string) => string | null;
+  /** Where an address leads on to that names something in another way than its page does. */
+  readonly lead: (viewer: Viewer, route: A) => Effect.Effect<string | null, never, Clients>;
   /** Where whoever comes before wsctl is set up reads that it is not, if the page does not say it itself. */
   readonly early: (route: A) => string | null;
   /** Where they are sent from a page that turns out to need more than they are, if anywhere. */
@@ -330,6 +333,12 @@ const answerOf = <A extends Place, Viewer, Clients, R, Admitting>(whole: Ready<A
     const detour = side.detour(viewer, route, here);
     if (detour !== null) return elsewhere(detour, 303);
 
+    const { made: lead } = yield* Backend.inTheNameOf(
+      request,
+      Effect.provideContext(side.lead(viewer, route), whole.clients),
+    );
+    if (lead !== null) return elsewhere(lead, 303);
+
     const { settings } = yield* office;
     const closed = side.isShutOut(viewer) ? standing.closed : null;
     if (closed !== null && closed.url !== null) return elsewhere(closed.url.href, 302);
@@ -453,6 +462,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
       };
     }),
     preferences: ({ person, session }) => session ?? person,
+    lead: () => Effect.succeed(null),
     early: () => null,
     languages: languagesOffered,
     detour: ({ person, session, wasIn }, route: Customer.CustomerRoute, here) => {
@@ -557,6 +567,16 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
       };
     }),
     preferences: ({ session }) => session,
+    lead: ({ session }, route) => {
+      const sought = session === null ? null : numberedAt(route);
+      return sought === null
+        ? Effect.succeed(null)
+        : StaffQuestions.use(({ overview }) => overview.numbered({ params: sought })).pipe(
+            Effect.map(({ id }) => (id === null ? null : pageOf(sought.kind, id))),
+            // The page says then what is wrong.
+            Effect.orElseSucceed(() => null),
+          );
+    },
     languages: () => Language.literals,
     // There is nobody yet who could sign in.
     early: ({ _tag }: Staff.StaffRoute) => (_tag === "Installation" ? null : CustomerRoute.Home.href()),

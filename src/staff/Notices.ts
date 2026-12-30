@@ -18,6 +18,7 @@ import { activityText } from "#localization/ActivityText";
 
 import { commands, queries } from "./Client.ts";
 import { iconOfHit, nounOfHit, shown } from "./Hits.ts";
+import * as Navigation from "./Navigation.ts";
 import { StaffRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
 
@@ -293,7 +294,7 @@ export const Notices = Html.component({
             h.div.children(
               h.a
                 .class("button")
-                .attr("href", StaffRoute.Profile.href())
+                .attr("href", Navigation.ownPlaces.notices)
                 .on("click", () => Message.Closed({ reading }))
                 .children(Icon(h, "settings"), own.settings),
             ),

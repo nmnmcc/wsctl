@@ -276,7 +276,7 @@ export const Files = Html.component({
               },
             ],
           }),
-          Pager(h, before, closed, (more) => StaffRoute.Files.href({ search: more }), { name: "closed" }),
+          Pager(h, before, closed, (more) => StaffRoute.Files.href({ search: more }), { name: own.closed }),
         );
 
       return Page(h, {

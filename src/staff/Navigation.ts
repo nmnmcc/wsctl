@@ -15,6 +15,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import type { SharedMessages } from "#localization/Messages";
 
 import { connectionsOf } from "./Links.ts";
+import { numberedAt } from "./Numbered.ts";
 import { customerOn, needs, StaffRoute } from "./routes.ts";
 
 /** The areas of the menu, in its order. */
@@ -422,6 +423,12 @@ const own: ReadonlyArray<Linked> = [
   { ...entry("OwnKeys", StaffRoute.OwnKeys), icon: "key" },
 ];
 
+/** Parts of the first of them that are looked for by themselves. */
+export const ownPlaces = {
+  notices: `${StaffRoute.Profile.href()}#notices`,
+  language: `${StaffRoute.Profile.href()}#language`,
+} as const;
+
 /** Those of them that the administrator may see. */
 export const ownFor = (session: Session): ReadonlyArray<Linked> => Array.filter(own, ({ tag }) => maySee(session, tag));
 
@@ -521,6 +528,7 @@ const entered: ReadonlyArray<Making> = [
     href: forCustomer(StaffRoute.NewService, StaffRoute.Services),
   },
   { tag: "NewDomain", page: "NewDomain", icon: "domain", href: forCustomer(StaffRoute.NewDomain, StaffRoute.Domains) },
+  { tag: "EnterHoldings", page: "EnterHoldings", icon: "upload", href: () => StaffRoute.EnterHoldings.href() },
 ];
 
 /** What something is called that is made. In the menu that says "New" a noun is enough. */
@@ -544,6 +552,8 @@ export const nounOf = ({ frame, titles }: StaffTexts, tag: Making["tag"]): strin
       return frame.nouns.event;
     case "NewNote":
       return frame.nouns.note;
+    case "EnterHoldings":
+      return frame.nouns.unentered;
     default:
       return titles[tag];
   }
@@ -772,7 +782,7 @@ export const sharedBy = (
 
 /** Where to go on from a page that is missing: to the list in which it would be, and to what finds everything, with what the address tells. */
 export const waysOn = (
-  { titles }: StaffTexts,
+  { overview, titles }: StaffTexts,
   { common }: SharedMessages,
   { session, site }: StaffVisit,
   route: StaffRoute,
@@ -801,11 +811,16 @@ export const waysOn = (
   const list = Option.filter(near, ({ tag }) => tag !== "Queue");
   const base = Option.match(near, { onNone: () => StaffRoute.Queue.href(), onSome: ({ href }) => href() });
   const rest = String.slice(base.length + 1)(path);
-  // Numbers are in no address, so one with a number says nothing of what has that number.
+  const numbered = numberedAt(route);
   const isRecord = route._tag !== "NotFound" && Option.isSome(list) && !String.includes("/")(rest);
   return {
     path,
-    about: isRecord ? Option.getOrNull(Record.get<string, string>(titles, route._tag)) : null,
+    about:
+      numbered !== null && Option.isSome(list)
+        ? overview.notices.numbered(titles[numbered.kind], numbered.number)
+        : isRecord
+          ? Option.getOrNull(Record.get<string, string>(titles, route._tag))
+          : null,
     links: [
       Option.match(list, {
         onNone: () => ({ label: titles.Queue, icon: "home" as const, href: StaffRoute.Queue.href() }),

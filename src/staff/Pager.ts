@@ -44,18 +44,18 @@ export const Pager = <M, Place>(
   {
     all,
     asked,
-    name = "list",
+    name,
   }: {
     /** How many entries it has, where a view of the list says that already. */
     readonly all?: string | undefined;
     /** What the list is asked. As long as there are more entries than one part has, they are counted by it. */
     readonly asked?: ViewConditions;
-    /** What tells it from the pager of another list on the page. */
+    /** What the list is called, where the page has another one. */
     readonly name?: string;
   } = {},
 ) => {
-  const shown = shownOf(current, found, href);
-  const key = `pager ${name}`;
+  const shown = shownOf(current, found, href, name);
+  const key = `pager ${name ?? "list"}`;
   if (shown.count === 0 && !isPart(shown)) return null;
   return asked === undefined || !isPart(shown)
     ? Parts(h, { key, props: { ...shown, all: all ?? null } })

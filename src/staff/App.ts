@@ -10,7 +10,7 @@ import * as Action from "#components/Action";
 import * as Address from "#components/Address";
 import { Aftermath } from "#components/Aftermath";
 import { stepping } from "#components/Behind";
-import { IconButton } from "#components/Button";
+import { IconButton, LinkIconButton } from "#components/Button";
 import { StaffEntrance } from "#components/Entrance";
 import { Telling } from "#components/Frame";
 import * as GoingOn from "#components/GoingOn";
@@ -26,9 +26,12 @@ import { Choose } from "#components/Rereading";
 import { Rights } from "#components/Rights";
 import { SessionOver } from "#components/SessionOver";
 import { Sign } from "#components/Sign";
+import { SignOut } from "#components/SignOut";
 import { Undo } from "#components/Undo";
 import { catalog, Words } from "#components/Words";
-import { Language } from "#domain/Language";
+import { manualAddress } from "#domain/api/StaffSide";
+import type { SignInView } from "#domain/Credentials";
+import { endonyms, Language } from "#domain/Language";
 import { Mode, StaffVisit } from "#domain/Site";
 import { Confirm } from "#entrance/Confirm";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -44,6 +47,9 @@ import * as Navigation from "./Navigation.ts";
 import { Notices } from "./Notices.ts";
 import * as Offline from "./Offline.ts";
 import { show } from "./Pages.ts";
+import { GetHealth } from "./pages/overview/Findings.ts";
+import { ListOwnKeys } from "./pages/profile/Keys.ts";
+import { GetSignIn } from "./pages/profile/Security.ts";
 import { needsOf, StaffRoute, usualOn } from "./routes.ts";
 import { FindEverything, SearchField } from "./Search.ts";
 import { SetupColumn } from "./SetupColumn.ts";
@@ -105,6 +111,16 @@ const props = Schema.Struct({
 const isIn = <Session extends { readonly needsService: boolean }>(session: Session | null): session is Session =>
   session !== null && !session.needsService;
 
+/** With what somebody gets in, as far as one word says it: the strongest of what they have. */
+const wayIn = ({ vocabulary: { signInWay } }: SharedMessages, { passkeys, passwordSince, totpSince }: SignInView) =>
+  Array.isReadonlyArrayNonEmpty(passkeys)
+    ? signInWay.passkey
+    : totpSince !== null
+      ? signInWay.totp
+      : passwordSince !== null
+        ? signInWay.password
+        : signInWay.service;
+
 const Frame = Html.component({
   name: "Frame",
   props,
@@ -114,6 +130,8 @@ const Frame = Html.component({
     isMenuOpen: Schema.Boolean,
     unfolded: Schema.NullOr(Area),
     areKeysOpen: Schema.Boolean,
+    /** Whether they have opened their own menu. Nobody asks for what it tells before. */
+    hasSeenAccount: Schema.Boolean,
     mode: Mode,
   }),
   message: Message,
@@ -124,6 +142,17 @@ const Frame = Html.component({
       query: CountQueue,
       args: ({ reads: { visit } }) => (visit.sees("Queue") ? { query: { assignee: "mine" as const } } : undefined),
     },
+    signIn: { query: GetSignIn, args: ({ model: { hasSeenAccount } }) => (hasSeenAccount ? {} : undefined) },
+    keys: {
+      query: ListOwnKeys,
+      args: ({ model: { hasSeenAccount }, reads: { visit } }) =>
+        hasSeenAccount && visit.sees("OwnKeys") ? {} : undefined,
+    },
+    health: {
+      query: GetHealth,
+      args: ({ model: { hasSeenAccount }, reads: { visit } }) =>
+        hasSeenAccount && visit.sees("Health") ? {} : undefined,
+    },
   },
 }).make({
   init: ($) => ({
@@ -131,6 +160,7 @@ const Frame = Html.component({
     isMenuOpen: false,
     unfolded: null,
     areKeysOpen: false,
+    hasSeenAccount: false,
     mode: $.props.visit.reading.mode,
   }),
   update: {
@@ -141,7 +171,11 @@ const Frame = Html.component({
       unfolded: null,
       areKeysOpen: false,
     }),
-    ToggledMenu: ($, { isOpen }) => ({ ...$.model, isMenuOpen: isOpen }),
+    // One signs out there as well.
+    ToggledMenu: ($, { isOpen }) =>
+      isOpen
+        ? $.set({ ...$.model, isMenuOpen: true }).send(Sheets.Sheets, Sheets.Rested())
+        : { ...$.model, isMenuOpen: false },
     Unfolded: ($, { area }) => ({ ...$.model, unfolded: $.model.unfolded === area ? null : area }),
     ToggledKeys: ($, { isOpen }) => ({ ...$.model, areKeysOpen: isOpen }),
     Pressed: ($, { tag }) => {
@@ -153,7 +187,7 @@ const Frame = Html.component({
       );
     },
     ChoseMode: ($, { mode }) => ({ ...$.model, mode }),
-    OpenedAccount: ($) => $.send(Sheets.Sheets, Sheets.Rested()),
+    OpenedAccount: ($) => $.set({ ...$.model, hasSeenAccount: true }).send(Sheets.Sheets, Sheets.Rested()),
     SignedOut: ($) => {
       const { session } = $.props.visit;
       return session === null
@@ -294,7 +328,28 @@ const Frame = Html.component({
           MenuLink(h, { label: Navigation.nounOf(texts, tag), icon, href: href(), keys: caps(keys) }).key(tag),
         ),
       );
-    const failures = countOf([{ tag: "Health" }]);
+    /** What stands at the ends of the ways to their own pages: with what they sign in, and how many keys they have. */
+    const ends: { readonly [Tag in StaffRoute["_tag"]]?: string | undefined } = {
+      Security: Option.match(AsyncResult.value(h.queries.signIn), {
+        onNone: () => undefined,
+        onSome: (signIn) => wayIn(words.messages, signIn),
+      }),
+      OwnKeys: Option.match(AsyncResult.value(h.queries.keys), {
+        onNone: () => undefined,
+        onSome: ({ length }) => words.format.number(length),
+      }),
+    };
+    const health = Option.getOrUndefined(
+      Option.map(AsyncResult.value(h.queries.health), ({ findings }) =>
+        Array.isReadonlyArrayEmpty(findings)
+          ? { mood: "good" as const, text: texts.health.health.fine }
+          : { mood: "bad" as const, text: texts.health.health.wrong },
+      ),
+    );
+    const about = Array.contains(session.permissions, "all")
+      ? `${session.email} · ${texts.permissions.everything}`
+      : session.email;
+    const lost = Offline.lostWith(texts, words, h.reads.offline.unsent.length + h.reads.offline.drafts);
     const isOpenToThem = Navigation.maySee(session, route._tag) && Navigation.isThere(site, route._tag);
     /**
      * The first page of the setup has all its places already, and what is about all of them needs the room. So does what
@@ -325,11 +380,37 @@ const Frame = Html.component({
                 onPress: Message.ToggledMenu({ isOpen: false }),
               }),
               h.a.class("brand").attr("href", StaffRoute.Queue.href()).children(Sign(h), h.span(site.companyName)),
+              LinkIconButton(h, {
+                icon: "search",
+                label: texts.search.label,
+                isBare: true,
+                href: StaffRoute.Search.href(),
+              }),
             ),
+            Array.isReadonlyArrayNonEmpty(made) &&
+              h.div.class("sidebar-new").children(
+                h.button
+                  .class("button")
+                  .attrs({ type: "button", popovertarget: h.id("create") })
+                  .children(Icon(h, "add"), frame.create),
+              ),
             h.ul
               .class("areas")
               .style({ "--areas": `${sections.length}` })
               .children(...Array.map(sections, areaOf)),
+            h.div.class("sidebar-foot").children(
+              Icon(h, "customer"),
+              h.div(session.name, h.span.class("sidebar-about").children(about)),
+              SignOut(h, {
+                props: {
+                  subject: "staff",
+                  label: common.signOut,
+                  look: "text",
+                  ...(lost === null ? {} : { doubt: lost }),
+                },
+                onEmit: { Done: () => Message.SignedOut() },
+              }),
+            ),
           ),
         h.div.class("office-page").children(
           h.header.class("bar").children(
@@ -354,24 +435,32 @@ const Frame = Html.component({
                 id: h.id("account"),
                 realm: "staff",
                 name: session.name,
-                about: Array.contains(session.permissions, "all")
-                  ? `${session.email} · ${texts.permissions.everything}`
-                  : session.email,
+                about,
                 ...(session.picture === null ? {} : { picture: portraitAt(site, session.picture) }),
-                links: Array.map(Navigation.ownFor(session), ({ href, icon, tag }) => ({
-                  label: titles[tag],
-                  icon,
-                  href: href(),
-                })),
+                links: [
+                  ...Array.map(Navigation.ownFor(session), ({ href, icon, tag }) => ({
+                    label: titles[tag],
+                    icon,
+                    href: href(),
+                    end: ends[tag],
+                  })),
+                  { label: texts.overview.notices.settings, icon: "bell", href: Navigation.ownPlaces.notices },
+                ],
                 mode,
                 hasSignOut: true,
-                doubt: Offline.lostWith(texts, words, h.reads.offline.unsent.length + h.reads.offline.drafts),
+                doubt: lost,
               },
               slots: {
                 late: null,
                 more: MenuPart(
                   h,
                   null,
+                  MenuLink(h, {
+                    label: texts.profile.own.language,
+                    icon: "globe",
+                    href: Navigation.ownPlaces.language,
+                    end: endonyms[session.language],
+                  }),
                   MenuButton(h, {
                     menu: h.id("account"),
                     label: frame.keys.title,
@@ -379,15 +468,12 @@ const Frame = Html.component({
                     keys: withCommand(texts, session.system, "/"),
                     onPress: Message.ToggledKeys({ isOpen: true }),
                   }),
-                  Navigation.maySee(session, "Health") &&
-                    MenuLink(h, {
-                      label: titles.Health,
-                      icon: "server",
-                      href: StaffRoute.Health.href(),
-                      end: failures > 0 ? words.format.number(failures) : undefined,
-                    }),
-                  MenuLink(h, { label: common.source, icon: "external", href: site.sourceUrl }),
+                  MenuLink(h, { label: frame.manual, icon: "book", href: manualAddress, rel: "external" }),
+                  MenuLink(h, { label: common.source, icon: "external", href: site.sourceUrl, rel: "external" }),
                 ),
+                last:
+                  Navigation.maySee(session, "Health") &&
+                  MenuLink(h, { label: titles.Health, icon: "server", href: StaffRoute.Health.href(), state: health }),
               },
               onEmit: {
                 Opened: () => Message.OpenedAccount(),
@@ -486,6 +572,9 @@ const Provided = Component.provide(Frame, [
   GetCounts.layer,
   CountQueue.layer,
   FindEverything.layer,
+  GetSignIn.layer,
+  ListOwnKeys.layer,
+  GetHealth.layer,
   LookNormally.layer,
   Layer.mergeAll(Answering.layer, Sheets.layer, Offline.layer).pipe(Layer.provideMerge(Undo.layer)),
   Choose.layer,

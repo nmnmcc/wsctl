@@ -403,7 +403,7 @@ const kindsInOrder = sql`array[${sql.join(
 )}]::text[]`;
 
 /** Which records of a kind the one who asks sees, if not all of them. */
-const seenOf = (kind: HitKind) => {
+export const seenOf = (kind: HitKind) => {
   const where = places[kind];
   return "isSeen" in where && where.isSeen !== undefined ? where.isSeen : Effect.undefined;
 };

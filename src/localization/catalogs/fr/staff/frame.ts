@@ -62,7 +62,9 @@ export const frame: StaffTexts["frame"] = {
     todo: "Tâche",
     event: "Événement",
     note: "Note",
+    unentered: "Reprendre depuis les serveurs et les bureaux d’enregistrement",
   },
+  manual: "Manuel",
   forbidden: {
     needed: "Droit requis",
     role: "Rôle",

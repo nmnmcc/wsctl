@@ -24,7 +24,7 @@ import { Visit } from "../../Visit.ts";
 
 const group = "staffSignIn";
 
-class GetSignIn extends UiHttpApi.QueryService<GetSignIn>()("staff/GetSignIn", {
+export class GetSignIn extends UiHttpApi.QueryService<GetSignIn>()("staff/GetSignIn", {
   ...queries,
   group,
   endpoint: "signIn",
