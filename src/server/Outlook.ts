@@ -6,6 +6,7 @@ import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
 import { due } from "#domain/Discount";
+import type { DomainView } from "#domain/Domains";
 import type { DomainId, ServiceId } from "#domain/Ids";
 import { firstCharge } from "#domain/Pursuit";
 import { type Installment, type Outlook, type OutlookEntry, type OutlookFilter, Renewing } from "#domain/Renewals";
@@ -45,7 +46,7 @@ const owed = Effect.gen(function* () {
     with: {
       items: {
         where: { standing: "billed" },
-        with: { domainExtra: { columns: { domainId: true } } },
+        with: { domainExtra: { columns: { domainId: true, extra: true } } },
         orderBy: { id: "asc" },
       },
     },
@@ -59,8 +60,12 @@ const owed = Effect.gen(function* () {
     }));
     return Array.map(
       Array.zip(lines, Tax.dueByLine(policy, lines)),
-      ([{ domainExtra, domainId, serviceId }, amount]) => ({
+      ([{ domainExtra, domainId, kind, moves, periodStart, serviceId }, amount]) => ({
         about: serviceId ?? domainId ?? domainExtra?.domainId,
+        extra: domainExtra?.extra ?? null,
+        /** Whether it is for what somebody has from a day on that is not paid for yet, and not for something beside that. */
+        renews: (nextDue: CalendarDate.CalendarDate | null) =>
+          kind === "domain_late" || (!moves && periodStart !== null && nextDue !== null && periodStart >= nextDue),
         amount,
         invoice,
       }),
@@ -317,7 +322,12 @@ const services = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer:
             Array.every(service.cancelRequests, ({ cause }) => cause === "wish"),
           isAhead,
           wish: service,
-          owed: byInvoice(Array.filter(lines, ({ about }) => Array.some(together, ({ id }) => id === about))),
+          owed: byInvoice(
+            Array.filter(
+              lines,
+              ({ about, renews }) => renews(nextDue) && Array.some(together, ({ id }) => id === about),
+            ),
+          ),
           coming: taxed(buyer, Array.flatMap(parts, Struct.get("coming"))),
           next: Tax.compute(buyer.taxes, Array.map(parts, Struct.get("next"))),
         } satisfies Known,
@@ -371,7 +381,7 @@ const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: 
         isChangeable,
         isAhead: Array.isReadonlyArrayNonEmpty(offers),
         wish: { gateway, payMethodId: null },
-        owed: byInvoice(Array.filter(lines, ({ about }) => about === id)),
+        owed: byInvoice(Array.filter(lines, ({ about, renews }) => about === id && renews(day))),
         coming: taxed(
           buyer,
           Array.flatten(
@@ -522,6 +532,21 @@ export const ofDomain = Effect.fn("Outlook.ofDomain")(function* (session: Custom
   const { customer } = yield* Account;
   const [own] = yield* domains(yield* owed, yield* Pricing.buyerOf(customer), id);
   return own === undefined ? null : yield* entryOf(own, yield* billingFor(session));
+});
+
+/** The extras of a domain that wait for their first payment, for whoever sees the invoices. */
+export const extrasOf = Effect.fn("Outlook.extrasOf")(function* (
+  session: CustomerSession,
+  { id, nextDue }: Pick<DomainView, "id" | "nextDue">,
+) {
+  if (!mayAccess(session, "billing")) return [];
+  return yield* Effect.forEach(
+    Array.filter(yield* owed, ({ about, renews }) => about === id && !renews(nextDue)),
+    ({ amount, extra, invoice }) =>
+      Effect.map(accountMoney(amount), (price) =>
+        extra === null ? [] : [{ extra, price, invoice: invoiceName(invoice) }],
+      ),
+  ).pipe(Effect.map(Array.flatten));
 });
 
 /** The next invoice for a domain that comes by itself, for staff. Nothing if none does. */

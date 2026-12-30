@@ -67,7 +67,7 @@ export const OrderCard = <M, C extends View.Children<M>>(
     {
       quote: known?.quote ?? null,
       lines: linesOf(known),
-      place: TaxPlace(h, {}),
+      place: TaxPlace(h, { props: {} }),
       onRemove,
       isWaiting: isAwaited || priced.waiting,
     },

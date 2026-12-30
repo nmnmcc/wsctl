@@ -13,10 +13,9 @@ import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
 import { Settled } from "#components/Settled";
 import { Words } from "#components/Words";
-import { contactName, CustomerEdit, CustomerFacts, CustomerView } from "#domain/Accounts";
+import { contactName, CustomerEdit, CustomerFacts, CustomerView, located } from "#domain/Accounts";
 import { questionsOf } from "#domain/CustomFields";
 import { ContactId, CustomerId } from "#domain/Ids";
-import { reachable } from "#domain/Phone";
 import { withAnswers, withQuestions } from "#domain/Questions";
 import { gatewayChoices } from "#localization/Cells";
 
@@ -34,7 +33,7 @@ class EditCustomer extends UiHttpApi.CommandService<EditCustomer>()("staff/EditC
   endpoint: "edit",
 }) {}
 
-const Facts = reachable(withQuestions({ ...CustomerFacts.fields, payerId: Schema.NullOr(ContactId) }));
+const Facts = located(withQuestions({ ...CustomerFacts.fields, payerId: Schema.NullOr(ContactId) }));
 const filled = Form.filled(Facts);
 const decode = Schema.decodeUnknownOption(Facts);
 const isEdit = Schema.is(Schema.toType(CustomerEdit));

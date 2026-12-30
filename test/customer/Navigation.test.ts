@@ -1,10 +1,12 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Option, Struct } from "effect";
+import { Array, Effect, Option, Struct } from "effect";
 
 import { isAt, lacking, open, placesFor, waysOn } from "#customer/Navigation";
 import { CustomerRoute } from "#customer/routes";
+import * as CustomerTexts from "#customer/Texts";
 import type { CustomerSession, UserSession } from "#domain/Access";
 import { ContactId, CustomerId, ServiceId, UserId } from "#domain/Ids";
+import { Language } from "#domain/Language";
 import { TicketNumber } from "#domain/Support";
 import { Email, HostName } from "#domain/Text";
 import { texts } from "#localization/catalogs/de/customer/index";
@@ -27,7 +29,8 @@ const person = (accounts: number): UserSession => ({
 
 const session: CustomerSession = {
   id: CustomerId.make("01981b6c-0000-7000-8000-000000000002"),
-  name: "Schmidt & Töchter",
+  name: "Lena Schmidt",
+  company: "Schmidt & Töchter",
   email,
   as: { _tag: "Owner", id, name: "Lena Schmidt" },
   errand: null,
@@ -118,6 +121,22 @@ describe("The menu of a member", () => {
     assert.isNull(lacking(session, invoices), "the owner lacks nothing");
     assert.isNull(lacking(null, invoices), "a stranger signs in first");
   });
+
+  it.effect("calls no area as one of its pages is called, so that nobody reads the same word twice", () =>
+    Effect.gen(function* () {
+      for (const language of Language.literals) {
+        const { frame, titles } = (yield* Effect.promise(CustomerTexts.load[language])).texts;
+        for (const { area, pages } of placesFor(session, reader.site, invoices)) {
+          // The first page of the products is called "All" there.
+          const names = Array.map(
+            Array.filter(pages, ({ tag }) => tag !== "Products"),
+            ({ tag }) => titles[tag],
+          );
+          assert.notInclude(names, frame.areas[area], language);
+        }
+      }
+    }),
+  );
 
   it("leads to the payment methods that are kept, also once no way to pay keeps any more", () => {
     const site = { ...reader.site, keepsPayMethods: false };

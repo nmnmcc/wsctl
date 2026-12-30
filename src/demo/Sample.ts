@@ -784,7 +784,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
           "zh-Hans": "邮箱",
           "zh-Hant": "信箱",
         },
-        had: [number(3), number(25), number(100)],
+        had: [number(25), number(25), number(100)],
       },
       {
         name: {
@@ -808,7 +808,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
           "zh-Hans": "每日备份",
           "zh-Hant": "每日備份",
         },
-        had: [null, null, has],
+        had: [has, has, has],
       },
     ],
   );
@@ -1106,7 +1106,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       extensions: [],
     }),
   });
-  const labels: Readonly<Record<string, ExtensionLabel>> = { com: "hot", org: "sale" };
+  const labels: Readonly<Record<string, ExtensionLabel>> = { com: "hot", jp: "sale" };
   /** What these registries take beside a to z. */
   const letters: Readonly<Record<string, typeof NameLetters.Encoded>> = {
     de: {
@@ -1151,7 +1151,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
               currency,
               groupId: null,
               years,
-              register: price,
+              // The first year of these is cheaper for some time.
+              register: extension === "jp" && years === 1 ? price - 400 : price,
               transfer: years === 1 ? price : null,
               renew: price,
             };
@@ -1854,7 +1855,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
         "zh-Hant": "儲存設備維護",
       },
       kind: "maintenance",
-      serverId: null,
+      serverId: server?.id ?? null,
       parts: [],
       priority: "medium",
       startsAt: DateTime.add(night, { days: 5 }),
@@ -2322,9 +2323,11 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     Array.filter(domains.entries, ({ name }) => name === "schmidt-und-toechter.org"),
     Effect.fnUntraced(function* ({ id: domainId }) {
       const params = { id: domainId };
-      const domain = yield* staffDomains.get({ params });
-      const expiresOn = CalendarDate.addYears(today, domain.years);
-      yield* staffDomains.edit({ params, payload: { ...domain, status: "active", expiresOn, nextDue: expiresOn } });
+      const { years } = yield* staffDomains.get({ params });
+      yield* staffDomains.recordWork({
+        params,
+        payload: { work: "register", expiresOn: CalendarDate.addYears(today, years) },
+      });
     }),
   );
   // A second order waits for its money.
@@ -2341,7 +2344,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
             domain: "vps1.toechter.example",
             choices: [],
             addons: [],
-            answers: { ns1_prefix: Redacted.make("ns1"), ns2_prefix: Redacted.make("ns2") },
+            answers: {},
           },
         ],
         domains: [],

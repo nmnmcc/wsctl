@@ -22,7 +22,7 @@ export const contentsText = (
 ): string => {
   const { format, translate } = words;
   const names = Array.map(Array.take(contents, mostNamed), (content) => {
-    if (content._tag === "Service") return counted(words, translate(content.name), content.quantity);
+    if (content._tag === "Service") return counted(words, translate(content.product), content.quantity);
     // Below the first line stands what was chosen for it.
     return content._tag === "Domain" ? format.host(content.name) : String.split(content.description, "\n")[0];
   });

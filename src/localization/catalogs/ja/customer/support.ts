@@ -19,6 +19,10 @@ export const support: CustomerTexts["support"] = {
     message: "お問い合わせ内容",
     priority: "優先度",
     answerBy: "返信期限",
+    leaving: (domain) => ({
+      subject: `${domain} の認証コード`,
+      message: `ドメイン：${domain}\n必要なもの：認証コード（AuthCode）、移管ロックの解除\n理由：他社への移管`,
+    }),
     send: "送信する",
     nobody: "受付中の部署はありません",
   },

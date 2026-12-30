@@ -157,7 +157,7 @@ const unmadeAmong = Effect.fnUntraced(function* (ids: ReadonlyArray<ServiceId>) 
 
 /** What the list tells of services. */
 const entriesOf = Effect.fnUntraced(function* (entries: ReadonlyArray<Found>) {
-  const { today } = yield* Office;
+  const { settings, today } = yield* Office;
   const taxation = yield* Taxes.now;
   const failed = yield* unmadeAmong(Array.flatMap(entries, ({ id, status }) => (status === "pending" ? [id] : [])));
   const stops = yield* Ahead.stopsOf(
@@ -184,7 +184,7 @@ const entriesOf = Effect.fnUntraced(function* (entries: ReadonlyArray<Found>) {
     const { customer: payer, gateway, id, server, spareUntil, status, username } = service;
     const { customer, ...paying } = payerFrom(payer, taxation);
     return {
-      ...Services.entryOf(service, paying),
+      ...Services.entryOf(service, paying, settings),
       customer,
       server,
       username,

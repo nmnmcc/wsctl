@@ -797,7 +797,10 @@ export const suspend = (subject: Subject, suspension: Suspension, terms = usual)
           }
           yield* withAddons(service, "suspendWithParent");
           return isMailed
-            ? yield* mailCustomer(service.customerId, { _tag: "ServiceSuspended", serviceId: service.id })
+            ? yield* mailCustomer(service.customerId, {
+                _tag: suspension._tag === "Overdue" ? "SuspendedUnpaid" : "ServiceSuspended",
+                serviceId: service.id,
+              })
             : undefined;
         }),
     });

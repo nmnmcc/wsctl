@@ -224,10 +224,12 @@ export const store: CustomerTexts["store"] = {
     holding: (n: Count): string =>
       plural(n, { one: `Warenkorb, ${n.text} Artikel`, other: `Warenkorb, ${n.text} Artikel` }),
     empty: "Warenkorb leer",
-    toStore: "Shop",
+    toStore: "Zum Shop",
     inside: "Im Warenkorb",
     added: "Im Warenkorb",
     remove: (name: string) => `${name} entfernen`,
+    edit: (name: string) => `${name} bearbeiten`,
+    update: "Warenkorb aktualisieren",
     more: "Weitere Optionen",
     moreOf: (name: string): string => `Weitere Optionen für ${name}`,
     removed: (name: string): string => `${name} entfernt`,

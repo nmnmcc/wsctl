@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import { Button } from "#components/Button";
 import { Check } from "#components/Control";
 import { Copyable } from "#components/Copyable";
+import { saveFile } from "#components/Saving";
 import { Facts } from "#components/Show";
 import { Finish } from "#components/Submission";
 import { Words } from "#components/Words";
@@ -23,14 +24,9 @@ const Events = UiSchema.TaggedEnum({ Kept: {} });
 
 const Look = Command.make("LookAtClock", { args: {} }, () => Effect.map(DateTime.now, (now) => Message.Known({ now })));
 
-/** Hands the browser a file that is made here, so that the codes are nowhere else. */
+/** The file is made here, so that the codes are nowhere else. */
 const Save = Command.make("SaveCodes", { args: { text: Schema.String } }, ({ text }) =>
-  Effect.sync(() => {
-    const href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-    const link = Object.assign(document.createElement("a"), { href, download: "recovery-codes.txt" });
-    link.click();
-    URL.revokeObjectURL(href);
-  }),
+  Effect.sync(() => saveFile(new File([text], "recovery-codes.txt", { type: "text/plain" }))),
 );
 
 /** The styles leave nothing on the paper but the codes and whose they are. */

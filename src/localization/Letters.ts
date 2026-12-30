@@ -22,6 +22,7 @@ const others = {
   answeredBy: "dueOn",
   atMost: "total",
   begin: "at",
+  beginsOn: "startsOn",
   chargedNow: "invoice",
   changedBy: "amount",
   chargedOn: "day",
@@ -394,7 +395,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   OrderConfirmation: [
     say("order_received"),
     cost,
-    rows(maybe("balance"), maybe("dueOn")),
+    rows(maybe("balance"), maybe("dueOn"), maybe("beginsOn")),
     transfer,
     event,
     link,
@@ -411,7 +412,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   InvoiceOverdue: [rows("balance", "dueOn", maybe("holdings"), maybe("suspendOn")), transfer, link],
   SuspensionMoved: [rows("balance", "dueOn", maybe("holdings"), maybe("formerDay"), "suspendOn"), transfer, link],
   InvoiceHeld: [rows("balance", "dueOn", maybe("awaitedUntil"), maybe("holdings"), maybe("suspendOn")), transfer, link],
-  InvoicePaid: [cost, rows("paidOn", maybe("payMethod")), link],
+  InvoicePaid: [cost, rows("paidOn", maybe("payMethod"), maybe("beginsOn")), link],
   PaymentPending: [rows("invoice", "balance", "awaitedUntil"), link],
   PaymentFailed: [
     rows(
@@ -461,10 +462,11 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   PassGiven: [rows("service", "customer", "linkUntil"), link],
   MailboxSettings: [mailServers, say("mailbox_password")],
   ServiceSuspended: [rows("service", "reason", maybe("resumesOn")), link],
+  SuspendedUnpaid: [rows("service", "invoice", "balance", "dueOn"), event, transfer, link],
   ServiceUnsuspended: [rows("service"), link],
   ServiceMoved: [rows("service", maybe("server"), maybe("ip"), maybe("nameservers")), say("new_server"), link],
   ServiceChanged: [rows("service", maybe("price")), link],
-  PricesChanged: [plain("{{items}}"), rows(maybe("reason")), say("new_price"), link],
+  PricesChanged: [plain("{{items}}"), rows(maybe("reason")), say("new_price"), event, link],
   DiscountChanged: [plain("{{items}}"), say("new_prices"), link],
   CyclesChanged: [plain("{{items}}"), link],
   UsageWarning: [rows("service", "metric", "used", "included"), say("beyond"), link],

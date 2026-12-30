@@ -1,5 +1,5 @@
 /** The dialog in which whoever is signed in shows again that it is them. It stands in front of every page. */
-import { Effect, Redacted, Schema, Stream } from "effect";
+import { DateTime, Effect, Redacted, Schema, Stream } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, Subscription, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import { Button, LinkButton } from "#components/Button";
 import { Confirmer } from "#components/Confirming";
 import { Dialog } from "#components/Dialog";
-import { Failure } from "#components/Failure";
+import { explain, Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { AskAgain } from "#components/Leave";
@@ -15,7 +15,7 @@ import { Purpose, Pursuit } from "#components/Purpose";
 import { shared, SharedClient } from "#components/SharedClient";
 import { Facts } from "#components/Show";
 import { SignOut } from "#components/SignOut";
-import { failed, idle, Outcome, pending, Submission } from "#components/Submission";
+import { failed, idle, Outcome, pending, Submission, Wrong } from "#components/Submission";
 import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { Realm } from "#domain/Access";
@@ -26,6 +26,7 @@ import { StaffRoute } from "#staff/routes";
 
 import { Or } from "./Or.ts";
 import { showPasskey } from "./Passkeys.ts";
+import { isSpent, SendAgain, SentCode } from "./SentCode.ts";
 
 /** Nothing on the page changes by it. Without anything to show, the server says what it takes. */
 class Show extends UiHttpApi.CommandService<Show>()("entrance/Show", {
@@ -68,7 +69,7 @@ const PasswordForm = Form.about("ConfirmingPassword", Realm, {
   args: (payload, realm) => ({ params: { realm }, payload }),
   isFleeting: true,
 });
-const AuthenticatorForm = Form.about("ConfirmingCode", Realm, {
+const DigitsForm = Form.about("ConfirmingCode", Realm, {
   input: Schema.Struct({ code: TotpCode }),
   command: Show,
   args: (payload, realm) => ({ params: { realm }, payload }),
@@ -91,6 +92,9 @@ const Message = UiSchema.TaggedEnum({
   Waited: {},
   PasskeyWanted: { request: PasskeyRequest },
   Turned: {},
+  /** The code has not come. */
+  CodeWanted: {},
+  CodeFailed: { failure: Failure },
   Failed: { failure: Failure },
   Closed: {},
   SignedOut: {},
@@ -111,6 +115,8 @@ export const Confirm = Html.component({
     isRecovering: Schema.Boolean,
     /** How far it is with the passkey. */
     passkey: Submission,
+    /** How far it is with another code. */
+    another: Submission,
   }),
   message: Message,
   reads: { words: Words, purpose: Purpose },
@@ -122,6 +128,7 @@ export const Confirm = Html.component({
       purpose: { operation: null, object: null },
       isRecovering: false,
       passkey: idle,
+      another: idle,
     }),
     update: ($, message) => {
       const settling = (isConfirmed: boolean) =>
@@ -147,6 +154,7 @@ export const Confirm = Html.component({
                 isOpen: true,
                 isRecovering: answer._tag === "SecondStep" && !(answer.hasAuthenticator || answer.passkey !== null),
                 passkey: idle,
+                another: idle,
               },
         Looked: () =>
           $.run(
@@ -170,6 +178,16 @@ export const Confirm = Html.component({
                 ),
               ),
         Turned: () => ({ ...$.model, isRecovering: !$.model.isRecovering }),
+        CodeWanted: () =>
+          $.set({ ...$.model, another: pending }).run(
+            Show.make({ params: { realm }, payload: { another: true } }).pipe(
+              Command.match({
+                onSuccess: (answer) => Message.Answered({ answer }),
+                onFailure: (failure) => Message.CodeFailed({ failure }),
+              }),
+            ),
+          ),
+        CodeFailed: ({ failure }) => ({ ...$.model, another: failed(failure) }),
         Failed: ({ failure }) => ({ ...$.model, passkey: failed(failure) }),
         Closed: () => settling(false),
         // The server then has them sign in, and leads them back to this page.
@@ -192,7 +210,7 @@ export const Confirm = Html.component({
         ),
       ),
     ],
-    view: (h, { isOpen, isRecovering, passkey, purpose, question }) => {
+    view: (h, { another, isOpen, isRecovering, passkey, purpose, question }) => {
       const { words } = h.reads;
       const { realm } = h.props;
       const { confirm: own, elsewhere, second, signIn } = words.messages.entrance;
@@ -224,6 +242,39 @@ export const Confirm = Html.component({
               );
             },
           }),
+        Code: ({ sentAt, ...sent }) => {
+          const again = { isBusy: another._tag === "Pending", onPress: Message.CodeWanted() };
+          return h.div.class("stack").children(
+            DigitsForm(h, {
+              // One that was sent again is another one.
+              key: `${DateTime.toEpochMillis(sentAt)}`,
+              props: { subject: realm, success: null, initial: { code: none } },
+              onEmit: { Sent: ({ result }) => Message.Answered({ answer: result }) },
+              view: (form) => {
+                const { submission } = form;
+                if (submission._tag === "Failed" && isSpent(submission.failure)) {
+                  return h.div
+                    .class("stack")
+                    .children(
+                      Wrong(h, explain(submission.failure, words)),
+                      h.div.class("finish").children(SendAgain(h, words, "main", again), back),
+                    );
+                }
+                const fields = Fields.of(h, words, form);
+                return h.div
+                  .class("stack")
+                  .children(
+                    fields.form(
+                      fields.digits(fields.cell("code"), { label: signIn.mailCode, isNamed: true }),
+                      fields.end(own.confirm, back),
+                    ),
+                    SentCode(h, words, { ...sent, sentAt }, again),
+                  );
+              },
+            }),
+            Outcome(h, words, another),
+          );
+        },
         Elsewhere: ({ name, slug }) => {
           const { SignInWith } = realm === "staff" ? StaffRoute : CustomerRoute;
           return h.div.class("finish").children(
@@ -264,7 +315,7 @@ export const Confirm = Html.component({
                   },
                 })
               : hasAuthenticator
-                ? AuthenticatorForm(h, {
+                ? DigitsForm(h, {
                     key: "authenticator",
                     props: { subject: realm, success: null, initial: { code: none } },
                     onEmit: { Sent: ({ result }) => Message.Answered({ answer: result }) },
@@ -289,6 +340,7 @@ export const Confirm = Html.component({
           Facts(h, [
             [own.operation, purpose.operation],
             [own.object, purpose.object],
+            [own.sentTo, question?._tag === "Code" ? question.email : null],
           ]),
           question?._tag === "Nothing" && h.p(own.nothing),
           question !== null && isOpen && shown(question),

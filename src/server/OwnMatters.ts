@@ -7,12 +7,13 @@ import { needsOfMatter, type OwnMatter } from "#domain/OwnMatter";
 
 import * as Billing from "./Billing.ts";
 import { Database } from "./database/Database.ts";
-import { Account, accountMoney } from "./Operation.ts";
-import { toldStatus } from "./Orders.ts";
+import { Account, accountMoney, Office } from "./Operation.ts";
+import { courseOf } from "./Orders.ts";
 import { state as ofProjectState } from "./Projects.ts";
 import { sent } from "./Quotes.ts";
 import { ofInvoice, ofOrder, ofService, serviceName } from "./Reference.ts";
 import { state as ofTicketState } from "./Support.ts";
+import * as WithdrawalRights from "./WithdrawalRights.ts";
 
 /** Looks up what some things are, if there are any. */
 const some = <Id extends string, E, R>(
@@ -33,6 +34,7 @@ export const standingOf = Effect.fn("OwnMatters.standingOf")(function* (
 ) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
+  const { settings } = yield* Office;
   const customerId = customer.id;
   const seen = Array.filter(
     Array.filter(matters, Predicate.isNotNull),
@@ -55,9 +57,13 @@ export const standingOf = Effect.fn("OwnMatters.standingOf")(function* (
       Effect.map(
         read.query.orders.findMany({
           where: { id, customerId },
-          columns: { ...ofOrder.columns, status: true },
+          columns: { ...ofOrder.columns, ...WithdrawalRights.ofWait.columns },
+          with: { services: { columns: { status: true } }, domains: { columns: { status: true } } },
         }),
-        Array.map((order) => ({ _tag: "Order", ...order, status: toldStatus(order) }) as const),
+        Array.map(
+          (order) =>
+            ({ _tag: "Order", ...Struct.pick(order, ["id", "number"]), ...courseOf(order, settings) }) as const,
+        ),
       ),
     )),
     ...(yield* some(Array.filter(seen, AccountMatter.guards.Quote), (id) =>
@@ -75,8 +81,17 @@ export const standingOf = Effect.fn("OwnMatters.standingOf")(function* (
           ...ofService,
           where: { id, customerId },
           columns: { ...ofService.columns, status: true },
+          with: { ...ofService.with, order: WithdrawalRights.ofWait },
         }),
-        Array.map((service) => ({ _tag: "Service", ...serviceName(service), status: service.status }) as const),
+        Array.map(
+          (service) =>
+            ({
+              _tag: "Service",
+              ...serviceName(service),
+              status: service.status,
+              waitsUntil: WithdrawalRights.waitsUntil(service, settings),
+            }) as const,
+        ),
       ),
     )),
     ...(yield* some(Array.filter(seen, AccountMatter.guards.Domain), (id) =>
@@ -84,8 +99,16 @@ export const standingOf = Effect.fn("OwnMatters.standingOf")(function* (
         read.query.domains.findMany({
           where: { id, customerId },
           columns: { id: true, name: true, status: true },
+          with: { order: WithdrawalRights.ofWait },
         }),
-        Array.map((domain) => ({ _tag: "Domain", ...domain }) as const),
+        Array.map(
+          ({ order, ...domain }) =>
+            ({
+              _tag: "Domain",
+              ...domain,
+              waitsUntil: WithdrawalRights.waitsUntil({ ...domain, order }, settings),
+            }) as const,
+        ),
       ),
     )),
     ...(yield* some(Array.filter(seen, AccountMatter.guards.Ticket), (id) =>

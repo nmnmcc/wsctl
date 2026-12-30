@@ -37,6 +37,8 @@ export const services = {
     toPay: "To pay",
     overdue: (number: string) => `Invoice ${number} overdue`,
     resumes: "Resumes",
+    /** When it does, if that is for whoever pays. */
+    runsOncePaid: "As soon as the payment arrives",
     deletion: "Deletion with all data",
     /** When its customer has asked for its end. */
     asked: "Cancelled",
@@ -337,6 +339,7 @@ export const services = {
     credit: "Credit",
     from: (day: string, cycle: string) => `${cycle} from ${day}`,
     apply: "Change",
+    applyAndPay: (amount: string) => `Change and pay ${amount}`,
     changed: "Plan changed",
     /** Below a change that was ordered. */
     oncePaid: "Takes effect once paid",

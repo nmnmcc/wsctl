@@ -479,7 +479,7 @@ export const vocabulary: Messages["vocabulary"] = {
     failed: "失敗",
   },
   closers: { requester: "問い合わせ元とスタッフ", staff: "スタッフのみ" },
-  ticketTurn: { yours: "回答あり", open: "回答待ち", closed: "終了" },
+  ticketTurn: { yours: "回答あり", open: "サポートの回答待ち", closed: "終了" },
   rating: { 1: "とても悪い", 2: "悪い", 3: "普通", 4: "良い", 5: "とても良い" },
   serviceField: {
     product: "商品",

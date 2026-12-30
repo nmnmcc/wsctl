@@ -9,7 +9,7 @@
  * whether an address belongs to somebody.
  */
 import { and, count, gt } from "drizzle-orm";
-import { Array, Context, type DateTime, Effect, Option, Predicate, type Redacted } from "effect";
+import { Array, Context, type DateTime, Effect, Option, Predicate, Redacted, Struct } from "effect";
 
 import type { Realm } from "#domain/Access";
 import {
@@ -54,6 +54,7 @@ import * as Offered from "./Offered.ts";
 import { auditPerson, first, inquiry, known, Office, office, operation } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import { Passwords } from "./security/Passwords.ts";
+import * as Tokens from "./security/Tokens.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignIns from "./SignIns.ts";
 import * as Staff from "./Staff.ts";
@@ -181,11 +182,12 @@ const sendCode = Effect.fnUntraced(function* <E, R>(
   const ip = yield* welcome("customer");
   const found = yield* inquiry(Logins.byEmail("customer", email));
   yield* Limits.allowShared("mail code", email, yield* Guesses.strangerFor(found), Limits.mailsToAddress);
+  const { token } = yield* Tokens.make;
   return yield* operation(
     Effect.gen(function* () {
       const { device } = yield* Arrival;
       const person = Option.match(found, { onNone: () => null, onSome: (login) => login.person });
-      const { code, token, until } = yield* SignIns.beginWithCode(email, person, purpose);
+      const { code, until } = yield* SignIns.beginWithCode(email, person, purpose, token);
       yield* send(person, { _tag: "SignInCode", code, until, device, ip });
       return token;
     }),
@@ -232,10 +234,10 @@ export const requestAccountCode = Effect.fn("Entrance.requestAccountCode")(funct
   const { settings } = yield* office;
   if (settings.registration === "closed") return yield* refuse("registration_closed");
   yield* Accounts.admit(email);
-  const { timeZone } = yield* Arrival;
+  const { region, timeZone } = yield* Arrival;
   return yield* sendCode(email, "account", (person, sent) =>
     person === null
-      ? mail({ _tag: "Newcomer", email, language, timeZone }, { ...sent, _tag: "AccountCode" })
+      ? mail({ _tag: "Newcomer", email, language, region, timeZone }, { ...sent, _tag: "AccountCode" })
       : mailCode(person, email, sent),
   );
 });
@@ -269,6 +271,17 @@ const passWithCode = Effect.fnUntraced(function* (login: Held, readAt: Email, pu
     : yield* pass(login, "mail", readAt);
 });
 
+/** Refuses a wrong code from a mail, and counts it with the others that were tried for the same address. */
+const refuseCode = Effect.fnUntraced(function* (
+  guess: Effect.Success<ReturnType<typeof Guesses.of>>,
+  tried: Effect.Success<ReturnType<typeof Guesses.take>>,
+  left: number,
+) {
+  yield* operation(Guesses.noteWrong(guess, tried));
+  const triesLeft = Math.min(left, Guesses.tightest(tried).triesLeft);
+  return yield* new Refused({ rule: "code_wrong", triesLeft });
+});
+
 /** Goes on with the code from a mail: into the account, to the second step, to a new password, or to a new account. */
 export const enterCode = Effect.fn("Entrance.enterCode")(function* (token: Redacted.Redacted, code: Redacted.Redacted) {
   const ip = yield* welcome("customer");
@@ -297,10 +310,7 @@ export const enterCode = Effect.fn("Entrance.enterCode")(function* (token: Redac
           : passWithCode(holder, email, shown.purpose);
       }),
     );
-    if (!("triesLeft" in outcome)) return outcome;
-    yield* operation(Guesses.noteWrong(guess, tried));
-    const triesLeft = Math.min(outcome.triesLeft, Guesses.tightest(tried).triesLeft);
-    return yield* new Refused({ rule: "code_wrong", triesLeft });
+    return "triesLeft" in outcome ? yield* refuseCode(guess, tried, outcome.triesLeft) : outcome;
   });
   return yield* person === null ? entered : entered.pipe(asThemselves(person, ip));
 });
@@ -633,15 +643,61 @@ export const resetPassword = Effect.fn("Entrance.resetPassword")(function* (
   return yield* kept.pipe(asThemselves(person, ip));
 });
 
+/** Has whoever is signed in and has nothing else show a code from a mail. The token of the session says where it is good. */
+const confirmByMail = Effect.fnUntraced(function* (
+  session: Redacted.Redacted,
+  login: Login,
+  { another = false, code }: Confirmation,
+) {
+  const { email, person } = login;
+  const token = Redacted.make(`confirmation ${Redacted.value(session)}`);
+  // One that went to an address with which they sign in no more shows nothing.
+  const isSent = yield* inquiry(SignIns.codeFor(token)).pipe(
+    Effect.map((sent) => sent.email === email),
+    Effect.catchTag("Refused", () => Effect.succeed(false)),
+  );
+  if (code !== undefined) {
+    if (!isSent) return yield* refuse("sign_in_expired");
+    const guess = yield* Guesses.of("mail_code", "customer", email, Option.some(login));
+    const tried = yield* Guesses.take(guess);
+    const shown = yield* operation(SignIns.tryCode(token, code));
+    if (shown._tag === "Wrong") return yield* refuseCode(guess, tried, shown.triesLeft);
+    // It shows as well that the address is theirs, as it does for whoever signs in with it.
+    const settle = Effect.andThen(Credentials.prove(person, email, session), Guesses.giveBack(guess));
+    return { _tag: "Shown", settle } as const;
+  }
+  if (!isSent || another) {
+    yield* Limits.allowShared(
+      "mail code",
+      email,
+      yield* Guesses.strangerFor(Option.some(login)),
+      Limits.mailsToAddress,
+    );
+    const { device } = yield* Arrival;
+    const { ip } = columns(yield* Actor);
+    yield* operation(
+      Effect.gen(function* () {
+        yield* Logins.hold(person);
+        yield* SignIns.end(token);
+        const sent = yield* SignIns.beginWithCode(email, person, "sign_in", token);
+        yield* mail({ _tag: "PersonAt", person, address: email }, { _tag: "SignInCode", ...sent, device, ip });
+      }),
+    );
+  }
+  const under = yield* inquiry(begun("customer", token));
+  return under._tag === "Code"
+    ? ConfirmationAnswer.cases.Code.make(Struct.pick(under, ["email", "sender", "sentAt", "expiresAt"]))
+    : yield* refuse("sign_in_expired");
+});
+
 /**
  * Has whoever has a session show again that they are not just passing by an
  * unattended screen: with a second step if they have one, or else with the
- * password. Answers what they still have to show.
+ * password, or with a code from a mail if they have none. Answers what they
+ * still have to show.
  */
-export const confirm = Effect.fn("Entrance.confirm")(function* (
-  token: Redacted.Redacted,
-  { code, passkey, password }: Confirmation,
-) {
+export const confirm = Effect.fn("Entrance.confirm")(function* (token: Redacted.Redacted, shows: Confirmation) {
+  const { code, passkey, password } = shows;
   const holder = yield* inquiry(Sessions.holderOf(token));
   if (Option.isNone(holder)) return yield* new Unauthorized();
   const person = holder.value;
@@ -655,10 +711,12 @@ export const confirm = Effect.fn("Entrance.confirm")(function* (
       if (!Logins.isTwoStep(login)) {
         if (Predicate.isNull(login.passwordHash)) {
           // Whoever has nothing here shows it where they have shown it before.
-          return Option.match(Array.head(login.identities), {
-            onNone: () => ConfirmationAnswer.cases.Nothing.make({}),
-            onSome: ({ provider: { name, slug } }) => ConfirmationAnswer.cases.Elsewhere.make({ name, slug }),
-          });
+          const [identity] = login.identities;
+          if (identity !== undefined)
+            return ConfirmationAnswer.cases.Elsewhere.make(Struct.pick(identity.provider, ["name", "slug"]));
+          return yield* realm === "customer"
+            ? confirmByMail(token, login, shows)
+            : Effect.succeed(ConfirmationAnswer.cases.Nothing.make({}));
         }
         if (password === undefined) return ConfirmationAnswer.cases.Password.make({});
         const guess = yield* checkPassword(

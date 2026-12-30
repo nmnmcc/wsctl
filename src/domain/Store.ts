@@ -43,7 +43,10 @@ import { DomainExtra, DomainKind, ExtensionLabel, OptionKind, PayType, Quantitie
 /** How someone looks at the store. Customers see it in the currency of their account. */
 export const Look = Schema.Struct({
   language: Language,
-  /** The currency that a visitor has chosen before. One that is not on offer any more is the default one. */
+  /**
+   * The currency that a visitor has chosen before. Without it, or if it is not on offer any more, that is the one of the
+   * country, or the default one if that is not on offer either.
+   */
   currency: Schema.optionalKey(CurrencyCode),
   /** Where a visitor is, which decides the taxes. Without it, that is the country of the operator. */
   country: Schema.optionalKey(CountryCode),

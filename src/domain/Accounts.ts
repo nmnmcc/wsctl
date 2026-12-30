@@ -24,7 +24,7 @@ import { CustomerName, GroupName, InvoiceName } from "./Reference.ts";
 import { SignUp } from "./Sessions.ts";
 import { some } from "./Several.ts";
 import { ofLate } from "./Since.ts";
-import { TaxIdState } from "./TaxId.ts";
+import { fitsAddress, TaxIdState } from "./TaxId.ts";
 import { GroupTerm, GroupTerms, Term, Terms } from "./Terms.ts";
 import {
   CountryCode,
@@ -67,9 +67,20 @@ const profile = {
   marketing: NewsChoice,
 };
 
+/** What is written down about somebody at an address, which says how their phone number is dialled and what their tax ID is. */
+export const located = <
+  S extends Parameters<typeof reachable>[0] & { readonly Type: Parameters<typeof fitsAddress.run>[0] },
+>(
+  record: S,
+) => reachable(record).check(fitsAddress);
+
 /** What a customer says about themselves. */
-export const Profile = reachable(Schema.Struct(profile));
+export const Profile = located(Schema.Struct(profile));
 export type Profile = typeof Profile.Type;
+
+/** What an account is called to anybody else than its owner: as its company, if it is for one. */
+export const accountName = ({ company, name }: Pick<Buyer, "company" | "name">): string =>
+  company === "" ? name : company;
 
 /** Whoever pays, as invoices name them. Their taxes follow from where they are and from their number. */
 export const Buyer = Schema.Struct(Struct.pick(profile, ["name", "company", "address", "taxId"]));
@@ -89,7 +100,7 @@ export const isComplete = (told: Told, required: ReadonlyArray<ProfileField>): b
 const answers = { answers: Schema.optionalKey(Answers) };
 
 /** What customers change of what they say about themselves, and how their invoices arrive. */
-export const ProfileChange = reachable(Schema.Struct({ ...profile, ...answers, receiving: Receiving }));
+export const ProfileChange = located(Schema.Struct({ ...profile, ...answers, receiving: Receiving }));
 export type ProfileChange = typeof ProfileChange.Type;
 
 const opening = {
@@ -101,36 +112,36 @@ const opening = {
 };
 
 /** What someone says who is signed in already and opens another account, which begins with their address. */
-export const AccountOpening = reachable(Schema.Struct(opening));
+export const AccountOpening = located(Schema.Struct(opening));
 export type AccountOpening = typeof AccountOpening.Type;
 
 /** What they are about to order, which has to be something where an account comes with an order. */
 const intent = { cart: Schema.optionalKey(Cart) };
 
 /** What someone says to become a customer, once they have shown with a code that an address is theirs. */
-export const Registration = reachable(Schema.Struct({ ...opening, ...intent, key: FirstKey }));
+export const Registration = located(Schema.Struct({ ...opening, ...intent, key: FirstKey }));
 export type Registration = typeof Registration.Type;
 
 /** The same for whoever has come back from another service, with which they sign in from then on. */
-export const RegistrationElsewhere = reachable(Schema.Struct({ ...opening, ...intent }));
+export const RegistrationElsewhere = located(Schema.Struct({ ...opening, ...intent }));
 export type RegistrationElsewhere = typeof RegistrationElsewhere.Type;
 
 /** The same with an address that they have not shown to be theirs here. */
-export const Introduction = reachable(Schema.Struct({ ...opening, ...intent, email: Email }));
+export const Introduction = located(Schema.Struct({ ...opening, ...intent, email: Email }));
 export type Introduction = typeof Introduction.Type;
 
 /**
  * What of it goes along with a first order, whose cart is in the order. They choose no password: until they set one up,
  * they sign in with a code from a mail, or with the service from which they have come.
  */
-export const FirstAccount = reachable(Schema.Struct({ ...opening, email: Email }));
+export const FirstAccount = located(Schema.Struct({ ...opening, email: Email }));
 export type FirstAccount = typeof FirstAccount.Type;
 
 /**
  * An account that staff make. Whoever has the address owns it, and gets a link to
  * choose a password if they have none.
  */
-export const NewCustomer = reachable(
+export const NewCustomer = located(
   Schema.Struct({
     ...profile,
     ...answers,
@@ -164,7 +175,7 @@ export const CustomerFacts = Schema.Struct({
 export type CustomerFacts = typeof CustomerFacts.Type;
 
 /** What staff change of that. What is left out stays as it is. */
-export const CustomerEdit = reachable(
+export const CustomerEdit = located(
   Schema.Struct({
     ...Struct.map(CustomerFacts.fields, Schema.optionalKey),
     ...answers,
@@ -477,7 +488,7 @@ const details = {
 };
 
 /** What is on record about a contact besides what they may do, as the customer says it. */
-export const ContactDetails = reachable(
+export const ContactDetails = located(
   Schema.Struct({
     ...details,
     /** Whether invoices are written to the contact instead of the customer. For that they need an address. */
@@ -509,11 +520,11 @@ const named = Schema.makeFilter(
   { expected: "a name", problem: { _tag: "Missing" } },
 );
 
-export const ContactInput = reachable(Schema.Struct(contact).check(named));
+export const ContactInput = located(Schema.Struct(contact).check(named));
 export type ContactInput = Schema.Struct.Type<typeof contact>;
 
 /** The same as a form asks for it. */
-export const ContactForm = reachable(Schema.Struct({ ...contact, rights: Schema.NullOr(RightsForm) }).check(named));
+export const ContactForm = located(Schema.Struct({ ...contact, rights: Schema.NullOr(RightsForm) }).check(named));
 
 /** What is said of somebody who is invited. The rest they say themselves. */
 export const Invitation = Schema.Struct({

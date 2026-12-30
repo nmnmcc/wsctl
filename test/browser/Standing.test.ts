@@ -109,12 +109,20 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A page", (
         yield* asked(() => page.getByRole("button", { name: "Add to cart" }).click());
         yield* asked(() => remove(name).waitFor());
       }
-      const isAt = (name: string) => asked(() => remove(name).and(page.locator(":focus")).waitFor());
+      // The first thing in a row is what changes it, so that nobody takes out one more by pressing twice.
+      const isAt = (name: string) =>
+        asked(() =>
+          cart
+            .getByRole("link", { name: new RegExp(`^Edit .*${name}$`, "u") })
+            .and(page.locator(":focus"))
+            .waitFor(),
+        );
       yield* asked(() => remove("second.example").press("Enter"));
       yield* isAt("third.example");
       // Its price comes anew, and what has the focus stays.
       yield* settled(page);
       yield* isAt("third.example");
+      yield* asked(() => page.keyboard.press("Tab"));
       yield* asked(() => page.keyboard.press("Enter"));
       yield* isAt("first.example");
     }).pipe(Effect.scoped),

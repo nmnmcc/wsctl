@@ -184,7 +184,8 @@ export const membersPage = linkWithin(() => CustomerRoute.Members.href());
 export const memberPage = (id: ContactId) => linkWithin(() => CustomerRoute.Member.href({ params: { id } }));
 export const contactsPage = linkWithin(() => CustomerRoute.Contacts.href());
 export const homePage = linkWithin(() => CustomerRoute.Home.href());
-export const servicesPage = linkWithin(() => CustomerRoute.Services.href());
+/** Websites, other services and domains, all of which a mail can be about. */
+export const productsPage = linkWithin(() => CustomerRoute.Products.href());
 export const servicePage = (id: ServiceId) => linkWithin(() => CustomerRoute.Service.href({ params: { id } }));
 /** Where its customer chooses another plan for a service. */
 export const planPage = (id: ServiceId) =>

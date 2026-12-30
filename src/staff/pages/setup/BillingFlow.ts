@@ -248,7 +248,7 @@ export const BillingFlow = Html.component({
               start: { after: noNumber, fee: blankCharge.Share, minimum: null },
             }),
           },
-          possibly("suspendAfter", 3, "after", "ServiceSuspended"),
+          possibly("suspendAfter", 3, "after", "SuspendedUnpaid"),
           ...deletionNotice,
           possibly("terminateAfter", 30, "after", "ServiceEnded"),
           possibly("cancelInvoicesAfter", 90, "after", null),

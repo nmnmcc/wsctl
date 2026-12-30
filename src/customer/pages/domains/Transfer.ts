@@ -5,6 +5,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import { Leaving } from "#components/domain/Leaving";
 import { type Effect, Effects } from "#components/Effects";
 import { Page } from "#components/Page";
@@ -19,6 +20,7 @@ import { forwardedBy } from "#domain/Zone";
 import { priceWithTerm } from "#localization/Priced";
 
 import { commands } from "../../Client.ts";
+import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { SetLock } from "./Deeds.ts";
@@ -76,9 +78,9 @@ export const Transfer = Html.component({
       const { format } = words;
       const { overview, parts, transfer: own } = texts.domains;
       const { domain } = h.props;
-      const { actions, autoRenew, expiresOn, handover, id, name, recurring, registrant } = domain;
+      const { actions, autoRenew, expiresOn, handover, id, name, recurring, registrant, status } = domain;
       const rights = rightsOf(visit, domain);
-      const { can } = rights;
+      const { can, may } = rights;
       const host = format.host(name);
       const isLocked = Option.getOrNull(AsyncResult.value(h.queries.information))?.isLocked ?? null;
       const zone = Option.getOrNull(AsyncResult.value(h.queries.records));
@@ -149,7 +151,7 @@ export const Transfer = Html.component({
                 can("authCode") &&
                   Part(
                     h,
-                    { title: own.code },
+                    { title: own.elsewhere },
                     isLocked === true
                       ? h.p.class("faint").children(own.lockedFirst)
                       : TransferCode(h, {
@@ -160,6 +162,23 @@ export const Transfer = Html.component({
                             nothing: own.mailed(registrant.email),
                           },
                         }),
+                  ),
+                // No registrar tells the code by itself, so the staff are asked for it. A registry gives none in redemption.
+                !can("authCode") &&
+                  !can("release") &&
+                  handover !== null &&
+                  status !== "redemption" &&
+                  may("support") &&
+                  Part(
+                    h,
+                    { title: own.elsewhere },
+                    h.div(
+                      LinkButton(h, {
+                        label: own.askCode,
+                        icon: "ticket",
+                        href: CustomerRoute.NewTicket.href({ search: { leaving: name } }),
+                      }),
+                    ),
                   ),
                 handover !== null && HandOver(h, { props: { id, offer: handover.offer } }),
                 (can("release") || can("removal")) && Leaving(h, { props: { id, name, actions } }),

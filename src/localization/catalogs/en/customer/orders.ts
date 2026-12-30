@@ -1,4 +1,8 @@
 /** The orders of a customer, and one of them. */
+import { type Count, pluralOf } from "../../../Plural.ts";
+
+const plural = pluralOf("en");
+
 export const orders = {
   order: "Number",
   all: "All",
@@ -8,8 +12,6 @@ export const orders = {
   search: "Number, contents",
   contents: "Contents",
   product: "Product",
-  /** The day on which somebody ordered, beside the others in time. */
-  placed: "Ordered",
   /** Said on the day of the order. */
   received: "Order received",
   /** What the money of a transfer is waited for. */
@@ -18,10 +20,14 @@ export const orders = {
   invoice: "Invoice",
   empty: "No orders",
   title: (number: string) => `Order ${number}`,
-  /** What stands on its page until it is paid. */
   /** What becomes of an order that is not paid yet. */
   onceArrived: "Set up once the payment has arrived",
-  /** The last day on which the money is waited for. */
+  /** The same of one that begins only once nobody can withdraw from it any more. */
+  onceWaited: (days: Count): string =>
+    plural(days, {
+      one: `Set up once ${days.text} day has passed since the payment`,
+      other: `Set up once ${days.text} days have passed since the payment`,
+    }),
   /** The stage after the payment. */
   setup: "Setup",
   review: "Review",
@@ -33,8 +39,6 @@ export const orders = {
   /** What follows from cancelling an order. */
   withInvoice: "Its invoice is cancelled too",
   cancelled: "Order cancelled",
-  /** What happens on a day if nobody pays until then. */
-  givenUp: "Cancelled automatically",
   /** Whether a change of a service was made. */
   made: "Applied",
   unmade: "Not applied yet",

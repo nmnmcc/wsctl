@@ -19,6 +19,10 @@ export const support: CustomerTexts["support"] = {
     message: "Nachricht",
     priority: "Priorität",
     answerBy: "Antwort bis",
+    leaving: (domain) => ({
+      subject: `Transfercode für ${domain}`,
+      message: `Domain: ${domain}\nBenötigt: Transfercode (Auth-Code), Transfersperre ausgeschaltet\nGrund: Umzug zu einem anderen Anbieter`,
+    }),
     send: "Senden",
     nobody: "Keine Abteilung nimmt Nachrichten an",
   },

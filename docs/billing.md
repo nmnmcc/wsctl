@@ -930,8 +930,9 @@ with its price and the day until which it is paid or valid. A line of days has w
 the plan, the next payment, and when the certificate and the domain end.
 
 - **Before it runs**, the page shows how far its order is: payment, review and setup, and who has the next step.
-- **While it is suspended** for an unpaid invoice, the page leads to paying that one, and names the day on which the service
-  is deleted with all its data.
+- **While it is suspended** for an unpaid invoice, the page leads to paying that one, says that it runs again as soon as the
+  payment arrives, and names the day on which the service is deleted with all its data. The mail about it says the same,
+  with the amount and where to send it.
 - **Once it is cancelled**, the page names its last day, and has **Withdraw cancellation** until then.
 
 Beside it are the mailboxes, [the backups](integrations.md#the-backups-of-a-website), the use of the last twelve months, the sign-in details and the plan, as far as [the
@@ -1497,7 +1498,8 @@ names that their registry has already, of any length.
 offers: single characters such as `äöüß`, and whole scripts such as Cyrillic or Han. If you choose neither, only the letters a to z,
 digits and hyphens are left. The store names them beside the extension, and marks names that have others.
 
-A **label** (popular, new, sale) draws attention to an extension in the store. **Categories**, such as countries, let
+A **label** (popular, new, sale) draws attention to an extension in the store. **Sale** is only seen where a registration costs less
+than the renewal for as many years, so that everybody sees what is reduced. **Categories**, such as countries, let
 customers narrow the list down. You name them in every language in **Extension categories**, say which extensions are in each,
 and put them into the order in which the store shows them. An extension can be in several.
 
@@ -2512,6 +2514,10 @@ The box says what follows from it, and is empty until they tick it:
 The confirmation of the order has the instructions and what they have ticked, so leave the mail **Order confirmation** on. A customer who
 accepts a [quote for an order or a change](#a-quote-for-a-change-of-a-service) is asked there. For an order that costs nothing now and
 later, nobody has to be asked.
+
+Once the order is accepted, the pages of the customer say **Waiting until** with that day wherever they show the order, a service or a
+domain of it, and the mail about the payment has the day too. A new domain is neither registered nor reserved before then,
+which they read beside the box and until the order starts.
 
 What waits gets the time that it was paid for from the day on which it starts. An order that [staff place](#orders-that-staff-place)
 does not wait. With **Immediate start requested** you say that they have asked you for it. Without that, all of the money goes back

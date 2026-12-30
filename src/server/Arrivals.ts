@@ -9,7 +9,7 @@ import { Base64Url } from "effect/encoding";
 
 import type { Person } from "#domain/Person";
 import { type Device, deviceOf } from "#domain/Sessions";
-import { HostName } from "#domain/Text";
+import { type CountryCode, HostName } from "#domain/Text";
 
 import type { Login } from "./Logins.ts";
 import { Vault } from "./security/Vault.ts";
@@ -23,13 +23,15 @@ interface Arriving {
   readonly before: ReadonlyArray<typeof Visit.Type>;
   /** Which clocks it goes by, if it says so. */
   readonly timeZone: string | null;
+  /** The region by whose conventions its pages are written. */
+  readonly region: CountryCode | null;
   /** The other website that has led somebody here, if the page says so. */
   readonly from: HostName | null;
 }
 
 /** What comes from no browser says nothing of itself. */
 export const Arrival = Context.Reference<Arriving>("wsctl/server/Arrival", {
-  defaultValue: () => ({ device: deviceOf(""), before: [], timeZone: null, from: null }),
+  defaultValue: () => ({ device: deviceOf(""), before: [], timeZone: null, region: null, from: null }),
 });
 
 /** Whom a browser knows: who they are, and since when it has to have been used to count as theirs. */
@@ -71,9 +73,10 @@ interface Sent {
   readonly note: Redacted.Redacted;
   /** The name of the website that has led to the page. */
   readonly from: string;
+  readonly region: CountryCode | null;
 }
 
-export const read = Effect.fnUntraced(function* ({ clocks, from, note, userAgent }: Sent) {
+export const read = Effect.fnUntraced(function* ({ clocks, from, note, region, userAgent }: Sent) {
   const sealed = Option.filter(Result.getSuccess(Base64Url.decode(Redacted.value(note))), (bytes) => bytes.length > 0);
   const opened = Option.isNone(sealed)
     ? Option.none()
@@ -83,12 +86,13 @@ export const read = Effect.fnUntraced(function* ({ clocks, from, note, userAgent
     device: deviceOf(userAgent),
     before: Option.getOrElse(before, () => []),
     timeZone: Option.isSome(DateTime.zoneFromString(clocks)) ? clocks : null,
+    region,
     from: Option.getOrNull(Schema.decodeOption(HostName)(from)),
   };
 });
 
 /** The note of a browser with which somebody has signed in now. */
-export const noted = Effect.fnUntraced(function* ({ before }: Arriving, { id }: Person) {
+export const noted = Effect.fnUntraced(function* ({ before }: Pick<Arriving, "before">, { id }: Person) {
   const at = yield* DateTime.now;
   const others = Array.filter(before, (visit) => visit.id !== id);
   const text = yield* Effect.orDie(Schema.encodeEffect(Note)(Array.takeRight([...others, { id, at }], most)));

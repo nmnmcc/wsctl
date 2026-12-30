@@ -197,7 +197,12 @@ export const ExtensionInputs = <M, Picks extends View.Children<M>[number]>(
               ),
             standard._tag === "Some" &&
               fields.optionalAmount(cell("cost"), standard.value, { label: own.cost, hint: own.costHint }),
-            fields.optionalSelect(cell("label"), { label: own.label, none: own.noLabel, options: labelsOf(words) }),
+            fields.optionalSelect(cell("label"), {
+              label: own.label,
+              hint: own.labelHint,
+              none: own.noLabel,
+              options: labelsOf(words),
+            }),
             fields.integer(cell("shortest"), { label: own.shortest, unit: own.characters }),
             fields.integer(cell("longest"), { label: own.longest, unit: own.characters }),
             fields.optionalSelect(

@@ -1,14 +1,26 @@
-/** When somebody is there to answer, if the operator tells. */
-import { Array, Equal, Option, Schema } from "effect";
+/** When somebody is there to answer, on the clocks of whoever asks, if the operator tells. */
+import { Array, DateTime, Duration, Equal, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Part } from "#components/Record";
-import { Facts } from "#components/Show";
-import { type Wording, Words } from "#components/Words";
-import { addDays, CalendarDate } from "#domain/CalendarDate";
-import type { Shift, WorkWeek } from "#domain/WorkTime";
+import { Facts, Status } from "#components/Show";
+import { Words } from "#components/Words";
+import { addDays, type CalendarDate, ofInstant, weekday } from "#domain/CalendarDate";
+import { clockOf, type ClockTime, momentAt } from "#domain/ClockTime";
+import type { Span } from "#domain/Spans";
+import {
+  after,
+  always,
+  daysOfWeek,
+  type RestDay,
+  type Shift,
+  shiftOn,
+  someSunday,
+  type WorkTime,
+} from "#domain/WorkTime";
+import { clocksOf, orUtc } from "#domain/Zones";
 import { timeZone as zoneName } from "#localization/Names";
 
 import { queries } from "../../Client.ts";
@@ -20,31 +32,71 @@ class ReadHours extends UiHttpApi.QueryService<ReadHours>()("customer/ReadHours"
   endpoint: "hours",
 }) {}
 
-const days = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-] as const satisfies ReadonlyArray<keyof WorkWeek>;
+/** The hours of one day, on the clocks of whoever reads them. */
+export interface Told {
+  /** The day on which they begin, or on which there are none. */
+  readonly on: CalendarDate;
+  /** From when until when. Until an earlier time they go on into the next day. */
+  readonly shift: Shift | null;
+  readonly isWhole: boolean;
+}
 
-/** A day that has the name of the one with this place in the list. */
-const named = (index: number) => addDays(CalendarDate.make("2001-01-01"), index);
+/** The hours of a day as somebody elsewhere has them, for whom they may begin on the day before. */
+const toldOn =
+  ({ timeZone }: Pick<WorkTime, "timeZone">, zone: DateTime.TimeZone) =>
+  (day: CalendarDate, shift: Shift): Told => {
+    const there = (clock: ClockTime) => DateTime.setZone(momentAt(day, clock, timeZone), zone);
+    const from = there(shift.from);
+    return {
+      on: ofInstant(from),
+      shift: { from: clockOf(from), until: clockOf(there(shift.until)) },
+      isWhole: shift.from === shift.until,
+    };
+  };
+
+/** A day that is called like the first one of a week. */
+const someMonday = addDays(someSunday, 1);
+
+const daysFrom = (first: CalendarDate) => Array.makeBy(daysOfWeek.length, (index) => addDays(first, index));
 
 /** The days of a week on which somebody works, with those that follow each other and are alike in one. */
-export const spansOf = (week: WorkWeek) =>
-  Array.flatMap(
-    Array.groupWith(
-      Array.map(days, (day, index) => ({ on: named(index), shift: week[day] })),
-      (one, other) => Equal.equals(one.shift, other.shift),
+export const spansOf = (
+  { timeZone, week }: Pick<WorkTime, "timeZone" | "week">,
+  zone: DateTime.TimeZone,
+  today: CalendarDate,
+): ReadonlyArray<{ readonly span: Span; readonly told: Told }> => {
+  const told = Array.flatMap(daysFrom(today), (day) =>
+    Array.map(Array.fromNullishOr(shiftOn({ week, restDays: [] }, day)), (shift) =>
+      toldOn({ timeZone }, zone)(day, shift),
     ),
+  );
+  const named = Array.map(daysFrom(someMonday), (on) => ({
+    on,
+    told: Array.findFirst(told, (one) => weekday(one.on) === weekday(on)),
+  }));
+  const shiftIn = (found: Option.Option<Told>) => Option.map(found, ({ shift }) => shift);
+  return Array.flatMap(
+    Array.groupWith(named, (one, other) => Equal.equals(shiftIn(one.told), shiftIn(other.told))),
     (alike) => {
-      const { on: from, shift } = Array.headNonEmpty(alike);
-      return shift === null ? [] : [{ span: { from, until: Array.lastNonEmpty(alike).on }, shift }];
+      const { on: from, told: found } = Array.headNonEmpty(alike);
+      return Array.map(Option.toArray(found), (one) => ({
+        span: { from, until: Array.lastNonEmpty(alike).on },
+        told: one,
+      }));
     },
   );
+};
+
+/** What is different on a day. Where nobody works, that counts from when somebody else would. */
+export const restOf = (
+  time: Pick<WorkTime, "timeZone" | "week">,
+  zone: DateTime.TimeZone,
+  { day, shift }: Pick<RestDay, "day" | "shift">,
+): Told => {
+  const usual = shiftOn({ week: time.week, restDays: [] }, day);
+  if (shift !== null) return toldOn(time, zone)(day, shift);
+  return { on: usual === null ? day : toldOn(time, zone)(day, usual).on, shift: null, isWhole: false };
+};
 
 export const Hours = Html.component({
   name: "Hours",
@@ -62,33 +114,42 @@ export const Hours = Html.component({
       const own = texts.content.help.hours;
       const hours = Option.getOrNull(Option.flatMapNullishOr(AsyncResult.value(h.queries.hours), (found) => found));
       if (hours === null) return h.span.attr("hidden", "");
-      const { restDays, timeZone, week } = hours;
+      const { openedAt } = words;
+      const time = { ...hours, timeZone: orUtc(clocksOf(hours.timeZone)) };
+      // Around the clock is the same everywhere.
+      const zone = Equal.equals(hours.week, always) ? time.timeZone : format.here(openedAt).zone;
+      const opens = after(time, openedAt, Duration.zero);
+      const said = ({ isWhole, shift }: Told): string => {
+        if (shift === null) return own.closed;
+        // Somewhere else a whole day is parts of two.
+        return isWhole && shift.from === "00:00"
+          ? own.always
+          : `${format.clock(shift.from)} – ${format.clock(shift.until)}`;
+      };
       return Part(
         h,
         { title: own.title },
+        Option.isSome(opens) &&
+          h.div(
+            Equal.equals(opens.value, openedAt)
+              ? Status(h, "good", own.open)
+              : Status(h, "quiet", own.opens(format.instant(opens.value))),
+          ),
         Facts(h, [
           ...Array.map(
-            spansOf(week),
-            ({ shift, span }) => [format.weekdays(span), written(words, own, shift)] as const,
+            spansOf(time, zone, words.today),
+            ({ span, told }) => [format.weekdays(span), said(told)] as const,
           ),
-          ...Array.map(
-            restDays,
-            ({ day, name, shift }) =>
-              [
-                format.day(day),
-                h.span.children(
-                  shift === null ? own.closed : written(words, own, shift),
-                  " ",
-                  h.span.class("faint").children(words.translate(name)),
-                ),
-              ] as const,
-          ),
-          [own.timeZone, zoneName(format, timeZone, words.openedAt)] as const,
+          ...Array.map(hours.restDays, (rest) => {
+            const told = restOf(time, zone, rest);
+            return [
+              format.day(told.on),
+              h.span.children(said(told), " ", h.span.class("faint").children(words.translate(rest.name))),
+            ] as const;
+          }),
+          [own.timeZone, zoneName(format, DateTime.zoneToString(zone), openedAt)] as const,
         ]),
       );
     },
   })
   .pipe(Component.provide(ReadHours.layer));
-
-const written = ({ format }: Wording, { always }: { readonly always: string }, { from, until }: Shift): string =>
-  from === until ? always : `${format.clock(from)} – ${format.clock(until)}`;

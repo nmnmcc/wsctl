@@ -42,7 +42,7 @@ export const Inclusion = Schema.Struct({
   service: ServiceName,
   /** The day on which the service ends, if that is known. A term that begins on it or later costs what others pay. */
   until: Schema.NullOr(CalendarDate),
-  /** What each renewal costs without it. */
+  /** What each renewal costs without it, counted as `recurring` of the domain. */
   usual: Money,
 });
 export type Inclusion = typeof Inclusion.Type;

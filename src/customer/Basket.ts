@@ -65,6 +65,11 @@ export const Change = UiSchema.TaggedEnum({
   },
   /** Something that is in is had in another way, or is in again after it was removed. */
   Put: { items: Schema.Array(Item), domains: Schema.Array(KeptDomain) },
+  /**
+   * A product that is in was configured anew. What came of it first takes its place, and anything else stands behind the
+   * others. The domain that nothing but it was for goes, unless it is for this one as well.
+   */
+  Reconfigured: { id: Schema.String, items: Schema.Array(NewItem), domains: Schema.Array(KeptDomain) },
   /** Another domain takes the place of one, also for the products that are ordered with it. */
   Replaced: { name: HostName, by: KeptDomain },
   ItemRemoved: { id: Schema.String },
@@ -107,6 +112,23 @@ export const changed = (contents: Contents, change: Change, ids: ReadonlyArray<s
         domains,
       ),
     Put: ({ domains, items }) => put(items, domains),
+    Reconfigured: ({ domains, id, items }) => {
+      const before = Option.getOrNull(
+        Option.map(
+          Array.findFirst(contents.items, (item) => item.id === id),
+          ({ product }) => product.domain,
+        ),
+      );
+      const next = put(
+        Array.zipWith([id, ...ids], items, (own, item) => ({ id: own, ...item })),
+        domains,
+      );
+      const isWanted = Array.some(
+        [...Array.map(next.items, ({ product }) => product.domain), ...Array.map(domains, Struct.get("name"))],
+        (name) => name === before,
+      );
+      return isWanted ? next : { ...next, domains: Array.filter(next.domains, ({ name }) => name !== before) };
+    },
     Replaced: ({ by, name }) => ({
       ...contents,
       items: Array.map(contents.items, (item) =>
@@ -195,7 +217,9 @@ export class Keep extends Command.Service<Keep>()("customer/Basket/Keep", {
             () => current,
             (before, change) =>
               Effect.map(
-                Effect.forEach(change._tag === "Added" ? change.items : [], () => uuidV4()),
+                Effect.forEach(change._tag === "Added" || change._tag === "Reconfigured" ? change.items : [], () =>
+                  uuidV4(),
+                ),
                 (ids) => changed(before, change, ids),
               ),
           );

@@ -8,7 +8,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
 import { Day, Status } from "#components/Show";
-import { DomainBadge, InvoiceBadge, ServiceBadge } from "#components/Status";
+import { InvoiceBadge, OwnDomainBadge, OwnServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { Amount } from "#domain/Amount";
@@ -120,9 +120,7 @@ export const PaymentMade = Html.component({
                 {
                   name: list.status,
                   cell: ({ state }) =>
-                    state._tag === "Service"
-                      ? ServiceBadge(h, words, state.status)
-                      : DomainBadge(h, words, state.status),
+                    state._tag === "Service" ? OwnServiceBadge(h, words, state) : OwnDomainBadge(h, words, state),
                 },
                 { name: texts.renewals.form.until, cell: ({ until }) => until !== null && Day(h, words, until) },
                 { name: list.nextDue, cell: ({ next }) => next !== null && Day(h, words, next.day) },

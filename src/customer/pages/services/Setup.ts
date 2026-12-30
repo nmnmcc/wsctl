@@ -9,9 +9,8 @@ import { Hosts } from "#components/Hosts";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
 import { Day } from "#components/Show";
-import { InvoiceBadge, ServiceBadge } from "#components/Status";
+import { InvoiceBadge, OwnServiceBadge } from "#components/Status";
 import { Words } from "#components/Words";
-import { isPaying } from "#domain/Hold";
 import { OwnServiceView } from "#domain/Services";
 import { moduleName } from "#localization/Cells";
 
@@ -26,6 +25,7 @@ import { CancelButton, GetOrder } from "../orders/GetOrder.ts";
 import { Progress, stageOf } from "../orders/Progress.ts";
 import { priceName, Prices } from "../products/Cells.ts";
 import { FindDirections } from "../store/Queries.ts";
+import { Running } from "../withdrawals/Running.ts";
 import { planOf, titleOf } from "./Frame.ts";
 import { rightsOf } from "./Rights.ts";
 
@@ -82,6 +82,7 @@ export const Setup = Html.component({
       const title = titleOf(words, service);
 
       const invoice = order?.invoice ?? null;
+      const payable = owed === null ? null : payLink(owed);
       return Page(h, {
         props: { title, isPrivate: true },
         view: (page) =>
@@ -91,14 +92,14 @@ export const Setup = Html.component({
               state:
                 stageOf(order) === "payment" && invoice !== null
                   ? InvoiceBadge(h, words, invoice)
-                  : ServiceBadge(h, words, service.status),
+                  : OwnServiceBadge(h, words, service),
               actions: [
                 owed !== null &&
-                  !isPaying(owed.hold) &&
+                  payable !== null &&
                   may("billing") &&
                   LinkButton(h, {
                     label: texts.billing.invoice.payAmount(format.money(owed.balance)),
-                    href: payLink(owed.id),
+                    href: payable,
                     look: "main",
                   }),
                 may("support") &&
@@ -145,18 +146,20 @@ export const Setup = Html.component({
               [own.toPay, owed === null ? null : format.money(owed.balance)],
               [priceName(texts, visit), owed === null ? Prices(h, words, service) : null],
             ]),
+            Running(h, { props: { about: id } }),
             Progress(h, words, texts, {
               order,
               operator: visit.site.companyName,
               last: setup.step,
               what: setup.create(planOf(words, service)),
               isDelayed: service.isDelayed,
+              waitsUntil: service.waitsUntil,
               directions: Option.getOrElse(AsyncResult.value(h.queries.directions), () => []),
             }),
             transfer !== null && Remarks(h, words, transfer),
             h.div.class("columns columns-l").children(
               transfer !== null &&
-                Part(h, { title: moduleName(transfer.way.gateway, words.naming) }, Payee(h, words, transfer)),
+                Part(h, { title: moduleName(transfer.way.gateway, words.naming) }, Payee(h, words, texts, transfer)),
               server !== null &&
                 Array.isReadonlyArrayNonEmpty(server.nameservers) &&
                 Part(h, { title: own.nameservers }, Hosts(h, words, server.nameservers)),

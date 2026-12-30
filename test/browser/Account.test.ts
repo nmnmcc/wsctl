@@ -33,7 +33,7 @@ import { at, consentOf, entryOf, firstOf, newcomer, newsOf, Office, send, servic
 
 const language = (page: Page) => asked(() => page.evaluate("document.documentElement.lang"));
 
-/** The menu at the end of the bar, which is named after the account that the page shows. */
+/** The menu at the end of the bar, which is named after who is signed in and the account that the page shows. */
 const menuOf = (page: Page, account: string) => page.getByRole("button", { name: `Account: ${account}`, exact: true });
 
 /** Where somebody writes a new ticket, and a way from there to another page. */
@@ -459,6 +459,31 @@ layer(services, {
       yield* asked(() => page.locator("main [role=status]").waitFor());
       yield* asked(() => page.locator("main").getByRole("link", { name: "Sign in" }).click());
       yield* asked(() => page.waitForURL("**/login?next=*3UEDQ5LK*"));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("propose the articles that have the words of the subject while a ticket is written", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      const problems = listenTo(page);
+      const subject = page.locator("main [name=subject]");
+      const article = page.locator("main").getByRole("link", { name: "How to read your mail on a computer" });
+      yield* asked(() => page.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => subject.fill("My mail does not arrive on my computer"));
+      yield* asked(() => article.waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      // It is read beside what is written, which stays.
+      const [beside] = yield* Effect.all([asked(() => page.waitForEvent("popup")), asked(() => article.click())], {
+        concurrency: 2,
+      });
+      yield* asked(() =>
+        beside.getByRole("heading", { level: 1, name: "How to read your mail on a computer" }).waitFor(),
+      );
+      assert.strictEqual(yield* asked(() => subject.inputValue()), "My mail does not arrive on my computer");
+      yield* asked(() => subject.fill("zzz"));
+      yield* asked(() => article.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -1344,7 +1369,7 @@ layer(services, {
       const form = first.locator("dialog[open]");
       yield* asked(() => form.getByLabel("Name", { exact: true }).fill(club));
       yield* asked(() => form.getByRole("button", { name: "Create" }).click());
-      yield* asked(() => menuOf(first, club).waitFor());
+      yield* asked(() => menuOf(first, `Robin · ${club}`).waitFor());
       assert.isTrue(new URL(first.url()).searchParams.has("account"));
 
       // The first of both goes on in the next tab, and is the one that was chosen last from then on.
@@ -1361,7 +1386,7 @@ layer(services, {
       yield* asked(() => menuOf(first, "Robin").waitFor());
       yield* asked(() => menuOf(first, "Robin").click());
       yield* asked(() => first.getByRole("link", { name: club }).click());
-      yield* asked(() => menuOf(first, club).waitFor());
+      yield* asked(() => menuOf(first, `Robin · ${club}`).waitFor());
       yield* asked(() => next.reload({ waitUntil: "networkidle" }));
       yield* asked(() => menuOf(next, "Robin").waitFor());
 
@@ -1371,7 +1396,7 @@ layer(services, {
       yield* asked(() => profile.getByRole("button", { name: "Save" }).click());
       yield* asked(() => first.locator(".toasts .toast", { hasText: "Saved" }).waitFor());
       yield* asked(() => first.reload({ waitUntil: "networkidle" }));
-      yield* asked(() => menuOf(first, renamed).waitFor());
+      yield* asked(() => menuOf(first, `Robin · ${renamed}`).waitFor());
       yield* asked(() => next.reload({ waitUntil: "networkidle" }));
       yield* asked(() => menuOf(next, "Robin").click());
       yield* asked(() => next.getByRole("link", { name: renamed }).waitFor());

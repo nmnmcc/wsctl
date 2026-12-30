@@ -27,10 +27,8 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Charged, methodName } from "./Charged.ts";
-import { InvoiceViews } from "./InvoiceViews.ts";
-import { GetOwed, isPayable } from "./Owed.ts";
+import { GetOwed, nextOf } from "./Owed.ts";
 import { PayInvoices } from "./PayInvoices.ts";
-import { payLink } from "./PayLink.ts";
 import { ListScheduled, ScheduledTable } from "./Scheduled.ts";
 
 class ListInvoices extends UiHttpApi.QueryService<ListInvoices>()("customer/ListInvoices", {
@@ -133,7 +131,6 @@ export const Invoices = Html.component({
                 }),
               ],
             }),
-            InvoiceViews(h, texts, "Invoices"),
             Option.getOrNull(figures),
             Filter(
               h,
@@ -245,7 +242,7 @@ export const Invoices = Html.component({
                                 : format.money(total),
                           },
                         ],
-                        next: (invoice) => (isPayable(invoice) ? { label: own.pay, href: payLink(invoice.id) } : null),
+                        next: (invoice) => nextOf(texts, invoice),
                       }),
                     ),
                     Pager(h, before, invoices, (more) =>

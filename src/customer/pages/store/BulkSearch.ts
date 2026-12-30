@@ -15,6 +15,7 @@ import { Head } from "#components/Record";
 import { Empty, Notice, Status } from "#components/Show";
 import { Outcome, Submit } from "#components/Submission";
 import { Table } from "#components/Table";
+import { Unsent } from "#components/Unsent";
 import { type Wording, Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { KeptDomain, Years } from "#domain/Cart";
@@ -34,7 +35,7 @@ import { Visit } from "../../Visit.ts";
 import { canBring, canOrder, NameOf, nearestTerm, StateCell, usualDomain, yearsIn } from "./Domains.ts";
 import { type Line, linesIn } from "./Lines.ts";
 import { OrderCard } from "./OrderCard.ts";
-import { domainIn, inquiryOf, PriceBasket, type Priced } from "./Priced.ts";
+import { domainIn, inquiryOf, PriceBasket, type Priced, strangerKnown } from "./Priced.ts";
 import { TaxNote } from "./PriceList.ts";
 import { FollowNames, ListExtensions, listLookOf } from "./Queries.ts";
 import type { StoreTexts } from "./Shelf.ts";
@@ -175,6 +176,7 @@ const linesFor = (
                   ),
                 ),
           refusal: null,
+          edit: null,
           removal: null,
         };
       },
@@ -188,7 +190,7 @@ export const BulkSearch = Html.component({
   props: Schema.Struct({ route: CustomerRoute.subset(["DomainSearch"]) }),
   model: Schema.Struct({ left: Schema.Array(HostName) }),
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit, basket: Basket },
+  reads: { words: Words, texts: Texts, visit: Visit, basket: Basket, unsent: Unsent },
   queries: {
     extensions: { query: ListExtensions, args: ({ reads }) => ({ query: listLookOf(reads.visit.reading) }) },
     found: {
@@ -215,7 +217,9 @@ export const BulkSearch = Html.component({
             domainsOf(chosenFrom(rowsOf(found, route.search, reads.basket.contents), left), reads.words.language),
           ),
           Option.filter((domains) => Array.isReadonlyArrayNonEmpty(domains)),
-          Option.flatMapNullishOr((domains) => inquiryOf(reads.visit, { ...empty, domains })),
+          Option.flatMapNullishOr((domains) =>
+            inquiryOf(reads.visit, { ...empty, domains }, strangerKnown(reads.visit, reads.unsent)),
+          ),
           Option.getOrUndefined,
         ),
     },

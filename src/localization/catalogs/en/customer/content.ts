@@ -55,6 +55,8 @@ export const content = {
     tags: "Tags",
     hours: {
       title: "Support hours",
+      open: "Open now",
+      opens: (moment: string): string => `Opens ${moment}`,
       closed: "Closed",
       always: "Around the clock",
       timeZone: "Time zone",

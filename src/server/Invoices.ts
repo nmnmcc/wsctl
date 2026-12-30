@@ -594,6 +594,17 @@ export const advance = ({ nextDue, nextInvoice }: Days, paid: ReadonlyArray<Paid
 };
 
 /**
+ * The same for something of which nothing was paid before and that begins some days later than its first invoice says. The
+ * invoices after that one know of it.
+ */
+export const advanceLate = (days: Days, paid: ReadonlyArray<Paid>, waited: number): Days => {
+  const asInvoiced = advance(days, paid);
+  return waited === 0 || asInvoiced.nextDue === days.nextDue
+    ? asInvoiced
+    : advance({ ...asInvoiced, nextDue: CalendarDate.addDays(asInvoiced.nextDue, waited) }, paid);
+};
+
+/**
  * Leaves out the periods that something is invoiced for already. Billing may
  * have resumed on an earlier day, because an invoice in between was
  * withdrawn. If staff have set back the day up to which something is paid,

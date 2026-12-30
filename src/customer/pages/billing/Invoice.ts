@@ -42,7 +42,7 @@ import { ObjectionForm } from "./Objection.ts";
 import { OpenLinks } from "./OpenLinks.ts";
 import { OutcomeNotice, outcomeOf } from "./Outcome.ts";
 import { AwaitPayment, canBePaid, GetInvoice } from "./OwnInvoice.ts";
-import { payLink } from "./PayLink.ts";
+import { waysToPay } from "./PayLink.ts";
 import { Payment } from "./Payment.ts";
 import { PurchaseLinks } from "./PurchaseLinks.ts";
 import { ShareForm } from "./ShareForm.ts";
@@ -97,7 +97,7 @@ export const Invoice = Html.component({
         if (invoice.hold === "Payment") return Notice(h, "info", own.awaited);
         if (invoice.status !== "unpaid") return null;
         const outcome = outcomeOf(payment, invoice);
-        if (outcome !== null) return OutcomeNotice(h, texts, { outcome, again: payLink(invoice.id) });
+        if (outcome !== null) return OutcomeNotice(h, texts, { outcome, again: waysToPay(invoice.id) });
         return invoice.hold !== null || canBePaid(invoice) ? null : Notice(h, "info", own.noWay);
       };
 
@@ -171,7 +171,7 @@ export const Invoice = Html.component({
                   isPayable &&
                     LinkButton(h, {
                       label: own.payAmount(format.money(invoice.balance)),
-                      href: payLink(id),
+                      href: waysToPay(id),
                       look: "main",
                     }),
                   isPayable &&

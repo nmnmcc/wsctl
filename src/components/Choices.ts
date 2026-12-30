@@ -1,9 +1,9 @@
 /** The options of a product as they are chosen in a form, which holds something for each of them. */
-import { Array, Option, pipe, Record, Schema } from "effect";
+import { Array, Option, pipe, Record, Schema, Struct } from "effect";
 
 import type { Choices } from "#domain/Choice";
 import { OptionId, OptionValueId } from "#domain/Ids";
-import type { Range } from "#domain/Options";
+import { isWithin, type Range } from "#domain/Options";
 import type { ServiceOption } from "#domain/Upgrades";
 
 import type * as Fields from "./Fields.ts";
@@ -23,31 +23,48 @@ export type Settings = typeof Settings.Encoded;
 export const choicesOf = (settings: typeof Settings.Type): Choices =>
   Array.filter(Record.values(settings), ({ quantity }) => quantity > 0);
 
-/** The options as they are set. One that is not chosen is off, with its first value at hand. */
+/** The options as they are set. Of one that is not chosen there is as little as can be, with its first value at hand. */
 export const settingsOf = (options: ReadonlyArray<ServiceOption>, choices: Choices): Settings =>
   Record.fromEntries(
-    Array.map(options, ({ id, kind, values }) => [
+    Array.map(options, ({ id, kind, minimum, values }) => [
       id,
       pipe(
         Array.findFirst(choices, ({ value }) => Array.some(values, (offered) => offered.id === value)),
-        Option.getOrElse(() => ({ value: values[0].id, quantity: kind === "select" ? 1 : 0 })),
+        Option.getOrElse(() => ({ value: values[0].id, quantity: { select: 1, toggle: 0, quantity: minimum }[kind] })),
       ),
     ]),
   );
 
 /** How many there can be of something, in words. */
-export const rangeText = ({ format, messages }: Wording, { maximum, minimum, step }: Range): string => {
+const rangeText = ({ format, messages }: Wording, { maximum, minimum, step }: Range): string => {
   const { change } = messages.common;
   const least = format.number(minimum);
   const range = maximum === null ? change.atLeast(least) : change.between(least, format.number(maximum));
   return step === 1 ? range : change.inSteps(range, format.number(step));
 };
 
-/** One option, with what it adds to the price of a service. */
+/**
+ * How many there are to be of something. The form does not know the range of an option, so what is out of it is marked here,
+ * while one types. Whoever has so many already keeps them.
+ */
+export const CountField = <M, Whole extends object>(
+  words: Wording,
+  fields: Fields.Fields<M, Whole>,
+  cell: Form.Cell<number, Whole>,
+  range: Range,
+  { held, ...labelled }: { readonly label: string; readonly unit: string | undefined; readonly held: number | null },
+) => {
+  const hint = rangeText(words, range);
+  const isFine = !Number.isFinite(cell.value) || cell.value === held || isWithin(range, cell.value);
+  return fields.integer(cell, { ...labelled, hint, refused: isFine ? undefined : hint });
+};
+
+/** One option, with what it adds to the price of a service, which has some of them already. */
 export const ChoiceField = <M, Whole extends object>(
   words: Wording,
   fields: Fields.Fields<M, Whole>,
   settings: Form.Cell<Settings, Whole>,
+  had: Choices,
   { id, kind, name, unit, values, ...range }: ServiceOption,
 ) => {
   const { change } = words.messages.common;
@@ -73,9 +90,14 @@ export const ChoiceField = <M, Whole extends object>(
         { path: quantity.path, value: quantity.value > 0, set: (isOn) => quantity.set(isOn ? 1 : 0) },
         { label: only.price.amount > 0 ? change.priced(label, price(only)) : label },
       )
-    : fields.integer(quantity, {
+    : CountField(words, fields, quantity, range, {
         label: only.price.amount > 0 ? change.priced(label, change.each(price(only))) : label,
-        hint: rangeText(words, range),
         unit: words.translate(unit),
+        held: Option.getOrNull(
+          Option.map(
+            Array.findFirst(had, ({ value }) => value === only.id),
+            Struct.get("quantity"),
+          ),
+        ),
       });
 };

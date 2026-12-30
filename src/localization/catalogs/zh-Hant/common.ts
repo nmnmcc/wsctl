@@ -98,7 +98,7 @@ const shape: Readonly<Record<Shape, string>> = {
   unique: "不能重複",
   secure_address: "格式：https://…",
   word: "一個詞，不含空格和逗號",
-  vat_number: "格式：DE123456789",
+  vat_number: "增值稅號格式不正確",
   leitweg_id: "格式：04011000-1234512345-06，檢查碼須正確",
   bic: "格式：BYLADEM1001，8 或 11 位字母和數字",
   peppol_id: "缺少帳戶的 Peppol ID",
@@ -156,6 +156,7 @@ export const common: Common = {
   effects: "影響",
   moreEffects: (count) => `還有 ${count} 項`,
   late: (days: Count): string => `逾期 ${days.text} 天`,
+  waitsUntil: (day) => `等待至 ${day}`,
   about: (what, name) => `${what}：${name}`,
   opened: "已開啟",
   numbers: {

@@ -5,7 +5,7 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { Button } from "#components/Button";
-import { rangeText } from "#components/Choices";
+import { CountField } from "#components/Choices";
 import { Segments } from "#components/Control";
 import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
@@ -59,6 +59,8 @@ interface Context {
 interface OrderedContext<M> extends Context {
   /** The wait at whose end the product was kept, if it was sold out. */
   readonly waitId: StockWaitId | null;
+  /** Whether it is in the cart already, and is only changed. */
+  readonly isInCart: boolean;
   readonly referral: Parameters<typeof OrderSum<M, Removal, []>>[3]["referral"];
   /** The code that is in the cart already. */
   readonly promotion: PromotionCode | null;
@@ -159,11 +161,7 @@ const OptionField = <M, Whole extends object>(
         { path: quantity.path, value: quantity.value > 0, set: (isOn) => quantity.set(isOn ? 1 : 0) },
         { label: name.text, end: addedBy(context, cycle, values[0]) },
       )
-    : fields.integer(quantity, {
-        label: labelled(name, values[0]),
-        hint: rangeText(words, range),
-        unit: unit?.text,
-      });
+    : CountField(words, fields, quantity, range, { label: labelled(name, values[0]), unit: unit?.text, held: null });
 };
 
 /** Whether it can be looked for already, which the first letters of a name cannot always. */
@@ -290,7 +288,7 @@ const DomainPart = <M, Whole extends object>(
               ? {}
               : { refused: domain.chooseOne }),
         })
-      : (address ?? fields.text(Form.at(cell, "name"), { label: domain.name, hint: domain.nameHint })),
+      : (address ?? fields.domain(Form.at(cell, "name"), { label: domain.name, hint: domain.nameHint })),
     source === "register" && isWanted(cell.value.wanted) && Found(h, context, form, cell, cycle),
     source === "own" &&
       // One that is ordered as well leads to the product by itself.
@@ -462,12 +460,13 @@ const uselessCode = ({ messages }: Wording, { promotion }: CartQuote): Line | nu
         amount: null,
         refusal: refusalText(promotion.refusal, messages),
         removal: null,
+        edit: null,
       };
 
 /** What the configuration comes to, and what leads on with it. */
 const Coming = <M>(
   h: Html.H<M>,
-  { link, look, product, promotion, referral, texts, waitId, words, year }: OrderedContext<M>,
+  { isInCart, link, look, product, promotion, referral, texts, waitId, words, year }: OrderedContext<M>,
   form: Fields.Parts<Written>,
 ) => {
   const { value: written } = form.whole;
@@ -488,7 +487,7 @@ const Coming = <M>(
           quote,
           lines: quote === null ? [] : [...linesOf(words, quote), ...Array.fromNullishOr(uselessCode(words, quote))],
           isWaiting: quoted.waiting,
-          place: TaxPlace(h, {}),
+          place: TaxPlace(h, { props: {} }),
           referral,
           toYear: year.href,
         },
@@ -499,12 +498,13 @@ const Coming = <M>(
           props: { name: domain?.source === "transfer" ? domain.name : null },
           view: (found) => {
             const isOff = isStuck(found, words.today);
-            return h.div
-              .class("order-ways")
-              .children(
-                Button(h, { label: texts.cart.checkOut, look: "main", type: "submit", isBusy: isPending, isOff }),
-                form.sends(Button(h, { label: texts.put, isBusy: isPending, isOff }), { ...written, leadsTo: "cart" }),
-              );
+            return h.div.class("order-ways").children(
+              Button(h, { label: texts.cart.checkOut, look: "main", type: "submit", isBusy: isPending, isOff }),
+              form.sends(Button(h, { label: isInCart ? texts.cart.update : texts.put, isBusy: isPending, isOff }), {
+                ...written,
+                leadsTo: "cart",
+              }),
+            );
           },
         }),
         Copyable(h, { props: { ...link(wishFor(product, written)), look: "text" } }),

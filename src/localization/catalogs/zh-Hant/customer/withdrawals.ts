@@ -17,9 +17,13 @@ export const withdrawals: CustomerTexts["withdrawals"] = {
   received: "已收到撤回",
   instructions: "撤回說明",
   waiting: "撤回期結束後開始",
+  starts: (day) => `${day} 開始`,
   beginNow: "立即開始",
   begun: "已要求開始",
-  otherwise: "否則訂單在撤回期結束後開始",
+  otherwise: (day, unreserved) =>
+    unreserved === null
+      ? `否則訂單最早於 ${day} 開始`
+      : `否則訂單最早於 ${day} 開始。在此之前不會註冊或保留：${unreserved}`,
   must: "此訂單需要",
   order: (order) => `訂單 ${order}`,
   exempt: (names) => `無撤回權：${names}`,

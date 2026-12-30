@@ -8,8 +8,15 @@ import { Refused } from "#domain/Errors";
 import type { DomainExtraId, DomainId, InvoiceId, OrderId, ServiceId } from "#domain/Ids";
 import type { Withdrawal as Cancellation } from "#domain/Invoices";
 import type { Refusal, WithdrawnStatus } from "#domain/Orders";
-import { isLiveService, isOpenService, type RefusalReason, type ServiceStatus } from "#domain/Vocabulary";
+import {
+  type DomainStatus,
+  isLiveService,
+  isOpenService,
+  type RefusalReason,
+  type ServiceStatus,
+} from "#domain/Vocabulary";
 
+import * as Acceptance from "./Acceptance.ts";
 import * as Billing from "./Billing.ts";
 import { foretold } from "./Consequences.ts";
 import * as Corrections from "./Corrections.ts";
@@ -35,6 +42,8 @@ import * as TimeToPay from "./TimeToPay.ts";
 import * as Transactions from "./Transactions.ts";
 
 const isRunning = ({ status }: { readonly status: ServiceStatus }) => isLiveService(status);
+
+const isPending = ({ status }: { readonly status: DomainStatus | ServiceStatus }) => status === "pending";
 
 const isWithdrawn = ({ status }: Pick<Found, "status">) => status === "cancelled" || status === "fraud";
 
@@ -428,10 +437,20 @@ export const reopen = Effect.fn("Withdrawals.reopen")(function* (id: OrderId) {
   const returning = Array.filter(withdrawnWith(order), (service) => hasHome(order, service));
   const expected = domainsWith(order);
   const isAwaited =
-    returning.length + expected.length > 0 ||
-    Array.some([...order.services, ...order.domains], ({ status }) => status === "pending");
+    returning.length + expected.length > 0 || Array.some([...order.services, ...order.domains], isPending);
   if (isBillOver(order) && !isAwaited) return yield* Ledger.refuse("order_brings_nothing_back");
   yield* writer.update(orders).set({ status: "pending", acceptedAt: null, labelId: null }).where(eq(orders.id, id));
+  // How long it waits is known again once somebody accepts it.
+  if (order.withdrawal?.begins === "later") {
+    yield* Acceptance.wait(
+      {
+        ...Struct.pick(order, ["id", "withdrawal"]),
+        services: [...returning, ...Array.filter(order.services, isPending)],
+        domains: [...expected, ...Array.filter(order.domains, isPending)],
+      },
+      { ...order.withdrawal, waited: 0 },
+    );
+  }
   const waiting = yield* writer
     .update(services)
     .set({ status: "pending", leftToStaffAt: null })

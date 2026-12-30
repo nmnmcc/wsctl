@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { waitsUntil } from "./ContractWithdrawals.ts";
 import { Money } from "./Money.ts";
 import { PaymentView, Taken } from "./Payments.ts";
 import { Purchase, Purchases } from "./Purchases.ts";
@@ -10,7 +11,10 @@ import { Installment } from "./Renewals.ts";
 import { DomainStatus, ServiceStatus } from "./Vocabulary.ts";
 
 /** How something stands that was paid for. */
-const PaidState = Schema.TaggedUnion({ Service: { status: ServiceStatus }, Domain: { status: DomainStatus } });
+const PaidState = Schema.TaggedUnion({
+  Service: { status: ServiceStatus, waitsUntil },
+  Domain: { status: DomainStatus, waitsUntil },
+});
 
 /** Something that a payment was for, and how long that lasts. */
 export const PaidFor = Schema.Struct({

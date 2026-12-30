@@ -265,11 +265,17 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* press(page, "Save");
       yield* seen(page, "Suspension at €20.00");
       yield* follow(page, "Enter a reading");
-      yield* asked(() => page.getByRole("dialog").getByLabel("Disk space").fill("20480"));
-      yield* asked(() => page.getByRole("dialog").getByLabel("Mailboxes").fill("30"));
+      yield* asked(() => page.getByRole("dialog").getByLabel("Disk space").fill("204800"));
+      yield* asked(() => page.getByRole("dialog").getByLabel("Mailboxes").fill("138"));
       yield* press(page, "Save");
-      yield* asked(() => part.getByRole("cell", { name: "20 GB", exact: true }).waitFor());
-      yield* asked(() => part.getByRole("cell", { name: "30", exact: true }).waitFor());
+      yield* seen(page, "Usage saved");
+      // With figures in it, there is still room for all of its columns.
+      yield* go(page, `/admin/services/${id}`);
+      yield* asked(() =>
+        part.getByRole("columnheader", { name: "Unit price", exact: true }).waitFor({ timeout: 5000 }),
+      );
+      yield* asked(() => part.getByRole("cell", { name: "200 GB", exact: true }).waitFor());
+      yield* asked(() => part.getByRole("cell", { name: "138", exact: true }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -418,7 +424,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* asked(() => row.waitFor());
       assert.include(yield* asked(() => row.innerText()), "€4.00");
 
-      yield* go(page, "/store/web-hosting/business");
+      yield* go(page, "/store/web-hosting/business?currency=EUR");
       yield* seen(page, "From 0 to 50, in steps of 20");
       yield* asked(() => page.getByLabel(/^Room for mail/u).fill("40"));
       yield* asked(() => page.getByText("Room for mail: 40 GB").first().waitFor());

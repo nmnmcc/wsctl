@@ -11,7 +11,7 @@ import { Lines } from "#components/Lines";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
 import { Day, Facts, Status } from "#components/Show";
-import { DomainBadge, InvoiceBadge } from "#components/Status";
+import { InvoiceBadge, OwnDomainBadge } from "#components/Status";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import { addYears, type CalendarDate, daysUntil } from "#domain/CalendarDate";
@@ -82,20 +82,22 @@ export const Summary = Html.component({
       const expired = phase === null || expiresOn === null ? null : expiresOn;
       const badge =
         expired === null
-          ? DomainBadge(h, words, status)
+          ? OwnDomainBadge(h, words, domain)
           : Status(h, "bad", own.expiredFor(format.count(daysUntil(expired, today))));
 
       /** Until when it is registered. Nobody here knows that of one that has gone elsewhere. */
       const lastDay = status === "transferred_away" ? null : expiresOn;
       const invoice = outlook?.invoice ?? null;
+      const payable = invoice === null ? null : payLink(invoice);
       /** What people come to the page for as it stands now. */
       const first =
         outlook === null || !may("orders")
           ? null
           : invoice !== null
-            ? LinkButton(h, {
+            ? payable !== null &&
+              LinkButton(h, {
                 label: texts.billing.invoice.payAmount(format.money(outlook.price)),
-                href: payLink(invoice.id),
+                href: payable,
                 look: "main",
               })
             : outlook.isAhead &&
@@ -250,8 +252,8 @@ export const Summary = Html.component({
             .children(
               Head(h, { title: page.title(h.h1), state: badge, actions: [first, menu] }),
               Tabs(h, words, texts, rights, domain),
-              Running(h, { props: { about: id } }),
               figures,
+              Running(h, { props: { about: id } }),
               Timeline(h, words, isLive ? messages.vocabulary.domainStatus[status] : null, events),
               prices,
               isLive

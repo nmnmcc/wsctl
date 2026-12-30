@@ -6,6 +6,7 @@ import { orAllBut } from "./AllBut.ts";
 import { Price } from "./Amount.ts";
 import { addDays, addYears, CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Nameservers, Years } from "./Cart.ts";
+import { waitsUntil } from "./ContractWithdrawals.ts";
 import { Agreed } from "./Discount.ts";
 import { Reason } from "./Errors.ts";
 import { LateStage } from "./Extensions.ts";
@@ -289,12 +290,14 @@ export const DomainEntry = Schema.Struct({
   id: DomainId,
   name: HostName,
   status: DomainStatus,
+  waitsUntil,
   expiresOn: Schema.NullOr(CalendarDate),
   /** The first day that is not paid for. */
   nextDue: CalendarDate,
   autoRenew: Schema.Boolean,
-  /** For how many years it is renewed, and what that costs. */
+  /** For how many years it is renewed. */
   years: Years,
+  /** What that costs: its customer reads what is paid with its extras and the taxes, and staff what was agreed for the name. */
   recurring: Money,
   /** The service with which its next renewal costs nothing, if there is one. */
   inclusion: Schema.NullOr(Inclusion),

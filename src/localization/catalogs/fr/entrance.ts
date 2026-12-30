@@ -102,6 +102,7 @@ export const entrance: Entrance = {
     object: "Concerne",
     confirm: "Confirmer",
     nothing: "Ni mot de passe ni clé d’accès ; seule une nouvelle connexion confirme l’identité",
+    sentTo: "Code envoyé à",
     again: "Se reconnecter",
   },
   security: {

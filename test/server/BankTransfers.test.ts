@@ -97,6 +97,11 @@ layer(World.layer, { buildPerTest: true })("A bank transfer", (test) => {
       const awaited = yield* seen;
       World.isWith(awaited, { ways: null, balance: World.dollars(1500) });
       assert.strictEqual(awaited.awaited?.gateway, way);
+      const { invoices: owed } = yield* inquiry(ofAccount(customerId)(OwnInvoices.owed));
+      assert.deepStrictEqual(
+        Array.map(owed, (invoice) => invoice.awaited?.gateway),
+        [way, way],
+      );
 
       yield* World.tell({
         _tag: "Paid",
@@ -167,6 +172,19 @@ layer(World.layer, { buildPerTest: true })("A bank transfer", (test) => {
       World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
       World.isWith(yield* viewOf(customerId, id), { isAnnounced: false, waitsUntil: null });
       assert.strictEqual(yield* answerOf(announce(customerId, id)), "transfer_not_awaited");
+    }),
+  );
+
+  test.effect("says that what it pays for is suspended already, which lasts until the money is there", () =>
+    Effect.gen(function* () {
+      const { customerId, id, service } = yield* renewed;
+      World.isWith(yield* viewOf(customerId, id), { isSuspended: false });
+      yield* World.liveThrough("2025-02-18");
+      World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
+      yield* announce(customerId, id);
+      yield* World.liveThrough("2025-02-19");
+      World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
+      World.isWith(yield* viewOf(customerId, id), { isSuspended: true, isAnnounced: true });
     }),
   );
 

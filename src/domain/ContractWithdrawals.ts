@@ -14,7 +14,7 @@ import { expects } from "./Problem.ts";
 import * as Proration from "./Proration.ts";
 import { Purchase } from "./Purchases.ts";
 import { OrderName } from "./Reference.ts";
-import { CountryCode, Email } from "./Text.ts";
+import { CountryCode, Email, HostName } from "./Text.ts";
 import { FoundText, TranslatedNotes } from "./Translated.ts";
 import { ContactPermission, type InvoiceItemKind, Withdrawable } from "./Vocabulary.ts";
 
@@ -73,11 +73,23 @@ export const ruleFor = <Rule extends Pick<WithdrawalRule, "countries">>(
 export const Beginning = Schema.Literals(["asked", "later", "waited", "unasked"]);
 export type Beginning = typeof Beginning.Type;
 
+/**
+ * The day on which something begins that was ordered and accepted, but waits until its customer cannot withdraw from it any
+ * more, as they have not asked for it to begin earlier. Nothing if it does not wait for that.
+ */
+export const waitsUntil = Schema.NullOr(CalendarDate.CalendarDate);
+
+/** The new domains that nobody registers or reserves before it begins, so that somebody else can take them meanwhile. */
+const unreserved = Schema.Array(HostName);
+
 /** What was granted with an order. It stays so whatever becomes of the rules. */
 export const WithdrawalRight = Schema.Struct({
   days: Schema.Int,
   begins: Beginning,
-  /** For how many days it has waited. What it was paid for lasts so many days longer than its invoice says. */
+  /**
+   * For how many days it waits, from the day of the order to the one on which it begins. What was paid for lasts so many
+   * days longer than its invoice says. It is known as soon as the order is accepted, and before that it is 0.
+   */
   waited: Schema.Int,
   /** For how long one can withdraw as far as the order is for domains. */
   domains: Withdrawable,
@@ -104,6 +116,18 @@ export const untilOf = (
   acceptedOn: CalendarDate.CalendarDate | null,
 ): CalendarDate.CalendarDate | null => (acceptedOn === null ? null : lastDayOf(acceptedOn, days));
 
+/**
+ * The day on which an order begins by itself that waits until its customer cannot withdraw any more. There is none if it
+ * does not wait, or as long as nobody has accepted it.
+ */
+export const beginningOf = (
+  right: Pick<WithdrawalRight, "begins" | "days">,
+  acceptedOn: CalendarDate.CalendarDate | null,
+): CalendarDate.CalendarDate | null => {
+  const until = right.begins === "later" ? untilOf(right, acceptedOn) : null;
+  return until === null ? null : CalendarDate.addDays(until, 1);
+};
+
 export const isOver = (
   right: Pick<WithdrawalRight, "days">,
   acceptedOn: CalendarDate.CalendarDate | null,
@@ -112,6 +136,17 @@ export const isOver = (
   const until = untilOf(right, acceptedOn);
   return until !== null && CalendarDate.isAfter(today, until);
 };
+
+/**
+ * The time that something new was paid for on an invoice. If its order has waited, the first one is later than its invoice
+ * says, which counts from the day of the order.
+ */
+export const givenTime =
+  (orderedOn: CalendarDate.CalendarDate, right: Pick<WithdrawalRight, "waited"> | null) =>
+  ({ end, start }: Period): Period => {
+    const waited = start > orderedOn ? 0 : (right?.waited ?? 0);
+    return { start: CalendarDate.addDays(start, waited), end: CalendarDate.addDays(end, waited) };
+  };
 
 /** What was paid for on a line of an invoice, as far as nobody has taken it back. */
 interface Line {
@@ -266,6 +301,9 @@ export const OpenContract = Schema.Struct({
   /** The last day. Nothing before the order was accepted. */
   until: Schema.NullOr(CalendarDate.CalendarDate),
   begins: Beginning,
+  /** The day on which it begins by itself, if it waits for that and was accepted. */
+  beginsOn: waitsUntil,
+  unreserved,
   /** What of it they can withdraw from. */
   parts: Schema.Array(Schema.Struct(Struct.pick(ContractPart.fields, ["id", "kind", "what"]))),
 });
@@ -297,6 +335,9 @@ export const CartWithdrawal = Schema.Struct({
    * otherwise, or nobody asks, as it costs nothing.
    */
   begins: Schema.Literals(["choice", "must", "free"]),
+  /** The first day on which it begins if they do not choose that it begins at once. Nothing if they cannot choose. */
+  beginsOn: Schema.NullOr(CalendarDate.CalendarDate),
+  unreserved,
   /** What of it they cannot withdraw from. */
   exempt: Schema.Array(Schema.String),
 });

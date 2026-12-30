@@ -19,6 +19,7 @@ import { Head } from "#components/Record";
 import { Facts } from "#components/Show";
 import { Outcome, type Submission, Submit, Wrong } from "#components/Submission";
 import { Table } from "#components/Table";
+import { Unsent } from "#components/Unsent";
 import { type Wording, Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import * as Amount from "#domain/Amount";
@@ -34,7 +35,6 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListPayMethods, usableIn } from "../billing/Way.ts";
-import { beginningOf } from "../entrance/Opening.ts";
 import { WithdrawalPart } from "../withdrawals/Told.ts";
 import { begunOf } from "./Begun.ts";
 import { AccountParts, FirstOrderForm, PlaceFirstOrder, Said, Saying } from "./FirstOrder.ts";
@@ -42,11 +42,22 @@ import type { Line } from "./Lines.ts";
 import { NameEntry } from "./NameEntry.ts";
 import { arriving, isPaidAtOnce, Onward, PayOrder } from "./Onward.ts";
 import { PurchaseOrder, WaysPart } from "./OrderFields.ts";
-import { beginningOrder, ChosenWay, type OrderWay, orderWays, wayChosen } from "./Ordering.ts";
+import { beginningOrder, ChosenWay, keptFor, type OrderWay, orderWays, wayChosen } from "./Ordering.ts";
 import { OrderPart } from "./OrderPart.ts";
 import { Due, OrderSum, payLabel } from "./OrderSum.ts";
 import { OrderForm, PlaceOrder } from "./PlaceOrder.ts";
-import { asking, beginningWith, PriceBasket, type Priced, strangerOf } from "./Priced.ts";
+import {
+  asking,
+  asOpened,
+  beginningWith,
+  Opened,
+  openedIn,
+  orderKept,
+  PriceBasket,
+  type Priced,
+  strangerKnown,
+  strangerOf,
+} from "./Priced.ts";
 import { lookOf } from "./Queries.ts";
 import type { StoreTexts } from "./Shelf.ts";
 
@@ -133,21 +144,24 @@ export const RenewNames = Html.component({
   name: "RenewNames",
   props: Schema.Struct({ route: CustomerRoute.subset(["Domains"]) }),
   model: Schema.Struct({
+    opened: Schema.NullOr(Opened),
     /** For how many years each is renewed, if that is not a single one. */
     years: Schema.Record(Schema.String, Years),
-    /** What was said in the form, once something of it was changed. */
+    /** What was said in the form, once it is there. */
     said: Schema.NullOr(Said),
     /** Nothing is left to fill in, and the page is still there for a moment. */
     isLeft: Schema.Boolean,
   }),
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts, visit: Visit, unsent: Unsent },
   queries: {
     /** What the form is made of. It depends on nothing that is typed there, so that no answer takes the form away. */
     priced: {
       query: PriceBasket,
-      args: ({ model, props, reads: { visit } }) =>
-        inquiryOf(visit, chosenIn(props.route, model), strangerOf(beginningOf(asking(visit, nothing), ""))),
+      args: ({ model, props, reads: { visit } }) => {
+        const then = asOpened(visit, model.opened);
+        return inquiryOf(then, chosenIn(props.route, model), strangerKnown(then));
+      },
     },
     /** What it costs for somebody new where they say that they are. */
     price: {
@@ -165,7 +179,7 @@ export const RenewNames = Html.component({
   },
 })
   .make({
-    init: () => ({ years: {}, said: null, isLeft: false }),
+    init: () => ({ opened: null, years: {}, said: null, isLeft: false }),
     update: {
       Named: ($, { name }) =>
         $.run(goingTo($.props.route, Array.dedupe([...namesIn($.props.route), name])).pipe(Command.asNoop)),
@@ -181,7 +195,7 @@ export const RenewNames = Html.component({
           onNone: () => $.model,
           onSome: (some) => ({ ...$.model, years: Record.set($.model.years, name, some) }),
         }),
-      Said: ($, { said }) => ({ ...$.model, said }),
+      Said: ($, { said }) => ({ ...$.model, said, opened: $.model.opened ?? openedIn($.reads.visit) }),
       Ordered: ($, { placed, way }) => {
         const { visit } = $.reads;
         const next = $.set({ ...$.model, isLeft: true });
@@ -192,7 +206,7 @@ export const RenewNames = Html.component({
       Led: ($, { onward, placed }) => $.run(...arriving($.reads.visit, placed, onward)),
     },
     view: (h, { isLeft, said, years }) => {
-      const { texts, visit, words } = h.reads;
+      const { texts, unsent, visit, words } = h.reads;
       const { store, titles } = texts;
       const { cart, checkout: own, domain, renew } = store;
       const { format, messages } = words;
@@ -202,6 +216,7 @@ export const RenewNames = Html.component({
       const chosen = chosenIn(route, { years });
       const here = CustomerRoute.print(route);
       const signIn = CustomerRoute.SignIn.href({ search: { next: here } });
+      const kept = orderKept(visit, unsent, CustomerRoute.Domains.href());
 
       const isStrange = said !== null && session === null;
       // The first price stands until there is an answer for whoever fills in the form.
@@ -228,7 +243,7 @@ export const RenewNames = Html.component({
 
       const lines = Array.flatMap(rows, ({ found, name }): ReadonlyArray<Line<{ name: string; host: HostName }>> => {
         const host = format.host(name);
-        const about = { lang: undefined, address: null, details: [], cycle: "" };
+        const about = { lang: undefined, address: null, details: [], cycle: "", edit: null };
         const removal = { name: host, host: name };
         return quote === null || found === null || found.refusal !== null
           ? [
@@ -327,6 +342,7 @@ export const RenewNames = Html.component({
         return OrderForm(h, {
           props: {
             success: null,
+            kept: keptFor(kept, paidBy),
             subject: { ...subjectOf(priced, paidBy), handedOn: null, leadsTo: null },
             initial: { order: beginningOrder(priced, paidBy, { gateway: reader.gateway, frame: visit.frame }) },
           },
@@ -376,6 +392,7 @@ export const RenewNames = Html.component({
         return FirstOrderForm(h, {
           props: {
             success: null,
+            kept: keptFor(kept, paidBy),
             subject: { ...subjectOf(priced, paidBy), isFromElsewhere: false },
             initial: {
               // The prices that they have seen are those that they pay.
@@ -471,10 +488,14 @@ export const RenewNames = Html.component({
           ];
         }
         if (Array.isReadonlyArrayEmpty(chosen)) return [Nothing(h, words, store, visit)];
-        return Option.match(known, {
-          onNone: () => [card(off)],
-          onSome: (priced) => [session === null ? ofStranger(priced) : ofCustomer(session, priced)],
-        });
+        const beginning = AsyncResult.value(h.queries.priced);
+        return Option.match(
+          Option.orElse(known, () => beginning),
+          {
+            onNone: () => [card(off)],
+            onSome: (priced) => [session === null ? ofStranger(priced) : ofCustomer(session, priced)],
+          },
+        );
       };
 
       return Page(h, {

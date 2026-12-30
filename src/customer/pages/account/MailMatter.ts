@@ -2,13 +2,13 @@
 import type { Html } from "effect/ui/html";
 
 import {
-  DomainBadge,
   InvoiceBadge,
-  OwnOrderBadge,
+  OrderCourseBadge,
+  OwnDomainBadge,
+  OwnServiceBadge,
   OwnTicketBadge,
   ProjectBadge,
   QuoteBadge,
-  ServiceBadge,
 } from "#components/Status";
 import type { Wording } from "#components/Words";
 import { OwnMatter } from "#domain/OwnMatter";
@@ -66,10 +66,10 @@ export const wayTo = ({ texts, words }: Reads, matter: OwnMatter): { readonly la
 export const MatterBadge = <M>(h: Html.H<M>, words: Wording, matter: OwnMatter) =>
   OwnMatter.match(matter, {
     Invoice: (invoice) => InvoiceBadge(h, words, invoice),
-    Order: ({ status }) => OwnOrderBadge(h, words, status),
+    Order: (order) => OrderCourseBadge(h, words, order),
     Quote: ({ stage }) => QuoteBadge(h, words, stage),
-    Service: ({ status }) => ServiceBadge(h, words, status),
-    Domain: ({ status }) => DomainBadge(h, words, status),
+    Service: (service) => OwnServiceBadge(h, words, service),
+    Domain: (domain) => OwnDomainBadge(h, words, domain),
     Ticket: ({ status }) => OwnTicketBadge(h, words, status),
     Project: ({ status }) => ProjectBadge(h, words, status),
   });

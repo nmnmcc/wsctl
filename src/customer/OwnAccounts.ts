@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import { Loaded } from "#components/Loaded";
 import { MenuLink, MenuPart } from "#components/Menu";
 import { type Wording, Words } from "#components/Words";
+import { accountName } from "#domain/Accounts";
 import { setOf } from "#domain/ContactRights";
 import type { OwnMembership } from "#domain/Users";
 
@@ -77,10 +78,10 @@ export const OwnAccounts = Html.component({
             Loaded(h, words, h.queries.accounts, (accounts) =>
               h.div.children(
                 ...Array.map(accounts, (account) => {
-                  const { id, name, needsSecondStep, unpaid } = account;
+                  const { id, needsSecondStep, unpaid } = account;
                   const role = roleIn(words, account);
                   return MenuLink(h, {
-                    label: name,
+                    label: accountName(account),
                     about: needsSecondStep
                       ? own.secondStep
                       : unpaid === null || unpaid.overdue === 0

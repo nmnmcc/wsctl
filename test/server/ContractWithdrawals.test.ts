@@ -10,7 +10,7 @@ import type { CustomerId, OrderId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import * as Markdown from "#domain/Markdown";
 import { PayoutAccount } from "#domain/Payouts";
-import { CountryCode } from "#domain/Text";
+import { CountryCode, HostName } from "#domain/Text";
 import * as Acceptance from "#server/Acceptance";
 import * as ContractWithdrawals from "#server/ContractWithdrawals";
 import { Database, Writer } from "#server/database/Database";
@@ -18,12 +18,15 @@ import * as tables from "#server/database/schema/index";
 import * as Ledger from "#server/Ledger";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
+import * as OwnDomains from "#server/OwnDomains";
+import * as OwnServices from "#server/OwnServices";
 import * as PayoutRequests from "#server/PayoutRequests";
 import * as Quotes from "#server/Quotes";
 import * as Selling from "#server/Selling";
 import { withdrawalPage } from "#server/Site";
 import * as Upgrades from "#server/Upgrades";
 import * as WithdrawalRights from "#server/WithdrawalRights";
+import * as Withdrawals from "#server/Withdrawals";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -201,6 +204,63 @@ layer(World.layer, { buildPerTest: true })("A contract from which a private cust
       assert.strictEqual(HashMap.size(yield* Ref.get(accounts)), 1);
       assert.strictEqual(yield* Desk.answerOf(withdraw(id, order.id)), "withdrawal_over");
       assert.deepStrictEqual((yield* overview(id)).open, []);
+    }),
+  );
+
+  test.effect("tells everywhere on which day it begins while it waits, and counts all days from there", () =>
+    Effect.gen(function* () {
+      const { id } = yield* consumer;
+      const session = World.contactOf(id, ["services", "domains", "orders"]);
+      const { invoice, order } = yield* place(id, {
+        products: [World.cartProduct(yield* plan)],
+        domains: [World.cartDomain("example.com")],
+      });
+      const seen = inquiry(ofAccount(id)(Orders.view(order.id)));
+      const ordered = yield* seen;
+      World.isWith(ordered, { status: "pending", waitsFor: 14, waitsUntil: null });
+      World.isWith(ordered.services[0]?.billed ?? undefined, { period: null });
+      yield* World.pay(invoice, "transfer-1");
+      const { id: service } = yield* serviceOf(order.id);
+      const { read } = yield* Database;
+      const { id: domain } = yield* known(read.query.domains.findFirst({ where: { orderId: order.id } }));
+      const waiting = { status: "pending", waitsUntil: "2025-01-30" } as const;
+
+      const now = yield* seen;
+      World.isWith(now, { status: "active", isUnderWay: true, waitsUntil: "2025-01-30" });
+      World.isWith(now.next ?? undefined, { on: "2025-03-02" });
+      World.isWith(now.services[0]?.billed?.period ?? undefined, { start: "2025-01-30", end: "2025-03-02" });
+      World.isWith(now.domains[0]?.billed?.period ?? undefined, { start: "2025-01-30", end: "2026-01-30" });
+      const own = yield* inquiry(ofAccount(id)(OwnServices.view(session, service)));
+      World.isWith(own, waiting);
+      // Its domain comes with it, so nobody has to lead that here.
+      World.isWith(own.registration ?? undefined, { id: domain, ...waiting });
+      World.isWith(yield* inquiry(ofAccount(id)(OwnDomains.view(session, domain))), waiting);
+      const [listed] = (yield* inquiry(ofAccount(id)(Orders.list({})))).entries;
+      World.isWith(listed, { waitsUntil: "2025-01-30" });
+
+      yield* World.liveThrough("2025-01-30");
+      World.isWith(yield* seen, { waitsUntil: null, waitsFor: null });
+      World.isWith(yield* World.serviceNow(service), { status: "active", nextDue: "2025-03-02" });
+    }),
+  );
+
+  test.effect("has all of its time whenever it is paid, and none twice if a payment is lost", () =>
+    Effect.gen(function* () {
+      const { id } = yield* consumer;
+      const { invoice, order } = yield* place(id, { products: [World.cartProduct(yield* plan)] });
+      yield* World.onAccount(id, Acceptance.accept(order.id));
+      const { id: service } = yield* serviceOf(order.id);
+      // The next invoice comes a month after it begins, although nobody has paid for the first one.
+      World.isWith(yield* World.serviceNow(service), { nextDue: "2025-01-15", nextInvoice: "2025-03-02" });
+      yield* World.pay(invoice, "transfer-1");
+      const paid = { status: "pending", nextDue: "2025-03-02", nextInvoice: "2025-03-02" };
+      World.isWith(yield* World.serviceNow(service), paid);
+      yield* World.onAccount(id, Withdrawals.withdraw(order.id, { endsRunning: false }));
+      yield* World.onAccount(id, Withdrawals.reopen(order.id));
+      yield* World.setDay("2025-01-20");
+      yield* World.onAccount(id, Acceptance.accept(order.id));
+      // The time to withdraw begins anew.
+      World.isWith(yield* World.serviceNow(service), { nextInvoice: "2025-03-07" });
     }),
   );
 
@@ -651,10 +711,21 @@ layer(World.layer, { buildPerTest: true })("The right to withdraw from a contrac
           ),
           Struct.get("withdrawal"),
         );
-      assert.deepStrictEqual(yield* told(yield* plan), { days: 14, begins: "choice", exempt: [] });
-      assert.deepStrictEqual(yield* told(own, true), { days: 14, begins: "choice", exempt: ["Plan 1"] });
+      const asked = { days: 14, begins: "choice", beginsOn: CalendarDate.make("2025-01-30") } as const;
+      assert.deepStrictEqual(yield* told(yield* plan), { ...asked, unreserved: [], exempt: [] });
+      assert.deepStrictEqual(yield* told(own, true), {
+        ...asked,
+        unreserved: [HostName.make("ada.com")],
+        exempt: ["Plan 1"],
+      });
       const withdrawal = yield* told(own);
-      assert.deepStrictEqual(withdrawal, { days: 14, begins: "free", exempt: ["Plan 1"] });
+      assert.deepStrictEqual(withdrawal, {
+        days: 14,
+        begins: "free",
+        beginsOn: null,
+        unreserved: [],
+        exempt: ["Plan 1"],
+      });
     }),
   );
 
@@ -714,6 +785,26 @@ layer(World.layer, { buildPerTest: true })("The right to withdraw from a contrac
 });
 
 layer(Post.layer, { buildPerTest: true })("The mails about a contract from which one can withdraw", (test) => {
+  test.effect("tell when an order begins that waits, and not that it does once it is paid", () =>
+    Effect.gen(function* () {
+      const { id } = yield* consumer;
+      const { invoice, order } = yield* place(id, {
+        products: [World.cartProduct(yield* plan)],
+        domains: [World.cartDomain("ada.com")],
+      });
+      yield* Post.clear;
+      yield* Post.deliver({ _tag: "Customer", id }, { _tag: "OrderConfirmation", orderId: order.id });
+      const { text: confirmed } = yield* Post.onlyLetter;
+      assert.notInclude(confirmed, "once the payment has arrived");
+      assert.include(confirmed, "Neither registered nor reserved until then: ada.com");
+      yield* World.pay(invoice, "transfer-1");
+      yield* Post.clear;
+      yield* Post.deliver({ _tag: "Customer", id }, { _tag: "InvoicePaid", invoiceId: invoice.id });
+      const { text: paid } = yield* Post.onlyLetter;
+      assert.match(paid, /Starts on: 30 Jan 2025/u);
+    }),
+  );
+
   test.effect("tell the customer of the right with what they have asked for, and acknowledge what they have said", () =>
     Effect.gen(function* () {
       const { id } = yield* consumer;

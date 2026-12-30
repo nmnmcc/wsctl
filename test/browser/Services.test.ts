@@ -300,16 +300,25 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* go(page, "/sites/toechter.example");
       yield* follow(page, "Plan");
       yield* asked(() => main.locator("label", { hasText: "Business" }).click());
-      const pay = main.getByRole("button", { name: /^Pay /u });
-      yield* asked(() => pay.waitFor());
+      const change = main.getByRole("button", { name: /^Change and pay /u });
+      yield* asked(() => change.waitFor());
       yield* looksRight;
-      yield* asked(() => pay.click());
-      yield* asked(() => page.waitForURL("**/orders/*"));
-      yield* asked(() => main.getByText("Change from Starter to Business").waitFor());
+      yield* asked(() => change.click());
+      // It is paid where that is begun, and the invoice with what it is for is behind that.
+      yield* asked(() => page.waitForURL("**/invoices/*?form=pay"));
+      const ways = page.locator("[open]", { has: page.getByRole("heading", { name: "Pay", exact: true }) });
+      yield* asked(() => ways.getByRole("button", { name: /^Pay /u }).waitFor());
       yield* looksRight;
-      yield* asked(() => main.getByRole("link", { name: /^INV-/u }).first().click());
-      yield* follow(page, "Calculation");
+      yield* asked(() =>
+        ways
+          .getByRole("button", { name: "Cancel" })
+          .or(ways.getByRole("link", { name: "Cancel" }))
+          .click(),
+      );
       // Lena's invoices are written in German, whatever language she reads the page in.
+      yield* asked(() => main.getByText(/^Wechsel von Starter zu Business/u).waitFor());
+      yield* looksRight;
+      yield* follow(page, "Calculation");
       yield* asked(() => main.getByRole("row", { name: /^Starter, ungenutzte Tage/u }).waitFor());
       yield* looksRight;
 
@@ -423,8 +432,14 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* follow(page, "schmidt-und-toechter.org");
       yield* follow(page, "DNS records");
       const main = page.locator("main");
-      yield* asked(() => main.getByText("Unknown", { exact: true }).first().waitFor());
+      yield* asked(() => main.getByText("ns1.example.net, ns2.example.net").waitFor());
       assert.strictEqual(yield* asked(() => main.locator("form:visible").count()), 0);
+      yield* follow(page, "Change: Name servers");
+      yield* asked(() => main.locator("label", { hasText: "Other" }).click());
+      yield* asked(() => main.locator("[name='nameservers.0']").fill("ns1.dns.example"));
+      yield* asked(() => main.locator("[name='nameservers.1']").fill("ns2.dns.example"));
+      yield* press(page, "Save");
+      yield* asked(() => main.getByText("ns1.dns.example, ns2.dns.example").waitFor());
       yield* follow(page, "Change: Name servers");
       yield* asked(() => main.locator("label", { hasText: "Aoi Hosting" }).click());
       yield* press(page, "Save");
@@ -671,6 +686,26 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
     }).pipe(Effect.scoped),
   );
 
+  it.effect("come to the one address of a website, also where a link knows only its ID", () =>
+    Effect.gen(function* () {
+      const { page, problems } = yield* arriving(lena);
+      yield* go(page, "/orders");
+      yield* asked(() => page.getByRole("row").filter({ hasText: "Starter" }).getByRole("link").first().click());
+      yield* asked(() =>
+        page
+          .locator(`main table a[href^="${at("/services/")}"]`)
+          .first()
+          .click(),
+      );
+      yield* asked(() => page.waitForURL(`**${at("/sites/toechter.example")}`));
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "toechter.example" }).waitFor());
+      // The other one is not among those that were seen.
+      yield* asked(() => page.goBack());
+      yield* asked(() => page.waitForURL(`**${at("/orders/")}*`));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("are led on from a page that is missing, and are not told what others have", () =>
     Effect.gen(function* () {
       const { page: own } = yield* arriving(lena);
@@ -750,6 +785,12 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       const domain = "schmidt-und-toechter.org";
       const heir = yield* newcomer("Noor");
       const { page, problems } = yield* arriving(lena);
+      yield* go(page, `/domains/${domain}/transfer`);
+      // No registrar tells its code here, so the staff are asked for it.
+      yield* follow(page, "Request transfer code");
+      const subject = page.getByRole("textbox", { name: "Subject" });
+      assert.strictEqual(yield* asked(() => subject.inputValue()), `Transfer code for ${domain}`);
+      yield* looksRightOn(page, problems);
       yield* go(page, `/domains/${domain}/transfer`);
       yield* asked(() => page.getByRole("textbox", { name: "Email address of the customer" }).fill(heir));
       yield* press(page, "Hand over");

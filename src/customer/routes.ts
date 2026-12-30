@@ -152,6 +152,8 @@ export const CustomerRoute = Route.union({
       to: Schema.optionalKey(Schema.Literal("checkout")),
       /** What was kept of it for whoever has waited for it. */
       kept: Schema.optionalKey(StockWaitId),
+      /** What is in the cart of it already and is changed. */
+      item: Schema.optionalKey(Schema.String),
       /** The costs of the first year stand in front of it. */
       price: Schema.optionalKey(Schema.Literal("year")),
     },
@@ -420,7 +422,12 @@ export const CustomerRoute = Route.union({
   Tickets: Route.make("/tickets", { search: OwnTicketFilter.fields }),
   /** What the message is about, if a page leads here that is about it. */
   NewTicket: Route.make("/tickets/new", {
-    search: { service: Schema.optionalKey(ServiceId), subject: Schema.optionalKey(Line) },
+    search: {
+      service: Schema.optionalKey(ServiceId),
+      subject: Schema.optionalKey(Line),
+      /** A domain that shall go to another provider. The page writes itself what is asked for then. */
+      leaving: Schema.optionalKey(HostName),
+    },
   }),
   /** Whoever has written without an account and has lost the link gets another one there. */
   LostTicket: Route.make("/tickets/link"),

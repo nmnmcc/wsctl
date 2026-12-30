@@ -6,15 +6,14 @@ import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
 import { Part, PartLink } from "#components/Record";
-import { Status as State } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { availabilityOf, daysShown } from "#domain/Availability";
-import type { NetworkServer } from "#domain/NetworkIssues";
 
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { issuesOn, ServerState } from "../content/ServerState.ts";
 
 class ListServers extends UiHttpApi.QueryService<ListServers>()("customer/home/ListServers", {
   ...queries,
@@ -46,17 +45,6 @@ export const NetworkBrief = Html.component({
       const { issueKind } = messages.vocabulary;
       const { status: own } = texts.content;
       const issues = Option.getOrElse(AsyncResult.value(h.queries.issues), Array.empty);
-      const isOn = ({ name }: NetworkServer, wanted: "current" | "planned") =>
-        Array.filter(issues, ({ phase, server }) => phase === wanted && server === name);
-      const StateOf = (server: NetworkServer) => {
-        const now = isOn(server, "current");
-        return Array.some(now, ({ kind }) => kind === "outage") ||
-          Array.some(server.answers, ({ isAnswering }) => !isAnswering)
-          ? State(h, "bad", issueKind.outage)
-          : Array.isReadonlyArrayNonEmpty(now)
-            ? State(h, "warn", issueKind.maintenance)
-            : State(h, "good", messages.network.fine);
-      };
       return Loaded(h, words, h.queries.servers, (servers) =>
         Part(
           h,
@@ -81,7 +69,12 @@ export const NetworkBrief = Html.component({
             },
             columns: [
               { name: own.server, cell: ({ name }) => name },
-              { name: own.state, isShort: true, isBeside: true, cell: StateOf },
+              {
+                name: own.state,
+                isShort: true,
+                isBeside: true,
+                cell: (server) => ServerState(h, words, issues, server),
+              },
               {
                 name: format.days(daysShown),
                 isNumber: true,
@@ -92,7 +85,9 @@ export const NetworkBrief = Html.component({
                 isNumber: true,
                 cell: (server) =>
                   Option.match(
-                    Array.head(Array.sortWith(isOn(server, "planned"), ({ startsAt }) => startsAt, DateTime.Order)),
+                    Array.head(
+                      Array.sortWith(issuesOn(issues, server, "planned"), ({ startsAt }) => startsAt, DateTime.Order),
+                    ),
                     {
                       onNone: () => null,
                       onSome: ({ endsAt, startsAt }) =>

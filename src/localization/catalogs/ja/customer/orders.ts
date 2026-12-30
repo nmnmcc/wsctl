@@ -8,7 +8,6 @@ export const orders: CustomerTexts["orders"] = {
   search: "番号、内容",
   contents: "内容",
   product: "商品",
-  placed: "ご注文",
   /** Said on the day of the order. */
   received: "注文受付済み",
   /** What the money of a transfer is waited for. */
@@ -18,6 +17,7 @@ export const orders: CustomerTexts["orders"] = {
   empty: "ご注文はありません",
   title: (number: string) => `ご注文 ${number}`,
   onceArrived: "入金を確認してからの設定",
+  onceWaited: (days) => `入金確認から ${days.text} 日が過ぎた後に設定`,
   setup: "設定",
   review: "確認",
   checking: "確認待ち",
@@ -27,7 +27,6 @@ export const orders: CustomerTexts["orders"] = {
   cancel: "注文を取り消す",
   withInvoice: "請求書も取り消されます",
   cancelled: "注文を取り消しました",
-  givenUp: "自動取消",
   made: "適用済み",
   unmade: "未適用",
   otherWay: "お支払い方法を変更",

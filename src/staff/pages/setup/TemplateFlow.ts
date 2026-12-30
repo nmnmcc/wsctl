@@ -65,7 +65,7 @@ const coursesOf = ({ format, messages }: Wording, { setup }: StaffTexts, rules: 
         ["PaymentFailed", at.declined],
         ["InvoicePaid", at.paid],
         ["InvoiceOverdue", around(due, overdueNoticeDays)],
-        ["ServiceSuspended", around(due, Array.fromNullishOr(rules.suspendAfter))],
+        ["SuspendedUnpaid", around(due, Array.fromNullishOr(rules.suspendAfter))],
         ["DeletionAhead", around(due, Array.fromNullishOr(announcedAfter(rules)))],
       ],
     },

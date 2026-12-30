@@ -57,6 +57,9 @@ describe("Where a reader is", () => {
       const chosen = { ...english, cookie: "wsctl_country=FR" };
       assert.deepStrictEqual<unknown>(yield* readBy(chosen), { region: "US", country: "FR" });
       assert.deepStrictEqual<unknown>(yield* readBy(chosen, "DE"), { region: "DE", country: "DE" });
+      // A browser that names no region writes as people do where they are.
+      const plain = { "accept-language": "en", cookie: "wsctl_country=FR" };
+      assert.deepStrictEqual<unknown>(yield* readBy(plain), { region: "FR", country: "FR" });
     }),
   );
 });

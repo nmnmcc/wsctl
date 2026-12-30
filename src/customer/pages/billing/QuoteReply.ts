@@ -22,6 +22,7 @@ const Body = Form.about("QuoteReplyForm", QuoteId, {
   input: QuoteMessageInput,
   command: WriteAboutQuote,
   args: (payload, id) => ({ params: { id }, payload }),
+  isOnceOnly: true,
 });
 
 export const QuoteReply = Html.component({

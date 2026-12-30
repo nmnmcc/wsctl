@@ -67,16 +67,19 @@ const inMonths = ({ today }: Pick<Wording, "today">, payments: ReadonlyArray<Ins
   }));
 };
 
-/** What one thing comes to: how often it is paid for, if that is always the same. */
+/** What one thing comes to: how often it is paid for, at each of its prices one after the other. */
 const madeOf = (words: Wording, texts: CustomerTexts, { payments, what }: OutlookEntry): string => {
   const { format } = words;
-  const [first, ...others] = payments;
   const name = nameOf(words, what);
-  const isRepeated =
-    first !== undefined && others.length > 0 && Array.every(others, ({ price }) => price.amount === first.price.amount);
-  const kind = isRepeated
-    ? texts.renewals.times(format.number(payments.length), format.money(first.price))
-    : kindOf(words, texts, what);
+  const kind =
+    Array.isReadonlyArrayNonEmpty(payments) && payments.length > 1
+      ? format.list(
+          Array.map(
+            Array.groupWith(payments, (one, other) => one.price.amount === other.price.amount),
+            (same) => texts.renewals.times(format.number(same.length), format.money(Array.headNonEmpty(same).price)),
+          ),
+        )
+      : kindOf(words, texts, what);
   return kind === "" ? name : `${name} · ${kind}`;
 };
 

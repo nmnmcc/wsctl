@@ -37,6 +37,8 @@ const pages: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
   ],
   billing: [
     { tag: "Invoices", icon: "invoice", href: CustomerRoute.Invoices.href, needs: "billing" },
+    { tag: "Corrections", icon: "refund", href: CustomerRoute.Corrections.href, needs: "billing" },
+    { tag: "Statement", icon: "report", href: CustomerRoute.Statement.href, needs: "billing" },
     { tag: "Credit", icon: "currency", href: CustomerRoute.Credit.href, needs: "billing" },
     { tag: "PayMethods", icon: "payment", href: CustomerRoute.PayMethods.href, needs: "billing" },
     { tag: "Quotes", icon: "file", href: CustomerRoute.Quotes.href, needs: "quotes" },
@@ -94,11 +96,11 @@ const home: Readonly<Record<Tag, { readonly area: Area | null; readonly of: Tag 
   Invoice: { area: "billing", of: "Invoices" },
   JointPayment: { area: "billing", of: "Invoices" },
   BankTransfer: { area: "billing", of: "Invoices" },
-  Corrections: { area: "billing", of: "Invoices" },
-  Correction: { area: "billing", of: "Invoices" },
+  Corrections: { area: "billing", of: "Corrections" },
+  Correction: { area: "billing", of: "Corrections" },
   PaymentMade: { area: "billing", of: "Invoices" },
   Credit: { area: "billing", of: "Credit" },
-  Statement: { area: "billing", of: "Invoices" },
+  Statement: { area: "billing", of: "Statement" },
   PayMethods: { area: "billing", of: "PayMethods" },
   Quotes: { area: "billing", of: "Quotes" },
   Quote: { area: "billing", of: "Quotes" },
@@ -260,7 +262,7 @@ export const placesFor = (session: CustomerSession, site: SiteView, { _tag }: Cu
 };
 
 /** The page between one and that of the menu: the one thing that it is a part of, or the list from which it comes. */
-const between = ({ format }: Wording, { titles }: CustomerTexts, route: CustomerRoute): ReadonlyArray<Step> =>
+const between = ({ format }: Wording, route: CustomerRoute): ReadonlyArray<Step> =>
   route._tag === "SitePart" || route._tag === "NewSiteDomain"
     ? [
         {
@@ -275,9 +277,7 @@ const between = ({ format }: Wording, { titles }: CustomerTexts, route: Customer
             href: CustomerRoute.Domain.href({ params: { name: route.params.name } }),
           },
         ]
-      : route._tag === "Correction"
-        ? [{ label: titles.Corrections, href: CustomerRoute.Corrections.href() }]
-        : [];
+      : [];
 
 /** The pages above one that has no place in the menu itself. */
 export const above = (
@@ -305,7 +305,7 @@ export const above = (
         [
           { label: frame.areas[here.area], href: here.href },
           { label: titles[page.tag], href: page.href() },
-          ...between(words, texts, route),
+          ...between(words, route),
         ],
         (one, other) => one.label === other.label,
       );

@@ -4,7 +4,6 @@ import type { Html } from "effect/ui/html";
 import { LinkButton } from "#components/Button";
 import { Notice } from "#components/Show";
 import type { Wording } from "#components/Words";
-import { isPaying } from "#domain/Hold";
 import type { OwnServiceView } from "#domain/Services";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { changeName } from "#localization/Ordered";
@@ -24,20 +23,19 @@ export const AwaitedChange = <M>(
   isFirst: boolean,
 ) => {
   const { isCancellable, order, owed } = change;
-  const isPayable = owed !== null && !isPaying(owed.hold);
+  const payable = owed === null ? null : payLink(owed);
   // The order has all that is left to do for it.
-  const href = may("orders")
-    ? CustomerRoute.Order.href({ params: { id: order.id } })
-    : isPayable
-      ? payLink(owed.id)
-      : null;
+  const href = may("orders") ? CustomerRoute.Order.href({ params: { id: order.id } }) : payable;
   return Notice(
     h,
     "warn",
     h.div(h.p(h.strong(changeName(words, change))), h.p.class("small").children(services.plan.oncePaid)),
     href !== null &&
       LinkButton(h, {
-        label: isPayable ? billing.invoice.payAmount(words.format.money(owed.balance)) : orders.title(order.number),
+        label:
+          owed !== null && payable !== null
+            ? billing.invoice.payAmount(words.format.money(owed.balance))
+            : orders.title(order.number),
         href,
         ...(isFirst ? { look: "main" as const } : {}),
       }),

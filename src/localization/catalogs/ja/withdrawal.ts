@@ -30,6 +30,7 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   confirmed: (request) => `ご注文の際に、次のとおり請求されました：「${request}」`,
   waits:
     "早期の開始を請求されていないため、サービスの提供は撤回期間の終了後に始まります。注文のページで開始を請求できます。",
+  unreserved: (names) => `それまで登録も確保もされないドメイン：${names}`,
   subject: "撤回の対象",
   refund: "返金額",
   provider: "元のお支払い方法へ",

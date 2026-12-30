@@ -33,11 +33,12 @@ import {
   type OpeningWritten,
   PersonFields,
   PlaceFields,
+  writtenIn,
 } from "../entrance/Opening.ts";
 import { Begun } from "./Begun.ts";
 import { losing, ordering } from "./BesideOrder.ts";
 import { PurchaseOrder } from "./OrderFields.ts";
-import { ChosenWay, Ordering, OrderInput, type OrderWritten, placementOf, wayChosen } from "./Ordering.ts";
+import { ChosenWay, orderedIn, Ordering, OrderInput, type OrderWritten, placementOf, wayChosen } from "./Ordering.ts";
 import { OrderPart } from "./OrderPart.ts";
 
 /** Whoever has come back from another service signs in with it from now on, and anybody else with a code from a mail. */
@@ -70,6 +71,11 @@ export class PlaceFirstOrder extends Command.Service<PlaceFirstOrder>()("custome
   );
 }
 
+/** What a browser keeps of whoever is new here. */
+const strangerIn = <Whole extends { readonly account: OpeningWritten; readonly email: string }>(
+  whole: Form.Cell<Whole, Whole>,
+): ReadonlyArray<Form.Cell<string, Whole>> => [...writtenIn(Form.at(whole, "account")), Form.at(whole, "email")];
+
 export const FirstOrderForm = Form.about(
   "FirstOrderForm",
   Schema.Struct({ ...Ordering.fields, isFromElsewhere: Schema.Boolean }),
@@ -93,6 +99,7 @@ export const FirstOrderForm = Form.about(
         isBasket: told.isBasket,
       };
     },
+    keeps: (whole) => [...strangerIn(whole), ...orderedIn(Form.at(whole, "order"))],
     loses: ({ order }, { ways }, isUnderway) => losing(wayChosen(ways, order), isUnderway),
   },
 );

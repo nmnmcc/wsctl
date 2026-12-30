@@ -462,6 +462,7 @@ export const catalog: StaffTexts["catalog"] = {
     redemptionDays: "Wiederherstellungsfrist",
     label: "Kennzeichnung",
     noLabel: "Keine",
+    labelHint: "„Im Angebot“ nur, solange die Registrierung weniger als die Verlängerung kostet",
     categories: "Kategorien",
     payers: "Kundengruppe",
     everyone: "Alle Kundenkonten",

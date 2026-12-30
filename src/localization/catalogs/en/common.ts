@@ -102,7 +102,7 @@ const shape: Readonly<Record<Shape, string>> = {
   unique: "Each only once",
   secure_address: "Format: https://…",
   word: "One word, without spaces and commas",
-  vat_number: "Format: DE123456789",
+  vat_number: "VAT number in the wrong format",
   leitweg_id: "Format: 04011000-1234512345-06, with matching check digits",
   bic: "Format: BYLADEM1001, 8 or 11 letters and digits",
   peppol_id: "Peppol ID of the account missing",
@@ -169,6 +169,8 @@ export const common = {
   moreEffects: (count: string) => `${count} more`,
   /** What was to be paid some days ago. */
   late: (days: Count): string => plural(days, { one: `${days.text} day overdue`, other: `${days.text} days overdue` }),
+  /** A day on which something begins that waits for nothing else. */
+  waitsUntil: (day: string): string => `Waiting until ${day}`,
   /** What is done, or what something is, before the name of what it is about. It is heard where the name is not seen beside it. */
   about: (what: string, name: string) => `${what}: ${name}`,
   /** Beside a list, before the name of what is open now. It is only heard. */

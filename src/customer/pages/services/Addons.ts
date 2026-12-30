@@ -9,7 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { foreign } from "#components/Prose";
 import { Day } from "#components/Show";
-import { ServiceBadge } from "#components/Status";
+import { OwnServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { Quantity } from "#domain/Cart";
@@ -178,7 +178,7 @@ export const Addons = Html.component({
                     .attr("href", CustomerRoute.Service.href({ params: { id: addon.id } }))
                     .children(counted(words, words.translate(addon.product), addon.quantity)),
               },
-              { name: list.status, cell: ({ status }) => ServiceBadge(h, words, status) },
+              { name: list.status, cell: (addon) => OwnServiceBadge(h, words, addon) },
               {
                 name: list.nextPayment,
                 cell: ({ nextDue }) => (nextDue === null ? null : Day(h, words, nextDue)),
