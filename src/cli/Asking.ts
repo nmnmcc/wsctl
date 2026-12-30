@@ -12,11 +12,14 @@ import { codes, Ended } from "./Ending.ts";
 const onPages = common.problem(
   Format.make({ language: "en", region: null, timeZone: DateTime.zoneMakeNamedUnsafe("UTC") }),
 );
-/** On a page a time zone is selected, and here somebody types it. */
+/** On a page these are selected, and here somebody types them. */
+const typed: Readonly<Record<string, string>> = {
+  zone: "Not the name of a time zone, such as Asia/Tokyo",
+  currency: "Not a currency of ISO 4217, such as EUR or JPY",
+};
 const words: typeof onPages = {
   ...onPages,
-  Misshapen: (problem) =>
-    problem.shape === "zone" ? "Not the name of a time zone, such as Asia/Tokyo" : onPages.Misshapen(problem),
+  Misshapen: (problem) => typed[problem.shape] ?? onPages.Misshapen(problem),
 };
 
 /** What is wrong with something, as a page would say it. */
