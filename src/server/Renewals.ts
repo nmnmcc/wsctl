@@ -128,7 +128,7 @@ const issueDay = Effect.map(
  * The day on which an account gets the invoice for a period. What should have been before is issued next, or when staff
  * have said.
  */
-const invoiceDays = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
+export const invoiceDays = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
   const { read } = yield* Database;
   const { today } = yield* Office;
   const dayOf = yield* issueDay;

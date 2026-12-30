@@ -2106,7 +2106,7 @@ const raising = Effect.fn("Sample.raising")(function* (
     "zh-Hans": "今年电价上涨了五分之一。",
     "zh-Hant": "今年電價上漲了五分之一。",
   };
-  yield* priceChanges.plan({ payload: { ...terms, count, notice: { on: today, reason } } });
+  yield* priceChanges.plan({ payload: { ...terms, count, notice: { on: today, reason, templateId: null } } });
 });
 
 /**

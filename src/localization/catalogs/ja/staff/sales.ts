@@ -579,6 +579,9 @@ export const sales: StaffTexts["sales"] = {
     },
     rate: "割合",
     amount: "金額",
+    rounding: "端数処理",
+    /** A price that ends as all of them shall. */
+    like: (price: string) => `例：${price}`,
     nothing: "変更する料金なし",
     now: "現在の料金",
     next: "新しい料金",
@@ -611,6 +614,12 @@ export const sales: StaffTexts["sales"] = {
     withdrawing: "料金の変更を取り消す",
     again: "もう一度予定する",
     kept: "料金は現在のままで、メールも送信されません",
+    /** What goes out on a day. */
+    mailed: (languages: Count, day: string) => `メール（${languages.text} 言語）、${day}`,
+    /** What is shown of many. */
+    first: (count: string) => `先頭の ${count} 件`,
+    /** Prices that stay as they are until a day. */
+    guarantees: { title: "固定料金", add: "固定料金を追加", until: "期限" },
     unreached: "未達",
     told: "メール",
     admin: "スタッフ",
@@ -633,6 +642,7 @@ export const sales: StaffTexts["sales"] = {
       services: "既存のサービス",
     },
     state: {
+      draft: "下書き",
       planned: "予定",
       running: "適用中",
       done: "完了",
@@ -646,6 +656,8 @@ export const sales: StaffTexts["sales"] = {
     steps: {
       made: "作成",
       told: "顧客に通知",
+      withdrawable: "取り消し期限",
+      invoiced: "最初の請求書",
       listed: "新規注文",
       first: "最初の更新",
       last: "最後の更新",

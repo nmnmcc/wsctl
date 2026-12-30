@@ -573,6 +573,9 @@ export const sales: StaffTexts["sales"] = {
     },
     rate: "百分比",
     amount: "金額",
+    rounding: "取整",
+    /** A price that ends as all of them shall. */
+    like: (price: string) => `如 ${price}`,
     nothing: "沒有要修改的價格",
     now: "目前價格",
     next: "新價格",
@@ -605,6 +608,12 @@ export const sales: StaffTexts["sales"] = {
     withdrawing: "撤回價格調整",
     again: "重新安排",
     kept: "價格維持不變；不另寄郵件",
+    /** What goes out on a day. */
+    mailed: (languages: Count, day: string) => `${languages.text} 種語言的郵件，${day}`,
+    /** What is shown of many. */
+    first: (count: string) => `前 ${count} 項`,
+    /** Prices that stay as they are until a day. */
+    guarantees: { title: "固定價格", add: "新增固定價格", until: "截至" },
     unreached: "未送達",
     told: "郵件",
     admin: "員工",
@@ -627,6 +636,7 @@ export const sales: StaffTexts["sales"] = {
       services: "現有服務",
     },
     state: {
+      draft: "草稿",
       planned: "已安排",
       running: "進行中",
       done: "完成",
@@ -640,6 +650,8 @@ export const sales: StaffTexts["sales"] = {
     steps: {
       made: "建立",
       told: "通知客戶",
+      withdrawable: "撤回截止日",
+      invoiced: "首張帳單",
       listed: "新訂單",
       first: "首次續費",
       last: "最後一次續費",

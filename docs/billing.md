@@ -424,16 +424,22 @@ There are two ways to plan one:
 - **New price change** on the page **Products → Price changes** is about what customers have, and leaves the store as it is. You choose
   services or domains by product or extension, billing cycle or years, status, currency and present price, and raise or lower their
   prices by a percentage or an amount, set them to one, or have them pay what the store asks for the same **As in the store**. What
-  the store does not have any more keeps its price.
+  the store does not have any more keeps its price. **Rounding** makes the prices end with .90 or with a whole amount: up where
+  they rise, down where they fall.
 
 Beside the form stands what it would do: how many prices of how many customers change, what that brings in more or less by
-the month, when the first and the last of them renew, and what keeps its price for which reason. If any of this has changed by the
-time you press **Schedule**, wsctl plans nothing, and you look at it again.
+the month, when the first invoice asks for a new price, when the first and the last of them renew, and what keeps its price for which
+reason. A number of services or domains is a button that names them, up to 100. If any of this has changed by the time you press
+**Schedule**, wsctl plans nothing, and you look at it again.
+
+**Save draft** keeps the form for another time. A draft tells nobody and changes nothing, and what it would do is reckoned anew
+whenever somebody looks at it.
 
 - **Exclude prices that differ from the store** spares what was agreed with a customer. **Exclude prices lowered by a promotion** spares those as well. Otherwise the promotion ends with the new price.
 - **Email to customers** tells each of them, once, which of their services and domains cost what from when on, in their language and with
   your **Reason**. The day of the change is so many days later as **Notice of new prices** in **Settings → Orders and services** says,
-  which is 30 at first. Your contracts or the law may ask for more. Without a mail, a change can begin today.
+  which is 30 at first. Your contracts or the law may ask for more. Without a mail, a change can begin today. The mail has the words
+  of **New prices**, or those of a [custom template](mail.md#custom-templates) about the customer, if you choose one.
 - The prices are those before the discount of a customer's group, with the options and the quantity of the service in them.
   The mail names what the customer pays, with the discount.
 - What is free stays free, unless you give 0 as the present price. Premium domains cost what their registry says, and
@@ -467,6 +473,9 @@ The customer sees the day on the page of the service or domain. The store, anoth
 bound by it: whoever changes the plan pays what the new one costs, and that is guaranteed until the same day. You can still set any
 price in the form of the one service. If a new price is planned already and you guarantee the present one afterwards, the new
 one moves behind that day; nobody is told that by mail.
+
+All of them stand below the price changes on **Products → Price changes**, where **Add** guarantees the price of another service
+or domain.
 
 ### Services of all customers
 

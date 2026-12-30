@@ -87,6 +87,28 @@ export const endingWith = (price: Amount.Amount, ending: Ending, decimals: numbe
   return Amount.Amount.make(price + ((((last - price) % unit) + unit) % unit));
 };
 
+/**
+ * Lowers a price to the next one with an ending. One that has none below it stays as it is, as nothing becomes free by
+ * that.
+ *
+ * **Example** (The price below that ends with .95)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { Amount } from "#domain/Amount";
+ * import { endingBelow } from "#domain/Costs";
+ *
+ * deepStrictEqual(endingBelow(Amount.make(1_310), 95, 2), 1_295);
+ * deepStrictEqual(endingBelow(Amount.make(1_295), 95, 2), 1_295);
+ * deepStrictEqual(endingBelow(Amount.make(50), 95, 2), 50);
+ * ```
+ */
+export const endingBelow = (price: Amount.Amount, ending: Ending, decimals: number): Amount.Amount => {
+  const below = endingWith(Amount.Amount.make(price - 10 ** decimals + 1), ending, decimals);
+  return below > 0 ? below : price;
+};
+
 /** How a price is made from a cost. */
 const pricing = {
   markup: Markup,

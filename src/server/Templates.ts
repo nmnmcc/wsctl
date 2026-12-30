@@ -418,6 +418,16 @@ export const wordingFor = Effect.fn("Templates.wordingFor")(function* (topic: To
   );
 });
 
+/** Makes sure that a template whose words a message shall have is there and is fit for it, if one was chosen. */
+export const checkWording = Effect.fn("Templates.checkWording")(function* (
+  chosen: TemplateId | null,
+  topic: Topic,
+  message: TemplateName,
+) {
+  const isThere = chosen === null || Array.some(yield* wordingFor(topic, message), ({ id }) => id === chosen);
+  return isThere ? undefined : yield* new NotFound();
+});
+
 /** Makes sure that a template of the operator's own is about a topic. */
 export const ownTemplate = Effect.fn("Templates.ownTemplate")(function* (id: TemplateId, topic: Topic) {
   const found = yield* ownRecord(id);

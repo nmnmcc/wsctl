@@ -58,6 +58,7 @@ import {
   operation,
 } from "./Operation.ts";
 import * as OrderList from "./OrderList.ts";
+import * as PriceChanges from "./PriceChanges.ts";
 import * as Products from "./Products.ts";
 import * as ProjectList from "./ProjectList.ts";
 import * as Promotions from "./Promotions.ts";
@@ -129,6 +130,10 @@ const matches = (conditions: ViewConditions, most: number) =>
           about: { _tag: "Service" as const, id: serviceId },
           title: null,
         })),
+      ),
+    PriceChanges: ({ filter }) =>
+      Effect.map(PriceChanges.newest(filter, most), (found) =>
+        Array.map(found, ({ id, title }) => ({ id, about: null, title })),
       ),
     Invoices: ({ filter }) => Effect.map(InvoiceList.idsOf(filter, most), being("Invoice")),
     Billables: ({ filter }) => Effect.map(BillableList.newest(filter, most), being("Billable")),

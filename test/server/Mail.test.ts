@@ -1252,7 +1252,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         day: "2025-02-15",
         sparesUnlisted: false,
         sparesPromoted: false,
-        notice: { on: World.begin, reason: { en: "Electricity costs more." } },
+        notice: { on: World.begin, reason: { en: "Electricity costs more." }, templateId: null },
       });
       const changeId = yield* operation(PriceChanges.plan(order));
       const said = (message: Message) =>

@@ -11,7 +11,6 @@ import {
   type Reminder,
   type ReminderPreview,
 } from "#domain/Debtors";
-import { NotFound } from "#domain/Errors";
 import { isPaying, isRemindable } from "#domain/Hold";
 import type { CustomerId, InvoiceId, PayableId } from "#domain/Ids";
 import { oneMore } from "#domain/Page";
@@ -164,12 +163,7 @@ const mailOf = (
   payableId: PayableId | null,
 ) => ({ _tag: "PaymentReminder", invoices: ids, payableId, isEnclosed, templateId }) as const;
 
-/** Makes sure that the words that are wanted are there and are fit for a reminder. */
-const checkWording = Effect.fnUntraced(function* ({ templateId }: Reminder) {
-  const fitting = yield* Templates.wordingFor("Invoice", "PaymentReminder");
-  const isThere = templateId === null || Array.some(fitting, ({ id }) => id === templateId);
-  return isThere ? undefined : yield* new NotFound();
-});
+const checkWording = ({ templateId }: Reminder) => Templates.checkWording(templateId, "Invoice", "PaymentReminder");
 
 /** Reminds the customer of some of their invoices in one mail, and gives them time until the day that they have named. */
 const remind = Effect.fn("Debtors.remind")(function* (ids: Array.NonEmptyReadonlyArray<InvoiceId>, reminder: Reminder) {

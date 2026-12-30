@@ -14,6 +14,7 @@ import { NetworkIssueFilter } from "./IssueRecords.ts";
 import { StaffOrderFilter } from "./Orders.ts";
 import { TransactionSumsFilter } from "./Payments.ts";
 import type { Permission } from "./Permission.ts";
+import { PriceChangeSelection } from "./PriceChanges.ts";
 import { ProductFilter } from "./Products.ts";
 import { ProjectFilter, ProjectTaskFilter } from "./Projects.ts";
 import { PromotionFilter } from "./Promotions.ts";
@@ -49,6 +50,8 @@ export const ViewConditions = Schema.TaggedUnion({
   Services: { filter: Schema.Struct(asking(StaffServiceFilter.fields)) },
   Domains: { filter: Schema.Struct(asking(StaffDomainFilter.fields)) },
   Changes: { filter: Schema.Struct(asking(TransitionFilter.fields)) },
+  /** New prices for many services or domains at once. */
+  PriceChanges: { filter: PriceChangeSelection },
   Invoices: { filter: Schema.Struct(asking(StaffInvoiceFilter.fields)) },
   Billables: { filter: Schema.Struct(asking(BillableFilter.fields)) },
   Corrections: { filter: Schema.Struct(asking(StaffCorrectionFilter.fields)) },
@@ -92,6 +95,7 @@ export const needsOfView: Readonly<Record<ViewedList, Permission | "any">> = {
   Services: "services",
   Domains: "services",
   Changes: "services",
+  PriceChanges: "services",
   Invoices: "billing",
   Billables: "billing",
   Corrections: "billing",

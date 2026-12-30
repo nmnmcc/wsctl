@@ -612,6 +612,9 @@ export const sales: StaffTexts["sales"] = {
     },
     rate: "Porcentagem",
     amount: "Valor",
+    rounding: "Arredondamento",
+    /** A price that ends as all of them shall. */
+    like: (price: string) => `Como ${price}`,
     nothing: "Nenhum preço a alterar",
     now: "Preço atual",
     next: "Novo preço",
@@ -644,6 +647,17 @@ export const sales: StaffTexts["sales"] = {
     withdrawing: "Retirar a alteração de preço",
     again: "Programar novamente",
     kept: "Os preços ficam como estão; sem e-mail sobre isso",
+    /** What goes out on a day. */
+    mailed: (languages: Count, day: string) =>
+      plural(languages, {
+        one: `E-mails em ${languages.text} idioma, ${day}`,
+        many: `E-mails em ${languages.text} de idiomas, ${day}`,
+        other: `E-mails em ${languages.text} idiomas, ${day}`,
+      }),
+    /** What is shown of many. */
+    first: (count: string) => `Os primeiros ${count}`,
+    /** Prices that stay as they are until a day. */
+    guarantees: { title: "Preços fixos", add: "Adicionar preço fixo", until: "Até" },
     unreached: "Não alcançados",
     told: "E-mails",
     admin: "Equipe",
@@ -667,6 +681,7 @@ export const sales: StaffTexts["sales"] = {
       services: "Serviços existentes",
     },
     state: {
+      draft: "Rascunho",
       planned: "Programada",
       running: "Em andamento",
       done: "Concluída",
@@ -680,6 +695,8 @@ export const sales: StaffTexts["sales"] = {
     steps: {
       made: "Criação",
       told: "Clientes avisados",
+      withdrawable: "Último dia para retirar",
+      invoiced: "Primeira fatura",
       listed: "Novos pedidos",
       first: "Primeira renovação",
       last: "Última renovação",

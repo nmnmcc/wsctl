@@ -605,6 +605,9 @@ export const sales = {
     },
     rate: "Percentage",
     amount: "Amount",
+    rounding: "Rounding",
+    /** A price that ends as all of them shall. */
+    like: (price: string) => `As in ${price}`,
     nothing: "No prices to change",
     now: "Current price",
     next: "New price",
@@ -637,6 +640,16 @@ export const sales = {
     withdrawing: "Withdraw price change",
     again: "Schedule again",
     kept: "Prices stay as they are; no email about it",
+    /** What goes out on a day. */
+    mailed: (languages: Count, day: string) =>
+      plural(languages, {
+        one: `Emails in ${languages.text} language, ${day}`,
+        other: `Emails in ${languages.text} languages, ${day}`,
+      }),
+    /** What is shown of many. */
+    first: (count: string) => `The first ${count}`,
+    /** Prices that stay as they are until a day. */
+    guarantees: { title: "Fixed prices", add: "Add fixed price", until: "Until" },
     unreached: "Not reached",
     told: "Emails",
     admin: "Staff",
@@ -659,6 +672,7 @@ export const sales = {
       services: "Existing services",
     },
     state: {
+      draft: "Draft",
       planned: "Scheduled",
       running: "In progress",
       done: "Done",
@@ -672,6 +686,8 @@ export const sales = {
     steps: {
       made: "Created",
       told: "Customers emailed",
+      withdrawable: "Last day to withdraw",
+      invoiced: "First invoice",
       listed: "New orders",
       first: "First renewal",
       last: "Last renewal",

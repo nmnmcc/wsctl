@@ -134,7 +134,7 @@ import { TextArea, TextView } from "#domain/OwnWords";
 import { KeptOutcome, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, OwnPermission, type Permission, PermissionArea } from "#domain/Permission";
 import { PictureFilter } from "#domain/Pictures";
-import { PriceChangeState, RepricedState } from "#domain/PriceChanges";
+import { GuaranteedPriceFilter, PriceChangeFilter, RepricedState } from "#domain/PriceChanges";
 import { ProductFilter } from "#domain/Products";
 import { ProjectFilter, ProjectStatusId, ProjectTaskFilter, TimeState } from "#domain/Projects";
 import { PromotionFilter } from "#domain/Promotions";
@@ -513,8 +513,14 @@ export const StaffRoute = Route.union({
     /** Its plan if nothing else is said. */
     search: { kind: Schema.optionalKey(Schema.Literals(["day"])) },
   }),
+  /** With the prices that are guaranteed below them, which have pages of their own, and the form that guarantees another one. */
   PriceChanges: Route.make("/admin/price-changes", {
-    search: { state: Schema.optionalKey(PriceChangeState), before: Schema.optionalKey(PriceChangeId) },
+    search: {
+      ...PriceChangeFilter.fields,
+      guaranteed: GuaranteedPriceFilter.fields.before,
+      form: Schema.optionalKey(Schema.Literal("guarantee")),
+      saving,
+    },
   }),
   /** With one that was withdrawn, as which the form begins, or with extensions whose domains are to cost what the store asks. */
   NewPriceChange: Route.make("/admin/price-changes/new", {

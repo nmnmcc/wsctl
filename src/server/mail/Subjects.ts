@@ -249,6 +249,12 @@ const chargeOf = Effect.fnUntraced(function* (
       : { chargeOn: format.day(charge.day), payMethod: charge.method.label };
 });
 
+/** The template whose words a mail has, if one was chosen. One that was deleted meanwhile leaves the words of the mail itself. */
+const chosenTemplate = Effect.fnUntraced(function* (id: TemplateId | null) {
+  const { read } = yield* Database;
+  return id === null ? undefined : yield* read.query.mailTemplates.findFirst({ where: { id }, with: { files: true } });
+});
+
 /** Where the money for something goes, if it is the customer who sends it. */
 const transferOf = Effect.fnUntraced(function* (id: PayableId, customerId: CustomerId) {
   const expected = yield* ofAccount(customerId)(BankTransfers.expected(id));
@@ -1741,13 +1747,8 @@ const abouts = {
     const [{ customer, dueOn, hold }] = invoices;
     const transfer = payableId === null ? null : yield* transferOf(payableId, customer.id);
     const link = payableId === null ? "" : (yield* Payables.pageOf({ id: payableId })).href;
-    // One that was deleted meanwhile leaves the words of a payment reminder.
-    const template =
-      templateId === null
-        ? undefined
-        : yield* read.query.mailTemplates.findFirst({ where: { id: templateId }, with: { files: true } });
     return {
-      template,
+      template: yield* chosenTemplate(templateId),
       facts: (wording) => {
         const { format } = wording;
         return {
@@ -1950,7 +1951,7 @@ const abouts = {
   }),
   PricesChanged: Effect.fnUntraced(function* ({ changeId, customerId }) {
     const { settings } = yield* Office;
-    const { day, items, reason } = yield* PriceChanges.toldOf(changeId, customerId);
+    const { day, items, reason, templateId } = yield* PriceChanges.toldOf(changeId, customerId);
     const { whole } = payerFrom(items[0].customer, yield* Taxes.now);
     const says = yield* saysTaxes;
     const { link, ...way } = yield* pageOfThings(
@@ -1958,6 +1959,7 @@ const abouts = {
       Array.flatMap(items, ({ domain }) => (domain === null ? [] : [domain.name])),
     );
     return {
+      template: yield* chosenTemplate(templateId),
       ...way,
       facts: (wording) => {
         const { format, messages } = wording;
@@ -3206,10 +3208,7 @@ const written = Effect.fnUntraced(function* ({
   templateId,
 }: Extract<Message, { readonly _tag: "Custom" }>) {
   const { read } = yield* Database;
-  const begun =
-    templateId === null
-      ? undefined
-      : yield* read.query.mailTemplates.findFirst({ where: { id: templateId }, with: { files: true } });
+  const begun = yield* chosenTemplate(templateId);
   // A file that was removed meanwhile stays behind.
   const along = Array.isReadonlyArrayEmpty(files)
     ? []

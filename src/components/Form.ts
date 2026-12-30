@@ -626,8 +626,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
         Refreshed: ({ came, values: next }) => {
           const { awaitsOwn, begun, known, values } = $.model;
           const since = (former: Whole): Whole => {
-            const moved = changed(known, former, next);
-            return isWhole(moved) ? moved : next;
+            const carried = changed(known, former, next);
+            return isWhole(carried) ? carried : next;
           };
           const [sent, held] = [since($.model.sent), since($.model.held)];
           if (Equal.equals(values, known)) {

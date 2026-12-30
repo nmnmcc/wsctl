@@ -582,6 +582,9 @@ export const sales: StaffTexts["sales"] = {
     },
     rate: "Prozentsatz",
     amount: "Betrag",
+    rounding: "Rundung",
+    /** A price that ends as all of them shall. */
+    like: (price: string) => `Wie ${price}`,
     nothing: "Keine Preise zu ändern",
     now: "Bisheriger Preis",
     next: "Neuer Preis",
@@ -615,6 +618,16 @@ export const sales: StaffTexts["sales"] = {
     withdrawing: "Preisänderung zurückziehen",
     again: "Erneut planen",
     kept: "Preise bleiben, wie sie sind; keine E-Mail dazu",
+    /** What goes out on a day. */
+    mailed: (languages: Count, day: string) =>
+      plural(languages, {
+        one: `E-Mails in ${languages.text} Sprache, ${day}`,
+        other: `E-Mails in ${languages.text} Sprachen, ${day}`,
+      }),
+    /** What is shown of many. */
+    first: (count: string) => `Die ersten ${count}`,
+    /** Prices that stay as they are until a day. */
+    guarantees: { title: "Feste Preise", add: "Festen Preis hinzufügen", until: "Bis" },
     unreached: "Nicht erreicht",
     told: "E-Mails",
     admin: "Personal",
@@ -637,6 +650,7 @@ export const sales: StaffTexts["sales"] = {
       services: "Bestehende Dienste",
     },
     state: {
+      draft: "Entwurf",
       planned: "Geplant",
       running: "Läuft",
       done: "Abgeschlossen",
@@ -650,6 +664,8 @@ export const sales: StaffTexts["sales"] = {
     steps: {
       made: "Angelegt",
       told: "E-Mails gesendet",
+      withdrawable: "Letzter Tag zum Zurückziehen",
+      invoiced: "Erste Rechnung",
       listed: "Neue Bestellungen",
       first: "Erste Verlängerung",
       last: "Letzte Verlängerung",
