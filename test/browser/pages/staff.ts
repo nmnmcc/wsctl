@@ -131,6 +131,7 @@ const own = [
   "Notes",
   "Order",
   "Orders",
+  "PriceChanges",
   "Products",
   "Profile",
   "Projects",
