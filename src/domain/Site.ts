@@ -16,7 +16,7 @@ import { OthersView } from "./Others.ts";
 import { WordsInUse } from "./OwnWords.ts";
 import { PluginReport } from "./PluginReports.ts";
 import { ShareNetwork } from "./Sharing.ts";
-import { SiteClosedNotice, SiteClosingNotice } from "./SiteClosings.ts";
+import { PagesState, SiteClosedNotice, SiteClosingNotice } from "./SiteClosings.ts";
 import { PricesListed } from "./Store.ts";
 import { CountryCode, CurrencyCode, Line } from "./Text.ts";
 import { inEach } from "./Translated.ts";
@@ -70,8 +70,8 @@ export const SiteView = Schema.Struct({
   languages: Schema.Array(Language),
   /** Whether the store sells domains. */
   domains: Schema.Boolean,
-  /** Whether only staff see the pages for customers at the moment. */
-  isClosed: Schema.Boolean,
+  /** Whether anybody but staff sees the pages for customers at the moment. */
+  pages: PagesState,
   /** Which files are accepted, by what they are for. */
   files: Schema.Struct({ messages: FileLimits, downloads: FileLimits, pictures: FileLimits }),
   /** Who sees the state of the network. */

@@ -1,13 +1,15 @@
 /** Whether wsctl is well, and whether customers can come. */
-import { eq, gt, ne, type SQL, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Schema, Stream, Struct } from "effect";
+import { and, arrayOverlaps, desc, eq, gt, inArray, isNotNull, max, ne, type SQL, sql } from "drizzle-orm";
+import { Array, DateTime, Effect, Option, Record, Schema, Stream, Struct } from "effect";
 
+import type { RecordKind } from "#domain/Activity";
 import { LimitedTask } from "#domain/DailyWork";
 import {
   type CheckName,
   checks,
   CompanyRule,
   type Finding,
+  type FirstSteps,
   type Health,
   type Holding,
   type Lacking,
@@ -17,8 +19,10 @@ import {
 } from "#domain/Health";
 import { MailWay } from "#domain/MailAccounts";
 import { failedProofs, missingProofs } from "#domain/MailDomains";
-import type { ModuleView } from "#domain/Modules";
+import type { ModuleName, ModuleView } from "#domain/Modules";
 import { grants } from "#domain/Permission";
+import { sectionOf } from "#domain/Settings";
+import { RuleName } from "#domain/SettingsVersions";
 import { keyStateAt } from "#domain/Staff";
 import { ScannerState } from "#domain/Stores";
 import { isUnionOpen } from "#domain/TaxRules";
@@ -42,13 +46,14 @@ import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
 import * as SealedSecrets from "./SealedSecrets.ts";
 import { Vault } from "./security/Vault.ts";
+import * as SiteClosings from "./SiteClosings.ts";
 import * as Scans from "./stores/Scans.ts";
 import { Storage } from "./stores/Storage.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as Usage from "./Usage.ts";
 import { lastUpdate } from "./VersionHistory.ts";
 
-const { failures, moduleLogs, orders, products, servers, taxRules, tlds } = tables;
+const { activities, admins, failures, moduleLogs, passkeys, products, servers, settingVersions, tlds } = tables;
 
 /** Who may do everything, but whoever learns their password may, too. */
 const oneStepOnly = Effect.gen(function* () {
@@ -201,7 +206,7 @@ const looked = Effect.gen(function* () {
   });
   const keys = yield* endingKeys;
   const tests = yield* Modules.inTestMode;
-  const admins = yield* oneStepOnly;
+  const unsafe = yield* oneStepOnly;
   const backups = yield* Backups.state;
   const footing = yield* Footing;
   const disk = yield* footing.disk;
@@ -262,7 +267,7 @@ const looked = Effect.gen(function* () {
       : null,
     ClocksApart: lead < mostApart ? [] : [{ _tag: "ClocksApart", seconds: lead }],
     TestMode: Array.map(tests, (module) => ({ _tag: "TestMode", module })),
-    OneStepOnly: admins > 0 ? [{ _tag: "OneStepOnly", admins }] : [],
+    OneStepOnly: unsafe > 0 ? [{ _tag: "OneStepOnly", admins: unsafe }] : [],
   };
   return found;
 });
@@ -319,6 +324,81 @@ export const state = Effect.gen(function* () {
   } satisfies Health;
 }).pipe(Effect.withSpan("Health.state"));
 
+/** The records of which a step consists, by what the log calls them. */
+const recordsOf = {
+  mail: ["mailAccount", "relay"],
+  payment: ["gateway"],
+  product: ["product"],
+  server: ["server"],
+  registrar: ["registrar"],
+  extensions: ["tld"],
+  currencies: ["currency"],
+  colleagues: ["admin"],
+} as const satisfies Partial<Readonly<Record<Step, ReadonlyArray<RecordKind>>>>;
+
+const record = sql<RecordKind>`${activities.activity} ->> 'record'`;
+const rulesOfCompany = Array.filter(RuleName.literals, (rule) => sectionOf[rule] === "company");
+
+const latest = Array.reduce<DateTime.Utc | null, DateTime.Utc | null>(null, (one, other) =>
+  one === null || other === null ? (one ?? other) : DateTime.max(one, other),
+);
+
+/** When something of each step was saved the last time, as far as the log and the versions of the rules know. */
+const changes = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const saved = yield* read
+    .select({ record, at: max(activities.createdAt) })
+    .from(activities)
+    .where(
+      and(
+        sql`${activities.activity} ->> '_tag' = 'RecordSaved'`,
+        inArray(record, Array.flatten(Record.values(recordsOf))),
+      ),
+    )
+    .groupBy(record);
+  const [version] = yield* read
+    .select({ at: settingVersions.publishedAt })
+    .from(settingVersions)
+    .where(arrayOverlaps(settingVersions.rules, rulesOfCompany))
+    .orderBy(desc(settingVersions.number))
+    .limit(1);
+  const [{ app } = { app: null }] = yield* read.select({ app: max(admins.totpSince) }).from(admins);
+  const [{ key } = { key: null }] = yield* read
+    .select({ key: max(passkeys.createdAt) })
+    .from(passkeys)
+    .where(isNotNull(passkeys.adminId));
+  const planned = yield* Backups.plannedAt;
+  const savedOf = (step: keyof typeof recordsOf) =>
+    latest(
+      Array.map(
+        Array.filter(saved, (one) => Array.some(recordsOf[step], (each) => each === one.record)),
+        Struct.get("at"),
+      ),
+    );
+  return {
+    company: version?.at ?? null,
+    security: latest([app, key]),
+    backups: planned,
+    ...Record.map(recordsOf, (_, step) => savedOf(step)),
+  } satisfies Record<Step, DateTime.Utc | null>;
+});
+
+/** How a step stands of which there is so much. */
+const of = (step: Step, holding: Holding | null, isDone = holding !== null): Omit<StepState, "changedAt"> => ({
+  step,
+  holding,
+  isDone,
+  isTest: false,
+  lacks: [],
+});
+
+/** What is there does not help as long as something of it is missing. */
+const lackingUnless = (isThere: boolean, what: Lacking): Partial<StepState> =>
+  isThere ? {} : { isDone: false, lacks: [what] };
+
+const named = (names: ReadonlyArray<string>): Holding | null =>
+  Array.isReadonlyArrayNonEmpty(names) ? { _tag: "Names", names } : null;
+
 /** How far the operator has come. Each step is done once there is what it is about. */
 export const firstSteps = Effect.gen(function* () {
   const { read } = yield* Database;
@@ -330,70 +410,72 @@ export const firstSteps = Effect.gen(function* () {
   const tests = yield* Modules.inTestMode;
   const way = yield* MailSending.way;
   const backups = yield* Backups.state;
+  const isTwoStepOnly = (yield* oneStepOnly) === 0;
+  const isBackedUp = backups?.isPlanned !== false;
   const counts = yield* Effect.all({
-    taxes: read.$count(taxRules),
     server: read.$count(servers),
-    serverLetIn: read.$count(servers, eq(servers.isLetIn, true)),
     product: read.$count(products, ne(products.status, "draft")),
     extensions: read.$count(tlds),
-    colleagues: read.$count(tables.admins),
-    order: read.$count(orders),
+    colleagues: read.$count(admins),
   });
+  const letIn = yield* read.$count(servers, eq(servers.isLetIn, true));
+  const lacking = Array.filter(CompanyRule.literals, (rule) => settings[rule] === null);
   const rules = yield* read.query.taxRules.findMany({ columns: { area: true, country: true, level: true } });
-  const lacks: Partial<Record<Step, ReadonlyArray<Lacking>>> = {
-    company: Array.filter(CompanyRule.literals, (rule) => settings[rule] === null),
-    taxes: isUnionOpen(rules, settings) ? ["unionTaxes"] : [],
-    server: counts.server > 0 && counts.serverLetIn === 0 ? ["serverAnswer"] : [],
-    extensions: counts.extensions > 0 && !(yield* Extensions.areSold) ? ["extensionPrice"] : [],
-  };
-  const isDone = {
-    company: true,
-    security: (yield* oneStepOnly) === 0,
-    mail: MailSending.isReady(way),
-    taxes: settings.taxes && counts.taxes > 0,
-    currencies: currencies.length > 1,
-    payment: gateways.length > 0,
-    server: counts.server > 0,
-    product: counts.product > 0,
-    registrar: registrars.length > 0,
-    extensions: counts.extensions > 0,
-    backups: backups?.isPlanned !== false,
-    colleagues: counts.colleagues > 1,
-    order: counts.order > 0,
-  } satisfies Record<Step, boolean>;
-  const modules = { payment: gateways, registrar: registrars };
-  const names = {
-    company: settings.companyName === "" ? [] : [settings.companyName],
-    mail: MailWay.match(way, {
-      Relay: ({ address }) => Array.fromNullishOr(address),
-      Account: ({ address }) => [address],
-      Server: ({ address, from }) => [from, address],
-      Nowhere: () => [],
-    }),
-    currencies: Array.map(currencies, Struct.get("code")),
-  };
-  const holdingOf = (step: Step): Holding | null =>
-    step === "security" || step === "backups"
-      ? null
-      : step === "payment" || step === "registrar"
-        ? Array.match(modules[step], {
-            onEmpty: () => null,
-            onNonEmpty: (all) => ({ _tag: "Modules" as const, modules: all }),
-          })
-        : step === "company" || step === "mail" || step === "currencies"
-          ? Array.match(names[step], {
-              onEmpty: () => null,
-              onNonEmpty: (all) => ({ _tag: "Names" as const, names: all }),
-            })
-          : counts[step] === 0
-            ? null
-            : { _tag: "Count", of: step, count: counts[step] };
-  return Array.map(Step.literals, (step): StepState => ({
-    step,
-    isDone: isDone[step] && Array.isReadonlyArrayEmpty(lacks[step] ?? []),
-    holding: holdingOf(step),
-    isTest:
-      (step === "payment" || step === "registrar") && Array.some(modules[step], (one) => Array.contains(tests, one)),
-    lacks: lacks[step] ?? [],
-  }));
+  const counted = (step: keyof typeof counts) => of(step, { _tag: "Count", count: counts[step] }, counts[step] > 0);
+  const used = (step: "payment" | "registrar", modules: ReadonlyArray<ModuleName>) => ({
+    ...of(
+      step,
+      Array.isReadonlyArrayNonEmpty(modules) ? { _tag: "Modules", modules } : { _tag: "Count", count: 0 },
+      Array.isReadonlyArrayNonEmpty(modules),
+    ),
+    isTest: Array.some(modules, (name) => Array.contains(tests, name)),
+  });
+  const switched = (step: Step, isOn: boolean) => of(step, { _tag: "Switch", isOn }, isOn);
+  const states = {
+    company: {
+      ...of(
+        "company",
+        { _tag: "Company", name: settings.companyName, place: settings.companyAddress },
+        Array.isReadonlyArrayEmpty(lacking),
+      ),
+      // Whoever is somewhere else can already become a customer.
+      lacks: isUnionOpen(rules, settings) ? [...lacking, "unionTaxes"] : lacking,
+    },
+    mail: of(
+      "mail",
+      named(
+        MailWay.match(way, {
+          Relay: ({ address }) => Array.fromNullishOr(address),
+          Account: ({ address }) => [address],
+          Server: ({ address, from }) => [from, address],
+          Nowhere: () => [],
+        }),
+      ),
+      MailSending.isReady(way),
+    ),
+    payment: used("payment", gateways),
+    product: counted("product"),
+    server: {
+      ...counted("server"),
+      ...lackingUnless(counts.server === 0 || letIn > 0, "serverAnswer"),
+    },
+    registrar: used("registrar", registrars),
+    extensions: {
+      ...counted("extensions"),
+      ...lackingUnless(counts.extensions === 0 || (yield* Extensions.areSold), "extensionPrice"),
+    },
+    currencies: of("currencies", named(Array.map(currencies, Struct.get("code")))),
+    colleagues: counted("colleagues"),
+    security: switched("security", isTwoStepOnly),
+    backups: switched("backups", isBackedUp),
+  } satisfies Record<Step, Omit<StepState, "changedAt">>;
+  const changedAt = yield* changes;
+  return {
+    pages: SiteClosings.stateOf(yield* SiteClosings.standing),
+    version: packageJson.version,
+    steps: Array.map(Step.literals, (step) => ({
+      ...states[step],
+      changedAt: states[step].isDone ? changedAt[step] : null,
+    })),
+  } satisfies FirstSteps;
 }).pipe(Effect.withSpan("Health.firstSteps"));

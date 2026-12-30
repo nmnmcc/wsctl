@@ -33,6 +33,8 @@ export const billing: StaffTexts["billing"] = {
     noWay: "無付款方式",
     unmatched: "未對應入帳",
     worth: "合計，折合",
+    since: "最早到期日",
+    suspendsOn: "下次暫停",
   },
   holding: {
     title: "擱置帳單",

@@ -3,7 +3,6 @@ import { Schema } from "effect";
 
 import { Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
-import { Recurring } from "./Cycle.ts";
 import { CustomerId, DomainId, ServiceId, TicketId } from "./Ids.ts";
 import { DomainJob } from "./Job.ts";
 import { GatewayName } from "./Modules.ts";
@@ -72,8 +71,6 @@ export const HoldingsWork = Schema.TaggedUnion({
   Price: { amount: Price },
   /** The last day on which a period can begin that costs no more than what is agreed. */
   GuaranteePrice: { until: Schema.NullOr(CalendarDate) },
-  /** Without an amount each service costs what the catalogue asks for in the cycle. */
-  Cycle: { cycle: Recurring, amount: Schema.NullOr(Price) },
   /** The first day that is not paid for. */
   NextDue: { on: CalendarDate },
   /** The last day on which services are not suspended for not paying. */

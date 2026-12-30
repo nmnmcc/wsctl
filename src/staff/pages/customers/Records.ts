@@ -8,6 +8,11 @@ export class ListCustomerMails extends UiHttpApi.QueryService<ListCustomerMails>
   group: "mailLog",
   endpoint: "ofCustomer",
 }) {}
+export class ListCustomerFiles extends UiHttpApi.QueryService<ListCustomerFiles>()("staff/ListCustomerFiles", {
+  ...queries,
+  group: "customerFiles",
+  endpoint: "list",
+}) {}
 export class ListCustomerServices extends UiHttpApi.QueryService<ListCustomerServices>()("staff/ListCustomerServices", {
   ...queries,
   group: "staffServices",

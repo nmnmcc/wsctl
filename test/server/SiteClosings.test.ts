@@ -4,7 +4,7 @@ import { Array, DateTime, Duration, Effect, Option } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { SiteClosingInput } from "#domain/SiteClosings";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, Office, operation } from "#server/Operation";
 import * as SiteClosings from "#server/SiteClosings";
 
 import * as Desk from "../support/desk.ts";
@@ -45,8 +45,8 @@ layer(World.layer, { buildPerTest: true })("The pages for customers", (test) => 
 
       yield* TestClock.adjust("3 hours");
       assert.isNull((yield* SiteClosings.standing).closed);
-      const { isClosed, next, past } = yield* inquiry(SiteClosings.view);
-      assert.isFalse(isClosed);
+      const { next, past, state } = yield* inquiry(SiteClosings.view);
+      assert.strictEqual(state, "open");
       assert.isNull(next);
       assert.lengthOf(past, 1);
     }),
@@ -61,10 +61,10 @@ layer(World.layer, { buildPerTest: true })("The pages for customers", (test) => 
 
       yield* save({ ...input, startsAt: yield* inHours(48) });
       yield* end;
-      assert.deepStrictEqual(yield* inquiry(SiteClosings.view), { isClosed: false, next: null, past: [] });
+      assert.deepStrictEqual(yield* inquiry(SiteClosings.view), { state: "open", next: null, past: [] });
 
       yield* save(input);
-      assert.isTrue((yield* inquiry(SiteClosings.view)).isClosed);
+      assert.strictEqual((yield* inquiry(SiteClosings.view)).state, "closed");
       yield* TestClock.adjust("45 minutes");
       yield* end;
       const { past } = yield* inquiry(SiteClosings.view);
@@ -78,6 +78,23 @@ layer(World.layer, { buildPerTest: true })("The pages for customers", (test) => 
       // Two in a row leave no gap between them, and do not overlap.
       yield* save({ ...input, url: new URL("https://status.example/") });
       assert.lengthOf((yield* inquiry(SiteClosings.view)).past, 1);
+    }),
+  );
+
+  test.effect("are not open before somebody has opened them for the first time", () =>
+    Effect.gen(function* () {
+      const root = yield* Desk.addAdmin("Root");
+      yield* operation(SiteClosings.begin);
+      World.isWith(yield* inquiry(SiteClosings.view), { state: "unopened", past: [] });
+      const { settings } = yield* inquiry(Office);
+      const { closed } = SiteClosings.noticesOf(yield* SiteClosings.standing, settings, "en");
+      World.isWith(closed ?? {}, { isFirst: true, startsAt: null });
+      yield* operation(SiteClosings.end()).pipe(Desk.asAdmin(root));
+      // It was no maintenance, so that nobody finds it among those.
+      assert.deepStrictEqual(yield* inquiry(SiteClosings.view), { state: "open", next: null, past: [] });
+
+      yield* operation(SiteClosings.save(input)).pipe(Desk.asAdmin(root));
+      assert.strictEqual((yield* inquiry(SiteClosings.view)).state, "closed");
     }),
   );
 

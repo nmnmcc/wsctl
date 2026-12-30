@@ -103,6 +103,7 @@ import * as Books from "../Books.ts";
 import { servicesMeant } from "../Conditions.ts";
 import { policyOf } from "../Corrections.ts";
 import * as CustomFields from "../CustomFields.ts";
+import * as CycleChanges from "../CycleChanges.ts";
 import * as DailyHistory from "../DailyHistory.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
@@ -143,6 +144,7 @@ import { shared } from "../Support.ts";
 import * as Taxes from "../Taxes.ts";
 import * as WithdrawalRights from "../WithdrawalRights.ts";
 import type { Wording } from "../Wording.ts";
+import type { Reader } from "./AccountReaders.ts";
 import type { Enclosure } from "./Enclosures.ts";
 import {
   type Fact,
@@ -156,7 +158,6 @@ import {
   valuesOf,
 } from "./Facts.ts";
 import { drawn, type Passage, passageOf } from "./Passage.ts";
-import type { Reader } from "./Readers.ts";
 
 export interface Ticket {
   readonly id: typeof tables.tickets.$inferSelect.id;
@@ -1363,6 +1364,18 @@ const abouts = {
       facts: ({ format }) => ({ customer: accountName(customer), until: format.instantWithZone(until), link }),
     };
   }),
+  MemberInvited: Effect.fnUntraced(function* ({ customerId, name: invited, permissions }) {
+    const customer = yield* nameOfAccount(customerId);
+    const { href: link } = yield* Effect.provideService(Site.membersPage, Site.Within, customerId);
+    return {
+      facts: (words) => ({
+        customer,
+        invited,
+        permissions: listed(permissions, (all) => permissionsIn(words, all)),
+        link,
+      }),
+    };
+  }),
   InvitationDeclined: Effect.fnUntraced(function* ({ customerId, name: invited }) {
     const customer = yield* nameOfAccount(customerId);
     return { facts: () => ({ customer, invited }) };
@@ -1981,6 +1994,38 @@ const abouts = {
           ),
         ];
         return { items: itemsOf(lines, messages), lines, link };
+      },
+    };
+  }),
+  CyclesChanged: Effect.fnUntraced(function* ({ before, customerId, cycle }) {
+    const services = yield* CycleChanges.toldOf(customerId, Array.map(before, Struct.get("serviceId")));
+    // All of them have gone to somebody else meanwhile.
+    if (!Array.isReadonlyArrayNonEmpty(services)) return yield* new NotFound();
+    const { whole } = payerFrom(services[0].customer, yield* Taxes.now);
+    const says = yield* saysTaxes;
+    const { link, ...way } = yield* pageOfThings(Array.map(services, Struct.get("id")), []);
+    return {
+      ...way,
+      facts: (wording) => {
+        const { format, messages } = wording;
+        const cycles = messages.vocabulary.cycle;
+        const lines = Array.flatMap(services, (service) =>
+          Array.map(
+            Array.filter(before, ({ serviceId }) => serviceId === service.id),
+            ({ begins, cycle: former, price }) => {
+              const what = itemTaxable(service);
+              return {
+                description: namedFor(wording, wording.translate(itemName(service)), service),
+                amount: messages.mail.anotherCycle({
+                  now: priceWithTerm(wording, whole(price, what), former),
+                  next: says.whole(wording, whole(service.recurringAmount, what), cycle),
+                  begins: begins === null ? null : format.day(begins),
+                }),
+              };
+            },
+          ),
+        );
+        return { cycle: cycles[cycle], items: itemsOf(lines, messages), lines, link };
       },
     };
   }),
@@ -2727,8 +2772,18 @@ const abouts = {
   }),
   StaffTodo: Effect.fnUntraced(function* ({ todoId: id }) {
     const { read } = yield* Database;
-    const { about, dueOn, text, title, work } = yield* asked(
-      read.query.todos.findFirst({ where: { id, doneAt: { isNull: true } } }),
+    const { about, dueOn, steps, text, title, work } = yield* asked(
+      read.query.todos.findFirst({
+        where: { id, doneAt: { isNull: true } },
+        with: {
+          steps: {
+            where: { doneAt: { isNull: true } },
+            columns: { title: true },
+            with: { assignee: { columns: { name: true } } },
+            orderBy: { position: "asc" },
+          },
+        },
+      }),
     );
     const { href: link } = yield* Site.staffTodoPage(id);
     // Whoever has to do it reads it in any case. Who reads the log may not see what it is about.
@@ -2738,6 +2793,7 @@ const abouts = {
       facts: (wording) => ({
         todo: said(todoTitle(wording, titleOf(title, work))),
         details: said(text),
+        steps: Array.map(steps, (step) => ({ step: said(step.title), assignee: step.assignee?.name ?? "" })),
         dueOn: dueOn === null ? "" : wording.format.day(dueOn),
         link,
       }),

@@ -53,7 +53,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* go(page, "/admin/products?edit=new");
       yield* fill(page, "name.en", "Agency");
       yield* asked(() => page.getByRole("dialog").getByLabel("Product group").selectOption({ label: "Web hosting" }));
-      yield* fill(page, "price", "30");
+      yield* fill(page, "prices.0.price", "30");
       yield* press(page, "Create draft");
       yield* seen(page, "Draft, not in the store yet");
       assert.strictEqual(yield* inStore, 404);

@@ -12,6 +12,7 @@ import {
   installation,
   invoice,
   objection,
+  records,
   serverFields,
   suspension,
 } from "./records.ts";
@@ -37,6 +38,7 @@ export const messages: Messages = {
   mail,
   modules,
   objection,
+  records,
   report,
   rule,
   settings,

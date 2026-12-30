@@ -205,7 +205,7 @@ export const EndCustomer = Html.component({
                 {
                   key: "payout",
                   kind: titles.PayoutRequest,
-                  item: h.a.attr("href", StaffRoute.CustomerCredit.href({ params })).children(own.payout),
+                  item: h.a.attr("href", StaffRoute.CustomerBilling.href({ params })).children(own.payout),
                   state: null,
                   until: null,
                   next: null,

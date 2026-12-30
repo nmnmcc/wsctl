@@ -1,13 +1,9 @@
-/** The form for the rules of one section, and those of its fields that the first steps ask for as well. */
-import { Array, Equal, Option, Schema, SchemaIssue, Struct } from "effect";
+/** The form for the rules of one section. */
+import { Array, Equal, Option, Schema, Struct } from "effect";
 import { UiHttpApi } from "effect/ui";
-import type { Html } from "effect/ui/html";
 
-import { AddressFields, blankAddress } from "#components/Address";
-import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
-import type { CompanyRule } from "#domain/Health";
 import { misfits, Section, sectionOf, SettingsForm } from "#domain/Settings";
 import type { RuleName } from "#domain/SettingsVersions";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -74,18 +70,6 @@ export const SafeguardsForm = Form.about("SafeguardsForm", About, {
   command: DraftSafeguards,
   otherwise: SaveSafeguards,
 });
-/** Without them the first step stays open, so it does not end without them. */
-const demanded = (rule: CompanyRule) =>
-  Schema.makeFilter(
-    (rules: SettingsForm) => rules[rule] !== null || { path: [rule], issue: new SchemaIssue.MissingKey(undefined) },
-    { expected: "a value", problem: { _tag: "Missing" } },
-  );
-/** What the first steps ask for holds at once. */
-export const StepForm = Form.about("StepForm", About, {
-  input: SettingsForm.check(demanded("companyEmail"), demanded("companyAddress")),
-  command: SaveSettings,
-  args: all,
-});
 /** What is begun with its rules, which hold at once. */
 export const BeginForm = Form.about("BeginForm", About, { input: SettingsForm, command: SaveSettings, args: all });
 
@@ -104,34 +88,4 @@ export const misfitIn = ({ messages }: Pick<Wording, "messages">, values: Values
         ({ reason }) => messages.rule[reason],
       ),
     );
-};
-
-/** Whose name stands on every invoice and in every mail. */
-export const identityFields = <M>(
-  h: Html.H<M>,
-  words: Wording,
-  texts: Pick<StaffTexts, "settings">,
-  fields: Fields.Fields<M, Values>,
-  {
-    isDemanded,
-    region,
-  }: {
-    /** Where most of those who read the pages are. */
-    readonly region: Parameters<typeof blankAddress>[0];
-    /** Whether the address for mails has to be there as well. The form alone only knows once the rest of it is right. */
-    readonly isDemanded: boolean;
-  },
-) => {
-  const { cell } = fields;
-  const said = saying(texts);
-  return {
-    name: fields.text(cell("companyName"), said("companyName")),
-    email: fields.optionalText(cell("companyEmail"), { ...said("companyEmail"), type: "email", isDemanded }),
-    address: fields.switched(
-      cell("companyAddress"),
-      { ...said("companyAddress"), start: blankAddress(region) },
-      (address) => AddressFields(h, words, fields, address),
-    ),
-    taxId: fields.text(cell("companyTaxId"), said("companyTaxId")),
-  };
 };

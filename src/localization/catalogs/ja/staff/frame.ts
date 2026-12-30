@@ -25,6 +25,7 @@ export const frame: StaffTexts["frame"] = {
     proposals: "提案済みの有償作業を削除",
     customer: (name: string) => `新しい顧客 ${name}`,
     renewal: (service: string, day: string) => `${service} の請求書、${day}`,
+    billing: (day: string) => `${day} 発行の請求書`,
   },
   related: "関連",
   areas: {
@@ -65,7 +66,9 @@ export const frame: StaffTexts["frame"] = {
     todo: "タスク",
     event: "予定",
     note: "メモ",
+    unentered: "サーバーとレジストラから引き継ぐ",
   },
+  manual: "マニュアル",
   forbidden: {
     needed: "必要な権限",
     role: "役割",
@@ -93,6 +96,7 @@ export const frame: StaffTexts["frame"] = {
   },
   waiting: (count) => `未対応：${count} 件`,
   closed: "顧客向けページは閉鎖中",
+  unopened: "顧客向けページは公開準備中",
   looking: {
     as: (role) => `役割 ${role}、閲覧のみ`,
     end: "終了",

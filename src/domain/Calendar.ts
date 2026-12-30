@@ -3,7 +3,7 @@ import { DateTime, Option, Predicate, Schema } from "effect";
 
 import { addDays, addMonths, CalendarDate, dayOfMonth, daysUntil, isAfter, isBefore } from "./CalendarDate.ts";
 import { atMinute, ClockTime, minuteOf } from "./ClockTime.ts";
-import { ScheduledTask } from "./DailySchedule.ts";
+import { furthest, ScheduledTask } from "./DailySchedule.ts";
 import { DailySubject } from "./DailyWork.ts";
 import { CalendarEventId, DailyRunId, DomainId, NetworkIssueId, ServerId, StaffNoteId, TaxReturnId } from "./Ids.ts";
 import type { Permission } from "./Permission.ts";
@@ -238,12 +238,6 @@ export const needsOfKind: Readonly<Record<CalendarKind, Permission | "any">> = {
   renewal: "services",
 };
 
-/** How many times ahead the calendar tells what the daily work will do. The further away, the less of it comes true. */
-export const foretold = 14;
-
-/** Six weeks, which is the most that a month needs. */
-const longest = 42;
-
 export const CalendarWindow = Schema.Struct({
   from: CalendarDate,
   to: CalendarDate,
@@ -255,7 +249,7 @@ export const CalendarWindow = Schema.Struct({
   ),
 }).check(
   fitting("to", "end_after_start", ({ from, to }) => !isBefore(to, from)),
-  fitting("to", "six_weeks", ({ from, to }) => daysUntil(from, to) < longest),
+  fitting("to", "six_weeks", ({ from, to }) => daysUntil(from, to) < furthest),
 );
 export type CalendarWindow = typeof CalendarWindow.Type;
 

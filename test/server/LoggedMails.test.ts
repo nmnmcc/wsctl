@@ -109,8 +109,12 @@ layer(office, { buildPerTest: true })("The log of mails", (test) => {
           }),
         ),
       );
+      const step = { todoId, title: "Write to Ada", position: 0, assigneeId: grace };
+      yield* operation(Writer.use((writer) => writer.insert(tables.todoSteps).values(step)));
       yield* Post.deliver({ _tag: "Person", person: { _tag: "Admin", id: grace } }, { _tag: "StaffTodo", todoId });
-      assert.include((yield* Post.onlyLetter).text, "Ada cannot pay");
+      const { text } = yield* Post.onlyLetter;
+      assert.include(text, "Ada cannot pay");
+      assert.include(text, "Write to Ada · Grace");
       const [kept] = yield* Database.use(({ read }) => read.query.emailLogs.findMany());
       assert.notInclude(kept?.subject, "Ada");
       assert.notInclude(kept?.body, "Ada");

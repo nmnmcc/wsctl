@@ -1,11 +1,13 @@
 import { Array } from "effect";
 
-import type { RecordKind, TicketChange } from "#domain/Activity";
+import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
+import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
 import type { Messages } from "../../Messages.ts";
@@ -116,6 +118,12 @@ const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
 /** With what somebody signed in, if that is known. */
 const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string =>
   Array.isReadonlyArrayEmpty(ways) ? "" : ` (${list(Array.map(ways, (way) => vocabulary.signInWay[way]))})`;
+
+/** With what somebody signed up, and which website had led them here. */
+const signedUpWith = ({ host }: Format, { from, way }: SignUp): string => {
+  const name = firstWay(way, vocabulary.signInWay);
+  return from === null ? name : `${name}, via ${host(from)}`;
+};
 
 /** What somebody has mails about that concerns how they sign in. */
 const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
@@ -512,7 +520,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketsClaimed: ({ tickets }) => `Added earlier tickets to the account: ${format.list(tickets)}`,
   TicketClosed: ({ ticket }) => `Closed ticket ${ticket}`,
   TicketReopened: ({ ticket }) => `Reopened ticket ${ticket}`,
-  AccountCreated: () => "Created the account",
+  AccountCreated: ({ signUp }) =>
+    signUp === undefined ? "Created the account" : `Created the account (${signedUpWith(format, signUp)})`,
   AccountClosed: () => "Closed the account",
   ClosurePlanned: ({ closesOn, erasesOn }) =>
     erasesOn === null
@@ -643,13 +652,19 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoEdited: ({ todo }) => `Edited the to-do “${todo}”`,
   TodoHanded: ({ from, to, todo }) => {
     if (to === null)
-      return from === null ? `Left the to-do “${todo}” unassigned` : `Unassigned the to-do “${todo}” from ${from}`;
+      return from === null ? `Left the to-do “${todo}” unassigned` : `Unassigned the to-do “${todo}” from ${from.name}`;
     return from === null
-      ? `Assigned the to-do “${todo}” to ${to}`
-      : `Reassigned the to-do “${todo}” from ${from} to ${to}`;
+      ? `Assigned the to-do “${todo}” to ${to.name}`
+      : `Reassigned the to-do “${todo}” from ${from.name} to ${to.name}`;
   },
   TodoDone: ({ todo }) => `Marked the to-do “${todo}” as done`,
   TodoReopened: ({ todo }) => `Marked the to-do “${todo}” as not done`,
+  TodoStepHanded: ({ from, step, to, todo }) => {
+    if (to === null) return `Left the step “${step}” of the to-do “${todo}” to whoever does the rest`;
+    return from === null
+      ? `Assigned the step “${step}” of the to-do “${todo}” to ${to.name}`
+      : `Reassigned the step “${step}” of the to-do “${todo}” from ${from.name} to ${to.name}`;
+  },
   TodoStepDone: ({ step, todo }) => `Marked the step “${step}” of the to-do “${todo}” as done`,
   TodoStepReopened: ({ step, todo }) => `Marked the step “${step}” of the to-do “${todo}” as not done`,
   TodoRemoved: ({ todo }) => `Deleted the to-do “${todo}”`,
@@ -710,8 +725,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   JobRetried: ({ task, subject }) => `Retried a failed job: ${vocabulary.task[task]} (${subject})`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]} (${subject})`;
-    if (to === null) return from === null ? `Left work unassigned: ${work}` : `Unassigned work from ${from}: ${work}`;
-    return from === null ? `Assigned work to ${to}: ${work}` : `Reassigned work from ${from} to ${to}: ${work}`;
+    if (to === null)
+      return from === null ? `Left work unassigned: ${work}` : `Unassigned work from ${from.name}: ${work}`;
+    return from === null
+      ? `Assigned work to ${to.name}: ${work}`
+      : `Reassigned work from ${from.name} to ${to.name}: ${work}`;
   },
   WorkScheduled: ({ dueOn, kind, subject }) =>
     dueOn === null
@@ -815,7 +833,7 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
       )}`
     : deed;
 
-const records: Readonly<Record<RecordKind, string>> = {
+export const records: Messages["records"] = {
   admin: "administrator",
   affiliate: "affiliate",
   announcement: "announcement",

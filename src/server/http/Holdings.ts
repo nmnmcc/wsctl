@@ -13,6 +13,7 @@ import type { DomainId, ServiceId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
 
 import * as CustomerProducts from "../CustomerProducts.ts";
+import * as CycleChanges from "../CycleChanges.ts";
 import { Database } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import * as Domains from "../Domains.ts";
@@ -24,7 +25,6 @@ import * as Provisioning from "../Provisioning.ts";
 import * as Registration from "../Registration.ts";
 import * as Services from "../Services.ts";
 import * as Several from "../Several.ts";
-import * as Upgrades from "../Upgrades.ts";
 import { permitted } from "./Access.ts";
 import { explained } from "./Elsewhere.ts";
 
@@ -59,12 +59,6 @@ const onService = (wanted: HoldingsWork) => (id: ServiceId) => {
           Effect.as(sparing(service, service.nextInvoice, amount), { recurringAmount: agree(amount) }),
         ),
       GuaranteePrice: ({ until }) => ofRecurring(() => Effect.succeed({ priceGuaranteedUntil: until })),
-      Cycle: ({ amount, cycle }) =>
-        ofRecurring((service) =>
-          amount === null
-            ? Effect.map(Upgrades.listedIn(service, cycle), (recurringAmount) => ({ cycle, recurringAmount }))
-            : Effect.succeed({ cycle, recurringAmount: agree(amount) }),
-        ),
       NextDue: ({ on }) => ofRecurring(() => Effect.succeed(Services.dueOn(on))),
       Spare: ({ until }) => revise(() => Effect.succeed({ spareUntil: until })),
       Panel: ({ work }) =>
@@ -99,7 +93,6 @@ const onDomain = (wanted: HoldingsWork) => (id: DomainId) => {
           Effect.as(sparing(domain, domain.nextInvoice, amount), { recurringAmount: agree(amount) }),
         ),
       GuaranteePrice: ({ until }) => revise({ priceGuaranteedUntil: until }),
-      Cycle: () => unfit,
       NextDue: ({ on }) => revise(Domains.dueOn(on)),
       Spare: () => unfit,
       Panel: () => unfit,
@@ -110,10 +103,6 @@ const onDomain = (wanted: HoldingsWork) => (id: DomainId) => {
     });
   });
 };
-
-/** Whether it says what something costs, in a currency that nobody has named. */
-const hasAmount = (wanted: HoldingsWork) =>
-  wanted._tag === "Price" || (wanted._tag === "Cycle" && wanted.amount !== null);
 
 /** An amount is in the currency of the accounts, so they must have the same one. */
 const inOneCurrency = Effect.fnUntraced(function* (chosen: Pick<HoldingsOrder, "domains" | "services">) {
@@ -132,7 +121,7 @@ const inOneCurrency = Effect.fnUntraced(function* (chosen: Pick<HoldingsOrder, "
 
 /** Each one is an operation by itself, so that one that refuses keeps no other from it. */
 export const work = Effect.fn("Holdings.work")(function* ({ domains, services, work: wanted }: HoldingsOrder) {
-  if (hasAmount(wanted)) yield* inquiry(inOneCurrency({ domains, services }));
+  if (wanted._tag === "Price") yield* inquiry(inOneCurrency({ domains, services }));
   const refused: HoldingsRefusals = [
     ...(yield* Several.each(services, onService(wanted))),
     ...(yield* Several.each(domains, onDomain(wanted))),
@@ -151,6 +140,9 @@ export const HoldingsLive = HttpApiBuilder.group(Api, "holdings", (handlers) =>
     ofCustomer: ({ params, query }) => inquiry(CustomerProducts.list(params.id, query)),
     summary: ({ params, query }) => inquiry(CustomerProducts.summary(params.id, query)),
     work: ({ payload }) => Effect.andThen(permitted(needOfWork(payload.work)), work(payload)),
+    cycleOffers: ({ query }) => inquiry(CycleChanges.offers(query)),
+    foreseeCycles: ({ payload }) => CycleChanges.foresee(payload),
+    changeCycles: ({ payload }) => Effect.asVoid(operation(CycleChanges.change(payload))),
     withService: ({ params }) =>
       Effect.flatMap(mayMoveTickets, (mayMove) => inquiry(Holdings.withService(params.id, mayMove))),
     withDomain: ({ params }) =>

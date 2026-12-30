@@ -198,6 +198,8 @@ export const SavedViews = Html.component({
     label: Schema.String,
     tabs: Schema.Array(Tab),
     list: ViewedList,
+    /** Another list that is shown under the same title. The views of both stand side by side. */
+    other: Schema.optionalKey(ViewedList),
     /** What the list is asked now, or null beside something else that belongs to it. */
     asked: Schema.NullOr(ViewConditions),
     /** What it can be asked. */
@@ -212,6 +214,10 @@ export const SavedViews = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     views: { query: ListViews, args: ({ props: { list } }) => ({ query: { list } }) },
+    others: {
+      query: ListViews,
+      args: ({ props: { other } }) => (other === undefined ? undefined : { query: { list: other } }),
+    },
     roles: {
       query: ListRoleNames,
       args: ({ props: { saving }, reads: { visit } }) =>
@@ -243,7 +249,9 @@ export const SavedViews = Html.component({
       const { texts, visit, words } = h.reads;
       const { views: own } = texts;
       const { as, asked, label, parts, saving, tabs } = h.props;
-      const views = Option.getOrElse(AsyncResult.value(h.queries.views), Array.empty);
+      const views = Array.flatMap([h.queries.views, h.queries.others], (found) =>
+        Option.getOrElse(AsyncResult.value(found), Array.empty<SavedViewEntry>),
+      );
       const roles = Option.getOrElse(AsyncResult.value(h.queries.roles), Array.empty);
       const isShown = ({ conditions }: SavedViewEntry) => Equal.equals(conditions, asked);
       const shown = Array.findFirst(views, isShown);

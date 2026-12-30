@@ -45,6 +45,8 @@ export const Missing = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, ways: Ways },
+  /** What else is known of what is not there. */
+  slots: ["known"],
 }).make({
   init: () => null,
   update: ($) => $.model,
@@ -61,6 +63,7 @@ export const Missing = Html.component({
             state: ways.about !== null && Status(h, "bad", common.notThere),
             about: h.code(ways.path),
           }),
+          h.slots.known,
           ways.search !== null && Find(h, words, ways.search),
           h.div.class("row").children(...Array.map(ways.links, (link) => LinkButton(h, { ...link }).key(link.href))),
         ),

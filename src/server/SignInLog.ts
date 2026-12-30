@@ -9,6 +9,7 @@ import type { SignInWay } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { countryOfAddress } from "./NetworkCountries.ts";
 
 const { activities } = tables;
 
@@ -44,7 +45,7 @@ export const recent = Effect.fn("SignInLog.recent")(function* (person: Person) {
   const { read } = yield* Database;
   const { activity, createdAt, id, ip } = activities;
   const found = yield* read
-    .select({ id, activity, ip, at: createdAt })
+    .select({ id, activity, ip, country: countryOfAddress(ip), at: createdAt })
     .from(activities)
     .where(and(isAbout(person), inArray(tag, ["SignedIn", "SignInFailed"])))
     .orderBy(desc(id))

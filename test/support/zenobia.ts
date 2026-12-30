@@ -32,6 +32,7 @@ import * as Support from "#server/Support";
 
 import { payByBank } from "./bank.ts";
 import * as Desk from "./desk.ts";
+import { kept } from "./mail.ts";
 import { blank } from "./projects.ts";
 import * as World from "./world.ts";
 
@@ -53,10 +54,9 @@ export const logMail = (customerId: CustomerId | null, address: Email, message: 
         message: message._tag,
         kind: "general",
         names: yield* JobStore.namesOf({ _tag: "Mail", id: mailId, recipient, message }),
-        recipient: address,
+        ...kept(address),
         language: "en",
         subject: "About Zenobia Quill",
-        body: "",
         content: customerId === null ? null : message,
       });
     }),

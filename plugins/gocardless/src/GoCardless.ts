@@ -235,6 +235,7 @@ const explain = ({ error }: typeof Problem.Type) => ({
 export const gocardless = Gateway.make({
   settings: Settings,
   means: "debit",
+  charges: true,
   // GoCardless sends all of its events, as nobody chooses them there.
   notifications: { events: [], before: "webhookSecret" },
   open: Effect.fnUntraced(function* (settings) {

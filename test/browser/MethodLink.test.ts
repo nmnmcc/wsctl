@@ -1,6 +1,6 @@
 /** How staff ask a customer for a payment method with a link, and what whoever has the link sees. */
 import { assert, layer } from "@effect/vitest";
-import { Effect, Redacted } from "effect";
+import { Effect, Redacted, String } from "effect";
 
 import { given } from "#demo/Browser";
 import { AccountInput } from "#domain/Modules";
@@ -21,13 +21,13 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A payment 
       const problems = listenTo(page);
       const main = page.locator("main");
       const front = page.locator("dialog[open]");
-      const methods = at(`/admin/customers/${id}/payment-methods`);
+      const methods = at(`/admin/customers/${id}/billing`);
       yield* asked(() => page.setViewportSize(wide));
 
       // As long as no provider keeps any, there is nothing to add.
       yield* asked(() => page.goto(methods, { waitUntil: "networkidle" }));
       yield* settled(page);
-      assert.strictEqual(yield* asked(() => main.getByRole("link", { name: "New payment method" }).count()), 0);
+      assert.strictEqual(yield* asked(() => main.getByRole("link", { name: "New: Payment method" }).count()), 0);
       yield* staff.connections.saveAccount({
         params: { kind: "gateway", name: "stripe" },
         payload: yield* given(AccountInput, {
@@ -42,11 +42,22 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A payment 
       });
       yield* offer("stripe");
 
+      // What it keeps is for Stripe to say, which nobody asks here.
+      yield* asked(() =>
+        page.route("**/method-link/kinds", (route) =>
+          route.fulfill({ json: [{ gateway: "stripe", kinds: ["card", "ach"] }] }),
+        ),
+      );
       yield* asked(() => page.goto(methods, { waitUntil: "networkidle" }));
       yield* settled(page);
-      yield* asked(() => main.getByRole("link", { name: "New payment method" }).click());
+      yield* asked(() => main.getByRole("link", { name: "New: Payment method" }).click());
       yield* asked(() => front.getByRole("radio", { name: "Send link" }).waitFor());
       yield* asked(() => front.getByText("€61.00").waitFor());
+      const card = front.getByRole("checkbox", { name: "Card" });
+      const ach = front.getByRole("checkbox", { name: "Bank account (ACH)" });
+      assert.isTrue(yield* asked(() => card.isChecked()));
+      yield* asked(() => ach.uncheck());
+      assert.isTrue(yield* asked(() => card.isChecked()));
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(narrow));
       assert.deepStrictEqual(yield* cutOff(page), []);
@@ -54,8 +65,20 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A payment 
       yield* asked(() => front.getByRole("radio", { name: /Stripe/ }).check());
       yield* asked(() => front.getByRole("button", { name: "Continue to the payment provider" }).waitFor());
       yield* asked(() => front.getByRole("radio", { name: "Send link" }).check());
+      yield* asked(() => ach.uncheck());
       yield* asked(() => front.getByRole("checkbox").last().uncheck());
-      yield* asked(() => front.getByRole("button", { name: "Send link" }).click());
+      const [sent] = yield* Effect.all(
+        [
+          asked(() =>
+            page.waitForRequest(
+              (request) => request.method() === "POST" && String.endsWith("/method-link")(request.url()),
+            ),
+          ),
+          asked(() => front.getByRole("button", { name: "Send link" }).click()),
+        ],
+        { concurrency: "unbounded" },
+      );
+      assert.include(sent.postData() ?? "", '"kinds":["card"]');
       yield* asked(() => front.waitFor({ state: "detached" }));
       yield* asked(() => main.getByText(/^Link sent to marta@example.com/).waitFor());
 

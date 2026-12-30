@@ -179,6 +179,9 @@ text. With 0 they do not. In the meantime visitors read the start, the end, your
 email address, or are sent to the address in **Forward to**. Programs and search engines are told that it is for a while
 (status 503) and when to come back, so nothing gets lost there.
 
+A new installation begins like that, and says that it is not open yet instead, until you press **Open the store** on the page of
+the [first steps](first-steps.md) or **Open the pages** here.
+
 Staff who are signed in see all pages as before, with a note that others do not. So you can try out what you have changed. The
 API, jobs, mails, payments and the health check go on. **Past closings** has the last 20, with how long each took.
 
@@ -284,7 +287,7 @@ reached from outside for that. How to change what mails say is in [Mail](mail.md
 Documents are black on white, whatever colour your pages have. The address of the customer stands where the window of an
 envelope is, and two short lines at the edge say where to fold the sheet. Beside it are the facts, such as the days, the
 period of supply, the tax number of the customer and the [custom fields](fields.md) that invoices print. The foot of
-every page has your name, address, tax number, number in the trade register and email address.
+every page has your name, address, tax number, number in the trade register, email address and phone number.
 
 **Settings → Documents** has what is printed on every invoice and quote besides its figures:
 
@@ -292,8 +295,8 @@ every page has your name, address, tax number, number in the trade register and 
   countries of Central and South America, and A4 for all others.
 - **Width of the logo** in millimetres. The logo is the one for mails and documents, or that of the pages if it is no SVG.
   It is made narrower if it would be higher than 25 mm. Without a logo your name stands there.
-- **Header text**, on the first page beside the logo. Without one the address of your installation and your email
-  address stand there.
+- **Header text**, on the first page beside the logo. Without one your website and your email address stand there. As long
+  as **Company website** in **Settings → Company details** is empty, it is the address of your installation.
 - **Footer text** of every page, below your tax number. Many countries want the court of registration or the
   directors on the letters of a company. That belongs there.
 - **Bank account on documents**: as long as something is to be paid, an invoice says beside its total where to send the money

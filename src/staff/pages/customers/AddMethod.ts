@@ -1,5 +1,6 @@
 /** The form in front of the payment methods of a customer that adds one: asked for with a link, or given here at once. */
 import { Array, Option, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -14,10 +15,9 @@ import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { CustomerId } from "#domain/Ids";
-import { MethodLinkInput, MethodLinkView } from "#domain/MethodLinks";
+import { type KeepingKinds, MethodLinkInput, MethodLinkView } from "#domain/MethodLinks";
 import { GatewayName } from "#domain/Modules";
-import { LinkDays } from "#domain/PaymentLinks";
-import { Element, Keeping } from "#domain/Payments";
+import { Element, Keeping, type KeptKind } from "#domain/Payments";
 import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
@@ -30,6 +30,11 @@ export class GetMethodLink extends UiHttpApi.QueryService<GetMethodLink>()("staf
   ...queries,
   group: "staffBilling",
   endpoint: "methodLink",
+}) {}
+class ListMethodKinds extends UiHttpApi.QueryService<ListMethodKinds>()("staff/ListMethodKinds", {
+  ...queries,
+  group: "staffBilling",
+  endpoint: "methodKinds",
 }) {}
 class SendMethodLink extends UiHttpApi.CommandService<SendMethodLink>()("staff/SendMethodLink", {
   ...commands,
@@ -44,14 +49,15 @@ class KeepPayMethod extends UiHttpApi.CommandService<KeepPayMethod>()("staff/Kee
 }) {}
 
 const LinkForm = Form.about("MethodLinkForm", CustomerId, {
-  input: Schema.Struct({
-    ...MethodLinkInput.fields,
-    days: Schema.FiniteFromString.pipe(Schema.decodeTo(LinkDays)),
-  }),
+  input: MethodLinkInput,
   command: SendMethodLink,
   args: (payload, id) => ({ params: { id }, payload }),
-  backTo: (id) => StaffRoute.CustomerPayMethods.href({ params: { id } }),
+  backTo: (id) => StaffRoute.CustomerBilling.href({ params: { id } }),
 });
+
+/** The kinds that can be left with some providers, if there is something to choose from. */
+const kindsWith = (all: ReadonlyArray<KeepingKinds>, gateways: ReadonlyArray<GatewayName>): ReadonlyArray<KeptKind> =>
+  Array.dedupe(Array.flatMap(all, ({ gateway, kinds }) => (Array.contains(gateways, gateway) ? kinds : [])));
 
 /** Asks for one in a mail, and says what is charged to it. */
 const AskByLink = Html.component({
@@ -65,6 +71,7 @@ const AskByLink = Html.component({
       query: GetBelongings,
       args: ({ props: { id } }) => ({ payload: { _tag: "Customer", id } as const }),
     },
+    kinds: { query: ListMethodKinds, args: ({ props: { id } }) => ({ params: { id } }) },
   },
 })
   .make({
@@ -75,14 +82,15 @@ const AskByLink = Html.component({
       const { format, messages } = words;
       const { payMethods: own } = texts.customers;
       const { asked, id } = h.props;
-      return Loaded(h, words, h.queries.belongings, ({ people }) =>
+      return Loaded(h, words, AsyncResult.all([h.queries.belongings, h.queries.kinds]), ([{ people }, allKinds]) =>
         LinkForm(h, {
           props: {
             subject: id,
             initial: {
               to: { _tag: "Owner" },
-              days: "7",
+              days: 7,
               gateways: asked.gateways,
+              kinds: null,
               invoices: Array.map(asked.invoices, Struct.get("id")),
               isFirst: true,
               isAutomatic: asked.isAutomatic,
@@ -91,7 +99,9 @@ const AskByLink = Html.component({
           },
           view: (form) => {
             const fields = Fields.of(h, words, form);
-            const { invoices, to } = form.whole.value;
+            const { days, gateways, invoices, to } = form.whole.value;
+            const kinds = kindsWith(allKinds, gateways);
+            const kind = fields.cell("kinds");
             const reader = Array.findFirst(people, ({ addressee }) => keyOf(addressee) === keyOf(to));
             const charged = Array.filter(asked.invoices, (invoice) => Array.contains(invoices, invoice.id));
             return fields.form(
@@ -111,17 +121,25 @@ const AskByLink = Html.component({
                     },
                     { label: texts.logs.mails.to, options: peopleIn(texts, people) },
                   ),
-                  fields.select(fields.cell("days"), {
+                  fields.integer(fields.cell("days"), {
                     label: own.lasting,
-                    options: Array.map(LinkDays.literals, (days) => ({ value: `${days}`, label: format.days(days) })),
+                    unit: texts.setup.settings.units.days(format.count(days)),
                   }),
                 ),
               ),
               asked.gateways.length > 1 &&
-                fields.checks(fields.cell("gateways"), {
-                  label: messages.common.payMethods.way,
-                  options: Array.map(asked.gateways, (value) => ({ value, label: moduleName(value, words.naming) })),
-                }),
+                fields.checks(
+                  { ...fields.cell("gateways"), set: (next) => ({ ...form.whole.value, gateways: next, kinds: null }) },
+                  {
+                    label: messages.common.payMethods.way,
+                    options: Array.map(asked.gateways, (value) => ({ value, label: moduleName(value, words.naming) })),
+                  },
+                ),
+              Array.isReadonlyArrayNonEmpty(kinds) &&
+                fields.checks(
+                  { ...kind, value: kind.value ?? kinds },
+                  { label: own.kind, options: Array.map(kinds, (value) => ({ value, label: own.kinds[value] })) },
+                ),
               Array.isReadonlyArrayNonEmpty(asked.invoices) &&
                 fields.checks(fields.cell("invoices"), {
                   label: own.charged,
@@ -147,14 +165,14 @@ const AskByLink = Html.component({
                   }),
                 })),
               ]),
-              fields.finish(own.byLink, StaffRoute.CustomerPayMethods.href({ params: { id } })),
+              fields.finish(own.byLink, StaffRoute.CustomerBilling.href({ params: { id } })),
             );
           },
         }),
       );
     },
   })
-  .pipe(Component.provide([GetBelongings.layer, SendMethodLink.layer]));
+  .pipe(Component.provide([GetBelongings.layer, ListMethodKinds.layer, SendMethodLink.layer]));
 
 const OpenButton = Action.make("OpenProviderForm", Schema.Struct({ id: CustomerId, gateway: GatewayName }), {
   command: KeepPayMethod,

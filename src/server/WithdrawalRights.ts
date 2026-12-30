@@ -195,7 +195,7 @@ const toldOf = (
           [
             ...Array.map([settings.companyName, ...companyLines(settings, language)], Markdown.escaped),
             settings.companyEmail === null ? "" : `<${settings.companyEmail}>`,
-            Markdown.escaped(settings.invoicePhone ?? ""),
+            Markdown.escaped(settings.companyPhone ?? ""),
           ],
           String.isNonEmpty,
         ),

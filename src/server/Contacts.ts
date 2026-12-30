@@ -7,6 +7,7 @@ import {
   type ContactDetails,
   type ContactInput,
   contactName,
+  type CustomerEdit,
   type Invitation,
   kindsOfAccount,
   type MailChoice,
@@ -30,13 +31,14 @@ import { includes } from "#domain/Permission";
 import { AccountMailKind, ContactPermission, type ContactState, isOpenDomain, isOpenService } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
-import { Actor, seenAs } from "./Actor.ts";
+import { Actor, byStaff, seenAs } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Invitations from "./Invitations.ts";
+import { mail } from "./Jobs.ts";
 import { requireOffered } from "./Languages.ts";
 import { refuse } from "./Ledger.ts";
-import { isTwoStep, requireProvenActor } from "./Logins.ts";
+import { isTwoStep, meansOf, requireProvenActor, withMeans } from "./Logins.ts";
 import { Account, asked, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Payer from "./Payer.ts";
 import { verifyChange, verifyPlace } from "./Places.ts";
@@ -131,6 +133,24 @@ const requireGrantable = Effect.fnUntraced(function* (rights: Rights) {
     : yield* refuse("website_unknown");
 });
 
+/** Invites somebody whom nobody had let in. If that was staff, the owner hears whom they get into the account. */
+const letIn = Effect.fnUntraced(function* (
+  contact: Pick<Contact, "customerId" | "email" | "id" | "name">,
+  rights: Rights,
+) {
+  yield* Invitations.send(contact);
+  if (!byStaff(yield* Actor)) return;
+  yield* mail(
+    { _tag: "Owner", customerId: contact.customerId },
+    {
+      _tag: "MemberInvited",
+      customerId: contact.customerId,
+      name: contactName(contact),
+      permissions: rights.permissions,
+    },
+  );
+});
+
 /** Says what a contact may do from now on, or that they get mails and nothing else. Nobody says it of themselves. */
 const setRights = Effect.fnUntraced(function* (before: Contact, rights: Rights | null) {
   if (Equal.equals(before.rights, rights)) return undefined;
@@ -154,7 +174,7 @@ const setRights = Effect.fnUntraced(function* (before: Contact, rights: Rights |
     .update(contacts)
     .set({ ...anew, copies })
     .where(eq(contacts.id, before.id));
-  return Predicate.isNull(before.rights) ? yield* Invitations.send(before) : undefined;
+  return Predicate.isNull(before.rights) ? yield* letIn(before, rights) : undefined;
 });
 
 /** What a member may do with these permissions besides, if whoever acts can let them. Nobody lets themselves do more. */
@@ -188,7 +208,7 @@ export const add = Effect.fn("Contacts.add")(function* (input: ContactInput) {
     ),
   );
   yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: contactName(input) });
-  if (Predicate.isNotNull(input.rights)) yield* Invitations.send(contact);
+  if (Predicate.isNotNull(input.rights)) yield* letIn(contact, input.rights);
   return contact.id;
 });
 
@@ -288,11 +308,18 @@ export const editRights = Effect.fn("Contacts.editRights")(function* (id: Contac
 
 /** Has invoices written to a contact from now on, or to the customer again. */
 export const choosePayer = Effect.fn("Contacts.choosePayer")(function* (id: ContactId | null) {
+  if ((yield* Account).customer.payerId === id) return undefined;
   const payer = Predicate.isNull(id) ? null : yield* contactOf(id);
   if (payer?.address === null) return yield* refuse("payer_without_address");
   yield* requireUnlocked;
   yield* Accounts.update({ payerId: id });
   return yield* auditAccount({ _tag: "PayerChanged", payer: payer?.name ?? null });
+});
+
+/** Changes what is written down about an account, with whom its invoices are written to. */
+export const editAccount = Effect.fn("Contacts.editAccount")(function* ({ payerId, ...facts }: CustomerEdit) {
+  if (payerId !== undefined) yield* choosePayer(payerId);
+  yield* Accounts.edit(facts);
 });
 
 /** The same as a part of what is said of a contact. It is for those who may change what the account says of its customer. */
@@ -346,7 +373,7 @@ export const list = Effect.gen(function* () {
     orderBy: { name: "asc", id: "asc" },
     columns: { customerId: false },
     with: {
-      user: { columns: { totpSecret: true }, with: { passkeys: { columns: { id: true } } } },
+      user: { columns: { totpSecret: true, passwordHash: true }, with: withMeans },
       invitation: { columns: { expiresAt: true, inviterId: true } },
     },
   });
@@ -356,6 +383,7 @@ export const list = Effect.gen(function* () {
     state: stateOf(contact, invitation !== null && standsFor(invitation, contact), today),
     isPayer: contact.id === customer.payerId,
     isTwoStep: Predicate.isNotNullish(user) && isTwoStep(user),
+    ...(Predicate.isNullish(user) ? { ways: [], signInWith: [] } : meansOf(user)),
   }));
 }).pipe(Effect.withSpan("Contacts.list"));
 

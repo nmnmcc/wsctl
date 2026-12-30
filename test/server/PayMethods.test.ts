@@ -221,7 +221,7 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       const { id } = yield* World.addCustomer();
       yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "The card was declined." }));
       const refused = yield* back(id, "?session=tok_1", "staff");
-      assert.isTrue(String.endsWith(`/admin/customers/${id}/payment-methods?kept=failed`)(refused.location));
+      assert.isTrue(String.endsWith(`/admin/customers/${id}/billing?kept=failed`)(refused.location));
       yield* Ref.set(trouble, World.unreachable);
       assert.isTrue(
         String.endsWith(`/payment-methods?account=${id}&kept=pending`)((yield* back(id, "?session=tok_1")).location),

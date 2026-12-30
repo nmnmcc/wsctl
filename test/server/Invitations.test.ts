@@ -3,6 +3,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Deferred, Effect, Fiber, Option, Redacted, Ref, Schema, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
+import type { ContactInput } from "#domain/Accounts";
 import { Refused } from "#domain/Errors";
 import type { ContactId, CustomerId, UserId } from "#domain/Ids";
 import { Email } from "#domain/Text";
@@ -191,6 +192,33 @@ layer(World.layer, { buildPerTest: true })("An invitation", (test) => {
       assert.strictEqual(yield* outcome(follow(link).pipe(asGuest)), "users_email_taken");
       // Nothing of it is left, and the link still works.
       assert.strictEqual(yield* accept(ownerId, yield* enter(ownerId), link), "done");
+    }),
+  );
+
+  test.effect("is told to the owner if staff invite somebody, and not if they do it themselves", () =>
+    Effect.gen(function* () {
+      const { id: customerId, ownerId } = yield* World.addCustomer();
+      const byStaff = Desk.asAdmin(yield* Desk.addAdmin("Joan"));
+      const told = Effect.andThen(World.work, World.mailsOf("MemberInvited"));
+      const add = (email: string, rights: ContactInput["rights"]) =>
+        World.onAccount(customerId, Contacts.add({ ...contact, email: Email.make(email), rights }));
+
+      yield* add("own@example.org", contact.rights).pipe(asUser(ownerId));
+      const reader = yield* add("copies@example.org", null).pipe(byStaff);
+      assert.strictEqual(yield* told, 0);
+
+      yield* add("member@example.org", contact.rights).pipe(byStaff);
+      assert.strictEqual(yield* told, 1);
+      // Somebody who only got mails is let in later, and what they may do then changes once more.
+      const change = (rights: ContactInput["rights"]) =>
+        World.onAccount(
+          customerId,
+          Contacts.editAll(reader, { ...contact, email: Email.make("copies@example.org"), rights }),
+        );
+      yield* change(World.rightsTo("billing")).pipe(byStaff);
+      assert.strictEqual(yield* told, 2);
+      yield* change(World.rightsTo("support")).pipe(byStaff);
+      assert.strictEqual(yield* told, 2);
     }),
   );
 

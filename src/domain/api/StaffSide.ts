@@ -54,8 +54,11 @@ export const openapiPath = "/api/openapi.json";
 /** The same for one side only, as a client for all calls is large and most programs need those for staff. */
 export const openapiPaths = { staff: "/api/openapi/staff.json", customers: "/api/openapi/customers.json" } as const;
 
-/** The same for people, with an example of each call. It is on the website, as no installation has the manual. */
-export const referenceAddress = "https://nmnmcc.github.io/wsctl/docs/api/reference/";
+/** The manual. It is on the website, as no installation has it. */
+export const manualAddress = "https://nmnmcc.github.io/wsctl/docs/";
+
+/** The same calls for people, with an example of each. */
+export const referenceAddress = `${manualAddress}api/reference/`;
 
 const staff = HttpApi.make("staff")
   .add(

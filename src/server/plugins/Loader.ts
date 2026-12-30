@@ -242,8 +242,8 @@ const gateways: Family<Kinds.GatewayKind, typeof GatewayWords.Type, GatewayModul
       ? []
       : [`The notice about notifications stands before ${notifications.before}, which is no setting.`],
   load: (kind, module, { said, say }, shared) => {
-    const { means, notifications, taken } = kind;
-    const nature = { means, notifications, taken, pay: say(said.pay, "pay") };
+    const { charges, means, notifications, taken } = kind;
+    const nature = { charges, means, notifications, taken, pay: say(said.pay, "pay") };
     return Effect.succeed({ ...account(kind, module, shared), nature });
   },
 };

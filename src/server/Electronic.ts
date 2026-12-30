@@ -57,7 +57,7 @@ export const sellerOf = (settings: Settings): SellerSource => ({
   taxId: settings.companyTaxId,
   registration: settings.companyRegistration,
   address: settings.companyAddress === null ? null : placed(settings.companyAddress),
-  contact: { name: settings.invoiceContact, phone: settings.invoicePhone ?? "", email: settings.companyEmail ?? "" },
+  contact: { name: settings.invoiceContact, phone: settings.companyPhone ?? "", email: settings.companyEmail ?? "" },
   peppolId: settings.peppolId,
 });
 

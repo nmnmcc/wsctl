@@ -54,7 +54,7 @@ export const RecordViews = Html.component({
       const { current, customerId } = h.props;
       const params = { id: customerId };
       const names = partNames(texts);
-      const countOf = (name: RecordPart) =>
+      const countOf = (name: RecordPart | "all") =>
         Option.getOrUndefined(
           Option.map(AsyncResult.value(h.queries.counts), (counts) => words.format.number(counts[name])),
         );
@@ -73,6 +73,7 @@ export const RecordViews = Html.component({
       return Within(h, texts.customers.views.records, [
         {
           label: words.messages.common.all,
+          count: countOf("all"),
           href: StaffRoute.CustomerHistory.href({ params }),
           isCurrent: current === null,
         },

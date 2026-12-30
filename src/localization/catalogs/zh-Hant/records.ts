@@ -1,11 +1,13 @@
 import { Array } from "effect";
 
-import type { RecordKind, TicketChange } from "#domain/Activity";
+import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
+import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
 import type { Messages } from "../../Messages.ts";
@@ -118,7 +120,7 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
       )}`
     : deed;
 
-const records: Readonly<Record<RecordKind, string>> = {
+export const records: Messages["records"] = {
   admin: "管理員",
   affiliate: "推廣帳戶",
   announcement: "公告",
@@ -197,6 +199,12 @@ const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
 /** With what somebody signed in, if that is known. */
 const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string =>
   Array.isReadonlyArrayEmpty(ways) ? "" : `（${list(Array.map(ways, (way) => vocabulary.signInWay[way]))}）`;
+
+/** With what somebody signed up, and which website had led them here. */
+const signedUpWith = ({ host }: Format, { from, way }: SignUp): string => {
+  const name = firstWay(way, vocabulary.signInWay);
+  return from === null ? name : `${name}，來自 ${host(from)}`;
+};
 
 /** What somebody has mails about that concerns how they sign in. */
 const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
@@ -534,7 +542,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketsClaimed: ({ tickets }) => `接管開戶前的工單：${format.list(tickets)}`,
   TicketClosed: ({ ticket }) => `關閉工單 ${ticket}`,
   TicketReopened: ({ ticket }) => `重新開啟工單 ${ticket}`,
-  AccountCreated: () => "建立帳戶",
+  AccountCreated: ({ signUp }) => (signUp === undefined ? "建立帳戶" : `建立帳戶（${signedUpWith(format, signUp)}）`),
   AccountClosed: () => "關閉帳戶",
   ClosurePlanned: ({ closesOn, erasesOn }) =>
     erasesOn === null
@@ -654,11 +662,19 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoEdited: ({ todo }) => `修改待辦事項「${todo}」`,
   TodoHanded: ({ from, to, todo }) => {
     if (to === null)
-      return from === null ? `取消待辦事項「${todo}」的負責人` : `取消由 ${from} 負責的待辦事項「${todo}」`;
-    return from === null ? `將待辦事項「${todo}」指派給 ${to}` : `將待辦事項「${todo}」從 ${from} 轉交給 ${to}`;
+      return from === null ? `取消待辦事項「${todo}」的負責人` : `取消由 ${from.name} 負責的待辦事項「${todo}」`;
+    return from === null
+      ? `將待辦事項「${todo}」指派給 ${to.name}`
+      : `將待辦事項「${todo}」從 ${from.name} 轉交給 ${to.name}`;
   },
   TodoDone: ({ todo }) => `將待辦事項「${todo}」標示為已完成`,
   TodoReopened: ({ todo }) => `將待辦事項「${todo}」標示為未完成`,
+  TodoStepHanded: ({ from, step, to, todo }) => {
+    if (to === null) return `待辦事項「${todo}」的步驟「${step}」不再單獨指定負責人`;
+    return from === null
+      ? `將待辦事項「${todo}」的步驟「${step}」指派給 ${to.name}`
+      : `將待辦事項「${todo}」的步驟「${step}」從 ${from.name} 轉交給 ${to.name}`;
+  },
   TodoStepDone: ({ step, todo }) => `將待辦事項「${todo}」的步驟「${step}」標示為已完成`,
   TodoStepReopened: ({ step, todo }) => `將待辦事項「${todo}」的步驟「${step}」標示為未完成`,
   TodoRemoved: ({ todo }) => `刪除待辦事項「${todo}」`,
@@ -710,8 +726,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   JobRetried: ({ task, subject }) => `重試失敗的工作：${vocabulary.task[task]}（${subject}）`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]}（${subject}）`;
-    if (to === null) return from === null ? `取消了工作的負責人：${work}` : `取消由 ${from} 負責的工作：${work}`;
-    return from === null ? `將工作指派給 ${to}：${work}` : `將工作從 ${from} 轉交給 ${to}：${work}`;
+    if (to === null) return from === null ? `取消了工作的負責人：${work}` : `取消由 ${from.name} 負責的工作：${work}`;
+    return from === null ? `將工作指派給 ${to.name}：${work}` : `將工作從 ${from.name} 轉交給 ${to.name}：${work}`;
   },
   WorkScheduled: ({ dueOn, kind, subject }) =>
     dueOn === null

@@ -635,9 +635,11 @@
     display: inline-block;
   }
 }
-/* Where the side is always there, nothing opens or closes it. */
+/* Where the side is always there, nothing opens or closes it, and what it has besides the areas is in the bar beside it. */
 @media (width >= 37.5rem) {
   .sidebar-head > .icon-button,
+  .sidebar-new,
+  .sidebar-foot,
   .office .bar > .icon-button,
   .bar-company {
     display: none;
@@ -883,6 +885,43 @@
     & .sign {
       display: none;
     }
+  }
+  .sidebar-head > .icon-button:last-child {
+    margin-inline-start: auto;
+  }
+  .sidebar-new {
+    padding: 0.75rem 1rem;
+
+    & > .button {
+      inline-size: 100%;
+      background: #fff;
+      color: #0a0a0a;
+    }
+  }
+  .sidebar-foot {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.125rem 1rem;
+    border-block-start: 1px solid #484848;
+
+    & > .icon {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+    }
+    & > div:not(.action) {
+      flex: 1;
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+    & .button {
+      color: #fff;
+    }
+  }
+  .sidebar-about {
+    display: block;
+    color: var(--passive);
+    font: 400 var(--size-14) var(--face);
   }
   .area-link {
     gap: 1rem;

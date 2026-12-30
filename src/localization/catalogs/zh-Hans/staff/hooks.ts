@@ -277,6 +277,7 @@ export const hooks: StaffTexts["hooks"] = {
     TodoHanded: "待办事项已分配",
     TodoDone: "待办事项已完成",
     TodoReopened: "待办事项已标为未完成",
+    TodoStepHanded: "待办事项的步骤已分配",
     TodoStepDone: "待办事项的步骤已完成",
     TodoStepReopened: "待办事项的步骤已标为未完成",
     TodoRemoved: "待办事项已删除",

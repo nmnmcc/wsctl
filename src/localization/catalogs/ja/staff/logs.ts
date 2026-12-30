@@ -64,6 +64,15 @@ export const logs: StaffTexts["logs"] = {
   mails: {
     withheld: "送信がオフでした。後から送信されません",
     to: "宛先",
+    language: "言語",
+    template: "テンプレート",
+    content: "内容",
+    files: "添付ファイル",
+    about: "関連",
+    course: "履歴",
+    written: "作成",
+    through: (account: string) => `${account} から`,
+    download: "ダウンロード",
     states: {
       sent: "送信済み",
       returned: "不達",

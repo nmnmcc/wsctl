@@ -1,5 +1,5 @@
 /** Takes the second step of signing in away from somebody who has lost it: at once if they have said their PIN, or a day later. */
-import { Redacted, Schema } from "effect";
+import { DateTime, Redacted, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -9,7 +9,7 @@ import * as Form from "#components/Form";
 import { Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { UserId } from "#domain/Ids";
-import { SecondStepsRemoval } from "#domain/LettingIn";
+import { grace, SecondStepsRemoval } from "#domain/LettingIn";
 import { UserView } from "#domain/Users";
 
 import { commands } from "../../Client.ts";
@@ -87,6 +87,7 @@ export const EndingSteps = Html.component({
             fields.text(fields.cell("reason"), { label: own.removalReason }),
             // Whoever has just chosen another password may have done so with somebody else's mailbox.
             Facts(h, [
+              [own.endsAt, pin === null ? Moment(h, words, DateTime.addDuration(words.openedAt, grace)) : null],
               [own.passwordChanged, user.passwordSince === null ? null : Moment(h, words, user.passwordSince)],
             ]),
             Effects(h, words, [

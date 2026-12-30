@@ -72,6 +72,22 @@ layer(World.layer, { buildPerTest: true })("Mail accounts", (test) => {
     }),
   );
 
+  test.effect("can be tried as somebody has just filled them in, and nothing of that is stored", () =>
+    Effect.gen(function* () {
+      // A mail goes out to whoever asks.
+      const attempt = inquiry(MailAccounts.attempt(own)).pipe(asAdmin(yield* addAdmin("Ada")));
+      const { steps, trial } = yield* attempt;
+      assert.deepStrictEqual(trial, { _tag: "Works" });
+      assert.include(
+        Array.map(steps, ({ step }) => step),
+        "mail",
+      );
+      yield* fail(true);
+      World.isWith((yield* attempt).trial, { _tag: "Fails" });
+      assert.deepStrictEqual(yield* inquiry(MailAccounts.list), []);
+    }),
+  );
+
   test.effect("never show their secret, and need a new one for another service", () =>
     Effect.gen(function* () {
       const id = yield* MailAccounts.add(own);

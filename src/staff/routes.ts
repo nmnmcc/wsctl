@@ -57,9 +57,9 @@ import {
   CustomerFileId,
   CustomerGroupId,
   CustomerId,
-  DataRequestId,
   CustomerNoteId,
   DailyRunId,
+  DataRequestId,
   DepartmentId,
   DispatchId,
   DisputeId,
@@ -74,8 +74,8 @@ import {
   FollowUpId,
   HookDeliveryId,
   HookId,
-  IncomingMailId,
   IdentityProviderId,
+  IncomingMailId,
   InvoiceId,
   MailAccountId,
   NetworkIssueId,
@@ -83,6 +83,7 @@ import {
   OrderId,
   OwnProjectStatusId,
   OwnTicketStatusId,
+  PayMethodId,
   PayoutId,
   PayoutRequestId,
   PictureId,
@@ -127,7 +128,7 @@ import { PanelName, AccountKind, GatewayName, ModuleName, RegistrarName } from "
 import { StaffNoteFilter } from "#domain/Notes";
 import { OrderState, StaffOrderFilter } from "#domain/Orders";
 import { TextArea, TextView } from "#domain/OwnWords";
-import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
+import { KeptOutcome, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, OwnPermission, type Permission, PermissionArea } from "#domain/Permission";
 import { PictureFilter } from "#domain/Pictures";
 import { PriceChangeState, RepricedState } from "#domain/PriceChanges";
@@ -138,7 +139,7 @@ import { StaffQuoteFilter } from "#domain/Quotes";
 import { Rate } from "#domain/Rate";
 import { ReceiptFilter } from "#domain/Receipts";
 import { AnyReport } from "#domain/Reports";
-import { SearchFilter } from "#domain/Search";
+import { HitKind, SearchFilter } from "#domain/Search";
 import { LinkSecret } from "#domain/SecretAddress";
 import { StaffServiceFilter } from "#domain/Services";
 import { isGuarded, Renewed, RulesPage } from "#domain/Settings";
@@ -170,6 +171,14 @@ const asked = Schema.optionalKey(New);
 /** Short lists have the form for one of their entries, or for a new one, on the same page. */
 const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.optionalKey(Schema.Union([New, id]));
 
+/** The form for something new to do in front of a list, perhaps about a record from whose page somebody comes. */
+export const ofNewTodo = {
+  edit: asked,
+  of: Schema.optionalKey(RelatedKind),
+  about: Schema.optionalKey(RecordId),
+  title: Schema.optionalKey(Line),
+};
+
 /** The form in front of a list that keeps what it is narrowed down to: under a new name, or in place of what a view had. */
 const saving = editing(SavedViewId);
 /** Whether a mail is about to go out once more. */
@@ -181,18 +190,6 @@ const dispatching = { do: Schema.optionalKey(Schema.Literal("send")) };
 /** How much the calendar shows at once. */
 export const CalendarView = Schema.Literals(["month", "week"]);
 export type CalendarView = typeof CalendarView.Type;
-
-/** What of the details of a customer is changed by itself. */
-export const ProfilePart = Schema.Literals([
-  "contact",
-  "email",
-  "address",
-  "billing",
-  "einvoices",
-  "communication",
-  "questions",
-]);
-export type ProfilePart = typeof ProfilePart.Type;
 
 /** The forms that can be in front of a ticket. */
 export const TicketForm = Schema.Literals(["description", "fields", "hand", "people", "plan", "bill", "merge"]);
@@ -261,11 +258,19 @@ export const StaffRoute = Route.union({
       /** The entry that stands beside the list. */
       open: Schema.optionalKey(RecordId),
       saving,
+      ...ofNewTodo,
     },
   }),
-  Done: Route.make("/admin/done", { search: DoneFilter.fields }),
+  Done: Route.make("/admin/done", { search: { ...DoneFilter.fields, ...ofNewTodo } }),
 
-  Search: Route.make("/admin/search", { search: { ...SearchFilter.fields, q: text } }),
+  Search: Route.make("/admin/search", {
+    search: {
+      ...SearchFilter.fields,
+      q: text,
+      /** The pages of the staff are found as well, though no server is asked for them. */
+      kind: Schema.optionalKey(Schema.Literals([...HitKind.literals, "Page"])),
+    },
+  }),
 
   SignIn: Route.make("/admin/login", { search: { next: text } }),
   /** Where the service of the company sends back whoever signs in there. */
@@ -332,18 +337,30 @@ export const StaffRoute = Route.union({
   }),
   /** On which day the account closes, and what is still open in it. */
   EndCustomer: Route.make("/admin/customers/:id/end", { params: { id: CustomerId } }),
+  /** The people of the account, and all that is written down about it. */
   CustomerProfile: Route.make("/admin/customers/:id/profile", {
     params: { id: CustomerId },
-    search: { edit: Schema.optionalKey(ProfilePart) },
+    search: {
+      ...TaxIdCheckFilter.fields,
+      ...DataQuery.fields,
+      /**
+       * What is in front of the page: a new contact or one that is there, another address for the mails, what authorities have
+       * said of the tax number, or a copy of the data.
+       */
+      form: Schema.optionalKey(Schema.Union([Schema.Literals(["contact", "email", "tax", "data"]), ContactId])),
+    },
   }),
-  CustomerContacts: Route.make("/admin/customers/:id/contacts", {
+  /** The statement for some days, the payment methods, the credit with its changes, and what is agreed. */
+  CustomerBilling: Route.make("/admin/customers/:id/billing", {
     params: { id: CustomerId },
-    search: { edit: editing(ContactId) },
-  }),
-  CustomerCredit: Route.make("/admin/customers/:id/credit", {
-    params: { id: CustomerId },
-    /** `form` is the change of the credit, while it is written. */
-    search: { ...CreditFilter.fields, form: Schema.optionalKey(Schema.Literal("credit")) },
+    search: {
+      ...SpanFilter.fields,
+      ...CreditFilter.fields,
+      /** What is written in front of the page: a change of the credit, a new payment method, or one that is there. */
+      form: Schema.optionalKey(Schema.Union([Schema.Literals(["credit", "method"]), PayMethodId])),
+      /** What came of a payment method that was given to a provider. */
+      kept: Schema.optionalKey(KeptOutcome),
+    },
   }),
   CustomerProducts: Route.make("/admin/customers/:id/products", {
     params: { id: CustomerId },
@@ -352,10 +369,6 @@ export const StaffRoute = Route.union({
       /** What is asked about what staff have chosen, before it is done. */
       form: Schema.optionalKey(HoldingsDeed),
     },
-  }),
-  CustomerStatement: Route.make("/admin/customers/:id/statement", {
-    params: { id: CustomerId },
-    search: SpanFilter.fields,
   }),
   /** What happened, all of it or one part. */
   CustomerHistory: Route.make("/admin/customers/:id/history", {
@@ -370,19 +383,10 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId },
     search: { edit: editing(CustomerFileId) },
   }),
-  CustomerData: Route.make("/admin/customers/:id/data", { params: { id: CustomerId }, search: DataQuery.fields }),
   DataRequests: Route.make("/admin/data-requests", { search: DataRequestFilter.fields }),
   DataRequest: Route.make("/admin/data-requests/:id", {
     params: { id: DataRequestId },
     search: { form: Schema.optionalKey(Schema.Literals(["tell", "decline", "postpone"])) },
-  }),
-  CustomerTaxId: Route.make("/admin/customers/:id/tax-id", {
-    params: { id: CustomerId },
-    search: TaxIdCheckFilter.fields,
-  }),
-  CustomerPayMethods: Route.make("/admin/customers/:id/payment-methods", {
-    params: { id: CustomerId },
-    search: PayMethodsSearch,
   }),
   CustomerMails: Route.make("/admin/customers/:id/mails", {
     params: { id: CustomerId },
@@ -1234,11 +1238,8 @@ export const StaffRoute = Route.union({
     search: {
       ...Struct.omit(TodoFilter.fields, ["about"]),
       assignee: whoseWork,
-      /** The form for a new one, perhaps about a record from whose page somebody comes. */
-      edit: asked,
-      of: Schema.optionalKey(RelatedKind),
-      about: Schema.optionalKey(RecordId),
-      title: Schema.optionalKey(Line),
+      saving,
+      ...ofNewTodo,
     },
   }),
   Todo: Route.make("/admin/todos/:id", {
@@ -1264,10 +1265,8 @@ export const StaffRoute = Route.union({
   }),
   /** With the work that failed before the one that is named. */
   Health: Route.make("/admin/health", { search: { before: Schema.optionalKey(FailureId) } }),
-  /** With what is asked for in one of them, or for one way to pay, in front of it. */
-  FirstSteps: Route.make("/admin/first-steps", {
-    search: { step: Schema.optionalKey(RequiredStep), way: Schema.optionalKey(GatewayName) },
-  }),
+  FirstSteps: Route.make("/admin/first-steps"),
+  FirstStep: Route.make("/admin/first-steps/:step", { params: { step: RequiredStep } }),
   /** With the form in front of it by which a service is set up again, or done without. */
   Failure: Route.make("/admin/health/failures/:id", {
     params: { id: FailureId },
@@ -1314,18 +1313,13 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   MergeCustomers: ["customers.delete", "customers.access"],
   EndCustomer: ["customers", "customers.close"],
   CustomerProfile: "customers",
-  CustomerContacts: "customers",
-  CustomerCredit: ["customers", "billing"],
+  CustomerBilling: ["customers", "billing"],
   CustomerProducts: "services",
-  CustomerPayMethods: ["customers", "billing"],
-  CustomerStatement: ["customers", "billing"],
   CustomerHistory: "customers",
   CustomerNotes: "customers",
   CustomerFiles: "customers",
-  CustomerData: ["customers", "customers.close"],
   DataRequests: "customers.close",
   DataRequest: "customers.close",
-  CustomerTaxId: "customers",
   CustomerMails: "customers",
   CustomerMail: "customers",
   CustomerGroups: "customers",
@@ -1508,6 +1502,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Note: "any",
   Health: "logs",
   FirstSteps: "settings",
+  FirstStep: "settings",
   Failure: "logs",
   Automation: "logs",
   DailyWork: "logs",
@@ -1547,16 +1542,11 @@ const isOfCustomer = Schema.is(
     "MergeCustomers",
     "EndCustomer",
     "CustomerProfile",
-    "CustomerContacts",
-    "CustomerCredit",
+    "CustomerBilling",
     "CustomerProducts",
-    "CustomerStatement",
     "CustomerHistory",
     "CustomerNotes",
     "CustomerFiles",
-    "CustomerData",
-    "CustomerTaxId",
-    "CustomerPayMethods",
     "CustomerMails",
     "CustomerMail",
     "Renewals",

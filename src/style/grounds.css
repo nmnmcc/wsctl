@@ -63,10 +63,22 @@
   .composer,
   .calendar,
   :is(.form, form.stack):has(
-    > :not(section, fieldset, .beside, .parts, .unsaved, .finish, .notice, .form-head, .form-beside, * + .stack)
+    > :not(
+      section,
+      fieldset,
+      .beside,
+      .stepwise,
+      .parts,
+      .unsaved,
+      .finish,
+      .notice,
+      .form-head,
+      .form-beside,
+      * + .stack
+    )
   ),
-  :is(.form, form.stack):not(:has(section, fieldset)),
-  :is(.form, form.stack, .form > .parts) > fieldset
+  :is(.form, form.stack):not(:has(section, fieldset, .stepwise)),
+  :is(.form, form.stack, .form > .parts, .stepwise > *) > fieldset
 ):not(
   :where(
       section:not(:has(h1)),
@@ -88,10 +100,22 @@
       .composer,
       .calendar,
       :is(.form, form.stack):has(
-        > :not(section, fieldset, .beside, .parts, .unsaved, .finish, .notice, .form-head, .form-beside, * + .stack)
+        > :not(
+          section,
+          fieldset,
+          .beside,
+          .stepwise,
+          .parts,
+          .unsaved,
+          .finish,
+          .notice,
+          .form-head,
+          .form-beside,
+          * + .stack
+        )
       ),
-      :is(.form, form.stack):not(:has(section, fieldset)),
-      :is(.form, form.stack, .form > .parts) > fieldset,
+      :is(.form, form.stack):not(:has(section, fieldset, .stepwise)),
+      :is(.form, form.stack, .form > .parts, .stepwise > *) > fieldset,
       dialog,
       [popover],
       .entrance-page,

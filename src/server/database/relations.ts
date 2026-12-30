@@ -52,7 +52,11 @@ export const relations = defineRelations(schema, (r) => ({
   },
   imports: { admin: r.one.admins({ from: r.imports.adminId, to: r.admins.id }) },
   moduleLogs: { customer: r.one.customers({ from: r.moduleLogs.customerId, to: r.customers.id }) },
-  emailLogs: { customer: r.one.customers({ from: r.emailLogs.customerId, to: r.customers.id }) },
+  emailLogs: {
+    customer: r.one.customers({ from: r.emailLogs.customerId, to: r.customers.id }),
+    template: r.one.mailTemplates({ from: r.emailLogs.templateId, to: r.mailTemplates.id }),
+    account: r.one.mailAccounts({ from: r.emailLogs.accountId, to: r.mailAccounts.id }),
+  },
   mistakes: { customer: r.one.customers({ from: r.mistakes.customerId, to: r.customers.id }) },
   dailyRuns: { admin: r.one.admins({ from: r.dailyRuns.adminId, to: r.admins.id }) },
   settingDrafts: {
@@ -91,7 +95,10 @@ export const relations = defineRelations(schema, (r) => ({
     author: r.one.admins({ from: r.todos.authorId, to: r.admins.id }),
     steps: r.many.todoSteps(),
   },
-  todoSteps: { todo: r.one.todos({ from: r.todoSteps.todoId, to: r.todos.id, optional: false }) },
+  todoSteps: {
+    todo: r.one.todos({ from: r.todoSteps.todoId, to: r.todos.id, optional: false }),
+    assignee: r.one.admins({ from: r.todoSteps.assigneeId, to: r.admins.id }),
+  },
   staffNoteVersions: {
     editor: r.one.admins({ from: r.staffNoteVersions.editorId, to: r.admins.id, optional: false }),
   },

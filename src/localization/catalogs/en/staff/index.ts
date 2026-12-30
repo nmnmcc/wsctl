@@ -26,6 +26,7 @@ import { search } from "./search.ts";
 import { setup } from "./setup.ts";
 import { support } from "./support.ts";
 import { titles } from "./titles.ts";
+import { topics } from "./topics.ts";
 import { views } from "./views.ts";
 
 export { shared } from "../shared.ts";
@@ -53,6 +54,7 @@ export const texts = {
   setup,
   support,
   titles,
+  topics,
   hooks,
   imports,
   planning,

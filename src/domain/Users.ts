@@ -118,6 +118,15 @@ export type UserEdit = typeof UserEdit.Type;
 export const OwnWay = SignInWay.pick(["password", "passkey", "service"]);
 export type OwnWay = typeof OwnWay.Type;
 
+/** With what somebody signs in, as far as they have set it up. */
+export const Means = Schema.Struct({
+  /** With what they can sign in besides a code by mail. */
+  ways: Schema.Array(OwnWay),
+  /** The names of the services with which they sign in. */
+  signInWith: Schema.Array(Schema.String),
+});
+export type Means = typeof Means.Type;
+
 /** For so many accounts the list of people has names. */
 export const namedAccounts = 3;
 
@@ -132,10 +141,7 @@ export const UserEntry = Schema.Struct({
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
   /** From where they signed in then. */
   lastLoginIp: Schema.String,
-  /** With what they can sign in besides a code by mail. */
-  ways: Schema.Array(OwnWay),
-  /** The names of the services with which they sign in. */
-  signInWith: Schema.Array(Schema.String),
+  ...Means.fields,
 });
 export type UserEntry = typeof UserEntry.Type;
 

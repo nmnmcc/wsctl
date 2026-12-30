@@ -4,6 +4,7 @@ import { Array, DateTime, Effect, Exit, Option, Order, Redacted, Ref, Schema, St
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
+import { Agreed } from "#domain/Discount";
 import { type AdminId, type CustomerId, FailureId, InvoiceId, MailId, UserId } from "#domain/Ids";
 import type { Recipient } from "#domain/Job";
 import type { TimelineFilter } from "#domain/Logs";
@@ -16,6 +17,7 @@ import { TicketNumber } from "#domain/Support";
 import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { CancelKind, StaffNotice } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
+import * as CycleChanges from "#server/CycleChanges";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
@@ -1176,6 +1178,36 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* Post.deliver(toCustomer(id), { _tag: "ServiceChanged", serviceId });
       const { text } = yield* Post.onlyLetter;
       assert.include(text, "Service: Plan 1 · example.com\nPrice: US$9.00 · Monthly\n");
+    }),
+  );
+
+  test.effect("about another billing cycle say what each service costs from which day on, and what it did", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada");
+      const { id: serviceId, nextInvoice } = yield* World.running(
+        id,
+        yield* World.addProduct({ prices: { monthly: 1000, annually: 10_000 } }),
+      );
+      yield* operation(
+        CycleChanges.change({
+          cycle: "annually",
+          startsOn: null,
+          services: [{ id: serviceId, price: null }],
+          isTold: false,
+        }),
+      );
+      yield* Post.clear;
+      yield* Post.deliver(toCustomer(id), {
+        _tag: "CyclesChanged",
+        customerId: id,
+        cycle: "annually",
+        before: [{ serviceId, cycle: "monthly", price: Agreed.make(1000), begins: nextInvoice }],
+      });
+      const { text } = yield* Post.onlyLetter;
+      assert.include(text, "US$100.00");
+      assert.include(text, "US$10.00");
+      assert.include(text, "15 Feb 2025");
+      assert.include(text, `View service: https://my.example/services/${serviceId}`);
     }),
   );
 

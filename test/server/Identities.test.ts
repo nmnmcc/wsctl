@@ -7,8 +7,9 @@ import { TestClock } from "effect/testing";
 
 import type { Return } from "#domain/Identities";
 import type { ProductId } from "#domain/Ids";
-import { Email, Slug } from "#domain/Text";
+import { Email, HostName, Slug } from "#domain/Text";
 import type { SignInChange } from "#domain/Vocabulary";
+import { Arrival } from "#server/Arrivals";
 import * as Connections from "#server/Connections";
 import * as Credentials from "#server/Credentials";
 import { Database, Writer } from "#server/database/Database";
@@ -16,7 +17,8 @@ import { users } from "#server/database/schema/index";
 import * as Entrance from "#server/Entrance";
 import * as FirstOrders from "#server/FirstOrders";
 import * as Identities from "#server/Identities";
-import { inquiry, known, Office, operation } from "#server/Operation";
+import { inquiry, known, Office, ofAccount, operation } from "#server/Operation";
+import * as Origins from "#server/Origins";
 import * as SecondSteps from "#server/SecondSteps";
 import * as Totp from "#server/security/Totp";
 import * as Sessions from "#server/Sessions";
@@ -133,7 +135,9 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
       const { asking, received, visit } = yield* service;
       return yield* Effect.gen(function* () {
         yield* configure();
-        const first = yield* visit({ sub: "248289761001" });
+        // Another website has led her here before she went to the service, which has not.
+        const led = Effect.provideService(Arrival, { ...(yield* Arrival), from: HostName.make("example.org") });
+        const first = yield* visit({ sub: "248289761001" }).pipe(led);
         const challenge = first.parameters.get("code_challenge");
         assert.strictEqual(first.parameters.get("code_challenge_method"), "S256");
         assert.strictEqual(first.parameters.get("client_id"), clientId);
@@ -160,6 +164,11 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         World.isWith(yield* userOf(ada), { passwordHash: null });
         assert.isNotNull((yield* userOf(ada)).verifiedAt);
         assert.strictEqual(yield* refusal(enroll(unknown)), "sign_in_expired");
+        const { id } = yield* known(Database.use(({ read }) => read.query.customers.findFirst()));
+        const way = { _tag: "Service", name: "Example" };
+        World.isWith((yield* inquiry(ofAccount(id)(Origins.ofAccount))) ?? {}, {
+          signUp: { way, from: "example.org" },
+        });
 
         const again = yield* arrive(yield* visit({ sub: "248289761001", email: "other@example.com" }));
         assert.deepStrictEqual(again.answer, { _tag: "Entered", next: "/orders" });

@@ -23,6 +23,12 @@ export interface Marks {
 }
 export type Told = "held" | "stuck";
 
+/** What a page that is asked for again is still told of how somebody came to it, in its place in the history of the tab. */
+export interface Came {
+  /** The address that has led here, or nothing. */
+  readonly referrer: string;
+}
+
 /** Where the browser keeps what was written and not sent, and the attribute with which a form says what of it is its own. */
 export type UnsentKey = "wsctl-unsent";
 export type UnsentMark = "data-unsent";
@@ -46,6 +52,9 @@ export type UnsentMark = "data-unsent";
   // A page in the time of the operator is asked for again, so that no page shows times of two places. Nothing of it is
   // there yet that could be read or filled in. Where the server never sees the cookie, as in the demo, it stays as it came.
   if (shown !== timeZone && isFirst && document.cookie.includes(cookie)) {
+    // For the browser it is this page itself that leads to the next one.
+    const came: Came = { referrer: document.referrer };
+    if (window.history.state === null) window.history.replaceState(came, "");
     window.stop();
     window.location.reload();
     return;

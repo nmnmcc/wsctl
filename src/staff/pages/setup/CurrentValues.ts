@@ -81,7 +81,7 @@ export const currentValues = (
     SitePages: now.parts(format.count(Array.filter(rules.startParts, ({ isShown }) => isShown).length)),
     projects: onOff(rules.projects),
     Affiliates: onOff(rules.affiliates),
-    SiteClosing: state.isClosed ? now.closed : now.open,
+    SiteClosing: { open: now.open, closed: now.closed, unopened: messages.siteClosing.unopened }[state.pages],
     OwnWords: number(state.ownWords),
     documents: own.documents.paper[rules.documentPaper],
     web: together(

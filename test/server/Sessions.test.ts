@@ -48,12 +48,16 @@ const begin = (
       before: Array.map(by, (id) => ({ id, at })),
       timeZone,
       region: null,
+      from: null,
     }),
   );
 
+/** What comes from a browser that says nothing. */
+const silent = { userAgent: "", clocks: "", note: Redacted.make(""), from: "", region: null };
+
 /** Who has used a browser before, by its note. */
 const readers = (note: Redacted.Redacted) =>
-  Effect.map(Arrivals.read("", "", note), ({ before }) => Array.map(before, Struct.get("id")));
+  Effect.map(Arrivals.read({ ...silent, note }), ({ before }) => Array.map(before, Struct.get("id")));
 
 const placesOf = (person: Person, here: Redacted.Redacted | null = null) => inquiry(Sessions.list(person, here));
 
@@ -231,8 +235,8 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
       assert.deepStrictEqual(yield* from("Asia/Tokyo", []), { timeZone: "Europe/Berlin" });
       assert.deepStrictEqual(yield* from(null), { timeZone: "Europe/Berlin" });
       assert.deepStrictEqual(yield* from("America/Sao_Paulo"), { timeZone: "America/Sao_Paulo" });
-      const known = Effect.map(Arrivals.read("", "Europe/Paris", Redacted.make("")), Struct.get("timeZone"));
-      const unknown = Effect.map(Arrivals.read("", "Nowhere/Else", Redacted.make("")), Struct.get("timeZone"));
+      const known = Effect.map(Arrivals.read({ ...silent, clocks: "Europe/Paris" }), Struct.get("timeZone"));
+      const unknown = Effect.map(Arrivals.read({ ...silent, clocks: "Nowhere/Else" }), Struct.get("timeZone"));
       assert.deepStrictEqual([yield* known, yield* unknown], ["Europe/Paris", null]);
     }),
   );
@@ -240,7 +244,7 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
   test.effect("is remembered by a browser in a note that nobody else can write", () =>
     Effect.gen(function* () {
       const boss = yield* install;
-      const none = yield* Arrivals.read("", "", Redacted.make(""));
+      const none = yield* Arrivals.read(silent);
       const note = yield* Arrivals.noted(none, boss);
       assert.deepStrictEqual(yield* readers(note), [boss.id]);
       assert.deepStrictEqual(yield* readers(Redacted.make(World.forged(Redacted.value(note)))), []);

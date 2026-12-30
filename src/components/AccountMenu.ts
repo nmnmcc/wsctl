@@ -53,8 +53,8 @@ export const AccountMenu = Html.component({
         label: Schema.String,
         icon: IconName,
         href: Schema.String,
-        /** The keys that lead there. */
-        end: Schema.optionalKey(Schema.String),
+        /** What there is to know before one goes there, such as how many there are. */
+        end: Schema.optional(Schema.String),
       }),
     ),
     mode: Mode,
@@ -67,8 +67,11 @@ export const AccountMenu = Html.component({
   message: Message,
   events: Events,
   reads: { words: Words },
-  /** What else stands in it, such as the list of keys, and what is only asked for once it opens, such as the accounts. */
-  slots: ["more", "late"],
+  /**
+   * What else stands in it, such as the list of keys, what stands beside signing out, and what is only asked for once it
+   * opens, such as the accounts.
+   */
+  slots: ["more", "last", "late"],
 })
   .make({
     init: () => ({ isAsking: false }),
@@ -124,6 +127,7 @@ export const AccountMenu = Html.component({
               MenuPart(
                 h,
                 null,
+                h.slots.last,
                 MenuButton(h, {
                   menu: id,
                   label: common.signOut,

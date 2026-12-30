@@ -33,7 +33,7 @@ export const Path = <M>(h: Html.H<M>, words: Wording, above: ReadonlyArray<Step>
 const Shared = Schema.Struct({
   /** What the menu calls them together. All of them have it as their title. */
   name: Schema.String,
-  /** Itself and those beside it. */
+  /** Itself and those beside it. There are none if the page leads to its other views itself. */
   pages: Schema.Array(Schema.Struct({ label: Schema.String, href: Schema.String, isCurrent: Schema.Boolean })),
 });
 export type Shared = typeof Shared.Type;
@@ -91,6 +91,8 @@ export const Siblings = Html.component({
   update: ($) => $.model,
   view: (h) => {
     const { shared } = h.reads.around;
-    return shared === null ? h.span.attr("hidden", "") : Views(h, shared.name, shared.pages);
+    return shared === null || Array.isReadonlyArrayEmpty(shared.pages)
+      ? h.span.attr("hidden", "")
+      : Views(h, shared.name, shared.pages);
   },
 });

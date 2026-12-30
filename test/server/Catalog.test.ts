@@ -543,21 +543,31 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         name: { en: "Starter" },
         place: { _tag: "NewGroup", name: { en: "Web hosting" } },
         kind: "hosting",
+        description: { en: "One site" },
         delivery: { _tag: "Staff" },
-        price: Price.make(500),
-        cycle: "annually",
+        prices: [
+          { cycle: "monthly", price: Price.make(50), setupFee: Price.make(0) },
+          { cycle: "annually", price: Price.make(500), setupFee: Price.make(100) },
+        ],
         status: "draft",
       };
       const start = (values: Partial<ProductStart> = {}) =>
         Effect.flatMap(operation(Products.start({ ...few, ...values })), (id) => inquiry(Products.view(id)));
       const first = yield* start();
-      World.isWith(first, { status: "draft", requireDomain: true, delivery: { _tag: "Staff" } });
+      World.isWith(first, {
+        status: "draft",
+        description: { en: "One site" },
+        requireDomain: true,
+        delivery: { _tag: "Staff" },
+      });
       assert(first.payment._tag === "Recurring");
       assert.deepStrictEqual(
-        Array.map(first.payment.prices, ({ currency, cycle, price }) => [currency, cycle, price]),
+        Array.map(first.payment.prices, ({ currency, cycle, price, setupFee }) => [currency, cycle, price, setupFee]),
         [
-          ["JPY", "annually", 750],
-          [World.usd, "annually", 500],
+          ["JPY", "monthly", 75, 0],
+          ["JPY", "annually", 750, 150],
+          [World.usd, "monthly", 50, 0],
+          [World.usd, "annually", 500, 100],
         ],
       );
       const groups = yield* inquiry(ProductGroups.list);
@@ -565,7 +575,10 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       World.isWith(Option.getOrThrow(group), { slug: "web-hosting", hidden: false, products: 1 });
 
       // Nobody has to think of another address, whatever is there already and whatever the name is made of.
-      const again = yield* start({ cycle: "onetime", kind: "other" });
+      const again = yield* start({
+        prices: [{ cycle: "onetime", price: Price.make(500), setupFee: Price.make(0) }],
+        kind: "other",
+      });
       World.isWith(again, { requireDomain: false });
       assert.strictEqual(again.payment._tag, "Onetime");
       assert.strictEqual(again.place?.slug, "starter-2");
@@ -576,11 +589,11 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         delivery: {
           _tag: "Account",
           plan: { name: "hestiacp", settings: { package: Line.make("small"), ip: "" } },
-          serverGroup: "",
+          serverGroup: "Tokyo",
         },
       });
       assert.deepStrictEqual(third.place, { groupId: first.place.groupId, slug: Slug.make("new") });
-      World.isWith(third.delivery, { _tag: "Account", serverGroup: "" });
+      World.isWith(third.delivery, { _tag: "Account", serverGroup: "Tokyo" });
     }),
   );
 

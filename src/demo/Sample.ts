@@ -398,9 +398,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       assigneeId: null,
       about: null,
       steps: [
-        { title: "Ask the supplier for a price" },
-        { title: "Order both" },
-        { title: "Find a time with the data centre" },
+        { title: "Ask the supplier for a price", assigneeId: null },
+        { title: "Order both", assigneeId: null },
+        { title: "Find a time with the data centre", assigneeId: null },
       ],
     }),
   });
@@ -843,9 +843,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       name: { en: "Shop", ja: "ショップ", fr: "Boutique", "pt-BR": "Loja", "zh-Hans": "商店版", "zh-Hant": "商店版" },
       place: { _tag: "Group", id: hosting.id },
       kind: "hosting",
+      description: {},
       delivery: { _tag: "Staff" },
-      price: 2400,
-      cycle: "monthly",
+      prices: [{ cycle: "monthly", price: 2400, setupFee: 0 }],
       status: "draft",
     }),
   });
@@ -2163,6 +2163,7 @@ const helper = Effect.fn("Sample.helper")(function* (
 export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const office = yield* open(baseUrl);
   yield* signIn(office, "staff", staffEmail);
+  yield* office.staff.setup.openSite();
   const { machine, migration, shop, starter, storage } = yield* catalogue(office);
   const departmentId = yield* publications(baseUrl, office, shop);
   yield* mailings(office, starter);

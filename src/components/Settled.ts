@@ -8,6 +8,7 @@ export const Settled = <M>(
   h: Html.H<M>,
   words: Pick<Wording, "messages">,
   {
+    change,
     label,
     name,
     unit,
@@ -18,18 +19,24 @@ export const Settled = <M>(
     readonly value: string;
     /** What stands behind it: what it is counted in, or by what it is settled. */
     readonly unit?: string;
+    /** The address where it is changed, if that is a step of its own. */
+    readonly change?: string;
   },
 ) => {
   const id = h.id(name);
+  const { common } = words.messages;
   return Field(
     h,
     words,
     { id, label, isRequired: true },
-    h.div
-      .class("box")
-      .children(
-        h.output.id(id).children(value === "" ? "–" : value),
-        unit !== undefined && h.span.class("box-unit").children(unit),
-      ),
+    h.div.class("box").children(
+      h.output.id(id).children(value === "" ? "–" : value),
+      unit !== undefined && h.span.class("box-unit").children(unit),
+      change !== undefined &&
+        h.a
+          .class("box-unit")
+          .attrs({ href: change, "aria-label": common.about(common.edit, label) })
+          .children(common.edit),
+    ),
   );
 };

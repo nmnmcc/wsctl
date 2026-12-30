@@ -20,10 +20,26 @@ import { itemName, ofProduct, ofService } from "./Reference.ts";
 /** Nothing where a field says nothing. */
 export type Said<Field extends string> = Readonly<Record<Field, LoggedValue | null>>;
 
-const { Answer, Cycle, Day, DomainStatus, Host, Language, Module, Money, Name, Number, ServiceStatus, Text, Texts } =
-  LoggedValue.cases;
+const {
+  Answer,
+  Colleague,
+  Cycle,
+  Day,
+  DomainStatus,
+  Host,
+  Language,
+  Module,
+  Money,
+  Name,
+  Number,
+  ServiceStatus,
+  Text,
+  Texts,
+} = LoggedValue.cases;
 
 export const text = (said: string | null) => (said === null || said === "" ? null : Text.make({ text: said }));
+export const colleague = (who: Omit<typeof LoggedValue.cases.Colleague.Type, "_tag"> | null) =>
+  who === null ? null : Colleague.make({ id: who.id, name: who.name });
 export const texts = (said: ReadonlyArray<string>) =>
   Array.isReadonlyArrayNonEmpty(said) ? Texts.make({ texts: said }) : null;
 export const day = (on: CalendarDate | null) => (on === null ? null : Day.make({ day: on }));

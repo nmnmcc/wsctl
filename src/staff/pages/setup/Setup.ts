@@ -20,7 +20,7 @@ import { placesBesideRules, rulesNamed } from "../../SetupPlaces.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetFirstSteps } from "../overview/Counts.ts";
-import { OpenSteps } from "../overview/FirstSteps.ts";
+import { OpenSteps } from "../overview/StepList.ts";
 import { type CurrentValues, currentValues } from "./CurrentValues.ts";
 import { draftLabel, GetSettings, GetSetupState } from "./Parts.ts";
 import { RulesFound } from "./RulesFound.ts";
@@ -110,7 +110,7 @@ export const Setup = Html.component({
             !isSought &&
               Option.match(AsyncResult.value(h.queries.steps), {
                 onNone: () => null,
-                onSome: (steps) => OpenSteps(h, h.reads, steps),
+                onSome: ({ steps }) => OpenSteps(h, h.reads, steps),
               }),
             Filter(h, FilterText({ label: hub.find, name: "find", value: h.props.route.search.find })),
             Array.isReadonlyArrayNonEmpty(rules) && RulesFound(h, { props: { rules } }),

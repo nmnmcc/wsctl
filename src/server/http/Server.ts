@@ -15,6 +15,7 @@ import { Changes } from "../database/Changes.ts";
 import { begin, requests } from "../Measures.ts";
 import { inquiry, Office } from "../Operation.ts";
 import { Site } from "../Site.ts";
+import * as SiteClosings from "../SiteClosings.ts";
 import { namedForCustomers, siteView } from "../Surroundings.ts";
 import * as Variables from "../Variables.ts";
 import * as Answers from "./Answers.ts";
@@ -31,7 +32,7 @@ import * as Websites from "./Websites.ts";
 const foundation = inquiry(
   Effect.gen(function* () {
     const { settings } = yield* Office;
-    return yield* siteView(settings, yield* namedForCustomers, false);
+    return yield* siteView(settings, yield* namedForCustomers, SiteClosings.open);
   }),
 );
 

@@ -79,7 +79,7 @@ cancelled, which is red. Each line has
 the day and the hour, the customer, the invoice and the amount. It is as true as the records are now. Once somebody pays,
 the reminder and the suspension are gone from it, and an invoice that is not issued yet has no reminders in it. If a card is
 kept for an invoice, only the charge is listed, since what comes after it only comes if that fails. The filter shows only
-one task, a customer group, only the next run, or the next 14 days.
+one task, a customer group, only the next run, or the next 14 or 42 days.
 
 **Postpone** at the end of a line has wsctl do this later, on the day that you choose or after it. Tick several lines to
 postpone them together. The pages of the customer, the invoice and the service then say the new day as well, and customers
@@ -204,7 +204,8 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 - [tax returns](#tax-returns) of which a period is over and not filed yet, for whoever may see billing,
 - [permissions that a colleague asks for](security.md#asking-for-a-permission),
 - invoices that are late, as one entry for each colleague who looks after several, which leads to the
-  [list of them](billing.md#what-is-owed-at-a-glance),
+  [list of them](billing.md#what-is-owed-at-a-glance). It is due on the day on which the first service is suspended for one of
+  them, and whoever it is given to looks after all of them,
 - domains of which the registrar says something else, to-dos that are not done, and [work that has failed](#work-in-the-background).
 
 What is due first comes first, and then what waits longest. What could not be set up is due since then, as a customer waits for
@@ -233,13 +234,18 @@ which a bank waits for an answer. The colleague is told [at the bell](#what-you-
 is about and whose, the amount, the reason, who looks after it, until when, and since when it waits. Each late invoice has a row of
 its own there.
 
-**Done** lists what the staff did on a day, from the activity log, with the way to what it was done with. How they sign in
-themselves is not in it. Programs have the same in the [API](api.md):
-`GET /api/staff/queue`, `GET /api/staff/queue/file` and `GET /api/staff/queue/done`.
+**Done** lists what the staff did on a day, from the activity log: when, with what and whose, what was done, and by whom.
+**Action** shows only one kind of it, with how often each was done, and the way from there leads to the entry of the log. How
+they sign in themselves is not in it. **Undo** takes back what was done by mistake: a to-do or one of its steps that was ticked,
+work that was given to somebody else, and a note that was changed. It is there as long as nothing newer was done with the same
+thing, for whoever may do the work, and what is taken back is in the log as well.
+
+Programs have the same in the [API](api.md): `GET /api/staff/queue`, `GET /api/staff/queue/file`,
+`GET /api/staff/queue/done` and `POST /api/staff/queue/done/{id}/undo`.
 
 ### Saved views
 
-**Save current view** beside the views of a list keeps it under a name as you have narrowed it down. What waits, customers, people, orders,
+**Save current view** beside the views of a list keeps it under a name as you have narrowed it down. What waits, to-dos, customers, people, orders,
 services, domains, invoices, payments, disputes, tickets, projects and their tasks, mailings, products, promotions, help articles, news and network issues have such views. In the form you give the view a name, change its conditions and add others, and
 see how many entries it has. The order of the list is kept as well. **Edit view** changes the one that is open.
 
@@ -252,15 +258,18 @@ of a view up to 1,000, and looks for new ones among the 1,000 that were made las
 
 ### To-dos
 
-The view **To-do list** has all that is to be done with who does it, how many of its steps are done, and who wrote it down. Tick a
-to-do in front of its name once it is done. **Status** shows those that are done, where taking the tick away brings one back.
+The view **To-do list** has all that is to be done with who does it, how many of its steps are done, and who wrote it down. **Save
+current view** keeps it as you have narrowed it down. Tick a to-do in front of its name once it is done. **Status** shows those that are done, where taking the tick away brings one back.
 
-**New to-do** needs no more than a title. It is yours unless you choose somebody else, who gets a mail, or nobody. In **Related to**
+**New to-do** stands above all these lists, and needs no more than a title. It is yours unless you choose somebody else, who gets a mail, or nobody. In **Related to**
 you find what it is about by a name or a number: a customer, a service, a domain, an invoice, an order, a quote, a ticket, a project,
 a payment or a server. **New to-do** in the menu on the page of a customer, a service or a ticket fills that in. Whoever may not see
 such records finds the to-do only if it was given to them, and does not learn what it is about.
 
-The page of a to-do has its steps, which you tick one by one, and what was done with it by whom. What was done is also in the history
+Each step can have somebody of its own in **Assigned to**. Without that, whoever has the to-do does it. The to-do then also waits
+for whoever has a step of it, in their list and at the bell, until they have ticked that step, and says there which one it is.
+
+The page of a to-do has its steps with who does them, which you tick one by one, and what was done with it by whom. What was done is also in the history
 of the record that it is about. wsctl adds what it cannot do about a domain itself, with **System** as its source, and marks it as
 done once the domain says so.
 
@@ -334,21 +343,26 @@ the arrows choose, and Enter opens. It knows
 - invoices, orders and payments by their amount, written with its decimals or its currency, such as `267.75` or `€80`,
 - payments and disputes by the number that the payment provider gave them, and stored cards by their last four digits,
 - articles of the help by their titles and what they say in every language, drafts included,
-- and the pages of the staff by their names, among them each report and each email template.
+- and the pages of the staff, among them each report and each email template, by their names, by other words for the same, such
+  as `coupon` for the promotions, and by what is set on them.
 
 Parts of words are enough, and capitals and accents do not matter. _Mueller_ finds _Müller_, and the other way round. Everyone finds only what their role may see, and tickets
-only of their departments. People come before what is only named like them. Whoever may see customers also finds what a customer has by the customer: a name brings the services,
+only of their departments. The pages come first and then the records, always in the same order with the customers first. Only what is called just
+as you typed it, such as an invoice by its number, moves ahead of them, so Enter opens what you mean. Whoever may see customers also finds what a customer has by the customer: a name brings the services,
 domains, invoices, orders, quotes, tickets, projects and disputes of whoever is called that, after all that says the name itself.
 
 Below what fits best stands how many results there are. **Show all results** leads to one list of all of them, with what fits best first, and so does Enter as long as nothing is chosen.
-It says whose each thing is, how it stands, when something was last done with it, and how much it is about. Above it each kind
+Pages have a view of their own there. The list says whose each thing is, how it stands, when something was last done with it, and how much it is about. Above it each kind
 has a view of its own with the number of results, of which no more than 1,000 are counted.
+
+Who has only a number can write it into the address, such as `/admin/orders/1042`, and comes to that order. The same goes for
+`customers`, `invoices`, `quotes` and `tickets`. If nothing has the number, the page says which one the newest has.
 
 ## Making something
 
 **New** in the bar at the top leads from every page to what you make every day: customers, orders, invoices, quotes, tickets, to-dos,
 events and notes. Below stands what is there already and is only entered: a payment that came in, work or anything else to be billed, a service,
-or a domain. On the
+or a domain, or everything that servers and registrars have and wsctl does not know yet. On the
 pages of a customer all of it is for that customer. Elsewhere you are asked for whom it is. The keys beside the names lead there too,
 one after the other, such as `N` and then `T` for a ticket, or `N` and then `P` for a payment. `?` lists all keys, and so does
 `Ctrl+/`, or `⌘/` on a Mac. Where something is made, the cursor stands in the first field that is still empty.
@@ -423,8 +437,8 @@ shown is up to you, by the ticks beside it:
 - **To-dos and deadlines**: what [waits for you](#what-waits) and has to be done by a day, and when each
   [tax return](#tax-returns) is due that is not filed, although its period may still run. Invoices that are late are not
   there, as they are in the queue by customer.
-- **Automatic tasks**: what the [daily work](#the-daily-work) has done on a day, and what it will do in the next 14 days. That is
-  told by what is known now, so it changes as customers pay and order.
+- **Automatic tasks**: what the [daily work](#the-daily-work) has done on a day, and what it will do in the next 42 days, so that
+  the whole month is there. That is told by what is known now, so it changes as customers pay and order, and the later days the most.
 - **Renewals and expiry** of services and domains. They are only there once you tick them, and only for who may see services.
 
 An **event** takes a day or several, with times or without, and can come again from every day to every year. What begins on the 31st
@@ -433,10 +447,10 @@ events. In a week you drag an event to another day or time, and can take that ba
 in its form, with all of its repetitions.
 
 An event at a server can be **published under "Network status"**, if you may change issues. It is planned work from then on: customers
-read of it, get a mail if you say so, and it is changed on its page under **Operations → Network issues**. In the calendar it stays where it
+read of it, get a mail at once if you say so and others 7 days and one day before it begins, and it is changed on its page under **Operations → Network issues**. In the calendar it stays where it
 was.
 
-Other calendar programs, on a phone say, get the calendar at your **iCal address**, which **Show** makes under **Subscribe**
+Other calendar programs, on a phone say, get the calendar at your **iCal address**, which **Copy** makes under **Subscribe**
 beside the month. It has the events, the notes with days, the planned work and what waits for you by a day, from a month ago to a year ahead. Whoever has the
 address reads that without signing in, so give it to nobody. **Revoke address** ends it, and the next one is another.
 
@@ -561,7 +575,7 @@ there only for whoever may read that mail.
 **What happened with a customer** is on their page under **Records**: what was done, which mails went out and which work
 has failed, the latest first, each with the way to what it is about. **Tickets**, **Billing** and **Sign-ins and changes**
 show one part of it, and **Emails**, **Notes** and **Files** are beside them. Each says how much there is, of what you may
-see. A note is written above the list, for instance while a customer is on the phone. What only moves a ticket along, such
+see. The newest files stand beside the list. A note is written above the list, for instance while a customer is on the phone. What only moves a ticket along, such
 as another status, is in the history of that ticket and not here. In the API the parts are
 `GET /api/staff/history/Customer/<ID>?part=billing`, with `tickets` and `access` as the others.
 

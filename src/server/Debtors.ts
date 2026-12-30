@@ -1,20 +1,11 @@
 /** Customers who are late with their payments, and the reminders that staff send them. */
 import { and, eq, inArray, lte, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, HashMap, Option, Record, Struct } from "effect";
+import { Array, Effect, HashMap, Option, Record, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import { ofInstant } from "#domain/CalendarDate";
-import {
-  type Debtor,
-  type DebtorFilter,
-  DebtorOrder,
-  type LastMail,
-  mostOverdue,
-  type Reminder,
-} from "#domain/Debtors";
+import { type Debtor, type DebtorFilter, DebtorOrder, mostOverdue, type Reminder } from "#domain/Debtors";
 import { isPaying, isRemindable } from "#domain/Hold";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
-import type { MessageName } from "#domain/Message";
 import { size } from "#domain/Page";
 
 import * as Ahead from "./Ahead.ts";
@@ -38,43 +29,7 @@ import * as Unmatched from "./Unmatched.ts";
 import * as Ways from "./Ways.ts";
 import { worth } from "./Worths.ts";
 
-const { currencies, customers, emailLogs, invoices } = tables;
-
-/** The mails that say what is to be paid. */
-const told = {
-  InvoiceCreated: "invoice",
-  InvoiceReminder: "reminder",
-  PaymentReminder: "reminder",
-  InvoiceOverdue: "notice",
-} as const satisfies Partial<Record<MessageName, LastMail["what"]>>;
-
-/** The latest of these mails that went out about each invoice. */
-const lastMails = Effect.fnUntraced(function* (owners: ReadonlyArray<CustomerId>, ids: ReadonlyArray<InvoiceId>) {
-  const { read } = yield* Database;
-  const { settings } = yield* Office;
-  const name = sql<string>`name`;
-  const found = yield* read
-    .selectDistinctOn([name], { id: name, message: emailLogs.message, sentAt: emailLogs.sentAt })
-    .from(emailLogs)
-    .crossJoin(sql`lateral jsonb_array_elements_text(${emailLogs.names}) as name`)
-    .where(
-      and(
-        inArray(emailLogs.customerId, [...owners]),
-        inArray(emailLogs.message, Struct.keys(told)),
-        inArray(name, [...ids]),
-        sql`${emailLogs.sentAt} is not null`,
-      ),
-    )
-    .orderBy(name, sql`${emailLogs.id} desc`);
-  return HashMap.fromIterable(
-    Array.flatMap(found, ({ id, message, sentAt }): ReadonlyArray<readonly [string, LastMail]> => {
-      const what = Record.get<string, LastMail["what"]>(told, message);
-      return sentAt === null || Option.isNone(what)
-        ? []
-        : [[id, { what: what.value, on: ofInstant(DateTime.setZone(sentAt, settings.timeZone)) }]];
-    }),
-  );
-});
+const { currencies, customers, invoices } = tables;
 
 /** The invoices of some customers that match, for each as many as are shown. */
 const overdueOf = Effect.fnUntraced(function* (owners: ReadonlyArray<CustomerId>, filter: DebtorFilter) {
@@ -100,12 +55,10 @@ const overdueOf = Effect.fnUntraced(function* (owners: ReadonlyArray<CustomerId>
   const entries = yield* InvoiceList.written(found);
   const ids = Array.map(entries, Struct.get("id"));
   const contents = yield* contentsOf(ids);
-  const mails = yield* lastMails(owners, ids);
   return Array.groupBy(
     Array.map(entries, (entry) => ({
       ...entry,
       contents: Option.getOrElse(Record.get(contents, entry.id), () => []),
-      last: Option.getOrNull(HashMap.get(mails, entry.id)),
     })),
     ({ customer }) => customer.id,
   );

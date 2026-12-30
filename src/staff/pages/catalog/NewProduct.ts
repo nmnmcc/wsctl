@@ -8,9 +8,9 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { type Wording, Words } from "#components/Words";
+import { zero } from "#domain/Amount";
 import type { CatalogChoices } from "#domain/Catalog";
 import { ProductId } from "#domain/Ids";
-import type { PanelPlan } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import type { PackageServer } from "#domain/Packages";
 import { PaidCycle } from "#domain/Prices";
@@ -20,10 +20,9 @@ import { ProductKind } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
-import { brought, ModuleFields } from "../../ModuleFields.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { planSettings, usualWays, wayOf, waysToSetUp } from "./DeliveryInputs.ts";
+import { AccountInputs, usualWays, wayOf, waysToSetUp } from "./DeliveryInputs.ts";
 import {
   GetCatalogChoices,
   ListProductGroups,
@@ -33,18 +32,19 @@ import {
   ShelfFields,
   type Shelves,
 } from "./Parts.ts";
-import { choosingPackage, ListPackageServers, serversOf } from "./ServerPackages.ts";
+import { ListPackageServers } from "./ServerPackages.ts";
 import { TaxNote } from "./TaxNote.ts";
 
-class StartProduct extends UiHttpApi.CommandService<StartProduct>()("staff/StartProduct", {
+export class StartProduct extends UiHttpApi.CommandService<StartProduct>()("staff/StartProduct", {
   ...commands,
   group: "catalog",
   endpoint: "startProduct",
 }) {}
 
-type Values = typeof ProductStart.Encoded;
+export type StartValues = typeof ProductStart.Encoded;
+export type StartPrice = StartValues["prices"][number];
 
-const StartForm = Form.make("StartForm", {
+export const StartForm = Form.make("StartForm", {
   input: ProductStart,
   command: StartProduct,
   args: (payload) => ({ payload }),
@@ -61,21 +61,54 @@ const Beginning = Schema.Struct({
 type Beginning = typeof Beginning.Type;
 
 /** An add-on, or a product in the first group if there is one, that nobody has said anything about yet. */
-const blankStart = ({ groups }: Shelves, { isAddon, status }: Pick<Beginning, "isAddon" | "status">): Values => ({
+export const blankStart = (
+  { groups }: Shelves,
+  { isAddon, status }: Pick<Beginning, "isAddon" | "status">,
+): StartValues => ({
   name: {},
+  description: {},
   kind: isAddon ? "other" : "hosting",
   delivery: { _tag: "Staff" },
   place: isAddon ? { _tag: "Addon", parents: [] } : newShelf(groups),
-  price: noNumber,
-  cycle: "monthly",
+  prices: [{ cycle: "monthly", price: noNumber, setupFee: zero }],
   status,
 });
+
+/** What sets it up, and as what if that is a panel. */
+export const setupFields = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  texts: StaffTexts,
+  form: Fields.Parts<StartValues>,
+  fields: Fields.Fields<M, StartValues>,
+  { panels, servers }: { readonly panels: CatalogChoices["panels"]; readonly servers: ReadonlyArray<PackageServer> },
+) => {
+  const { value } = form.whole;
+  const { delivery } = value;
+  const ways: Readonly<Record<string, StartValues["delivery"]>> = usualWays(panels);
+  return [
+    fields.select(
+      { path: "delivery", value: wayOf(delivery), set: (way) => ({ ...value, delivery: ways[way] ?? delivery }) },
+      { label: texts.catalog.products.panel, options: waysToSetUp(words, texts, panels) },
+    ),
+    ...(delivery._tag === "Account"
+      ? AccountInputs(
+          h,
+          words,
+          texts,
+          fields,
+          { path: "delivery", value: delivery, set: (next) => ({ ...value, delivery: next }) },
+          { panels, servers, isBrief: true },
+        )
+      : []),
+  ] as const;
+};
 
 const StartInputs = <M>(
   h: Html.H<M>,
   words: Wording,
   texts: StaffTexts,
-  form: Fields.Parts<Values>,
+  form: Fields.Parts<StartValues>,
   {
     back,
     currencies: [currency, ...others],
@@ -98,26 +131,13 @@ const StartInputs = <M>(
   const own = common.products;
   const { cycle, productKind } = words.messages.vocabulary;
   const { groups } = shelves;
-  const { delivery, place, status } = form.whole.value;
-  const ways: Readonly<Record<string, Values["delivery"]>> = usualWays(known);
-
-  /** What the plan is called at the panel. A panel without plans asks for all that it has to know. */
-  const planOf = (account: Extract<Values["delivery"], { readonly _tag: "Account" }>) => {
-    const { plan: chosen } = account;
-    const inputs = Array.flatMap(known, (panel) => {
-      const { fields: all, name, plan: named } = panel;
-      const asked = named === null ? all : Array.filter(all, (field) => field.name === named);
-      return name === chosen.name
-        ? choosingPackage(brought(words, asked), panel, chosen, serversOf(servers, account))
-        : [];
-    });
-    const plan = {
-      path: "delivery.plan",
-      value: chosen,
-      set: (next: PanelPlan): Values => ({ ...form.whole.value, delivery: { ...account, plan: next } }),
-    };
-    return ModuleFields(h, fields, planSettings(plan), { inputs });
-  };
+  const { place, status } = form.whole.value;
+  const {
+    set,
+    value: [first],
+  } = cell("prices");
+  /** One price is enough to begin with. */
+  const price: Form.Cell<StartPrice, StartValues> = { path: "prices.0", value: first, set: (next) => set([next]) };
 
   return fields.form(
     fields.translated(cell("name"), { label: common.name }),
@@ -140,15 +160,7 @@ const StartInputs = <M>(
         label: own.kind,
         options: Array.map(ProductKind.literals, (value) => ({ value, label: productKind[value] })),
       }),
-    fields.select(
-      {
-        path: "delivery",
-        value: wayOf(delivery),
-        set: (way) => ({ ...form.whole.value, delivery: ways[way] ?? delivery }),
-      },
-      { label: own.panel, options: waysToSetUp(words, texts, known) },
-    ),
-    delivery._tag === "Account" && planOf(delivery),
+    ...setupFields(h, words, texts, form, fields, { panels: known, servers }),
     ...(place._tag === "Addon"
       ? []
       : ShelfFields(
@@ -160,11 +172,11 @@ const StartInputs = <M>(
         )),
     TaxNote(h, { props: {} }),
     h.div.class("columns").children(
-      fields.amount(cell("price"), currency, {
+      fields.amount(Form.at(price, "price"), currency, {
         label: common.prices.price,
         hint: Array.isReadonlyArrayNonEmpty(others) ? own.priceHint : undefined,
       }),
-      fields.select(cell("cycle"), {
+      fields.select(Form.at(price, "cycle"), {
         label: own.payType,
         options: Array.map(PaidCycle.literals, (value) => ({ value, label: cycle[value] })),
       }),

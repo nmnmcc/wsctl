@@ -6,7 +6,9 @@ import { Html } from "effect/ui/html";
 import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import { Loaded } from "#components/Loaded";
+import { Beside, Part, PartLink } from "#components/Record";
 import { Recent, Said } from "#components/Show";
+import { FileBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { Activity } from "#domain/Activity";
@@ -21,9 +23,14 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { actorOf, entryName } from "../logs/EntryTexts.ts";
+import { FileName } from "./FileName.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
 import { AddForm, AddNote, ListNoteColleagues, noteField } from "./NoteWriting.ts";
+import { ListCustomerFiles } from "./Records.ts";
 import { partNames } from "./RecordViews.ts";
+
+/** So many files stand beside the history. */
+const newest = 5;
 
 /** In which part of the records something is. */
 const partOf = (activity: Activity) =>
@@ -46,6 +53,7 @@ export const CustomerHistory = Html.component({
         query: { ...route.search, only: "deeds" as const },
       }),
     },
+    files: { query: ListCustomerFiles, args: ({ props: { route } }) => ({ params: { id: route.params.id } }) },
     colleagues: {
       query: ListNoteColleagues,
       args: ({ reads: { visit } }) => (visit.may("customers.change") ? {} : undefined),
@@ -58,7 +66,7 @@ export const CustomerHistory = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { common } = words.messages;
-      const { customers, logs, permissions } = texts;
+      const { customers, logs, permissions, titles } = texts;
       const { params, search } = h.props.route;
       const { before, ...filter } = search;
       const names = partNames(texts);
@@ -114,32 +122,65 @@ export const CustomerHistory = Html.component({
                   );
                 },
               }),
-            Loaded(h, words, h.queries.history, (history) =>
-              h.div.class("stack").children(
-                Table(h, words, {
-                  rows: history.entries,
-                  key: (entry) => entry.id,
-                  empty: { add: null },
-                  columns: [
-                    { name: logs.when, isShort: true, cell: ({ createdAt }) => Recent(h, words, createdAt) },
-                    ...(search.part === undefined ? [{ name: logs.kind, isShort: true, cell: kindOf }] : []),
+            Beside(
+              h,
+              [
+                Loaded(h, words, h.queries.files, (files) => {
+                  const rows = Array.take(files, newest);
+                  return Part(
+                    h,
                     {
-                      name: logs.entry,
-                      isName: true,
-                      cell: (entry) => {
-                        const href = wayTo(entry);
-                        const name = Said(h, nameOf(entry));
-                        return href === undefined ? name : h.a.attr("href", href).children(name);
-                      },
+                      title: titles.CustomerFiles,
+                      more: PartLink(h, words, {
+                        href: StaffRoute.CustomerFiles.href({ params }),
+                        label: common.seeAll,
+                        of: titles.CustomerFiles,
+                      }),
                     },
-                    {
-                      name: logs.by,
-                      cell: (entry) => (entry._tag === "Mail" ? logs.mailTo(entry.recipient) : actorOf(h.reads, entry)),
-                    },
-                  ],
+                    Table(h, words, {
+                      rows,
+                      key: (file) => file.id,
+                      empty: { text: customers.files.empty, add: null },
+                      columns: [
+                        { name: customers.files.title, cell: (file) => FileName(h, words, visit.site, id, file) },
+                        {
+                          name: customers.files.state,
+                          isShort: true,
+                          cell: ({ standing }) => FileBadge(h, words, standing),
+                        },
+                      ],
+                    }),
+                  );
                 }),
-                Pager(h, before, history, (more) =>
-                  StaffRoute.CustomerHistory.href({ params, search: { ...filter, ...more } }),
+              ],
+              Loaded(h, words, h.queries.history, (history) =>
+                h.div.class("stack").children(
+                  Table(h, words, {
+                    rows: history.entries,
+                    key: (entry) => entry.id,
+                    empty: { add: null },
+                    columns: [
+                      { name: logs.when, isShort: true, cell: ({ createdAt }) => Recent(h, words, createdAt) },
+                      ...(search.part === undefined ? [{ name: logs.kind, isShort: true, cell: kindOf }] : []),
+                      {
+                        name: logs.entry,
+                        isName: true,
+                        cell: (entry) => {
+                          const href = wayTo(entry);
+                          const name = Said(h, nameOf(entry));
+                          return href === undefined ? name : h.a.attr("href", href).children(name);
+                        },
+                      },
+                      {
+                        name: logs.by,
+                        cell: (entry) =>
+                          entry._tag === "Mail" ? logs.mailTo(entry.recipient) : actorOf(h.reads, entry),
+                      },
+                    ],
+                  }),
+                  Pager(h, before, history, (more) =>
+                    StaffRoute.CustomerHistory.href({ params, search: { ...filter, ...more } }),
+                  ),
                 ),
               ),
             ),
@@ -148,4 +189,12 @@ export const CustomerHistory = Html.component({
       );
     },
   })
-  .pipe(Component.provide([GetCustomer.layer, GetHistory.layer, ListNoteColleagues.layer, AddNote.layer]));
+  .pipe(
+    Component.provide([
+      GetCustomer.layer,
+      GetHistory.layer,
+      ListCustomerFiles.layer,
+      ListNoteColleagues.layer,
+      AddNote.layer,
+    ]),
+  );

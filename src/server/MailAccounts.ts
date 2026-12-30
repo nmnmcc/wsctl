@@ -253,6 +253,23 @@ const saved = Effect.fnUntraced(function* (
   yield* audit({ _tag: "RecordSaved", record: "mailAccount", name: address, recordId: id });
 });
 
+/** Tries an account that nobody has saved. One that sends writes to whoever asks. */
+export const attempt = Effect.fn("MailAccounts.attempt")(function* ({ secret, ...input }: MailAccountInput) {
+  const proofFor = proofWith(input.service, secret);
+  return yield* ConnectionTests.attempt(
+    Effect.gen(function* () {
+      // Somebody has to consent first, and only an account that is saved can be consented to.
+      if (isByConsent(input.service)) return false;
+      yield* tried(input, proofFor);
+      if (input.sends) {
+        const sending = Effect.flatMap(proofFor("send"), (proof) => tryWay(routeOf(input, proof), input.address));
+        yield* ConnectionTests.step("mail", sending);
+      }
+      return input.sends || Predicate.isNotNull(input.departmentId);
+    }),
+  );
+});
+
 export const add = Effect.fn("MailAccounts.add")(function* ({ secret, secretEndsOn, ...input }: MailAccountInput) {
   const { service } = input;
   const took = isByConsent(service) ? null : yield* timed(tried(input, proofWith(service, secret)));

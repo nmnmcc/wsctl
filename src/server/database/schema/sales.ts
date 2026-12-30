@@ -96,7 +96,7 @@ import { OrderedAs } from "#domain/Orders";
 import { OwnCart } from "#domain/OwnCart";
 import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
-import { PaymentStarter } from "#domain/Payments";
+import { KeptKind, PaymentStarter } from "#domain/Payments";
 import { PayoutAccount, PayoutOutcome, PayoutSource } from "#domain/Payouts";
 import { Named } from "#domain/Purchases";
 import { Prospect, QuoteStep, QuoteWish, ToldAcceptance } from "#domain/Quotes";
@@ -2068,6 +2068,8 @@ export const methodLinks = snakeCase.table(
     until: day().notNull(),
     /** The payment providers of which whoever has it can choose one. */
     gateways: json(Schema.Array(GatewayName)).notNull(),
+    /** Of which kinds the method can be, where a provider keeps several. Nothing if any will do. */
+    kinds: json(Schema.Array(KeptKind)),
     /** The invoices that are charged to the method, if any. */
     jointPaymentId: uuid()
       .$type<JointPaymentId>()

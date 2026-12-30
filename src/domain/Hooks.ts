@@ -392,6 +392,7 @@ export const needsOfEvent = {
   TodoHanded: "logs",
   TodoDone: "logs",
   TodoReopened: "logs",
+  TodoStepHanded: "logs",
   TodoStepDone: "logs",
   TodoStepReopened: "logs",
   TodoRemoved: "logs",

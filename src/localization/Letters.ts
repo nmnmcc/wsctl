@@ -322,6 +322,8 @@ const link = plain("{{link}}");
 const code = plain("{{code}}");
 const message = plain("{{message}}");
 const details = plain(given("details", "{{details}}"));
+/** Of what it consists, and who does what of it. */
+const steps = plain("{{#steps}}\n{{step}}{{#assignee}} · {{assignee}}{{/assignee}}\n\n{{/steps}}");
 const event = plain(given("event", "{{event}}"));
 /** Where the money goes, for whoever sends it themselves. */
 const transfer = plain(given("transfer", "{{transfer}}"));
@@ -363,6 +365,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   SecondStepsEnding: [rows("endsAt"), say("step_ending"), link],
   Invitation: [say("account_made"), rows("email", "until"), link],
   AccountInvitation: [say("invited"), rows("account", "until"), link],
+  MemberInvited: [rows("invited", "account", "permissions"), say("unknown"), link],
   InvitationDeclined: [rows("invited", "account")],
   InvitationWanted: [rows("invited", "account"), say("invitation_expired"), link],
   PermissionsRequested: [rows("member", "account", "permissions", "time", maybe("reason")), link],
@@ -465,6 +468,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ServiceChanged: [rows("service", maybe("price")), link],
   PricesChanged: [plain("{{items}}"), rows(maybe("reason")), say("new_price"), event, link],
   DiscountChanged: [plain("{{items}}"), say("new_prices"), link],
+  CyclesChanged: [plain("{{items}}"), link],
   UsageWarning: [rows("service", "metric", "used", "included"), say("beyond"), link],
   UsageLimitReached: [rows("service", "soFar", "limit"), say("goes_on"), link],
   CancellationReceived: [rows("service", maybe("endsOn"), maybe("deletedOn")), link],
@@ -552,7 +556,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   StaffNoteMention: [by("actor"), link],
   StaffDigest: [plain("{{#entries}}\n{{at}} · {{subject}}\n{{link}}\n\n{{/entries}}")],
   StaffFailure: [rows("task", maybe("subject"), "reason"), link],
-  StaffTodo: [rows(maybe("doneBy")), details, link],
+  StaffTodo: [rows(maybe("doneBy")), details, steps, link],
   StaffSetup: [rows("customer", "service"), link],
   StaffView: [details, link],
   StaffReports: [

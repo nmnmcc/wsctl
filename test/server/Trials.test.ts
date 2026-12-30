@@ -114,7 +114,7 @@ layer(World.layer, { buildPerTest: true })("The formats of e-invoices", (test) =
       World.isWith(yield* stateOf("facturx"), { customers: 1 });
       const lacking = yield* stateOf("xrechnung");
       assert.strictEqual(lacking.customers, 1);
-      assert.includeMembers([...lacking.lacking], ["companyAddress", "invoiceContact", "invoicePhone", "bankAccount"]);
+      assert.includeMembers([...lacking.lacking], ["companyAddress", "invoiceContact", "companyPhone", "bankAccount"]);
       assert.include((yield* stateOf("peppol")).lacking, "accessPoint");
 
       yield* World.setRules({
@@ -131,7 +131,7 @@ layer(World.layer, { buildPerTest: true })("The formats of e-invoices", (test) =
           lines: ["Weg 1"],
         },
         invoiceContact: "Buchhaltung",
-        invoicePhone: "+49 30 1234567",
+        companyPhone: "+49 30 1234567",
         taxes: true,
         invoiceFormat: "xrechnung",
       });

@@ -4,7 +4,7 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import type { Realm } from "#domain/Access";
 import { Actor } from "#domain/Actor";
-import { CurrentVisitor, customerCookie, knownCookie, signInCookie, staffCookie } from "#domain/api/Access";
+import { CurrentVisitor, customerCookie, fromHeader, knownCookie, signInCookie, staffCookie } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { SignInAnswer } from "#domain/Credentials";
 import { cookieNames } from "#domain/Preferences";
@@ -39,13 +39,15 @@ export const keep = Effect.fnUntraced(function* (realm: Realm, token: Redacted.R
 /** With what somebody comes, as their browser tells it. */
 const arrival = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
+  const { cookies: kept, headers } = request;
   const { settings } = yield* office;
-  const seen = yield* Arrivals.read(
-    request.headers["user-agent"] ?? "",
-    request.cookies[cookieNames.timeZone] ?? "",
-    yield* HttpApiBuilder.securityDecode(knownCookie),
-  );
-  return { ...seen, region: readingOf(request, settings, null).region };
+  return yield* Arrivals.read({
+    userAgent: headers["user-agent"] ?? "",
+    clocks: kept[cookieNames.timeZone] ?? "",
+    note: yield* HttpApiBuilder.securityDecode(knownCookie),
+    from: headers[fromHeader] ?? "",
+    region: readingOf(request, settings, null).region,
+  });
 });
 
 /** Has the browser keep who has signed in with it, for as long as browsers keep anything. */

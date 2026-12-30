@@ -28,7 +28,6 @@ import { AddressFields, blankAddress, OptionalAddressFields } from "./Address.ts
 import type { Fields } from "./Fields.ts";
 import * as Form from "./Form.ts";
 import { dialled } from "./Phone.ts";
-import { languages } from "./Profile.ts";
 import { Status } from "./Show.ts";
 import type { Wording } from "./Words.ts";
 
@@ -205,52 +204,44 @@ export const copiedKinds: ReadonlyArray<AccountMailKind> = [
 /** What is on record besides the name, which not everybody has to know. */
 type Described = Omit<typeof ContactDetails.Encoded, "isPayer" | "name">;
 
-/** All that is on record about a contact besides their name and what they may do: which mails go where, and who they are. */
-export const DetailFields = <M, Whole extends object>(
+/** Of which mails a contact gets copies. */
+export const CopiesField = <M, Whole extends object>(
+  h: Html.H<M>,
+  { messages: { vocabulary } }: Wording,
+  fields: Fields<M, Whole>,
+  copies: Form.Cell<Described["copies"], Whole>,
+  label: string,
+) =>
+  fields.group(
+    copies.path,
+    { label },
+    h.div
+      .class("boxes")
+      .children(...Array.map(copiedKinds, (kind) => fields.member(copies, kind, { label: vocabulary.mailKind[kind] }))),
+  );
+
+/** Who a contact is, as invoices need it that are written to them. */
+export const WhoFields = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
   fields: Fields<M, Whole>,
-  whole: Form.Cell<Described, Whole>,
+  whole: Form.Cell<Omit<Described, "copies" | "email" | "language">, Whole>,
   {
     labels,
-    languages: offered = languages,
     payer,
     country,
   }: {
-    /** The languages to choose from. Staff write down any. */
-    readonly languages?: ReadonlyArray<(typeof languages)[number]>;
     /** Where the customer is, as far as anybody knows, for an address that is not there yet. */
     readonly country: CountryCode | null;
     /** Whether invoices are written to the contact, if that is said here. For that they need an address. */
     readonly payer: { readonly cell: Form.Cell<boolean, Whole>; readonly label: string } | null;
-    readonly labels: Readonly<Record<"company" | "copies" | "hasAddress" | "language" | "phone" | "taxId", string>>;
+    readonly labels: Readonly<Record<"company" | "hasAddress" | "phone" | "taxId", string>>;
   },
 ) => {
-  const { entrance, vocabulary } = words.messages;
   const address = Form.at(whole, "address");
-  const copies = Form.at(whole, "copies");
   const phone = Form.at(whole, "phone");
   const blank = blankAddress(country);
   return [
-    h.div
-      .class("form-pairs")
-      .children(
-        h.div
-          .class("stack")
-          .children(
-            fields.text(Form.at(whole, "email"), { label: entrance.signIn.email, type: "email" }),
-            fields.select(Form.at(whole, "language"), { label: labels.language, options: offered }),
-          ),
-      ),
-    fields.group(
-      copies.path,
-      { label: labels.copies },
-      h.div
-        .class("boxes")
-        .children(
-          ...Array.map(copiedKinds, (kind) => fields.member(copies, kind, { label: vocabulary.mailKind[kind] })),
-        ),
-    ),
     payer !== null && fields.checkbox(payer.cell, { label: payer.label, isSwitch: true }),
     payer?.cell.value === true && address.value !== null
       ? AddressFields(h, words, fields, { ...address, value: address.value })
@@ -268,6 +259,27 @@ export const DetailFields = <M, Whole extends object>(
     fields.text(Form.at(whole, "taxId"), taxIdField(address.value?.country, { label: labels.taxId })),
   ] as const;
 };
+
+/** What somebody may do in a few words: the role, or the parts of the account of which they may do something. */
+export const permissionsText = (
+  { messages: { vocabulary } }: Pick<Wording, "messages">,
+  permissions: Permissions,
+): string => {
+  const set = setOf(permissions);
+  const areas = Array.filter(PermissionArea.literals, (area) =>
+    Array.isReadonlyArrayNonEmpty(Array.intersection(permissionsOf(area), permissions)),
+  );
+  return set === "chosen"
+    ? Array.join(
+        Array.map(areas, (area) => vocabulary.permissionArea[area]),
+        " · ",
+      )
+    : vocabulary.permissionSet[set];
+};
+
+/** Whether somebody gets to a part of the account only, for some time only, or only with a second step. */
+export const isLimited = ({ needsSecondStep, until, website }: RightsGiven): boolean =>
+  website !== null || until !== null || needsSecondStep;
 
 /** In one line what limits somebody. */
 export const limitsIn = (

@@ -64,6 +64,7 @@ import * as Promotions from "./Promotions.ts";
 import * as ServiceList from "./ServiceList.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
+import * as Todos from "./Todos.ts";
 import * as Transactions from "./Transactions.ts";
 import * as Transitions from "./Transitions.ts";
 import * as Users from "./Users.ts";
@@ -108,6 +109,10 @@ const mailings = Effect.fnUntraced(function* ({ view, ...filter }: MailingsFilte
 const matches = (conditions: ViewConditions, most: number) =>
   ViewConditions.match(conditions, {
     Queue: ({ filter }) => Workbench.matches(filter, most),
+    Todos: ({ filter }) =>
+      Effect.map(Todos.newest(filter, most), (found) =>
+        Array.map(found, ({ id, title }) => ({ id, about: null, title })),
+      ),
     Customers: ({ filter }) => Effect.map(Accounts.idsOf(filter, most), being("Customer")),
     Users: ({ filter }) =>
       Effect.map(Users.newest(filter, most), (found) =>

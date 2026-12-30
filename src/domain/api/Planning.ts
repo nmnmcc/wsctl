@@ -42,6 +42,7 @@ import {
   AssigneeFilter,
   Assigning,
   DoneFilter,
+  DoneList,
   Planning,
   QueueCounts,
   QueueCountsFilter,
@@ -157,7 +158,15 @@ export class PlanningApi extends HttpApiGroup.make("planning")
       error,
     }),
     /** What the staff did on a day, the latest first, as far as the one who asks may see it. */
-    HttpApiEndpoint.get("queueDone", "/queue/done", { query: DoneFilter, success: Page(ActivityEntry), error }),
+    HttpApiEndpoint.get("queueDone", "/queue/done", { query: DoneFilter, success: DoneList, error }),
+    /**
+     * Takes back something that somebody did: that a to-do or a step of it is done, whom something was given, or what a
+     * note says. `canUndo` says of what this is possible: as long as nothing newer was done with the same.
+     */
+    HttpApiEndpoint.post("undo", "/queue/done/:id/undo", {
+      params: { id: ActivityId },
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "any"),
     /**
      * Gives some of what waits to an administrator who may see it, or to nobody. What does not wait any more is left as
      * it is. It needs what it takes to do that work, such as `support.change` for a ticket. To-dos need nothing.

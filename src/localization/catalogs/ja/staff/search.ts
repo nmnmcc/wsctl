@@ -6,6 +6,7 @@ export const search: StaffTexts["search"] = {
   found: (count: Count) => `${count.text} 件`,
   pages: "ページ",
   cards: "登録済みのカード",
+  contacts: "担当者",
   tooShort: "3 文字以上（漢字・かなは 2 文字以上）",
   nothing: "該当なし",
   all: "すべての結果を表示",

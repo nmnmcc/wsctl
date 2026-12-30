@@ -14,7 +14,7 @@ import { Beside, Head, Part } from "#components/Record";
 import { staying } from "#components/Searching";
 import { Views } from "#components/Views";
 import { type Wording, Words } from "#components/Words";
-import { CalendarKind, foretold, needsOfKind } from "#domain/Calendar";
+import { CalendarKind, needsOfKind } from "#domain/Calendar";
 import {
   addDays,
   addMonths,
@@ -25,6 +25,7 @@ import {
   startOfMonth,
   startOfWeek,
 } from "#domain/CalendarDate";
+import { furthest } from "#domain/DailySchedule";
 import type { CalendarEventId } from "#domain/Ids";
 import type { Need } from "#domain/Permission";
 import type { Reading } from "#domain/Site";
@@ -224,7 +225,7 @@ export const Calendar = Html.component({
               .children(
                 Check(h, {
                   label: own.kinds[kind],
-                  about: kind === "automatic" ? own.foretold(format.count(foretold)) : undefined,
+                  about: kind === "automatic" ? own.foretold(format.count(furthest)) : undefined,
                   isChecked: isShown,
                   // Something is always shown.
                   isOff: isShown && kinds.length === 1,

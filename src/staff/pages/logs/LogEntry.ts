@@ -12,8 +12,9 @@ import { Breaking, Moment, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
-import { type CallAttempt, codeOf, TimelineView } from "#domain/Logs";
+import { type CallAttempt, TimelineView } from "#domain/Logs";
 import { type Matter, relatedIn } from "#domain/Matter";
+import { codeOf } from "#domain/Mistakes";
 import type { NamedModules } from "#domain/Modules";
 import { moduleName } from "#localization/Cells";
 
@@ -27,7 +28,7 @@ import { MailAgain } from "../customers/MailAgain.ts";
 import { actorOf, doerOf, entryName } from "./EntryTexts.ts";
 import { placeOf, senderIn } from "./IncomingParts.ts";
 import { EntryState, LogRows } from "./LogParts.ts";
-import { MailText, MailTrouble } from "./MailParts.ts";
+import { MailDownload, MailSheet } from "./MailSheet.ts";
 import { blockLayer, BlockSender, MailTicket } from "./MailTicket.ts";
 import { TroubleText } from "./TroubleText.ts";
 
@@ -144,7 +145,8 @@ export const LogEntry = Html.component({
             [calls.took, entry.took === null ? null : format.duration(Duration.millis(entry.took))],
           ]);
         },
-        Mail: (entry) => Figures(h, [...known(entry), [mails.to, entry.recipient]]),
+        // Its sheet has them, with who it is about beside what it says.
+        Mail: () => null,
         Incoming: (entry) => {
           const { answers, filter, findings, leftOut, reason, recipient, ticket } = entry;
           const place = placeOf(reason);
@@ -227,7 +229,7 @@ export const LogEntry = Html.component({
                 }),
               ),
           ),
-        Mail: (mail) => h.div.class("stack").children(MailTrouble(h, h.reads, mail), MailText(h, mail)),
+        Mail: (mail) => MailSheet(h, { props: { mail } }),
         Incoming: ({ message, ...mail }) => {
           const said = message !== "" && h.div.class("card written").children(message);
           // Whoever wrote it can be answered, unless it says nothing of them or nothing at all.
@@ -307,6 +309,7 @@ export const LogEntry = Html.component({
                       icon: "send",
                       href: StaffRoute.LogEntry.href({ params: route.params, search: { do: "resend" } }),
                     }),
+                  entry._tag === "Mail" && MailDownload(h, h.reads, entry.id),
                   // What the makers of wsctl need to know of it, which are the same words for everyone.
                   entry._tag === "Mistake" &&
                     Copyable(h, {

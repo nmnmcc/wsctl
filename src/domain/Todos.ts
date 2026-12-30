@@ -13,7 +13,12 @@ import { HostName, Line, Notes, OptionalLine } from "./Text.ts";
 import { WhoseWork } from "./WhoseWork.ts";
 
 /** One of the things that a to-do consists of. One that is new has no ID yet. */
-export const TodoStepInput = Schema.Struct({ id: Schema.optionalKey(TodoStepId), title: Line });
+export const TodoStepInput = Schema.Struct({
+  id: Schema.optionalKey(TodoStepId),
+  title: Line,
+  /** Who does this one. Nobody means whoever does the rest. */
+  assigneeId: Schema.NullOr(AdminId),
+});
 export type TodoStepInput = typeof TodoStepInput.Type;
 
 /** What is to be done: as somebody wrote it down, or what wsctl left to the staff. */
@@ -51,7 +56,13 @@ export type TodosDone = typeof TodosDone.Type;
 
 export const StepDone = Schema.Struct({ isDone: Schema.Boolean });
 
-export const TodoStep = Schema.Struct({ id: TodoStepId, title: Line, doneAt: Schema.NullOr(Schema.DateTimeUtc) });
+export const TodoStep = Schema.Struct({
+  id: TodoStepId,
+  title: Line,
+  /** Who does this one, if not whoever does the rest. */
+  assignee: Schema.NullOr(Colleague),
+  doneAt: Schema.NullOr(Schema.DateTimeUtc),
+});
 export type TodoStep = typeof TodoStep.Type;
 
 export const TodoView = Schema.Struct({
@@ -80,6 +91,7 @@ export const TodoFilter = Schema.Struct({
   search: Schema.optionalKey(OptionalLine),
   /** Without this, everything that is not done. */
   state: Schema.optionalKey(Schema.Literal("done")),
+  /** What somebody has to do, or at least a step of it. */
   assignee: Schema.optionalKey(WhoseWork),
   due: Schema.optionalKey(DueBy),
   /** Only what wsctl wrote down itself, or only what a colleague did. */

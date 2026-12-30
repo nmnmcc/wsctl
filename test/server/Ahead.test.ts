@@ -18,7 +18,7 @@ import * as Ledger from "#server/Ledger";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Simulation from "#server/Simulation";
 
-import { mailOf } from "../support/mail.ts";
+import { kept, mailOf } from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
 /** Which task of the daily work does what is said to come next. A domain ends without it. */
@@ -94,12 +94,12 @@ const logged = (customerId: CustomerId, number: number, returned: string | null)
         message: "InvoiceOverdue",
         kind: "invoice",
         names: [],
-        recipient: Email.make("ada@example.com"),
+        ...kept(Email.make("ada@example.com")),
         language: "en",
         subject: "Overdue",
-        body: "",
         sentAt: DateTime.makeUnsafe("2025-02-01T12:00:00Z"),
         returned,
+        returnedAt: returned === null ? null : DateTime.makeUnsafe("2025-02-01T12:05:00Z"),
       }),
     ),
   );

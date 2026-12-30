@@ -13,6 +13,7 @@ import {
   installation,
   invoice,
   objection,
+  records,
   serverFields,
   suspension,
 } from "./records.ts";
@@ -38,6 +39,7 @@ export const messages: Messages = closely({
   mail,
   modules,
   objection,
+  records,
   report,
   rule,
   settings,

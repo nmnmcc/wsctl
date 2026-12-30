@@ -11,13 +11,15 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import { CalendarEventInput, Repetition } from "#domain/Calendar";
+import { CalendarDate } from "#domain/CalendarDate";
 import { CalendarEventId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Audience, ListAffectedServers } from "../content/IssueForms.ts";
+import { ListAffectedServers } from "../content/IssueForms.ts";
+import { EventMails } from "./EventMails.ts";
 import { SpanFields } from "./SpanFields.ts";
 
 const group = "planning";
@@ -50,6 +52,7 @@ const EditForm = Form.about("EditForm", CalendarEventId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 const filled = Form.filled(CalendarEventInput);
+const decodeDay = Schema.decodeOption(CalendarDate);
 
 const Removable = Schema.Struct({ id: CalendarEventId, back: Schema.String });
 const RemoveButton = Action.make("RemoveButton", Removable, {
@@ -105,7 +108,8 @@ export const EventForm = Html.component({
         const { set, value } = drawn.whole;
         const { publish, repeats, serverId } = value;
         // Customers read of work at a server that is done once.
-        const canPublish = serverId !== null && repeats === null && visit.may("content.change");
+        const canPublish = serverId !== null && repeats === null;
+        const publishes = Array.isReadonlyArrayNonEmpty(servers) && visit.may("content.change");
         return fields.form(
           fields.text(fields.cell("title"), { label: own.title }),
           h.div.class("columns").children(
@@ -145,32 +149,39 @@ export const EventForm = Html.component({
               ),
           ),
           fields.area(fields.cell("text"), { label: own.text, rows: 4 }),
-          canPublish &&
+          publishes &&
             fields.checkbox(
               {
                 path: "publish",
                 value: publish !== null,
                 set: (isPublished) => set({ ...value, publish: isPublished ? { isMailed: true } : null }),
               },
-              { label: own.publish, isSwitch: true },
+              {
+                label: own.publish,
+                hint: canPublish ? undefined : own.publishNeeds,
+                isOff: !canPublish,
+                isSwitch: true,
+              },
             ),
-          canPublish &&
-            publish !== null &&
+          publishes &&
             fields.checkbox(
               {
                 path: "publish.isMailed",
-                value: publish.isMailed,
+                value: publish?.isMailed === true,
                 set: (isMailed) => set({ ...value, publish: { isMailed } }),
               },
-              { label: texts.content.networkIssues.isMailed, isSwitch: true },
+              { label: texts.content.networkIssues.isMailed, isOff: publish === null, isSwitch: true },
             ),
-          publish?.isMailed === true &&
+          publish !== null &&
             Option.match(
-              Array.findFirst(servers, ({ id }) => id === serverId),
+              Option.all({
+                server: Array.findFirst(servers, ({ id }) => id === serverId),
+                startsOn: decodeDay(value.startsOn),
+              }),
               {
                 onNone: () => null,
-                onSome: ({ id }) =>
-                  Audience(h, { key: id, props: { asked: { kind: "maintenance", serverId: id }, parts: null } }),
+                onSome: ({ server: { id }, startsOn }) =>
+                  EventMails(h, { key: id, props: { serverId: id, startsOn, isMailed: publish.isMailed } }),
               },
             ),
           fields.finish(common.save, back),

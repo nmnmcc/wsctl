@@ -20,6 +20,22 @@ export const layer = Postman.layer.pipe(Layer.provideMerge(World.layer));
 
 export const someMail = MailId.make("6f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f");
 
+/** What the log has of a mail to somebody that nobody has written. */
+export const kept = (recipient: Email, body = "") => ({
+  recipient,
+  body,
+  html: `<p>${body}</p>`,
+  head: {
+    from: { name: "wsctl", address: null },
+    to: { name: null, address: recipient },
+    copies: [],
+    replyTo: null,
+    id: "mail",
+    references: [],
+    files: [],
+  },
+});
+
 /** Another mail for each number from 0 to 9. */
 export const mailOf = (number: number) => MailId.make(`6f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e0${number}`);
 

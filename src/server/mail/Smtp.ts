@@ -9,9 +9,10 @@ import { Http } from "../modules/Http.ts";
 import { ModuleError } from "../modules/ModuleError.ts";
 import * as Variables from "../Variables.ts";
 import * as Graph from "./Graph.ts";
+import { mailOf } from "./Head.ts";
 import { atServer, authOf, explainedBy, type Login, patience, wrongEncryption } from "./Login.ts";
 import { type Letter, Mailer, named, type ServerRoute } from "./Mailer.ts";
-import { handedOver, mailOf } from "./Mime.ts";
+import { fileOf, handedOver } from "./Mime.ts";
 
 const Failure = Schema.Struct({
   code: Schema.optional(Schema.String),
@@ -113,6 +114,7 @@ export const layer = Layer.effect(
     const http = yield* Http;
     return Mailer.of({
       usual: usual === null ? null : named(usual),
+      file: fileOf,
       send: Effect.fn("Mailer.send")((route, letter) => {
         const taken = route ?? usual;
         return taken === null

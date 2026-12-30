@@ -40,7 +40,7 @@ const placeOf: Readonly<Partial<globalThis.Record<QueueKind, StaffRoute["_tag"]>
  */
 export const waitingOf = (
   { failures = 0 }: Pick<Overview, "failures">,
-  queue: QueueCounts,
+  queue: QueueCounts["waiting"],
 ): Readonly<Record<string, number>> => ({
   ...Record.fromEntries(
     Array.flatMap(queue, ({ entries, kind }) => {

@@ -552,10 +552,11 @@ items that wait for an invoice.
 Tick services in **Sales → Services**, domains in **Sales → Domains**, or both under **Products** on the page of a customer, and choose
 below the list what is to be done with all of them:
 
-- set the price for each period or guarantee it, set the billing cycle, the next due date or the payment method, put off the
-  suspension, or set another status. This changes the records and nothing at the panel or registrar. Without a price of your own, another cycle
-  costs what the catalog asks for in it, options and promotion included. A due date moves no money: what was paid stays paid,
-  and nothing is invoiced for the days that are skipped. A price can be set as long as all customers have the same currency.
+- set the price for each period or guarantee it, set the next due date or the payment method, put off the suspension, or set
+  another status. This changes the records and nothing at the panel or registrar. A due date moves no money: what was paid
+  stays paid, and nothing is invoiced for the days that are skipped. A price can be set as long as all customers have the
+  same currency.
+- set the **Billing cycle**, as [described below](#another-billing-cycle-for-several-services).
 - have it set up, suspended, resumed or deleted at the panel, or registered, renewed or compared at the registrar.
 - lock or unlock domains against transfers, or give them other **Name servers**. The registrars do that at once, and wsctl
   asks for your password if you have not entered it for a few minutes. To unlock several, confirm it for the whole selection.
@@ -563,6 +564,21 @@ below the list what is to be done with all of them:
 
 Each of them is done on its own. If one cannot be done, such as a due date for something that is paid once, it stays as it
 was, and the page says which one and why. All others are done.
+
+### Another billing cycle for several services
+
+**Billing cycle** below the list has all services that you ticked billed in another cycle, such as yearly instead of
+monthly. For each of them the form shows the old price and the new one, and what both come to in 12 months, apart for each
+currency. The new price is what the catalog asks for in that cycle, options and promotion included. Change it where you
+agreed on something else, and enter it where the catalog has none for that cycle. All prices are before the discount of a
+customer group.
+
+- Without a **Start**, each service changes as soon as the period ends that has been invoiced.
+- With a **Start**, all of them change on that day. The days until then cost what they do now and are invoiced at once, on
+  one invoice for each customer.
+
+**Effects** says which invoices follow, with their dates and amounts, and who gets an email. Each customer gets one email
+for all of their services, unless you switch that off. Either all services change or none: if one cannot, the form says why.
 
 ### Renewals ahead of time
 
@@ -758,7 +774,7 @@ If you do not sell to private customers in the other member states at all, choos
 already are renewed as before.
 
 As long as you do sell there and a member state has no rule, private customers in it pay no taxes. The page says of how many states
-that is true, the **Sample calculation** shows what one of them pays, and **First steps** calls the taxes unfinished.
+that is true, the **Sample calculation** shows what one of them pays, and **First steps** calls it missing.
 
 Such a rule has a **Published rate** as its **Source**, that of its own country or of yours. With a **Fixed rate** it keeps what
 you enter. wsctl asks for the rates when you save the rule, and then each day before it issues invoices. A rate that has changed is in the **Activity log**, and counts for the
@@ -795,7 +811,7 @@ number are filled in where they have not written any, and can be changed. If it 
 the sum with taxes, and that is what they are charged. The answer is kept with the account that the order makes.
 
 Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves
-your question if your own VAT number is in **Settings → Company details**. You find them at the customer, under **VAT number**,
+your question if your own VAT number is in **Settings → Company details**. You find them under **Details** of the customer, with **VAT number checks** beside **Billing**,
 where you can ask again as well, and where you read which taxes the customer pays now and on which day the authority is asked
 again. Nobody can change them. The customer reads on each invoice without tax for this reason
 what the authority has last said about the number that is on it: whether it is valid, when that was checked, and the registered name.
@@ -1034,7 +1050,7 @@ and staff decide for each invoice. Customers can turn this on or off for their a
 that of their payment methods, and what they choose there counts from then on, whatever the setting is. A customer who
 pays can use the credit and pay the rest in another way in one step. Credit cannot buy credit.
 
-The page of the customer lists each change with what it was for, its invoice, and the credit after it. The list can be
+**Credit** under **Billing** on the page of the customer lists each change with what it was for and its invoice. The list can be
 searched, narrowed down to a kind or a year, and kept as a file for a spreadsheet. Above it stand the credit, and what was
 added, used and earned as commission in this year.
 
@@ -1049,7 +1065,7 @@ refused.
 
 #### Adjusting credit
 
-**Adjust credit** is on the list of all customers' credit and on the credit page of a customer. It has three kinds:
+**Adjust credit** is on the list of all customers' credit and under **Billing** on the page of a customer. It has three kinds:
 
 - **Add** gives an amount, with whether it is compensation, goodwill, a promotion or a correction. That word is for your
   staff. The reason that you write is what the customer reads.
@@ -1091,8 +1107,9 @@ provider there, for what the customer tells them, except for PayPal: only the cu
 approve it. Or they **ask for it with a link**, so that no number of a card passes through their hands. For the link they
 choose
 
-- who of the account gets it by mail, and for 7, 14, 30 or 60 days,
-- at which providers the method can be kept,
+- who of the account gets it by mail, and for how many days it is good, at most 60,
+- at which providers the method can be kept, and at Stripe also which kinds it can be, such as a card or a SEPA Direct
+  Debit, of those that you have switched on there,
 - which unpaid invoices are charged to it at once,
 - whether it is charged before the others from then on, and whether renewals are charged automatically.
 
@@ -1106,7 +1123,7 @@ There, a payment method gets a name of its own and an address for its bills, if 
 of a card can be changed after the bank has sent a new one; Stripe learns both. When the bank tells Stripe of a new end
 or number by itself, wsctl takes it over. A bank account has no end.
 
-Customers put them in the order in which they are charged, and staff can do the same on the page of the customer. Whether
+Customers put them in the order in which they are charged, and with **Set as default** staff put one first. Whether
 customers can also remove one is **Deletion of saved payment methods by customers** in **Settings → Invoices**. If it is off,
 only staff can, so that renewals are charged as agreed. Before one is removed, the customer sees what it would have paid and
 what is charged instead. Removing one here removes it at the provider as well. wsctl charges the first one:
@@ -1133,8 +1150,8 @@ Customers decide on the same page how that goes for their account:
   that changes.
 - **After a decline, charge the next one**: without it, only the first one is charged.
 
-Below that are the coming charges, and every charge that was made or declined. Staff read what a customer has chosen in **Payment
-methods** and in **Credit** on the page of the customer, such as when somebody asks why their credit was not used.
+Below that are the coming charges, and every charge that was made or declined. Staff read what a customer has chosen below
+the payment methods on the page of the customer, such as when somebody asks why their credit was not used.
 
 Customers can move the next charge of an invoice to a later day, from the menu of its page. **Postponement of charges by customers** in **Settings → Invoices** says how many days after the one on which the invoice is due that can be, seven at
 first; if it is empty, customers cannot move any. They never get as far as a day on which a late fee is added, or something is
@@ -1308,7 +1325,9 @@ is a reminder, a charge, an overdue notice, a late fee, the suspension or termin
 invoice, or the day on which a domain ends that the invoice would renew. It follows from your rules, from the terms of the customer
 and from what was done before, so it changes as soon as one of them does. A card that has expired is said to be, as it cannot be
 charged. **Overdue** can be narrowed down to what is late for at least 7, 14, 30, 60 or 90 days, and to what a colleague looks
-after or nobody does. The report **Unpaid invoices**
+after or nobody does. Above it stand how many invoices of how many customers match, since when the first of them is due, on which day
+the first service is suspended, and what is owed: converted to your default currency, with each currency by itself and the rates
+below. Each invoice has what it is for and the last mail about it. The report **Unpaid invoices**
 and its file have the same step and day for each.
 
 Tick some invoices to do something to all of them. A bar at the lower edge has the likeliest as buttons, and the rest in its menu:
@@ -1828,8 +1847,8 @@ Who sees disputes, who answers them and who gives them up are three permissions 
 
 A statement shows what a customer owed when a period began, every change in it with what it was for or how it was paid and what they owed after it, and what they
 owe at its end. What is negative, they have in credit. Customers find it as **Statement** beside their invoices, for the
-last twelve months or for the days that they choose, and keep it as a PDF or as a CSV file. Staff find it on the page of the customer, where **Send by email** sends it to the customer with the PDF
-in their language.
+last twelve months or for the days that they choose, and keep it as a PDF or as a CSV file. Staff find it under **Billing** on the page of the customer, where **Send** mails it to the
+customer with the PDF in their language.
 
 With **Regular statements** customers get the statement by themselves, for each month or for each quarter of a year: the daily
 work mails it with the PDF on the first day after that. The page names the day of the next one. A month or quarter in which
@@ -1852,9 +1871,13 @@ Days are those of your time zone.
 
 ### Totals of a customer
 
-**Totals** below the statement of a customer count their invoices by standing: paid, unpaid and not due yet, overdue, drafts,
-cancelled and refunded. Of unpaid ones they say what is left to pay, and of all others what they were issued for. Below them are the money received, paid back and kept by
-payment providers as fees, and what is left as net income; a payment that was taken out of the books is in none of them.
+**Billing** on the page of a customer begins with what is still to be paid, how many invoices are overdue, the credit, the
+money received, what you paid back, what payment providers kept as fees, and what is left as net income. A payment that was
+taken out of the books is in none of them. Below that are the statement, the payment methods, the credit and the
+[terms](#terms-for-one-customer).
+
+**Totals** below the statement count the invoices by standing: paid, unpaid and not due yet, overdue, drafts, cancelled and
+refunded. Of unpaid ones they say what is left to pay, and of all others what they were issued for.
 What a payment provider kept of a payment that a dispute took back, and what it kept for the dispute, stay among the fees.
 They also say how many services and domains are active, how many quotes and tickets are open, and for how many months
 the customer has been one.
@@ -1978,7 +2001,7 @@ receives its documents in one of four ways:
 | Peppol            | The e-invoice as Peppol BIS Billing 3.0, delivered [through your access point](#delivery-through-peppol). The mail has the PDF |
 
 Accounts receive what **Invoice format** in **Settings → E-invoices** says, unless they chose for themselves: in
-**Profile** under **Billing details**, or staff for them in the **Customer details**. Peppol is there to choose once your
+**Profile** under **Billing details**, or staff for them under **Details** of the customer. Peppol is there to choose once your
 company has a **Peppol ID**.
 
 What an account gives there goes into each of its documents:
@@ -1998,7 +2021,7 @@ too, unless their account receives PDF only.
 [Custom fields that are printed](#custom-fields-on-invoices) are in the e-invoice too: those of the customer below the
 notes, as the standard has no place of its own for them, and those of a service as attributes of what its line bills.
 
-What it says of you is in **Settings → Company details**: the number in the trade register, and a contact with phone. The bank
+What it says of you is in **Settings → Company details**: the number in the trade register, your phone number and a contact. The bank
 account is the one that you have entered for [bank transfers](integrations.md#bank-transfer). Only if you offer none, or pay
 commissions from another account, you enter one under **Bank account** there. **Settings → E-invoices** has what e-invoices call
 the lines that your tax rules do not tax, with the reason. The list **Formats** there says for each format whether
@@ -2663,8 +2686,8 @@ promotion that nobody has used can be deleted.
 
 An invoice is written to the customer: name, company, address and tax number stand in the account. If somebody else
 pays, such as the parent company or the client of an agency, add them in **Contacts** with their address. Customers turn
-**Name on invoices** on there, or choose the name below the table of their contacts. Staff choose **Use name on invoices**
-in the menu of the contact. From then on new invoices have the name and the address of that contact, and the taxes of
+**Name on invoices** on there, or choose the name below the table of their contacts. Staff choose it under **Details** of the
+customer, or with **Use name on invoices** in the menu of the contact. From then on new invoices have the name and the address of that contact, and the taxes of
 their place. Those that were issued stay as they are. The mails still
 go to the account, and to the contact if they get copies of those about invoices. If the contact is deleted, leaves the account
 by themselves or becomes its owner, invoices are written to the account again, and its log says so.
@@ -2793,7 +2816,7 @@ ordered.
 
 ## Terms for one customer
 
-**Terms** on the page of a customer are what is agreed with them apart from all others. Each is a switch that holds at once,
+**Terms** under **Billing** on the page of a customer are what is agreed with them apart from all others. Each is a switch that holds at once,
 and **Undo** takes it back. The log says who agreed on what, and two of you can agree on different things at the same time.
 What the group of the customer has already is on, and is changed there. Whoever may not change customers sees how all of
 them stand.
@@ -2809,7 +2832,7 @@ them stand.
   signed in for the time in **Mark customers as inactive**, 90 at first. This only sorts your lists, and an order makes
   them active again.
 
-The **Preferred payment method** is under **Billing** in the **Customer details**. It is proposed first on all open and
+The **Preferred payment method** is under **Billing** in the **Details** of a customer. It is proposed first on all open and
 new invoices, unless the customer chose another in the order. Beside it is the [day of the month](#kept-payment-methods) on which
 the customer is charged, for whoever asks you for that.
 

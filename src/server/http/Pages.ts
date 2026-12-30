@@ -44,6 +44,7 @@ import * as Customer from "#customer/routes";
 import * as CustomerTexts from "#customer/Texts";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { ofInstant } from "#domain/CalendarDate";
+import { stepsLeft } from "#domain/Health";
 import { InvoiceId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import { inUse } from "#domain/OwnWords";
@@ -55,8 +56,9 @@ import { Email } from "#domain/Text";
 import { codeOf, scriptOf, WidgetPreview, widgetPreviewPath } from "#domain/Widgets";
 import type { SharedMessages } from "#localization/Messages";
 import { App as StaffApp } from "#staff/App";
-import { clients as staffClients } from "#staff/Client";
+import { clients as staffClients, StaffQuestions } from "#staff/Client";
 import { Connection } from "#staff/Connection";
+import { numberedAt, pageOf } from "#staff/Numbered";
 import { Outbox } from "#staff/Outbox";
 import { Pad } from "#staff/Pad";
 import { pages as staffPages } from "#staff/Pages";
@@ -142,6 +144,12 @@ interface Side<A extends Place, Viewer, Clients, R, Admitting> {
   readonly preferences: (viewer: Viewer) => Preferences | null;
   /** Where they are sent if a page, whose address is `here`, is not for them. */
   readonly detour: (viewer: Viewer, route: A, here: string) => string | null;
+  /** Where an address leads on to that names something in another way than its page does, or whose page has nothing yet. */
+  readonly lead: (
+    viewer: Viewer,
+    route: A,
+    standing: SiteClosings.Standing,
+  ) => Effect.Effect<string | null, never, Clients>;
   /** Where whoever comes before wsctl is set up reads that it is not, if the page does not say it itself. */
   readonly early: (route: A) => string | null;
   /** Where they are sent from a page that turns out to need more than they are, if anywhere. */
@@ -301,7 +309,7 @@ const seenBy = <A extends Place, Viewer, Clients, R, Admitting>(
     const currency = yield* Currencies.preferred(reading.currency, reading.country ?? companyCountry(settings));
     const visit = {
       ...viewer,
-      site: yield* siteView(settings, yield* side.names(viewer), standing.closed !== null),
+      site: yield* siteView(settings, yield* side.names(viewer), standing),
       reading: { ...reading, currency: Option.getOrNull(Option.map(currency, ({ code }) => code)) },
       openedAt: yield* DateTime.now,
     };
@@ -331,6 +339,12 @@ const answerOf = <A extends Place, Viewer, Clients, R, Admitting>(whole: Ready<A
     const viewer = yield* side.viewer;
     const detour = side.detour(viewer, route, here);
     if (detour !== null) return elsewhere(detour, 303);
+
+    const { made: lead } = yield* Backend.inTheNameOf(
+      request,
+      Effect.provideContext(side.lead(viewer, route, standing), whole.clients),
+    );
+    if (lead !== null) return elsewhere(lead, 303);
 
     const { settings } = yield* office;
     const closed = side.isShutOut(viewer) ? standing.closed : null;
@@ -455,6 +469,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
       };
     }),
     preferences: ({ person, session }) => session ?? person,
+    lead: () => Effect.succeed(null),
     early: () => null,
     languages: languagesOffered,
     detour: ({ person, session, wasIn }, route: Customer.CustomerRoute, here) => {
@@ -559,6 +574,27 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
       };
     }),
     preferences: ({ session }) => session,
+    lead: ({ session }, route, standing) => {
+      if (session === null) return Effect.succeed(null);
+      // Nothing can wait for whoever has not opened yet, but what is still missing for that does.
+      const isBare = StaffRoute.print(route) === StaffRoute.Queue.href();
+      if (isBare && SiteClosings.stateOf(standing) === "unopened")
+        return StaffQuestions.use(({ overview }) => overview.firstSteps()).pipe(
+          Effect.map(({ steps }) =>
+            Array.isReadonlyArrayNonEmpty(stepsLeft(steps)) ? StaffRoute.FirstSteps.href() : null,
+          ),
+          // Not everybody may set up something.
+          Effect.orElseSucceed(() => null),
+        );
+      const sought = numberedAt(route);
+      return sought === null
+        ? Effect.succeed(null)
+        : StaffQuestions.use(({ overview }) => overview.numbered({ params: sought })).pipe(
+            Effect.map(({ id }) => (id === null ? null : pageOf(sought.kind, id))),
+            // The page says then what is wrong.
+            Effect.orElseSucceed(() => null),
+          );
+    },
     languages: () => Language.literals,
     // There is nobody yet who could sign in.
     early: ({ _tag }: Staff.StaffRoute) => (_tag === "Installation" ? null : CustomerRoute.Home.href()),
