@@ -13,6 +13,7 @@ import {
   NeedsOfStaff,
   StaffAccess,
   StaffIdentity,
+  TakesAway,
   VisitorAccess,
 } from "./Access.ts";
 
@@ -101,7 +102,10 @@ export class StaffDocumentsApi extends HttpApiGroup.make("staffDocuments")
     /** The receipt for a payment that has arrived, as PDF. What was paid to the customer, or taken out of the books, has none. */
     HttpApiEndpoint.get("receipt", "/transactions/:id/receipt", { params: { id: TransactionId }, success, error }),
     /** Many invoices in one file: a PDF, a ZIP with a file for each, or a table as CSV. */
-    HttpApiEndpoint.get("invoices", "/documents/invoices", { query: InvoicesInFile, success: anyFile, error }),
+    HttpApiEndpoint.get("invoices", "/documents/invoices", { query: InvoicesInFile, success: anyFile, error }).annotate(
+      TakesAway,
+      "invoices",
+    ),
     /** How many documents that would be, and about how large the file would be in each form. */
     HttpApiEndpoint.get("invoicesInFile", "/documents/invoices/figures", {
       query: InvoicesInFile,

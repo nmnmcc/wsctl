@@ -154,7 +154,7 @@ export const Invoices = Html.component({
       const lateBy = FilterChoice({
         label: own.lateBy,
         name: "lateBy",
-        value: filter.lateBy === undefined ? undefined : `${filter.lateBy}`,
+        value: filter.lateBy,
         options: Array.map(long, (days) => ({ value: `${days}`, label: own.lateFor(format.count(days)) })),
       });
       const whose = WhoseCondition(

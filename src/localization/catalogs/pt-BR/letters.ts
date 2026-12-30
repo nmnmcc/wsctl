@@ -202,7 +202,7 @@ export const letters: LetterWords = {
     closesOn: "Encerramento em",
     erasedOn: "Dados eliminados em",
     answeredBy: "Resposta até",
-    notesUntil: "Notas internas disponíveis até",
+    dataUntil: "Dados disponíveis até",
     request: "Solicitação",
     actor: "Por",
     amount: "Valor",

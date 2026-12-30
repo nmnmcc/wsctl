@@ -7,6 +7,13 @@ export const views: StaffTexts["views"] = {
   name: "Nome",
   conditions: "Condições",
   condition: "Condição",
+  operator: "Operador",
+  operators: {
+    is: { yes: "é", no: "não é" },
+    holds: { yes: "contém", no: "não contém" },
+    days: { from: "não antes de", until: "não depois de" },
+    amounts: { from: "no mínimo", until: "no máximo" },
+  },
   value: "Valor",
   more: "Nova condição",
   others: "Também limitada a um único registro, como um cliente",

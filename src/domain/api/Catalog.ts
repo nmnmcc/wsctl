@@ -70,7 +70,7 @@ import { Look, ProductPreview } from "../Store.ts";
 import { CurrencyCode, Extension } from "../Text.ts";
 import { TranslationView } from "../Translations.ts";
 import { SoldProductStatus } from "../Vocabulary.ts";
-import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
 
 const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 const error = [Refused, NotFound];
@@ -400,7 +400,10 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
      * The extensions of domains that are sold, as a file for a spreadsheet (CSV): a row for each with what a registration, a
      * renewal and a transfer cost, what customers pay for them, and what is left.
      */
-    HttpApiEndpoint.get("extensionsFile", "/extension-file", { query: ExtensionLook, success: csv, error }),
+    HttpApiEndpoint.get("extensionsFile", "/extension-file", { query: ExtensionLook, success: csv, error }).annotate(
+      TakesAway,
+      "nobody",
+    ),
     /** Begins to sell domains with an extension. */
     HttpApiEndpoint.post("addExtension", "/extensions", { payload: ExtensionInput, error }).annotate(
       NeedsOfStaff,

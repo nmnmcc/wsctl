@@ -25,6 +25,7 @@ import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
 import { Choices } from "#components/Views";
 import { Words } from "#components/Words";
+import { named } from "#domain/AllBut";
 import type { TicketId } from "#domain/Ids";
 import type { ViewConditions } from "#domain/SavedViews";
 import { type Requester, StaffTicketEntry, type TicketFilter } from "#domain/Support";
@@ -234,7 +235,7 @@ export const Tickets = Html.component({
                 label: own.tag,
                 name: "tag",
                 value: tag,
-                options: Array.map(Array.union(usualTags, Array.fromNullishOr(tag)), (value) => ({
+                options: Array.map(Array.union(usualTags, tag === undefined ? [] : [named(tag)]), (value) => ({
                   value,
                   label: value,
                 })),
@@ -250,9 +251,9 @@ export const Tickets = Html.component({
           ? FilterChoice({ ...choice, value: status, options: states })
           : FilterChoice({
               ...choice,
-              none: own.waiting,
-              value: status === usual ? undefined : (status ?? "any"),
-              options: [{ value: "any", label: common.all }, ...Array.filter(states, ({ value }) => value !== usual)],
+              usual,
+              value: status ?? "any",
+              options: [{ value: "any", label: common.all }, ...states],
             });
       // Open ones stand as they are to be answered, and all others by the last message.
       const isOpenWork =

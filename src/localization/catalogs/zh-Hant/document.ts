@@ -116,5 +116,20 @@ export const document: Messages["document"] = {
     given: "已提供",
     missing: "尚未提供",
   },
+  taxIds: {
+    title: "稅號查詢紀錄",
+    customer: "客戶",
+    authority: "稅務機關",
+    registered: "登記資料",
+    reference: "查詢編號",
+    checkedAt: "查詢時間",
+    result: "結果",
+    states: { awaited: "核驗中", confirmed: "已確認", unknown: "查無此號", silent: "未答覆" },
+  },
+  data: {
+    title: "所存資料的副本",
+    about: "每筆紀錄的主要內容，不含密碼和機密資訊。全部細節見 JSON 檔案，可在同一處下載。",
+    records: "筆數",
+  },
   withdrawal,
 };

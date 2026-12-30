@@ -2,6 +2,7 @@
 import { Array, Predicate, Schema, Struct } from "effect";
 
 import { Address } from "./Address.ts";
+import { orAllBut } from "./AllBut.ts";
 import * as Amount from "./Amount.ts";
 import { addDays, CalendarDate, Year } from "./CalendarDate.ts";
 import { CartDomain, CartProduct, Nameservers } from "./Cart.ts";
@@ -452,10 +453,10 @@ export type OwnQuoteSummary = typeof OwnQuoteSummary.Type;
 
 export const StaffQuoteFilter = Schema.Struct({
   ...filter,
-  stage: Schema.optionalKey(QuoteStage),
+  stage: Schema.optionalKey(orAllBut(QuoteStage)),
   customerId: Schema.optionalKey(CustomerId),
   /** The administrator who has sent it. */
-  senderId: Schema.optionalKey(AdminId),
+  senderId: Schema.optionalKey(orAllBut(AdminId)),
   /** The first day on which it may end. */
   endsFrom: Schema.optionalKey(CalendarDate),
   /** The last day on which it may end. */

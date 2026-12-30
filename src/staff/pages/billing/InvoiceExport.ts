@@ -13,6 +13,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Finish, Submit } from "#components/Submission";
 import { Words } from "#components/Words";
+import { isAllBut } from "#domain/AllBut";
 import { CalendarDate, startOfMonth } from "#domain/CalendarDate";
 import {
   daysOfLink,
@@ -153,7 +154,9 @@ const begun = (search: Search, monthly: MonthlyInvoices | null, today: CalendarD
     until,
     invoices: {
       customerId: search.customerId ?? monthly?.invoices.customerId ?? null,
-      gateway: search.gateway ?? monthly?.invoices.gateway ?? null,
+      // The file has those of one gateway, or all.
+      gateway:
+        search.gateway === undefined || isAllBut(search.gateway) ? (monthly?.invoices.gateway ?? null) : search.gateway,
       status: Option.getOrElse(status, () => monthly?.invoices.status ?? null),
       corrections: monthly?.invoices.corrections ?? false,
       format: monthly?.invoices.format ?? "pdf",

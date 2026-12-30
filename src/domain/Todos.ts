@@ -1,6 +1,7 @@
 /** What the staff have to do. */
 import { Schema, Struct } from "effect";
 
+import { orAllBut } from "./AllBut.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { DueBy } from "./DueBy.ts";
 import { AdminId, TodoId, TodoStepId } from "./Ids.ts";
@@ -94,9 +95,9 @@ export const TodoFilter = Schema.Struct({
   state: Schema.optionalKey(Schema.Literal("done")),
   /** What somebody has to do, or at least a step of it. */
   assignee: Schema.optionalKey(WhoseWork),
-  due: Schema.optionalKey(DueBy),
+  due: Schema.optionalKey(orAllBut(DueBy)),
   /** Only what wsctl wrote down itself, or only what a colleague did. */
-  source: Schema.optionalKey(Schema.Literals(["system", "staff"])),
+  source: Schema.optionalKey(orAllBut(Schema.Literals(["system", "staff"]))),
   /** Only what is about the record with this ID. */
   about: Schema.optionalKey(RecordId),
   ...inParts(TodoId),

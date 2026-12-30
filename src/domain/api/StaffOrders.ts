@@ -23,7 +23,7 @@ import {
   StaffOrderView,
 } from "../Orders.ts";
 import { Refusals, some } from "../Several.ts";
-import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: OrderId };
@@ -43,7 +43,10 @@ export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
     /** How many orders match in each part of the list. */
     HttpApiEndpoint.get("counts", "/order-counts", { query: OrderCountsFilter, success: OrderCounts, error }),
     /** Some orders, or all that match, for a spreadsheet, in the language of whoever asks. */
-    HttpApiEndpoint.get("file", "/order-file", { query: OrdersInFile, success: csv, error }),
+    HttpApiEndpoint.get("file", "/order-file", { query: OrdersInFile, success: csv, error }).annotate(
+      TakesAway,
+      "orders",
+    ),
     /**
      * An order, with what still waits to be set up, its affiliate, its label, and the address from which it was
      * placed.

@@ -16,6 +16,7 @@ import { Several } from "#components/Several";
 import { Day, Status } from "#components/Show";
 import { DomainBadge, LeadingBadge } from "#components/Status";
 import { Words } from "#components/Words";
+import { named } from "#domain/AllBut";
 import { addDays } from "#domain/CalendarDate";
 import { DomainSequence, DomainStanding, ListedName, soonDays, StaffDomainFilter } from "#domain/Domains";
 import { addressIn } from "#domain/Site";
@@ -117,7 +118,7 @@ export const Domains = Html.component({
           value: filter.extension,
           options: Array.map(
             Option.match(counts, {
-              onNone: () => Array.fromNullishOr(filter.extension),
+              onNone: () => (filter.extension === undefined ? [] : [named(filter.extension)]),
               onSome: Struct.get("extensions"),
             }),
             (value) => ({ value, label: words.format.host(value) }),

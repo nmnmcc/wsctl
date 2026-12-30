@@ -16,7 +16,13 @@ import { Head, Part } from "#components/Record";
 import { Moment } from "#components/Show";
 import { DataRequestBadge } from "#components/Status";
 import { Words } from "#components/Words";
-import { DataRequestKind, DataWish, type OwnDataRequest } from "#domain/DataRequests";
+import {
+  DataRequestKind,
+  DataWish,
+  type GivenCopy,
+  type OwnDataRequest,
+  type OwnFileQuery,
+} from "#domain/DataRequests";
 import { DataRequestId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
 
@@ -73,8 +79,38 @@ export const OwnData = Html.component({
       const { vocabulary } = messages;
       const { data: own } = texts.account;
       const back = CustomerRoute.OwnData.href();
-      const fileOf = (query: Parameters<typeof addresses.ownData.file>[0]["query"]) =>
-        addressIn(visit.site, addresses.ownData.file({ query }));
+      /** The same copy in both forms: one for people to read, and one with every detail. */
+      const files = (query: OwnFileQuery, object?: string) =>
+        h.div.class("row").children(
+          Download(h, {
+            key: "pdf",
+            props: {
+              label: own.pdf,
+              href: addressIn(visit.site, addresses.ownData.document({ query })),
+              ...(object === undefined ? {} : { object, isPlain: true }),
+            },
+          }),
+          Download(h, {
+            key: "json",
+            props: {
+              label: own.download,
+              href: addressIn(visit.site, addresses.ownData.file({ query })),
+              isPlain: true,
+              ...(object === undefined ? {} : { object }),
+            },
+          }),
+        );
+
+      const given = ({ id, parts, until }: GivenCopy) => {
+        const contents = format.list(Array.map(parts, (part) => vocabulary.dataPart[part]));
+        return Part(
+          h,
+          { title: own.given },
+          h.p(contents),
+          h.p.class("faint").children(own.until(format.instant(until))),
+          files({ request: id }, contents),
+        ).key(id);
+      };
 
       const asking = (kind: DataRequestKind) =>
         AskForm(h, {
@@ -161,7 +197,7 @@ export const OwnData = Html.component({
             end !== null && answered(end),
           );
 
-      return LoadedPage(h, words, h.queries.data, ({ notesUntil, open, requests }) => {
+      return LoadedPage(h, words, h.queries.data, ({ copies, open, requests }) => {
         const { ask } = h.props.route.search;
         const asked = ask !== undefined && Array.contains(open, ask) ? ask : null;
         return Page(h, {
@@ -169,20 +205,8 @@ export const OwnData = Html.component({
           view: (page) =>
             h.section.class("stack stack-l").children(
               Head(h, { title: page.title(h.h1) }),
-              Part(
-                h,
-                { title: own.copy },
-                h.p(own.copyHint),
-                notesUntil !== null && h.p(own.notesUntil(format.day(format.dayOf(notesUntil)))),
-                h.div.class("row").children(
-                  Download(h, { key: "file", props: { label: own.download, href: fileOf({}) } }),
-                  notesUntil !== null &&
-                    Download(h, {
-                      key: "notes",
-                      props: { label: own.withNotes, href: fileOf({ notes: "yes" }), isPlain: true },
-                    }),
-                ),
-              ),
+              Part(h, { title: own.copy }, h.p(own.copyHint), files({})),
+              ...Array.map(copies, given),
               Part(
                 h,
                 { title: own.requests },

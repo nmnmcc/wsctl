@@ -205,12 +205,9 @@ export const Projects = Html.component({
           ? FilterChoice({ ...choice, value: state, options: states })
           : FilterChoice({
               ...choice,
-              none: standings.unfinished,
-              value: state === usual ? undefined : (state ?? "any"),
-              options: [
-                { value: "any", label: messages.common.all },
-                ...Array.filter(states, ({ value }) => value !== usual),
-              ],
+              usual,
+              value: state ?? "any",
+              options: [{ value: "any", label: messages.common.all }, ...states],
             });
 
       const listed: ViewConditions = { _tag: "Projects", filter: Struct.omit(filter, ["before"]) };

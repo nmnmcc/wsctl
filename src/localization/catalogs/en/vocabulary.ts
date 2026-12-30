@@ -2,6 +2,27 @@ import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
   answer: { yes: "Yes", no: "No" },
+  takenList: {
+    customers: "Customers",
+    users: "People",
+    domains: "Domains",
+    invoices: "Invoices",
+    lines: "Lines of invoices",
+    corrections: "Credit and debit notes",
+    orders: "Orders",
+    quotes: "Quotes",
+    billables: "Billable items",
+    commissions: "Commissions of affiliates",
+    services: "Services",
+    transactions: "Payments and refunds",
+    disputes: "Disputes",
+    transfers: "Transfers of commission",
+    recipients: "Recipients of a campaign",
+    notices: "Expiry notices",
+    queue: "To do",
+    log: "Logs",
+    books: "Books",
+  },
   dataPart: {
     profile: "Profile and contacts",
     orders: "Orders",

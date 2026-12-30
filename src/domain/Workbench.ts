@@ -1,6 +1,7 @@
 /** What waits for the staff, of every kind, in one list. */
 import { Schema } from "effect";
 
+import { orAllBut } from "./AllBut.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { DataRequestKind } from "./DataRequests.ts";
 import { DisputeCause } from "./Disputes.ts";
@@ -167,9 +168,9 @@ const narrowing = {
   /** Each of these words has to be in it, or in the name of its customer. */
   search: Schema.optionalKey(OptionalLine),
   assignee: Schema.optionalKey(WhoseWork),
-  due: Schema.optionalKey(DueBy),
+  due: Schema.optionalKey(orAllBut(DueBy)),
   /** Only what is about customers of this group. */
-  groupId: Schema.optionalKey(CustomerGroupId),
+  groupId: Schema.optionalKey(orAllBut(CustomerGroupId)),
 };
 
 /** What is asked for of all that waits, in whichever order. */

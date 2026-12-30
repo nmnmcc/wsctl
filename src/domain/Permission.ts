@@ -19,6 +19,8 @@ export const OwnPermission = Schema.Literals([
   "customers.access",
   /** To be in the account of a customer, and do there what its owner can. */
   "customers.act",
+  /** To take those who sign in away as a file. */
+  "customers.export",
   "orders",
   "orders.change",
   "orders.delete",

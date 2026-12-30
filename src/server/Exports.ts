@@ -3,7 +3,7 @@
  * on the same expression that computes its column, so that what a filter
  * finds is what the column shows.
  */
-import { and, eq, inArray, or, type SQL, sql, type SQLWrapper, type Table } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, or, type SQL, sql, type SQLWrapper, type Table } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Record, Stream, Struct } from "effect";
 
 import type { CustomersInFile } from "#domain/Accounts";
@@ -36,6 +36,7 @@ import { Cell } from "#domain/Reports";
 import type { ServicesInFile } from "#domain/Services";
 import { companyCountry } from "#domain/Settings";
 import { normalized } from "#domain/Unicode";
+import type { UsersInFile } from "#domain/Users";
 
 import * as Accounts from "./Accounts.ts";
 import { actingAdmin } from "./Actor.ts";
@@ -57,8 +58,10 @@ import * as Quotes from "./Quotes.ts";
 import { dayOf, money } from "./ReportQueries.ts";
 import { tableOf } from "./Reports.ts";
 import * as ServiceList from "./ServiceList.ts";
+import * as Sessions from "./Sessions.ts";
 import { permitted } from "./Staff.ts";
 import * as Transactions from "./Transactions.ts";
+import * as Users from "./Users.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
 const {
@@ -73,6 +76,8 @@ const {
   disputes,
   domains,
   exports,
+  identities,
+  identityProviders,
   invoiceItems,
   invoices,
   orders,
@@ -84,6 +89,7 @@ const {
   servers,
   services,
   transactions,
+  users,
 } = tables;
 
 interface Query<Kind extends ExportKind> {
@@ -95,7 +101,7 @@ interface Query<Kind extends ExportKind> {
   readonly apart?: Readonly<Partial<Record<ExportColumn<Kind>, SQL>>>;
 }
 
-const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => {
+const inside = (zone: string, today: CalendarDate.CalendarDate): { readonly [Kind in ExportKind]: Query<Kind> } => {
   const day = (moment: SQLWrapper) => dayOf(moment, { zone });
   const customer = { customer: customers.name, email: customers.email, currency: customers.currency };
   const owned = (table: Table, owner: SQLWrapper) => sql`from ${table}
@@ -110,6 +116,7 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
   // Of a prospect who has no account yet, the quote itself says who it is.
   const reader = (what: "email" | "name") =>
     sql`coalesce(${customers[what]}, ${quotes.prospect} ->> ${sql.raw(`'${what}'`)})`;
+  const accounts = Sessions.namesOfPlaces(today);
   const full = sql`(${quoteItems.quantity}::numeric * ${quoteItems.unitPrice})`;
   // Money may be for several invoices at once.
   const paidBy = (transaction: SQLWrapper) => sql`(
@@ -138,6 +145,28 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
         join ${currencies} on ${currencies.code} = ${customers.currency}
         left join ${customerGroups} on ${customerGroups.id} = ${customers.groupId}`,
       order: sql`${customers.name}, ${customers.id}`,
+    },
+    users: {
+      columns: {
+        person: users.name,
+        email: users.email,
+        confirmed: isNotNull(users.verifiedAt),
+        language: users.language,
+        ownAccounts: accounts.own,
+        otherAccounts: accounts.others,
+        password: Users.has.password,
+        passkey: Users.has.passkey,
+        signInServices: sql`(
+          select string_agg(${identityProviders.name}, ', ' order by ${identityProviders.name}) from ${identities}
+          join ${identityProviders} on ${identityProviders.id} = ${identities.providerId}
+          where ${identities.userId} = ${users.id} and ${identityProviders.enabled}
+        )`,
+        twoStep: Sessions.isTwoStep.user,
+        registeredOn: day(users.createdAt),
+        lastSignIn: day(users.lastLoginAt),
+      },
+      from: sql`from ${users}`,
+      order: sql`${users.name}, ${users.id}`,
     },
     domains: {
       columns: {
@@ -393,7 +422,7 @@ const foundBy = Effect.fnUntraced(function* (
   ...only: ReadonlyArray<SQL>
 ) {
   const { settings, today } = yield* Office;
-  const query: Query<ExportKind> = zoned(DateTime.zoneToString(settings.timeZone))[kind];
+  const query: Query<ExportKind> = inside(DateTime.zoneToString(settings.timeZone), today)[kind];
   const values: Readonly<Record<string, SQLWrapper>> = query.columns;
   const conditions = Array.getSomes(
     Array.map(filters, (filter) =>
@@ -413,6 +442,23 @@ const foundBy = Effect.fnUntraced(function* (
 const rowsOf = Effect.fnUntraced(function* ({ columns, ...wanted }: ExportContents, ...only: ReadonlyArray<SQL>) {
   const { from, order, values } = yield* foundBy(wanted, ...only);
   return yield* tableOf(columnsOf(wanted.kind, columns), values, sql`${from} order by ${order}`);
+});
+
+/** Some columns of all records of a kind of which something is true, whatever else they are. */
+export const those = Effect.fn("Exports.those")(function* (
+  kind: ExportKind,
+  columns: ReadonlyArray<ExportColumn>,
+  which: SQL,
+) {
+  const { settings, today } = yield* Office;
+  const {
+    columns: values,
+    from,
+    order,
+  }: Query<ExportKind> = inside(DateTime.zoneToString(settings.timeZone), today)[kind];
+  return yield* Stream.runCollect(
+    yield* tableOf(columnsOf(kind, columns), values, sql`${from} where ${which} order by ${order}`),
+  );
 });
 
 const countOf = Effect.fnUntraced(function* (wanted: Pick<ExportContents, "filters" | "kind">) {
@@ -539,6 +585,19 @@ export const ofCustomers = Effect.fn("Exports.ofCustomers")(function* (
   );
 });
 
+/** The same of the people whom staff have chosen, or of all that match. */
+export const ofUsers = Effect.fn("Exports.ofUsers")(function* (
+  { users: chosen, ...filter }: UsersInFile,
+  reader: Omit<Reads, "region">,
+) {
+  return yield* written(
+    { name: "people", kind: "users", columns: Struct.keys(kinds.users), filters: [] },
+    reader,
+    inArray(users.id, yield* Users.thoseThatMatch(filter)),
+    ...(chosen === undefined ? [] : [inArray(users.id, chosen)]),
+  );
+});
+
 /** The same of the orders that staff have chosen, or of all that match. */
 export const ofOrders = Effect.fn("Exports.ofOrders")(function* (
   { orders: chosen, ...filter }: OrdersInFile,
@@ -590,7 +649,7 @@ export const ofDocuments = Effect.fn("Exports.ofDocuments")(function* (
 ) {
   const { settings, today } = yield* Office;
   const wording = wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
-  const queries = zoned(DateTime.zoneToString(settings.timeZone));
+  const queries = inside(DateTime.zoneToString(settings.timeZone), today);
   const values = {
     ...queries.corrections.columns,
     number: sql`coalesce(${corrections.number}, ${invoices.number})`,

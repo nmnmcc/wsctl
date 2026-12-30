@@ -78,6 +78,7 @@ import * as Credentials from "./Credentials.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { closeness, containing, given, matching, searchable } from "./database/Search.ts";
@@ -692,24 +693,22 @@ const meant = Effect.fnUntraced(function* (filter: CustomerSelection) {
     may,
     seesHoldings,
     where: and(
-      status === undefined
-        ? ne(customers.status, "erased")
-        : status === "open"
-          ? inArray(customers.status, OpenCustomerStatus.literals)
-          : eq(customers.status, status),
-      groupId === undefined ? undefined : eq(customers.groupId, groupId),
-      owing === undefined ? undefined : owing === "any" ? gt(debts.owed, Amount.zero) : isNotNull(debts.overdueSince),
-      joinedWithin === undefined ? undefined : sql`${joinedOn} > ${addDays(today, -joinedWithin)}::date`,
-      country === undefined ? undefined : sql`${countryOf} = ${country}`,
-      productId === undefined ? undefined : serving(eq(services.productId, productId)),
-      dueWithin === undefined
-        ? undefined
-        : or(
-            serving(lte(services.nextDue, addDays(today, dueWithin))),
-            naming(lte(domains.nextDue, addDays(today, dueWithin))),
-          ),
-      renewal === undefined ? undefined : naming(eq(domains.autoRenew, false)),
-      term === undefined ? undefined : isAgreed(term),
+      ne(customers.status, "erased"),
+      narrowed(status, (one) =>
+        one === "open" ? inArray(customers.status, OpenCustomerStatus.literals) : eq(customers.status, one),
+      ),
+      narrowed(groupId, (one) => eq(customers.groupId, one)),
+      owing === undefined ? undefined : seesMoney,
+      narrowed(owing, (one) => (one === "any" ? gt(debts.owed, Amount.zero) : isNotNull(debts.overdueSince))),
+      narrowed(joinedWithin, (one) => sql`${joinedOn} > ${addDays(today, -one)}::date`),
+      narrowed(country, (one) => sql`${countryOf} = ${one}`),
+      productId === undefined && dueWithin === undefined && renewal === undefined ? undefined : seesHoldings,
+      narrowed(productId, (one) => serving(eq(services.productId, one))),
+      narrowed(dueWithin, (one) =>
+        or(serving(lte(services.nextDue, addDays(today, one))), naming(lte(domains.nextDue, addDays(today, one)))),
+      ),
+      narrowed(renewal, () => naming(eq(domains.autoRenew, false))),
+      narrowed(term, isAgreed),
       pattern === undefined
         ? undefined
         : or(

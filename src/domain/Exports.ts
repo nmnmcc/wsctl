@@ -124,6 +124,21 @@ export const kinds = {
     lastSignIn: "Day",
     reading: "Text",
   },
+  /** Those who sign in on the side of customers, and into which open accounts. */
+  users: {
+    person: "Text",
+    email: "Text",
+    confirmed: "Answer",
+    language: "Language",
+    ownAccounts: "Text",
+    otherAccounts: "Text",
+    password: "Answer",
+    passkey: "Answer",
+    signInServices: "Text",
+    twoStep: "Answer",
+    registeredOn: "Day",
+    lastSignIn: "Day",
+  },
   domains: {
     domain: "Domain",
     customer: "Text",
@@ -287,9 +302,26 @@ export const kinds = {
 export const ExportKind = Schema.Literals(Struct.keys(kinds));
 export type ExportKind = typeof ExportKind.Type;
 
+/** What people can be in that staff take as a file: what is exported, and further lists that have a file of their own. */
+export const TakenList = Schema.Literals([
+  ...ExportKind.literals,
+  /** To whom commission is transferred, and to which bank account. */
+  "transfers",
+  /** Whom a campaign is for, and what became of the mail to each. */
+  "recipients",
+  /** Whom wsctl told of the expiry of a domain. */
+  "notices",
+  /** What staff have to do. */
+  "queue",
+  "log",
+  "books",
+]);
+export type TakenList = typeof TakenList.Type;
+
 /** The part of wsctl that the records of a kind belong to. */
 const parts = {
   customers: "customers",
+  users: "customers.export",
   domains: "services",
   invoices: "billing",
   lines: "billing",

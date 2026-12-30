@@ -27,6 +27,7 @@ import {
 import { LiveDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { folded, matching, searchable } from "./database/Search.ts";
@@ -114,8 +115,8 @@ const meant = Effect.fnUntraced(function* (from: All, filter: Selection) {
   const { customerId, days, kind, search, serviceId, state } = filter;
   const named = matching(search, folded(sql`${products.name}::text`));
   return and(
-    kind === undefined ? undefined : eq(from.kind, kind),
-    state === undefined ? undefined : inArray(from.state, [...statesIn(state)]),
+    narrowed(kind, (one) => eq(from.kind, one)),
+    narrowed(state, (one) => inArray(from.state, [...statesIn(one)])),
     days === undefined ? undefined : sql`${from.day} >= ${today}::date - ${days}::int`,
     serviceId === undefined ? undefined : eq(from.serviceId, serviceId),
     customerId === undefined ? undefined : eq(services.customerId, customerId),

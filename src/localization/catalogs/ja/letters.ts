@@ -203,7 +203,7 @@ export const letters: LetterWords = {
     closesOn: "閉鎖日",
     erasedOn: "データの消去日",
     answeredBy: "回答期限",
-    notesUntil: "社内メモのダウンロード期限",
+    dataUntil: "データのダウンロード期限",
     request: "お申し出の内容",
     actor: "実行者",
     amount: "金額",

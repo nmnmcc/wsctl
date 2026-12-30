@@ -1,6 +1,7 @@
 /** What the operator publishes to be read: announcements and the knowledge base. */
 import { Schema, Struct } from "effect";
 
+import { orAllBut } from "./AllBut.ts";
 import { ArticleSource, ArticleText } from "./ArticleTexts.ts";
 import { CalendarDate, Month } from "./CalendarDate.ts";
 import { DownloadEntry } from "./Downloads.ts";
@@ -94,11 +95,11 @@ export const StaffAnnouncementFilter = Schema.Struct({
   /** Words that are in the title or the text, in any language. */
   search: Schema.optionalKey(OptionalLine),
   /** Only with a text in this language. */
-  language: Schema.optionalKey(Language),
+  language: Schema.optionalKey(orAllBut(Language)),
   /** Only what was published in this month, or will be. */
-  month: Schema.optionalKey(Month),
+  month: Schema.optionalKey(orAllBut(Month)),
   /** Only what one of the staff has written. */
-  writer: Schema.optionalKey(AdminId),
+  writer: Schema.optionalKey(orAllBut(AdminId)),
   ...inParts(AnnouncementId),
 });
 export type StaffAnnouncementFilter = typeof StaffAnnouncementFilter.Type;
@@ -265,12 +266,12 @@ export const ArticleFilter = Schema.Struct({
   /** Words in its titles, its tags or its texts. */
   search: Schema.optionalKey(OptionalLine),
   state: Schema.optionalKey(ArticleState),
-  categoryId: Schema.optionalKey(CategoryId),
-  readers: Schema.optionalKey(Readers),
+  categoryId: Schema.optionalKey(orAllBut(CategoryId)),
+  readers: Schema.optionalKey(orAllBut(Readers)),
   /** Only those with a text in this language. */
-  language: Schema.optionalKey(Language),
+  language: Schema.optionalKey(orAllBut(Language)),
   /** Who has written the original. */
-  writer: Schema.optionalKey(AdminId),
+  writer: Schema.optionalKey(orAllBut(AdminId)),
   /** Only those that belong to this ticket. */
   ticketId: Schema.optionalKey(TicketId),
   ...inParts(ArticleId),

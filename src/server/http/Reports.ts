@@ -45,7 +45,13 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
     headlines: ({ params: { name }, query }) =>
       Effect.andThen(reader(name), isOwn(name) ? inquiry(Headlines.of(name, query)) : Effect.succeed([])),
     file: ({ params: { name }, query }) =>
-      Effect.flatMap(reader(name), (session) => Effect.map(inquiry(Reports.file(name, query, session)), send)),
+      Effect.gen(function* () {
+        const session = yield* reader(name);
+        const file = yield* inquiry(Reports.file(name, query, session));
+        yield* beyond;
+        yield* operation(Reports.noteFile(name));
+        return send(file);
+      }),
     exports: () => inquiry(Exports.list),
     exportFigures: () => inquiry(Exports.figures),
     previewExport: ({ payload }) =>

@@ -49,7 +49,7 @@ import {
   TransitionView,
 } from "../Transitions.ts";
 import { DecidedChange, StaffChangeQuote, StaffPlans, StaffServiceChange } from "../Upgrades.ts";
-import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
@@ -64,7 +64,10 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     /** How many services match in each part of the list. */
     HttpApiEndpoint.get("counts", "/service-counts", { query: ServiceCountsFilter, success: ServiceCounts, error }),
     /** Some services, or all that match, for a spreadsheet, in the language of whoever asks. */
-    HttpApiEndpoint.get("file", "/service-file", { query: ServicesInFile, success: csv, error }),
+    HttpApiEndpoint.get("file", "/service-file", { query: ServicesInFile, success: csv, error }).annotate(
+      TakesAway,
+      "services",
+    ),
     /** A service: what it is, what it costs, and how it is reached. */
     HttpApiEndpoint.get("get", "/services/:id", { params, success: StaffServiceView, error }),
     /**

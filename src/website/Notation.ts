@@ -113,6 +113,13 @@ const write = (self: Representation, around: Around, words: Readonly<Record<stri
       return "undefined";
     case "Literal":
       return Predicate.isString(self.literal) ? `"${self.literal}"` : `${self.literal}`;
+    case "TemplateLiteral":
+      return `\`${Array.join(
+        Array.map(self.parts, (part) =>
+          part._tag === "Literal" ? globalThis.String(part.literal) : `\${${within(part)}}`,
+        ),
+        "",
+      )}\``;
     case "Reference": {
       const named = around.references[self.$ref];
       return named === undefined || around.endless.has(self.$ref) || self.$ref === fileName

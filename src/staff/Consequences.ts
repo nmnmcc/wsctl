@@ -21,6 +21,8 @@ export const Consequences = <M>(
   result: AsyncResult.AsyncResult<Found, Failure>,
   /** What the page knows by itself. */
   more: ReadonlyArray<Effect> = [],
+  /** What of that counts more than all that the server finds. */
+  first: ReadonlyArray<Effect> = [],
 ) => {
   const { format } = words;
   const { consequences: own } = texts.frame;
@@ -105,7 +107,10 @@ export const Consequences = <M>(
     }),
   });
   // Of what is found some is only counted if there is much of it. What the page knows is always there.
-  const [first, others] = Array.splitAt(Array.map(found, effectOf), Math.max(mostEffects - more.length, 0));
-  const all = [...first, ...more, ...others];
+  const [shown, others] = Array.splitAt(
+    Array.map(found, effectOf),
+    Math.max(mostEffects - first.length - more.length, 0),
+  );
+  const all = [...first, ...shown, ...more, ...others];
   return Array.isReadonlyArrayEmpty(all) ? null : Effects(h, words, all);
 };

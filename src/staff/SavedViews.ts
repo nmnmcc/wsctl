@@ -13,6 +13,7 @@ import { Rights } from "#components/Rights";
 import { Facts } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words, type Wording } from "#components/Words";
+import { written } from "#domain/AllBut";
 import { SavedViewId } from "#domain/Ids";
 import { noNumber } from "#domain/Problem";
 import { ReaderKind } from "#domain/Reader";
@@ -77,30 +78,74 @@ const decode = Schema.decodeOption(ViewConditions);
 export const countText = ({ format }: Wording, { search }: StaffTexts, count: number) =>
   count > mostInView ? search.atLeast(format.number(mostInView)) : format.number(count);
 
-/** Something that a list can be asked: its name in the address, and what can be said of it. */
-interface Condition {
+/** How something is compared, and what of it the address has: the name, and the value with a sign before it or without. */
+interface Way {
+  readonly operator: string;
   readonly name: string;
+  readonly isNot: boolean;
+}
+
+/** Something that a list can be asked: how it can be compared, and with what. */
+interface Condition {
   readonly label: string;
+  readonly ways: Array.NonEmptyReadonlyArray<Way>;
   readonly says: "amount" | "day" | "text" | ReadonlyArray<{ readonly value: string; readonly label: string }>;
 }
 
-/** What the parts of a filter ask, one by one. */
-const conditionsOf = ({ messages: { common } }: Wording, parts: ReadonlyArray<Part>): ReadonlyArray<Condition> =>
+/** What the parts of a filter ask, one by one. Whether the list can leave something out is known by what it understands. */
+const conditionsOf = (
+  { messages: { common, document } }: Wording,
+  { views: { operators } }: StaffTexts,
+  parts: ReadonlyArray<Part>,
+  takes: (name: string, value: string) => boolean,
+): ReadonlyArray<Condition> =>
   Array.flatMap(parts, (part) =>
     Part.match(part, {
-      Text: ({ name }): ReadonlyArray<Condition> => [{ name, label: common.search, says: "text" }],
-      Day: ({ label, name }): ReadonlyArray<Condition> => [{ name, label, says: "day" }],
+      Text: ({ name }): ReadonlyArray<Condition> => [
+        { label: common.search, ways: [{ operator: operators.holds.yes, name, isNot: false }], says: "text" },
+      ],
+      Day: ({ label, name }): ReadonlyArray<Condition> => [
+        { label, ways: [{ operator: operators.is.yes, name, isNot: false }], says: "day" },
+      ],
       Span: ({ from, label, until }): ReadonlyArray<Condition> => [
-        { name: from.name, label: `${label} – ${common.spans.from}`, says: "day" },
-        { name: until.name, label: `${label} – ${common.spans.until}`, says: "day" },
+        {
+          label,
+          ways: [
+            { operator: operators.days.from, name: from.name, isNot: false },
+            { operator: operators.days.until, name: until.name, isNot: false },
+          ],
+          says: "day",
+        },
       ],
       Amount: ({ currencies, from, label, name, until }): ReadonlyArray<Condition> => [
-        { name, label, says: Array.map(currencies, ({ code }) => ({ value: code, label: code })) },
-        { name: from.name, label: `${label} – ${common.amounts.least}`, says: "amount" },
-        { name: until.name, label: `${label} – ${common.amounts.most}`, says: "amount" },
+        {
+          label: document.currency,
+          ways: [{ operator: operators.is.yes, name, isNot: false }],
+          says: Array.map(currencies, ({ code }) => ({ value: code, label: code })),
+        },
+        {
+          label,
+          ways: [
+            { operator: operators.amounts.from, name: from.name, isNot: false },
+            { operator: operators.amounts.until, name: until.name, isNot: false },
+          ],
+          says: "amount",
+        },
       ],
       Choice: ({ label, name, options }): ReadonlyArray<Condition> =>
-        Array.isReadonlyArrayNonEmpty(options) ? [{ name, label, says: options }] : [],
+        Array.match(options, {
+          onEmpty: () => [],
+          onNonEmpty: ([{ value }]) => [
+            {
+              label,
+              ways: [
+                { operator: operators.is.yes, name, isNot: false },
+                ...(takes(name, written({ allBut: value })) ? [{ operator: operators.is.no, name, isNot: true }] : []),
+              ],
+              says: options,
+            },
+          ],
+        }),
       Order: (): ReadonlyArray<Condition> => [],
       Lasting: (): ReadonlyArray<Condition> => [],
     }),
@@ -108,40 +153,51 @@ const conditionsOf = ({ messages: { common } }: Wording, parts: ReadonlyArray<Pa
 
 /** What the list is asked with one of them. */
 interface Row {
-  readonly name: string;
+  readonly condition: Condition;
+  readonly way: Way;
   readonly value: string;
 }
 
-/** What it says at first. */
-const begun = ({ name, says }: Condition): Row => ({
-  name,
-  value: typeof says !== "string" ? (says[0]?.value ?? "") : says === "amount" ? `${noNumber}` : "",
-});
+/** What one of them says at first, if it is compared in this way. */
+const begun = (condition: Condition, way: Way): Row => {
+  const { says } = condition;
+  return {
+    condition,
+    way,
+    value: typeof says !== "string" ? (says[0]?.value ?? "") : says === "amount" ? `${noNumber}` : "",
+  };
+};
+
+/** A value or a name with the sign, if what is asked for is left out. */
+const signed = ({ isNot }: Way, text: string) => (isNot ? written({ allBut: text }) : text);
+
+/** By what a way is told from the others of a condition. */
+const keyOf = (way: Way) => signed(way, way.name);
 
 /** What it is asked with one of them, as far as the form can show that. A product that nobody has any more is no choice. */
 const rowsIn = ({ filter }: Asked, conditions: ReadonlyArray<Condition>): ReadonlyArray<Row> =>
-  pipe(
-    Record.toEntries<string, unknown>({ ...filter }),
-    Array.map(([name, value]) => ({ name, value: globalThis.String(value) })),
-    Array.filter(({ name, value }) =>
-      Array.some(
-        conditions,
-        ({ name: known, says }) =>
-          known === name && (typeof says === "string" || Array.some(says, (choice) => choice.value === value)),
-      ),
-    ),
-  );
+  Array.flatMap(Record.toEntries<string, unknown>({ ...filter }), ([name, found]) => {
+    const said = globalThis.String(found);
+    return Array.flatMap(conditions, (condition) =>
+      Array.flatMap(condition.ways, (way): ReadonlyArray<Row> => {
+        const { says } = condition;
+        if (way.name !== name) return [];
+        if (typeof says === "string") return [{ condition, way, value: said }];
+        return Array.flatMap(says, ({ value }) => (signed(way, value) === said ? [{ condition, way, value }] : []));
+      }),
+    );
+  });
 
 /** The same list with these in place of what it is asked with any of them. What else it is asked stays. */
 const asking = (asked: Asked, conditions: ReadonlyArray<Condition>, rows: ReadonlyArray<Row>): Asked => {
-  const names = Array.map(rowsIn(asked, conditions), ({ name }) => name);
+  const names = Array.map(rowsIn(asked, conditions), ({ way }) => way.name);
   const rest = Record.filter<string, unknown>({ ...asked.filter }, (_, name) => !Array.contains(names, name));
   const emptied: unknown = { ...asked, filter: rest };
-  return Array.reduce(rows, isAsked(emptied) ? emptied : asked, (now, { name, value }) =>
+  return Array.reduce(rows, isAsked(emptied) ? emptied : asked, (now, { value, way }) =>
     pipe(
       // An address has numbers as texts, and a filter has them as they are.
-      [value, Number(value)],
-      Array.map((said): unknown => ({ ...now, filter: { ...now.filter, [name]: said } })),
+      [signed(way, value), Number(value)],
+      Array.map((said): unknown => ({ ...now, filter: { ...now.filter, [way.name]: said } })),
       Array.findFirst(isAsked),
       Option.getOrElse(() => now),
     ),
@@ -262,25 +318,32 @@ export const SavedViews = Html.component({
       const isShown = ({ conditions }: SavedViewEntry) => Equal.equals(conditions, asked);
       const shown = Array.findFirst(views, isShown);
       const mayShare = visit.may("settings.change");
-      const possible = conditionsOf(words, parts);
-
       const inputs = (form: Fields.Parts<Typed>, back: string) => {
         const fields = Fields.of(h, words, form, "rows");
         const conditions = fields.cell("conditions");
+        const possible = conditionsOf(words, texts, parts, (name, value) =>
+          isAsked({ ...conditions.value, filter: { ...conditions.value.filter, [name]: value } }),
+        );
         const { kind, role } = readerCells(fields.cell("reader"), roles);
         const rows: Form.Cell<ReadonlyArray<Row>, Typed> = {
           path: `${conditions.path}.filter`,
           value: rowsIn(conditions.value, possible),
           set: (next) => conditions.set(asking(conditions.value, possible, next)),
         };
-        const free = Array.filter(possible, ({ name }) => !(name in conditions.value.filter));
+        /** Each of them once, in a way in which nothing asks it yet. */
+        const free = Array.flatMap(possible, (condition) =>
+          Array.match(
+            Array.filter(condition.ways, ({ name }) => !(name in conditions.value.filter)),
+            { onEmpty: () => [], onNonEmpty: ([way]) => [{ condition, way }] },
+          ),
+        );
         const others = Record.keys<string, unknown>({ ...asking(conditions.value, possible, []).filter });
 
         /** The currency that the filter has now, or the one that is meant without any. */
         const currency = pipe(
           Array.findFirst(parts, Part.guards.Amount),
           Option.flatMap((part) => {
-            const chosen = Array.findFirst(rows.value, ({ name }) => name === part.name);
+            const chosen = Array.findFirst(rows.value, ({ way }) => way.name === part.name);
             return currencyOf({
               ...part,
               value: Option.getOrElse(
@@ -292,52 +355,72 @@ export const SavedViews = Html.component({
         );
 
         const row = (cell: Form.Cell<Row, Typed>) => {
-          const { name } = cell.value;
-          const condition = Array.findFirst(possible, (each) => each.name === name);
+          const { condition, value, way } = cell.value;
+          const { says, ways } = condition;
+          const open = Array.filter(ways, ({ name }) => name === way.name || !(name in conditions.value.filter));
           // What is wrong with it is told where it stands in the filter.
-          const value = { ...Form.at(cell, "value"), path: `${rows.path}.${name}` };
-          const says = { label: own.value };
-          return h.div.class("condition").children(
+          const compared = { ...Form.at(cell, "value"), path: `${rows.path}.${way.name}` };
+          const labelled = { label: own.value };
+          /** Another one that somebody has picked by what it is called here. */
+          const picking =
+            <A>(among: ReadonlyArray<A>, nameOf: (one: A) => string, put: (one: A) => Row) =>
+            (picked: string) =>
+              Option.match(
+                Array.findFirst(among, (one) => nameOf(one) === picked),
+                { onNone: () => form.whole.value, onSome: (one) => cell.set(put(one)) },
+              );
+          return h.div.class("condition condition-short").children(
             fields.select(
               {
-                ...Form.at(cell, "name"),
-                set: (picked) =>
-                  Option.match(
-                    Array.findFirst(free, (each) => each.name === picked),
-                    { onNone: () => form.whole.value, onSome: (other) => cell.set(begun(other)) },
-                  ),
+                path: `${cell.path}.condition`,
+                value: ways[0].name,
+                set: picking(
+                  free,
+                  (one) => one.condition.ways[0].name,
+                  (one) => begun(one.condition, one.way),
+                ),
               },
               {
                 label: own.condition,
                 isDemanded: true,
                 options: Array.flatMap(possible, (each) =>
-                  each.name === name || Array.contains(free, each) ? [{ value: each.name, label: each.label }] : [],
+                  each === condition || Array.some(free, (one) => one.condition === each)
+                    ? [{ value: each.ways[0].name, label: each.label }]
+                    : [],
                 ),
               },
             ),
-            Option.match(condition, {
-              onNone: () => null,
-              onSome: ({ says: ways }) =>
-                ways === "text"
-                  ? fields.text(value, says)
-                  : ways === "day"
-                    ? fields.day(value, says)
-                    : ways === "amount"
-                      ? Option.match(currency, {
-                          onNone: () => null,
-                          onSome: (unit) =>
-                            fields.amount(
-                              {
-                                path: value.path,
-                                value: Number(value.value),
-                                set: (amount) => value.set(`${amount}`),
-                              },
-                              unit,
-                              says,
-                            ),
-                        })
-                      : fields.select(value, { ...says, options: ways }),
-            }),
+            fields.select(
+              {
+                path: `${cell.path}.way`,
+                value: keyOf(way),
+                set: picking(open, keyOf, (other) => ({ condition, way: other, value })),
+              },
+              {
+                label: own.operator,
+                isDemanded: true,
+                options: Array.map(open, (one) => ({ value: keyOf(one), label: one.operator })),
+              },
+            ),
+            says === "text"
+              ? fields.text(compared, labelled)
+              : says === "day"
+                ? fields.day(compared, labelled)
+                : says === "amount"
+                  ? Option.match(currency, {
+                      onNone: () => null,
+                      onSome: (unit) =>
+                        fields.amount(
+                          {
+                            path: compared.path,
+                            value: Number(compared.value),
+                            set: (amount) => compared.set(`${amount}`),
+                          },
+                          unit,
+                          labelled,
+                        ),
+                    })
+                  : fields.select(compared, { ...labelled, options: says }),
           );
         };
 
@@ -348,7 +431,7 @@ export const SavedViews = Html.component({
             { label: own.conditions, entry: row },
             Option.match(Array.head(free), {
               onNone: () => null,
-              onSome: (next) => h.div(fields.changes(own.more, Form.added(rows, begun(next)))),
+              onSome: ({ condition, way }) => h.div(fields.changes(own.more, Form.added(rows, begun(condition, way)))),
             }),
           ),
           Array.some(others, (name) => name !== "order") && h.p.class("small faint").children(own.others),

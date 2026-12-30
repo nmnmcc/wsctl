@@ -6,6 +6,13 @@ export const views = {
   name: "Name",
   conditions: "Conditions",
   condition: "Condition",
+  operator: "Operator",
+  operators: {
+    is: { yes: "is", no: "is not" },
+    holds: { yes: "contains", no: "does not contain" },
+    days: { from: "not before", until: "not after" },
+    amounts: { from: "at least", until: "at most" },
+  },
   value: "Value",
   more: "New condition",
   others: "Also limited to one record, such as a customer",

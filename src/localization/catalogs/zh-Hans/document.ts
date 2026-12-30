@@ -116,5 +116,20 @@ export const document: Messages["document"] = {
     given: "已提供",
     missing: "尚未提供",
   },
+  taxIds: {
+    title: "税号查询记录",
+    customer: "客户",
+    authority: "税务机关",
+    registered: "登记信息",
+    reference: "查询编号",
+    checkedAt: "查询时间",
+    result: "结果",
+    states: { awaited: "核验中", confirmed: "已确认", unknown: "查无此号", silent: "未答复" },
+  },
+  data: {
+    title: "所存数据的副本",
+    about: "每条记录的主要内容，不含密码和机密信息。全部细节见 JSON 文件，可在同一处下载。",
+    records: "条数",
+  },
   withdrawal,
 };

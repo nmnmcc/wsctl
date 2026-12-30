@@ -378,6 +378,8 @@ export const Customer = Html.component({
           }),
       );
 
+      const received = Option.getOrUndefined(AsyncResult.value(h.queries.totals))?.money?.received;
+
       const owed = Option.match(AsyncResult.value(h.queries.unpaid), {
         onNone: () => [],
         onSome: ({ entries }) => entries,
@@ -414,11 +416,12 @@ export const Customer = Html.component({
                   cell: ({ balance, status, total }) => format.money(status === "unpaid" ? balance : total),
                 },
               ],
-              ...(money !== undefined &&
-                Array.isReadonlyArrayNonEmpty(owed) && {
-                  total: [format.money(money.unpaid)],
-                  totalName: labels.unpaid,
-                }),
+              ...(money !== undefined && Array.isReadonlyArrayNonEmpty(owed)
+                ? { total: [format.money(money.unpaid)], totalName: labels.unpaid }
+                : // Of an account that is closed the sum is what stays of it.
+                  isClosed && received !== undefined
+                  ? { total: [format.money(received)], totalName: texts.customers.totals.received }
+                  : {}),
             }),
         );
 
@@ -670,7 +673,6 @@ export const Customer = Html.component({
           onNone: () => [],
           onSome: ({ recurring }) => recurring,
         });
-        const received = Option.getOrUndefined(AsyncResult.value(h.queries.totals))?.money?.received;
         const [method] = Option.getOrElse(AsyncResult.value(h.queries.payMethods), () => []);
         return Figures(h, [
           [closure.closed, end === null ? null : Day(h, words, end.closesOn)],

@@ -2,6 +2,7 @@
 import { Array, Predicate, Schema, String, Struct } from "effect";
 
 import { Address } from "./Address.ts";
+import { orAllBut } from "./AllBut.ts";
 import { Amount, max, min, Positive, Price, subtract, sumAll, zero } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { OpenDispute } from "./Disputes.ts";
@@ -24,7 +25,7 @@ import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { SettlementOfPayment } from "./Settlements.ts";
 import { ofLate } from "./Since.ts";
-import { CurrencyCode, Email, Line, OptionalLine } from "./Text.ts";
+import { CurrencyCode, Email, Label, Line, OptionalLine } from "./Text.ts";
 import { TranslatedNotes } from "./Translated.ts";
 import { TransactionKind } from "./Vocabulary.ts";
 
@@ -528,11 +529,11 @@ export const TransactionSumsFilter = Schema.Struct({
   from: Schema.optionalKey(CalendarDate),
   until: Schema.optionalKey(CalendarDate),
   /** One of the processors, or another way in the words of the staff. */
-  gateway: Schema.optionalKey(Line),
+  gateway: Schema.optionalKey(orAllBut(Label)),
   /** What it is called there, and not only a part of it. */
   reference: Schema.optionalKey(Line),
-  state: Schema.optionalKey(MoneyState),
-  currency: Schema.optionalKey(CurrencyCode),
+  state: Schema.optionalKey(orAllBut(MoneyState)),
+  currency: Schema.optionalKey(orAllBut(CurrencyCode)),
   customerId: Schema.optionalKey(CustomerId),
   invoiceId: Schema.optionalKey(InvoiceId),
 });
@@ -571,7 +572,7 @@ export type TransactionSums = typeof TransactionSums.Type;
  * How some money moved: through one of the payment providers that there are, by its name such as `banktransfer`, or in another way,
  * which staff name themselves, such as `{ "other": "Cash" }`.
  */
-export const MoneyWay = Schema.Union([GatewayName, Schema.Struct({ other: Line })]);
+export const MoneyWay = Schema.Union([GatewayName, Schema.Struct({ other: Label })]);
 export type MoneyWay = typeof MoneyWay.Type;
 
 /** The same in one word, as the books have it. */

@@ -82,6 +82,7 @@ export const rule: Messages["rule"] = {
   data_request_waiting: "Such a request is already open",
   data_request_over: "Request already answered or cancelled",
   data_request_day: "Not later than now, or later than allowed",
+  data_asked_in_future: "Day of the request later than today",
   name_differs: "Name differs from that of the account",
   action_not_offered: "Action not available for this machine",
   account_has_credit: "Account still holds credit of the customer",

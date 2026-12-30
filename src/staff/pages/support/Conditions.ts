@@ -248,7 +248,8 @@ const comparedIn = (
 /** What stands between a condition and that with which it compares. */
 const operatorsOf = ({ texts, words }: Told, { _tag }: Compared) => {
   const { common } = words.messages;
-  const { holds, is, reaches } = texts.support.rules;
+  const { reaches } = texts.support.rules;
+  const { holds, is } = texts.views.operators;
   return { Some: is, Texts: holds, Number: reaches, Time: reaches, Nothing: { yes: common.yes, no: common.no } }[_tag];
 };
 
@@ -296,7 +297,7 @@ export const ConditionFields = <M, Whole extends object>(
         set: (chosen) => cell.set({ ...row, isNot: chosen === "no" }),
       },
       {
-        label: own.operator,
+        label: told.texts.views.operator,
         options: [
           { value: "yes", label: operators.yes },
           { value: "no", label: operators.no },

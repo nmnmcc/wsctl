@@ -6,6 +6,7 @@
 import { and, between, count, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Number, Option, pipe, Predicate, Result, Struct } from "effect";
 
+import { isAsked } from "#domain/AllBut";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound, Refused } from "#domain/Errors";
 import type { CustomerId, OrderId, QuoteId } from "#domain/Ids";
@@ -59,6 +60,7 @@ import * as Carts from "./Carts.ts";
 import * as Consequences from "./Consequences.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
 import * as HeldOrders from "./HeldOrders.ts";
@@ -897,7 +899,7 @@ const meant = (quote: Columns, { ids, ...filter }: Asked) => {
     ids === undefined ? undefined : inArray(quote.id, [...ids]),
     isIn(quote, filter),
     customerId === undefined ? undefined : eq(quote.customerId, customerId),
-    senderId === undefined ? undefined : eq(quote.senderId, senderId),
+    narrowed(senderId, (one) => eq(quote.senderId, one)),
     endsFrom === undefined ? undefined : gte(quote.validUntil, endsFrom),
     endsUntil === undefined ? undefined : lte(quote.validUntil, endsUntil),
     matching(search, searchable.quote(quote)),
@@ -988,7 +990,7 @@ const select = Effect.fnUntraced(function* ({ before, isExpired, stages, year, .
 export const staffList = Effect.fn("Quotes.staffList")(function* ({ stage, ...filter }: StaffQuoteFilter) {
   const found = yield* select({
     ...(yield* reckoned(filter)),
-    stages: stage === undefined ? QuoteStage.literals : [stage],
+    stages: Array.filter(QuoteStage.literals, (each) => isAsked(stage, (one) => one === each)),
   });
   return pageOf(
     yield* Effect.forEach(found, ({ items, side, ...quote }) =>
@@ -1013,7 +1015,12 @@ export const thoseThatMatch = Effect.fnUntraced(function* ({ stage, ...filter }:
   return read
     .select({ id: quotes.id })
     .from(quotes)
-    .where(and(meant(quotes, selected), stage === undefined ? undefined : eq(quotes.stage, stage)));
+    .where(
+      and(
+        meant(quotes, selected),
+        narrowed(stage, (one) => eq(quotes.stage, one)),
+      ),
+    );
 });
 
 /** So many of those that match at most, the newest first. */

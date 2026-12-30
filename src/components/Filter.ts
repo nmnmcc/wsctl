@@ -3,10 +3,11 @@
  * It stands in the address, so that the result can be linked and reloaded, and
  * takes effect at once. Where there is little room, a button opens the choices.
  */
-import { Array, Effect, Option, Record, Schema, Stream } from "effect";
+import { Array, Effect, Equal, Option, Record, Schema, Stream, Struct } from "effect";
 import { Command, Component, Subscription, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { type AllBut, written } from "#domain/AllBut";
 import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { Currency } from "#domain/Money";
@@ -53,6 +54,8 @@ export const Part = Schema.TaggedUnion({
     options: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
     /** What is shown without a choice, if that is not everything. */
     none: Schema.UndefinedOr(Schema.String),
+    /** The option that counts without a choice, if there is one. */
+    usual: Schema.UndefinedOr(Schema.String),
     /** Whether a view above the filter asks it. It is not cleared with the rest, or the view would be another one. */
     isOfView: Schema.Boolean,
   },
@@ -139,11 +142,23 @@ export const currencyOf = ({
 
 export const FilterChoice = <A extends string>({
   none,
+  usual,
+  value,
   ...choice
-}: Named<A> & {
+}: Omit<Named<A>, "value"> & {
+  /** A number is written like the choices. */
+  readonly value: A | number | AllBut<A | number> | undefined;
   readonly options: ReadonlyArray<{ readonly value: A; readonly label: string }>;
   readonly none?: string;
-}): Part => ({ _tag: "Choice", none, isOfView: false, ...choice });
+  readonly usual?: A | AllBut<A>;
+}): Part => ({
+  _tag: "Choice",
+  none,
+  usual: usual === undefined ? undefined : written(usual),
+  value: value === undefined || Equal.equals(value, usual) ? undefined : written(value),
+  isOfView: false,
+  ...choice,
+});
 
 export const FilterLasting = (lasting: Omit<Extract<Part, { readonly _tag: "Lasting" }>, "_tag">): Part => ({
   _tag: "Lasting",
@@ -279,10 +294,11 @@ const Bar = Html.component({
         name: string,
         label: string,
         {
-          none = common.any,
+          none,
           options,
+          usual,
           value = anything,
-        }: Partial<Pick<typeof Part.cases.Choice.Type, "none" | "value">> &
+        }: Partial<Pick<typeof Part.cases.Choice.Type, "none" | "usual" | "value">> &
           Pick<typeof Part.cases.Choice.Type, "options">,
         pick: (value: string | undefined) => typeof Message.Type,
       ) =>
@@ -292,7 +308,20 @@ const Bar = Html.component({
           Select(h, {
             ...field(name, label),
             value,
-            options: [{ value: anything, label: none }, ...options],
+            options: [
+              {
+                value: anything,
+                label: Option.match(
+                  Array.findFirst(options, (option) => option.value === usual),
+                  { onNone: () => none ?? common.any, onSome: Struct.get("label") },
+                ),
+              },
+              ...Array.flatMap(options, (option) => [
+                ...(option.value === usual ? [] : [option]),
+                // A view can leave something out, and then that is a choice as well.
+                ...(written({ allBut: option.value }) === value ? [{ value, label: common.allBut(option.label) }] : []),
+              ]),
+            ],
             onPick: (picked) => pick(given(picked)),
           }),
         );
@@ -408,8 +437,8 @@ const Bar = Html.component({
             }),
           ];
         },
-        Choice: ({ label, name, none, options, value }) =>
-          choice(name, label, { none, options, value }, (picked) =>
+        Choice: ({ label, name, none, options, usual, value }) =>
+          choice(name, label, { none, options, usual, value }, (picked) =>
             Message.Chosen({ patch: { [name]: picked }, byDays }),
           ),
         Lasting: ({ choice: name, label, options, value }) =>

@@ -2,14 +2,14 @@
 import { Array } from "effect";
 
 import { FilterChoice } from "#components/Filter";
+import type { AllBut } from "#domain/AllBut";
 import type { DueBy } from "#domain/DueBy";
-import type { AdminId } from "#domain/Ids";
 import type { Colleague } from "#domain/Support";
 import type { WhoseWork } from "#domain/WhoseWork";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 /** Whose work the address asks for. */
-export type Whose = "all" | "nobody" | AdminId;
+export type Whose = "all" | WhoseWork;
 
 /** The same as the server is asked for it. */
 export const whoseOf = (assignee: Whose | undefined): { readonly assignee?: WhoseWork } =>
@@ -38,7 +38,7 @@ export const WhoseCondition = (
   colleagues: ReadonlyArray<Colleague>,
   value?: WhoseWork,
 ) =>
-  FilterChoice<WhoseWork>({
+  FilterChoice({
     label: todos.assignee,
     name: "assignee",
     value,
@@ -49,7 +49,7 @@ export const WhoseCondition = (
     ],
   });
 
-export const ChoiceOfDue = ({ overview, planning: { todos } }: StaffTexts, value: DueBy | undefined) =>
+export const ChoiceOfDue = ({ overview, planning: { todos } }: StaffTexts, value: DueBy | AllBut<DueBy> | undefined) =>
   FilterChoice({
     label: todos.dueOn,
     name: "due",

@@ -29,7 +29,7 @@ import { Page } from "../Page.ts";
 import { DomainRenewal, RenewalChoices, Sold } from "../Selling.ts";
 import { HostName } from "../Text.ts";
 import { DomainRecord } from "../Whois.ts";
-import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
 import { lookOfDomain } from "./Hosted.ts";
 import {
   registrarViews,
@@ -66,14 +66,20 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
     /** How many names match in each part of the list, from here and from elsewhere. */
     HttpApiEndpoint.get("counts", "/domain-counts", { query: DomainCountsFilter, success: DomainCounts, error }),
     /** Some domains, or all that match, for a spreadsheet, in the language of whoever asks. */
-    HttpApiEndpoint.get("file", "/domain-file", { query: DomainsInFile, success: csv, error }),
+    HttpApiEndpoint.get("file", "/domain-file", { query: DomainsInFile, success: csv, error }).annotate(
+      TakesAway,
+      "domains",
+    ),
     /** A domain, and what can be done with it. */
     HttpApiEndpoint.get("get", "/domains/:id", { params, success: StaffDomainView, error }),
     /**
      * Whom wsctl told of the expiry of a domain, when, and whether it arrived, for a spreadsheet: the proof that registries
      * may ask for.
      */
-    HttpApiEndpoint.get("noticeFile", "/domains/:id/notice-file", { params, success: csv, error }),
+    HttpApiEndpoint.get("noticeFile", "/domains/:id/notice-file", { params, success: csv, error }).annotate(
+      TakesAway,
+      "notices",
+    ),
     /** Changes the record, and nothing at the registrar. */
     HttpApiEndpoint.put("edit", "/domains/:id", { params, payload: DomainEdit, error }).annotate(
       NeedsOfStaff,
