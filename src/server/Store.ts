@@ -90,6 +90,7 @@ import * as Premiums from "./Premiums.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Registration from "./Registration.ts";
 import * as Renewals from "./Renewals.ts";
+import { isWorkOfStaff } from "./Services.ts";
 import * as StockWaits from "./StockWaits.ts";
 import { Tallies } from "./Tallies.ts";
 import * as Taxes from "./Taxes.ts";
@@ -159,8 +160,8 @@ export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       groupId: null,
       terms: { discount: Rate.zero, relief },
       taxes,
-      // Who orders registers on the same day.
       isServed,
+      // Who orders registers on the same day.
       billingDay: Pricing.billingDayOf(settings, today),
       seesHidden: false,
       prices,
@@ -509,11 +510,15 @@ const standing = Effect.fn("Store.standing")(function* (slug: Slug) {
 });
 
 /** When something would end that somebody orders today, as far as it begins without anybody looking at it. */
-const termOf = Effect.fnUntraced(function* ({ setup, termDays }: Pricing.Product, isNewcomer: boolean) {
+const termOf = Effect.fnUntraced(function* (product: Pricing.Product, isNewcomer: boolean) {
+  const { setup, termDays } = product;
   const { settings, today } = yield* Office;
   const { acceptPaidOrders, checkNewCustomers, remindLastDay } = settings;
   const isLeftToStaff =
-    setup === "never" || (setup === "accept" && !acceptPaidOrders) || (isNewcomer && checkNewCustomers);
+    setup === "never" ||
+    isWorkOfStaff(product) ||
+    (setup === "accept" && !acceptPaidOrders) ||
+    (isNewcomer && checkNewCustomers);
   if (Predicate.isNull(termDays) || isLeftToStaff) return null;
   const endsOn = CalendarDate.addDays(today, termDays);
   const remindedOn = Predicate.isNull(remindLastDay) ? null : CalendarDate.addDays(endsOn, -remindLastDay);

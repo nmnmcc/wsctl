@@ -93,8 +93,7 @@ const findInvoice = (id: InvoiceId) =>
   Database.use(({ read }) => read.query.invoices.findFirst({ where: { id } })).pipe(asked, inquiry);
 
 const onService = {
-  create: (subject) => Provisioning.create(subject, { isWelcomed: true }),
-  createSilently: (subject) => Provisioning.create(subject, { isWelcomed: false }),
+  create: Provisioning.setUp,
   change: Provisioning.change,
   suspendOverdue: (subject) => Provisioning.suspend(subject, { _tag: "Overdue" }),
   unsuspendPaid: (subject) => Provisioning.unsuspend(subject, "paid"),

@@ -159,6 +159,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffDigest: "An das Team: gesammelte Nachrichten eines Tages",
     StaffFailure: "Ans Team: fehlgeschlagene Aufgabe",
     StaffTodo: "Ans Team: Aufgabe",
+    StaffSetup: "Ans Team: Leistung einzurichten",
     StaffView: "Ans Team: Neues in einer gespeicherten Ansicht",
     StaffReports: "Ans Team: Berichte, die regelmäßig versendet werden",
     StaffSummary: "Ans Team: Zusammenfassung der täglichen Arbeiten",

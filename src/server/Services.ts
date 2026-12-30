@@ -136,6 +136,26 @@ export const productOf = Effect.fn("Services.productOf")(function* ({ productId 
     : yield* known(read.query.products.findFirst({ where: { id: productId } }));
 });
 
+/** Whether nothing but the staff does something for a service of this product. What is not in the catalogue is theirs. */
+export const isWorkOfStaff = (
+  product: Pick<typeof tables.products.$inferSelect, "module" | "needsNothing"> | null | undefined,
+): boolean => Predicate.isNullish(product) || (Predicate.isNull(product.module) && !product.needsNothing);
+
+const setUpBy = { columns: { feature: true, module: true, needsNothing: true } } as const;
+
+/** Whether the staff set a service up, be it that it has no panel or that the service has none that it adds something to. */
+export const isByHand = Effect.fn("Services.isByHand")(function* (id: ServiceId) {
+  const { read } = yield* Database;
+  const { parent, product } = yield* known(
+    read.query.services.findFirst({
+      columns: {},
+      with: { product: setUpBy, parent: { columns: {}, with: { product: setUpBy } } },
+      where: { id },
+    }),
+  );
+  return isWorkOfStaff(Predicate.isNotNullish(product?.feature) && parent !== null ? parent.product : product);
+});
+
 /** The add-ons of a service that have not ended. */
 export const addonsOf = Effect.fn("Services.addonsOf")(function* (id: ServiceId) {
   const { read } = yield* Database;
@@ -408,7 +428,7 @@ const beginAfter = Effect.fnUntraced(function* (id: ServiceId, awaited: Setup) {
     (service.setup ?? product?.setup) === awaited &&
     !(yield* WithdrawalRights.isWaiting(service.orderId))
   ) {
-    yield* provision(id, service.isWelcomed ? "create" : "createSilently");
+    yield* provision(id, "create");
   }
 });
 
@@ -832,6 +852,12 @@ export const remove = Effect.fn("Services.remove")(function* (id: ServiceId) {
   yield* auditAccount({ _tag: "RecordDeleted", record: "service", name: service });
 });
 
+/** The password that is kept of a service, unless there is none, or none that can still be read. */
+export const keptPassword = Effect.fnUntraced(function* ({ password: sealed }: Pick<Service, "password">) {
+  if (Predicate.isNull(sealed)) return Option.none();
+  return yield* Effect.option(Vault.use((vault) => vault.open("service", sealed)));
+});
+
 /** The password of a service at its panel. The log keeps that it was shown. */
 export const password = Effect.fn("Services.password")(function* (id: ServiceId) {
   const vault = yield* Vault;
@@ -1049,6 +1075,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
   const { own, rest, customer, ending, first: firstPeriod, money, panel } = yield* details(id);
   const change = yield* AwaitedChanges.unpaidOf(id);
   const other = yield* otherHolder(rest);
+  const isLeftToStaff = yield* isByHand(id);
   const kept = yield* Payments.keptFor(customer.id, id);
   const machine = Predicate.isNull(panel) ? [] : (yield* panelOf(panel)).nature.actions;
   const { read } = yield* Database;
@@ -1092,16 +1119,20 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
     billing: yield* known(Effect.succeed(billingIn(rest))),
     promotion: rest.promotion?.code ?? null,
     hasPassword: Predicate.isNotNull(rest.password),
+    isPasswordLost: Predicate.isNotNull(rest.password) && Option.isNone(yield* keptPassword(rest)),
     system: (yield* chosenOf(rest, rest.product)).system,
     panel,
     account: yield* PanelChoices.view(rest, rest.product),
     sharedWith: other === undefined ? null : serviceName(other),
     failedSetup: rest.status === "pending" ? yield* Failures.setupOf(id) : null,
+    isByHand: isLeftToStaff,
+    isWelcomed: rest.isWelcomed,
     // Without a panel there is only the state that can be changed. What a machine can do depends on its panel.
     actions: Array.filter(
       ServiceAction.literals,
       (action) =>
         isPossible(action, rest) &&
+        !(isLeftToStaff && action === "create") &&
         (Predicate.isNull(panel) ? isOfState(action) : !isMachineAction(action) || Array.contains(machine, action)),
     ),
   } satisfies StaffServiceView;

@@ -196,7 +196,8 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 
 - tickets in which the customer has written last,
 - orders that somebody has to look at,
-- services whose order is accepted and that have to be set up by hand,
+- services whose order is accepted and that have to be set up by hand, among them all that
+  [no panel sets up](integrations.md#panels),
 - payouts to their bank account and cancellations that customers ask for, and disputes that the bank wants to have answered,
 - [requests of customers about their data](security.md#what-customers-can-do-themselves), for whoever may close accounts,
 - quotes about which a customer has written, as long as nobody has answered,

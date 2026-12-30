@@ -1,5 +1,5 @@
 /** The short form in front of a list that begins with a product or an add-on. Its own pages have everything else about it. */
-import { Array, Option, Schema } from "effect";
+import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -10,6 +10,7 @@ import { Loaded } from "#components/Loaded";
 import { type Wording, Words } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import { ProductId } from "#domain/Ids";
+import type { PanelPlan } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import type { PackageServer } from "#domain/Packages";
 import { PaidCycle } from "#domain/Prices";
@@ -22,7 +23,7 @@ import { commands } from "../../Client.ts";
 import { brought, ModuleFields } from "../../ModuleFields.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { blankPlan, planSettings } from "./DeliveryInputs.ts";
+import { planSettings, usualWays, wayOf, waysToSetUp } from "./DeliveryInputs.ts";
 import {
   GetCatalogChoices,
   ListProductGroups,
@@ -63,7 +64,7 @@ type Beginning = typeof Beginning.Type;
 const blankStart = ({ groups }: Shelves, { isAddon, status }: Pick<Beginning, "isAddon" | "status">): Values => ({
   name: {},
   kind: isAddon ? "other" : "hosting",
-  plan: null,
+  delivery: { _tag: "Staff" },
   place: isAddon ? { _tag: "Addon", parents: [] } : newShelf(groups),
   price: noNumber,
   cycle: "monthly",
@@ -97,18 +98,25 @@ const StartInputs = <M>(
   const own = common.products;
   const { cycle, productKind } = words.messages.vocabulary;
   const { groups } = shelves;
-  const { place, plan, status } = form.whole.value;
+  const { delivery, place, status } = form.whole.value;
+  const ways: Readonly<Record<string, Values["delivery"]>> = usualWays(known);
 
   /** What the plan is called at the panel. A panel without plans asks for all that it has to know. */
-  const planOf = (chosen: NonNullable<Values["plan"]>) => {
+  const planOf = (account: Extract<Values["delivery"], { readonly _tag: "Account" }>) => {
+    const { plan: chosen } = account;
     const inputs = Array.flatMap(known, (panel) => {
       const { fields: all, name, plan: named } = panel;
       const asked = named === null ? all : Array.filter(all, (field) => field.name === named);
       return name === chosen.name
-        ? choosingPackage(brought(words, asked), panel, chosen, serversOf(servers, { plan: chosen, serverGroup: "" }))
+        ? choosingPackage(brought(words, asked), panel, chosen, serversOf(servers, account))
         : [];
     });
-    return ModuleFields(h, fields, planSettings({ ...cell("plan"), value: chosen }), { inputs });
+    const plan = {
+      path: "delivery.plan",
+      value: chosen,
+      set: (next: PanelPlan): Values => ({ ...form.whole.value, delivery: { ...account, plan: next } }),
+    };
+    return ModuleFields(h, fields, planSettings(plan), { inputs });
   };
 
   return fields.form(
@@ -132,29 +140,15 @@ const StartInputs = <M>(
         label: own.kind,
         options: Array.map(ProductKind.literals, (value) => ({ value, label: productKind[value] })),
       }),
-    place._tag !== "Addon" &&
-      Array.isReadonlyArrayNonEmpty(known) &&
-      fields.optionalSelect(
-        {
-          path: "plan",
-          value: plan?.name ?? null,
-          set: (chosen) => ({
-            ...form.whole.value,
-            plan: Option.getOrNull(
-              Option.map(
-                Array.findFirst(known, ({ name }) => name === chosen),
-                blankPlan,
-              ),
-            ),
-          }),
-        },
-        {
-          label: own.panel,
-          none: own.noPanel,
-          options: Array.map(known, ({ label, name }) => ({ value: name, label: words.translate(label) })),
-        },
-      ),
-    plan !== null && planOf(plan),
+    fields.select(
+      {
+        path: "delivery",
+        value: wayOf(delivery),
+        set: (way) => ({ ...form.whole.value, delivery: ways[way] ?? delivery }),
+      },
+      { label: own.panel, options: waysToSetUp(words, texts, known) },
+    ),
+    delivery._tag === "Account" && planOf(delivery),
     ...(place._tag === "Addon"
       ? []
       : ShelfFields(

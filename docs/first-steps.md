@@ -110,8 +110,9 @@ its **Cost per month** in your currency, the report **Servers: income and cost**
 what its running services bring in a month, at your exchange rates, and says from how many services on the cost is earned
 and what a full server would leave.
 
-Without a server, staff set up services by hand and note it in wsctl. With a **Department for manual work** in
-**Settings → Orders and services**, wsctl asks them in a ticket each time.
+Without a server, [staff set up services by hand](integrations.md#panels) and say so in wsctl, and the customer hears that the
+service is ready only then. It waits for them in **Workbench → To do**. With a **Department for manual work** in
+**Settings → Orders and services**, wsctl also asks them in a ticket each time.
 
 ## 7. A product
 
@@ -121,7 +122,7 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
    [draft](billing.md#changes-of-a-product), which only staff see until you press **Put on sale**. Groups are the sections
    of the store, and **New group** makes one together with the product. If a server of yours has a panel, choose it as well, and say what the plan is called
    there. In your other currencies the product costs as much by their exchange rate, until you enter prices of their
-   own.
+   own. A product without a panel is set up by staff, unless you choose **None, nothing to set up**.
 2. The page of the product has everything else, under **Content**, **Prices**, **Setup** and **Extras and changes**. What
    matters most:
 

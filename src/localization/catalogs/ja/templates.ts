@@ -159,6 +159,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffDigest: "スタッフ宛：1 日分の通知のまとめ",
     StaffFailure: "スタッフ宛：処理の失敗",
     StaffTodo: "スタッフ宛：タスク",
+    StaffSetup: "スタッフ宛：セットアップするサービス",
     StaffView: "スタッフ宛：保存したビューの新着",
     StaffReports: "スタッフ宛：定期的に送信するレポート",
     StaffSummary: "スタッフ宛：日次処理の結果",

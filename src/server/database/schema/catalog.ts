@@ -319,7 +319,7 @@ export const products = snakeCase.table(
     /** What search engines show. */
     searchTexts: json(SearchTexts).notNull().default(noSearchTexts),
     kind: productKind().notNull(),
-    /** What sets it up. Without one there is nothing to set up, or staff do. */
+    /** The panel that sets it up. Without one staff do, unless it says that there is nothing to do. */
     module: text()
       .$type<PanelName>()
       .references(() => panels.name),
@@ -328,6 +328,8 @@ export const products = snakeCase.table(
     serverGroup: text().notNull().default(""),
     /** What an add-on sets at the account of the service that it is for, if it has no account of its own. */
     feature: json(Feature),
+    /** Whether there is nothing to set up, so that nobody has to do anything for it. */
+    needsNothing: boolean().notNull().default(false),
     /** Whether the service that it is for is suspended as well as long as it is not paid. */
     suspendsParent: boolean().notNull().default(false),
     payType: payType().notNull(),
@@ -383,6 +385,7 @@ export const products = snakeCase.table(
     index().on(t.groupId),
     check("products_place", sql`num_nonnulls(${t.groupId}, ${t.slug}) <> 1`),
     check("products_feature", sql`${t.feature} is null or (${t.module} is null and ${t.groupId} is null)`),
+    check("products_nothing", sql`not ${t.needsNothing} or (${t.module} is null and ${t.feature} is null)`),
     check("products_in_stock", sql`${t.stock} >= 0`),
     check("products_billing_day", sql`${t.billingDay} between 1 and 31`),
     check("products_charge_next_days", sql`${t.chargeNextDays} >= 0`),
