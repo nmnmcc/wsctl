@@ -88,10 +88,11 @@ docker compose up --detach
 ```
 
 A plugin is loaded whole, or wsctl does not start, as it would not with a part of its own missing. That is so when the
-plugin is not installed, when its import fails, when its default export was not made by `Plugin.make`, when its [migrations](#tables) are not in its folder, when it is made
-for another version of wsctl, when an English text is missing, when a setting is of no shape that a form can show, or
-when a name that it uses was taken by a plugin that loaded before it. Every command that needs the plugins then names
-each one that cannot be loaded, with the reasons, and so does [`doctor`](installation.md#check-it).
+plugin is not installed, when its import fails, when its default export was not made by `Plugin.make`, when its
+[migrations](#tables) are not in its folder, when it is made for another version of wsctl, when an English text is missing,
+when a setting is of no shape that a form can show, or when a name that it uses was taken by a plugin that loaded before it.
+Every command that needs the plugins then names each one that cannot be loaded, with the reasons, and so does
+[`doctor`](installation.md#check-it).
 
 ## On, off, and gone
 

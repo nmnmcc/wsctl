@@ -21,6 +21,7 @@ const taxes = taxation(
   [rule(germany, 19_000), rule(france, 20_000)],
   {
     companyAddress: { country: germany, area: "" },
+    sellsInUnion: true,
     taxCompound: false,
     taxes: true,
     taxInclusive: true,

@@ -1,0 +1,1 @@
+ALTER TABLE "servers" ADD COLUMN "is_let_in" boolean DEFAULT false NOT NULL;

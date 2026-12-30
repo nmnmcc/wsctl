@@ -76,7 +76,7 @@ export const Announcement = Html.component({
                 title: page.title(h.h1.attr("lang", foreign(words, title))),
                 about: h.span.children(Moment(h, words, publishedAt), author !== null && ` · ${author}`),
                 actions: [
-                  Copyable(h, { props: { text: here, label: own.copyLink } }),
+                  Copyable(h, { props: { text: here, label: words.messages.common.copyLink } }),
                   LinkButton(h, { href: mailAddress(shared), icon: "mail", label: own.mail }),
                 ],
               }),

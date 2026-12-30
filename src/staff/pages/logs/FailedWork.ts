@@ -5,7 +5,6 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Loaded } from "#components/Loaded";
-import { Pager } from "#components/Pager";
 import { Part } from "#components/Record";
 import { Recent } from "#components/Show";
 import { Table } from "#components/Table";
@@ -13,6 +12,7 @@ import { Words } from "#components/Words";
 import { FailureId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

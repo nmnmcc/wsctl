@@ -13,7 +13,6 @@ import * as Form from "#components/Form";
 import { Close, Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Beside, Figures, Head, Part } from "#components/Record";
 import { Day, type Mood, Moment, Status, Recent } from "#components/Show";
 import { Table } from "#components/Table";
@@ -34,6 +33,7 @@ import type { Page as PageOf } from "#domain/Page";
 import { addressIn } from "#domain/Site";
 
 import { addresses, commands, queries } from "../../Client.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { blankServer, SftpInputs } from "../../SftpInputs.ts";
 import { Texts } from "../../Texts.ts";
@@ -459,8 +459,10 @@ export const Backups = Html.component({
                       [own.restoredOn, plan.restoredOn === null ? null : Day(h, words, plan.restoredOn)],
                     ]),
                   failed !== null && broken(failed),
-                  // The place itself may not answer, while what is known of the copies is here.
-                  AsyncResult.isFailure(h.queries.copies) && Loaded(h, words, h.queries.copies, () => h.span()),
+                  // The place itself may not answer, while what is known of the copies is here. A copy that failed has said why.
+                  failed === null &&
+                    AsyncResult.isFailure(h.queries.copies) &&
+                    Loaded(h, words, h.queries.copies, () => h.span()),
                   Table(h, words, {
                     rows: lines,
                     key: ({ name }) => name,

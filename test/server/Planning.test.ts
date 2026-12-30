@@ -100,6 +100,7 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
           years,
           agreed,
           agreedExtras,
+          includedIn: null,
           priceGuaranteedUntil,
           expiresOn: CalendarDate.CalendarDate.make("2026-01-15"),
           registrant,

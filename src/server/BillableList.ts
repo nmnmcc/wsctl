@@ -25,6 +25,7 @@ import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, matching, searchable } from "./database/Search.ts";
 import { dayNumber } from "./InvoiceList.ts";
+import * as Issuing from "./Issuing.ts";
 import { Account, asked, ofAccount } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import { ofCustomer, ofInvoice } from "./Reference.ts";
@@ -266,6 +267,7 @@ export const payer = Effect.gen(function* () {
     currency,
     ...Struct.pick(customer, ["email", "language"]),
     taxes,
+    buyer: yield* Issuing.payerOf(customer),
     nextInvoiceOn: yield* Outlook.nextInvoiceOn,
   } satisfies Payer;
 }).pipe(Effect.withSpan("BillableList.payer"));

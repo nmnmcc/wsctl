@@ -33,7 +33,7 @@ import * as Machines from "./Machines.ts";
 import { logged } from "./Modules.ts";
 import type { Archive } from "./modules/Panel.ts";
 import { auditAccount, first, inquiry, known, Office, onItsOwn, operation, withAccount } from "./Operation.ts";
-import { about, type Anew, atPanel, type Errand, heldOf, mayDo, panelOf, type Subject } from "./Provisioning.ts";
+import { about, type Anew, atPanel, type Errand, heldOf, mayDo, panelNow, type Subject } from "./Provisioning.ts";
 import { requireAtRest } from "./RelocationRecords.ts";
 import * as Services from "./Services.ts";
 
@@ -224,15 +224,11 @@ export const pack = Effect.fn("SiteBackups.pack")(function* (subject: Subject, c
 const mostSnapshots = 3;
 
 /** For how many days a snapshot of a machine would be kept, if one can be made of it now. */
-export const snapshotsFor = Effect.fn("SiteBackups.snapshotsFor")(
-  function* (service: Services.Service) {
-    const { keepSnapshotsFor } = (yield* Office).settings;
-    if (keepSnapshotsFor === null) return null;
-    const { place } = yield* panelOf(service);
-    return place?.panel.backups?.snapshots === undefined ? null : keepSnapshotsFor;
-  },
-  Effect.catchTag("ModuleError", () => Effect.succeed(null)),
-);
+export const snapshotsFor = Effect.fn("SiteBackups.snapshotsFor")(function* (service: Services.Service) {
+  const { keepSnapshotsFor } = (yield* Office).settings;
+  if (keepSnapshotsFor === null) return null;
+  return (yield* panelNow(service))?.panel.backups?.snapshots === undefined ? null : keepSnapshotsFor;
+});
 
 /** Has a machine kept as it is now, and makes it anew once that is done. */
 export const reinstall = Effect.fn("SiteBackups.reinstall")(function* (subject: Subject, anew: Anew) {

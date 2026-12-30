@@ -12,10 +12,11 @@ import { foreign } from "#components/Prose";
 import { RadioBoxes } from "#components/RadioBoxes";
 import type { Wording } from "#components/Words";
 import type { Question } from "#domain/CustomFields";
+import type { Item } from "#domain/OwnCart";
 import type { HostName } from "#domain/Text";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
-import type { Contents, Item } from "../../Basket.ts";
+import type { Contents } from "../../Basket.ts";
 import { addressOf } from "./Lines.ts";
 import type { OrderWay, OrderWritten } from "./Ordering.ts";
 import { OrderPart } from "./OrderPart.ts";

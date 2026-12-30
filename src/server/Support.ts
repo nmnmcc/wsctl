@@ -1214,6 +1214,7 @@ const load = Effect.fnUntraced(function* (id: TicketId, side: "for staff" | "for
         service: ofService,
         invoice: ofInvoice,
         objected: { ...ofInvoice, orderBy: { id: "asc" } },
+        held: { ...ofInvoice, orderBy: { id: "asc" } },
         replies: {
           where: side === "for staff" ? {} : shared,
           orderBy: { id: settings.latestMessageFirst ? "desc" : "asc" },
@@ -1227,8 +1228,11 @@ type Loaded = Effect.Success<ReturnType<typeof load>>;
 type Reply = Loaded["replies"][number];
 
 /** The invoices that a ticket is about, those first that the customer says are wrong. */
-const invoicesOf = ({ invoice, objected }: Pick<Loaded, "invoice" | "objected">) =>
-  Array.dedupeWith([...objected, ...Array.fromNullishOr(invoice)], (one, other) => one.id === other.id);
+const invoicesOf = ({ invoice, objected }: Pick<Loaded, "invoice" | "objected">) => [
+  ...objected,
+  ...Array.fromNullishOr(invoice),
+];
+const isSameRecord = (one: { readonly id: string }, other: { readonly id: string }) => one.id === other.id;
 
 const serviceIn = ({ service }: Pick<Loaded, "service">) => (Predicate.isNull(service) ? null : serviceName(service));
 
@@ -1508,7 +1512,7 @@ export const view = Effect.fn("Support.view")(function* (number: TicketNumber) {
     ...(yield* TicketFields.shown(ticket, "customer")),
     service: serviceIn(ticket),
     guestEmail: ticket.guestEmail,
-    invoices: Array.map(invoicesOf(ticket), invoiceMention),
+    invoices: Array.map(Array.dedupeWith(invoicesOf(ticket), isSameRecord), invoiceMention),
     formerNumbers: Array.map(ticket.aliases, Struct.get("number")),
 
     copies: Array.map(ticket.copies, ({ email, source }) =>
@@ -2337,7 +2341,8 @@ export const staffView = Effect.fn("Support.staffView")(function* (name: TicketI
     requester: yield* requesterOf(ticket),
     userId: (Predicate.isNull(ticket.contact) ? ticket.customer?.ownerId : ticket.contact.userId) ?? null,
     service: serviceIn(ticket),
-    invoices: invoicesOf(ticket),
+    // What staff have left alone because of it is nothing that its customer is told.
+    invoices: Array.dedupeWith([...invoicesOf(ticket), ...ticket.held], isSameRecord),
     assignee,
     ...Struct.pick(ticket, [
       "closedAt",

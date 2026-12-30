@@ -32,14 +32,11 @@ import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { GetAffiliate } from "../store/Queries.ts";
 import { Payout, WaitingPayouts } from "./Payouts.ts";
 
 const from = { ...queries, group: "affiliate" } as const;
 
-class GetAffiliate extends UiHttpApi.QueryService<GetAffiliate>()("customer/GetAffiliate", {
-  ...from,
-  endpoint: "get",
-}) {}
 class GetProgram extends UiHttpApi.QueryService<GetProgram>()("customer/GetProgram", {
   ...from,
   endpoint: "program",
@@ -203,7 +200,7 @@ export const Affiliate = Html.component({
         );
       };
 
-      /** The link that is given to others. It can lead straight to a product. */
+      /** The link that is given to others. It can lead to any page of the store. */
       const linkTo = ({ code, link }: AffiliateView): string =>
         new URL(CustomerRoute.Referral.href({ params: { code }, search: Struct.pick(search, ["to"]) }), link).href;
 
@@ -224,10 +221,10 @@ export const Affiliate = Html.component({
                     FilterChoice({
                       label: own.target,
                       name: "to",
-                      value: search.to === undefined ? undefined : Array.join(search.to, ""),
+                      value: search.to,
                       none: own.store,
                       options: Array.map(program.products, ({ group, name, slug }) => ({
-                        value: `${group}/${slug}`,
+                        value: CustomerRoute.Product.href({ params: { group, product: slug } }),
                         label: words.translate(name),
                       })),
                     }),
@@ -309,7 +306,7 @@ export const Affiliate = Html.component({
                       ...(before === undefined ? {} : { commissions: before }),
                     },
                   }),
-                { name: "commissions" },
+                { about: own.commissions },
               ),
             ),
           ),
@@ -342,7 +339,7 @@ export const Affiliate = Html.component({
                       ...(before === undefined ? {} : { payouts: before }),
                     },
                   }),
-                { name: "payouts" },
+                { about: own.payouts },
               ),
             ),
           ),

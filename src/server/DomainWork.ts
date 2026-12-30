@@ -4,13 +4,12 @@ import { Effect } from "effect";
 
 import type { DomainId } from "#domain/Ids";
 import type { HandWork } from "#domain/Job";
-import type { Related } from "#domain/Matter";
 import type { HostName } from "#domain/Text";
 
 import { Database, Writer } from "./database/Database.ts";
 import { todos } from "./database/schema/index.ts";
-import { mailStaff } from "./Jobs.ts";
-import { audit, first, Office, officeWording } from "./Operation.ts";
+import * as LeftWork from "./LeftWork.ts";
+import { audit, Office, officeWording } from "./Operation.ts";
 
 const isAbout = (id: DomainId) => eq(sql`${todos.about} ->> 'id'`, id);
 
@@ -20,16 +19,8 @@ const enter = Effect.fnUntraced(function* (
   what: string,
   work: HandWork | null,
 ) {
-  const writer = yield* Writer;
   const { format, messages } = yield* officeWording;
-  const title = messages.mail.item(what, format.host(domain.name));
-  const about: Related = { _tag: "Domain", id: domain.id };
-  const made = yield* first(
-    writer.insert(todos).values({ title, text: "", about, work }).onConflictDoNothing().returning({ id: todos.id }),
-  );
-  if (made === undefined) return;
-  yield* mailStaff({ _tag: "StaffTodo", todoId: made.id });
-  yield* audit({ _tag: "TodoAdded", todoId: made.id, todo: title, about });
+  yield* LeftWork.leave({ _tag: "Domain", id: domain.id }, messages.mail.item(what, format.host(domain.name)), work);
 });
 
 /** Leaves work on a domain to the staff, unless they know of it already. */

@@ -137,7 +137,6 @@ layer(World.layer, { buildPerTest: true })("A service that could not be set up",
       World.isWith((yield* viewOf(id)).failedSetup ?? undefined, {
         attempts: 1,
         trouble: { _tag: "Elsewhere", detail: "No answer." },
-        isWelcomed: true,
         nextAt: at,
       });
       const states = Effect.gen(function* () {
@@ -216,12 +215,9 @@ layer(World.layer, { buildPerTest: true })("A service that could not be set up",
   test.effect("keeps in mind whether its customer was to be told", () =>
     Effect.gen(function* () {
       const one = yield* refusedOne;
-      assert.isTrue((yield* viewOf(one.id)).failedSetup?.isWelcomed);
-      yield* operation(provision(one.id, "createSilently"));
-      yield* troubledBy("The disk is full.");
-      yield* World.work;
-      yield* troubledBy(null);
-      assert.isFalse((yield* viewOf(one.id)).failedSetup?.isWelcomed);
+      assert.isTrue((yield* viewOf(one.id)).isWelcomed);
+      yield* operation(Services.withOwnerOf(one.id)(Services.update(one.id, { isWelcomed: false })));
+      assert.isFalse((yield* viewOf(one.id)).isWelcomed);
       yield* again(one);
       assert.strictEqual(yield* World.mailsOf("ServiceWelcome"), 0);
     }),
@@ -231,7 +227,8 @@ layer(World.layer, { buildPerTest: true })("A service that could not be set up",
     Effect.gen(function* () {
       const one = yield* refusedOne;
       yield* operation(Failures.settleSetup([one.id]));
-      yield* operation(provision(one.id, "createSilently"));
+      yield* operation(Services.withOwnerOf(one.id)(Services.update(one.id, { isWelcomed: false })));
+      yield* operation(provision(one.id, "create"));
       yield* troubledBy("The disk is full.");
       yield* World.work;
       yield* troubledBy(null);

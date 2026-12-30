@@ -10,7 +10,6 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Status, Day } from "#components/Show";
@@ -22,6 +21,7 @@ import { gatewayChoices } from "#localization/Cells";
 
 import { addresses, queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
+import { countOf, Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
@@ -324,8 +324,12 @@ export const Invoices = Html.component({
                       ],
                     }),
                   ),
-                  Pager(h, before, { entries, next }, (more) =>
-                    StaffRoute.Invoices.href({ search: { ...filter, ...more } }),
+                  Pager(
+                    h,
+                    before,
+                    { entries, next },
+                    (more) => StaffRoute.Invoices.href({ search: { ...filter, ...more } }),
+                    { all: countOf(shelves) },
                   ),
                 ),
               ),

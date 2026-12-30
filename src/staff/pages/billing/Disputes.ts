@@ -7,17 +7,18 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Day } from "#components/Show";
 import { DisputeBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { DisputeCause } from "#domain/Disputes";
+import type { ViewConditions } from "#domain/SavedViews";
 import { gatewayChoices, moduleName } from "#localization/Cells";
 import { disputeReason } from "#localization/Disputed";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink, InvoiceNumber } from "../../Links.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
@@ -87,6 +88,7 @@ export const Disputes = Html.component({
         }),
       ];
 
+      const listed: ViewConditions = { _tag: "Disputes", filter };
       return Page(h, {
         props: { title: titles.Disputes },
         view: (page) =>
@@ -109,7 +111,7 @@ export const Disputes = Html.component({
                     }),
                 }),
                 list: "Disputes",
-                asked: { _tag: "Disputes", filter },
+                asked: listed,
                 parts: [stateCondition("state", own.state, states), ...parts],
                 saving,
               },
@@ -161,7 +163,9 @@ export const Disputes = Html.component({
                     { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
                   ],
                 }),
-                Pager(h, before, disputes, (more) => StaffRoute.Disputes.href({ search: { ...filter, ...more } })),
+                Pager(h, before, disputes, (more) => StaffRoute.Disputes.href({ search: { ...filter, ...more } }), {
+                  asked: listed,
+                }),
               ),
             ),
           ),

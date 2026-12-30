@@ -239,6 +239,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Objection: "確認中",
     Collections: "回収委託中",
   },
+  respite: { Later: "支払期限の延長", Payment: "入金待ち", Collections: "回収委託" },
   commissionState: { maturing: "未確定", payable: "出金可能", takenBack: "取消" },
   commissionFor: { first: "初回のお支払い", every: "初回のお支払いと更新" },
   quoteWish: { Change: "変更の依頼", Again: "再依頼" },
@@ -382,6 +383,10 @@ export const vocabulary: Messages["vocabulary"] = {
     new: "新着",
     sale: "セール",
   },
+  inclusionTerm: {
+    first: "初回の期間のみ",
+    always: "サービスの利用中はすべての期間",
+  },
   domainExtra: {
     idProtection: "登録者情報の非公開",
     records: "DNS レコード",
@@ -474,6 +479,7 @@ export const vocabulary: Messages["vocabulary"] = {
     status: "ステータス",
     price: "料金",
     priceGuaranteedUntil: "価格の据え置き期限",
+    includedIn: "含まれるサービス",
     years: "更新ごとの年数",
     premium: "プレミアム更新料金",
     expiresOn: "有効期限",
@@ -657,7 +663,6 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   task: {
     create: "サービスの開設",
-    createSilently: "サービスの開設（開設のお知らせなし）",
     change: "サービスのプラン変更",
     suspendOverdue: "期限超過サービスの停止",
     unsuspendPaid: "支払い済みサービスの再開",

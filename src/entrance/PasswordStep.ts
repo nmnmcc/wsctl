@@ -122,10 +122,11 @@ export const PasswordStep = Html.component({
               fields.password(fields.cell("password"), { label: signIn.password, autocomplete: "current-password" }),
               back === null ? fields.submit(label) : fields.finish(label, back),
             ),
-            Or(h, words),
+            (words.knowsPasskeys || realm === "customer") && Or(h, words),
             Outcome(h, words, otherwise),
             h.div.class("even").children(
-              Button(h, { label: signIn.passkey, icon: "key", isBusy, onPress: Message.PasskeyWanted() }),
+              words.knowsPasskeys &&
+                Button(h, { label: signIn.passkey, icon: "key", isBusy, onPress: Message.PasskeyWanted() }),
               realm === "customer" &&
                 Button(h, {
                   label: signIn.mailCode,

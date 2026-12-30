@@ -569,6 +569,7 @@ export const DomainField = Schema.Literals([
   "status",
   "price",
   "priceGuaranteedUntil",
+  "includedIn",
   "years",
   "premium",
   "expiresOn",

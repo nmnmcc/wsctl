@@ -70,7 +70,7 @@ const views = Effect.fnUntraced(function* (where: { readonly id?: ServerId }) {
     read.$count(services, and(eq(services.serverId, id), inArray(services.status, [...statuses])));
   const found = yield* read.query.servers.findMany({
     where,
-    columns: { createdAt: false, secret: false },
+    columns: { createdAt: false, secret: false, isLetIn: false },
     extras: {
       accounts: ({ id }) => accountsAt(read, id),
       suspended: ({ id }) => countOf(id, ["suspended"]),
@@ -133,7 +133,7 @@ export const edit = Effect.fn("Servers.edit")(function* (id: ServerId, { checks,
   const before = yield* asked(
     first(
       writer
-        .select({ hostname: servers.hostname, module: servers.module, port: servers.port })
+        .select({ hostname: servers.hostname, module: servers.module, port: servers.port, username: servers.username })
         .from(servers)
         .where(eq(servers.id, id))
         .for("update"),
@@ -147,13 +147,27 @@ export const edit = Effect.fn("Servers.edit")(function* (id: ServerId, { checks,
       writer
         .update(servers)
         // A certificate that has to be valid needs no trust, and none stays trusted from before.
-        .set({ ...input, ...changed, ...(input.verified ? { fingerprint: null } : {}) })
+        .set({
+          ...input,
+          ...changed,
+          ...(input.verified ? { fingerprint: null } : {}),
+          ...(isSamePlace && before.username === input.username && secret === undefined ? {} : { isLetIn: false }),
+        })
         .where(eq(servers.id, id))
         .returning({ id: servers.id }),
     ),
   );
   yield* saveChecks(id, checks);
   yield* audit({ _tag: "RecordSaved", record: "server", name: input.name, recordId: id });
+});
+
+/** Keeps that a server has let wsctl in. */
+export const keepLetIn = Effect.fn("Servers.keepLetIn")(function* (id: ServerId) {
+  const writer = yield* Writer;
+  yield* writer
+    .update(servers)
+    .set({ isLetIn: true })
+    .where(and(eq(servers.id, id), eq(servers.isLetIn, false)));
 });
 
 /** Takes the certificate as that of the server, where its validity is not checked, and no other from now on. */

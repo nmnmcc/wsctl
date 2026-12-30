@@ -71,6 +71,7 @@ import { Actor, byStaff } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import { changeFrom, ofChange } from "./AwaitedChanges.ts";
 import * as Blocks from "./Blocks.ts";
+import * as Carts from "./Carts.ts";
 import * as Corrections from "./Corrections.ts";
 import { isVerified } from "./Credentials.ts";
 import * as CustomFields from "./CustomFields.ts";
@@ -234,6 +235,7 @@ const addService = Effect.fnUntraced(function* (
   return {
     id,
     parentId,
+    productId: product.id,
     domain,
     lines: Array.map(lines, (line): Invoices.Line => ({ ...line, serviceId: id })),
   };
@@ -282,7 +284,7 @@ const sealed = (domain: CartDomain) =>
     : Vault.use((vault) => vault.seal("authCode", Redacted.make(domain.authCode ?? "")));
 
 /** A service of an order as far as its domains go to it. */
-type Hosting = Pick<typeof tables.services.$inferSelect, "domain" | "id">;
+type Hosting = Pick<typeof tables.services.$inferSelect, "domain" | "id" | "productId">;
 
 const addDomain = Effect.fnUntraced(function* (
   { isPaid, record }: Ordered,
@@ -293,7 +295,8 @@ const addDomain = Effect.fnUntraced(function* (
 ) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  const { item, tld, extras, firstAmount, firstDiscount, premium, recurringAmount, period, line } = priced;
+  const { item, tld, extras, firstAmount, firstDiscount, inclusion, premium, recurringAmount, period, line } = priced;
+  const own = Array.filter(hostings, ({ domain }) => domain === item.name);
   const { registrar, tld: extension } = tld;
   const { values } = yield* RegistryFields.answeredAt({ registrar, extension }, {}, item.answers ?? {});
   const { id } = yield* known(
@@ -321,10 +324,12 @@ const addDomain = Effect.fnUntraced(function* (
           registryValues: values,
           nameservers: item.nameservers,
           hostingId:
-            Array.isReadonlyArrayEmpty(item.nameservers) && leadsTo === undefined
+            Array.isReadonlyArrayEmpty(item.nameservers) && leadsTo === undefined ? (own[0]?.id ?? null) : null,
+          includedIn:
+            inclusion?.lasts === "always"
               ? Option.getOrNull(
                   Option.map(
-                    Array.findFirst(hostings, ({ domain }) => domain === item.name),
+                    Array.findFirst(own, ({ productId }) => productId === inclusion.product.id),
                     Struct.get("id"),
                   ),
                 )
@@ -524,7 +529,9 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const { settings } = yield* Office;
   yield* admit;
   if (Predicate.isNotNull(cart.promotion)) yield* Pricing.lockPromotion(cart.promotion);
-  const priced = yield* Renewals.cart(cart, yield* Pricing.buyerOf(customer));
+  const buyer = yield* Pricing.buyerOf(customer);
+  yield* Pricing.admitBuyer(buyer, cart);
+  const priced = yield* Renewals.cart(cart, buyer);
   const { total } = priced.totals;
   if (placement.total !== undefined && placement.total !== total) return yield* Ledger.refuse("price_changed");
   const isAgreed = byStaff(actor);
@@ -553,6 +560,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
       announce: settings.mailFirstInvoice,
     },
   });
+  yield* Carts.takeOut(cart);
   if (payer !== undefined && invoice.status === "unpaid") {
     yield* PaymentLinks.share({ ...payer, invoices: [invoice.id] });
   }

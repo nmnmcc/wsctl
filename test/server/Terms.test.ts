@@ -72,7 +72,7 @@ layer(World.layer, { buildPerTest: true })("A price with a number of payments", 
       const { id } = yield* World.addCustomer();
       const service = yield* World.running(id, yield* monthly({ periods: 2, billingDay: 1 }));
       World.isWith(service, { nextDue: "2025-02-01", completesOn: "2025-03-01" });
-      yield* World.setDay("2025-06-20");
+      yield* World.liveThrough("2025-02-01");
       yield* World.liveThrough("2025-06-20");
       assert.deepStrictEqual(yield* linesOf(id), ["1000 from 2025-02-01 to 2025-03-01"]);
       World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
@@ -217,6 +217,7 @@ layer(World.layer, { buildPerTest: true })("A service of which staff know better
       const { id } = yield* World.addCustomer();
       const service = yield* World.running(id, yield* monthly({}));
       yield* edit(id, service.id, () => ({ spareUntil: "2025-02-25", subscription: "I-42" }));
+      yield* World.liveThrough("2025-02-15");
       yield* World.liveThrough("2025-02-25");
       World.isWith(yield* World.serviceNow(service.id), { status: "active", subscription: "I-42" });
       yield* World.liveThrough("2025-02-26");

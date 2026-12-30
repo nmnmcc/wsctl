@@ -21,7 +21,7 @@ import type { BegunSignIn } from "#domain/Credentials";
 import { RecoveryCodes } from "#domain/Password";
 import { GetBegun } from "#entrance/Begun";
 import { Elsewhere, forNewcomers } from "#entrance/Elsewhere";
-import { KeyFields, keyFor, KeyInput } from "#entrance/FirstKey";
+import { KeyFields, keyFor, KeyInput, usualKey } from "#entrance/FirstKey";
 import { FreshCodes } from "#entrance/FreshCodes";
 import { Or } from "#entrance/Or";
 import { Steps, titleOf } from "#entrance/Steps";
@@ -142,7 +142,7 @@ export const Register = Html.component({
                 initial: {
                   account: beginningOf(visit, "", { given: search.field ?? [], local: currencies }),
                   isAgreed: termsUrl === null,
-                  password: null,
+                  password: usualKey(words),
                 },
               },
               onEmit: { Sent: ({ result }) => Message.Registered({ codes: result, email }) },

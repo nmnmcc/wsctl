@@ -41,6 +41,7 @@ export const mail: Messages["mail"] = {
     see_credit: "Ver crédito",
     see_notes: "Ver notas",
     see_order: "Abrir pedido",
+    see_cart: "Abrir carrinho",
     see_payment: "Abrir pagamento",
     see_pay_methods: "Ver formas de pagamento",
     see_project: "Ver projeto",
@@ -119,6 +120,11 @@ export const mail: Messages["mail"] = {
     let_in: "acesso autorizado por outro dispositivo, sem a segunda etapa",
   },
   onceArrived: "A ativação segue assim que o pagamento chegar.",
+  respite: {
+    Later: (day) => `vencimento adiado para ${day}`,
+    Payment: (day) => `pagamento aguardado até ${day}`,
+    Collections: () => "enviada para cobrança externa",
+  },
   withoutPassword: "A conta não tem senha. Para entrar, peça que um código seja enviado a este endereço.",
   disputeOutcome: {
     won: "A contestação foi decidida a seu favor. O dinheiro fica com você.",

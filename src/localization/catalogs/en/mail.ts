@@ -41,6 +41,7 @@ export const mail: Messages["mail"] = {
     see_credit: "View credit",
     see_notes: "View notes",
     see_order: "Open order",
+    see_cart: "Open cart",
     see_payment: "Open payment",
     see_pay_methods: "View payment methods",
     see_project: "View project",
@@ -119,6 +120,11 @@ export const mail: Messages["mail"] = {
     let_in: "Sign-in approved from another device, without the second step",
   },
   onceArrived: "Setup follows as soon as the payment has arrived.",
+  respite: {
+    Later: (day) => `now due on ${day}`,
+    Payment: (day) => `payment expected by ${day}`,
+    Collections: () => "handed over to collection",
+  },
   withoutPassword: "The account has no password. To sign in, have a code sent to this address.",
   disputeOutcome: {
     won: "You have won the dispute. The money is yours.",

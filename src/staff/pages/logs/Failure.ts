@@ -78,7 +78,6 @@ const backups: Place = { tag: "Backups", href: StaffRoute.Backups.href() };
 const places: Readonly<Record<Task, Place | null>> = {
   costs: connected("registrar"),
   create: panel,
-  createSilently: panel,
   change: panel,
   suspendOverdue: panel,
   unsuspendPaid: panel,
@@ -147,7 +146,7 @@ const places: Readonly<Record<Task, Place | null>> = {
 
 /** The service that was to be set up, if it was about that. Only of this can staff correct what is tried. */
 const setupOf = ({ matter, task }: FailureView): ServiceId | null =>
-  matter?._tag === "Service" && (task === "create" || task === "createSilently") ? matter.id : null;
+  matter?._tag === "Service" && task === "create" ? matter.id : null;
 
 const Fate = Schema.Literals(["pending", "active"]);
 const Message = UiSchema.TaggedEnum({ Chosen: { fate: Fate } });

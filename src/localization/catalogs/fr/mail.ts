@@ -41,6 +41,7 @@ export const mail: Messages["mail"] = {
     see_credit: "Voir le crédit",
     see_notes: "Voir les notes",
     see_order: "Ouvrir la commande",
+    see_cart: "Ouvrir le panier",
     see_payment: "Ouvrir le paiement",
     see_pay_methods: "Voir les moyens de paiement",
     see_project: "Voir le projet",
@@ -120,6 +121,11 @@ export const mail: Messages["mail"] = {
     let_in: "connexion autorisée depuis un autre appareil, sans la deuxième étape",
   },
   onceArrived: "La mise en service suit dès réception du paiement.",
+  respite: {
+    Later: (day) => `échéance reportée au ${day}`,
+    Payment: (day) => `paiement attendu jusqu’au ${day}`,
+    Collections: () => "confiée au recouvrement",
+  },
   withoutPassword:
     "Le compte n’a pas de mot de passe. Pour vous connecter, faites-vous envoyer un code à cette adresse.",
   disputeOutcome: {

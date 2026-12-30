@@ -4,6 +4,7 @@
  */
 import { Array, Effect, Predicate, Result, String } from "effect";
 
+import type { Buyer } from "#domain/Accounts";
 import type { Whereabouts } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
@@ -31,7 +32,6 @@ import { Writer } from "./database/Database.ts";
 import { deliveries, deliverySteps } from "./database/schema/index.ts";
 import { cii } from "./documents/Cii.ts";
 import { ubl } from "./documents/Ubl.ts";
-import type { Payer } from "./Issuing.ts";
 import { deliver } from "./Jobs.ts";
 import type { Invoice } from "./Ledger.ts";
 import { Account, first, known, Office } from "./Operation.ts";
@@ -61,7 +61,7 @@ export const sellerOf = (settings: Settings): SellerSource => ({
   peppolId: settings.peppolId,
 });
 
-const buyerOf = ({ address, company, name, taxId }: Payer, email: string, receiving: Receiving): BuyerSource => ({
+const buyerOf = ({ address, company, name, taxId }: Buyer, email: string, receiving: Receiving): BuyerSource => ({
   name: company === "" ? name : company,
   taxId,
   address: address === null ? null : placed(address),
@@ -104,7 +104,7 @@ const described = Effect.fnUntraced(function* (
   format: Format,
   invoice: Billed,
   policy: Tax.Policy,
-  payer: Payer,
+  payer: Buyer,
   document: Document,
 ) {
   const { currency, customer } = yield* Account;
@@ -156,7 +156,7 @@ const described = Effect.fnUntraced(function* (
 export const ofInvoice = Effect.fn("Electronic.ofInvoice")(function* (
   invoice: Invoice,
   policy: Tax.Policy,
-  payer: Payer,
+  payer: Buyer,
   {
     dueOn,
     issuedOn,
@@ -191,7 +191,7 @@ export const ofInvoice = Effect.fn("Electronic.ofInvoice")(function* (
 export const ofCorrection = Effect.fn("Electronic.ofCorrection")(function* (
   invoice: Invoice,
   policy: Tax.Policy,
-  payer: Payer,
+  payer: Buyer,
   document: Omit<Document, "paid" | "preceding">,
 ) {
   const { electronic } = invoice;

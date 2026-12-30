@@ -250,6 +250,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Objection: "Under review",
     Collections: "In collection",
   },
+  respite: { Later: "Later due date", Payment: "Awaited payment", Collections: "Collection" },
   commissionState: { maturing: "Pending", payable: "Payable", takenBack: "Reversed" },
   commissionFor: { first: "First payment", every: "First payment and renewals" },
   quoteWish: { Change: "Change requested", Again: "Requested again" },
@@ -393,6 +394,10 @@ export const vocabulary: Messages["vocabulary"] = {
     new: "New",
     sale: "Sale",
   },
+  inclusionTerm: {
+    first: "First term only",
+    always: "Every term while the service runs",
+  },
   domainExtra: {
     idProtection: "ID protection",
     records: "DNS records",
@@ -485,6 +490,7 @@ export const vocabulary: Messages["vocabulary"] = {
     status: "Status",
     price: "Price",
     priceGuaranteedUntil: "Price guaranteed until",
+    includedIn: "Included in",
     years: "Years per renewal",
     premium: "Premium renewal",
     expiresOn: "Expires on",
@@ -669,7 +675,6 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   task: {
     create: "Set up a service",
-    createSilently: "Set up a service without a welcome email",
     change: "Change the plan of a service",
     suspendOverdue: "Suspend an overdue service",
     unsuspendPaid: "Resume a paid service",

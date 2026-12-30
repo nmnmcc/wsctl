@@ -23,6 +23,7 @@ export const imports: StaffTexts["imports"] = {
   files: "檔案",
   name: "檔案",
   contents: "內容",
+  contentsOpen: "試行前需為每個檔案指定內容",
   file: {
     customers: "客戶",
     contacts: "聯絡人",
@@ -129,6 +130,7 @@ export const imports: StaffTexts["imports"] = {
     service: "服務 ID",
     reference: "交易編號",
     fee: "手續費",
+    refund: "退款金額",
     refundOf: "已退款付款的 ID",
     note: "備註",
     guestName: "訪客姓名",

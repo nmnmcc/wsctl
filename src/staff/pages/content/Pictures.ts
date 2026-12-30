@@ -8,7 +8,6 @@ import { Filter, FilterChoice, FilterOrder, FilterText } from "#components/Filte
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import * as Several from "#components/Several";
 import { Empty } from "#components/Show";
@@ -19,6 +18,7 @@ import { PictureOrder, PictureType, PictureUse } from "#domain/Pictures";
 
 import { commands, queries } from "../../Client.ts";
 import { nothingIn } from "../../Nothing.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

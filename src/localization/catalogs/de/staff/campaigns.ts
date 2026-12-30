@@ -124,6 +124,7 @@ export const campaigns: StaffTexts["campaigns"] = {
       Registered: "Tage nach der Registrierung",
       Ordered: "Tage nach einer angenommenen Bestellung",
       Unpaid: "Tage nach einer noch unbezahlten Bestellung",
+      CartLeft: "Tage nach einem verlassenen Warenkorb",
       Renewal: "Tage vor einer Verlängerung",
       Ended: "Tage nach dem Ende eines Dienstes",
     },
@@ -145,6 +146,11 @@ export const campaigns: StaffTexts["campaigns"] = {
         plural(count, {
           one: `${count.text} Tag nach einer unbezahlten Bestellung`,
           other: `${count.text} Tage nach einer unbezahlten Bestellung`,
+        }),
+      CartLeft: (count: Count) =>
+        plural(count, {
+          one: `${count.text} Tag nach einem verlassenen Warenkorb`,
+          other: `${count.text} Tage nach einem verlassenen Warenkorb`,
         }),
       Renewal: (count: Count) =>
         plural(count, {

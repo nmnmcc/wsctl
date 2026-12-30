@@ -12,7 +12,6 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Figures, Head } from "#components/Record";
 import * as Several from "#components/Several";
 import { Facts, Moment, Notice, Recent } from "#components/Show";
@@ -24,6 +23,7 @@ import { endonyms } from "#domain/Language";
 import { activityText } from "#localization/ActivityText";
 
 import { commands, queries } from "../../Client.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

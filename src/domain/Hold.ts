@@ -2,6 +2,8 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { TicketId } from "./Ids.ts";
+import { Notes } from "./Text.ts";
 
 export const Hold = Schema.TaggedUnion({
   /** A payment takes some days, such as a bank debit. Meanwhile nothing is suspended either. */
@@ -34,6 +36,27 @@ export const PaymentAwaited = Schema.TaggedStruct("Payment", { until: CalendarDa
 /** Why staff want an invoice to be left alone. */
 export const HoldInput = Schema.Union([PaymentAwaited, Hold.cases.Collections]);
 export type HoldInput = typeof HoldInput.Type;
+
+/** The invoice is due on this later day. That is no hold: all that is done about unpaid invoices begins anew from there. */
+export const DueLater = Schema.TaggedStruct("Later", { until: CalendarDate });
+
+/** How staff leave an unpaid invoice alone. Only a later due day changes what it says, and only collection has no end. */
+export const Respite = Schema.Union([DueLater, ...HoldInput.members]);
+export type Respite = typeof Respite.Type;
+export const RespiteKind = Schema.Literals(["Later", "Payment", "Collections"]);
+export type RespiteKind = typeof RespiteKind.Type;
+
+/** The same with what goes with it. */
+export const Holding = Schema.Struct({
+  respite: Respite,
+  /** The ticket in which it was agreed. It has to be one of the same customer. */
+  ticketId: Schema.NullOr(TicketId),
+  /** Is kept as a note about the invoice, which only staff read. */
+  note: Notes.check(Schema.isMaxLength(2000)),
+  /** Whether the customer gets a mail about it. */
+  notify: Schema.Boolean,
+});
+export type Holding = typeof Holding.Type;
 
 /** What says that the money is on its way: a processor, or whoever has sent it. */
 export const MoneyOnItsWay = HoldKind.pick(["Payment", "Transfer"]);

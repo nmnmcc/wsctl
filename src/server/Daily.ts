@@ -55,6 +55,7 @@ import type { ScheduledTask } from "#domain/DailySchedule";
 import { type DailyOrder, type DailyTask, inOrder, isLimited } from "#domain/DailyWork";
 import { waitsUntil } from "#domain/Hold";
 import type { DailyRunId } from "#domain/Ids";
+import { keptDays } from "#domain/OwnCart";
 import { size } from "#domain/Page";
 import type { Month } from "#domain/Payments";
 import { chargeDays, noticeDays, reachedBy } from "#domain/Pursuit";
@@ -104,15 +105,7 @@ import {
   registrar,
 } from "./Jobs.ts";
 import { holding } from "./Keeping.ts";
-import {
-  type Condition,
-  isReached,
-  quietUntil,
-  serviceIn,
-  suspendedAfter,
-  unawaited,
-  unpaidFor,
-} from "./LateServices.ts";
+import { type Condition, isReached, quietUntil, serviceIn, suspendedAfter, unheld, unpaidFor } from "./LateServices.ts";
 import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as MailDomains from "./MailDomains.ts";
@@ -997,7 +990,7 @@ const terminations = part({
           columns: { id: true, suspension: true },
           where: {
             status: "suspended",
-            ...unpaidFor(after, today, unawaited(yield* Holds.Released)),
+            ...unpaidFor(after, today, unheld(yield* Holds.Released)),
             ...(settings.sparesUnreached ? { customer: isReached } : {}),
           },
         });
@@ -1323,7 +1316,7 @@ const deleted = Effect.fnUntraced(function* (table: PgTable, condition: SQL) {
 const outdated = Effect.gen(function* () {
   const { read } = yield* Database;
   const { now, today } = yield* Office;
-  const { accessTokens, assignments, authorizations, blocks, changes, tickets } = tables;
+  const { accessTokens, assignments, authorizations, blocks, carts, changes, tickets } = tables;
   const {
     digestEntries,
     domainFindings: findings,
@@ -1407,6 +1400,7 @@ const outdated = Effect.gen(function* () {
     [missedSearches, lte(missedSearches.day, CalendarDate.addDays(today, -Content.missedFor))],
     // What nobody has gone on with for so long nobody will send.
     [ticketDrafts, lt(ticketDrafts.changedAt, ago(90))],
+    [carts, lt(carts.changedAt, ago(keptDays))],
     [findings, sql`${findings.isTaken} and ${lt(findings.foundAt, old)}`],
   ];
   return { missed: yield* Retention.outdated, unmissed };

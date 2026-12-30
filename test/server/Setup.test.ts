@@ -9,6 +9,7 @@ import { type Settings as Rules } from "#domain/Settings";
 import { CurrencyCode, HostName } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Health from "#server/Health";
 import * as Modules from "#server/Modules";
 import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, Office, operation } from "#server/Operation";
@@ -122,6 +123,23 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
 
       yield* operation(Servers.edit(id, edit));
       assert.isNull((yield* inquiry(Servers.view(id))).fingerprint);
+    }),
+  );
+
+  test.effect("count for the first steps from when one lets wsctl in until staff say otherwise how it does", () =>
+    Effect.gen(function* () {
+      const lacks = Effect.map(inquiry(Health.firstSteps), (steps) =>
+        Array.flatMap(steps, (one) => (one.step === "server" ? one.lacks : [])),
+      );
+      const id = yield* operation(Servers.add(server));
+      assert.deepStrictEqual(yield* lacks, ["serverAnswer"]);
+      yield* Provisioning.connection(id);
+      assert.isEmpty(yield* lacks);
+      const { module: _module, secret, ...edit } = server;
+      yield* operation(Servers.edit(id, { ...edit, name: "Three" }));
+      assert.isEmpty(yield* lacks);
+      yield* operation(Servers.edit(id, { ...edit, secret }));
+      assert.deepStrictEqual(yield* lacks, ["serverAnswer"]);
     }),
   );
 

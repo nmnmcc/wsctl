@@ -32,7 +32,7 @@ import { counted } from "#localization/Counted";
 import { commands } from "../../Client.ts";
 import { CustomerBeside, Sticking } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
-import { CustomerLink, DomainLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
+import { CustomerLink, DomainLink, InvoiceLink, OrderLink, ServerLink, ServiceLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -358,6 +358,15 @@ export const Service = Html.component({
                       place.relocation !== null &&
                       RelocationNotice(h, { props: { id, relocation: place.relocation } }),
                     service.awaitsUser && Notice(h, "info", own.awaitsUser),
+                    abilities.obstacle !== null &&
+                      Notice(
+                        h,
+                        "bad",
+                        h.div.children(
+                          h.strong(ServerLink(h, visit, service)),
+                          h.div(messages.rule[abilities.obstacle]),
+                        ),
+                      ),
                     failedSetup !== null && Notice(h, "bad", TroubleText(h, { texts, words }, failedSetup.trouble)),
                     WaitingChange(h, h.reads, service),
                     cancellation !== null &&

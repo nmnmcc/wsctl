@@ -19,7 +19,7 @@ import {
   topicOf,
 } from "#domain/Mailings";
 import type { LogFilter } from "#domain/Matter";
-import { About, isOpen, kinds, type OpenMessage, purposeOf } from "#domain/Message";
+import { Chosen, isOpen, kinds, type OpenMessage, purposeOf } from "#domain/Message";
 import type { Subscription } from "#domain/News";
 import { oneMore, pageOf } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
@@ -92,7 +92,7 @@ export const count = Effect.fn("Mails.count")(function* (meant: Meant) {
   return { customers: readers.length, names: Array.map(Array.take(readers, named), ({ name }) => name) };
 });
 
-const isAbout = Schema.is(About);
+const isAbout = Schema.is(Chosen);
 
 /** Makes sure that the people and the files chosen for a mail belong to its account. */
 const belong = Effect.fnUntraced(function* (
@@ -230,7 +230,7 @@ export const mail = Effect.fn("Mails.mail")((id: EmailLogId, customerId?: Custom
 );
 
 /** Whom of an account a mail about something can go to, and what of it can go along. */
-export const belongings = Effect.fn("Mails.belongings")(function* (about: About) {
+export const belongings = Effect.fn("Mails.belongings")(function* (about: Chosen) {
   const { read } = yield* Database;
   const [reader] = yield* readersOf({ audience: about, kind: "notice" });
   if (reader === undefined) return yield* new NotFound();

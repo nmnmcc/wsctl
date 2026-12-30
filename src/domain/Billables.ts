@@ -1,6 +1,7 @@
 /** What staff want to be paid for that is no service: work by the hour, or anything else, once or again and again. */
 import { Schema } from "effect";
 
+import { Buyer } from "./Accounts.ts";
 import * as Amount from "./Amount.ts";
 import * as CalendarDate from "./CalendarDate.ts";
 import * as Cycle from "./Cycle.ts";
@@ -155,6 +156,8 @@ export const Payer = Schema.Struct({
   language: Language,
   /** Where their mails go. */
   email: Email,
+  /** Who is named on their invoices now: the customer, or the contact to whom invoices are written. */
+  buyer: Buyer,
   taxes: Policy,
   /** The day on which their next invoice is issued by itself, if there will be one. */
   nextInvoiceOn: Schema.NullOr(CalendarDate.CalendarDate),

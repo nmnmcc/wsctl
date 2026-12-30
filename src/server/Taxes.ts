@@ -33,11 +33,11 @@ export const inDomains = Effect.gen(function* () {
   return settings.taxDomains ? (yield* now).contained : null;
 });
 
-/** The taxes that someone pays now, and those that prices contain without them paying any. */
+/** The taxes that someone pays now, those that prices contain without them paying any, and whether they can buy at all. */
 export const of = (who: Taxed) =>
-  Effect.map(now, ({ policyFor, reliefFor }) => {
+  Effect.map(now, ({ isServed, policyFor, reliefFor }) => {
     const taxes = policyFor(who);
-    return { taxes, relief: reliefFor(taxes) };
+    return { taxes, relief: reliefFor(taxes), isServed: isServed(who) };
   });
 
 type Payer = Issuing.Payer &

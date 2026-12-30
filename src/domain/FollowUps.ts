@@ -5,8 +5,9 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { ReceiptState } from "./Campaigns.ts";
 import { CustomerConditions, ServiceConditions } from "./Conditions.ts";
 import { EmailLogId, FollowUpId, MailId } from "./Ids.ts";
-import { MailingKind, Sender, Substitute, type Topic, TranslatedDraft } from "./Message.ts";
+import { MailingKind, needsConsent, Sender, Substitute, type Topic, TranslatedDraft } from "./Message.ts";
 import { inParts } from "./Page.ts";
+import { fitting } from "./Problem.ts";
 import { TicketAnswer } from "./Receipts.ts";
 import { CustomerName, ServiceName } from "./Reference.ts";
 import { Line } from "./Text.ts";
@@ -21,6 +22,8 @@ export const Moment = Schema.TaggedUnion({
   Ordered: { days, of: ServiceConditions },
   /** Days after an order that is not paid yet, unless its money is on the way or was promised. */
   Unpaid: { days, of: ServiceConditions },
+  /** Days after the owner of an account has last put something into their cart, or taken something out, and left it there. */
+  CartLeft: { days: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 60 })) },
   /** Days before the next period of a running service begins. */
   Renewal: { days, of: ServiceConditions },
   /** Days after a service has ended. */
@@ -33,6 +36,7 @@ export const topics: Readonly<Record<Moment["_tag"], Topic>> = {
   Registered: "Customer",
   Ordered: "Customer",
   Unpaid: "Invoice",
+  CartLeft: "Cart",
   Renewal: "Service",
   Ended: "Service",
 };
@@ -52,7 +56,13 @@ export const FollowUpInput = Schema.Struct({
   substitute: Substitute,
   /** Whether it is news or an offer, which only those get who want them. */
   kind: MailingKind,
-});
+}).check(
+  fitting(
+    "kind",
+    "needs_consent",
+    ({ conditions, kind }) => conditions.moment._tag !== "CartLeft" || needsConsent(kind),
+  ),
+);
 export type FollowUpInput = typeof FollowUpInput.Type;
 
 export const FollowUpEntry = Schema.Struct({

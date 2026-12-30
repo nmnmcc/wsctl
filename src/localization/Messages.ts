@@ -27,8 +27,9 @@ import type { ExportColumn } from "#domain/Exports";
 import type { ExtensionColumn } from "#domain/ExtensionPrices";
 import type { LateStage } from "#domain/Extensions";
 import type { FeeStanding } from "#domain/Fees";
-import type { HoldKind } from "#domain/Hold";
+import type { HoldKind, RespiteKind } from "#domain/Hold";
 import type { CertificateState, Leading, Unread } from "#domain/Hosted";
+import type { InclusionTerm } from "#domain/IncludedDomains";
 import type { Task } from "#domain/Job";
 import type { LoggedValue } from "#domain/Logged";
 import type { Draft, MessageName } from "#domain/Message";
@@ -156,6 +157,8 @@ export interface InvoiceWords {
   readonly registration: (domain: string, years: Count) => string;
   readonly transfer: (domain: string, years: Count) => string;
   readonly renewal: (domain: string, years: Count) => string;
+  /** What costs nothing because of a product, below the thing itself. */
+  readonly includedWith: (name: string) => string;
   /** The same below the name of the domain, before it is ordered. */
   readonly forYears: Readonly<Record<"register" | "transfer", (years: Count) => string>>;
   readonly change: (from: string, to: string) => string;
@@ -432,6 +435,7 @@ export interface Vocabulary {
   readonly transactionKind: Names<TransactionKind>;
   readonly standing: Names<Standing>;
   readonly hold: Names<HoldKind>;
+  readonly respite: Names<RespiteKind>;
   readonly commissionState: Names<CommissionState>;
   /** The payments of a service that earn commission. */
   readonly commissionFor: Names<"every" | "first">;
@@ -459,6 +463,7 @@ export interface Vocabulary {
   readonly domainKind: Names<DomainKind>;
   readonly campaignStatus: Names<CampaignStatus>;
   readonly domainStatus: Names<DomainStatus>;
+  readonly inclusionTerm: Names<InclusionTerm>;
   readonly domainExtra: Names<DomainExtra>;
   readonly extensionLabel: Names<ExtensionLabel>;
   readonly extraStatus: Names<ExtraStatus>;
@@ -567,6 +572,8 @@ export interface MailWords {
   readonly signInChange: Names<SignInChange>;
   /** What comes next of an order that is not paid yet. */
   readonly onceArrived: string;
+  /** How staff leave an invoice alone. It stands behind its number. */
+  readonly respite: Readonly<Record<RespiteKind, (day: string) => string>>;
   /** How whoever has made an account without a password signs in. */
   readonly withoutPassword: string;
   /** What a dispute that is over means for the payment. */

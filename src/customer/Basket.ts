@@ -1,37 +1,21 @@
 /**
  * What someone wants to order. Their browser keeps it until they do, also
- * while they sign in, and when they come back another day. The server knows
- * nothing of it, so that a page shows it only after it was read here.
+ * while they sign in, and when they come back another day, so that a page
+ * shows it only after it was read here. Whoever is signed in has the same
+ * cart on every device.
  */
-import { Array, DateTime, Effect, Layer, Option, pipe, Schema, SchemaTransformation, Struct } from "effect";
+import { Array, DateTime, Effect, Equal, Layer, Option, pipe, Schema, SchemaTransformation, Struct } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { KeyValueStore } from "effect/persistence";
 import { Command, Component, UiSchema } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
 
-import { KeptDomain, KeptProduct } from "#domain/Cart";
+import { KeptDomain } from "#domain/Cart";
+import { Item, NewItem, type OwnCart } from "#domain/OwnCart";
 import { PromotionCode } from "#domain/Promotions";
-import { HostName, Line, Slug } from "#domain/Text";
-import { FoundText } from "#domain/Translated";
+import { HostName, Line } from "#domain/Text";
 
-/** Where a product is in the store, which leads back to it. */
-export const Shelf = Schema.Struct({ group: Slug, product: Slug });
-
-/**
- * A configured product, or an add-on for a service, which has no shelf. Its
- * name says what it was if it is sold no more. What may hold a password is
- * asked when it is ordered, so that the browser never keeps one.
- */
-export const NewItem = Schema.Struct({
-  product: KeptProduct,
-  shelf: Schema.NullOr(Shelf),
-  name: FoundText,
-});
-export type NewItem = typeof NewItem.Type;
-
-/** The same in the basket, where its ID tells it from another that was configured alike. */
-export const Item = Schema.Struct({ id: Schema.String, ...NewItem.fields });
-export type Item = typeof Item.Type;
+import { CustomerQuestions } from "./Client.ts";
 
 /** Who brought the customer. After a while it does not count any more. */
 const Referral = Schema.Struct({ code: Line, until: Schema.DateTimeUtc });
@@ -58,6 +42,8 @@ export const Contents = Schema.Struct({
   domains: fitting(KeptDomain),
   promotion: fittingOrNone(PromotionCode),
   referral: fittingOrNone(Referral),
+  /** Whether it was changed and the account of whoever has done that does not know, such as before they signed in. */
+  isUntold: Schema.Boolean.pipe(Schema.withDecodingDefaultTypeKey(Effect.succeed(true))),
 });
 export type Contents = typeof Contents.Type;
 
@@ -66,11 +52,17 @@ export const empty: Contents = {
   domains: [],
   promotion: null,
   referral: null,
+  isUntold: false,
 };
 
 export const Change = UiSchema.TaggedEnum({
   /** Something was chosen. A domain that is in already is had as it was chosen last. */
-  Added: { items: Schema.Array(NewItem), domains: Schema.Array(KeptDomain) },
+  Added: {
+    items: Schema.Array(NewItem),
+    domains: Schema.Array(KeptDomain),
+    /** Whether what is in just so already does not come in again, as by a link that somebody follows twice. */
+    isOnce: Schema.optionalKey(Schema.Boolean),
+  },
   /** Something that is in is had in another way, or is in again after it was removed. */
   Put: { items: Schema.Array(Item), domains: Schema.Array(KeptDomain) },
   /** Another domain takes the place of one, also for the products that are ordered with it. */
@@ -96,6 +88,8 @@ const withAll = <A>(there: ReadonlyArray<A>, put: ReadonlyArray<A>, nameOf: (ent
     ),
   );
 
+export const countOf = ({ domains, items }: Contents): number => items.length + domains.length;
+
 /** The basket after a change, with an ID for each thing that comes in. */
 export const changed = (contents: Contents, change: Change, ids: ReadonlyArray<string>): Contents => {
   const put = (items: ReadonlyArray<Item>, domains: ReadonlyArray<KeptDomain>): Contents => ({
@@ -104,9 +98,12 @@ export const changed = (contents: Contents, change: Change, ids: ReadonlyArray<s
     domains: withAll(contents.domains, domains, Struct.get("name")),
   });
   return Change.match(change, {
-    Added: ({ domains, items }) =>
+    Added: ({ domains, isOnce = false, items }) =>
       put(
-        Array.zipWith(ids, items, (id, item) => ({ id, ...item })),
+        Array.filter(
+          Array.zipWith(ids, items, (id, item) => ({ id, ...item })),
+          ({ product }) => !isOnce || !Array.some(contents.items, (item) => Equal.equals(item.product, product)),
+        ),
         domains,
       ),
     Put: ({ domains, items }) => put(items, domains),
@@ -133,7 +130,14 @@ export const changed = (contents: Contents, change: Change, ids: ReadonlyArray<s
   });
 };
 
-const Message = UiSchema.TaggedEnum({ Changed: { change: Change }, CameBack: {}, Read: { contents: Contents } });
+const Message = UiSchema.TaggedEnum({
+  Changed: { change: Change },
+  CameBack: {},
+  /** Somebody has signed in or out while the page was open, or has followed another link. */
+  Came: {},
+  Read: { contents: Contents },
+  Agreed: { contents: Contents },
+});
 
 const key = "wsctl-cart";
 
@@ -144,7 +148,7 @@ const keeper = Effect.map(KeyValueStore.KeyValueStore, (store) => KeyValueStore.
 
 /**
  * Empties it where somebody leaves before the page that has ordered could say so. Nothing in it takes time, as a browser
- * that goes to another site leaves none.
+ * that goes to another site leaves none. Nobody tells the account, which knows by itself what was ordered.
  */
 export const emptied = Effect.map(keeper, (store) =>
   store
@@ -152,33 +156,54 @@ export const emptied = Effect.map(keeper, (store) =>
     .pipe(Effect.andThen(Effect.sync(() => document.dispatchEvent(new CustomEvent(elsewhere)))), Effect.ignore),
 );
 
+/** What the browser keeps, or what is known of it here if it keeps nothing. */
+const kept = (store: Effect.Success<typeof keeper>, known: Contents) =>
+  store.get(key).pipe(
+    Effect.map(Option.getOrElse(() => known)),
+    Effect.catchTags({
+      SchemaError: () => Effect.succeed(empty),
+      KeyValueStoreError: () => Effect.succeed(known),
+    }),
+  );
+
 /** Reads what the browser keeps, and changes it on the way. Another tab may have changed it since the last time. */
 export class Keep extends Command.Service<Keep>()("customer/Basket/Keep", {
-  args: { change: Schema.NullOr(Change), known: Schema.toType(Contents) },
+  args: {
+    changes: Schema.Array(Change),
+    known: Schema.toType(Contents),
+    /** Whether whoever is here has the same cart in their account. */
+    isOwned: Schema.Boolean,
+  },
   success: Schema.toType(Contents),
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const store = yield* keeper;
       const { uuidV4 } = yield* SecureRandom.SecureRandom;
-      return ({ change, known }) =>
+      return ({ changes, isOwned, known }) =>
         Effect.gen(function* () {
           const now = yield* DateTime.now;
-          const kept = yield* store.get(key).pipe(
-            Effect.map(Option.getOrElse(() => known)),
-            Effect.catchTags({
-              SchemaError: () => Effect.succeed(empty),
-              KeyValueStoreError: () => Effect.succeed(known),
-            }),
-          );
-          const { referral } = kept;
+          const found = yield* kept(store, known);
+          const { referral } = found;
           const current = {
-            ...kept,
+            ...found,
             referral: referral !== null && DateTime.isLessThan(now, referral.until) ? referral : null,
           };
-          if (change === null) return current;
-          const ids = yield* Effect.forEach(change._tag === "Added" ? change.items : [], () => uuidV4());
-          const contents = changed(current, change, ids);
+          if (Array.isReadonlyArrayEmpty(changes)) return current;
+          const next = yield* Effect.reduce(
+            changes,
+            () => current,
+            (before, change) =>
+              Effect.map(
+                Effect.forEach(change._tag === "Added" ? change.items : [], () => uuidV4()),
+                (ids) => changed(before, change, ids),
+              ),
+          );
+          const contents = {
+            ...next,
+            // A visitor who has nothing in the cart takes nothing away from what is in their account.
+            isUntold: isOwned || countOf(next) > 0,
+          };
           // A browser that keeps nothing still has it as long as the page is open.
           yield* Effect.ignore(store.set(key, contents));
           return contents;
@@ -187,16 +212,98 @@ export class Keep extends Command.Service<Keep>()("customer/Basket/Keep", {
   ).pipe(Layer.provide(SecureRandom.layerWebCrypto));
 }
 
-const keeping = (change: Change | null, known: Contents) =>
-  Keep.make({ change, known }).pipe(Command.map((contents) => Message.Read({ contents })));
+/** What the account is told, which is all but what stays in this browser. */
+const ownOf = ({ domains, items, promotion }: Contents): OwnCart => ({
+  items,
+  domains: Array.map(domains, Struct.omit(["authCode"])),
+  promotion,
+});
+
+/** The basket with what the account has, and with what only this browser knows of that. */
+const joined = (contents: Contents, { domains, items, promotion }: OwnCart): Contents => ({
+  ...contents,
+  items,
+  domains: Array.map(domains, (domain) => ({
+    ...domain,
+    authCode: Array.findFirst(contents.domains, ({ name }) => name === domain.name).pipe(
+      Option.match({ onNone: () => null, onSome: Struct.get("authCode") }),
+    ),
+  })),
+  // A code can be there before anything that it is for.
+  promotion: promotion ?? contents.promotion,
+});
+
+/**
+ * Has the basket and the account say the same. What was changed here counts, once: after that it is what the account has, which
+ * may have been changed or ordered on another device. If the account cannot be asked, nothing is lost, and the next time will do.
+ */
+export class Agree extends Command.Service<Agree>()("customer/Basket/Agree", {
+  args: { known: Schema.toType(Contents) },
+  success: Schema.toType(Contents),
+  mode: "queue",
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const store = yield* keeper;
+      const { orders } = yield* CustomerQuestions;
+      return ({ known }) =>
+        Effect.gen(function* () {
+          const here = yield* kept(store, known);
+          const settled = here.isUntold
+            ? Effect.as(orders.keepCart({ payload: ownOf(here) }), (contents: Contents) =>
+                Equal.equals(contents, here) ? { ...contents, isUntold: false } : contents,
+              )
+            : Effect.map(
+                orders.cart(),
+                (there) => (contents: Contents) => (contents.isUntold ? contents : joined(contents, there)),
+              );
+          const contents = (yield* Effect.orElseSucceed(settled, () => (now: Contents) => now))(
+            yield* kept(store, here),
+          );
+          yield* Effect.ignore(store.set(key, contents));
+          return contents;
+        });
+    }),
+  );
+}
+
+const keeping = (changes: ReadonlyArray<Change>, known: Contents, isOwned: boolean) =>
+  Keep.make({ changes, known, isOwned }).pipe(Command.map((contents) => Message.Read({ contents })));
+
+/**
+ * Changes the basket by what the link to the page has brought along, and by what is still held. Where there is an account,
+ * it is asked first.
+ */
+const opening = (
+  known: Contents,
+  { isOwned, linked }: { readonly isOwned: boolean; readonly linked: PromotionCode | null },
+  held: ReadonlyArray<Change> | null = null,
+) => {
+  const changes = [...(held ?? []), ...(linked === null ? [] : [Change.PromotionChosen({ promotion: linked })])];
+  return { held: isOwned ? changes : null, command: keeping(isOwned ? [] : changes, known, isOwned) };
+};
+
+const Model = Schema.Struct({
+  contents: Contents,
+  isRead: Schema.Boolean,
+  /**
+   * What was changed before the account has said what is in the cart, to which it is done then: this browser would tell
+   * it otherwise that there is nothing else. Nothing once that is known, or where there is no account.
+   */
+  held: Schema.NullOr(Schema.Array(Change)),
+});
 
 export const Basket = Component.define({
   name: "Basket",
   props: Schema.Struct({
     /** What is in it in a picture of a page, where nothing runs that could read what is kept. */
     pictured: Schema.optionalKey(Contents),
+    /** Whether whoever is here has the same cart in their account. */
+    isOwned: Schema.Boolean,
+    /** The code of a promotion that the link to this page has brought along. */
+    linked: Schema.NullOr(PromotionCode),
   }),
-  model: Schema.Struct({ contents: Contents, isRead: Schema.Boolean }),
+  model: Model,
   message: Message,
   shares: { value: ({ model }) => model, receives: ["Changed"] },
   // What the browser keeps is newer than what it has of this page in its history.
@@ -204,12 +311,37 @@ export const Basket = Component.define({
 }).make({
   init: ($) => {
     const { pictured } = $.props;
-    return $.set({ contents: pictured ?? empty, isRead: pictured !== undefined }).run(keeping(null, empty));
+    const { command, held } = opening(empty, $.props);
+    return $.set({ contents: pictured ?? empty, isRead: pictured !== undefined, held }).run(command);
   },
+  onPropsChange: ({ isOwned, linked }, previous) =>
+    isOwned === previous.isOwned && (linked === null || linked === previous.linked) ? undefined : Message.Came(),
   update: {
-    Changed: ($, { change }) => $.run(keeping(change, $.model.contents)),
-    CameBack: ($) => $.run(keeping(null, $.model.contents)),
-    Read: (_, { contents }) => ({ contents, isRead: true }),
+    Changed: ($, { change }) => {
+      const { contents, held } = $.model;
+      return held === null
+        ? $.run(keeping([change], contents, $.props.isOwned))
+        : $.set({ ...$.model, held: [...held, change] });
+    },
+    Came: ($) => {
+      const { command, held } = opening($.model.contents, $.props, $.model.held);
+      return $.set({ ...$.model, held }).run(command);
+    },
+    CameBack: ($) => $.run(keeping([], $.model.contents, $.props.isOwned)),
+    Read: ($, { contents }) => {
+      const { isOwned } = $.props;
+      // An empty one may be filled in the account, and nobody is told that it is empty before that is known.
+      const next = $.set({ ...$.model, contents, isRead: $.model.isRead || !isOwned || countOf(contents) > 0 });
+      return isOwned
+        ? next.run(Agree.make({ known: contents }).pipe(Command.map((agreed) => Message.Agreed({ contents: agreed }))))
+        : next;
+    },
+    Agreed: ($, { contents }) => {
+      const { held, isRead } = $.model;
+      return held === null || Array.isReadonlyArrayEmpty(held)
+        ? { contents, isRead: true, held: null }
+        : $.set({ contents, isRead, held: null }).run(keeping(held, contents, $.props.isOwned));
+    },
   },
   subscriptions: () => [
     HtmlSubscription.onWindow("focus", () => Message.CameBack()),
@@ -218,9 +350,7 @@ export const Basket = Component.define({
 });
 
 /** How the basket is kept. */
-export const layer = Keep.layer;
+export const layer = Layer.merge(Keep.layer, Agree.layer);
 
 /** The message with which a page changes the basket: `$.send(Basket, changing(…))`. */
 export const changing = (change: Change) => Message.Changed({ change });
-
-export const countOf = ({ domains, items }: Contents): number => items.length + domains.length;

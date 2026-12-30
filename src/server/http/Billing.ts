@@ -24,6 +24,7 @@ import { apart } from "../database/Changes.ts";
 import * as Debtors from "../Debtors.ts";
 import * as Disputes from "../Disputes.ts";
 import * as Exports from "../Exports.ts";
+import * as Holding from "../Holding.ts";
 import * as Holds from "../Holds.ts";
 import * as InvoiceCourse from "../InvoiceCourse.ts";
 import * as InvoiceList from "../InvoiceList.ts";
@@ -237,24 +238,25 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
       operation(Billing.withOwnerOf(params.id)(Billing.credit(params.id, payload))),
     addDebitNote: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Billing.debit(params.id, payload))),
     sumLines: ({ payload }) => inquiry(Billing.sumLines(payload)),
-    previewCorrection: ({ params, payload }) => CorrectionPreviews.of(params.id, payload),
+    previewCorrection: ({ params, payload }) =>
+      Effect.andThen(
+        payload._tag === "Cancel" ? mayCancel(payload) : Effect.void,
+        CorrectionPreviews.of(params.id, payload),
+      ),
     corrections: ({ query }) => inquiry(CorrectionList.list(query)),
     correctionSummary: ({ query }) => inquiry(CorrectionList.summary(query)),
     correctionFile: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofCorrections(query, session)), send)),
-    deferInvoice: ({ params, payload }) =>
-      operation(Billing.withOwnerOf(params.id)(Invoices.defer(params.id, payload.due))),
     chooseWay: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Invoices.chooseWay(params.id, payload.gateway))),
-    holdInvoice: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Holds.put(params.id, payload))),
     releaseInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Holds.release(params.id))),
     resendInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.resend(params.id))),
     debtors: ({ query }) => inquiry(Debtors.list(query)),
     remind: ({ payload: { invoices, ...reminder } }) => Debtors.send(invoices, reminder),
     foreseeReminders: ({ payload: { invoices, ...reminder } }) => Debtors.foresee(invoices, reminder),
     resendSeveral: ({ payload }) => Billing.onEach(payload.invoices, Billing.resend),
-    deferSeveral: ({ payload }) => Billing.onEach(payload.invoices, (id) => Invoices.defer(id, payload.due)),
-    holdSeveral: ({ payload }) => Billing.onEach(payload.invoices, (id) => Holds.put(id, payload.hold)),
+    hold: ({ payload: { invoices, ...holding } }) => Holding.hold(invoices, holding),
+    foreseeHold: ({ payload: { invoices, ...holding } }) => Holding.foresee(invoices, holding),
     chargeSeveral: ({ payload }) => Billing.onEach(payload.invoices, Debtors.charge),
     suspendSeveral: ({ payload }) => Billing.onEach(payload.invoices, Provisioning.suspendFor),
     cancelSeveral: ({ payload: { invoices, ...withdrawal } }) =>

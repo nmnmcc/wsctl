@@ -9,7 +9,6 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Several } from "#components/Several";
 import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
@@ -17,6 +16,7 @@ import type { PromotionId } from "#domain/Ids";
 import type { PromotionIncome } from "#domain/Promotions";
 
 import { queries } from "../../Client.ts";
+import { countOf, Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { stateCondition, stateViews } from "../../States.ts";
@@ -101,6 +101,17 @@ export const Promotions = Html.component({
         }),
       ];
 
+      const tabs = stateViews(words, {
+        names: own.views,
+        counts: counts ?? {},
+        all: counts?.all,
+        now: search.state,
+        href: (state) =>
+          StaffRoute.Promotions.href({
+            search: { ...Struct.omit(search, ["state"]), ...(state && { state }) },
+          }),
+      });
+
       return Page(h, {
         props: { title: titles.Promotions },
         view: (page) =>
@@ -109,16 +120,7 @@ export const Promotions = Html.component({
             SavedViews(h, {
               props: {
                 label: catalog.state,
-                tabs: stateViews(words, {
-                  names: own.views,
-                  counts: counts ?? {},
-                  all: counts?.all,
-                  now: search.state,
-                  href: (state) =>
-                    StaffRoute.Promotions.href({
-                      search: { ...Struct.omit(search, ["state"]), ...(state && { state }) },
-                    }),
-                }),
+                tabs,
                 list: "Promotions",
                 asked: { _tag: "Promotions", filter: search },
                 parts: [stateCondition("state", catalog.state, own.views), ...parts],
@@ -196,7 +198,9 @@ export const Promotions = Html.component({
                         ],
                       }),
                     ),
-                Pager(h, before, promotions, (more) => StaffRoute.Promotions.href({ search: { ...search, ...more } })),
+                Pager(h, before, promotions, (more) => StaffRoute.Promotions.href({ search: { ...search, ...more } }), {
+                  all: countOf(tabs),
+                }),
               ),
             ),
           ),

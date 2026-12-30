@@ -36,7 +36,7 @@ import {
   type PlannedMail,
   topics,
 } from "#domain/FollowUps";
-import { type CustomerId, type FollowUpId, type InvoiceId, type MailId, ServiceId } from "#domain/Ids";
+import { type CartId, type CustomerId, type FollowUpId, type InvoiceId, type MailId, ServiceId } from "#domain/Ids";
 import { AccountMatter } from "#domain/Matter";
 import type { About } from "#domain/Message";
 import { oneMore, pageOf, size } from "#domain/Page";
@@ -56,7 +56,7 @@ import * as Receipts from "./Receipts.ts";
 import { ofService, serviceName } from "./Reference.ts";
 import * as Senders from "./Senders.ts";
 
-const { admins, customers, followUpMails: mails, followUps, invoices, orders, services } = tables;
+const { admins, carts, customers, followUpMails: mails, followUps, invoices, orders, services } = tables;
 
 type FollowUp = typeof followUps.$inferSelect;
 
@@ -257,13 +257,14 @@ export const turn = Effect.fn("FollowUps.turn")(function* (id: FollowUpId, enabl
   yield* change(followUp, { enabled });
 });
 
-/** What a mail is to go out for, to whom and when. A service or an invoice is there if the mail is about it. */
+/** What a mail is to go out for, to whom and when. What the mail is about is there, unless that is the customer. */
 interface Occurrence {
   readonly customerId: CustomerId;
   readonly event: string;
   readonly on: CalendarDate;
   readonly serviceId: ServiceId | null;
   readonly invoiceId: InvoiceId | null;
+  readonly cartId: CartId | null;
 }
 
 interface Asking extends Pick<FollowUp, "conditions" | "kind" | "since"> {
@@ -294,16 +295,21 @@ const comingUp = Effect.fnUntraced(function* ({ conditions, id, kind, since }: A
     day: SQLWrapper,
     shift: number,
     {
+      cartId = sql`null::uuid`,
       invoiceId = sql`null::uuid`,
       serviceId = sql`null::uuid`,
-    }: Partial<Record<"invoiceId" | "serviceId", SQLWrapper>> = {},
+    }: Partial<Record<"cartId" | "invoiceId" | "serviceId", SQLWrapper>> = {},
   ) => ({
     customerId: customers.id,
     event: event.as("event"),
     on: sql<CalendarDate>`greatest(${day} - ${shift}::int, ${today}::date)`.mapWith(mails.dueOn).as("on"),
     serviceId: sql<ServiceId | null>`${serviceId}`.as("service_id"),
     invoiceId: sql<InvoiceId | null>`${invoiceId}`.as("invoice_id"),
+    cartId: sql<CartId | null>`${cartId}`.as("cart_id"),
   });
+  /** The day of an instant where the operator is. */
+  const dayOf = (instant: SQLWrapper) =>
+    sql`(${instant} at time zone ${DateTime.zoneToString(settings.timeZone)})::date`;
   const aboutService = Effect.fnUntraced(function* (
     event: SQL<string>,
     { day, isDue, shift }: { readonly day: SQLWrapper; readonly isDue: SQL | undefined; readonly shift: number },
@@ -349,7 +355,7 @@ const comingUp = Effect.fnUntraced(function* ({ conditions, id, kind, since }: A
   return yield* Moment.match(moment, {
     Registered: ({ days }) => {
       const event = sql<string>`${customers.id}::text`;
-      const registeredOn = sql`(${customers.createdAt} at time zone ${DateTime.zoneToString(settings.timeZone)})::date`;
+      const registeredOn = dayOf(customers.createdAt);
       return Effect.succeed(
         read
           .select(row(event, registeredOn, -days))
@@ -363,6 +369,19 @@ const comingUp = Effect.fnUntraced(function* ({ conditions, id, kind, since }: A
       aboutOrder(days, and(eq(orders.status, "pending"), eq(invoices.status, "unpaid"), isNull(invoices.hold)), of, {
         invoiceId: invoices.id,
       }),
+    CartLeft: ({ days }) => {
+      const event = sql<string>`${carts.id}::text`;
+      const leftOn = dayOf(carts.changedAt);
+      return Effect.succeed(
+        read
+          .select(row(event, leftOn, -days, { cartId: carts.id }))
+          .from(customers)
+          // The mails of an account go to its owner, who would find nothing in the cart of somebody else.
+          .innerJoin(carts, and(eq(carts.customerId, customers.id), eq(carts.userId, customers.ownerId)))
+          .where(and(isIn(leftOn, -days), isFor, isNew(event)))
+          .as("coming"),
+      );
+    },
     Renewal: ({ days, of }) =>
       aboutService(
         sql<string>`${services.id} || ' ' || ${services.nextDue}`,
@@ -472,6 +491,7 @@ export const restore = Effect.fn("FollowUps.restore")(function* (id: FollowUpId,
  * this one later, when what it is about is long over.
  */
 export const send = Effect.fn("FollowUps.send")(function* ({
+  cartId,
   customerId,
   event,
   followUp,
@@ -501,7 +521,8 @@ export const send = Effect.fn("FollowUps.send")(function* ({
           : invoiceId !== null
             ? AccountMatter.cases.Invoice.make({ id: invoiceId })
             : null;
-      const about: About = matter ?? { _tag: "Customer", id: customerId };
+      const about: About =
+        matter ?? (cartId === null ? { _tag: "Customer", id: customerId } : { _tag: "Cart", id: cartId });
       const message = { _tag: "Custom", draft, about, templateId: null, sender, kind } as const;
       yield* mailKept(mailId, customerId, substitute === null ? message : { ...message, substitute });
       const subject = textOf(draft, [settings.language])?.text.subject ?? "";

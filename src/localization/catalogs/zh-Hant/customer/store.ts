@@ -53,6 +53,9 @@ export const store: CustomerTexts["store"] = {
   endsAfter: (n: Count): string => `${n.text} 天後終止`,
   addons: "附加服務",
   put: "加入購物車",
+  copyReferral: "複製推廣連結",
+  /** Parts of the form in which something is not as the link to the page wants it. */
+  linkedNoMore: (parts: string): string => `連結中的以下選項已不再提供：${parts}`,
   addHosting: "加入主機",
   taxed: (taxes: string): string => `含 ${taxes}`,
   untaxed: (taxes: string): string => `另加 ${taxes}`,
@@ -229,6 +232,7 @@ export const store: CustomerTexts["store"] = {
     checkOutFor: (amount: string): string => `結帳 ${amount}`,
     code: "優惠碼",
     codeUsed: (code: string): string => `優惠碼 ${code}`,
+    codeKept: (code: string): string => `優惠碼 ${code} 已放入購物車`,
     apply: "使用",
   },
   checkout: {

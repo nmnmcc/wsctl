@@ -273,6 +273,10 @@ export const rule: Messages["rule"] = {
   module_settings_unfit: "Einstellung oder geheimer Wert ungültig",
   module_unavailable: "Vom Panel, Registrar, Mailserver oder Speicher nicht unterstützt",
   merchant_differs: "Neuer Wert gehört zu einem anderen Konto",
+  mail_server_without_tls: "Mailserver erreicht, aber kein TLS von Anfang an; vielleicht geht STARTTLS",
+  mail_server_without_starttls:
+    "Mailserver erreicht, aber dort kein STARTTLS; vielleicht geht TLS oder ein anderer Port",
+  mail_server_silent: "Mailserver erreicht, aber keine Antwort; vielleicht geht TLS",
   module_unreachable: "Panel, Registrar, Zahlungsanbieter, Mailserver, Speicher oder anderes System nicht erreichbar",
   plugin_refused: "Von einer Erweiterung abgelehnt; nichts geändert",
   address_not_encrypted: "Adresse ohne https://",
@@ -351,6 +355,7 @@ export const rule: Messages["rule"] = {
   price_notice_short: "Die Kundschaft würde zu spät informiert",
   price_notice_again: "Die Kundschaft ist schon informiert; eine neue E-Mail ist nötig",
   price_changed: "Preis inzwischen geändert",
+  country_not_served: "Bestellungen aus diesem Land nur mit bestätigter USt-IdNr.",
   price_not_held: "Preis ändert sich von Tag zu Tag, daher kein Angebot möglich",
   price_guaranteed: "Preis garantiert, daher keine Erhöhung",
   password_not_held: "Bestellung mit Passwort, daher kein Angebot möglich",

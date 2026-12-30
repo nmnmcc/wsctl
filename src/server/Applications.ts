@@ -840,7 +840,8 @@ const renew = Effect.fnUntraced(function* (application: Application, form: Sent,
 });
 
 /**
- * Gives a program tokens for a code, or for what it renews them with. What is shown a second time ends all that the program has from that sign-in, as somebody else has it.
+ * Gives a program tokens for a code, or for what it renews them with. What is shown a second time ends all that the program
+ * has from that sign-in, as somebody else has it.
  */
 export const exchange = Effect.fn("Applications.exchange")(function* (
   fields: Readonly<Record<string, string>>,

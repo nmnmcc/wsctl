@@ -68,6 +68,10 @@ const profile = {
 export const Profile = reachable(Schema.Struct(profile));
 export type Profile = typeof Profile.Type;
 
+/** Whoever pays, as invoices name them. Their taxes follow from where they are and from their number. */
+export const Buyer = Schema.Struct(Struct.pick(profile, ["name", "company", "address", "taxId"]));
+export type Buyer = typeof Buyer.Type;
+
 type Told = Pick<Profile, LockableField>;
 
 /** Whether something is known of a customer. */

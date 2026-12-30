@@ -2,7 +2,7 @@ import { assert, expect, layer } from "@effect/vitest";
 import { Array, Effect, Redacted, String } from "effect";
 
 import type { Purpose, Topic } from "#domain/Message";
-import type { TemplateName } from "#domain/Templates";
+import { TemplateName } from "#domain/Templates";
 import { catalogs } from "#localization/Catalogs";
 import { concealed, type Facts, itemsOf } from "#server/mail/Facts";
 import { compose } from "#server/mail/Letter";
@@ -27,6 +27,12 @@ const written = (purpose: TemplateName | Topic, ...body: ReadonlyArray<string>) 
       specimen: null,
       draft: { subject: "News", body: Array.join(body, "\n") },
     }),
+  );
+
+/** What a list of mails shows of such words, which stands before the mail itself. */
+const previewed = (body: string) =>
+  Effect.map(written("Customer", "{{greeting}}", "", body), ({ html }) =>
+    Array.headNonEmpty(String.split(html, "</div>")),
   );
 
 /** Words of the operator with facts that somebody else has made. */
@@ -78,6 +84,21 @@ layer(Post.layer)("Letters", (test) => {
     }),
   );
 
+  test.effect("name the page that a row leads to, as its address is too long for a telephone", () =>
+    Effect.gen(function* () {
+      const bare = yield* Effect.forEach(TemplateName.literals, (name) =>
+        Effect.map(seen(name), ({ html }) =>
+          Array.map([...String.matchAll(/<td class="line"[^>]*>https?:[^<]*/gu)(html)], ([row]) => `${name}: ${row}`),
+        ),
+      );
+      assert.deepStrictEqual(Array.flatten(bare), []);
+      assert.match(
+        (yield* seen("LastDayAhead")).html,
+        /<td[^>]*>Change plan<\/td><td[^>]*><a href="https:[^"]*"[^>]*>Open<\/a>/u,
+      );
+    }),
+  );
+
   test.effect("have buttons that lead wherever the operator wants, and no others", () =>
     Effect.gen(function* () {
       const { html, text } = yield* composed(
@@ -122,6 +143,14 @@ layer(Post.layer)("Letters", (test) => {
         (yield* written("Customer", "# New rooms", "", "We move.")).html,
         /<h1[^>]*>New rooms<\/h1>\n<p>We move/,
       );
+    }),
+  );
+
+  test.effect("begin their preview with a capital letter, unless wsctl begins it", () =>
+    Effect.gen(function* () {
+      assert.include(yield* previewed("we move."), "We move.");
+      assert.include(yield* previewed("wsctl sent this email."), "wsctl sent this email.");
+      assert.include(yield* previewed("wsctlx sent this email."), "Wsctlx sent this email.");
     }),
   );
 

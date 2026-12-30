@@ -50,7 +50,6 @@ import { StaffNotice } from "./Vocabulary.ts";
  */
 export const ServiceJob = Schema.Literals([
   "create",
-  "createSilently",
   "change",
   "suspendOverdue",
   "unsuspendPaid",
@@ -288,7 +287,7 @@ export const Task = Schema.Literals([
 export type Task = typeof Task.Type;
 
 /** Whether it gets something for a customer that was not there before. */
-export const isBeginning = Schema.is(Task.pick(["create", "createSilently", "register", "transfer"]));
+export const isBeginning = Schema.is(Task.pick(["create", "register", "transfer"]));
 
 export const taskOf = Job.match({
   Provision: ({ work }): Task => work,

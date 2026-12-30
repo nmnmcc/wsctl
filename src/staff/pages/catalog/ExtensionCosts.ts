@@ -9,7 +9,6 @@ import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Figures, Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Moment, Notice, Recent } from "#components/Show";
@@ -20,6 +19,7 @@ import { RegistrarName } from "#domain/Modules";
 import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

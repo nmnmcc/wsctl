@@ -66,9 +66,8 @@ export const Summary = Html.component({
       const { invoice: billing } = texts.billing;
       const { late: lateness } = messages.registry;
       const { domain } = h.props;
-      const { expiresOn, id, late, name, order, outlook, planned, recurring, registeredOn, registrant, status, years } =
-        domain;
-      const { priceGuaranteedUntil } = domain;
+      const { expiresOn, id, late, name, order, outlook, planned, registeredOn, registrant, status, years } = domain;
+      const { inclusion, priceGuaranteedUntil, recurring } = domain;
       const rights = rightsOf(visit, domain);
       const { may } = rights;
       const parts = partsOf(rights, domain);
@@ -152,7 +151,17 @@ export const Summary = Html.component({
                 !isOpenDomain(status)
                   ? null
                   : h.div(
-                      priceOf(recurring),
+                      inclusion === null
+                        ? priceOf(recurring)
+                        : messages.invoice.includedWith(words.translate(inclusion.service.product)),
+                      inclusion !== null &&
+                        h.div
+                          .class("small faint")
+                          .children(
+                            inclusion.until === null
+                              ? messages.common.priceOtherwise(priceOf(inclusion.usual))
+                              : messages.common.priceFrom(priceOf(inclusion.usual), format.day(inclusion.until)),
+                          ),
                       planned !== null &&
                         h.div
                           .class("small faint")

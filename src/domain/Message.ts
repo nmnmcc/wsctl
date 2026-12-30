@@ -10,6 +10,7 @@ import { ServiceConditions } from "./Conditions.ts";
 import { PermissionRequest, Permissions } from "./ContactRights.ts";
 import { DisputeOutcome } from "./Disputes.ts";
 import { Rule } from "./Errors.ts";
+import { RespiteKind } from "./Hold.ts";
 import {
   ActivityId,
   AdminId,
@@ -17,6 +18,7 @@ import {
   ApiKeyId,
   CampaignId,
   CancelRequestId,
+  CartId,
   ContractWithdrawalId,
   ContactId,
   CorrectionId,
@@ -117,9 +119,13 @@ export const usualSender: Sender = { name: null, address: null };
  */
 export const Substitute = Schema.NullOr(Language).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null)));
 
-/** What a mail that staff write is about. Its text can name the facts of that. */
+/** What staff can choose to write about, to whoever has it. */
 export const topics = Struct.pick(matters, ["Customer", "Service", "Domain", "Invoice", "Project"]);
-export const About = Schema.TaggedUnion(topics);
+export const Chosen = Schema.TaggedUnion(topics);
+export type Chosen = typeof Chosen.Type;
+
+/** What a mail that staff write is about. Its text can name the facts of that. A cart comes up by itself, as staff see none. */
+export const About = Schema.TaggedUnion({ ...topics, Cart: { id: CartId } });
 export type About = typeof About.Type;
 
 export const Topic = Schema.Literals(Struct.keys(About.cases));
@@ -249,6 +255,8 @@ export const Message = Schema.TaggedUnion({
   InvoiceOverdue: { invoiceId: InvoiceId, notice: Schema.Int },
   /** The services of an unpaid invoice are suspended on another day than its customer was told, which was the one here. */
   SuspensionMoved: { invoiceId: InvoiceId, was: Schema.NullOr(CalendarDate) },
+  /** Staff leave an unpaid invoice alone, and want its customer to know. */
+  InvoiceHeld: { invoiceId: InvoiceId, respite: RespiteKind },
   /** With the last payment for it, if it was not paid from the credit alone. */
   InvoicePaid: { invoiceId: InvoiceId, transactionId: Schema.optionalKey(TransactionId) },
   /** A payment was begun that takes some days, such as a bank debit. */
@@ -458,6 +466,8 @@ export const Message = Schema.TaggedUnion({
   StaffFailure: { failureId: FailureId },
   /** Somebody has to do something. */
   StaffTodo: { todoId: TodoId },
+  /** Somebody has to set up a service, as no panel does it. */
+  StaffSetup: { serviceId: ServiceId },
   /** Something has come into a view that the reader watches. The names are those of the entries made last. */
   StaffView: { viewId: SavedViewId, count: Schema.Int, names: Schema.Array(Schema.String) },
   /** Reports and exports that go out by themselves, on the day from which their time is counted. */
@@ -542,6 +552,7 @@ export const noticeOf = {
   StaffReplyDue: "tickets",
   StaffFailure: "failures",
   StaffTodo: "todos",
+  StaffSetup: "todos",
   StaffSummary: "summary",
   StaffDispute: "disputes",
   StaffDisputeDecided: "disputes",
@@ -620,6 +631,7 @@ const mails = {
   InvoiceReminder: ["invoice", "billing"],
   InvoiceOverdue: ["invoice", "billing"],
   SuspensionMoved: ["invoice", "billing"],
+  InvoiceHeld: ["invoice", "billing"],
   InvoicePaid: ["invoice", "billing"],
   PaymentPending: ["invoice", "billing"],
   PaymentFailed: ["invoice", "billing"],
@@ -708,6 +720,7 @@ const mails = {
   Domain: ["domain", "services"],
   Invoice: ["invoice", "billing"],
   Project: ["general", "projects"],
+  Cart: ["general", "orders"],
   StaffNewOrder: ["staff", "orders"],
   StaffTicket: ["staff", "support"],
   StaffHeldMail: ["staff", "support"],
@@ -732,6 +745,7 @@ const mails = {
   StaffDigest: ["staff", "logs"],
   StaffFailure: ["staff", "logs"],
   StaffTodo: ["staff", "services"],
+  StaffSetup: ["staff", "services"],
   StaffView: ["staff", "all"],
   // It can have figures of any area.
   StaffReports: ["staff", "all"],

@@ -35,17 +35,16 @@ import { CustomerBeside, Sticking } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
 import { CustomerLink, InvoiceLink, OrderLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
-import { StaffRoute } from "../../routes.ts";
+import { CorrectionKind, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ProjectsOf } from "../projects/ProjectsOf.ts";
-import { CorrectionForms } from "./CorrectionForms.ts";
+import { CorrectionForms, correctionsOf } from "./CorrectionForms.ts";
 import { Deliveries } from "./Deliveries.ts";
 import { DisputeNotice } from "./Disputed.ts";
 import { InvoiceActions } from "./InvoiceActions.ts";
 import { InvoiceForms } from "./InvoiceForms.ts";
 import { InvoiceState, unmatchedOf, wayText } from "./InvoiceState.ts";
-import { RewritingForms } from "./RewritingForms.ts";
 
 class GetInvoice extends UiHttpApi.QueryService<GetInvoice>()("staff/GetInvoice", {
   ...queries,
@@ -67,6 +66,8 @@ const Message = UiSchema.TaggedEnum({
   Followed: {},
   /** Another invoice was made of this one. */
   Written: { id: InvoiceId },
+  /** It is to be corrected in another way. */
+  Turned: { kind: CorrectionKind },
 });
 
 const { Corrections: notesAddress, Invoice: address } = Router.navigable(StaffRoute);
@@ -117,6 +118,8 @@ export const Invoice = Html.component({
           $.model.noted === null
             ? $.model
             : $.run(notesAddress.push({ search: { search: $.model.noted } }).pipe(Command.asNoop)),
+        Turned: ({ kind }) =>
+          $.run(address.replace({ params: $.props.route.params, search: { form: kind } }).pipe(Command.asNoop)),
         Written: ({ id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
       });
     },
@@ -140,18 +143,18 @@ export const Invoice = Html.component({
         }
         if (form === undefined) return undefined;
         const isFinal = !isProforma && status !== "draft";
-        const isValid = isFinal && (status === "unpaid" || status === "paid");
-        if (form === "credit" || form === "debit") return isValid ? { _tag: "correction" as const, form } : undefined;
-        if (form === "replace") return isValid ? { _tag: "rewriting" as const, form } : undefined;
-        if (form === "split") return status === "draft" ? { _tag: "rewriting" as const, form } : undefined;
+        const kind = Array.findFirst(correctionsOf({ hold, isProforma, status }), (each) => each === form);
+        if (Option.isSome(kind)) return { _tag: "correction" as const, kind: kind.value };
+        // What is not possible any more, such as to replace an invoice that is on hold since, is no way to correct it.
+        if (form === "credit" || form === "debit" || form === "replace") return undefined;
         if (form === "collect") return ways === null ? undefined : { _tag: form, ways };
         const isPossible = {
           edit: !isFinal && (status === "draft" || status === "unpaid"),
-          cancel: status === "draft" || status === "unpaid",
+          cancel: !isFinal && (status === "draft" || status === "unpaid"),
+          split: status === "draft",
           payment: status === "unpaid",
-          defer: status === "unpaid",
           way: status === "draft" || status === "unpaid",
-          await: status === "unpaid",
+          hold: status === "unpaid",
           remind: status === "unpaid" && isRemindable(hold?._tag),
         };
         return isPossible[form] ? { _tag: form } : undefined;
@@ -410,12 +413,20 @@ export const Invoice = Html.component({
             props: { invoice, open: asked },
             onEmit: {
               Finished: () => Message.Finished(),
+              Written: ({ id }) => Message.Written({ id }),
               Collected: ({ collected }) => Message.Collected({ collected }),
               Refunded: ({ outcome }) => Message.Refunded({ outcome }),
             },
           });
         return Page(h, {
-          props: { title: number === null ? own.draftTitle : title },
+          props: {
+            title:
+              open?._tag === "correction"
+                ? billing.corrections.title(number ?? "")
+                : number === null
+                  ? own.draftTitle
+                  : title,
+          },
           view: (page) => {
             const head = {
               title: page.title(h.h1),
@@ -429,7 +440,6 @@ export const Invoice = Html.component({
                 InvoiceActions(h, {
                   props: Struct.pick(invoice, [
                     "customer",
-                    "dueOn",
                     "einvoice",
                     "hold",
                     "id",
@@ -441,119 +451,109 @@ export const Invoice = Html.component({
                 }),
               ],
             };
-            // These need the whole page, and there is nothing to see beside them.
-            if (open?._tag === "correction" || open?._tag === "rewriting" || open?._tag === "edit") {
-              const writing =
-                open._tag === "correction"
-                  ? CorrectionForms(h, {
-                      key: open.form,
-                      props: { invoice, open: open.form },
-                      onEmit: { Finished: () => Message.Finished() },
-                    })
-                  : open._tag === "rewriting"
-                    ? RewritingForms(h, {
-                        key: open.form,
-                        props: { invoice, open: open.form },
-                        onEmit: { Written: ({ id }) => Message.Written({ id }) },
-                      })
-                    : forms(open);
-              return h.article.class("stack stack-l").children(Head(h, { ...head, actions: [] }), ...disputed, writing);
-            }
             const isLate = status === "unpaid" && dueOn < today;
             const course = Option.getOrNull(AsyncResult.value(h.queries.course));
             const way = course?.way ?? null;
             const [declined] = course?.failures ?? [];
             const now = isLate ? lateText(words, dueOn) : vocabulary.invoiceStatus.unpaid;
+            const whole = Detail(
+              h,
+              {
+                ...head,
+                notices: [
+                  Sticking(h, customer.id),
+                  ...disputed,
+                  isWaiting && Notice(h, "warn", own.waiting).attr("role", "status"),
+                  link !== null &&
+                    Notice(
+                      h,
+                      "info",
+                      h.div
+                        .class("row")
+                        .children(h.strong(billing.gathering.link), Copyable(h, { props: { text: link.url } })),
+                    ).attr("role", "status"),
+                  hold !== null &&
+                    Notice(
+                      h,
+                      "info",
+                      Hold.match(hold, {
+                        Payment: () => own.awaitHint,
+                        Transfer: ({ until }) => own.transferHint(format.day(until)),
+                        Postponed: ({ until }) => own.postponedHint(format.day(until)),
+                        Objection: ({ until }) => own.objectionHint(format.day(until)),
+                        Promise: ({ until }) => own.promiseHint(format.day(until)),
+                        Collections: () => own.collectHint,
+                      }),
+                    ),
+                ],
+                figures: Figures(h, [
+                  [titles.Customer, CustomerLink(h, words, visit, customer)],
+                  // A draft has the day on which it was written, and gets the one that counts when it is issued.
+                  [document.invoicedOn, status === "draft" ? null : Day(h, words, issuedOn)],
+                  [document.dueOn, h.span.class(isLate && "late").children(Day(h, words, dueOn))],
+                  [
+                    document.method,
+                    way !== null
+                      ? h.span.class(way.method?.isEnded === true && "late").children(wayText(words, texts, way))
+                      : invoice.gateway === null
+                        ? null
+                        : moduleName(invoice.gateway, words.naming),
+                  ],
+                  [document.purchaseOrder, invoice.purchaseOrder],
+                  [document.total, format.money(total)],
+                  [
+                    document.balance,
+                    status === "unpaid" ? h.span.class(isLate && "late").children(format.money(balance)) : null,
+                  ],
+                ]),
+                timeline:
+                  status === "draft"
+                    ? null
+                    : Timeline(h, words, status === "unpaid" ? now : null, [
+                        [document.invoicedOn, issuedOn],
+                        [document.dueOn, dueOn],
+                        [texts.sales.service.steps.declined, declined === undefined ? null : format.dayOf(declined.at)],
+                        ...Array.map(
+                          course?.mails ?? [],
+                          ({ on, step }) => [vocabulary.pursuitStep[step], on] as const,
+                        ),
+                        [own.awaited, waitsUntil(hold)],
+                        [document.paidOn, invoice.paidOn],
+                        ...Array.map(course?.next ?? [], ({ on, step }) => [vocabulary.pursuitStep[step], on] as const),
+                      ]),
+                aside: [
+                  Array.isReadonlyArrayNonEmpty(invoice.payments) && payments(invoice),
+                  Array.isReadonlyArrayNonEmpty(invoice.corrections) && corrections(invoice),
+                  Part(h, { title: document.billTo }, PartyLines(h, words, invoice.buyer, invoice.fields)),
+                  related(invoice, course?.unmatched ?? null),
+                  CustomerBeside(h, { props: { customer } }),
+                  NotesAbout(h, { props: { about: { _tag: "Invoice", id: invoice.id } } }),
+                ],
+              },
+              lines(invoice),
+              course !== null && failed(course),
+              invoice.notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(invoice.notes)),
+              invoice.einvoice === "peppol" && Deliveries(h, { props: { invoiceId: invoice.id } }),
+              ProjectsOf(h, { props: { of: { _tag: "Invoice", invoiceId: invoice.id } } }),
+              History(h, { props: { kind: "Invoice", id: invoice.id } }),
+            );
+            const isWritten = open?._tag === "correction" || open?._tag === "edit";
             return h.div.class("as-is").children(
-              Detail(
-                h,
-                {
-                  ...head,
-                  notices: [
-                    Sticking(h, customer.id),
-                    ...disputed,
-                    isWaiting && Notice(h, "warn", own.waiting).attr("role", "status"),
-                    link !== null &&
-                      Notice(
-                        h,
-                        "info",
-                        h.div
-                          .class("row")
-                          .children(h.strong(billing.gathering.link), Copyable(h, { props: { text: link.url } })),
-                      ).attr("role", "status"),
-                    hold !== null &&
-                      Notice(
-                        h,
-                        "info",
-                        Hold.match(hold, {
-                          Payment: () => own.awaitHint,
-                          Transfer: ({ until }) => own.transferHint(format.day(until)),
-                          Postponed: ({ until }) => own.postponedHint(format.day(until)),
-                          Objection: ({ until }) => own.objectionHint(format.day(until)),
-                          Promise: ({ until }) => own.promiseHint(format.day(until)),
-                          Collections: () => own.collectHint,
-                        }),
-                      ),
-                  ],
-                  figures: Figures(h, [
-                    [titles.Customer, CustomerLink(h, words, visit, customer)],
-                    // A draft has the day on which it was written, and gets the one that counts when it is issued.
-                    [document.invoicedOn, status === "draft" ? null : Day(h, words, issuedOn)],
-                    [document.dueOn, h.span.class(isLate && "late").children(Day(h, words, dueOn))],
-                    [
-                      document.method,
-                      way !== null
-                        ? h.span.class(way.method?.isEnded === true && "late").children(wayText(words, texts, way))
-                        : invoice.gateway === null
-                          ? null
-                          : moduleName(invoice.gateway, words.naming),
-                    ],
-                    [document.purchaseOrder, invoice.purchaseOrder],
-                    [document.total, format.money(total)],
-                    [
-                      document.balance,
-                      status === "unpaid" ? h.span.class(isLate && "late").children(format.money(balance)) : null,
-                    ],
-                  ]),
-                  timeline:
-                    status === "draft"
-                      ? null
-                      : Timeline(h, words, status === "unpaid" ? now : null, [
-                          [document.invoicedOn, issuedOn],
-                          [document.dueOn, dueOn],
-                          [
-                            texts.sales.service.steps.declined,
-                            declined === undefined ? null : format.dayOf(declined.at),
-                          ],
-                          ...Array.map(
-                            course?.mails ?? [],
-                            ({ on, step }) => [vocabulary.pursuitStep[step], on] as const,
-                          ),
-                          [own.awaited, waitsUntil(hold)],
-                          [document.paidOn, invoice.paidOn],
-                          ...Array.map(
-                            course?.next ?? [],
-                            ({ on, step }) => [vocabulary.pursuitStep[step], on] as const,
-                          ),
-                        ]),
-                  aside: [
-                    Array.isReadonlyArrayNonEmpty(invoice.payments) && payments(invoice),
-                    Array.isReadonlyArrayNonEmpty(invoice.corrections) && corrections(invoice),
-                    Part(h, { title: document.billTo }, PartyLines(h, words, invoice.buyer, invoice.fields)),
-                    related(invoice, course?.unmatched ?? null),
-                    CustomerBeside(h, { props: { customer } }),
-                    NotesAbout(h, { props: { about: { _tag: "Invoice", id: invoice.id } } }),
-                  ],
-                },
-                lines(invoice),
-                course !== null && failed(course),
-                invoice.notes !== "" &&
-                  Part(h, { title: document.notes }, h.p.class("written").children(invoice.notes)),
-                invoice.einvoice === "peppol" && Deliveries(h, { props: { invoiceId: invoice.id } }),
-                ProjectsOf(h, { props: { of: { _tag: "Invoice", invoiceId: invoice.id } } }),
-                History(h, { props: { kind: "Invoice", id: invoice.id } }),
-              ),
-              forms(open ?? null),
+              // What needs the whole page has nothing to see beside it.
+              isWritten
+                ? h.article.class("stack stack-l").children(Head(h, { ...head, actions: [] }), ...disputed)
+                : whole,
+              open?._tag === "correction"
+                ? CorrectionForms(h, {
+                    key: open.kind,
+                    props: { invoice, open: open.kind },
+                    onEmit: {
+                      Finished: () => Message.Finished(),
+                      Turned: ({ kind }) => Message.Turned({ kind }),
+                      Written: ({ id }) => Message.Written({ id }),
+                    },
+                  })
+                : forms(open ?? null),
             );
           },
         });

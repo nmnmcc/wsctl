@@ -63,6 +63,7 @@ import * as Products from "./Products.ts";
 import * as Provisioning from "./Provisioning.ts";
 import { itemName, ofName, ofProduct } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
+import * as Servers from "./Servers.ts";
 import * as ServerServices from "./ServerServices.ts";
 import * as Services from "./Services.ts";
 import * as Trials from "./Trials.ts";
@@ -820,6 +821,7 @@ export const check = Effect.fn("Comparison.check")(function* (id: ServerId) {
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
+      if (Option.isSome(packages) || Option.isSome(accounts)) yield* Servers.keepLetIn(id);
       if (Option.isSome(packages)) yield* PanelPackages.keep(id, packages.value);
       if (Option.isNone(accounts)) return;
       const compared = yield* compare(yield* recordsOf(id), accounts.value);

@@ -6,7 +6,7 @@ import { Schema } from "effect";
 import { Component, UiSchema } from "effect/ui";
 
 const Said = Schema.Struct({
-  /** What was pressed, or the title of the form that was sent. Nothing if the page alone says it. */
+  /** What was pressed, or the title of the form that was sent, or that of its page. Nothing if it is on none. */
   operation: Schema.NullOr(Schema.String),
   /** What or whom it is about, unless the operation names it. */
   object: Schema.NullOr(Schema.String),

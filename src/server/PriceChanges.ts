@@ -65,6 +65,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
+import { isIncluded, withIncluded } from "./IncludedDomains.ts";
 import { mailKept } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, first, known, Office, officeWording } from "./Operation.ts";
@@ -113,6 +114,8 @@ interface Held {
   /** What it costs by the list of now. Nothing if it is not sold like this. */
   readonly listed: Agreed | null;
   readonly isPremium: boolean;
+  /** Whether it costs nothing instead, as a service includes it. */
+  readonly isIncluded: boolean;
   readonly isPlanned: boolean;
   readonly isPromoted: boolean;
   readonly guaranteedUntil: CalendarDate.CalendarDate | null;
@@ -246,6 +249,7 @@ const heldServices = Effect.fnUntraced(function* (
         months: Cycle.monthsOf(cycle),
         listed: Option.getOrNull(price),
         isPremium: false,
+        isIncluded: false,
         isPromoted: Predicate.isNotNull(service.promotionId),
         guaranteedUntil: service.priceGuaranteedUntil,
         coming: {
@@ -268,6 +272,7 @@ const heldDomains = Effect.fnUntraced(function* (
       id: domains.id,
       ...Struct.pick(domains, ["customerId", "extension", "years", "premium", "nextInvoice", "priceGuaranteedUntil"]),
       now: domains.recurringAmount,
+      includedUntil: withIncluded.includedUntil(domains),
       money: quoted,
       groupId: customers.groupId,
       isPlanned: yield* hasPlanned(eq(items.domainId, domains.id), instead),
@@ -294,7 +299,17 @@ const heldDomains = Effect.fnUntraced(function* (
     );
   return Array.map(
     found,
-    ({ extension, groupId, id, nextInvoice, premium, priceGuaranteedUntil, years, ...domain }): Held => ({
+    ({
+      extension,
+      groupId,
+      id,
+      includedUntil,
+      nextInvoice,
+      premium,
+      priceGuaranteedUntil,
+      years,
+      ...domain
+    }): Held => ({
       ...domain,
       what: { serviceId: null, domainId: id },
       term: years,
@@ -302,6 +317,7 @@ const heldDomains = Effect.fnUntraced(function* (
       quantity: 1,
       listed: listedFor({ currency: domain.money.code, groupId }, extension, years),
       isPremium: premium !== null,
+      isIncluded: isIncluded({ includedUntil }, nextInvoice),
       isPromoted: false,
       guaranteedUntil: priceGuaranteedUntil,
       coming: Domains.comingOf({ nextInvoice, years }),
@@ -373,6 +389,7 @@ const reckon = Effect.fnUntraced(function* (question: PriceChangeQuestion) {
       const next = ask(one);
       if (Predicate.isString(next)) return [next];
       if (next === one.now) return [];
+      if (one.isIncluded) return ["included"];
       if (one.isPremium) return ["premium"];
       if (one.isPlanned) return ["planned"];
       if (one.isPromoted ? sparesPromoted : sparesOthers && one.listed !== one.now)

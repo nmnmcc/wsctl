@@ -250,6 +250,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Objection: "In Prüfung",
     Collections: "Im Inkasso",
   },
+  respite: { Later: "Spätere Fälligkeit", Payment: "Erwartete Zahlung", Collections: "Inkasso" },
   commissionState: { maturing: "Nicht bestätigt", payable: "Auszahlbar", takenBack: "Zurückgenommen" },
   commissionFor: { first: "Erste Zahlung", every: "Erste Zahlung und Verlängerungen" },
   quoteWish: { Change: "Änderung gewünscht", Again: "Erneut angefragt" },
@@ -393,6 +394,10 @@ export const vocabulary: Messages["vocabulary"] = {
     new: "Neu",
     sale: "Im Angebot",
   },
+  inclusionTerm: {
+    first: "Nur die erste Laufzeit",
+    always: "Jede Laufzeit, solange der Dienst besteht",
+  },
   domainExtra: {
     idProtection: "Inhaberschutz",
     records: "DNS-Einträge",
@@ -490,6 +495,7 @@ export const vocabulary: Messages["vocabulary"] = {
     status: "Status",
     price: "Preis",
     priceGuaranteedUntil: "Preisgarantie bis",
+    includedIn: "Enthalten in",
     years: "Jahre je Verlängerung",
     premium: "Premium-Verlängerung",
     expiresOn: "Läuft ab am",
@@ -673,7 +679,6 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   task: {
     create: "Dienst einrichten",
-    createSilently: "Dienst ohne Begrüßungs-E-Mail einrichten",
     change: "Tarif eines Dienstes ändern",
     suspendOverdue: "Überfälligen Dienst sperren",
     unsuspendPaid: "Bezahlten Dienst entsperren",

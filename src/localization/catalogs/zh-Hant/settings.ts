@@ -206,6 +206,10 @@ export const settings: Messages["settings"] = {
       label: "對手動填寫的明細徵稅",
       help: "員工在帳單和報價單上手寫項目的預設值",
     },
+    sellsInUnion: {
+      label: "向其他歐盟國家的個人客戶銷售",
+      help: "增值稅號已確認的企業始終可以下單",
+    },
 
     registration: { label: "建立帳戶" },
     verifyEmail: { label: "下單須驗證電子郵件地址" },
