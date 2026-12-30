@@ -246,6 +246,11 @@ export const sales: StaffTexts["sales"] = {
       sameAddress: "同一 IP 地址的客户",
       frauds: "欺诈订单",
       owed: "未付账单",
+      assessment: "欺诈检测",
+      /** How likely a service takes a fraud to be. */
+      risk: (score: string) => `风险 ${score}（满分 100）`,
+      assessments: { waiting: "尚未答复", held: "可疑", passed: "未见可疑" },
+      assessAgain: "重新检测欺诈",
       customer: (country: string) => `客户：${country}`,
       card: (country: string) => `银行卡：${country}`,
       matches: "一致",

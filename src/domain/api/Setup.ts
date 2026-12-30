@@ -417,6 +417,8 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.get("rateSources", "/rate-sources", { success: Schema.Array(ModuleView), error }),
     /** The services that deliver emails in place of a mail server, and which of them are set up. */
     HttpApiEndpoint.get("relays", "/mail-relays", { success: Schema.Array(ModuleView), error }),
+    /** The services that say how likely an order is a fraud, and which of them are set up. */
+    HttpApiEndpoint.get("assessors", "/assessors", { success: Schema.Array(ModuleView), error }),
     /** The systems of your own that plugins tell of what happens, and which of them are set up. */
     HttpApiEndpoint.get("connectors", "/connectors", { success: Schema.Array(ModuleView), error }),
 

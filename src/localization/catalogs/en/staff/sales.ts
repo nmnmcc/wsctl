@@ -258,6 +258,11 @@ export const sales = {
       sameAddress: "Others at the same IP address",
       frauds: "Fraudulent orders",
       owed: "Unpaid invoices",
+      assessment: "Fraud check",
+      /** How likely a service takes a fraud to be. */
+      risk: (score: string) => `Risk ${score} of 100`,
+      assessments: { waiting: "Not answered yet", held: "Suspicious", passed: "Not suspicious" },
+      assessAgain: "Check for fraud again",
       customer: (country: string) => `Customer: ${country}`,
       card: (country: string) => `Card: ${country}`,
       matches: "Match",

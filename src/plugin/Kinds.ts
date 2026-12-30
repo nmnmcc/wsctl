@@ -13,6 +13,7 @@ import type { CellKind } from "#domain/Reports";
 import type { SpanName } from "#domain/Spans";
 import type { Database, Failure } from "#server/database/Database";
 import type { AccessPoint } from "#server/modules/AccessPoint";
+import type { Assessor } from "#server/modules/Assessor";
 import type { Authority, Nature as AuthorityNature } from "#server/modules/Authority";
 import type { Connector } from "#server/modules/Connector";
 import { settingsIn } from "#server/modules/Discretion";
@@ -103,6 +104,13 @@ export interface RateSourceKind<S extends Settings = Settings> extends Kind<S, R
 export interface RelayKind<S extends Settings = Settings> extends Kind<S, Relay> {}
 
 /**
+ * A service that says how likely an order is a fraud.
+ *
+ * @since 0.1.0
+ */
+export interface AssessorKind<S extends Settings = Settings> extends Kind<S, Assessor> {}
+
+/**
  * A system that is told of what happens in wsctl.
  *
  * @since 0.1.0
@@ -174,6 +182,7 @@ export interface Provides {
   readonly accessPoints?: Readonly<Record<string, AccessPointKind>>;
   readonly rateSources?: Readonly<Record<string, RateSourceKind>>;
   readonly relays?: Readonly<Record<string, RelayKind>>;
+  readonly assessors?: Readonly<Record<string, AssessorKind>>;
   readonly connectors?: Readonly<Record<string, ConnectorKind>>;
   readonly reports?: Readonly<Record<string, ReportKind>>;
 }

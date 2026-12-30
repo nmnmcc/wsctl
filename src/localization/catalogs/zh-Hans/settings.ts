@@ -167,6 +167,10 @@ export const settings: Messages["settings"] = {
       label: "审核新客户的订单",
       help: "在首个服务或域名启用之前，即使已付款，也须员工接受后才开通或注册",
     },
+    assessKnownCustomers: {
+      label: "对老客户的订单也检测欺诈",
+      help: "关闭时，仅检测首个服务或域名启用之前的订单；需要欺诈检测服务",
+    },
     mailFirstInvoice: { label: "通过邮件发送首张账单" },
     firstInvoiceDays: { label: "订单付款期限" },
     priceNoticeDays: {

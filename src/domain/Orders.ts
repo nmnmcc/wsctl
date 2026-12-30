@@ -3,6 +3,7 @@ import { Schema, Struct } from "effect";
 
 import { FirstAccount } from "./Accounts.ts";
 import { Amount } from "./Amount.ts";
+import { OrderAssessment } from "./Assessments.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cart, isOrderable } from "./Cart.ts";
 import { OrderWithdrawalView } from "./ContractWithdrawals.ts";
@@ -469,6 +470,8 @@ export const OrderChecks = Schema.Struct({
   ),
   /** Orders of the customer that were marked as fraud. */
   frauds: Schema.Array(OrderName),
+  /** What a service that looks for fraud says of the order. Nothing, if none was asked about it. */
+  assessment: Schema.NullOr(OrderAssessment),
   /** The invoices that the customer owes, without that of the order, for whoever may see billing. */
   owed: Schema.optionalKey(Schema.Array(Schema.Struct({ invoice: InvoiceName, balance: Money }))),
 });

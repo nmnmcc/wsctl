@@ -70,6 +70,7 @@ export type EventArea = typeof EventArea.Type;
 export const needsOfEvent = {
   OrderPlaced: "orders",
   OrderAccepted: "orders",
+  OrderAssessed: "orders",
   OrderCancelled: "orders",
   OrderReopened: "orders",
   OrderNoted: "orders",
@@ -493,6 +494,7 @@ const areaOfRecord: Readonly<Record<RecordKind, EventArea>> = {
   accessPoint: "settings",
   rateSource: "settings",
   relay: "settings",
+  assessor: "settings",
   connector: "settings",
   admin: "admins",
   affiliate: "billing",

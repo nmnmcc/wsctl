@@ -23,6 +23,7 @@ import { Texts } from "../../Texts.ts";
 import { serviceLabel } from "./MailAccountForm.ts";
 import {
   ListAccessPoints,
+  ListAssessors,
   ListAuthorities,
   ListConnections,
   ListConnectors,
@@ -63,6 +64,7 @@ export const NewConnection = Html.component({
     authority: { query: ListAuthorities, args: () => ({}) },
     rateSource: { query: ListRateSources, args: () => ({}) },
     relay: { query: ListRelays, args: () => ({}) },
+    assessor: { query: ListAssessors, args: () => ({}) },
     connector: { query: ListConnectors, args: () => ({}) },
   },
 })
@@ -74,7 +76,17 @@ export const NewConnection = Html.component({
       const { connections: own, hooks, setup, titles } = texts;
       const { format, messages, translate } = words;
       const { find, kind } = h.props.route.search;
-      const { accessPoint, authority, connections: all, connector, gateway, rateSource, registrar, relay } = h.queries;
+      const {
+        accessPoint,
+        assessor,
+        authority,
+        connections: all,
+        connector,
+        gateway,
+        rateSource,
+        registrar,
+        relay,
+      } = h.queries;
 
       const modules = (of: AccountKind, views: ReadonlyArray<ModuleView>): ReadonlyArray<Offer> =>
         Array.map(views, ({ fields, label, name, settings }) => ({
@@ -130,6 +142,7 @@ export const NewConnection = Html.component({
           ...modules("accessPoint", views.accessPoint),
           ...modules("authority", views.authority),
           ...modules("rateSource", views.rateSource),
+          ...modules("assessor", views.assessor),
           ...modules("connector", views.connector),
         ];
       };
@@ -162,6 +175,7 @@ export const NewConnection = Html.component({
                   authority,
                   rateSource,
                   relay,
+                  assessor,
                   connector,
                 }),
                 ({ connections, ...views }) => {
@@ -204,6 +218,7 @@ export const NewConnection = Html.component({
       ListAuthorities.layer,
       ListRateSources.layer,
       ListRelays.layer,
+      ListAssessors.layer,
       ListConnectors.layer,
     ]),
   );

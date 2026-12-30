@@ -23,7 +23,7 @@ import * as Inbound from "#server/Inbound";
 import * as Bank from "./Bank.ts";
 import { type Browser, given, open, signIn } from "./Browser.ts";
 import * as Company from "./Company.ts";
-import { Channels, pay, putEarlier, question, scan } from "./Elsewhere.ts";
+import { Channels, pay, putEarlier, question, scan, suspiciousAt } from "./Elsewhere.ts";
 import { furnish, people, placeHosting, signUp, staffEmail, unwanted } from "./Sample.ts";
 import { passDay, settled, wait } from "./Time.ts";
 import { World } from "./World.ts";
@@ -220,6 +220,18 @@ const newcomers: ReadonlyArray<Newcomer> = [
   },
 ];
 
+/** Somebody who is nobody, and has the card of somebody else. */
+const stranger: Newcomer = {
+  name: "John Smith",
+  email: `john.smith.4711@${suspiciousAt}`,
+  language: "en",
+  currency: "USD",
+  place: ["US", "10001", "New York", "1 Main Street", "NY"],
+  product: "vps-s",
+  domain: "john-smith.example",
+  pays: "card",
+};
+
 /** Where wsctl is meanwhile. Every visitor gets an address of their own later. */
 export const address = new URL("https://demo.invalid/");
 
@@ -237,7 +249,7 @@ const pause = 7;
 
 /**
  * Connects what the sample leaves unconnected: a registrar, payments by card,
- * a tax authority, and the panel, which has accounts from before.
+ * a tax authority, a service that looks for fraud, and the panel, which has accounts from before.
  */
 const connect = Effect.fnUntraced(function* ({ staff: { catalog, connections, setup } }: Browser) {
   yield* putEarlier;
@@ -282,6 +294,13 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, connections, se
   yield* connections.saveAccount({
     params: { kind: "authority", name: "vies" },
     payload: { enabled: true, settings: {} },
+  });
+  yield* connections.saveAccount({
+    params: { kind: "assessor", name: "minfraud" },
+    payload: yield* given(AccountInput, {
+      enabled: true,
+      settings: { accountId: "4711", licenseKey: Redacted.make("played"), service: "factors", limit: 20 },
+    }),
   });
   yield* setup.addUnionTaxRules({ payload: { name: (yield* setup.unionTaxRules()).name, rateOf: null } });
   yield* Effect.forEach(yield* catalog.extensions({ query: {} }), ({ extension }) =>
@@ -657,5 +676,7 @@ export const live = Effect.gen(function* () {
   yield* announce(office);
   yield* Bank.puzzle(office);
   yield* contest(office);
+  yield* arrive(stranger);
+  yield* settled;
   yield* takeIn(unwanted);
 });

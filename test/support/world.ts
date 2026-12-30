@@ -125,6 +125,7 @@ import { Mailboxes } from "#server/mail/Mailboxes";
 import { type Letter, Mailer, type Route } from "#server/mail/Mailer";
 import * as Modules from "#server/Modules";
 import type * as AccessPoint from "#server/modules/AccessPoint";
+import type * as Assessor from "#server/modules/Assessor";
 import * as Authority from "#server/modules/Authority";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
 import type * as Gateway from "#server/modules/Gateway";
@@ -247,6 +248,9 @@ export const validCertificate: ShownCertificate = {
   problem: null,
 };
 
+/** What a service says of an order that nobody has to look at. */
+export const harmless: Assessor.Assessment = { score: 1.5, reasons: [], reference: "r-1", isSuspicious: false };
+
 export class Outside extends Context.Service<
   Outside,
   {
@@ -282,6 +286,8 @@ export class Outside extends Context.Service<
     readonly costs: Ref.Ref<ReadonlyArray<ExtensionCosts>>;
     /** What the operator has left there. */
     readonly balance: Ref.Ref<Cost>;
+    /** What a service says of every order about which it is asked. */
+    readonly verdict: Ref.Ref<Assessor.Assessment>;
     /** The tax numbers that the authority knows. */
     readonly taxIds: Ref.Ref<HashSet.HashSet<string>>;
     /** The tax rates that are published. */
@@ -351,6 +357,7 @@ export class Outside extends Context.Service<
       domains: Ref.make(HashMap.empty<HostName, RegisteredDomain>()),
       costs: Ref.make<ReadonlyArray<ExtensionCosts>>(priceList),
       balance: Ref.make(cost("100.00")),
+      verdict: Ref.make<Assessor.Assessment>(harmless),
       taxIds: Ref.make(HashSet.empty<string>()),
       rates: Ref.make(HashMap.empty<CountryCode, Rate.Rate>()),
       exchangeRates: Ref.make(HashMap.make([CurrencyCode.make("EUR"), 1])),
@@ -1105,6 +1112,12 @@ const plugins = Loader.playing(
           from: Email.make("letters@example.com"),
           trial: called(outside, "trial postmark"),
           send: () => Effect.void,
+        },
+      },
+      assessor: {
+        minfraud: {
+          trial: asked(outside, "trial minfraud"),
+          assess: ({ number }) => Effect.andThen(called(outside, `assess ${number}`), Ref.get(outside.verdict)),
         },
       },
     };

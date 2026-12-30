@@ -189,6 +189,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     panelPasswordSigns: onOff,
     acceptPaidOrders: onOff,
     checkNewCustomers: onOff,
+    assessKnownCustomers: onOff,
     mailFirstInvoice: onOff,
     firstInvoiceDays: days,
     priceNoticeDays: days,

@@ -12,6 +12,7 @@ import * as Exports from "../Exports.ts";
 import * as Judging from "../Judging.ts";
 import * as Limits from "../Limits.ts";
 import { inquiry, ofAccount, operation } from "../Operation.ts";
+import * as OrderAssessments from "../OrderAssessments.ts";
 import * as OrderLabels from "../OrderLabels.ts";
 import * as OrderList from "../OrderList.ts";
 import * as Orders from "../Orders.ts";
@@ -88,6 +89,7 @@ export const StaffOrdersLive = HttpApiBuilder.group(Api, "staffOrders", (handler
     get: ({ params }) => inquiry(Orders.staffView(params.id)),
     names: ({ params }) => Judging.namesIn(params.id),
     accept: ({ params: { id }, payload }) => on(id, Acceptance.accept(id, payload)),
+    assess: ({ params }) => explained(OrderAssessments.again(params.id)),
     tryAgain: ({ params: { id } }) => on(id, Orders.tryAgain(id)),
     refuse: ({ params, payload }) =>
       Effect.andThen(mayRefuse(payload), explained(Withdrawals.refuse(params.id, payload))),

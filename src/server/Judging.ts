@@ -150,6 +150,15 @@ const owedBy = Effect.fnUntraced(function* ({ customer, invoice }: Judged) {
   }));
 });
 
+/** What a service has said of an order, if one was asked. */
+const assessmentOf = Effect.fnUntraced(function* (orderId: OrderId) {
+  const { read } = yield* Database;
+  const found = yield* read.query.orderAssessments.findFirst({ where: { orderId } });
+  if (found === undefined) return null;
+  const { answeredAt, finding, module: by, state } = found;
+  return { by, state, answer: finding === null || answeredAt === null ? null : { ...finding, answeredAt } };
+});
+
 /** What there is to know of an order and its customer. Each may be a reason to look closer, and none is one to refuse it. */
 export const checksOf = Effect.fn("Judging.checksOf")(function* (order: Judged) {
   const { read } = yield* Database;
@@ -173,6 +182,7 @@ export const checksOf = Effect.fn("Judging.checksOf")(function* (order: Judged) 
     failedPayments: failures,
     sameAddress: Option.isNone(visitor) ? null : yield* fromSameAddress(order, visitor.value),
     frauds,
+    assessment: yield* assessmentOf(id),
     ...((yield* permitted)("billing") ? { owed: yield* owedBy(order) } : {}),
   } satisfies OrderChecks;
 });

@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails or a report to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails, a fraud check or a report to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails) and [reports](#a-report) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders) and [reports](#a-report) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -33,6 +33,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-hmrc`                | HMRC, for VAT numbers of the United Kingdom   |
 | `@nmnmcc/wsctl-open-exchange-rates` | Open Exchange Rates, for about 170 currencies |
 | `@nmnmcc/wsctl-postmark`            | Postmark, which delivers emails               |
+| `@nmnmcc/wsctl-minfraud`            | MaxMind minFraud, which looks for fraud       |
 | `@nmnmcc/wsctl-cpanel`              | cPanel & WHM                                  |
 | `@nmnmcc/wsctl-directadmin`         | DirectAdmin                                   |
 | `@nmnmcc/wsctl-enhance`             | Enhance                                       |
@@ -136,7 +137,7 @@ back](operating.md#go-back) to the moment before undoes that. The provider does 
 more. If it is to forget the payment methods as well, remove them on the page of each customer while the plugin is still
 installed.
 
-Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points, sources of exchange rates and services that deliver emails each have their page, and a panel is chosen with a new server.
+Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points, sources of exchange rates, services that deliver emails and those that look for fraud each have their page, and a panel is chosen with a new server.
 
 ## Beginning a plugin
 
@@ -566,6 +567,20 @@ whether the service lets wsctl in, and sends nothing.
 
 Fail with `Failure.refused` only if the service will never take this letter, for example as nobody has the address. wsctl gives
 it up then. A key that has ended is `Failure.unreachable`, so that the letter goes once there is another.
+
+## A service that assesses orders
+
+`Assessor.make` takes the settings and `open`, which gives `assess`: how likely an order is a fraud, from 0 to 100, why, and
+whether staff have to look at it before anything of it is set up. wsctl asks it [about orders of
+customers](billing.md#fraud-checks) as soon as they are placed, and once more when staff want that. Of several that are on, the
+first is asked, in the order in which the plugins are loaded.
+
+An order that is `isSuspicious` waits for staff, and any other goes on. A failure lets nothing pass: the order waits, and
+wsctl asks again later. So never answer with a score of your own where the service gave none. `trial` finds out whether the
+service lets wsctl in, and tells it of nobody.
+
+`assess` gets more than most services need, such as the name of the customer. Tell yours only what it cannot do without, and
+write in the README what that is.
 
 ## A report
 

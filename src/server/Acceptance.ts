@@ -13,9 +13,9 @@ import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
 import { provision } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
-import * as Newcomers from "./Newcomers.ts";
 import { asked, auditAccount, known, Office } from "./Operation.ts";
-import { find, type Found, isDomainDue, isDue, reference } from "./Orders.ts";
+import * as OrderReview from "./OrderReview.ts";
+import { find, type Found, isDomainDue, isDue, isSettled, reference } from "./Orders.ts";
 import { stateOf } from "./OrderStates.ts";
 import * as Projects from "./Projects.ts";
 import * as RenewalsForOthers from "./RenewalsForOthers.ts";
@@ -152,6 +152,19 @@ export const paid = Effect.fn("Acceptance.paid")(function* (id: OrderId) {
   const { settings } = yield* Office;
   const order = yield* known(find(id));
   if (order.status !== "pending") return;
-  const isLeftToStaff = waitsForStaff(order) || (yield* Newcomers.awaitsStaff(id));
+  const isLeftToStaff = waitsForStaff(order) || (yield* OrderReview.awaitsStaff(id));
   if (!isLeftToStaff && (settings.acceptPaidOrders || addsNothing(order))) yield* activate(order);
+});
+
+/** Has an order go on that nobody has to look at any more, with what would have happened without that by now. */
+export const goOn = Effect.fn("Acceptance.goOn")(function* (id: OrderId) {
+  const order = yield* known(find(id));
+  if (order.status !== "pending" || (yield* OrderReview.awaitsStaff(id))) return;
+  const ids = Array.map(order.services, Struct.get("id"));
+  yield* Effect.forEach(ids, Services.begin, { discard: true });
+  if (!isSettled(order)) return;
+  yield* Effect.forEach(ids, Services.beginPaid, { discard: true });
+  yield* Effect.forEach(order.domains, ({ id: domainId }) => Domains.beginPaid(domainId), { discard: true });
+  if (order.invoice !== null) yield* RenewalsForOthers.bring(order.invoice.id);
+  yield* paid(id);
 });

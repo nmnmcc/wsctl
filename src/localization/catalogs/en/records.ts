@@ -235,6 +235,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DisputeAccepted: ({ reference }) => `Gave up dispute ${reference}`,
   OrderPlaced: ({ order }) => `Placed order ${order}`,
   OrderAccepted: ({ order }) => `Accepted order ${order}`,
+  OrderAssessed: ({ order, score, isHeld }) =>
+    isHeld
+      ? `Order ${order} checked for fraud: ${format.number(score)} of 100, waits for staff`
+      : `Order ${order} checked for fraud: ${format.number(score)} of 100, let through`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined ? `Cancelled order ${order}` : `Cancelled order ${order}: ${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `Marked order ${order} as fraudulent`,
@@ -817,6 +821,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   accessPoint: "Peppol access point",
   rateSource: "source of exchange rates",
   relay: "email delivery service",
+  assessor: "fraud check service",
   connector: "connector",
   authority: "tax authority",
   staffNote: "note",

@@ -1147,7 +1147,8 @@ mails that they got; what they did, with the time and the IP address; and for do
 
 Some of it goes to others, because it has to: to the registrar (the registrant of a domain), to the payment provider (the
 invoice with name and address), to the panel (the name and the email address), to your mail server or the provider of your
-mail accounts or [the service that delivers your mails](mail.md#without-a-mail-server), to a tax authority that you have switched on (the VAT number, with your own), to where your
+mail accounts or [the service that delivers your mails](mail.md#without-a-mail-server), to a tax authority that you have switched on (the VAT number, with your own), to a [service that looks for
+fraud](billing.md#fraud-checks) if you use one, to where your
 [notifications](notifications.md#what-is-sent-and-what-never-is) lead, and to a collector of OpenTelemetry if you have one.
 
 wsctl sends nothing to its makers.

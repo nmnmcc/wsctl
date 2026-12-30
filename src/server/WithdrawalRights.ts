@@ -22,8 +22,8 @@ import type { Withdrawable } from "#domain/Vocabulary";
 import { Actor, asCustomer } from "./Actor.ts";
 import { Database } from "./database/Database.ts";
 import { refuse } from "./Ledger.ts";
-import * as Newcomers from "./Newcomers.ts";
 import { Account, known, Office } from "./Operation.ts";
+import * as OrderReview from "./OrderReview.ts";
 import { companyLines } from "./Places.ts";
 import { withdrawalPage } from "./Site.ts";
 import { type Wording, wordingFor } from "./Wording.ts";
@@ -122,7 +122,7 @@ export const isWaived = Effect.fn("WithdrawalRights.isWaived")(function* (orderI
 
 /** Whether what was ordered waits for something else than its payment: for staff, or for the time to withdraw to be over. */
 export const isWaiting = Effect.fn("WithdrawalRights.isWaiting")(function* (orderId: OrderId | null) {
-  return (yield* Newcomers.awaitsStaff(orderId)) || (yield* isHeld(orderId));
+  return (yield* OrderReview.awaitsStaff(orderId)) || (yield* isHeld(orderId));
 });
 
 /**

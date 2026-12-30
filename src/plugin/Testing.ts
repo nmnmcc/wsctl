@@ -17,13 +17,15 @@ import type { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
 import { ActivityId, CustomerId, InvoiceId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
+import { Phone } from "#domain/Phone";
 import { read, type VatNumber } from "#domain/TaxId";
-import { CurrencyCode, Email } from "#domain/Text";
+import { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import { Database, Queries, Writer } from "#server/database/Database";
 import * as Pglite from "#server/database/Pglite";
 import * as PgliteMigrations from "#server/database/PgliteMigrations";
 import { currencies } from "#server/database/schema/catalog";
 import { customers, users } from "#server/database/schema/customers";
+import type { Placed as Ordered } from "#server/modules/Assessor";
 import type { Gateway, Holder, Payable, Processor, Visitor } from "#server/modules/Gateway";
 import { type Placed, verifyPlace } from "#server/Places";
 import { problems } from "#server/plugins/Loader";
@@ -91,6 +93,34 @@ export const holder: Holder = {
   email: Email.make("ada@example.com"),
   language: "en",
   country: null,
+};
+
+/**
+ * An order of 123.45 dollars that a customer in Germany has placed.
+ *
+ * @since 0.1.0
+ */
+export const order: Ordered = {
+  number: "2026-0042",
+  total: money(123_45, "USD", 2),
+  placedAt: DateTime.makeUnsafe("2026-03-04T05:06:07Z"),
+  ip: "203.0.113.7",
+  customer: {
+    id: holder.id,
+    name: holder.name,
+    company: "",
+    phone: Phone.make("+493012345678"),
+    where: {
+      country: CountryCode.make("DE"),
+      area: "",
+      locality: "Berlin",
+      district: "",
+      postcode: "10117",
+      sortingCode: "",
+      lines: ["Unter den Linden 1"],
+    },
+  },
+  email: { address: holder.email, isConfirmed: true },
 };
 
 /**

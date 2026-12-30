@@ -18,6 +18,7 @@ import {
   MailAccountId,
   MailId,
   NetworkIssueId,
+  OrderId,
   PayMethodId,
   ProductId,
   PushBrowserId,
@@ -222,6 +223,8 @@ export const Job = Schema.TaggedUnion({
   Reimburse: { refundId: ContractRefundId, invoiceId: InvoiceId },
   /** Has credit go back to what an invoice was paid with, as its customer wants. */
   RefundCredit: { entryId: CreditEntryId, invoiceId: InvoiceId },
+  /** Asks a service that looks for fraud about an order. */
+  Assess: { orderId: OrderId },
   /** Renews a domain for whoever has it, as somebody else has paid an invoice for that. */
   RenewForOther: { renewalId: RenewalForOtherId, invoiceId: InvoiceId },
   /** Has a browser show what is new about the network. */
@@ -268,6 +271,7 @@ export const Task = Schema.Literals([
   "handOver",
   "compensate",
   "reimburse",
+  "assess",
   "renewForOther",
   "push",
   "daily",
@@ -310,6 +314,7 @@ export const taskOf = Job.match({
   Compensate: (): Task => "compensate",
   Reimburse: (): Task => "reimburse",
   RefundCredit: (): Task => "reimburse",
+  Assess: (): Task => "assess",
   RenewForOther: (): Task => "renewForOther",
   Push: (): Task => "push",
   Daily: (): Task => "daily",
@@ -354,6 +359,7 @@ export const matterOf = Job.match({
   Compensate: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   Reimburse: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   RefundCredit: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
+  Assess: ({ orderId: id }): Matter => ({ _tag: "Order", id }),
   // If it cannot be done, whoever has paid gets the money back.
   RenewForOther: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   Push: () => null,

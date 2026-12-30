@@ -45,6 +45,7 @@ import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { Received } from "#plugin/Testing";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import type { AccessPoint } from "#server/modules/AccessPoint";
+import type { Assessor } from "#server/modules/Assessor";
 import * as Authority from "#server/modules/Authority";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
 import type * as Gateway from "#server/modules/Gateway";
@@ -529,6 +530,29 @@ const accessPoint: AccessPoint = {
   progress: () => Effect.succeed({ state: "delivered" }),
 };
 
+/** Where whoever orders with a stolen card has a mailbox. */
+export const suspiciousAt = HostName.make("quickmail.example");
+
+/** A service that looks for fraud, and finds it at one address only. */
+const assessor: Assessor = {
+  assess: ({ email, number }) =>
+    Effect.succeed(
+      email !== null && String.endsWith(`@${suspiciousAt}`)(email.address)
+        ? {
+            score: 87.4,
+            reasons: ["The email domain was seen for the first time today", "The billing address does not exist"],
+            reference: `DEMO-${number}`,
+            isSuspicious: true,
+          }
+        : {
+            score: 1 + (Math.abs(Hash.string(number)) % 60) / 10,
+            reasons: [],
+            reference: `DEMO-${number}`,
+            isSuspicious: false,
+          },
+    ),
+};
+
 /** The plugins that come with wsctl, with the systems below most of them played. */
 const bundledPlayed = Loader.playing(
   Effect.succeed(bundled),
@@ -538,6 +562,7 @@ const bundledPlayed = Loader.playing(
     panel: played.panel,
     registrar: registrarsOf(play(played.registry)),
     accessPoint: { einvoicebe: accessPoint },
+    assessor: { minfraud: assessor },
   })),
 );
 

@@ -22,6 +22,7 @@ import {
   type MailAccountId,
   MailId,
   type OccasionId,
+  type OrderId,
   type PayMethodId,
   type PushBrowserId,
   type ServerId,
@@ -74,6 +75,7 @@ const laneOf = Job.match({
   Compensate: (): Lane => "work",
   Reimburse: (): Lane => "work",
   RefundCredit: (): Lane => "work",
+  Assess: (): Lane => "work",
   RenewForOther: (): Lane => "work",
   Push: (): Lane => "news",
   Daily: (): Lane => "upkeep",
@@ -375,6 +377,10 @@ export const forget = (method: {
 /** Asks an authority about the number of a customer. */
 export const askAuthority = (customerId: CustomerId, number: string) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "TaxId", customerId, number }, { id: `taxId:${customerId}:${number}` }));
+
+/** Has a service asked how likely an order is a fraud. */
+export const assessOrder = (orderId: OrderId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Assess", orderId }, { id: `assess:${orderId}` }));
 
 /** Asks an authority about every number that waits for an answer. */
 export const askAuthorityAll = (authority: AuthorityName) =>

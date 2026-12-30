@@ -130,6 +130,44 @@ acceptance off.
 domain, nothing of their orders is set up, registered or transferred until staff accept the order, whatever is paid. From
 the first one on, everything goes by itself, in all accounts of that person.
 
+A [service that looks for fraud](#fraud-checks) holds back only the orders that it finds suspicious.
+
+### Fraud checks
+
+Whoever pays with a stolen card has a server for as long as it takes until its owner notices. A service that knows IP
+addresses, mailboxes and cards from the orders of thousands of shops sees many of these before anything is set up. **MaxMind
+minFraud** comes with wsctl, and a [plugin](plugins.md#a-service-that-assesses-orders) can bring another one.
+
+1. Open an account at [MaxMind](https://www.maxmind.com) with minFraud. MaxMind charges for each order that it looks at.
+2. Make a license key there on the page **Manage License Keys**, and note the account ID.
+3. Choose **MaxMind minFraud** in **Settings → All connections → New connection** and enter both there. Say which of its services you have
+   bought, and from which score an order is suspicious. A score is a probability in percent. 20 is a usual beginning.
+4. Switch it on.
+
+From then on an order that a customer places waits for the answer, which mostly comes within seconds. If the service finds
+nothing, the order goes on as it would have without it. If it finds the order suspicious, nothing of it is set up,
+registered or transferred, whatever is paid, until you have accepted it. **Checks** in the order has the score, and why it is
+so high if the service tells that. The customer reads nothing of it: for them the order waits, as others do.
+
+The service never decides more than that. It refuses no order, and nobody's money goes back by its word: you
+[accept or reject](#what-staff-do-with-an-order) what it has held back.
+
+- Only orders of people who have neither a service that runs nor a registered domain are checked. **Check orders of known
+  customers for fraud too** in **Settings → Orders and services** has all of them checked.
+- Orders that staff place are never checked.
+- If the service does not answer, the order waits, and wsctl asks again. After some hours it gives up, and the question is under
+  **Operations → Status → Health** among the **Failed jobs**. You can accept the order without an answer.
+- **Check for fraud again** beside the checks asks once more, for example after the customer has corrected their address. An
+  order that waits goes on if the answer is a good one. For one that you have accepted already, the answer changes nothing.
+- Rules that you make at MaxMind come before the score: **Accept** lets an order through, **Reject** and **Manual review**
+  hold it back.
+
+What MaxMind learns: the number, the time and the sum of the order, the IP address, the postal address, the phone number, the
+domain of the email address and an MD5 hash of all of it, and whether it is confirmed. It learns neither the name of the
+customer nor what they ordered. Your privacy notice has to say so.
+
+> **This was never tried with a real MaxMind.** It is written from the public reference of its API.
+
 ### What customers see after ordering
 
 If the account has credit and [new invoices take it](#credit), the checkout says how much of the order that pays, and asks only for
@@ -218,6 +256,7 @@ What an order says before you decide:
   - orders and accounts of others from the same IP address within a day
   - earlier orders that were fraud
   - what the customer owes besides this order, and for how long
+  - what a [service that looks for fraud](#fraud-checks) says of it, if you use one
 - What the customer wrote with the order stands below.
 
 The number of the order leads to its own page. There a line of time says when the order was placed, paid and accepted, how it

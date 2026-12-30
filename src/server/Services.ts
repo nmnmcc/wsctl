@@ -35,6 +35,7 @@ import {
   RunningServiceStatus,
   ServiceField,
   type ServiceStatus,
+  type Setup,
 } from "#domain/Vocabulary";
 
 import * as AwaitedChanges from "./AwaitedChanges.ts";
@@ -397,18 +398,29 @@ const giveTime = Effect.fnUntraced(function* ({ anchorDay, completesOn, id, next
   return isCompleted || !CalendarDate.isBefore(days.nextDue, today);
 });
 
-/** Gives a service the time that is paid for, and sets it up or lifts its suspension if that waited for the money. */
-export const paid = Effect.fn("Services.paid")(function* (id: ServiceId) {
+/** Has a service set up that waited for something, unless its order still waits for more than that. */
+const beginAfter = Effect.fnUntraced(function* (id: ServiceId, awaited: Setup) {
   const service = yield* serviceFrom(id);
-  if (yield* giveTime(service)) yield* release(service);
   const product = yield* productOf(service);
   if (
     service.status === "pending" &&
-    (service.setup ?? product?.setup) === "payment" &&
+    (service.setup ?? product?.setup) === awaited &&
     !(yield* WithdrawalRights.isWaiting(service.orderId))
   ) {
     yield* provision(id, service.isWelcomed ? "create" : "createSilently");
   }
+});
+
+/** Has a service set up that waits for nothing but its order. */
+export const begin = (id: ServiceId) => beginAfter(id, "order");
+/** Has a service set up that waits for its payment, once that has come. */
+export const beginPaid = (id: ServiceId) => beginAfter(id, "payment");
+
+/** Gives a service the time that is paid for, and sets it up or lifts its suspension if that waited for the money. */
+export const paid = Effect.fn("Services.paid")(function* (id: ServiceId) {
+  const service = yield* serviceFrom(id);
+  if (yield* giveTime(service)) yield* release(service);
+  yield* beginPaid(id);
 });
 
 /**

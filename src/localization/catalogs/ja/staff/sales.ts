@@ -247,6 +247,11 @@ export const sales: StaffTexts["sales"] = {
       sameAddress: "同じ IP アドレスの顧客",
       frauds: "不正注文",
       owed: "未払いの請求書",
+      assessment: "不正検査",
+      /** How likely a service takes a fraud to be. */
+      risk: (score: string) => `リスク 100 点中 ${score} 点`,
+      assessments: { waiting: "未回答", held: "疑いあり", passed: "問題なし" },
+      assessAgain: "不正検査をやり直す",
       customer: (country: string) => `顧客：${country}`,
       card: (country: string) => `カード：${country}`,
       matches: "一致",

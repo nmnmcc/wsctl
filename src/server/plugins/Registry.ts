@@ -12,6 +12,7 @@ import { Refused } from "#domain/Errors";
 import type { GatewayName, ModuleKind, ModuleName } from "#domain/Modules";
 
 import type { AccessPointModule } from "../modules/AccessPoint.ts";
+import type { AssessorModule } from "../modules/Assessor.ts";
 import type { AuthorityModule } from "../modules/Authority.ts";
 import type { ConnectorModule } from "../modules/Connector.ts";
 import type { RateSourceModule } from "../modules/ExchangeRates.ts";
@@ -29,6 +30,7 @@ export interface ModuleOf {
   readonly accessPoint: AccessPointModule;
   readonly rateSource: RateSourceModule;
   readonly relay: RelayModule;
+  readonly assessor: AssessorModule;
   readonly connector: ConnectorModule;
 }
 

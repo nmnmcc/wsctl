@@ -15,6 +15,7 @@ export const connections = {
     accessPoint: "Access points",
     authority: "Tax authorities",
     rateSource: "Exchange rates",
+    assessor: "Fraud checks",
     connector: "Other systems",
   },
   /** What is left at a registrar, and what is to be paid from it soon. */

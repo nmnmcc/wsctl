@@ -53,6 +53,7 @@ import { isDemanding, isSetting } from "#plugin/Setting";
 import { Database, type Failure, type Writer } from "../database/Database.ts";
 import { type Holder, Holders } from "../Holders.ts";
 import type { AccessPoint, AccessPointModule } from "../modules/AccessPoint.ts";
+import type { Assessor, AssessorModule } from "../modules/Assessor.ts";
 import type { Authority, AuthorityModule } from "../modules/Authority.ts";
 import type { Connector, ConnectorModule } from "../modules/Connector.ts";
 import { discreet, settingsIn } from "../modules/Discretion.ts";
@@ -165,6 +166,7 @@ const Needed = Schema.Struct({
   accessPoints: wordsOf(ModuleWords),
   rateSources: wordsOf(ModuleWords),
   relays: wordsOf(ModuleWords),
+  assessors: wordsOf(ModuleWords),
   connectors: wordsOf(ModuleWords),
   reports: wordsOf(ReportWords),
 });
@@ -269,6 +271,13 @@ const rateSources: Family<Kinds.RateSourceKind, typeof ModuleWords.Type, RateSou
 const relays: Family<Kinds.RelayKind, typeof ModuleWords.Type, RelayModule> = {
   shelf: "relays",
   called: "service that delivers emails",
+  wrong: () => [],
+  load: (kind, module, _, shared) => Effect.succeed({ ...account(kind, module, shared), nature: null }),
+};
+
+const assessors: Family<Kinds.AssessorKind, typeof ModuleWords.Type, AssessorModule> = {
+  shelf: "assessors",
+  called: "service that assesses orders",
   wrong: () => [],
   load: (kind, module, _, shared) => Effect.succeed({ ...account(kind, module, shared), nature: null }),
 };
@@ -385,7 +394,7 @@ const panels: Family<Kinds.PanelKind, typeof PanelWords.Type, PanelModule> = {
 
 /** Where the modules of each kind are among what a plugin provides. */
 const shelves = Array.map(
-  [gateways, authorities, panels, registrars, accessPoints, rateSources, relays, connectors],
+  [gateways, authorities, panels, registrars, accessPoints, rateSources, relays, assessors, connectors],
   ({ shelf }) => shelf,
 );
 
@@ -585,6 +594,7 @@ const check = (
       accessPoint: describe(accessPoints, exported, provides.accessPoints, words.accessPoints),
       rateSource: describe(rateSources, exported, provides.rateSources, words.rateSources),
       relay: describe(relays, exported, provides.relays, words.relays),
+      assessor: describe(assessors, exported, provides.assessors, words.assessors),
       connector: describe(connectors, exported, provides.connectors, words.connectors),
     };
     const reports = describeReports(exported, words.reports);
@@ -741,6 +751,7 @@ export interface Played {
   readonly accessPoint?: Readonly<Record<string, AccessPoint>>;
   readonly rateSource?: Readonly<Record<string, RateSource>>;
   readonly relay?: Readonly<Record<string, Relay>>;
+  readonly assessor?: Readonly<Record<string, Assessor>>;
   readonly connector?: Readonly<Record<string, Connector>>;
 }
 
@@ -764,6 +775,7 @@ export const playing = <E, R, E2, R2>(
         rateSource,
         registrar,
         relay,
+        assessor,
       } = yield* played;
       const modules = yield* Registry;
       // Only what the plugins give, and none of the services that they were given.
@@ -775,6 +787,7 @@ export const playing = <E, R, E2, R2>(
           accessPoint: opened(modules.accessPoint, accessPoint),
           rateSource: opened(modules.rateSource, rateSource),
           relay: opened(modules.relay, relay),
+          assessor: opened(modules.assessor, assessor),
           connector: opened(modules.connector, connector),
           panel: over(modules.panel, (module) => ({ ...module, driver: panel(module) })),
         }),
@@ -864,6 +877,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         accessPoint: loadedOf(Struct.get("accessPoint")),
         rateSource: loadedOf(Struct.get("rateSource")),
         relay: loadedOf(Struct.get("relay")),
+        assessor: loadedOf(Struct.get("assessor")),
         connector: loadedOf(Struct.get("connector")),
       });
       const listeners = new Map(

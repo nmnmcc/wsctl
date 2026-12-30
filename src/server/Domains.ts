@@ -285,6 +285,14 @@ export const bring = Effect.fn("Domains.bring")(function* (id: DomainId) {
   return yield* mailCustomer(customer.id, { _tag: "TransferCodeMissing", domainId: id });
 });
 
+/** Has a new domain brought that is paid for, unless its order still waits for more than that. */
+export const beginPaid = Effect.fn("Domains.beginPaid")(function* (id: DomainId) {
+  const { orderId, status } = yield* domainFrom(id);
+  if (status === "pending" && !(yield* awaitsStaff(id)) && !(yield* WithdrawalRights.isWaiting(orderId))) {
+    yield* bring(id);
+  }
+});
+
 /** Gives a domain the time that is paid for, and has its registrar do the same. */
 export const paid = Effect.fn("Domains.paid")(function* (id: DomainId) {
   const { read } = yield* Database;
@@ -292,13 +300,7 @@ export const paid = Effect.fn("Domains.paid")(function* (id: DomainId) {
   const lines = yield* read.query.invoiceItems.findMany({ where: { domainId: id, ...Invoices.settled } });
   const days = Invoices.advance(domain, lines);
   yield* update(id, days);
-  if (
-    domain.status === "pending" &&
-    !(yield* awaitsStaff(id)) &&
-    !(yield* WithdrawalRights.isWaiting(domain.orderId))
-  ) {
-    yield* bring(id);
-  }
+  yield* beginPaid(id);
   if (awaitsRenewal({ ...domain, ...days })) yield* registrar(id, "renew");
 });
 

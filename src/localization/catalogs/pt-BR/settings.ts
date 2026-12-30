@@ -173,6 +173,10 @@ export const settings: Messages["settings"] = {
       label: "Verificar pedidos de novos clientes",
       help: "Nada é configurado ou registrado antes da aceitação da equipe, mesmo pago, até o primeiro serviço ou domínio ativo",
     },
+    assessKnownCustomers: {
+      label: "Analisar também pedidos de clientes conhecidos contra fraude",
+      help: "Caso contrário, só até o primeiro serviço ou domínio ativo; exige um serviço antifraude",
+    },
     mailFirstInvoice: { label: "Enviar a primeira fatura por e-mail" },
     firstInvoiceDays: { label: "Prazo para pagar um pedido" },
     priceNoticeDays: {

@@ -137,6 +137,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   accessPoint: "Peppol アクセスポイント",
   rateSource: "為替レートの提供元",
   relay: "メール配信サービス",
+  assessor: "不正検知サービス",
   connector: "外部連携",
   authority: "税務当局",
   staffNote: "メモ",
@@ -303,6 +304,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DisputeAccepted: ({ reference }) => `異議申し立て ${reference} を受け入れ`,
   OrderPlaced: ({ order }) => `注文 ${order} を受付`,
   OrderAccepted: ({ order }) => `注文 ${order} を承認`,
+  OrderAssessed: ({ order, score, isHeld }) =>
+    isHeld
+      ? `注文 ${order} の不正検査：100 点中 ${format.number(score)} 点、スタッフの確認待ち`
+      : `注文 ${order} の不正検査：100 点中 ${format.number(score)} 点、問題なし`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined ? `注文 ${order} を取消` : `注文 ${order} を取消：${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `注文 ${order} を不正注文として処理`,

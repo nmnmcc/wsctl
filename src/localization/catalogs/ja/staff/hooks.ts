@@ -92,6 +92,7 @@ export const hooks: StaffTexts["hooks"] = {
   name: {
     OrderPlaced: "注文の受付",
     OrderAccepted: "注文の承認",
+    OrderAssessed: "注文の不正検査",
     OrderCancelled: "注文の取消",
     OrderReopened: "注文の処理待ちへの差し戻し",
     OrderNoted: "注文の備考の変更",

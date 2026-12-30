@@ -730,6 +730,7 @@ export const vocabulary: Messages["vocabulary"] = {
     compensate: "Guthaben nach einer Netzwerkmeldung geben",
     reimburse: "Nach einem Widerruf erstatten",
     renewForOther: "Domain für jemand anderen verlängern",
+    assess: "Bestellung auf Betrug prüfen",
     push: "Benachrichtigung in einem Browser anzeigen",
     daily: "Tägliche Arbeiten",
     move: "Dateien verschieben",

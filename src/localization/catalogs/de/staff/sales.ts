@@ -250,6 +250,11 @@ export const sales: StaffTexts["sales"] = {
       sameAddress: "Andere mit derselben IP-Adresse",
       frauds: "Betrügerische Bestellungen",
       owed: "Offene Rechnungen",
+      assessment: "Betrugsprüfung",
+      /** How likely a service takes a fraud to be. */
+      risk: (score: string) => `Risiko ${score} von 100`,
+      assessments: { waiting: "Noch keine Antwort", held: "Auffällig", passed: "Unauffällig" },
+      assessAgain: "Erneut auf Betrug prüfen",
       customer: (country: string) => `Kundenkonto: ${country}`,
       card: (country: string) => `Karte: ${country}`,
       matches: "Stimmt überein",

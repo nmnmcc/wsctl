@@ -72,6 +72,11 @@ class TryAgain extends UiHttpApi.CommandService<TryAgain>()("staff/TryOrderAgain
   group,
   endpoint: "tryAgain",
 }) {}
+class AssessOrder extends UiHttpApi.CommandService<AssessOrder>()("staff/AssessOrder", {
+  ...commands,
+  group,
+  endpoint: "assess",
+}) {}
 class RemoveOrder extends UiHttpApi.CommandService<RemoveOrder>()("staff/RemoveOrder", {
   ...commands,
   group,
@@ -123,6 +128,13 @@ const Message = UiSchema.TaggedEnum({
   TookBack: {},
   Reopened: { of: Told },
 });
+
+/** Asks the service again that has said how likely the order is a fraud. */
+const AssessButton = Action.make("AssessOrderButton", OrderId, {
+  command: AssessOrder,
+  needs: "orders.change",
+  args: (id) => ({ params: { id } }),
+}).pipe(Component.provide(AssessOrder.layer));
 
 /** Has all of it done again that a server or a registrar did not do. */
 const AgainButton = Action.make("TryOrderAgainButton", OrderId, {
@@ -444,6 +456,13 @@ export const OrderWork = Html.component({
           props: { subject: failed, label: common.retry, look: state === "pending" ? "side" : "main" },
         });
 
+      const assessing = ({ checks, id: assessed }: StaffOrderView) =>
+        checks.assessment !== null &&
+        AssessButton(h, {
+          key: assessed,
+          props: { subject: assessed, label: sales.order.checks.assessAgain, look: "side" },
+        });
+
       const disputed = ({ payment }: StaffOrderView) =>
         payment !== null && payment.dispute !== null && DisputeNotice(h, h.reads, payment.dispute);
 
@@ -544,7 +563,7 @@ export const OrderWork = Html.component({
                     across: Items(h, h.reads, order, names),
                     aside: aside(order),
                   },
-                  Checks(h, h.reads, order),
+                  Checks(h, h.reads, order, assessing(order)),
                   History(h, { props: { kind: "Order", id: order.id } }),
                 ),
                 front(order),
@@ -566,7 +585,7 @@ export const OrderWork = Html.component({
             disputed(order),
             figures(order),
             Items(h, h.reads, order, names),
-            order.state === "pending" && Checks(h, h.reads, order),
+            order.state === "pending" && Checks(h, h.reads, order, assessing(order)),
             notesOf(order),
           ),
           front(order),
