@@ -1989,6 +1989,7 @@ wsctl issues them by itself where something changes an invoice:
 | Money for a paid invoice goes back                                 | A credit note over the amount             |
 | A service is ended, a domain is not renewed or expires             | A credit note over its unpaid lines       |
 | A service ends, and staff give back what is paid for longer        | A credit note over that part, as credit   |
+| A cheaper plan gives back what it does not need of the paid time   | A credit note over that part, as credit   |
 | An order is cancelled or marked as fraud, or a plan is not changed | A credit note over what was unpaid for it |
 | An account is closed                                               | A credit note over each unpaid invoice    |
 | A late fee                                                         | A debit note                              |
@@ -2255,9 +2256,9 @@ made as soon as it is paid, or at once if nothing is due, and nobody has to acce
 **Plan** say that the change waits, with the ways to pay for it and to cancel it, and no other one can be ordered there. If a renewal is
 invoiced before that, the order is cancelled, as its price no longer fits.
 
-If the new plan is cheaper, it depends on **Credit for downgrades**. With it, the customer gets the difference as credit, but
-never more than was really paid for the time that is left. Without it, which is how it is at first, the plan changes and
-nothing is paid back. A change of cycle that would leave something over is refused then.
+If the new plan is cheaper, it depends on **Credit for downgrades**. With it, the customer gets the difference as credit with
+its taxes, but never more than was really paid for the time that is left. A credit note over the invoice that was paid says so,
+and goes to the customer by email. Without it, which is how it is at first, the plan changes and nothing is paid back. A change of cycle that would leave something over is refused then.
 
 The quantity of a service can be changed too, if its product has several in one service. It is priced like any other change.
 

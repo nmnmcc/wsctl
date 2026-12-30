@@ -100,7 +100,6 @@ export const credit: Messages["credit"] = () => ({
   RefundTaken: ({ refund }) => `Ausgezahlt mit Erstattung ${refund}`,
   PaymentStruck: ({ payment }) => `Zahlung ${payment} ausgebucht`,
   WrittenOff: ({ refund }) => `Ausgebucht: Erstattung ${refund} enthielt bereits verbrauchtes Guthaben`,
-  Downgraded: ({ service }) => `Nicht genutzte Laufzeit von ${service}`,
   Commission: () => "Partnerprovision",
   PayoutRequested: () => "Zur Auszahlung auf ein Bankkonto",
   PayoutReturned: () => "Auszahlung nicht erfolgt",

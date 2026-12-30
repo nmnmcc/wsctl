@@ -95,7 +95,6 @@ export const credit: Messages["credit"] = () => ({
   RefundTaken: ({ refund }) => `返金 ${refund} に伴う差引き`,
   PaymentStruck: ({ payment }) => `支払い ${payment} の記録取消`,
   WrittenOff: ({ refund }) => `償却：返金 ${refund} に使用済みの残高が含まれていたため`,
-  Downgraded: ({ service }) => `${service} の未使用期間分`,
   Commission: () => "アフィリエイト報酬",
   PayoutRequested: () => "銀行口座への出金予定",
   PayoutReturned: () => "出金の取りやめ",

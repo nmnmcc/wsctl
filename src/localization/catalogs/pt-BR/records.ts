@@ -103,7 +103,6 @@ export const credit: Messages["credit"] = () => ({
   RefundTaken: ({ refund }) => `Devolvido com o reembolso ${refund}`,
   PaymentStruck: ({ payment }) => `Pagamento ${payment} retirado dos registros`,
   WrittenOff: ({ refund }) => `Baixa: o reembolso ${refund} incluía crédito já gasto`,
-  Downgraded: ({ service }) => `Tempo não utilizado de ${service}`,
   Commission: () => "Comissão de afiliado",
   PayoutRequested: () => "Saque para uma conta bancária",
   PayoutReturned: () => "Saque não realizado",

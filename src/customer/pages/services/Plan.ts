@@ -194,7 +194,7 @@ const Difference = <M, Way extends View.Children<M>[number], Asking extends View
                     Array.flatMap(shares.credit, formula),
                   ),
               ),
-            isPaid && Additions(h, words, { ...quote, subtotal: quote.subtotal.amount, total: due.amount, currency }),
+            Additions(h, words, { ...quote, subtotal: quote.subtotal.amount, total: due.amount, currency }),
             Total(h, words, { ...quote, subtotal: quote.subtotal.amount, total: due.amount, currency }, quoted),
             isPaid && way,
           ),

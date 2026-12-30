@@ -467,11 +467,9 @@ describe("Catalogs", () => {
   it("put none there either in what the log and a statement tell", () => {
     const said = Array.flatMap(["ja", "zh-Hans", "zh-Hant"] as const, (language) => {
       const words = { ...wordsIn(language), naming: { modules: {}, translate: wordsIn(language).translate } };
-      const credit = catalogs[language].credit(words.format);
       return [
         activityText(words, { _tag: "PermissionsDeclined", name: "東京" }),
         activityText(words, { _tag: "UnenteredHidden", names: ["東京"] }),
-        CreditReason.match({ _tag: "Downgraded", service: "東京" }, credit),
       ];
     });
     for (const text of said) assert.notMatch(text, new RegExp(`${own} 東京|東京 ${own}`, "u"));

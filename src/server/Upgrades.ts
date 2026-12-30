@@ -62,6 +62,7 @@ import * as Services from "./Services.ts";
 import * as Stock from "./Stock.ts";
 import * as TimeToPay from "./TimeToPay.ts";
 import * as Traits from "./Traits.ts";
+import * as UnusedTime from "./UnusedTime.ts";
 import * as UsagePrices from "./UsagePrices.ts";
 import * as WithdrawalRights from "./WithdrawalRights.ts";
 
@@ -78,9 +79,8 @@ export const nextRenewal = Effect.fn("Upgrades.nextRenewal")(function* (id: Serv
   return Math.max(1, lines.length);
 });
 
-/** The unused part of what was really paid for a service, which a promotion may have made less than its price. */
-const paidAhead = (id: ServiceId, today: CalendarDate.CalendarDate) =>
-  Effect.map(Services.unusedLines(id, today), (lines) => Amount.sumAll(Array.map(lines, Struct.get("amount"))));
+/** Nothing goes back of what was paid. */
+const keepsAll: ReadonlyArray<UnusedTime.Part> = [];
 
 interface Situation {
   /** Who wants to change it. Staff can make some changes that customers cannot. */
@@ -157,9 +157,9 @@ const moreOf = (
 ) => Math.max(0, to.quantity - (to.productId === service.productId ? service.quantity : 0));
 
 /**
- * What a change costs now and from then on. A negative `due` is what the
- * customer gets back as credit. What comes with the renewal or for nothing
- * leaves the time as it is that is paid for.
+ * What a change costs now and from then on. A negative `due` is what goes back
+ * of what was paid, which is a part of the lines in `back`. What comes with
+ * the renewal or for nothing leaves the time as it is that is paid for.
  */
 const price = Effect.fn("Upgrades.price")(function* (
   { service, product: old, parent, buyer, renewal }: Situation,
@@ -199,6 +199,7 @@ const price = Effect.fn("Upgrades.price")(function* (
     choices,
     labels: listed.labels,
     recurringAmount: agree(Cycle.isRecurring(cycle) ? full : Amount.zero),
+    back: keepsAll,
   };
   if (starts !== "paid") {
     if (starts === "renewal" && Predicate.isNull(service.nextInvoice))
@@ -252,8 +253,11 @@ const price = Effect.fn("Upgrades.price")(function* (
   if (!settings.creditDowngrades) {
     return cycle === service.cycle ? { ...priced, due: Amount.zero } : yield* Ledger.refuse("upgrade_paid_ahead");
   }
-  const refundable = Amount.subtract(yield* paidAhead(service.id, today), charge);
-  return { ...priced, due: Amount.negate(Amount.max(Amount.zero, Amount.min(Amount.negate(owed), refundable))) };
+  // A promotion may have made what was really paid less than its price.
+  const lines = yield* Services.unusedLines(service.id, today);
+  const refundable = Amount.subtract(UnusedTime.sumOf(lines), charge);
+  const returned = Amount.max(Amount.zero, Amount.min(Amount.negate(owed), refundable));
+  return { ...priced, due: Amount.negate(returned), back: UnusedTime.lowered(lines, returned) };
 });
 type Priced = Effect.Success<ReturnType<typeof price>>;
 
@@ -270,6 +274,25 @@ const invoiced = Effect.fnUntraced(function* (
     due: yield* accountMoney(total),
     subtotal: yield* accountMoney(subtotal),
     taxes: Tax.charges(taxes, lines, translate),
+    taxInclusive: taxes.inclusive,
+  };
+});
+
+/** What a change comes to with the taxes: an invoice for it, or the credit notes over what was paid. */
+const settled = Effect.fnUntraced(function* (situation: Situation, { back, due: asked, product }: Priced) {
+  if (Array.isReadonlyArrayEmpty(back)) return yield* invoiced(situation, asked, product);
+  const { taxes } = situation.buyer;
+  const { translate } = yield* accountWording;
+  const { subtotal, total, ...returned } = yield* UnusedTime.worthOf(back);
+  const lines = [{ amount: Amount.negate(asked), taxable: situation.product.taxable }];
+  return {
+    due: yield* accountMoney(Amount.negate(total)),
+    subtotal: yield* accountMoney(Amount.negate(subtotal)),
+    taxes: Array.map(Tax.charges(taxes, lines, translate, returned), (tax) => ({
+      ...tax,
+      base: Amount.negate(tax.base),
+      amount: Amount.negate(tax.amount),
+    })),
     taxInclusive: taxes.inclusive,
   };
 });
@@ -321,7 +344,7 @@ const shown = Effect.fnUntraced(function* (situation: Situation, priced: Priced)
       credit: yield* Effect.forEach(priced.shares.credit, inMoney),
       charge: yield* Effect.forEach(priced.shares.charge, inMoney),
     },
-    ...(yield* invoiced(situation, priced.due, priced.product)),
+    ...(yield* settled(situation, priced)),
     period: priced.period ?? null,
     usage: yield* UsagePrices.offersFor(priced.product, situation.buyer),
     domains: IncludedDomains.changesIn(changed, (agreed) => ({
@@ -538,7 +561,7 @@ export const staffPlans = Effect.fn("Upgrades.staffPlans")(function* (id: Servic
         const costs = isAtOnce && change !== null;
         return {
           ...offer,
-          due: costs ? (yield* invoiced(situation, change.due, change.product)).due : null,
+          due: costs ? (yield* settled(situation, change)).due : null,
           traits: traitsOf(offer),
         };
       }),
@@ -898,8 +921,11 @@ const ordered = Effect.fn("Upgrades.order")(function* (
   if (owed <= 0) {
     yield* Ordering.enter(free);
     yield* apply(id, period?.end ?? null);
-    const { service: name } = yield* Services.reference(service);
-    yield* Ledger.grant(Amount.negate(owed), { _tag: "Downgraded", service: name });
+    const { messages, translate } = yield* accountWording;
+    yield* UnusedTime.giveBack(wanted.back, {
+      reason: messages.invoice.unused(translate(situation.product.name)),
+      isMailed: true,
+    });
     return undefined;
   }
   const { line, orderId, ...invoice } = yield* billed(

@@ -94,7 +94,6 @@ export const credit: Messages["credit"] = () => ({
   RefundTaken: ({ refund }) => `随退款 ${refund} 扣回`,
   PaymentStruck: ({ payment }) => `付款 ${payment} 已从账目中撤销`,
   WrittenOff: ({ refund }) => `核销：退款 ${refund} 中含有已使用的余额`,
-  Downgraded: ({ service }) => `${service} 未使用的时长`,
   Commission: () => "推广佣金",
   PayoutRequested: () => "提取至银行账户",
   PayoutReturned: () => "提取未完成",

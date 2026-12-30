@@ -100,7 +100,6 @@ export const credit: Messages["credit"] = () => ({
   RefundTaken: ({ refund }) => `Paid out with refund ${refund}`,
   PaymentStruck: ({ payment }) => `Payment ${payment} reversed`,
   WrittenOff: ({ refund }) => `Written off: refund ${refund} included credit already spent`,
-  Downgraded: ({ service }) => `Unused time of ${service}`,
   Commission: () => "Affiliate commission",
   PayoutRequested: () => "To be paid out to a bank account",
   PayoutReturned: () => "Payout not made",
