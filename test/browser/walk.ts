@@ -17,12 +17,14 @@ import {
   Layer,
   Option,
   pipe,
+  Pool,
   Predicate,
   Record,
   Ref,
   Schema,
   Semaphore,
   String,
+  Struct,
 } from "effect";
 import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
 
@@ -50,6 +52,7 @@ import {
   opened,
   ready,
   reloaded,
+  settled,
   signIn,
   strays,
   unbegun,
@@ -77,14 +80,15 @@ StaffRoute.setBase(path);
  * Pages are the same if they differ in what they are about. A form for something new is another than one for a change,
  * and each section of the settings and each part of a record has a page of its own.
  */
-const kindOf = ({ _tag, params: { part, section } = {}, search }: Route): string =>
-  pipe(
+const kindOf = ({ _tag, params: { part, section } = {}, search }: Route) => {
+  const names = pipe(
     Record.toEntries(search),
     Array.filter(([, value]) => value !== undefined),
     Array.map(([name, value]) => (value === "new" ? `${name}=new` : name)),
-    (names) => Array.join([...Array.filter([section, part], Predicate.isString), ...names], "&"),
-    (names) => (names === "" ? _tag : `${_tag}?${names}`),
   );
+  const told = Array.join([...Array.filter([section, part], Predicate.isString), ...names], "&");
+  return { kind: told === "" ? _tag : `${_tag}?${told}`, names };
+};
 
 /** The heading of a page on which nothing is still to come. */
 const heading = "body:not(:has(.loading)) h1";
@@ -104,34 +108,64 @@ const changing = `main :is(${Array.join(
   ", ",
 )}):not(:disabled)`;
 
+interface Link {
+  readonly href: string;
+  readonly html: string;
+  /** Whether it says that it leads to another site. */
+  readonly isExternal: boolean;
+}
+
 /** The links of a page to other pages of wsctl. */
-const linksOn = (page: Page) =>
-  Effect.map(
-    asked(() =>
-      page
-        .locator("a[href^='/']:not([rel~=external])")
-        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
-        .evaluateAll((all) => all.map((link) => link.getAttribute("href"))),
-    ),
-    Array.filter((link) => link !== null),
+const within = (links: ReadonlyArray<Link>) =>
+  pipe(
+    links,
+    Array.filter(({ href, isExternal }) => String.startsWith("/")(href) && !isExternal),
+    Array.map(Struct.get("href")),
   );
 
 /** Links to where the installation is not, although its own host has them: one that forgets the path that it is below. */
-const astray = (page: Page) =>
-  Effect.map(
-    asked(() =>
-      page.locator("a[href]").evaluateAll(
-        (all, base) =>
-          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
-          all.flatMap((link) => {
-            const { origin, pathname } = new URL(link.getAttribute("href") ?? "", document.baseURI);
-            // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Neither does it have this.
-            return origin === location.origin && !`${pathname}/`.startsWith(`${base}/`) ? [link.outerHTML] : [];
-          }),
-        path,
-      ),
+const astray = (links: ReadonlyArray<Link>, from: string) => {
+  const here = new URL(from);
+  return pipe(
+    links,
+    Array.filter(({ href }) => {
+      const { origin, pathname } = new URL(href, here);
+      return origin === here.origin && !String.startsWith(`${path}/`)(`${pathname}/`);
+    }),
+    Array.map(({ html }) => `leads out of the installation: ${html}`),
+  );
+};
+
+/**
+ * What is in the document of a page: where it leads, whether something can be changed on it, and what is drawn there, which is
+ * each element with all that is directly in it. Another page that is open takes it apart.
+ */
+const contentsOf = (paper: Page, html: string) =>
+  asked(() =>
+    paper.evaluate(
+      ([text, changes]) => {
+        const page = new DOMParser().parseFromString(text, "text/html");
+        const links: Array<Link> = [];
+        for (const link of page.querySelectorAll("a[href]")) {
+          const isExternal = link.matches("[rel~=external]");
+          // oxlint-disable-next-line effecttsgo/prefer-effect-string -- This runs in the page, which does not have it.
+          links.push({ href: link.getAttribute("href") ?? "", html: link.outerHTML.slice(0, 200), isExternal });
+        }
+        const drawn = new Set<string>();
+        for (const element of page.querySelectorAll("main, main *")) {
+          const parts = new Set<string>();
+          for (const part of [element, ...element.children]) {
+            // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+            const others = part.getAttributeNames().toSorted().join(" ");
+            parts.add(`<${part.localName} class="${part.getAttribute("class") ?? ""}" ${others}>`);
+          }
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+          drawn.add([...parts].join(""));
+        }
+        return { links, offers: page.querySelector(changes) !== null, drawn: [...drawn] };
+      },
+      [html, changing] as const,
     ),
-    Array.map((html) => `leads out of the installation: ${String.takeLeft(200)(html)}`),
   );
 
 /** What stands in front of a page, if the way back to that page is closed. Afterwards it stands there again. */
@@ -148,15 +182,19 @@ const deadEnds = Effect.fn("deadEnds")(function* (page: Page) {
 
 /** Where there is nothing, which is a page as any other, and asks for nothing. */
 const nowhere = (address: string) => at(String.startsWith(at("/admin"))(address) ? "/admin/nowhere" : "/nowhere");
+const isNowhere = ({ pathname }: URL) => String.endsWith("/nowhere")(pathname);
 
 /**
  * What whoever comes to a page by a link hears of it, if that is not its name. A page that is loaded as a whole, such as one of
- * the other side, is told by the browser.
+ * the other side, is told by the browser. They come from nowhere and go back there, so that nothing is loaded for the next.
  */
-const unnamed = Effect.fn("unnamed")(function* (context: BrowserContext, address: string) {
-  const page = yield* opened(context);
-  yield* asked(() => page.goto(nowhere(address), { waitUntil: "networkidle" }));
-  yield* hears(page);
+const unnamed = Effect.fn("unnamed")(function* (page: Page, address: string) {
+  const isListening = asked(() => page.evaluate("window.wsctlHeard !== undefined"));
+  if ((yield* isListening) !== true) {
+    yield* asked(() => page.goto(nowhere(address), { waitUntil: "networkidle" }));
+    yield* hears(page);
+  }
+  yield* asked(() => page.evaluate("window.wsctlHeard.length = 0"));
   yield* asked(() =>
     page.locator("main").evaluate((main, href) => {
       const link = document.createElement("a");
@@ -165,23 +203,42 @@ const unnamed = Effect.fn("unnamed")(function* (context: BrowserContext, address
       link.click();
     }, address),
   );
-  yield* asked(() => page.waitForURL(({ pathname }) => !String.endsWith("/nowhere")(pathname)));
+  yield* asked(() => page.waitForURL((url) => !isNowhere(url)));
   // Whoever has to sign in for a page is led on from it, and the page for that is loaded as a whole.
   yield* asked(() => page.locator(heading).first().waitFor({ state: "attached" }));
-  const isLoaded = yield* asked(() => page.evaluate("window.wsctlHeard === undefined"));
-  if (isLoaded === true) return [];
+  if ((yield* isListening) !== true) return [];
   const name = yield* asked(() => page.title());
   const heard = yield* heardOn(page);
+  yield* asked(() => page.goBack());
+  yield* asked(() => page.waitForURL(isNowhere));
+  yield* settled(page);
   // Spaces of all kinds are heard alike, such as the narrow one in a time of the day.
   return Array.contains(heard, String.replaceAll(/\s+/gu, " ")(name))
     ? []
     : [`is not told by its name: ${Array.join(heard, " | ")}`];
-}, Effect.scoped);
+});
+
+/**
+ * The windows of somebody who looks at one page after the other: one for the page, and one to hear how they come to it by a link.
+ * They stay open, as most of the time that a page takes in a new one is for its scripts, which this one has already.
+ */
+const windowsOf = Effect.fnUntraced(function* (context: BrowserContext) {
+  const page = yield* opened(context, { isForMany: true });
+  return { page, heard: listenTo(page), other: yield* opened(context, { isForMany: true }) };
+});
+type Windows = Effect.Success<ReturnType<typeof windowsOf>>;
+
+/** Leaves a page as if its window was closed: nothing that was written there comes back on the next one. */
+const leave = Effect.fn("leave")(function* (page: Page) {
+  yield* asked(() => page.goto(at("/healthz")));
+  yield* asked(() => page.evaluate("sessionStorage.clear()"));
+  // Only now, as whatever the page still sends is not to arrive.
+  yield* asked(() => page.unrouteAll({ behavior: "wait" }));
+});
 
 /** Looks at a page for everything that is wrong with it. */
-export const look = Effect.fn("look")(function* (context: BrowserContext, address: string) {
-  const page = yield* opened(context);
-  const heard = listenTo(page);
+const lookIn = Effect.fn("look")(function* ({ heard, other, page }: Windows, address: string) {
+  const before = heard.length;
   yield* asked(() => page.setViewportSize(wide));
   yield* asked(() => page.goto(address, { waitUntil: "networkidle" }));
   // Some pages lead to another one, which may take its time on a busy machine. One that never gets there says why it did not.
@@ -199,18 +256,18 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
   const strange = yield* strays(page);
   const faint = yield* lost(page);
   const found = yield* obstacles(page);
-  const links = yield* linksOn(page);
+  const html = yield* asked(() => page.content());
+  const { links, offers } = yield* contentsOf(other, html);
+  const strayed = astray(links, page.url());
   const missing = yield* asked(() => page.locator("main [role=alert]").allInnerTexts());
-  const offers = (yield* asked(() => page.locator(changing).count())) > 0;
   const cut = yield* cutOff(page);
-  const strayed = yield* astray(page);
   // What stands behind the question mark makes no other page.
-  const untold = String.includes("?")(address) ? [] : yield* unnamed(context, address);
+  const untold = String.includes("?")(address) ? [] : yield* unnamed(other, address);
   const closed = hasFront ? yield* deadEnds(page) : [];
   // From here on the page complains, as nothing that it sends arrives.
   const problems = [
     ...(isThere ? [] : ["is never all there"]),
-    ...heard,
+    ...Array.drop(heard, before),
     ...idle,
     ...strange,
     ...found,
@@ -220,23 +277,28 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
     ...untold,
     ...faint,
     ...closed,
+    ...(yield* untrueFields(page)),
   ];
-  return {
-    links,
-    problems: [...problems, ...(yield* untrueFields(page))],
-    reloads,
-    offers,
-  };
+  yield* leave(page);
+  return { links: within(links), problems, reloads, offers };
+});
+
+/** The same for a single page. */
+export const look = Effect.fnUntraced(function* (context: BrowserContext, address: string) {
+  return yield* lookIn(yield* windowsOf(context), address);
 }, Effect.scoped);
 
-/** Where a page leads, without a look at it. */
-const pass = Effect.fn("pass")(function* (context: BrowserContext, address: string) {
-  const page = yield* opened(context);
-  // What it shows is of no interest here.
-  yield* asked(() => page.route(/\.(?:css|js|woff2|svg|png|webp)(?:\?|$)/u, (route) => route.abort()));
-  yield* asked(() => page.goto(address));
-  return { links: yield* linksOn(page), problems: [], reloads: [], offers: false };
-}, Effect.scoped);
+/** What the server says of a page, which nobody opens for that. */
+const read = Effect.fn("read")(function* (context: BrowserContext, paper: Page, address: string) {
+  const answer = yield* asked(() => context.request.get(address));
+  const { drawn, links, offers } = yield* contentsOf(paper, yield* asked(() => answer.text()));
+  return {
+    links: within(links),
+    problems: [...(answer.ok() ? [] : [`${answer.status()} GET ${answer.url()}`]), ...astray(links, answer.url())],
+    offers,
+    drawn,
+  };
+});
 
 /** How long a walk may take. What hangs fails long before, on its own page. */
 export const walking = 15 * 60_000;
@@ -244,68 +306,116 @@ export const walking = 15 * 60_000;
 /** Pages of one kind differ in what state their subject is in, so that more than one of them is worth a look. */
 const ofEachKind = 2;
 
-/** Follows the links from page to page, and looks at those that are wanted. The others only lead on. */
-export const walk = (
+/** So many pages are looked at beside each other. For half of the time each only waits until it is still. */
+const atOnce = 8;
+
+interface Way {
+  /** The pages that are looked at, by their names. The others only lead on. */
+  readonly isWanted?: (tag: string) => boolean;
+  /** Somebody who sees more of the same pages, on another walk. Then only what is different is worth a look. */
+  readonly beside?: BrowserContext;
+}
+
+/** Follows the links from page to page, and looks at those that are wanted. */
+export const walk = Effect.fn("walk")(function* (
   context: BrowserContext,
   side: Side,
   from: ReadonlyArray<string>,
-  isWanted: (tag: string) => boolean = () => true,
-) =>
-  Effect.gen(function* () {
-    const seen = yield* Ref.make(HashMap.empty<string, HashSet.HashSet<string>>());
-    const problems = yield* Ref.make<ReadonlyArray<string>>([]);
-    const reloads = yield* Ref.make<ReadonlyArray<string>>([]);
-    const offering = yield* Ref.make(HashMap.empty<string, string>());
-    const isNew = (address: string) =>
-      Option.match(side.parse(address), {
-        onNone: () => Effect.succeedNone,
-        onSome: (route) =>
-          Ref.modify(seen, (kinds) => {
-            const kind = kindOf(route);
-            const known = Option.getOrElse(HashMap.get(kinds, kind), () => HashSet.empty<string>());
-            return HashSet.has(known, address) || HashSet.size(known) === ofEachKind
-              ? ([Option.none(), kinds] as const)
-              : ([
-                  Option.some({ address, tag: route._tag, isSecret: letsIn(route.params) }),
-                  HashMap.set(kinds, kind, HashSet.add(known, address)),
-                ] as const);
-          }),
-      });
-    // Only so many pages are open at once, however many lead on from one another: a page that waits its turn has its
-    // time to load still before it.
-    const turns = yield* Semaphore.make(4);
-    const visit = (
-      { address, isSecret, tag }: { readonly address: string; readonly isSecret: boolean; readonly tag: string },
-      before: string,
-    ): Effect.Effect<void> =>
-      Effect.gen(function* () {
-        const found = yield* turns.withPermits(1)(isWanted(tag) ? look(context, address) : pass(context, address));
-        const here = Array.map((problem: string) => `${address}: ${problem}`);
-        yield* Ref.update(problems, Array.appendAll(here(found.problems)));
-        // What is asked with a secret is never sent along, so a page has to ask for it again.
-        if (!isSecret) yield* Ref.update(reloads, Array.appendAll(here(found.reloads)));
-        if (found.offers) yield* Ref.update(offering, HashMap.set(tag, `${tag}: ${address}, from ${before}`));
-        yield* visitAll(found.links, address);
-      });
-    const visitAll = (addresses: ReadonlyArray<string>, before: string) =>
-      Effect.flatMap(Effect.map(Effect.forEach(addresses, isNew), Array.getSomes), (unseen) =>
-        Effect.forEach(unseen, (one) => visit(one, before), { concurrency: "unbounded", discard: true }),
-      );
-    yield* visitAll(from, "the beginning");
-    const tags = HashSet.fromIterable(
-      Array.map(Array.fromIterable(HashMap.keys(yield* Ref.get(seen))), (kind) =>
-        Array.headNonEmpty(String.split(kind, "?")),
-      ),
-    );
-    return {
-      problems: yield* Ref.get(problems),
-      /** What goes and comes back once the script runs, in a browser that watches for it. Not every page is free of that yet. */
-      reloads: yield* Ref.get(reloads),
-      /** The pages on which something can be changed, each with where that was, and which page led there. */
-      offering: yield* Ref.get(offering),
-      unseen: Array.filter(Record.keys(side.routes), (tag) => isWanted(tag) && !HashSet.has(tags, tag)),
-    };
+  { beside, isWanted = () => true }: Way = {},
+) {
+  const seen = yield* Ref.make(HashMap.empty<string, HashSet.HashSet<string>>());
+  const known = yield* Ref.make(HashSet.empty<string>());
+  const problems = yield* Ref.make<ReadonlyArray<string>>([]);
+  const reloads = yield* Ref.make<ReadonlyArray<string>>([]);
+  const offering = yield* Ref.make(HashMap.empty<string, string>());
+  const windows = yield* Pool.makeWithTTL({
+    acquire: windowsOf(context),
+    min: 1,
+    max: atOnce,
+    timeToLive: "1 hour",
   });
+  const paper = yield* opened(context);
+  const readers = yield* Semaphore.make(atOnce);
+  const isNew = (address: string) =>
+    Option.match(side.parse(address), {
+      onNone: () => Effect.succeedNone,
+      onSome: (route) => {
+        const { kind, names } = kindOf(route);
+        // A list leads to the same pages, however it is filtered.
+        const isDetour =
+          !isWanted(route._tag) && Array.isReadonlyArrayNonEmpty(names) && !Array.contains(from, address);
+        return Ref.modify(seen, (kinds) => {
+          const alike = Option.getOrElse(HashMap.get(kinds, kind), () => HashSet.empty<string>());
+          return isDetour || HashSet.has(alike, address) || HashSet.size(alike) === ofEachKind
+            ? ([Option.none(), kinds] as const)
+            : ([
+                Option.some({ address, names, tag: route._tag, isSecret: letsIn(route.params) }),
+                HashMap.set(kinds, kind, HashSet.add(alike, address)),
+              ] as const);
+        });
+      },
+    });
+  /**
+   * Whether a look at a page may find what no other one has. With several names behind the question mark, most pages only show
+   * together what they show with each of them. Of what somebody else sees as well, only that is new which is drawn around
+   * what is missing here, or is here alone.
+   */
+  const isWorthIt = Effect.fnUntraced(function* (
+    { address, names, tag }: { readonly address: string; readonly names: ReadonlyArray<string>; readonly tag: string },
+    drawn: ReadonlyArray<string>,
+  ) {
+    const others = beside === undefined ? [] : (yield* read(beside, paper, address)).drawn;
+    const own = Array.map(Array.difference(drawn, others), (one) => `${tag}: ${one}`);
+    const isPlain = beside === undefined && names.length < 2;
+    return yield* Ref.modify(known, (all) => {
+      const isWorth = isPlain || Array.some(own, (one) => !HashSet.has(all, one));
+      return [isWorth, isWorth ? HashSet.union(all, HashSet.fromIterable(own)) : all] as const;
+    });
+  });
+  type Visit = Option.Option.Value<Effect.Success<ReturnType<typeof isNew>>>;
+  const visit = ({ address, isSecret, names, tag }: Visit, before: string): Effect.Effect<void> =>
+    Effect.gen(function* () {
+      const { isWorth, said } = yield* Semaphore.withPermit(
+        readers,
+        Effect.gen(function* () {
+          const answer = yield* read(context, paper, address);
+          return {
+            said: answer,
+            isWorth: isWanted(tag) && (yield* isWorthIt({ address, names, tag }, answer.drawn)),
+          };
+        }),
+      );
+      const found = isWorth
+        ? yield* Pool.use(windows, (open) => lookIn(open, address))
+        : { ...said, reloads: Array.empty<string>() };
+      const here = Array.map((problem: string) => `${address}: ${problem}`);
+      yield* Ref.update(problems, Array.appendAll(here(found.problems)));
+      // What is asked with a secret is never sent along, so a page has to ask for it again.
+      if (!isSecret) yield* Ref.update(reloads, Array.appendAll(here(found.reloads)));
+      if (isWanted(tag) && found.offers) {
+        yield* Ref.update(offering, HashMap.set(tag, `${tag}: ${address}, from ${before}`));
+      }
+      yield* visitAll(found.links, address);
+    });
+  const visitAll = (addresses: ReadonlyArray<string>, before: string) =>
+    Effect.flatMap(Effect.map(Effect.forEach(addresses, isNew), Array.getSomes), (unseen) =>
+      Effect.forEach(unseen, (one) => visit(one, before), { concurrency: "unbounded", discard: true }),
+    );
+  yield* visitAll(from, "the beginning");
+  const tags = HashSet.fromIterable(
+    Array.map(Array.fromIterable(HashMap.keys(yield* Ref.get(seen))), (kind) =>
+      Array.headNonEmpty(String.split(kind, "?")),
+    ),
+  );
+  return {
+    problems: yield* Ref.get(problems),
+    /** What goes and comes back once the script runs, in a browser that watches for it. Not every page is free of that yet. */
+    reloads: yield* Ref.get(reloads),
+    /** The pages on which something can be changed, each with where that was, and which page led there. */
+    offering: yield* Ref.get(offering),
+    unseen: Array.filter(Record.keys(side.routes), (tag) => isWanted(tag) && !HashSet.has(tags, tag)),
+  };
+}, Effect.scoped);
 
 /** Staff at work, for all who need nothing but to be signed in, as nobody may sign in as often as there are tests. */
 export class Office extends Context.Service<Office, BrowserContext>()("wsctl/test/Office") {

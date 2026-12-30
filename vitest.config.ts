@@ -14,9 +14,9 @@ const together = { isolate: false, setupFiles: ["test/support/unchanged.ts"] };
 
 /** The files that take much longer than the others, with their seconds on a machine of CI. */
 const long = [
-  ["/test/browser/pages/Customers.", 550],
+  ["/test/browser/pages/Customers.", 350],
   // The walks through the pages for staff.
-  ["/test/browser/pages/", 850],
+  ["/test/browser/pages/", 300],
   ["/test/browser/Desk.", 680],
   ["/test/browser/Services.", 330],
   ["/test/browser/Demo.", 300],
