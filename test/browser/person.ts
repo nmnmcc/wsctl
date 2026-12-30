@@ -284,6 +284,9 @@ const cuts = Effect.fnUntraced(function* (page: Page) {
   );
 });
 
+/** What stays in one line even though it is more than a word: a day, the number of a paper, and a number with its unit. */
+const wholes = /\d{4}年\d{1,2}月\d{1,2}日|(?<![\p{L}\d.-])[A-Z]{2,5}-\d+(?![\d.-])|\d+\s(?:[kMGT]i?B|[kMGT]o)\b/gu;
+
 /**
  * The words of buttons, choices, lists and facts that go on in another line. Chinese and Japanese may do that after nearly every
  * letter, and so may what is no word, such as a digest. An address does it where one of its parts ends (`Breaking`), and
@@ -292,29 +295,38 @@ const cuts = Effect.fnUntraced(function* (page: Page) {
 export const brokenWords = (page: Page) =>
   asked(() =>
     page
-      .locator(":is(.button, .radio-box, .list :is(th, td), :is(.facts, .figures) dd):visible")
-      .evaluateAll((places) =>
-        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
-        places.flatMap((place) => {
-          const texts = document.createTreeWalker(place, NodeFilter.SHOW_TEXT);
-          const broken: Array<string> = [];
-          for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
-            if (text.parentElement?.closest(".glimpse") !== null) continue;
-            // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
-            for (const { 0: word, index } of (text.textContent ?? "").matchAll(/[\p{Script=Latin}\d.:@_]+/gu)) {
-              if (/_|(?:[\dA-F]{2}:){3}/u.test(word)) continue;
-              const isAddress = /@|\p{L}\.\p{L}/u.test(word);
+      .locator(":is(.button, .radio-box, .list :is(th, td), :is(.facts, .figures) dd, .log-what):visible")
+      .evaluateAll(
+        (places, { flags, source }) =>
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+          places.flatMap((place) => {
+            const texts = document.createTreeWalker(place, NodeFilter.SHOW_TEXT);
+            const broken: Array<string> = [];
+            for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+              if (text.parentElement?.closest(".glimpse") !== null) continue;
               // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
-              for (const { 0: part, index: from } of word.matchAll(isAddress ? /[^@.:-]+/gu : /.+/gu)) {
+              for (const { 0: word, index } of (text.textContent ?? "").matchAll(/[\p{Script=Latin}\d.:@_]+/gu)) {
+                if (/_|(?:[\dA-F]{2}:){3}/u.test(word)) continue;
+                const isAddress = /@|\p{L}\.\p{L}/u.test(word);
+                // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
+                for (const { 0: part, index: from } of word.matchAll(isAddress ? /[^@.:-]+/gu : /.+/gu)) {
+                  const range = document.createRange();
+                  range.setStart(text, index + from);
+                  range.setEnd(text, index + from + part.length);
+                  if (part.length <= 15 && range.getClientRects().length > 1) broken.push(word);
+                }
+              }
+              // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
+              for (const { 0: whole, index } of (text.textContent ?? "").matchAll(new RegExp(source, flags))) {
                 const range = document.createRange();
-                range.setStart(text, index + from);
-                range.setEnd(text, index + from + part.length);
-                if (part.length <= 15 && range.getClientRects().length > 1) broken.push(word);
+                range.setStart(text, index);
+                range.setEnd(text, index + whole.length);
+                if (range.getClientRects().length > 1) broken.push(whole);
               }
             }
-          }
-          return broken;
-        }),
+            return broken;
+          }),
+        { flags: wholes.flags, source: wholes.source },
       ),
   );
 

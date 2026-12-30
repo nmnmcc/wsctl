@@ -1,6 +1,6 @@
 /** What people need who have only a finger, larger letters than others, or hands that hit keys which they did not mean. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect } from "effect";
+import { Array, Effect, String } from "effect";
 import { chromium, type Page } from "playwright-core";
 
 import { lena, staffEmail } from "#demo/Sample";
@@ -103,7 +103,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
       const sent = new Set<string>();
       page.on("request", (request) => {
         // Whoever looks at a ticket tells the others so, without a key.
-        if (request.method() !== "GET" && !request.url().endsWith("/presence")) sent.add(request.url());
+        if (request.method() !== "GET" && !String.endsWith("/presence")(request.url())) sent.add(request.url());
       });
 
       yield* go("/admin/orders");

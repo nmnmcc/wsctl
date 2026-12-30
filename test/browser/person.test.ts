@@ -83,6 +83,23 @@ describe("What goes on in another line", () => {
       }),
     ),
   );
+
+  it.live("is no day in Chinese, no number of a paper, and no number without its unit", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const page = yield* opened(yield* visitor(yield* browsers, { viewport: wide }));
+        const days = "2026年12月30日至2027年1月29日";
+        yield* asked(() => page.setContent(listing(days)));
+        assert.isNotEmpty(yield* brokenWords(page));
+        yield* asked(() => page.setContent(listing("10 GB")));
+        assert.deepStrictEqual(yield* brokenWords(page), []);
+        yield* asked(() => page.setContent(listing("Backup, 10 GB")));
+        assert.deepStrictEqual(yield* brokenWords(page), ["10 GB"]);
+        yield* asked(() => page.setContent(listing("Backup, 10&nbsp;GB")));
+        assert.deepStrictEqual(yield* brokenWords(page), []);
+      }),
+    ),
+  );
 });
 
 /** A script that asks to be called again before the browser gets its turn, for ever. */

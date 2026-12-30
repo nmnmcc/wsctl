@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Hue } from "#domain/Vocabulary";
+import { piecesOf } from "#localization/Unparted";
 
 import { type Look } from "./Button.ts";
 import { Icon, type IconName } from "./Icon.ts";
@@ -36,16 +37,26 @@ export const Breaking = <M>(h: Html.H<M>, text: string) =>
 /** Whether there is an address in a text, of mail, of a host or of a page. */
 const hasAddress = (text: string): boolean => /@|:\/\/|\p{L}\.\p{L}/u.test(text);
 
+/** Where a line may end in a text without an address, and where not. */
+const Pieces = <M>(h: Html.H<M>, text: string) =>
+  Array.map(piecesOf(text), (piece, index) => (index % 2 === 0 ? piece : h.span.class("whole").children(piece)));
+
 /**
- * What a cell or a fact says. An address in it goes on in the next line as one does, without anybody having to think of it.
- * The space beside an address stays out of its box, which would show none at its end.
+ * What a cell, a fact or an entry says. An address in it goes on in the next line as one does, and the number of an invoice
+ * does not, without anybody having to think of it. The space beside an address stays out of its box, which would show none
+ * at its end.
  */
-export const Stated = <M, C extends View.Children<M>[number]>(h: Html.H<M>, content: C) =>
-  Predicate.isString(content) && hasAddress(content)
-    ? h.span.children(
-        ...Array.map(String.split(content, /(?<=\s)|(?=\s)/u), (word) => (hasAddress(word) ? Breaking(h, word) : word)),
-      )
-    : content;
+export const Stated = <M, C extends View.Children<M>[number]>(h: Html.H<M>, content: C) => {
+  if (!Predicate.isString(content)) return content;
+  if (hasAddress(content)) {
+    return h.span.children(
+      ...Array.flatMap(String.split(content, /(?<=\s)|(?=\s)/u), (word) =>
+        hasAddress(word) ? [Breaking(h, word)] : Pieces(h, word),
+      ),
+    );
+  }
+  return piecesOf(content).length === 1 ? content : h.span.children(...Pieces(h, content));
+};
 
 /**
  * A text in its parts, between which it may go on in the next line though no browser does that by itself: after a closing

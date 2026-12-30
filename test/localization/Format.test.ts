@@ -9,6 +9,7 @@ import * as Rate from "#domain/Rate";
 import { CountryCode, CurrencyCode, HostName } from "#domain/Text";
 import * as Format from "#localization/Format";
 import { accepted, languageFor, regionFor } from "#localization/Negotiation";
+import * as Words from "#localization/Words";
 
 const formatFor = (language: Language, region: string | null = null) =>
   Format.make({
@@ -33,6 +34,39 @@ describe("Format", () => {
       ["1 kB", "2 kB", "1 MB", "1,5 MB", "8 MB"],
     );
     assert.strictEqual(plain(formatFor("fr").fileSize(1.5 * 1024 ** 2)), "1,5 Mo");
+  });
+
+  it("keeps a number in one line with its unit", () => {
+    for (const language of Language.literals) {
+      const { fileSize, quantity } = formatFor(language);
+      assert.notInclude(fileSize(8 * 1024 ** 2), " ");
+      assert.notInclude(quantity(Quantity.make(10_000)), " ");
+    }
+    const { translate } = Words.make(
+      { language: "de", region: null, timeZone: null },
+      { language: "en", timeZone: null },
+      null,
+    );
+    assert.strictEqual(translate({ de: "10 GB mehr Speicher" }), "10\u00a0GB mehr Speicher");
+    assert.strictEqual(translate({ en: "3 Boxes" }), "3 Boxes");
+  });
+
+  it("has a space beside the word between Chinese names and those in other letters", () => {
+    const { duration, list } = formatFor("zh-Hans");
+    assert.strictEqual(list(["INV-2", "INV-5"]), "INV-2 和 INV-5");
+    assert.strictEqual(list(["入门版", "注册"]), "入门版和注册");
+    assert.strictEqual(list(["3 天", "6 天", "9 天"]), "3 天、6 天和 9 天");
+    assert.strictEqual(list(["入门版（3）", "“和”"]), "入门版（3）和“和”");
+    assert.strictEqual(duration(Duration.minutes(185)), "3 小时和 5 分钟");
+    assert.strictEqual(formatFor("zh-Hant").list(["SPF", "DMARC 紀錄"]), "SPF 和 DMARC 紀錄");
+  });
+
+  it("calls every place as an address there does", () => {
+    const called = (code: string) =>
+      Array.map(Language.literals, (language) => formatFor(language).country(CountryCode.make(code)));
+    assert.deepStrictEqual(called("HK"), ["Hong Kong", "香港", "香港", "香港", "Hongkong", "Hong Kong", "Hong Kong"]);
+    assert.deepStrictEqual(called("MO"), ["Macao", "澳门", "澳門", "マカオ", "Macau", "Macao", "Macau"]);
+    assert.strictEqual(formatFor("en").country(CountryCode.make("GB")), "United Kingdom");
   });
 
   it("writes what is below zero with a minus, except where it is typed over", () => {

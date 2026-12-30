@@ -36,6 +36,21 @@ const Cell = Html.component({
   view: (h) => h.main(Stated(h, h.props.text)),
 });
 
+layer(TestHost.layer(), { buildPerTest: true })("A cell", (test) => {
+  test.effect.each([
+    ["Nota de crédito CN-1 da fatura INV-5", ["CN-1", "INV-5"]],
+    ["2026年12月30日至2027年1月29日", ["2026年12月30日", "2027年1月29日"]],
+    ["Starter · toechter.example, INV-5", ["INV-5"]],
+    ["Starter", []],
+  ] as const)("keeps the number of a paper and a day in one line: %s", ([text, wholes]) =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Cell, { text });
+      yield* play.expect(Locator.tag("main")).toHaveText(text);
+      assert.deepStrictEqual(Array.map(play.root.all(Locator.className("whole")), Locator.textOf), [...wholes]);
+    }),
+  );
+});
+
 layer(TestHost.layer(), { buildPerTest: true })("An address in a narrow cell", (test) => {
   test.effect.each([
     ["Starter · toechter.example, 3 × More storage", ["toechter.example,"]],
