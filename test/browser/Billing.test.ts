@@ -611,6 +611,7 @@ layer(services, {
       yield* asked(() => main.locator("textarea[name=message]").fill("Does mail go on meanwhile?"));
       yield* asked(() => main.locator("aside form button[type=submit]").click());
       yield* asked(() => main.locator(".message").filter({ hasText: "Does mail go on meanwhile?" }).waitFor());
+      assert.strictEqual(yield* asked(() => main.locator("textarea[name=message]").inputValue()), "", "sent once");
 
       const { pathname } = new URL(page.url());
       yield* asked(() => page.goto(`${pathname}?form=change`, { waitUntil: "networkidle" }));
