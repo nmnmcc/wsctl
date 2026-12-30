@@ -95,7 +95,8 @@ const ofItem = (
         Array.filter(lines, ({ addonId }) => isIn(addonId)),
         (left) =>
           Array.map(left, ({ addonId, amount, cycle, details, name: called }, index) => ({
-            key: `${id} ${index}`,
+            // The first is the line that was there before anybody has said what it costs, and stays that.
+            key: index === 0 ? id : `${id} ${index}`,
             name: called,
             lang: undefined,
             address: addonId === null ? address : null,
@@ -142,7 +143,7 @@ const ofDomain = (
     : pipe(
         Array.filter(lines, ({ extra }) => extra === null || Array.contains(extras, extra)),
         Array.map(({ amount, details, extra, name: called }) => ({
-          key: `${name} ${extra ?? ""}`,
+          key: extra === null ? name : `${name} ${extra}`,
           name: called,
           lang: undefined,
           address: null,
