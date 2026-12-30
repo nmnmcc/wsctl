@@ -1,10 +1,14 @@
 import { assert, describe, it, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Layer, Redacted, Ref, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Latch, Layer, Redacted, Ref, Schema, Struct } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 import { TestClock } from "effect/testing";
+import { Component, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
+import { TestHost } from "effect/ui/testing";
 
-import { Agree, Change, type Contents, empty, Keep } from "#customer/Basket";
+import { Agree, Basket, Change, changing, type Contents, empty, Keep } from "#customer/Basket";
 import { clients } from "#customer/Client";
 import type { CartDomain, KeptDomain } from "#domain/Cart";
 import { ProductId } from "#domain/Ids";
@@ -54,7 +58,8 @@ const domain = (name: string, years = 1): KeptDomain => ({
 const both = Change.cases.Added.make({ items: [plan], domains: [domain("ada.com")] });
 
 /** Does it with what the browser keeps, and says what is in the basket then. */
-const keep = (change: Change | null, known = empty, isOwned = false) => Keep.make({ change, known, isOwned }).effect;
+const keep = (change: Change | null, known = empty, isOwned = false) =>
+  Keep.make({ changes: Array.fromNullishOr(change), known, isOwned }).effect;
 
 /** What there is of products, whatever the basket calls each. */
 const productsIn = ({ items }: Contents): ReadonlyArray<NewItem> => Array.map(items, Struct.omit(["id"]));
@@ -185,8 +190,11 @@ const json = Schema.toCodecJson(OwnCart);
 const account = Effect.gen(function* () {
   const cart = yield* Ref.make(nothing);
   const isAway = yield* Ref.make(false);
+  /** Closed while an answer is on the way. */
+  const way = yield* Latch.make(true);
   const server = HttpClient.make((request) =>
     Effect.gen(function* () {
+      yield* way.await;
       if (yield* Ref.get(isAway)) return new Response(null, { status: 503 });
       if (request.method === "GET") return Response.json(yield* Schema.encodeEffect(json)(yield* Ref.get(cart)));
       const body = request.body._tag === "Uint8Array" ? new TextDecoder().decode(request.body.body) : "";
@@ -197,27 +205,49 @@ const account = Effect.gen(function* () {
       Effect.map((response) => HttpClientResponse.fromWeb(request, response)),
     ),
   ).pipe(HttpClient.mapRequest(HttpClientRequest.prependUrl("https://billing.example")));
-  const browser = Effect.map(
-    Layer.build(
-      Layer.merge(Keep.layer, Agree.layer).pipe(
-        Layer.provide(clients),
-        Layer.provide(Layer.succeed(HttpClient.HttpClient, server)),
-        Layer.provide(Layer.fresh(KeyValueStore.layerMemory)),
-      ),
-    ),
-    (services) => ({
-      /** What somebody does who is not signed in. */
-      visit: (change: Change | null) => Effect.provideContext(keep(change), services),
-      /** The same once they are, and what is in the basket after the account was asked. */
-      own: (change: Change | null) =>
-        keep(change, empty, true).pipe(
-          Effect.flatMap((known) => Agree.make({ known }).effect),
-          Effect.provideContext(services),
-        ),
-    }),
+  const keeping = Layer.merge(Keep.layer, Agree.layer).pipe(
+    Layer.provide(clients),
+    Layer.provide(Layer.succeed(HttpClient.HttpClient, server)),
+    Layer.provide(Layer.fresh(KeyValueStore.layerMemory)),
   );
-  return { browser, cart, isAway };
+  const browser = Effect.map(Layer.build(keeping), (services) => ({
+    /** What somebody does who is not signed in. */
+    visit: (change: Change | null) => Effect.provideContext(keep(change), services),
+    /** The same once they are, and what is in the basket after the account was asked. */
+    own: (change: Change | null) =>
+      keep(change, empty, true).pipe(
+        Effect.flatMap((known) => Agree.make({ known }).effect),
+        Effect.provideContext(services),
+      ),
+  }));
+  return { browser, cart, isAway, keeping, way };
 });
+
+const brought = Change.cases.Referred.make({
+  referral: { code: Line.make("ada"), until: DateTime.makeUnsafe("2030-01-01T00:00:00Z") },
+});
+
+/** A page to which somebody with an account was brought by an affiliate. */
+const Brought = Component.provide(
+  Html.component({
+    name: "Brought",
+    model: Schema.Null,
+    message: UiSchema.TaggedEnum({ Told: {} }),
+    reads: { basket: Basket },
+  }).make({
+    init: () => null,
+    update: { Told: ($) => $.send(Basket, changing(brought)) },
+    view: (h) => {
+      const { contents, isRead } = h.reads.basket;
+      return h.main(
+        h.button.on("click", { _tag: "Told" }).children("Tell"),
+        h.p(contents.referral === null ? "Nobody" : contents.referral.code),
+        h.output(isRead ? `${contents.items.length}` : "?"),
+      );
+    },
+  }),
+  [{ provider: Basket, props: () => ({ isOwned: true }) }],
+);
 
 describe("The basket of somebody with an account", () => {
   it.effect("is the same on every device", () =>
@@ -287,6 +317,26 @@ describe("The basket of somebody with an account", () => {
       yield* Ref.set(isAway, false);
       assert.lengthOf((yield* laptop.own(null)).domains, 2);
       assert.lengthOf((yield* Ref.get(cart)).domains, 2);
+    }),
+  );
+
+  it.effect("keeps what is in it if something changes here before the account has said what that is", () =>
+    Effect.gen(function* () {
+      const { browser, cart, keeping, way } = yield* account;
+      yield* (yield* browser).own(both);
+      const before = yield* Ref.get(cart);
+      yield* way.close;
+      const services = yield* Layer.build(Layer.merge(keeping, TestHost.layer()));
+      yield* Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Brought, {});
+        const count = HtmlLocator.role("status");
+        yield* play.click(HtmlLocator.role("button", { name: "Tell" }));
+        yield* play.expect(count).toHaveText("?");
+        yield* way.open;
+        yield* play.expect(count).toHaveText("1");
+        yield* play.expect(HtmlLocator.role("paragraph")).toHaveText("ada");
+      }).pipe(Effect.provideContext(services));
+      assert.deepStrictEqual(yield* Ref.get(cart), before);
     }),
   );
 });

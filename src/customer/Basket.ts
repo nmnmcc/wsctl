@@ -125,6 +125,8 @@ export const changed = (contents: Contents, change: Change, ids: ReadonlyArray<s
 const Message = UiSchema.TaggedEnum({
   Changed: { change: Change },
   CameBack: {},
+  /** Somebody has signed in or out while the page was open. */
+  Came: {},
   Read: { contents: Contents },
   Agreed: { contents: Contents },
 });
@@ -159,7 +161,7 @@ const kept = (store: Effect.Success<typeof keeper>, known: Contents) =>
 /** Reads what the browser keeps, and changes it on the way. Another tab may have changed it since the last time. */
 export class Keep extends Command.Service<Keep>()("customer/Basket/Keep", {
   args: {
-    change: Schema.NullOr(Change),
+    changes: Schema.Array(Change),
     known: Schema.toType(Contents),
     /** Whether whoever is here has the same cart in their account. */
     isOwned: Schema.Boolean,
@@ -170,7 +172,7 @@ export class Keep extends Command.Service<Keep>()("customer/Basket/Keep", {
     Effect.gen(function* () {
       const store = yield* keeper;
       const { uuidV4 } = yield* SecureRandom.SecureRandom;
-      return ({ change, isOwned, known }) =>
+      return ({ changes, isOwned, known }) =>
         Effect.gen(function* () {
           const now = yield* DateTime.now;
           const found = yield* kept(store, known);
@@ -179,9 +181,16 @@ export class Keep extends Command.Service<Keep>()("customer/Basket/Keep", {
             ...found,
             referral: referral !== null && DateTime.isLessThan(now, referral.until) ? referral : null,
           };
-          if (change === null) return current;
-          const ids = yield* Effect.forEach(change._tag === "Added" ? change.items : [], () => uuidV4());
-          const next = changed(current, change, ids);
+          if (Array.isReadonlyArrayEmpty(changes)) return current;
+          const next = yield* Effect.reduce(
+            changes,
+            () => current,
+            (before, change) =>
+              Effect.map(
+                Effect.forEach(change._tag === "Added" ? change.items : [], () => uuidV4()),
+                (ids) => changed(before, change, ids),
+              ),
+          );
           const contents = {
             ...next,
             // A visitor who has nothing in the cart takes nothing away from what is in their account.
@@ -250,8 +259,18 @@ export class Agree extends Command.Service<Agree>()("customer/Basket/Agree", {
   );
 }
 
-const keeping = (change: Change | null, known: Contents, isOwned: boolean) =>
-  Keep.make({ change, known, isOwned }).pipe(Command.map((contents) => Message.Read({ contents })));
+const keeping = (changes: ReadonlyArray<Change>, known: Contents, isOwned: boolean) =>
+  Keep.make({ changes, known, isOwned }).pipe(Command.map((contents) => Message.Read({ contents })));
+
+const Model = Schema.Struct({
+  contents: Contents,
+  isRead: Schema.Boolean,
+  /**
+   * What was changed before the account has said what is in the cart, to which it is done then: this browser would tell
+   * it otherwise that there is nothing else. Nothing once that is known, or where there is no account.
+   */
+  held: Schema.NullOr(Schema.Array(Change)),
+});
 
 export const Basket = Component.define({
   name: "Basket",
@@ -261,7 +280,7 @@ export const Basket = Component.define({
     /** Whether whoever is here has the same cart in their account. */
     isOwned: Schema.Boolean,
   }),
-  model: Schema.Struct({ contents: Contents, isRead: Schema.Boolean }),
+  model: Model,
   message: Message,
   shares: { value: ({ model }) => model, receives: ["Changed"] },
   // What the browser keeps is newer than what it has of this page in its history.
@@ -269,20 +288,37 @@ export const Basket = Component.define({
 }).make({
   init: ($) => {
     const { isOwned, pictured } = $.props;
-    return $.set({ contents: pictured ?? empty, isRead: pictured !== undefined }).run(keeping(null, empty, isOwned));
+    return $.set({ contents: pictured ?? empty, isRead: pictured !== undefined, held: isOwned ? [] : null }).run(
+      keeping([], empty, isOwned),
+    );
   },
+  onPropsChange: ({ isOwned }, previous) => (isOwned === previous.isOwned ? undefined : Message.Came()),
   update: {
-    Changed: ($, { change }) => $.run(keeping(change, $.model.contents, $.props.isOwned)),
-    CameBack: ($) => $.run(keeping(null, $.model.contents, $.props.isOwned)),
+    Changed: ($, { change }) => {
+      const { contents, held } = $.model;
+      return held === null
+        ? $.run(keeping([change], contents, $.props.isOwned))
+        : $.set({ ...$.model, held: [...held, change] });
+    },
+    Came: ($) => {
+      const { isOwned } = $.props;
+      return $.set({ ...$.model, held: isOwned ? [] : null }).run(keeping([], $.model.contents, isOwned));
+    },
+    CameBack: ($) => $.run(keeping([], $.model.contents, $.props.isOwned)),
     Read: ($, { contents }) => {
       const { isOwned } = $.props;
       // An empty one may be filled in the account, and nobody is told that it is empty before that is known.
-      const next = $.set({ contents, isRead: $.model.isRead || !isOwned || countOf(contents) > 0 });
+      const next = $.set({ ...$.model, contents, isRead: $.model.isRead || !isOwned || countOf(contents) > 0 });
       return isOwned
         ? next.run(Agree.make({ known: contents }).pipe(Command.map((agreed) => Message.Agreed({ contents: agreed }))))
         : next;
     },
-    Agreed: (_, { contents }) => ({ contents, isRead: true }),
+    Agreed: ($, { contents }) => {
+      const { held, isRead } = $.model;
+      return held === null || Array.isReadonlyArrayEmpty(held)
+        ? { contents, isRead: true, held: null }
+        : $.set({ contents, isRead, held: null }).run(keeping(held, contents, $.props.isOwned));
+    },
   },
   subscriptions: () => [
     HtmlSubscription.onWindow("focus", () => Message.CameBack()),
