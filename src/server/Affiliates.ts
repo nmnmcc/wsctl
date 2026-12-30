@@ -43,7 +43,8 @@ import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { restOf } from "#domain/Corrections";
 import { type BankDetails, isIban } from "#domain/Electronic";
-import type { AffiliateId, CommissionId, CustomerId, ServiceId } from "#domain/Ids";
+import { isRefused } from "#domain/Errors";
+import type { AffiliateId, CommissionId, CustomerId, InvoiceId, ServiceId } from "#domain/Ids";
 import { convert, type Money } from "#domain/Money";
 import { inDefault } from "#domain/OwnAmount";
 import { oneMore, pageOf } from "#domain/Page";
@@ -59,8 +60,9 @@ import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable, within } from "./database/Search.ts";
+import * as Decisions from "./Decisions.ts";
 import type { Transfer } from "./documents/Sepa.ts";
-import { mailCustomer } from "./Jobs.ts";
+import { earnLater, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import {
@@ -170,8 +172,9 @@ const termsFor = (
  * Gives the affiliate who brought a service the commission on what is left of
  * its lines on a paid invoice without their taxes, in the currency of the
  * affiliate. Renewals earn only if that was agreed, or the settings or the product say so.
+ * A plugin may have it otherwise.
  */
-export const earn = Effect.fn("Affiliates.earn")(function* (invoice: Ledger.Invoice, serviceId: ServiceId) {
+const give = Effect.fnUntraced(function* (invoice: Ledger.Invoice, serviceId: ServiceId) {
   const lines = pipe(
     billedOf(invoice),
     Array.filter((item) => item.serviceId === serviceId),
@@ -186,7 +189,7 @@ export const earn = Effect.fn("Affiliates.earn")(function* (invoice: Ledger.Invo
     with: {
       affiliate: { with: { customer: { with: { money: true } }, ...agreedOn(today) } },
       commissions: true,
-      service: { columns: {}, with: { product: { columns: { commission: true } } } },
+      service: { columns: { productId: true }, with: { product: { columns: { commission: true } } } },
     },
   });
   if (!settings.affiliates || price <= 0 || referral === undefined) return;
@@ -194,21 +197,49 @@ export const earn = Effect.fn("Affiliates.earn")(function* (invoice: Ledger.Invo
   // They may have taken over the service, and nobody earns by paying.
   if (affiliate.stoppedOn !== null || affiliate.customer.ownerId === customer.ownerId) return;
   const terms = termsFor(affiliate, service?.product ?? null, settings);
-  if (terms === null) return;
   // Where the payment was taken back, this one is the first.
   const others = Array.filter(
     commissions,
     ({ invoiceId, maturesOn }) => invoiceId !== invoice.id && maturesOn !== null,
   );
-  if (Array.isReadonlyArrayNonEmpty(others) && !terms.recurring) return;
+  const isRenewal = Array.isReadonlyArrayNonEmpty(others);
+  const commission = terms === null || (isRenewal && !terms.recurring) ? null : terms.commission;
   const own = affiliate.customer.money;
-  const untaxed = Tax.compute(policyOf(invoice), lines).subtotal;
-  const earned = yield* Currencies.charge(terms.commission, convert(untaxed, currency, own), own);
+  const paid = convert(Tax.compute(policyOf(invoice), lines).subtotal, currency, own);
+  const usual = commission === null ? Amount.zero : yield* Currencies.charge(commission, paid, own);
+  const ask = yield* Decisions.asking("Commission", { ...Decisions.concernedOf(customer), currency: own.code });
+  const decided = yield* ask({
+    affiliate: affiliate.id,
+    service: serviceId,
+    product: service?.productId ?? null,
+    isRenewal,
+    paid,
+    earned: usual,
+  });
+  const earned = Option.match(decided, { onNone: () => usual, onSome: ({ answer }) => answer.earned });
+  if (Option.isSome(decided)) {
+    const { answer, by } = decided.value;
+    yield* Decisions.record(
+      [
+        {
+          by,
+          reason: answer.reason,
+          decision: { _tag: "Commission", usual, decided: earned },
+          invoiceId: invoice.id,
+          serviceId,
+        },
+      ],
+      own.code,
+    );
+  }
   if (earned <= 0) return;
   const maturesOn = CalendarDate.addDays(today, settings.commissionMaturesAfter);
   const values = {
     earned,
-    ...(terms.commission._tag === "Share" ? { price, rate: terms.commission.rate } : { price: null, rate: null }),
+    // What was decided is no share of a price.
+    ...(Option.isNone(decided) && commission?._tag === "Share"
+      ? { price, rate: commission.rate }
+      : { price: null, rate: null }),
   };
   yield* (
     writer
@@ -221,6 +252,35 @@ export const earn = Effect.fn("Affiliates.earn")(function* (invoice: Ledger.Invo
       })
   );
 });
+
+/** The same at once, or a little later if whoever decides about it does not answer. The payment counts in any case. */
+export const earn = Effect.fn("Affiliates.earn")((invoice: Ledger.Invoice, serviceId: ServiceId) =>
+  give(invoice, serviceId).pipe(
+    Effect.catchIf(
+      (error) => isRefused(error) && error.rule === "decision_failed",
+      () => earnLater({ invoiceId: invoice.id, serviceId }),
+    ),
+  ),
+);
+
+/** Gives a commission about which nobody could decide when its invoice was paid, unless the payment was taken back since. */
+export const earnNow = Effect.fn("Affiliates.earnNow")(function* ({
+  invoiceId,
+  serviceId,
+}: {
+  readonly invoiceId: InvoiceId;
+  readonly serviceId: ServiceId;
+}) {
+  const { read } = yield* Database;
+  const found = yield* read.query.invoices.findFirst({ where: { id: invoiceId }, columns: { customerId: true } });
+  if (found === undefined) return;
+  yield* withAccount(found.customerId)(
+    Effect.gen(function* () {
+      const invoice = yield* Ledger.invoiceOf(invoiceId);
+      if (invoice.status === "paid") yield* give(invoice, serviceId);
+    }),
+  );
+}, operation);
 
 /** Takes back what a service has earned with an invoice, as its payment turned out to be none. */
 export const forfeit = Effect.fn("Affiliates.forfeit")(function* (

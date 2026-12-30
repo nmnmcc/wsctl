@@ -46,17 +46,19 @@ import * as World from "../support/world.ts";
 
 const addBucket = Stores.add({
   name: "Backups",
-  endpoint: new URL("https://s3.eu-west-1.example"),
-  region: "eu-west-1",
-  pathStyle: false,
-  accessKey: S3.keys.accessKey,
-  secretKey: S3.keys.secretKey,
-  bucket: "wsctl-files",
-  prefix: "wsctl/",
+  service: "s3",
+  settings: {
+    ...S3.keys,
+    endpoint: "https://s3.eu-west-1.example",
+    region: "eu-west-1",
+    pathStyle: false,
+    bucket: "wsctl-files",
+    prefix: "wsctl/",
+  },
 });
 
 const inBucket = (storeId: StoreId): BackupPlan => ({
-  target: { _tag: "Bucket", storeId },
+  target: { _tag: "Store", storeId },
   hour: null,
   keepDays: 2,
   restoredOn: null,
@@ -490,7 +492,7 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
 
   test.effect("are planned for a place only once it was tried, which can be done before", () =>
     Effect.gen(function* () {
-      const target = { _tag: "Bucket", storeId: yield* addBucket } as const;
+      const target = { _tag: "Store", storeId: yield* addBucket } as const;
       const { isDown } = yield* S3.ObjectStore;
       yield* Backups.attempt(target);
       yield* Ref.set(isDown, true);

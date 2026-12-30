@@ -49,12 +49,12 @@ const { settings } = tables;
 const base64 = (sealed: SQL) => sql`translate(encode(${sealed}, 'base64'), E'\n', '')`;
 
 /** The settings that have a document with something sealed in it. */
-const inSettings = (purpose: Kept, which: SQL): Place => ({
-  purpose,
+const inSettings: Place = {
+  purpose: "plugin",
   table: sql`${settings}`,
-  sealed: sql`case when ${which} then decode(${settings.value} ->> 'sealed', 'base64') end`,
+  sealed: sql`decode(${settings.value} ->> 'sealed', 'base64')`,
   keeping: (sealed) => sql`value = jsonb_set(${settings.value}, '{sealed}', to_jsonb(${base64(sealed)}))`,
-});
+};
 
 /**
  * The jobs that are still to be done. What one says is Base64 for addresses, which PostgreSQL does not know. Of those that
@@ -71,12 +71,7 @@ const inJobs: Place = {
     sql`element = jsonb_set(jobs.element::jsonb, '{job}', to_jsonb(translate(${base64(sealed)}, '+/=', '-_')))::text`,
 };
 
-export const places: ReadonlyArray<Place> = [
-  ...inColumns,
-  inSettings("captcha", sql`${settings.key} = 'captcha'`),
-  inSettings("plugin", sql`${settings.key} <> 'captcha'`),
-  inJobs,
-];
+export const places: ReadonlyArray<Place> = [...inColumns, inSettings, inJobs];
 
 /** By which key something was sealed, as `Vault` names it. */
 const nameOf = (sealed: SQL) => sql`encode(substring(${sealed} from 1 for 4), 'hex')`;

@@ -23,7 +23,7 @@ const { emailLogs } = tables;
  * nobody wants the service any more, and both go before what the environment names.
  */
 export const sending = Effect.gen(function* () {
-  const relay = yield* Modules.relayInUse;
+  const relay = yield* Modules.firstInUse("relay");
   if (Option.isSome(relay)) return { _tag: "Relay", name: relay.value } as const;
   const { read } = yield* Database;
   const account = yield* read.query.mailAccounts.findFirst({ where: { sends: true } });
@@ -36,7 +36,7 @@ export const routeOf = Effect.fn("MailSending.routeOf")(function* (by: Sending) 
   if (by._tag === "Environment") return null;
   return by._tag === "Account"
     ? yield* MailAccounts.routeFrom(by.account)
-    : ({ _tag: "Relay", relay: yield* Modules.relay(by.name) } as const);
+    : ({ _tag: "Relay", relay: yield* Modules.chosen("relay", by.name) } as const);
 });
 
 export const outgoing = Effect.flatMap(sending, routeOf);
@@ -44,7 +44,7 @@ export const outgoing = Effect.flatMap(sending, routeOf);
 export const way = Effect.gen(function* () {
   const by = yield* sending;
   if (by._tag === "Relay") {
-    const relay = yield* Effect.option(Modules.relay(by.name));
+    const relay = yield* Effect.option(Modules.chosen("relay", by.name));
     return MailWay.cases.Relay.make({
       name: by.name,
       address: Option.getOrNull(Option.map(relay, Struct.get("from"))),

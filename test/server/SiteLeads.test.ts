@@ -31,7 +31,7 @@ const forward = Schema.decodeSync(Forward);
 /** A customer with a website at example.com, which has mail, at an operator whose registrar can send visitors on. */
 const setting = (registrar: RegistrarName = "namecheap") =>
   Effect.gen(function* () {
-    yield* Modules.saveRegistrar({
+    yield* Modules.save("registrar", {
       name: "namecheap",
       enabled: true,
       settings: { apiUser: "ada", apiKey: Redacted.make("key"), account: "", clientIp: "192.0.2.1", sandbox: false },

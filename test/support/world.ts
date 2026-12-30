@@ -131,6 +131,7 @@ import type * as AccessPoint from "#server/modules/AccessPoint";
 import type * as Assessor from "#server/modules/Assessor";
 import * as Authority from "#server/modules/Authority";
 import type { Bill, Buyer } from "#server/modules/Bookkeeper";
+import type { CaptchaService } from "#server/modules/Captcha";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
 import type * as Gateway from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
@@ -414,6 +415,13 @@ const called = (outside: Outer, call: string) =>
 /** The same for a question that changes nothing. */
 const asked = (outside: Outer, question: string) =>
   Effect.andThen(answering(outside), Ref.update(outside.questions, Array.append(question)));
+
+/** A service whose widget gives good tokens, and others. */
+const captcha = (outside: Outer, name: string): CaptchaService => ({
+  siteKey: "site",
+  trial: asked(outside, `trial ${name}`),
+  verify: ({ ip, token }) => Effect.as(called(outside, `verify ${name} ${token} ${ip}`), token === "good"),
+});
 
 const putAccount = ({ accounts }: Outer, username: string, account: PanelAccount) =>
   Ref.update(accounts, HashMap.set(username, account));
@@ -1061,7 +1069,10 @@ const silent = HttpClient.make((request) =>
 
 const reaching = Layer.effect(
   Http,
-  Effect.map(Outside, (outside) => Http.of({ verifying: silent, pinned: () => silent, outward: listening(outside) })),
+  Effect.gen(function* () {
+    const verifying = yield* S3.beside(silent);
+    return Http.of({ verifying, pinned: () => silent, outward: listening(yield* Outside) });
+  }),
 );
 
 /** Plugins that a test wants besides those that come with wsctl. */
@@ -1144,6 +1155,7 @@ const plugins = Loader.playing(
           assess: ({ number }) => Effect.andThen(called(outside, `assess ${number}`), Ref.get(outside.verdict)),
         },
       },
+      captcha: { hcaptcha: captcha(outside, "hcaptcha"), turnstile: captcha(outside, "turnstile") },
     };
   }),
 ).pipe(Layer.provideMerge(reaching));
@@ -1320,12 +1332,12 @@ const furnish = Effect.gen(function* () {
       publishableKey: "",
     },
   });
-  yield* Modules.saveRegistrar({
+  yield* Modules.save("registrar", {
     name: "namesilo",
     enabled: true,
     settings: { apiKey: Redacted.make("key"), sandbox: false },
   });
-  yield* Modules.saveRegistrar({
+  yield* Modules.save("registrar", {
     name: "resellerclub",
     enabled: true,
     settings: { resellerId: "1", customerId: "2", apiKey: Redacted.make("key"), sandbox: false },
@@ -1344,19 +1356,12 @@ const limits = Layer.effectContext(
   TestClock.withLive(Layer.build(RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)))),
 );
 
-/** Every test keeps files in a directory of its own, and its buckets are those of a store that is played. */
+/** Every test keeps files in a directory of its own. */
 const storage = Layer.unwrap(
   Effect.gen(function* () {
     const files = yield* FileSystem.FileSystem;
     const env = { WSCTL_DATA_DIR: yield* files.makeTempDirectoryScoped() };
-    const s3 = yield* S3.client;
-    return Layer.provide(
-      Storage.layer,
-      Layer.merge(
-        ConfigProvider.layer(ConfigProvider.fromEnv({ env })),
-        Layer.succeed(Http, Http.of({ verifying: s3, pinned: () => s3, outward: s3 })),
-      ),
-    );
+    return Layer.provide(Storage.layer, ConfigProvider.layer(ConfigProvider.fromEnv({ env })));
   }),
 ).pipe(Layer.provide(NodeServices.layer));
 

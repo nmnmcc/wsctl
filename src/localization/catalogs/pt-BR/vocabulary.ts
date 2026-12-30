@@ -146,12 +146,6 @@ export const vocabulary: Messages["vocabulary"] = {
     github: "GitHub",
     oidc: "Outro serviço (OpenID Connect)",
   },
-  captchaKind: {
-    work: "Desafio próprio do wsctl",
-    hcaptcha: "hCaptcha",
-    turnstile: "Cloudflare Turnstile",
-    none: "Nenhuma",
-  },
   panelPage: {
     home: "Área do cliente",
     service: "Detalhes do serviço",
@@ -775,6 +769,7 @@ export const vocabulary: Messages["vocabulary"] = {
     reimburse: "Reembolsar após uma desistência",
     renewForOther: "Renovar um domínio para outra pessoa",
     assess: "Analisar um pedido contra fraude",
+    earn: "Dar a comissão a um afiliado",
     push: "Mostrar uma notificação em um navegador",
     daily: "Tarefas diárias",
     move: "Mover arquivos",

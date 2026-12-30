@@ -1,60 +1,42 @@
 /**
- * Where files lie: on the machine that runs wsctl, or in buckets of object
- * stores that speak the API of Amazon S3. The operator chooses for each kind
- * of file where it goes, and what is there already follows.
+ * Where files lie: on the machine that runs wsctl, or in stores at a service that a plugin brings, such as a bucket of
+ * Amazon S3. The operator chooses for each kind of file where it goes, and what is there already follows.
  */
 import { Schema } from "effect";
 
 import { CannedReplyId, CustomerId, DownloadId, ProjectId, QuoteId, StoreId, TemplateId, TicketId } from "./Ids.ts";
 import { RecordId } from "./Matter.ts";
-import { Secret } from "./Modules.ts";
-import { expects } from "./Problem.ts";
+import { FileStoreView, ModuleName, ModuleSettings, OpenSettings } from "./Modules.ts";
 import { FileKind, Scan, StoredAs } from "./StoredFile.ts";
 import { TemplateName } from "./Templates.ts";
-import { Line, OptionalLine, WebAddress } from "./Text.ts";
+import { Line } from "./Text.ts";
 
-const BucketName = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]{2,254}$/u, expects("bucket")));
-
-/** How to reach a bucket. */
-const reach = {
-  /** The address of the service, such as `https://s3.eu-central-1.amazonaws.com`. */
-  endpoint: WebAddress,
-  region: Line,
-  /** Whether the bucket is named in the path of an address and not in its host, as many services other than AWS want. */
-  pathStyle: Schema.Boolean,
-  accessKey: Line,
-};
-
-/** Where the objects of wsctl are in a bucket. */
-const place = {
-  bucket: BucketName,
-  /** What their names begin with, so that a bucket can hold other things beside them. */
-  prefix: OptionalLine,
-};
-
-/** A bucket with everything that is needed to use it. */
-export const Bucket = Schema.Struct({ ...reach, ...place, secretKey: Secret });
-export type Bucket = typeof Bucket.Type;
-
-/** What a form shows of a bucket: its secret only by being there. */
-export const BucketView = Schema.Struct({ ...reach, ...place });
-export type BucketView = typeof BucketView.Type;
-
-/** A bucket for files, as staff know it. */
-export const StoreInput = Schema.Struct({ name: Line, ...Bucket.fields });
+/** A store for files at a service. */
+export const StoreInput = Schema.Struct({
+  name: Line,
+  /** The service, by the name that its plugin gives it. */
+  service: ModuleName,
+  /** What the service asks for. */
+  settings: ModuleSettings,
+});
 export type StoreInput = typeof StoreInput.Type;
 
 /**
- * What can be changed of a store. Its bucket and its prefix are where its files
- * lie, so they stay. A secret that is not sent stays as it is.
+ * What can be changed of a store. Its service stays, and so do the settings
+ * that say where its files lie, which are not sent. A secret that is not sent
+ * stays as it is, unless the address of the service is another one.
  */
-export const StoreEdit = Schema.Struct({ name: Line, ...reach, secretKey: Schema.optionalKey(Secret) });
+export const StoreEdit = Schema.Struct({ name: Line, settings: ModuleSettings });
 export type StoreEdit = typeof StoreEdit.Type;
 
 export const StoreView = Schema.Struct({
   id: StoreId,
   name: Line,
-  ...BucketView.fields,
+  service: FileStoreView,
+  /** Without the secrets. Nothing if they cannot be read any more, and have to be entered again. */
+  settings: Schema.NullOr(OpenSettings),
+  /** Which of its secrets are stored. */
+  secrets: Schema.Array(Schema.String),
   /** How many files lie there. */
   files: Schema.Int,
 });
@@ -118,6 +100,8 @@ export type ScannerState = typeof ScannerState.Type;
 
 export const FilesView = Schema.Struct({
   stores: Schema.Array(StoreView),
+  /** The services at which there can be stores. */
+  services: Schema.Array(FileStoreView),
   kinds: Schema.Array(KindView),
   scanner: ScannerState,
 });

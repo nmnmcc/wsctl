@@ -2,21 +2,32 @@
  * Objects in a bucket of a service that speaks the API of Amazon S3: what AWS
  * documents for PutObject, GetObject, DeleteObject, ListObjectsV2 and uploads
  * in several parts, and nothing else, so that other services understand it too.
+ *
+ * @see https://docs.aws.amazon.com/AmazonS3/latest/API/API_Operations_Amazon_Simple_Storage_Service.html
  */
+import { Failure, FileStore, Http, Setting, Xml } from "@nmnmcc/wsctl/plugin";
 import { Array, DateTime, Effect, Option, pipe, Ref, Result, Schema, Stream, String } from "effect";
 import { Digest, type Mac } from "effect/crypto";
-import type { Xml } from "effect/encoding";
-import { type HttpClient, HttpClientRequest } from "effect/http";
+import type { Xml as Document } from "effect/encoding";
+import { HttpClientRequest } from "effect/http";
 
-import type { Bucket } from "#domain/Stores";
-import { unanswered } from "#domain/Unanswered";
-
-import { contentOf, element, elementsAt, elementsIn, write } from "../modules/Elements.ts";
-import { type Answer, exchange, isSuccess, opened } from "../modules/Http.ts";
-import { refused, unreachable } from "../modules/ModuleError.ts";
-import { joined, sizeOf } from "./Bytes.ts";
 import { emptyPayload, encoded, queryOf, sign } from "./Signature.ts";
-import type { Listed, Place } from "./Storage.ts";
+
+const settings = Schema.Struct({
+  /** Such as `https://s3.eu-central-1.amazonaws.com`. */
+  endpoint: Setting.Address,
+  region: Setting.Line,
+  bucket: Setting.Line.check(
+    Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]{2,254}$/u, { expected: "the name of a bucket" }),
+  ),
+  /** What the names of its objects begin with, so that a bucket can hold other things beside them. */
+  prefix: Setting.OptionalLine,
+  /** Whether the bucket is named in the path of an address and not in its host, as many services other than AWS want. */
+  pathStyle: Setting.Flag,
+  accessKey: Setting.Line,
+  secretKey: Setting.Secret,
+});
+type Bucket = typeof settings.Type;
 
 /** S3 wants at least 5 MiB in each part but the last. More would only take more memory. */
 export const partSize = 8 * 1024 * 1024;
@@ -24,25 +35,29 @@ export const partSize = 8 * 1024 * 1024;
 type Method = "DELETE" | "GET" | "POST" | "PUT";
 type Query = ReadonlyArray<readonly [string, string]>;
 
-const Failure = Schema.Struct({ Code: Schema.String, Message: Schema.optionalKey(Schema.String) });
+const Told = Schema.Struct({ Code: Schema.String, Message: Schema.optionalKey(Schema.String) });
 
 /** Says what the service said, in its own words, which hold no secret. */
-const failed = ({ status, text }: Answer) =>
-  elementsAt(["Error"], text).pipe(
+const failed = (answer: Http.Answer) =>
+  Xml.elementsAt(["Error"], answer.text).pipe(
     Effect.map(Array.head),
     Effect.flatMap(Effect.fromOption),
-    Effect.flatMap((error) => Schema.decodeUnknownEffect(Failure)(contentOf(error))),
-    Effect.map(({ Code, Message }) => (Message === undefined ? Code : `${Code}: ${Message}`)),
-    Effect.orElseSucceed(() => unanswered("statusOfApi", { status: `${status}` })),
-    Effect.flatMap((detail) => (status >= 500 || status === 429 ? unreachable(detail) : refused(detail))),
+    Effect.flatMap((error) => Schema.decodeUnknownEffect(Told)(Xml.contentOf(error))),
+    Effect.matchEffect({
+      onFailure: () => Http.unreadable("XML")(answer),
+      onSuccess: ({ Code, Message }) => {
+        const detail = Message === undefined ? Code : `${Code}: ${Message}`;
+        return answer.status >= 500 || answer.status === 429 ? Failure.unreachable(detail) : Failure.refused(detail);
+      },
+    }),
   );
 
 const senseless = () =>
-  unreachable("The store did not answer as S3 does. Check its address and the name of the bucket.");
+  Failure.unreachable("The store did not answer as S3 does. Check its address and the name of the bucket.");
 
 /** The root of an answer in XML. */
-const rootOf = (name: string, { text }: Answer) =>
-  Effect.flatMap(elementsAt([name], text), (found) => Effect.fromOption(Array.head(found)));
+const rootOf = (name: string, { text }: Http.Answer) =>
+  Effect.flatMap(Xml.elementsAt([name], text), (found) => Effect.fromOption(Array.head(found)));
 
 const Started = Schema.Struct({ UploadId: Schema.String });
 
@@ -57,37 +72,27 @@ const Entry = Schema.Struct({
   Size: Schema.FiniteFromString,
 });
 
-/** The parts of an object as they are written: each as large as a part may be, but the last. */
-const partsOf = <E, R>(content: Stream.Stream<Uint8Array, E, R>) =>
-  Stream.mapAccum(
-    content,
-    (): ReadonlyArray<Uint8Array> => [],
-    (held, piece): readonly [ReadonlyArray<Uint8Array>, ReadonlyArray<Uint8Array>] => {
-      const all = [...held, piece];
-      return sizeOf(all) >= partSize ? [[], [joined(all)]] : [all, []];
-    },
-    { onHalt: (held) => (Array.isReadonlyArrayNonEmpty(held) ? [joined(held)] : []) },
-  );
-
 /** How far an object has been written. A part waits until the next one is there, as the last one may be the only one. */
 interface Writing {
   readonly held: Option.Option<Uint8Array>;
-  readonly sent: ReadonlyArray<Xml.Element>;
+  readonly sent: ReadonlyArray<Document.Element>;
   readonly size: number;
 }
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
 
-/** Opens buckets through a client of HTTP. */
-export const bucketOf = Effect.fnUntraced(function* (client: HttpClient.HttpClient) {
-  const crypto = yield* Effect.context<Digest.Digest | Mac.Mac>();
+const withoutEnd = String.replace(/\/+$/u, "");
 
-  return (bucket: Bucket): Place => {
-    const { endpoint } = bucket;
-    const base = String.replace(/\/+$/u, "")(endpoint.pathname);
-    const host = bucket.pathStyle ? endpoint.host : `${bucket.bucket}.${endpoint.host}`;
-    const root = bucket.pathStyle ? `${base}/${encoded(bucket.bucket)}` : base;
-    const prefix = bucket.prefix === "" ? "" : `${String.replace(/\/+$/u, "")(bucket.prefix)}/`;
+const open = Effect.fnUntraced(function* (bucket: Bucket) {
+  const { verifying: client } = yield* Http.Http;
+  const crypto = yield* Effect.context<Digest.Digest | Mac.Mac>();
+  const { endpoint } = bucket;
+  const base = withoutEnd(endpoint.pathname);
+  const host = bucket.pathStyle ? endpoint.host : `${bucket.bucket}.${endpoint.host}`;
+  const root = bucket.pathStyle ? `${base}/${encoded(bucket.bucket)}` : base;
+
+  /** What lies below a prefix, which is empty or ends with a slash. */
+  const below = (prefix: string): FileStore.Place => {
     const pathOf = (name: string) =>
       `${root}/${pipe(`${prefix}${name}`, String.split("/"), Array.map(encoded), Array.join("/"))}`;
 
@@ -116,14 +121,14 @@ export const bucketOf = Effect.fnUntraced(function* (client: HttpClient.HttpClie
     /** Asks for something whose answer is short. */
     const ask = (method: Method, path: string, query: Query, body?: Uint8Array) =>
       requestOf(method, path, query, body).pipe(
-        Effect.flatMap((request) => exchange(client, request)),
-        Effect.filterOrElse(isSuccess, failed),
+        Effect.flatMap((request) => Http.exchange(client, request)),
+        Effect.filterOrElse(Http.isSuccess, failed),
       );
 
     const begin = (path: string) =>
       Effect.flatMap(ask("POST", path, [["uploads", ""]]), (answer) =>
         rootOf("InitiateMultipartUploadResult", answer).pipe(
-          Effect.flatMap((started) => Schema.decodeUnknownEffect(Started)(contentOf(started))),
+          Effect.flatMap((started) => Schema.decodeUnknownEffect(Started)(Xml.contentOf(started))),
           Effect.map(({ UploadId }) => UploadId),
           Effect.catch(senseless),
         ),
@@ -142,14 +147,15 @@ export const bucketOf = Effect.fnUntraced(function* (client: HttpClient.HttpClie
         Effect.flatMap(({ headers }) =>
           Option.match(Option.fromNullishOr(headers["etag"]), {
             onNone: senseless,
-            onSome: (tag) => Effect.succeed(element("Part", element("PartNumber", `${number}`), element("ETag", tag))),
+            onSome: (tag) =>
+              Effect.succeed(Xml.element("Part", Xml.element("PartNumber", `${number}`), Xml.element("ETag", tag))),
           }),
         ),
       );
 
-    const complete = (path: string, uploadId: string, sent: ReadonlyArray<Xml.Element>) =>
+    const complete = (path: string, uploadId: string, sent: ReadonlyArray<Document.Element>) =>
       // A document of its own making is always well-formed.
-      Effect.orDie(write(element("CompleteMultipartUpload", ...sent))).pipe(
+      Effect.orDie(Xml.write(Xml.element("CompleteMultipartUpload", ...sent))).pipe(
         Effect.flatMap((document) => ask("POST", path, [["uploadId", uploadId]], utf8(document))),
         // The service may fail after it has begun to answer, and then says so in an answer of success.
         Effect.flatMap((finished) =>
@@ -160,7 +166,7 @@ export const bucketOf = Effect.fnUntraced(function* (client: HttpClient.HttpClie
         ),
       );
 
-    const put: Place["write"] = (name, content) =>
+    const put: FileStore.Place["write"] = (name, content) =>
       Effect.gen(function* () {
         const path = pathOf(name);
         const upload = yield* Ref.make(Option.none<string>());
@@ -182,7 +188,7 @@ export const bucketOf = Effect.fnUntraced(function* (client: HttpClient.HttpClie
           });
         const writing = Effect.gen(function* () {
           const last = yield* Stream.runFoldEffect(
-            partsOf(content),
+            FileStore.inParts(content, partSize),
             (): Writing => ({ held: Option.none(), sent: [], size: 0 }),
             (before, bytes) =>
               Effect.map(flushed(before), (sent) => ({
@@ -226,14 +232,16 @@ export const bucketOf = Effect.fnUntraced(function* (client: HttpClient.HttpClie
         Effect.flatMap((answer) =>
           Effect.gen(function* () {
             const result = yield* rootOf("ListBucketResult", answer);
-            const { IsTruncated, NextContinuationToken } = yield* Schema.decodeUnknownEffect(Page)(contentOf(result));
+            const { IsTruncated, NextContinuationToken } = yield* Schema.decodeUnknownEffect(Page)(
+              Xml.contentOf(result),
+            );
             const entries = yield* Schema.decodeUnknownEffect(Schema.Array(Entry))(
               Array.map(
-                Array.filter(elementsIn(result), ({ name }) => name === "Contents"),
-                contentOf,
+                Array.filter(Xml.elementsIn(result), ({ name }) => name === "Contents"),
+                Xml.contentOf,
               ),
             );
-            const listed = Array.flatMap(entries, ({ Key, LastModified, Size }): ReadonlyArray<Listed> => {
+            const listed = Array.flatMap(entries, ({ Key, LastModified, Size }): ReadonlyArray<FileStore.Listed> => {
               const name = String.slice(prefix.length)(Key);
               // What lies deeper belongs to something else.
               return String.startsWith(prefix)(Key) && !String.includes("/")(name)
@@ -253,7 +261,7 @@ export const bucketOf = Effect.fnUntraced(function* (client: HttpClient.HttpClie
       write: put,
       read: (name) =>
         requestOf("GET", pathOf(name), []).pipe(
-          Effect.flatMap((request) => opened(client, request)),
+          Effect.flatMap((request) => Http.opened(client, request)),
           Effect.flatMap((answer) =>
             Result.isSuccess(answer) ? Effect.succeed(answer.success) : failed(answer.failure),
           ),
@@ -264,4 +272,9 @@ export const bucketOf = Effect.fnUntraced(function* (client: HttpClient.HttpClie
       rights: { write: "s3:PutObject", read: "s3:GetObject", list: "s3:ListBucket", remove: "s3:DeleteObject" },
     };
   };
+
+  const start = bucket.prefix === "" ? "" : `${withoutEnd(bucket.prefix)}/`;
+  return { ...below(start), folder: (name) => below(`${start}${name}/`) } satisfies FileStore.FileStore;
 });
+
+export const s3 = FileStore.make({ settings, where: ["bucket", "prefix"], open });

@@ -172,6 +172,7 @@ export const titles = {
   Captcha: "Bot protection",
   Application: "Application",
   NewApplication: "New application",
+  Decisions: "Decisions by plugins",
   Plugins: "Plugins",
   MailTemplates: "Email templates",
   MailDomains: "Sender domains",

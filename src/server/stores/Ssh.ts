@@ -11,10 +11,10 @@ import ssh2, { type FileEntryWithStats, type SFTPWrapper } from "ssh2";
 
 import type { SftpTarget } from "#domain/Backups";
 
+import type { Listed, Place } from "../modules/FileStore.ts";
 import { ModuleError, refused, unreachable } from "../modules/ModuleError.ts";
 import * as Outages from "../Outages.ts";
 import { Sftp } from "./Sftp.ts";
-import type { Listed, Place } from "./Storage.ts";
 
 /** In bytes. SFTP servers take at least as much in one request. */
 const pieceSize = 32 * 1024;

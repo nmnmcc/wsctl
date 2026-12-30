@@ -263,7 +263,6 @@ export const ProgramRule = Schema.Literals([
   "no_role_there",
   /** An account is no way in on the day on which the service of the company does not answer. */
   "emergency_unfit",
-  "captcha_incomplete",
   "change_billed",
   "phone_pin_off",
   "phone_pin_wrong",
@@ -353,6 +352,7 @@ export const ProgramRule = Schema.Literals([
   "price_notice_again",
   "price_notice_short",
   "price_changed",
+  "decision_failed",
   /** The operator does not sell to private customers there. */
   "country_not_served",
   "price_not_held",
@@ -526,6 +526,7 @@ export class Refused extends Schema.TaggedError<Refused, { readonly brand: uniqu
 ) {
   override readonly [ErrorReporter.ignore] = true;
 }
+export const isRefused = Schema.is(Refused);
 
 /** The key of a call came with another one before. */
 export class Reused extends Schema.TaggedError<Reused, { readonly brand: unique symbol }>()("Reused", spoken, {

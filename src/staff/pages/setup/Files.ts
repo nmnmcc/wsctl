@@ -1,5 +1,5 @@
-/** Where files are kept: on this server, or in buckets of object stores, chosen for each kind of file. */
-import { Array, Number, Option, Schema, Struct } from "effect";
+/** Where files are kept: on this server, or in stores at a service, chosen for each kind of file. */
+import { Array, Number, Option, pipe, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -18,8 +18,8 @@ import { Breaking } from "#components/Show";
 import { ScanBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
-import { gathered } from "#domain/Completed";
 import { StoreId } from "#domain/Ids";
+import { blankSettings, type FileStoreView } from "#domain/Modules";
 import type { Page as PageOf } from "#domain/Page";
 import { StoredAs } from "#domain/StoredFile";
 import {
@@ -35,6 +35,7 @@ import {
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
+import { brought, ModuleFields } from "../../ModuleFields.ts";
 import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -97,40 +98,26 @@ class ReleaseFile extends UiHttpApi.CommandService<ReleaseFile>()("staff/Release
   endpoint: "releaseFile",
 }) {}
 
-/** Both forms hold the same. A bucket and where in it the files lie are chosen once, and a secret is only sent to change it. */
-const StoreValues = Schema.Struct({
-  ...StoreEdit.fields,
-  bucket: StoreInput.fields.bucket,
-  prefix: StoreInput.fields.prefix,
-});
-type Values = typeof StoreValues.Encoded;
-
-const AddForm = Form.make("AddForm", {
-  input: gathered(StoreValues, StoreInput),
-  command: AddStore,
-  args: (payload) => ({ payload }),
-});
+const AddForm = Form.make("AddForm", { input: StoreInput, command: AddStore, args: (payload) => ({ payload }) });
 const EditForm = Form.about("EditForm", StoreId, {
-  input: StoreValues,
+  input: StoreEdit,
   command: EditStore,
-  args: (values, id) => ({ params: { id }, payload: Struct.omit(values, ["bucket", "prefix"]) }),
-  forget: (values) => Struct.omit(values, ["secretKey"]),
+  args: (payload, id) => ({ params: { id }, payload }),
+  // Once they are stored, the secrets are not needed here any more.
+  forget: (values) => ({ ...values, settings: Record.filter(values.settings, Predicate.not(Redacted.isRedacted)) }),
 });
 const HomesForm = Form.make("HomesForm", { input: Homes, command: SaveHomes, args: (payload) => ({ payload }) });
 
-const filled = Form.filled(StoreValues);
-const blank: Values = {
-  name: "",
-  endpoint: "",
-  region: "",
-  pathStyle: false,
-  accessKey: "",
-  bucket: "",
-  prefix: "",
-};
+const isWhere = ({ where }: FileStoreView, name: string) => Array.contains(where, name);
 
-/** Where in a bucket the files lie, as the services write it. */
-const placeOf = ({ bucket, prefix }: Pick<Values, "bucket" | "prefix">) => `${bucket}/${prefix}`;
+/** Where at its service the files of a store lie, such as `bucket/prefix`. */
+const placeOf = ({ service, settings }: StoreView) =>
+  pipe(
+    Array.map(service.where, (name) => settings?.[name]),
+    Array.filter(Predicate.isString),
+    Array.filter(String.isNonEmpty),
+    Array.join("/"),
+  );
 
 const encodedHomes = Form.filled(Homes);
 const homesOf = ({ kinds }: FilesView) =>
@@ -145,26 +132,72 @@ const homesOf = ({ kinds }: FilesView) =>
     ),
   );
 
+/** What a new store asks for: at which service it is, and what that has to be told. */
+const NewStoreInputs = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  { setup }: StaffTexts,
+  services: ReadonlyArray<FileStoreView>,
+  form: Fields.Parts<typeof StoreInput.Encoded>,
+) => {
+  const fields = Fields.of(h, words, form);
+  const own = setup.files;
+  const { value } = form.whole;
+  const blankOf = (service: string) =>
+    blankSettings(
+      Option.match(
+        Array.findFirst(services, ({ name }) => name === service),
+        { onNone: () => [], onSome: Struct.get("fields") },
+      ),
+    );
+  return fields.form(
+    fields.select(
+      {
+        path: "service",
+        value: value.service,
+        set: (service) => ({ ...value, service, settings: blankOf(service) }),
+      },
+      {
+        label: own.service,
+        options: Array.map(services, ({ label, name }) => ({ value: name, label: words.translate(label) })),
+      },
+    ),
+    fields.text(fields.cell("name"), { label: setup.name }),
+    ...Array.map(
+      Array.filter(services, ({ name }) => name === value.service),
+      (service) =>
+        h.div
+          .key(service.name)
+          .children(ModuleFields(h, fields, fields.cell("settings"), { inputs: brought(words, service.fields) })),
+    ),
+    fields.finish(words.messages.common.save, StaffRoute.Files.href()),
+  );
+};
+
+/** What can be changed of a store. Where its files lie is only shown, as long as anybody can read it. */
 const StoreInputs = <M>(
   h: Html.H<M>,
   words: Wording,
   { setup }: StaffTexts,
-  form: Fields.Parts<Values>,
-  isNew: boolean,
+  store: StoreView,
+  form: Fields.Parts<typeof StoreEdit.Encoded>,
 ) => {
   const fields = Fields.of(h, words, form);
-  const own = setup.files;
-  const { bucket, prefix } = form.whole.value;
+  const { settings } = form.whole.value;
+  const { service } = store;
+  const isLost = store.settings === null;
+  // What is stored was entered for the server that stood there, so another one needs its own.
+  const isElsewhere = Array.some(
+    service.fields,
+    ({ input, name }) => input._tag === "Address" && settings[name] !== store.settings?.[name],
+  );
   return fields.form(
     fields.text(fields.cell("name"), { label: setup.name }),
-    fields.text(fields.cell("endpoint"), { label: own.endpoint, hint: own.endpointHint, type: "url" }),
-    fields.text(fields.cell("region"), { label: own.region, hint: own.regionHint }),
-    isNew && fields.text(fields.cell("bucket"), { label: own.bucket }),
-    isNew && fields.text(fields.cell("prefix"), { label: own.prefix, hint: own.prefixHint }),
-    !isNew && h.p.class("faint").children(own.where(placeOf({ bucket, prefix }))),
-    fields.checkbox(fields.cell("pathStyle"), { label: own.pathStyle }),
-    fields.text(fields.cell("accessKey"), { label: own.accessKey, autocomplete: "off" }),
-    fields.secret(fields.cell("secretKey"), { label: own.secretKey, isStored: !isNew }),
+    !isLost && h.p.class("faint").children(setup.files.where(placeOf(store))),
+    ModuleFields(h, fields, fields.cell("settings"), {
+      inputs: Array.filter(brought(words, service.fields), ({ name }) => isLost || !isWhere(service, name)),
+      stored: isElsewhere ? [] : store.secrets,
+    }),
     fields.finish(words.messages.common.save, StaffRoute.Files.href()),
   );
 };
@@ -285,7 +318,8 @@ export const Files = Html.component({
           h.section.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.files, (files) => {
-              const { kinds, scanner, stores } = files;
+              const { kinds, scanner, services, stores } = files;
+              const offered = Array.filter(services, ({ enabled }) => enabled);
               const moving = Array.filter(kinds, ({ elsewhere }) => elsewhere > 0);
               const sumOf = (what: "bytes" | "elsewhere" | "files") =>
                 Number.sumAll(Array.map(kinds, Struct.get(what)));
@@ -300,19 +334,32 @@ export const Files = Html.component({
                   adding: {
                     title: own.add,
                     form: () =>
-                      AddForm(h, {
-                        props: { subject: null, initial: blank },
-                        onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => StoreInputs(h, words, texts, form, true),
+                      Array.match(offered, {
+                        onEmpty: () => h.p.children(own.noService),
+                        onNonEmpty: ([first]) =>
+                          AddForm(h, {
+                            props: {
+                              subject: null,
+                              initial: { name: "", service: first.name, settings: blankSettings(first.fields) },
+                            },
+                            onEmit: { Sent: () => Message.Saved() },
+                            view: (form) => NewStoreInputs(h, words, texts, offered, form),
+                          }),
                       }),
                   },
                   changing: {
                     title: own.edit,
                     form: (store: StoreView) =>
                       EditForm(h, {
-                        props: { subject: store.id, initial: filled(Struct.omit(store, ["id", "files"])) },
+                        props: {
+                          subject: store.id,
+                          initial: {
+                            name: store.name,
+                            settings: store.settings ?? blankSettings(store.service.fields),
+                          },
+                        },
                         onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => StoreInputs(h, words, texts, form, false),
+                        view: (form) => StoreInputs(h, words, texts, store, form),
                       }),
                   },
                 }),
@@ -386,7 +433,7 @@ export const Files = Html.component({
                 Part(
                   h,
                   {
-                    title: own.buckets,
+                    title: own.stores,
                     more:
                       stores.length > 0 &&
                       Opening(h, {
@@ -410,8 +457,14 @@ export const Files = Html.component({
                         cell: ({ id, name }) =>
                           h.a.attr("href", StaffRoute.Files.href({ search: { edit: id } })).children(name),
                       },
-                      { name: own.bucket, cell: placeOf },
-                      { name: own.endpoint, cell: ({ endpoint }) => endpoint.host },
+                      {
+                        name: own.service,
+                        cell: ({ service }) => words.translate(service.label),
+                      },
+                      {
+                        name: own.location,
+                        cell: (store) => Breaking(h, placeOf(store)),
+                      },
                       {
                         name: own.files,
                         isNumber: true,

@@ -59,7 +59,7 @@ Once a day, from the **Time of the daily work** on, wsctl does this, in this ord
 46. closes the accounts whose [day](billing.md#closing-an-account) has come and in which nothing runs any more,
 47. [erases](security.md#erasing-a-customer) closed accounts on the day that you chose, and inactive and closed ones in which
     nobody has paid for long, if you have set that,
-48. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
+48. removes files that belong to nothing, in every [file store](#where-files-are-kept) as well,
 49. takes up moves of files that stopped,
 50. makes a [backup](#backups-by-wsctl), if you have set where they go and no hour of their own for them.
 
@@ -492,7 +492,7 @@ left [at a registrar](integrations.md#what-is-left-at-a-registrar) than the next
 somebody who may do everything signs in with a password alone. It also looks at what wsctl
 stands on:
 
-- no file can be stored where [new files go](#where-files-are-kept), on this server or in a bucket,
+- no file can be stored where [new files go](#where-files-are-kept), on this server or in a file store,
 - a variable begins with `WSCTL_` and wsctl does not know it, as it is misspelt,
 - less than a tenth of the disk is free that has `WSCTL_DATA_DIR`,
 - the mail server in `WSCTL_SMTP_HOST` does not let wsctl in,
@@ -542,7 +542,7 @@ Addresses are there without what is behind the question mark, and scripts and st
 after `serve` changes how much is written.
 
 What does not answer is in the log with one sentence that says what to do about it, whether it is the database, a panel, a
-mail server or a bucket. The sentence comes again every minute in which somebody needs it in vain, and at last how long it took:
+mail server or a file store. The sentence comes again every minute in which somebody needs it in vain, and at last how long it took:
 
 ```text
 timestamp=2026-12-20T13:44:02.118Z level=ERROR fiber=#62 message="The database cannot be used at 127.0.0.1:5432 (connect ECONNREFUSED 127.0.0.1:5432). Start PostgreSQL there, or correct WSCTL_DATABASE_URL."
@@ -847,30 +847,38 @@ returns of its days as well.
 ## Where files are kept
 
 Files of tickets, of canned replies and of projects, attachments of mails, files to download, pictures, files of accounts, pictures of
-staff, and the logos and fonts of the look lie on the machine in `WSCTL_DATA_DIR`, until you choose a bucket for them on
-**Settings → File storage**. Any object store that speaks the API of Amazon S3 will do: S3 itself, MinIO, Ceph,
-Backblaze B2, Cloudflare R2, Wasabi and others. wsctl signs its requests as AWS describes it for Signature Version 4,
-and sends files larger than 8 MiB in parts.
+staff, and the logos and fonts of the look lie on the machine in `WSCTL_DATA_DIR`, until you choose a file store for them on
+**Settings → File storage**. A file store is a place at a service that keeps files. You can have as many as you like, at one
+service or at several:
 
-A bucket needs the address of the service, its region (most services without regions take `us-east-1`), the name of the
-bucket, and keys that may write, read, list and delete there. Most services other than AWS want **Bucket in the path**.
-With a **Name prefix** such as `wsctl/`, the bucket can hold other things too. The bucket and the prefix stay as they
-are once saved, since the files are there. Before wsctl saves a bucket, it writes a file there, reads it back, lists the
-bucket and removes the file. If the service does not allow one of these, the page says which one, and what the right to it is
-called, such as `s3:ListBucket`. The secret key is [sealed with your key](configuration.md#the-secret-key). All of this
+- **Amazon S3 and compatible**: S3 itself, and whatever speaks its API, such as Ceph, Garage, Backblaze B2, Cloudflare R2, Wasabi and
+  others. It needs the address of the service, its region (most services without regions take `us-east-1`), the name of
+  the bucket, and keys that may write, read, list and delete there. Most services other than AWS want **Bucket in the path**.
+- **Azure Blob Storage**: it needs the address of the Blob service, the storage account with one of its keys, and the
+  container.
+
+Others come with [plugins](plugins.md#a-service-that-keeps-files). Files larger than 8 MiB are sent in parts.
+With a **Name prefix** such as `wsctl/`, a bucket or a container can hold other things too. Both stay as they
+are once saved, since the files are there. Before wsctl saves a file store, it writes a file there, reads it back, lists
+the files and removes it. If the service does not allow one of these, the page says which one, and what the right to it is
+called, such as `s3:ListBucket`. What you enter is [sealed with your key](configuration.md#the-secret-key). If you change the address
+of the service, enter the key anew: wsctl sends none to a server for which it was not entered. All of this
 needs a role with **Everything**.
 
-Each kind of file has one home: this server or a bucket. New files go there at once. Those that lie elsewhere follow in
+If you switch off the plugin of a service, the files that lie there can still be read, and new ones go there as before. Only
+new file stores can no longer be added. A plugin cannot be removed while there is a file store at its service.
+
+Each kind of file has one home: this server or a file store. New files go there at once. Those that lie elsewhere follow in
 the background, twenty at a time. Each is copied first, then its record says where it is, and only then is the old copy
 removed, so a move that breaks off loses nothing. The page has the number and the size of each kind, and a bar for each that moves. A file that
 cannot be moved is tried again like all [work in the background](#work-in-the-background), and is then in **Operations →
 Status → Health**. **Move again** on the page, or the next daily work, goes on from where it stopped.
 
-Let wsctl have the bucket, or at least its name prefix, to itself. The daily work removes what nobody refers to there
+Let wsctl have the place, or at least its name prefix, to itself. The daily work removes what nobody refers to there
 after a day, among the names that wsctl gives, which look like `0190a9b8-6c1e-7f3a-9d2b-4e5f60718293`. Other names it
-leaves alone. A bucket can only be removed when no file lies in it and no kind goes into it.
+leaves alone. A file store can only be removed when no file lies in it and no kind goes into it.
 
-With every kind in a bucket, processes on [several machines](#several-processes) need no directory that they share.
+With every kind in a file store, processes on [several machines](#several-processes) need no directory that they share.
 
 ### A virus scanner
 
@@ -928,7 +936,7 @@ Three things belong together:
 
 1. **The database.** It has everything but the files.
 2. **The directory `attachments` in `WSCTL_DATA_DIR`**, with the files of tickets and projects, attachments of mails, the files that customers
-   can download, pictures, and the logos and fonts of the look. Files in [buckets](#where-files-are-kept) are not there:
+   can download, pictures, and the logos and fonts of the look. Files in [file stores](#where-files-are-kept) are not there:
    keep copies of them as the service allows, many keep versions of what is changed or deleted.
 3. **The secret key.** Keep it somewhere else than the other two, since with all three one can read the passwords of your
    panels.
@@ -936,7 +944,7 @@ Three things belong together:
 ### Backups by wsctl
 
 On **Operations → Status → Backups**, wsctl makes a backup of the first two once a day, after the daily work or at an hour that you choose, and sends
-it to a server by SFTP, into a bucket of the [file storage](#where-files-are-kept) or [into a directory](#into-a-directory). **Settings** on that page says
+it to a server by SFTP, into a [file store](#where-files-are-kept) or [into a directory](#into-a-directory). **Settings** on that page says
 where they go. Before wsctl saves it, it writes a file there, reads it, lists it and removes it again, and **Test**
 does the same without saving. wsctl keeps each backup for as many days as you choose, and the newest in any
 case. If you make copies in another way, choose **By other means** there: then nobody is told any more that there are none, and
@@ -953,8 +961,8 @@ A backup is one tar archive, named after the moment at which it was made, such a
 
 - `database.dump` is the whole database as `pg_dump --format=custom --no-owner` writes it. It holds everything: customers,
   invoices, tickets, the hashes of passwords, and the secrets that wsctl keeps sealed, such as the passwords of panels and
-  the keys of payment providers and buckets.
-- `attachments/` holds the files that lie on this server. Files in buckets are not in it.
+  the keys of payment providers and file stores.
+- `attachments/` holds the files that lie on this server. Files in file stores are not in it.
 
 It does not hold the [secret key](configuration.md#the-secret-key). Without the key, the sealed secrets in a backup cannot be read; with the key and a backup,
 anybody can read them. So keep the key elsewhere, and guard the backups as you guard the server.
@@ -963,8 +971,8 @@ wsctl has [`pg_dump`](installation.md#what-you-need) make the dump. It gets the 
 
 For SFTP, wsctl signs in with a key of its own. **Create key** shows the line that goes into `~/.ssh/authorized_keys` of
 the user on that server. Enter the fingerprint of the server as `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` shows
-it there, so that the backups reach no other server. The folder has to exist. In a bucket, backups lie under `backups/`
-after the name prefix of the bucket, apart from the files of wsctl. That bucket cannot be removed while backups go
+it there, so that the backups reach no other server. The folder has to exist. In a file store, backups lie in a folder `backups`
+after the name prefix, apart from the files of wsctl. That file store cannot be removed while backups go
 there.
 
 A backup that fails is tried again like all [work in the background](#work-in-the-background), and is then in
@@ -1218,7 +1226,7 @@ requests among them. What they must agree on is in the database:
 
 Two things are for each process itself. It opens its [own connections](configuration.md#the-database). And on several machines,
 `WSCTL_DATA_DIR` has to be one directory that all of them share, unless every kind of file lies in a
-[bucket](#where-files-are-kept).
+[file store](#where-files-are-kept).
 
 For an update, migrate once, while they run. Each of them then [ends by itself](#updates), and starts again as the new version.
 

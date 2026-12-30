@@ -108,7 +108,7 @@ export const assortment = Effect.gen(function* () {
       ),
     })),
     extensions: yield* Effect.forEach(
-      yield* Store.extensionsFor({ ...buyer, prices: undefined, country: null }),
+      yield* Store.extensionsFor({ ...buyer, prices: undefined, taxedIn: null }),
       (offered) => {
         const { extension } = offered;
         const registrar = Option.getOrNull(HashMap.get(registrars, extension));

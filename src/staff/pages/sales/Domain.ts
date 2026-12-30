@@ -28,6 +28,7 @@ import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { DecisionsOf } from "../logs/DecisionParts.ts";
 import { MailBadge } from "../logs/MailParts.ts";
 import { DomainForms } from "./DomainForms.ts";
 import { headOf, HostLines } from "./DomainFrame.ts";
@@ -212,6 +213,7 @@ export const Domain = Html.component({
                   ],
                 },
                 phase !== null && LatePrices(h, words, domain.late, phase),
+                DecisionsOf(h, { props: { kind: "Domain", id } }),
                 Array.contains(actions, "sync")
                   ? DomainRegistry(h, { props: domain })
                   : // Without a registrar that tells them, there is only what staff have noted.

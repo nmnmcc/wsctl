@@ -173,6 +173,7 @@ export const titles: StaffTexts["titles"] = {
   Captcha: "ボット対策",
   Application: "アプリケーション",
   NewApplication: "新しいアプリケーション",
+  Decisions: "プラグインによる決定",
   Plugins: "プラグイン",
   MailTemplates: "メールテンプレート",
   MailDomains: "送信元ドメイン",

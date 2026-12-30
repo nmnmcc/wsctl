@@ -15,7 +15,7 @@ import * as Withdrawals from "#server/Withdrawals";
 
 import * as World from "../support/world.ts";
 
-const inUse = Modules.saveAssessor({
+const inUse = Modules.save("assessor", {
   name: "minfraud",
   enabled: true,
   settings: { accountId: "42", licenseKey: "a1b2", service: "factors", limit: 20 },

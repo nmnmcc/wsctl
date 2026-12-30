@@ -573,7 +573,7 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("An e-invoice", (it
 });
 
 /** The access point of the operator, in use. */
-const accessPoint = Modules.saveAccessPoint({
+const accessPoint = Modules.save("accessPoint", {
   name: "einvoicebe",
   enabled: true,
   settings: { apiKey: Redacted.make("api-1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d") },

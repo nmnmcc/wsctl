@@ -14,7 +14,7 @@ export const rule: Messages["rule"] = {
   admins_emergency_account:
     "Au moins un compte de secours avec tous les droits et la connexion en deux étapes nécessaire",
   roles_name_taken: "Nom déjà utilisé par un autre rôle",
-  stores_name_taken: "Nom déjà utilisé par un autre compartiment",
+  stores_name_taken: "Nom déjà utilisé par un autre espace de stockage",
   currencies_pkey: "Devise déjà dans la liste",
   currencies_one_default: "Devise par défaut déjà définie",
   currencies_default_stays: "Aucune autre devise par défaut",
@@ -271,7 +271,6 @@ export const rule: Messages["rule"] = {
   elsewhere_other: "Autre compte utilisé auprès du service",
   no_role_there: "Compte professionnel dans aucun groupe ayant un rôle ici",
   emergency_unfit: "Tous les droits et la connexion en deux étapes nécessaires pour un compte de secours",
-  captcha_incomplete: "Clé de site ou clé secrète manquante",
   phone_pin_off: "Codes téléphoniques désactivés",
   phone_pin_wrong: "Code téléphonique erroné",
   module_refused:
@@ -369,6 +368,7 @@ export const rule: Messages["rule"] = {
   price_notice_short: "Clients prévenus trop tard",
   price_notice_again: "Clients déjà prévenus ; un nouvel e-mail est nécessaire",
   price_changed: "Prix modifié entre-temps",
+  decision_failed: "Prix impossible à calculer pour le moment",
   country_not_served: "Commandes depuis ce pays uniquement avec un numéro de TVA confirmé",
   price_not_held: "Prix variable d’un jour à l’autre, donc pas de devis possible",
   price_guaranteed: "Prix garanti, donc pas de hausse",

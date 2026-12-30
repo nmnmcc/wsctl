@@ -248,7 +248,9 @@ const agreedPrice = Effect.fnUntraced(function* (
   const agreed = { price, isNew: price !== service.recurringAmount };
   if (agreed.isNew || isGuaranteed(service, start)) return agreed;
   if (product === undefined || Predicate.isNull(service.promotionId)) return agreed;
-  const listed = yield* Pricing.list(product, buyer, { ...service, has: service.choices }).pipe(
+  const { choices, regularPrice } = service;
+  const fees = regularPrice === null ? null : { price: regularPrice, setup: Amount.zero };
+  const listed = yield* Pricing.list(product, buyer, { ...service, has: choices, fees }).pipe(
     Effect.asSome,
     // The product is not sold like this any more.
     Effect.catchTag("Refused", () => Effect.succeedNone),

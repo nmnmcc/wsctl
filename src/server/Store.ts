@@ -121,8 +121,8 @@ export interface Visitor extends ListLook {
 /** Whoever looks at prices, and how these are listed for them. */
 interface Viewer extends Pricing.Buyer {
   readonly prices: ListLook["prices"];
-  /** Where a visitor is taken to be for the taxes. */
-  readonly country: CountryCode | null;
+  /** The country whose taxes a visitor sees. Those of a customer follow from the account. */
+  readonly taxedIn: CountryCode | null;
 }
 
 interface Shopper {
@@ -150,7 +150,7 @@ export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       read.query.customers.findFirst({ where: { id: customerId }, with: { money: true } }),
     );
     return {
-      buyer: { ...(yield* Pricing.buyerOf({ ...customer, language })), prices, country: null },
+      buyer: { ...(yield* Pricing.buyerOf({ ...customer, language })), prices, taxedIn: null },
       currency: Struct.pick(money, ["code", "decimals"]),
     } satisfies Shopper;
   }
@@ -172,6 +172,7 @@ export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       seesHidden: false,
       prices,
       country: place,
+      taxedIn: place,
     },
     currency,
   } satisfies Shopper;
@@ -207,8 +208,8 @@ const listed = (
 };
 
 /** What the reader is told of the taxes on what is listed. */
-const taxesFor = ({ country, prices, taxes, wording }: Viewer, what: ReadonlyArray<Tax.Taxable>): ListedTaxes => ({
-  country,
+const taxesFor = ({ prices, taxedIn, taxes, wording }: Viewer, what: ReadonlyArray<Tax.Taxable>): ListedTaxes => ({
+  country: taxedIn,
   areIncluded: prices === undefined ? taxes.inclusive : prices === "with_taxes",
   kinds: pipe(
     Array.filter(what, Struct.get("taxable")),
@@ -1092,5 +1093,5 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
   const rule = WithdrawalRights.ruleOf(settings, who);
   const quoted = yield* CartQuotes.quoteOf(cart, renewals, buyer, currency, taxId, seesCredit, rule);
   if (!isUndecided) yield* noteRefusal(quoted.promotion);
-  return { ...quoted, taxedIn: buyer.country } satisfies CartQuote;
+  return { ...quoted, taxedIn: buyer.taxedIn } satisfies CartQuote;
 });
