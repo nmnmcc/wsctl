@@ -534,14 +534,20 @@ export const staffPlans = Effect.fn("Upgrades.staffPlans")(function* (id: Servic
   } satisfies StaffPlans;
 });
 
-/** Withdraws the changes of a service that wait for payment. One that was made stays, and is owed for. */
-export const withdraw = Effect.fn("Upgrades.withdraw")(function* (id: ServiceId) {
+/**
+ * Withdraws the changes of a service that wait for payment. One that was made stays, and is owed for. Why that is so is on the
+ * credit note: somebody wanted it, or nobody has paid in the time for which the change had its price.
+ */
+export const withdraw = Effect.fn("Upgrades.withdraw")(function* (
+  id: ServiceId,
+  reason: "changeWithdrawn" | "neverPaid",
+) {
   const lines = Array.filter(
     yield* Services.unpaidLines(id),
     (line) => line.kind === "upgrade" && !Services.isMade(line),
   );
   const { messages } = yield* accountWording;
-  yield* Invoices.unbill(lines, messages.invoice.changeWithdrawn);
+  yield* Invoices.unbill(lines, messages.invoice[reason]);
   return Array.isReadonlyArrayNonEmpty(lines);
 });
 
@@ -551,7 +557,7 @@ export const giveUp = Effect.fn("Upgrades.giveUp")(function* (id: ServiceId) {
   const planned = yield* plannedOf(id);
   if (planned !== undefined && isBilled(planned, service)) return yield* Ledger.refuse("change_billed");
   const wasPlanned = yield* PlannedChanges.giveUp(id);
-  const wasOrdered = yield* withdraw(id);
+  const wasOrdered = yield* withdraw(id, "changeWithdrawn");
   return wasPlanned || wasOrdered
     ? yield* auditAccount({ _tag: "ChangeWithdrawn", ...(yield* Services.reference(service)) })
     : yield* new NotFound();
@@ -759,7 +765,7 @@ const exchangeOf = ({ product: old, service }: Situation, { product, ...wanted }
 const enter = Effect.fnUntraced(function* (situation: Situation, wanted: Priced, starts: ChangeStart) {
   const writer = yield* Writer;
   const { service } = situation;
-  yield* withdraw(service.id);
+  yield* withdraw(service.id, "changeWithdrawn");
   yield* PlannedChanges.giveUp(service.id);
   const { id } = yield* known(
     first(

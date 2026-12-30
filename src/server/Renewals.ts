@@ -908,7 +908,9 @@ export const prepare = Effect.fn("Renewals.prepare")(function* ({
   renewals,
   renewedServices,
 }: Pick<PricedCart, "renewals" | "renewedServices">) {
-  yield* Effect.forEach(renewedServices, ({ service }) => Upgrades.withdraw(service.id), { discard: true });
+  yield* Effect.forEach(renewedServices, ({ service }) => Upgrades.withdraw(service.id, "neverPaid"), {
+    discard: true,
+  });
   yield* keepPrices(renewedServices);
   yield* take(renewals);
 });
@@ -949,7 +951,7 @@ const serviceLines = Effect.fnUntraced(function* (
   periods: Array.NonEmptyReadonlyArray<Cycle.Period>,
 ) {
   // What waits for payment was priced for the period that ends now.
-  yield* Upgrades.withdraw(service.id);
+  yield* Upgrades.withdraw(service.id, "neverPaid");
   yield* withdrawAhead(service);
   const endsOn = yield* Services.lastDayOf(service);
   const end = Array.lastNonEmpty(periods).end;
@@ -1309,7 +1311,7 @@ export const moveDueDays = Effect.fn("Renewals.moveDueDays")(function* (id: Serv
   yield* Effect.forEach(
     moved,
     Effect.fnUntraced(function* ({ service }) {
-      yield* Upgrades.withdraw(service.id);
+      yield* Upgrades.withdraw(service.id, "neverPaid");
       if (!isBilled) return yield* Services.revise(service, Services.dueOn(day));
       yield* Services.update(service.id, { nextInvoice: day });
       if (Predicate.isNotNull(service.nextInvoice)) yield* PlannedChanges.bring(service.id, service.nextInvoice, day);
