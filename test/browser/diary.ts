@@ -103,8 +103,15 @@ const busyWith = Effect.fnUntraced(function* (session: CDPSession) {
 const look = `[document.querySelector("#early") === null ? "taken over" : "not taken over", document.readyState,
   document.body.innerText.slice(0, ${most.text})].join("; ")`;
 
-/** Tells what a page did and how it is if the test fails that it is open for. */
-export const telling = Effect.fnUntraced(function* (page: Page, requests: MutableRef.MutableRef<Requests>) {
+/**
+ * Tells what a page did and how it is if the test fails that it is open for. While a debugger is there, a browser makes all
+ * scripts anew for each page that a window shows, so that a window for many pages is better off without.
+ */
+export const telling = Effect.fnUntraced(function* (
+  page: Page,
+  requests: MutableRef.MutableRef<Requests>,
+  isForMany: boolean,
+) {
   const deeds = Array.empty<string>();
   const begun = performance.now();
   const note = (deed: string) => void deeds.push(`${Math.round(performance.now() - begun)} ms: ${deed}`);
@@ -117,7 +124,7 @@ export const telling = Effect.fnUntraced(function* (page: Page, requests: Mutabl
   page.on("response", (response) => {
     if (response.status() >= 400) note(`gets ${response.status()} from ${response.url()}`);
   });
-  const session = yield* debuggerOf(page);
+  const session = isForMany ? Option.none() : yield* debuggerOf(page);
   yield* Effect.addFinalizer((exit) =>
     Effect.gen(function* () {
       if (Exit.isSuccess(exit) || page.isClosed()) return;

@@ -11,7 +11,6 @@ allowBuilds:
   ssh2: false
 
 catalog:
-  "@axe-core/playwright": ^4.14.1
   "@effect/docgen": ^4.2.2
   "@effect/platform-browser": ^4.2.2
   "@effect/platform-node": ^4.2.2
@@ -33,6 +32,7 @@ catalog:
   drizzle-kit: 1.0.0-rc.6
   drizzle-orm: 1.0.0-rc.6
   effect: ^4.2.2
+  axe-core: ^4.14.1
   country-to-currency: ^3.0.2
   dns-packet: ^5.6.1
   fontkit: ^3.1.1
