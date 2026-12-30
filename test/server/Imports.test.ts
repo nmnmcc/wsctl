@@ -45,6 +45,7 @@ import * as Merging from "#server/Merging";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Reports from "#server/Reports";
 import { Vault } from "#server/security/Vault";
+import * as Sequences from "#server/Sequences";
 import * as Staff from "#server/Staff";
 
 import { jsonOf, origin } from "../support/calls.ts";
@@ -588,6 +589,10 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       const [bill, ...more] = yield* World.unpaid(grace.id);
       assert.deepEqual(more, []);
       World.isWith(bill, { number: "A-51" });
+      // Those that were brought along have no number from here.
+      const counted = Array.map(yield* inquiry(Sequences.all()), ({ document, issued: given }) => [document, given]);
+      assert.deepInclude(counted, ["invoice", 0]);
+      assert.deepInclude(counted, ["proforma", 0]);
       const invoice = yield* known(Effect.succeed(bill));
       yield* World.pay(invoice, "in time");
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid", past: "open" });

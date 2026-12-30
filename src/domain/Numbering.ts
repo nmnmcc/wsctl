@@ -100,7 +100,7 @@ export const SeriesView = Schema.Struct({
   next: Schema.Int,
   /** The day by which the next one counts, which is today unless the operator has moved to another time zone. */
   day: CalendarDate,
-  /** How many documents of this kind there are. */
+  /** How many documents of this kind have got their number here, without those of an import. */
   issued: Schema.Int,
 });
 export type SeriesView = typeof SeriesView.Type;
