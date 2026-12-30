@@ -87,19 +87,25 @@ const zoneAt = Effect.fnUntraced(function* (subject: Subject, nameservers: Deleg
     Effect.all([OwnNameservers.ofDomain(domain), OwnNameservers.hostingsOf(domain)]),
   );
   const isOwn = Equal.equals(HashSet.fromIterable(own), HashSet.fromIterable(nameservers));
-  const hosting = Array.findFirst(hostings, ({ status }) => isRunningService(status));
-  if (!isOwn || Option.isNone(hosting)) return null;
-  const { id } = hosting.value;
-  const { module, panel, serverId, service } = yield* running({ customerId, id }, errand);
-  const { zone } = panel;
-  if (zone === undefined) return null;
-  return {
-    takes: zone.takes,
-    add: (records: ReadonlyArray<ZoneRecord>) =>
-      zone
-        .add({ ...heldOf(service), domain: domain.name }, records)
-        .pipe(logged(module, "addRecords", domain.name, about(customerId, id, serverId))),
-  };
+  if (!isOwn) return null;
+  // An add-on has the domain of its service, and some services have no account anywhere.
+  const accounts = Array.filter(
+    hostings,
+    ({ product, server, status }) =>
+      isRunningService(status) && Predicate.isNotNullish(product?.module) && Predicate.isNotNull(server),
+  );
+  const placed = yield* Effect.forEach(accounts, ({ id }) => running({ customerId, id }, errand));
+  return Option.getOrNull(
+    Array.findFirst(placed, ({ module, panel, serverId, service }) =>
+      Option.map(Option.fromUndefinedOr(panel.zone), ({ add, takes }) => ({
+        takes,
+        add: (records: ReadonlyArray<ZoneRecord>) =>
+          add({ ...heldOf(service), domain: domain.name }, records).pipe(
+            logged(module, "addRecords", domain.name, about(customerId, service.id, serverId)),
+          ),
+      })),
+    ),
+  );
 });
 
 /** Nothing if it is not known whether there is one. */

@@ -91,7 +91,12 @@ layer(World.layer, { buildPerTest: true })("A domain that shall be led to other 
         Delegations.lead(domain, { nameservers, copiesMissing });
       const nothing = Array.replicate(false, records.length);
       assert.deepStrictEqual(yield* copied, nothing, "it is hosted elsewhere");
-      const service = yield* World.running(domain.customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+      // An add-on is of the same domain, and has no account.
+      const addons = [{ productId: yield* World.addAddon(productId, 300, 0), quantity: 1 }];
+      const service = yield* World.running(domain.customerId, productId, {
+        products: [{ ...World.cartProduct(productId), addons }],
+      });
       assert.deepStrictEqual(yield* copied, nothing, "these are not the name servers of its hosting");
 
       yield* World.setRules({ nameservers: servers });

@@ -517,9 +517,16 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => main.getByText("203.0.113.12").first().waitFor());
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
 
-      // What the hosting does not have yet is copied there before the domain follows.
-      yield* asked(() => link("Overview").click());
-      yield* asked(() => office.getByRole("alertdialog").getByRole("button", { name: "Discard" }).click());
+      // Once a website here has the domain, what its server lacks is copied there before the domain follows.
+      yield* asked(() => link("Services").click());
+      const website = main.locator("tbody tr", { hasText: "Lena Schmidt" });
+      yield* asked(() => website.getByRole("link", { name: "Starter", exact: true }).click());
+      yield* asked(() => main.locator("a[href$='/edit']").first().click());
+      yield* asked(() => main.getByRole("textbox", { name: "Domain" }).fill("toechter.de"));
+      yield* asked(() => main.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => main.locator("a[href$='/edit']").first().waitFor());
+      yield* asked(() => link("Domains").click());
+      yield* asked(() => link("toechter.de").first().click());
       yield* asked(() => link("Name servers").click());
       yield* asked(() => main.locator("label", { hasText: "Aoi Hosting" }).click());
       yield* asked(() => main.getByRole("checkbox", { name: "Copy 1 missing record", checked: true }).waitFor());
