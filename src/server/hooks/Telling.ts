@@ -45,9 +45,12 @@ export const tellingOf = (event: Event, wording: Wording, modules: NamedModules)
     [own.status, Array.join(Array.filter(statuses, Predicate.isNotUndefined), " · ")],
   ] as const;
   return {
-    title: messages.mail.item(
-      by.name ?? vocabulary.actorKind[by.kind],
-      activityText({ ...wording, naming: { modules, translate } }, activity),
+    title: Array.join(
+      [
+        activityText({ ...wording, naming: { modules, translate } }, activity),
+        by.name ?? vocabulary.actorKind[by.kind],
+      ],
+      " · ",
     ),
     facts: Array.flatMap(facts, ([name, value]) => (value ? [{ name, value }] : [])),
     link: event.link === null ? null : { label: own.open, href: event.link },

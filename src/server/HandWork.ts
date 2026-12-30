@@ -26,18 +26,14 @@ export const ask = Effect.fn("HandWork.ask")(function* (service: Services.Servic
   // What staff do on their own pages they see to themselves.
   if (byStaff(actor)) return undefined;
   const { service: name } = yield* Services.reference(service);
-  const officeWords = yield* officeWording;
   if (Predicate.isNull(settings.handWork)) {
     // One that is not set up waits for them by itself, so a to-do about it would be the same thing twice.
     return action === "create"
       ? yield* mailStaff({ _tag: "StaffSetup", serviceId: service.id })
-      : yield* LeftWork.leave(
-          { _tag: "Service", id: service.id },
-          officeWords.messages.handWork.subject(action, name),
-          null,
-        );
+      : yield* LeftWork.leave({ _tag: "Service", id: service.id }, name, action);
   }
   const { customer } = yield* Account;
+  const officeWords = yield* officeWording;
   const customerWords = wordingFor(
     { language: customer.language, region: customer.address?.country ?? companyCountry(settings), timeZone: null },
     settings,
@@ -46,7 +42,7 @@ export const ask = Effect.fn("HandWork.ask")(function* (service: Services.Servic
     departmentId: settings.handWork,
     serviceId: service.id,
     priority: "medium",
-    subject: customerWords.messages.handWork.subject(action, name),
+    subject: customerWords.messages.vocabulary.leftWork[action](name),
     message: officeWords.messages.handWork.note,
   });
 });

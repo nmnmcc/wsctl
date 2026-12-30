@@ -43,14 +43,18 @@ export const NetworkBrief = Html.component({
       const { texts, words } = h.reads;
       const { format, messages } = words;
       const { issueKind } = messages.vocabulary;
-      const { news, status: own } = texts.content;
+      const { status: own } = texts.content;
       const issues = Option.getOrElse(AsyncResult.value(h.queries.issues), Array.empty);
       return Loaded(h, words, h.queries.servers, (servers) =>
         Part(
           h,
           {
             title: texts.titles.Status,
-            more: PartLink(h, words, { href: CustomerRoute.Status.href(), label: news.all, of: texts.titles.Status }),
+            more: PartLink(h, words, {
+              href: CustomerRoute.Status.href(),
+              label: words.messages.common.seeAll,
+              of: texts.titles.Status,
+            }),
           },
           Table(h, words, {
             rows: servers,

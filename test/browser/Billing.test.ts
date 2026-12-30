@@ -285,9 +285,10 @@ layer(services, {
       yield* asked(() => form.locator("a.button").last().click());
       yield* asked(() => form.waitFor({ state: "detached" }));
       // Staff have sent the sample customer another one before, which stays.
-      const links = page.locator("aside").getByRole("button", { name: "Zurückziehen" });
+      const links = page.locator("aside").getByRole("button", { name: "Link zurückziehen" });
       yield* asked(() => links.nth(1).waitFor());
       yield* asked(() => links.first().click());
+      yield* asked(() => page.locator("dialog[open] .button-bad").click());
       yield* asked(() => links.nth(1).waitFor({ state: "detached" }));
       yield* asked(() => theirs.goto(address, { waitUntil: "networkidle" }));
       assert.strictEqual(yield* asked(() => theirs.locator("main table").count()), 0);
@@ -561,8 +562,17 @@ layer(services, {
       const waiting = main.locator(".lines li").filter({ hasText: "3000" });
       yield* asked(() => waiting.waitFor());
       assert.strictEqual(yield* credit, 2000);
-      yield* asked(() => waiting.getByRole("button").click());
+      // Nobody loses it with one press, and whoever takes it back is told so and stays where they were on the page.
+      yield* asked(() => waiting.getByRole("button").press("Enter"));
+      const question = page.locator("dialog[open]");
+      yield* asked(() => question.locator("button:focus").press("Enter"));
+      yield* asked(() => question.waitFor({ state: "hidden" }));
+      assert.strictEqual(yield* credit, 2000);
+      yield* asked(() => waiting.getByRole("button").press("Enter"));
+      yield* asked(() => question.locator(".button-bad").press("Enter"));
       yield* asked(() => waiting.waitFor({ state: "detached" }));
+      yield* asked(() => page.locator(".toasts").getByText("Solicitação de saque cancelada").waitFor());
+      yield* asked(() => main.locator("h1:focus").waitFor());
       assert.strictEqual(yield* credit, 3000);
       assert.deepStrictEqual(problems, []);
 
@@ -646,7 +656,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Several in
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.goto(at(`/admin/invoices/${one.id}`), { waitUntil: "networkidle" }));
       yield* asked(() => main.locator(".head").getByRole("button").last().click());
-      yield* asked(() => entryIn(page, "One payment with others").click());
+      yield* asked(() => entryIn(page, "One payment with other invoices").click());
 
       // The one that they come from is ticked, and the sum follows the boxes.
       const row = (number: string | null) => main.locator("tbody tr").filter({ hasText: number ?? "" });

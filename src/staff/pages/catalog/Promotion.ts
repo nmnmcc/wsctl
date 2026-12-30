@@ -120,6 +120,7 @@ export const Promotion = Html.component({
             { title: step === "day" ? own.byDay : own.byMonth },
             Columns(
               h,
+              words,
               titles.Orders,
               Array.map(parts, ({ from, orders: count }) => ({
                 label: step === "day" ? format.dayInShort(from) : format.monthInShort(from),
@@ -321,7 +322,7 @@ export const Promotion = Html.component({
                     title: titles.Orders,
                     more: PartLink(h, words, {
                       href: StaffRoute.Orders.href({ search: { promotionId: id } }),
-                      label: messages.common.all,
+                      label: messages.common.seeAll,
                       of: titles.Orders,
                     }),
                   },

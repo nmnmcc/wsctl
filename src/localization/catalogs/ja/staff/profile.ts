@@ -16,6 +16,8 @@ export const profile: StaffTexts["profile"] = {
     pictureRemove: "写真を削除",
     afterAnswer: "回答後に開くページ",
     afterAnswers: { stay: "同じお問い合わせ", list: "一覧", next: "次のお問い合わせ" },
+    singleKeys: "1 つのキーだけのショートカット",
+    singleKeysHint: "例：A で注文を承認。Ctrl または ⌘ との組み合わせは常に有効",
     notices: "メール通知",
     ways: { now: "すぐに", digest: "まとめて", off: "オフ" },
     digestHour: "まとめの時刻",

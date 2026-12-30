@@ -6,6 +6,7 @@ import type { Wording } from "#components/Words";
 import type { OwnServiceEntry, Space } from "#domain/Services";
 import type { CustomerVisit } from "#domain/Site";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
+import { priceWithTerm } from "#localization/Priced";
 
 import { usedOf } from "../services/Used.ts";
 
@@ -22,11 +23,11 @@ export const priceName = (
 /** What it costs in each cycle, or what it did if it was paid for only once. */
 export const Prices = <M>(
   h: Html.H<M>,
-  { format, messages: { vocabulary } }: Wording,
-  { store }: CustomerTexts,
+  words: Wording,
   { cycle, paidOnce, prices }: Pick<OwnServiceEntry, "cycle" | "paidOnce" | "prices">,
 ) =>
   h.div(
-    ...Array.map(prices, ({ cycle: each, price }) => h.div.key(each).children(store.price[each](format.money(price)))),
-    Array.isReadonlyArrayEmpty(prices) && (paidOnce !== null ? format.money(paidOnce) : vocabulary.cycle[cycle]),
+    ...Array.map(prices, ({ cycle: each, price }) => h.div.key(each).children(priceWithTerm(words, price, each))),
+    Array.isReadonlyArrayEmpty(prices) &&
+      (paidOnce !== null ? words.format.money(paidOnce) : words.messages.vocabulary.cycle[cycle]),
   );

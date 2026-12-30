@@ -34,6 +34,7 @@ import {
   type ServiceOption,
 } from "#domain/Upgrades";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
+import { priceWithTerm } from "#localization/Priced";
 
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -105,7 +106,6 @@ const fewValues = 8;
 
 const OptionFields = <M, Whole extends object>(
   words: Wording,
-  { store }: CustomerTexts,
   fields: Fields.Fields<M, Whole>,
   settings: Form.Cell<Settings, Whole>,
   { choices, cycle }: PlanOffer,
@@ -117,7 +117,7 @@ const OptionFields = <M, Whole extends object>(
         options: Array.map(option.values, ({ id, name, price }) => ({
           value: id,
           label: words.translate(name),
-          end: store.price[cycle](words.format.money(price)),
+          end: priceWithTerm(words, price, cycle),
         })),
       })
     : ChoiceField(words, fields, settings, choices, option);
@@ -265,7 +265,7 @@ export const Plan = Html.component({
       const payable = owed === null ? null : payLink(owed);
       const rights = rightsOf(visit, service);
       const usable = usableIn(h.queries.methods);
-      const money = (offer: PlanOffer) => texts.store.price[offer.cycle](format.money(offer.recurring));
+      const money = (offer: PlanOffer) => priceWithTerm(words, offer.recurring, offer.cycle);
 
       type Compared = OwnPlans["plans"][number];
       const changing = (offers: Array.NonEmptyReadonlyArray<Compared>, traits: OwnPlans["traits"]) => {
@@ -355,7 +355,7 @@ export const Plan = Html.component({
                 offer.quantities === "scaling" &&
                   fields.integer(fields.cell("quantity"), { label: messages.document.quantity }),
                 ...Array.map(offer.options, (option) =>
-                  h.div.key(option.id).children(OptionFields(words, texts, fields, settings, offer, option)),
+                  h.div.key(option.id).children(OptionFields(words, fields, settings, offer, option)),
                 ),
                 terms.length > 1 &&
                   fields.radios(

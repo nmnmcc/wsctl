@@ -6,7 +6,7 @@ import type { Html } from "effect/ui/html";
 import type { ClosedMeter, ServiceUse, Statement, Tariff, UsageLimit, UsageOffer } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
 import type { Metric } from "#domain/Vocabulary";
-import { usedText } from "#localization/Measures";
+import { unitPriceText, usedText } from "#localization/Measures";
 
 import type { Fields } from "./Fields.ts";
 import * as Form from "./Form.ts";
@@ -21,11 +21,10 @@ const Prices = <M>(
   currency: Currency,
   { metric, tariff: { scheme, steps } }: { readonly metric: Metric; readonly tariff: Tariff },
 ) => {
-  const { format, messages } = words;
-  const { metering: own } = messages;
+  const { metering: own } = words.messages;
   return h.div.children(
     ...Array.map(steps, ({ from, price }, index) => {
-      const each = own.each[metric](format.unitPrice(price, currency));
+      const each = unitPriceText(words, metric, { price, currency });
       return h.div.key(`${from}`).children(index === 0 ? each : own.beyond(each, usedText(words, metric, from)));
     }),
     steps.length > 1 && h.div.class("faint small").children(own.schemes[scheme]),

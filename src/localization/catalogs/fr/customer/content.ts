@@ -63,7 +63,7 @@ export const content: CustomerTexts["content"] = {
     related: "Articles liés",
     tags: "Étiquettes",
     hours: {
-      title: "Heures d’assistance",
+      title: "Horaires de l’assistance",
       open: "Ouvert actuellement",
       opens: (moment: string): string => `Ouverture : ${moment}`,
       closed: "Fermé",

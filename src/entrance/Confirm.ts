@@ -11,7 +11,7 @@ import { explain, Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { AskAgain } from "#components/Leave";
-import { Purpose } from "#components/Purpose";
+import { Purpose, Pursuit } from "#components/Purpose";
 import { shared, SharedClient } from "#components/SharedClient";
 import { Facts } from "#components/Show";
 import { SignOut } from "#components/SignOut";
@@ -110,7 +110,7 @@ export const Confirm = Html.component({
     question: Schema.NullOr(Schema.toType(Question)),
     isOpen: Schema.Boolean,
     /** What they confirm. What they show here is not that. */
-    purpose: Purpose.model,
+    purpose: Pursuit,
     /** Whether they type a recovery code, as they have nothing else at hand. */
     isRecovering: Schema.Boolean,
     /** How far it is with the passkey. */
@@ -136,7 +136,7 @@ export const Confirm = Html.component({
       const { realm } = $.props;
       return Message.match(message, {
         Asked: () =>
-          $.set({ ...$.model, purpose: $.reads.purpose }).run(
+          $.set({ ...$.model, purpose: $.reads.purpose.pursued }).run(
             Show.make({ params: { realm }, payload: {} }).pipe(
               Command.match({
                 onSuccess: (answer) => Message.Answered({ answer }),

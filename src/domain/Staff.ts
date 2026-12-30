@@ -37,7 +37,7 @@ export const StaffProfile = Schema.Struct({
 });
 export type StaffProfile = typeof StaffProfile.Type;
 
-/** The same with how they work on tickets. */
+/** The same with how they work. */
 export const OwnProfile = Schema.Struct({
   ...StaffProfile.fields,
   /** At which hour of their day the mail comes that gathers those of the day. */
@@ -45,6 +45,11 @@ export const OwnProfile = Schema.Struct({
   /** What stands below each of their answers. */
   signature: Notes,
   afterAnswer: AfterAnswer,
+  /**
+   * Whether single keys do something on the pages, such as the one that accepts an order. Without that only those do that are
+   * pressed with the key for commands, as whoever dictates or hits keys by accident would do what they never meant.
+   */
+  singleKeys: Schema.Boolean,
 });
 export type OwnProfile = typeof OwnProfile.Type;
 

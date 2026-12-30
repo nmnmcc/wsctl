@@ -146,7 +146,7 @@ export const Cancel = Html.component({
                     ? h.a.attr("href", CustomerRoute.Invoice.href({ params: { id: owed.id } })).children(owed.number)
                     : owed.number,
               ],
-              [priceName(texts, visit), Prices(h, words, texts, service)],
+              [priceName(texts, visit), Prices(h, words, service)],
             ]),
             Running(h, { props: { about: id } }),
             CancelForm(h, {

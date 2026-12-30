@@ -23,7 +23,6 @@ import { Extension, HostName, isInternational, likelyLanguage } from "#domain/Te
 
 import { Basket, Change, changing, countOf } from "../../Basket.ts";
 import { toCart } from "../../CartSheet.ts";
-import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -348,8 +347,7 @@ export const DomainSearch = Html.component({
 
       return Page(h, {
         props: {
-          title: Navigation.nameOf(texts, visit.session, "DomainSearch"),
-          headTitle: texts.titles.DomainSearch,
+          title: texts.titles.DomainSearch,
           description: domain.about(visit.site.companyName),
         },
         view: (page) =>

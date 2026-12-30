@@ -102,7 +102,7 @@ export const projects: StaffTexts["projects"] = {
     note: "内部备注",
     message: "给客户的消息",
     toCustomer: "致客户",
-    mention: "提到同事",
+    mention: "提及同事",
     post: "发布",
     posted: "已发布",
     former: "前同事",

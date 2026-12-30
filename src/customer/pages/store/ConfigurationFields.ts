@@ -28,6 +28,7 @@ import type { PromotionCode } from "#domain/Promotions";
 import type { CartQuote, FoundDomain, Look, Offer, StoreProduct } from "#domain/Store";
 import { chosenOf, longestAddress, shortestAddress } from "#domain/TemporaryAddress";
 import type { HostName } from "#domain/Text";
+import { priceWithTerm } from "#localization/Priced";
 import { refusalText } from "#localization/Refusals";
 
 import type { ProductWish } from "../../routes.ts";
@@ -76,7 +77,7 @@ const costOf = (
   currency: Currency,
   { cycle, price, setupFee }: Offer,
 ): ReadonlyArray<string> => [
-  ...(price > 0 ? [priceOf(words, texts, currency, { cycle, price })] : []),
+  ...(price > 0 ? [priceOf(words, currency, { cycle, price })] : []),
   ...(setupFee > 0 ? [texts.setup(words.format.money({ amount: setupFee, currency }))] : []),
 ];
 
@@ -398,7 +399,7 @@ const TermPart = <M, Whole extends object>(
           label: messages.vocabulary.cycle[cycle],
           about: [
             ...(Cycle.isRecurring(cycle) && Cycle.monthsOf(cycle) > 1 && price > 0
-              ? [texts.price.monthly(money(Amount.scale(price, 1, Cycle.monthsOf(cycle))))]
+              ? [priceWithTerm(words, { amount: Amount.scale(price, 1, Cycle.monthsOf(cycle)), currency }, "monthly")]
               : []),
             ...(setupFee > 0 ? [texts.setupFee(money(setupFee))] : []),
           ],
@@ -423,7 +424,7 @@ const AddonField = <M, Whole extends object>(
   const count = Form.at(Form.at(written, "addons"), id);
   const cost = costOf(words, texts, currency, offer);
   const price = Array.isReadonlyArrayEmpty(cost)
-    ? priceOf(words, texts, currency, { cycle: "free", price: offer.price })
+    ? priceOf(words, currency, { cycle: "free", price: offer.price })
     : words.format.list(cost);
   return quantities === "one"
     ? fields.checkbox(
@@ -618,7 +619,7 @@ export const ChoiceParts = <M, Whole extends object>(
           props: { look },
           view: (list) =>
             Addons(
-              extraFields(h, words, texts, fields, list, {
+              extraFields(h, words, fields, list, {
                 name: naming.value.name,
                 extras: Form.at(naming, "extras"),
               }),

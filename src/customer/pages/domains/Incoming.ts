@@ -15,6 +15,7 @@ import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { OwnDomainView } from "#domain/OwnDomains";
 import { nameOf } from "#domain/Registrant";
+import { priceWithTerm } from "#localization/Priced";
 
 import { History } from "../../History.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -120,12 +121,7 @@ export const Incoming = Html.component({
                         .children(domain.order.number)
                     : domain.order.number,
               ],
-              [
-                priceName(texts, visit),
-                years === 1
-                  ? texts.store.price.annually(format.money(recurring))
-                  : texts.products.perYears(format.money(recurring), format.number(years)),
-              ],
+              [priceName(texts, visit), priceWithTerm(words, recurring, years)],
             ]),
             domain.transfer !== null &&
               isAsked(domain.transfer) &&

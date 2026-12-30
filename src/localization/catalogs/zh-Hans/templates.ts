@@ -7,7 +7,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     VerifyEmail: "验证电子邮箱",
     ResetPassword: "重置密码",
     SignInCode: "登录验证码",
-    AccountCode: "新建账户验证码",
+    AccountCode: "注册验证码",
     PhoneCode: "通话验证码",
     MailCodesOff: "不发送邮件验证码",
     SignInServiceOff: "登录服务已停用",

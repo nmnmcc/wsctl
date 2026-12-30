@@ -15,7 +15,7 @@ export const orders = {
   /** Said on the day of the order. */
   received: "Order received",
   /** What the money of a transfer is waited for. */
-  afterTransfer: (amount: string): string => `Carried out once ${amount} has arrived`,
+  afterTransfer: (amount: string): string => `Order goes ahead once ${amount} has arrived`,
   cycle: "Term",
   invoice: "Invoice",
   empty: "No orders",

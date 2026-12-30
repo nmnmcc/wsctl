@@ -1,6 +1,8 @@
 /**
  * Where the focus goes when what has it goes away. When a row leaves its list, as when something is ticked off or removed,
- * that is the row that takes its place, and when a window closes that an entry of a menu has opened, the button of the menu.
+ * that is the row that takes its place, and once no row is left the heading above, so that whoever only hears the page knows
+ * where they are. In a window in front of the page it is the same. When such a window closes that an entry of a menu has
+ * opened, it is the button of the menu.
  * The browser would leave it nowhere, and whoever works with the keyboard would begin at the top again. And when a window
  * opens whose form is still on its way, it goes to the first field once that is there, and does not stay at what closes it.
  * A page that makes something is there for its form alone, so the focus goes to the first field that says nothing yet, as
@@ -11,20 +13,66 @@ import { Array, Effect, Option } from "effect";
 const row = "tr, li";
 const reachable = "a[href], button, input, select, textarea";
 
-/** What of the page is before and after a row, the nearest first, as nobody can ask the row once it is gone. */
+const heading = "h1, h2, h3, h4, legend";
+/** What stands in front of something else, and goes away again. */
+const layers = "dialog, [popover], .toast";
+
+/** What is before and after a row, the nearest first, as nobody can ask the row once it is gone. */
 const beside = (one: Element): ReadonlyArray<Element> => {
   const all = Array.fromIterable(one.parentElement?.children ?? []);
   const at = all.indexOf(one);
   return [...Array.drop(all, at + 1), ...Array.reverse(Array.take(all, at))];
 };
 
-/** The control of the page that has the focus, or had it before something opened in front of the page. */
+/** All that something stands in, the nearest first. */
+const around = (one: Element): ReadonlyArray<Element> => {
+  const above = one.parentElement;
+  return above === null ? [] : [above, ...around(above)];
+};
+
+/** What has the focus on the page, or in something in front of it, or had it before something opened in front of that. */
 interface Place {
+  /** What it is in, or nothing if that is the page itself. */
+  readonly layer: Element | null;
   readonly control: HTMLElement;
   readonly neighbours: ReadonlyArray<Element>;
+  readonly around: ReadonlyArray<Element>;
+  /** Another page has headings of its own, and there everybody begins at the top. */
+  readonly page: string;
 }
 
 const isNowhere = () => document.activeElement === document.body;
+
+/** Whether something in front is still there. */
+const isOpen = ({ layer }: Place): boolean => layer === null || layer.checkVisibility();
+
+/** A heading takes the focus only when it is given to it. */
+const reading = (title: HTMLElement): HTMLElement => {
+  title.tabIndex = -1;
+  return title;
+};
+
+/** Where to go on from what is gone. */
+const next = ({ around: above, neighbours, page }: Place): Option.Option<HTMLElement> =>
+  Option.orElse(
+    Array.findFirst(neighbours, (one) =>
+      one.isConnected ? Option.fromNullishOr(one.querySelector<HTMLElement>(reachable)) : Option.none(),
+    ),
+    () =>
+      page === location.pathname
+        ? Option.map(
+            Array.findFirst(above, (one) =>
+              one.isConnected
+                ? // What is in front of the page stands in it, too, with a heading that nobody sees while it is closed.
+                  Array.findFirst(Array.fromIterable(one.querySelectorAll<HTMLElement>(heading)), (title) =>
+                    title.checkVisibility(),
+                  )
+                : Option.none(),
+            ),
+            reading,
+          )
+        : Option.none(),
+  );
 
 /** The attribute with which a page says that it makes something, and which of them it is. */
 export type Making = "data-making";
@@ -48,9 +96,8 @@ const firstOf = (page: Element) => {
 };
 
 export const minding = Effect.sync(() => {
-  let last: Place | null = null;
-  /** What has the focus in front of the page. */
-  let front: HTMLElement | null = null;
+  /** The place on the page, and then those in what stands in front of each other, the last of which has the focus. */
+  let places: ReadonlyArray<Place> = [];
   /** The window that has nothing yet but what closes it, unless somebody has done something meanwhile. */
   let waiting: Element | null = null;
   /** The page that makes something on which somebody is, and whether its form is still to get the focus. */
@@ -69,12 +116,21 @@ export const minding = Effect.sync(() => {
   );
   const reached = (target: EventTarget | null) => {
     if (!(target instanceof HTMLElement)) return;
-    const around = target.closest("dialog, [popover]");
-    front = around === null ? null : target;
-    waiting = around?.querySelector(".loading") === null ? null : around;
-    if (front !== null) return;
+    const layer = target.closest(layers);
+    // A window that is there to be read begins with its heading, also if the rest of it is still on its way.
+    waiting = layer === null || target.matches(heading) || layer.querySelector(".loading") === null ? null : layer;
     const own = target.closest(row);
-    last = { control: target, neighbours: own === null ? [] : beside(own) };
+    const place = {
+      layer,
+      control: target,
+      neighbours: own === null ? [] : beside(own),
+      around: around(target),
+      page: location.pathname,
+    };
+    places =
+      layer === null
+        ? [place]
+        : [...Array.takeWhile(places, (one) => one.layer !== layer && (one.layer?.isConnected ?? true)), place];
   };
   document.addEventListener("focusin", ({ target }) => reached(target));
   // Somebody may have been faster than the scripts.
@@ -97,20 +153,19 @@ export const minding = Effect.sync(() => {
       waiting = null;
       first?.focus();
     }
-    if (last === null || !isNowhere()) return;
-    const { control, neighbours } = last;
-    if (control.isConnected) {
-      // Whoever has pressed beside everything wants the focus nowhere.
-      if (front === null || front.checkVisibility()) return;
-      front = null;
-      control.focus({ preventScroll: true });
-      return;
-    }
-    last = null;
-    const next = Array.findFirst(neighbours, (one) =>
-      one.isConnected ? Option.fromNullishOr(one.querySelector<HTMLElement>(reachable)) : Option.none(),
-    );
-    Option.map(next, (other) => other.focus({ preventScroll: true }));
+    if (!isNowhere()) return;
+    const open = Array.takeWhile(places, isOpen);
+    const isBack = open.length < places.length;
+    places = open;
+    Option.map(Array.last(open), (place) => {
+      if (place.control.isConnected) {
+        // Whoever has pressed beside everything wants the focus nowhere.
+        if (isBack) place.control.focus({ preventScroll: true });
+        return;
+      }
+      places = Array.dropRight(open, 1);
+      Option.map(next(place), (other) => other.focus({ preventScroll: true }));
+    });
   };
   // A window that closes tells nobody above it, but can be heard on the way there.
   document.addEventListener("close", goOn, { capture: true });

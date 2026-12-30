@@ -63,7 +63,7 @@ export const UnpaidInvoices = Html.component({
             title: texts.sales.service.unpaid,
             more: PartLink(h, words, {
               href: StaffRoute.Invoices.href({ search: { ...h.props.of, status: "unpaid" } }),
-              label: common.all,
+              label: common.seeAll,
               of: texts.sales.service.unpaid,
             }),
           },

@@ -120,7 +120,7 @@ export const Invoices = Html.component({
         shelf("unpaid", vocabulary.invoiceStatus.unpaid),
         shelf("overdue", billing.overdue),
         shelf("held", own.hold),
-        shelf("draft", own.drafts),
+        shelf("draft", vocabulary.invoiceStatus.draft),
       ];
 
       const parts = [

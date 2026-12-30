@@ -11,7 +11,7 @@ import * as Amount from "#domain/Amount";
 import { addDays, CalendarDate, daysUntil, startOfMonth } from "#domain/CalendarDate";
 import type { ServiceConditions } from "#domain/Conditions";
 import { refundDays } from "#domain/ContractWithdrawals";
-import { isRecurring } from "#domain/Cycle";
+import { type Cycle, isRecurring } from "#domain/Cycle";
 import type { DailyCount } from "#domain/DailyWork";
 import { releasedFor } from "#domain/DataRequests";
 import type { Agreed, Taxable } from "#domain/Discount";
@@ -69,6 +69,7 @@ import * as Tax from "#domain/Tax";
 import { confirmed, read as readTaxId } from "#domain/TaxId";
 import { type MailAction, type VariableOf, usualDelivery } from "#domain/Templates";
 import type { HostName } from "#domain/Text";
+import { titleOf } from "#domain/Todos";
 import type { InEach, Translated } from "#domain/Translated";
 import {
   type DomainStatus,
@@ -86,11 +87,13 @@ import { cellText, differencesOf, moduleName, paidWith, paymentName } from "#loc
 import { counted, named as namedFor } from "#localization/Counted";
 import { disputeReason } from "#localization/Disputed";
 import { usedText } from "#localization/Measures";
+import { priceWithTerm } from "#localization/Priced";
 import { purchaseName } from "#localization/Purchases";
 import { haltText, troubleText } from "#localization/Refusals";
 import { describing, labelOf } from "#localization/Reports";
 import { projectStatusName } from "#localization/Statuses";
 import { shown } from "#localization/Sums";
+import { todoTitle } from "#localization/TodoTitle";
 
 import * as Affiliates from "../Affiliates.ts";
 import * as Ahead from "../Ahead.ts";
@@ -718,8 +721,10 @@ const deletedOn = Effect.fnUntraced(function* (
 const saysTaxes = Effect.map(Office, ({ settings: { taxes, taxInclusive } }) => {
   const saidWith =
     (are: "in" | "out") =>
-    ({ format, messages }: Wording, price: Money): string =>
-      taxes ? messages.mail.taxes[are](format.money(price)) : format.money(price);
+    (wording: Wording, price: Money, term: Cycle | null = null): string => {
+      const said = term === null ? wording.format.money(price) : priceWithTerm(wording, price, term);
+      return taxes ? wording.messages.mail.taxes[are](said) : said;
+    };
   const whole = saidWith("in");
   return {
     /** What a customer pays in the end. */
@@ -728,10 +733,10 @@ const saysTaxes = Effect.map(Office, ({ settings: { taxes, taxInclusive } }) => 
     repriced: (
       wording: Wording,
       description: string,
-      { cycle, next, now }: { readonly now: Money; readonly next: Money; readonly cycle: string | null },
+      { cycle, next, now }: { readonly now: Money; readonly next: Money; readonly cycle: Cycle | null },
     ) => ({
       description,
-      amount: wording.messages.mail.repriced({ now: wording.format.money(now), next: whole(wording, next), cycle }),
+      amount: wording.messages.mail.repriced({ now: wording.format.money(now), next: whole(wording, next, cycle) }),
     }),
     /** What is written as the operator writes prices, such as what has been used, and the limit that a customer sets for that. */
     written: saidWith(taxInclusive ? "in" : "out"),
@@ -1910,13 +1915,13 @@ const abouts = {
       ...way,
       facts: (wording) => {
         const { format, messages } = wording;
-        const { invoice, vocabulary } = messages;
+        const { invoice } = messages;
         const lines = Array.flatMap(items, ({ domain, months, next, now, service }) => {
-          const line = (description: string, what: Taxable, cycle: string | null) =>
+          const line = (description: string, what: Taxable, cycle: Cycle | null) =>
             says.repriced(wording, description, { now: whole(now, what), next: whole(next, what), cycle });
           if (service !== null) {
             const description = namedFor(wording, wording.translate(itemName(service)), service);
-            return [line(description, itemTaxable(service), vocabulary.cycle[service.cycle])];
+            return [line(description, itemTaxable(service), service.cycle)];
           }
           if (domain === null) return [];
           const renewal = invoice.renewal(format.host(domain.name), format.count(months / 12));
@@ -1953,7 +1958,7 @@ const abouts = {
       ...way,
       facts: (wording) => {
         const { format, messages } = wording;
-        const line = (description: string, amount: Agreed, what: Taxable, cycle: string | null) =>
+        const line = (description: string, amount: Agreed, what: Taxable, cycle: Cycle | null) =>
           says.repriced(wording, description, { now: now.whole(amount, what), next: next.whole(amount, what), cycle });
         const lines = [
           ...Array.map(
@@ -1963,7 +1968,7 @@ const abouts = {
                 namedFor(wording, wording.translate(itemName(service)), service),
                 service.recurringAmount,
                 itemTaxable(service),
-                messages.vocabulary.cycle[service.cycle],
+                service.cycle,
               ),
           ),
           ...Array.map(domains, ({ name, recurringAmount, years }) =>
@@ -2722,7 +2727,7 @@ const abouts = {
   }),
   StaffTodo: Effect.fnUntraced(function* ({ todoId: id }) {
     const { read } = yield* Database;
-    const { about, dueOn, text, title } = yield* asked(
+    const { about, dueOn, text, title, work } = yield* asked(
       read.query.todos.findFirst({ where: { id, doneAt: { isNull: true } } }),
     );
     const { href: link } = yield* Site.staffTodoPage(id);
@@ -2730,10 +2735,10 @@ const abouts = {
     const isOpen = about === null || needsOfHit[about._tag] === needsOfMail.StaffTodo;
     const said = (words: string) => (isOpen ? words : Redacted.make(words));
     return {
-      facts: ({ format }) => ({
-        todo: said(title),
+      facts: (wording) => ({
+        todo: said(todoTitle(wording, titleOf(title, work))),
         details: said(text),
-        dueOn: dueOn === null ? "" : format.day(dueOn),
+        dueOn: dueOn === null ? "" : wording.format.day(dueOn),
         link,
       }),
     };

@@ -15,6 +15,7 @@ import { OwnServiceView, type ServiceEntry } from "#domain/Services";
 import { addressIn } from "#domain/Site";
 import { isLiveDomain, isLiveService, isOpenService } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
+import { priceWithTerm } from "#localization/Priced";
 
 import { addresses } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -167,7 +168,7 @@ export const Pieces = Html.component({
 
     const until = (day: CalendarDate | null) => day !== null && own.until(format.day(day));
     const price = ({ cycle, recurring, status }: Pick<ServiceEntry, "cycle" | "recurring" | "status">) =>
-      isOpenService(status) && recurring.amount > 0 && texts.store.price[cycle](format.money(recurring));
+      isOpenService(status) && recurring.amount > 0 && priceWithTerm(words, recurring, cycle);
 
     const name = (piece: Piece) =>
       Piece.match(piece, {
@@ -246,11 +247,9 @@ export const Pieces = Html.component({
       Piece.match(piece, {
         Domain: () =>
           registration !== null &&
-          (registration.inclusion !== null
-            ? messages.invoice.includedWith(translate(registration.inclusion.service.product))
-            : registration.years === 1
-              ? texts.store.price.annually(format.money(registration.recurring))
-              : texts.products.perYears(format.money(registration.recurring), format.number(registration.years))),
+          (registration.inclusion === null
+            ? priceWithTerm(words, registration.recurring, registration.years)
+            : messages.invoice.includedWith(translate(registration.inclusion.service.product))),
         Hosting: () => price(service),
         Certificate: () => null,
         Mail: () => null,

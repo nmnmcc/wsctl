@@ -24,6 +24,7 @@ import { endonyms } from "#domain/Language";
 import type { Receipt } from "#domain/Receipts";
 import { addressIn } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { answerText } from "#localization/Refusals";
 
 import { addresses, commands, queries } from "../../Client.ts";
 import { Pager } from "../../Pager.ts";
@@ -189,7 +190,7 @@ export const CampaignCourse = Html.component({
                             .attr("href", StaffRoute.CustomerMail.href({ params: { id: whom, mail: mailId } }))
                             .children(ReceiptBadge(h, texts, reached)),
                   },
-                  { name: own.error, cell: ({ error }) => error },
+                  { name: own.error, cell: ({ error }) => (error === null ? null : answerText(words.messages, error)) },
                   // As long as nobody has done anything after it, there is nothing to say of that.
                   ...(reactions.ordered === 0
                     ? []

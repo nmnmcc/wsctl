@@ -599,7 +599,7 @@ const finish = Effect.fnUntraced(function* (chosen: ReadonlyArray<Part>) {
             : Effect.gen(function* () {
                 yield* Domains.ended(yield* Domains.domainFrom(domain.id), "cancelled");
                 // Only somebody who knows the rules of its registry can give it back there.
-                yield* DomainWork.leaveReturn(domain);
+                yield* DomainWork.leave(domain, "giveBack");
               }),
         DomainRenewal: () => Effect.void,
       }),

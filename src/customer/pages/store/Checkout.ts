@@ -947,7 +947,7 @@ export const Checkout = Html.component({
                 authCode: fields.cell("authCode"),
                 language: fields.cell("language"),
               }),
-              ExtraFields(h, words, store, fields, look, { name: domain.name, extras: fields.cell("extras") }),
+              ExtraFields(h, words, fields, look, { name: domain.name, extras: fields.cell("extras") }),
               fields.lines(fields.cell("nameservers"), {
                 label: domainTexts.nameservers,
                 hint: domainTexts.nameserversHint,

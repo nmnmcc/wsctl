@@ -49,13 +49,12 @@ export const RadioBoxes = <M, A extends string, C extends View.Content<M, any> =
                 .attrs({ type: "radio", name, value: own })
                 .checked(own === value)
                 .on("change", () => onPick(own)),
-              h.span
-                .class("check-text")
-                .children(
-                  h.span.attr("lang", lang).children(called),
-                  ...Array.map(about, (line, index) => h.span.key(`${index}`).class("field-hint").children(line)),
-                ),
+              h.span.class("check-text").attr("lang", lang).children(called),
               end !== "" && h.span.class("check-end").children(end),
+              // Whoever hears it hears what it costs before what comes to that.
+              ...Array.map(about, (line, index) =>
+                h.span.key(`${index}`).class("check-about field-hint").children(line),
+              ),
             ),
             own === value && needs !== undefined && h.div.class("radio-needs").children(needs),
           ),

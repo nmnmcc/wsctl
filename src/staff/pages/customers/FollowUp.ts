@@ -17,6 +17,7 @@ import { Words } from "#components/Words";
 import { daysAhead, type FollowUpMail, FollowUpState, type PlannedMail, topics } from "#domain/FollowUps";
 import { FollowUpId, MailId } from "#domain/Ids";
 import { Line } from "#domain/Text";
+import { answerText } from "#localization/Refusals";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerLink, ServiceLink } from "../../Links.ts";
@@ -236,7 +237,10 @@ export const FollowUp = Html.component({
                     },
                     {
                       name: campaigns.error,
-                      cell: (row) => (row._tag === "Planned" ? null : row.mail.error),
+                      cell: (row) =>
+                        row._tag === "Planned" || row.mail.error === null
+                          ? null
+                          : answerText(words.messages, row.mail.error),
                     },
                     ...(mayChange ? [{ name: null, cell: actionOf }] : []),
                   ],

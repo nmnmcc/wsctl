@@ -87,7 +87,7 @@ Customers who are signed in see [an overview of what they have](billing.md#the-f
 
 ## The store
 
-**Products** in the menu leads to the list of everything that is on sale, with a tab for each product group. Above it, visitors
+**Store** in the menu leads to the list of everything that is on sale, with a tab for each product group. Above it, visitors
 choose where they are, in which currency they read prices, and whether these are **With taxes** or **Without taxes**. As long as
 they have not chosen, the country is that of your company, the currency is the one of the country if you have it, and the prices
 are as you have entered them. A country that they give at the checkout holds in the store as well. Their browser remembers the

@@ -118,9 +118,9 @@ export const Leads = Html.component({
             ? h.a
                 .attrs({
                   href: hrefOf(name, "dns"),
-                  "aria-label": messages.common.about(texts.home.allOffers, messages.registry.part.records),
+                  "aria-label": messages.common.about(messages.common.seeAll, messages.registry.part.records),
                 })
-                .children(texts.home.allOffers)
+                .children(messages.common.seeAll)
             : null,
         },
         Table(h, words, {

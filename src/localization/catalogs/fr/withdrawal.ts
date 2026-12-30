@@ -44,6 +44,6 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   provider: "Sur le moyen de paiement d’origine",
   credit: "En crédit",
   toBank: "Remboursement sur un compte bancaire",
-  toBankLater: "Peut ensuite être versé sur un compte bancaire",
+  toBankLater: "Peut ensuite être viré sur un compte bancaire",
   ends: "Les services prennent fin immédiatement",
 };

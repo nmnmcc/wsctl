@@ -32,12 +32,12 @@ export const letters: LetterWords = {
     OwnerChanged: "A conta de {{customer}} tem novo titular: {{owner}}",
     AccountsMerged: "Contas de {{customer}} e {{other}} unidas",
     AccountsSplit: "Contas de {{customer}} e {{other}} separadas",
-    AccountOffered: "{{owner}} transfere a conta de {{customer}}",
+    AccountOffered: "{{owner}} oferece a você a conta de {{customer}}",
     OfferDeclined: "{{invited}} não assume a conta de {{customer}}",
     AccountClosed: "Conta de {{customer}} encerrada",
     DataLoaded: "Dados da conta de {{customer}} baixados",
     DataRequested: "Solicitação recebida: {{event}}",
-    DataRequestWithdrawn: "Solicitação retirada: {{event}}",
+    DataRequestWithdrawn: "Solicitação cancelada: {{event}}",
     DataTold: "Informações sobre seus dados",
     ErasureDeclined: "Dados de {{customer}} não eliminados",
     DataRequestPostponed: "Resposta à sua solicitação até {{dueOn}}",
@@ -102,7 +102,7 @@ export const letters: LetterWords = {
     DomainTransferStopped: "Transferência de {{domain}} parada",
     DomainRenewed: "{{domain}}, renovado{{#expiresOn}} até {{expiresOn}}{{/expiresOn}}",
     DomainFree: "{{domain}}, disponível",
-    DomainOffered: "{{customer}} transfere o domínio {{domain}}",
+    DomainOffered: "{{customer}} oferece a você o domínio {{domain}}",
     DomainOfferDeclined: "{{invited}} não assume {{domain}}",
     DomainExpiring: "{{domain}}, expira em {{expiresOn}}",
     DomainExpired: "{{domain}}, expirou em {{expiresOn}}",
@@ -153,10 +153,10 @@ export const letters: LetterWords = {
     StaffAnswerUnsent: "Não enviada: resposta a {{subject}}",
     StaffTicketRule: "Chamado à espera: {{subject}} ({{rule}})",
     StaffTicketNews: "Novidade: {{subject}}",
-    StaffMention: "{{actor}} citou você: {{subject}}",
+    StaffMention: "{{actor}} mencionou você: {{subject}}",
     StaffProjectNews: "Novidade: {{project}}",
-    StaffProjectMention: "{{actor}} citou você: {{project}}",
-    StaffNoteMention: "{{actor}} citou você: {{customer}}",
+    StaffProjectMention: "{{actor}} mencionou você: {{project}}",
+    StaffNoteMention: "{{actor}} mencionou você: {{customer}}",
     StaffDigest: "Resumo de {{day}}",
     StaffFailure: "Falha: {{task}}{{#subject}}, {{subject}}{{/subject}}",
     StaffTodo: "A fazer: {{todo}}",
@@ -164,7 +164,7 @@ export const letters: LetterWords = {
     StaffView: "{{view}}: novidades ({{count}})",
     StaffReports: "Relatórios: {{period}}",
     StaffSummary: "Tarefas diárias de {{day}}{{#failures}}: {{failures}} com falha{{/failures}}",
-    StaffEvent: "Evento: {{event}}",
+    StaffEvent: "{{event}}",
     StaffDispute: "Contestação: {{amount}} de {{customer}}",
     StaffDisputeDecided: "Contestação decidida: {{amount}} de {{customer}}",
     StaffRefundFailed: "Reembolso com falha: {{customer}}",
@@ -192,7 +192,7 @@ export const letters: LetterWords = {
     StaffAnswerUnsent: "Chamado {{ticket}}, resposta não enviada",
     StaffTicketRule: "Chamado {{ticket}} à espera",
     StaffTicketNews: "Chamado {{ticket}}, novidade",
-    StaffMention: "Chamado {{ticket}}, {{actor}} citou você",
+    StaffMention: "Chamado {{ticket}}, {{actor}} mencionou você",
   },
   label: {
     account: "Conta",
@@ -323,6 +323,8 @@ export const letters: LetterWords = {
     work: "Trabalho",
   },
   said: {
+    accept_apart:
+      "Para aceitar o orçamento, responda a este e-mail, ligue para {{company}} ou devolva o orçamento assinado.",
     account_made: "Uma conta foi criada com este endereço.",
     books_stay:
       "As faturas e os pagamentos são mantidos pelo tempo que a lei exige. Todo o resto é eliminado, inclusive seus chamados e arquivos.",
@@ -358,7 +360,7 @@ export const letters: LetterWords = {
     held: "{{customer}} não participa deste chamado. Só a equipe vê a mensagem até que alguém a libere.",
     invitation_expired: "O convite tinha expirado. A lista de membros permite enviar outro.",
     invited:
-      "{{customer}} convida você a ajudar a administrar a própria conta na {{company}}. Se você não reconhece esse nome, ignore este e-mail.",
+      "{{customer}} convida você a ajudar a administrar a conta de {{customer}} na {{company}}. Se você não reconhece esse nome, ignore este e-mail.",
     key_replaced:
       "Depois disso, os programas que usam a chave são recusados. Uma chave no lugar dela tem os mesmos direitos, e as duas funcionam por alguns dias.",
     locked_password:

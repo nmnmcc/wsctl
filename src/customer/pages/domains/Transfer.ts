@@ -17,6 +17,7 @@ import { Words } from "#components/Words";
 import { DomainId } from "#domain/Ids";
 import { OwnDomainView } from "#domain/OwnDomains";
 import { forwardedBy } from "#domain/Zone";
+import { priceWithTerm } from "#localization/Priced";
 
 import { commands } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -101,10 +102,7 @@ export const Transfer = Html.component({
               {
                 icon: "renew" as const,
                 name: own.renewal,
-                end:
-                  domain.years === 1
-                    ? texts.store.price.annually(format.money(recurring))
-                    : texts.products.perYears(format.money(recurring), format.number(domain.years)),
+                end: priceWithTerm(words, recurring, domain.years),
               },
             ]
           : []),

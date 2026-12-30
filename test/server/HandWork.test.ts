@@ -38,7 +38,10 @@ const ticketsNow = Effect.gen(function* () {
 
 const todosNow = Effect.gen(function* () {
   const { read } = yield* Database;
-  return yield* read.query.todos.findMany({ columns: { title: true, about: true }, orderBy: { id: "asc" } });
+  return yield* read.query.todos.findMany({
+    columns: { title: true, work: true, about: true },
+    orderBy: { id: "asc" },
+  });
 });
 
 /** What waits for the staff, of any kind. */
@@ -134,7 +137,7 @@ layer(World.layer, { buildPerTest: true })("Work by hand", (test) => {
       assert.deepStrictEqual(yield* todosNow, []);
       yield* Provisioning.suspend(service, { _tag: "Staff", note: "" });
       assert.deepStrictEqual(yield* todosNow, [
-        { title: "Suspend example.com", about: { _tag: "Service", id: service.id } },
+        { title: "example.com", work: "suspend", about: { _tag: "Service", id: service.id } },
       ]);
       assert.deepStrictEqual(yield* ticketsNow, []);
     }),

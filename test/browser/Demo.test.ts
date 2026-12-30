@@ -233,7 +233,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
 
       yield* asked(() => page.goto(`${url}/`));
       yield* asCustomer(page);
-      yield* asked(() => shop.getByRole("link", { name: "Find domain" }).click());
+      yield* asked(() => shop.getByRole("link", { name: "Find a domain" }).click());
       yield* asked(() => shop.locator("main .finding-line input").fill("Tokyo Ramen Shop"));
       yield* asked(() => shop.locator("main").getByRole("button", { name: "Search", exact: true }).click());
       yield* asked(() => found("tokyo-ramen-shop.com").waitFor());
@@ -322,7 +322,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
 
       yield* asked(() => page.goto(`${url}/`));
       yield* asCustomer(page);
-      yield* asked(() => link("Products").click());
+      yield* asked(() => link("My products").click());
       const kinds = shop.getByRole("navigation", { name: "Type" });
       yield* asked(() => kinds.getByRole("link", { name: "Domains" }).click());
       yield* asked(() => link("toechter.de").click());
@@ -522,7 +522,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
 
       yield* asked(() => page.goto(`${url}/`));
       yield* asCustomer(page);
-      yield* asked(() => link("Products").click());
+      yield* asked(() => link("My products").click());
       yield* asked(() =>
         shop.getByRole("navigation", { name: "Type" }).getByRole("link", { name: "Websites" }).click(),
       );
@@ -570,7 +570,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
 
       yield* asked(() => page.goto(`${url}/`));
       yield* asCustomer(page);
-      yield* asked(() => link("Products").click());
+      yield* asked(() => link("My products").click());
       yield* asked(() => shop.getByRole("navigation", { name: "Type" }).getByRole("link", { name: "Domains" }).click());
       yield* asked(() => link("toechter.de").click());
       yield* asked(() => link("Security").click());

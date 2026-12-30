@@ -28,6 +28,7 @@ import {
 } from "#domain/Store";
 import { extensionOf, HostName, isInternational, type NameLanguage } from "#domain/Text";
 import { DomainExtra, type DomainKind, type ExtensionLabel } from "#domain/Vocabulary";
+import { priceWithTerm } from "#localization/Priced";
 import { firstOf } from "#localization/Purchases";
 
 import { ListExtensions } from "./Queries.ts";
@@ -425,7 +426,6 @@ export const TermFields = <M, Whole extends object>(
 export const extraFields = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
-  texts: StoreTexts,
   fields: Fields<M, Whole>,
   list: AsyncResult.AsyncResult<StoreExtensions, unknown>,
   { extras, name }: { readonly name: string; readonly extras: Form.Cell<ReadonlyArray<DomainExtra>, Whole> },
@@ -441,7 +441,7 @@ export const extraFields = <M, Whole extends object>(
     Option.flatMap(priced, ({ currency, offered }) =>
       Option.map(
         Array.findFirst(offered, (one) => one.extra === extra),
-        ({ price }) => texts.price.annually(words.format.money({ amount: price, currency })),
+        ({ price }) => priceWithTerm(words, { amount: price, currency }, "annually"),
       ),
     );
   // What was chosen for another extension stays in sight, so that it can be taken back.
@@ -463,15 +463,14 @@ export const extraFields = <M, Whole extends object>(
 export const ExtraFields = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
-  texts: StoreTexts,
   fields: Fields<M, Whole>,
   look: Look,
-  chosen: Parameters<typeof extraFields<M, Whole>>[5],
+  chosen: Parameters<typeof extraFields<M, Whole>>[4],
 ) =>
   Extensions(h, {
     key: "extras",
     props: { look },
-    view: (list) => h.div.class("order-ticks").children(...extraFields(h, words, texts, fields, list, chosen)),
+    view: (list) => h.div.class("order-ticks").children(...extraFields(h, words, fields, list, chosen)),
   });
 
 /** A domain that comes into the cart, or is there and is changed. */

@@ -19,6 +19,7 @@ import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import { type OwnProduct, type OwnProductPart, OwnRenewal, soonDays } from "#domain/OwnProducts";
 import { counted } from "#localization/Counted";
+import { priceWithTerm } from "#localization/Priced";
 
 import { addresses, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -95,9 +96,7 @@ export const Products = Html.component({
         return Array.isReadonlyArrayEmpty(all) ? null : format.list(all);
       };
       const domainPrice = ({ recurring, years }: Extract<OwnProduct, { readonly _tag: "Domain" }>) =>
-        years === 1
-          ? texts.store.price.annually(format.money(recurring))
-          : own.perYears(format.money(recurring), format.number(years));
+        priceWithTerm(words, recurring, years);
       const isNarrowed = Array.isReadonlyArrayNonEmpty(Struct.keys(Struct.omit(filterAt(route), ["before", "part"])));
       const status = { ...vocabulary.domainStatus, ...vocabulary.serviceStatus };
 
@@ -223,7 +222,7 @@ export const Products = Html.component({
                             name: priceName(texts, visit),
                             isNumber: true,
                             cell: (within, product) =>
-                              product._tag === "Domain" ? domainPrice(product) : Prices(within, words, texts, product),
+                              product._tag === "Domain" ? domainPrice(product) : Prices(within, words, product),
                           },
                         ],
                       }),

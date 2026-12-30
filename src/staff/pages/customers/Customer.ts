@@ -222,7 +222,7 @@ export const Customer = Html.component({
               .class("row")
               .children(
                 !isClosed && visit.sees(making) && PartLink(h, words, { href: href, label: makes, of: title }),
-                !isEmpty(found) && PartLink(h, words, { href: all, label: common.all, of: title }),
+                !isEmpty(found) && PartLink(h, words, { href: all, label: common.seeAll, of: title }),
               ),
           },
           Loaded(h, words, found, ({ entries }) => view(entries)),
@@ -435,7 +435,7 @@ export const Customer = Html.component({
                 }),
               PartLink(h, words, {
                 href: StaffRoute.CustomerContacts.href({ params }),
-                label: common.all,
+                label: common.seeAll,
                 of: titles.Users,
               }),
             ),

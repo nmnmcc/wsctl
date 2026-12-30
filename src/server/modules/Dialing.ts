@@ -8,6 +8,7 @@ import { HttpClientRequest } from "effect/http";
 
 import { Fingerprint, type ShownCertificate, Storage, type TrialStep } from "#domain/Servers";
 import type { HostName } from "#domain/Text";
+import { unanswered } from "#domain/Unanswered";
 
 import { issuerOf } from "./Certificates.ts";
 import { clientFor, exchange, Http, isSuccess, json } from "./Http.ts";
@@ -119,7 +120,7 @@ export const dialing = Effect.gen(function* () {
     vitals: (address, server) =>
       Effect.gen(function* () {
         const answer = yield* exchange(clientFor(http, server), HttpClientRequest.get(address));
-        if (!isSuccess(answer)) return yield* unreachable(`The server answers with status ${answer.status}.`);
+        if (!isSuccess(answer)) return yield* unreachable(unanswered("statusOfApi", { status: `${answer.status}` }));
         const { load, storage = null, uptime } = yield* Told(answer);
         return { load, storage, startedAt: DateTime.subtract(yield* DateTime.now, { seconds: uptime }) };
       }),

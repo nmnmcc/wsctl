@@ -7,7 +7,7 @@ export const domains = {
   list: {
     status: "Status",
     expires: "Registered until",
-    find: "Find domain",
+    find: "Find a domain",
   },
   renewals: {
     term: "Term",

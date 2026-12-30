@@ -19,6 +19,7 @@ import type { Money } from "#domain/Money";
 import { OwnDomainView } from "#domain/OwnDomains";
 import { nameOf } from "#domain/Registrant";
 import { isLiveDomain, isOpenDomain } from "#domain/Vocabulary";
+import { priceWithTerm } from "#localization/Priced";
 
 import { History } from "../../History.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -127,10 +128,7 @@ export const Summary = Html.component({
         },
       });
 
-      const priceOf = (price: Money) =>
-        years === 1
-          ? texts.store.price.annually(format.money(price))
-          : texts.products.perYears(format.money(price), format.number(years));
+      const priceOf = (price: Money) => priceWithTerm(words, price, years);
       const method =
         outlook === null || outlook.method === null ? null : Charged(h, words, outlook.method, outlook.day);
       const figures =

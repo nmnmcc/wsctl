@@ -199,6 +199,7 @@ export const KeyRecord = <M, Title extends View.Children<M>[number], const Actio
       ]),
       Columns(
         h,
+        words,
         own.calls,
         Array.map(days, ({ calls, day }) => ({
           label: format.day(day),

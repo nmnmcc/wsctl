@@ -27,6 +27,7 @@ import { Lead, leads, SiteLead } from "#domain/SiteLeads";
 import { FoundDomain } from "#domain/Store";
 import { HostName } from "#domain/Text";
 import { type DomainExtra, DomainKind } from "#domain/Vocabulary";
+import { priceWithTerm } from "#localization/Priced";
 
 import { Agreement } from "../../Agreement.ts";
 import { Basket, type Contents, empty } from "../../Basket.ts";
@@ -203,10 +204,10 @@ export const LeadOrder = Html.component({
     },
     view: (h, chosen) => {
       const { basket, texts, visit, words } = h.reads;
-      const { format, messages } = words;
+      const { messages } = words;
       const { common, registry, vocabulary } = messages;
       const { store } = texts;
-      const { checkout: own, domain: domainTexts, price: prices } = store;
+      const { checkout: own, domain: domainTexts } = store;
       const { currency, found, kind, serviceId, site } = h.props;
       const { autoRenew, isProtected, lead } = chosen;
       const { session } = visit;
@@ -315,7 +316,7 @@ export const LeadOrder = Html.component({
                           end:
                             protection === 0
                               ? undefined
-                              : prices.annually(format.money({ amount: protection, currency })),
+                              : priceWithTerm(words, { amount: protection, currency }, "annually"),
                           isChecked: isProtected,
                           onToggle: (isOn) => changed({ isProtected: isOn }),
                         }),

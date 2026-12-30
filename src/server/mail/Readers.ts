@@ -1,5 +1,5 @@
 /** Who gets a message, and how they read. */
-import { Array, Boolean, Effect, Option, Order, pipe, Predicate, Schema } from "effect";
+import { Array, Boolean, Effect, Option, Order, Predicate, Schema } from "effect";
 
 import { mayHearOf } from "#domain/Access";
 import { kindsOfAccount } from "#domain/Accounts";
@@ -46,16 +46,6 @@ type Contact = typeof tables.contacts.$inferSelect;
 
 type Reading = Pick<Customer, "address" | "language" | "timeZone">;
 
-/** The accounts of somebody: those that they own, and those into which others let them. */
-interface Accounts {
-  readonly owned: ReadonlyArray<Pick<Customer, "address">>;
-  readonly contacts: ReadonlyArray<{ readonly customer: Pick<Customer, "address"> }>;
-}
-const withAccounts = {
-  owned: { columns: { address: true }, orderBy: { id: "asc" } },
-  contacts: { columns: { id: true }, with: { customer: { columns: { address: true } } }, orderBy: { id: "asc" } },
-} as const;
-
 const customerReads = ({ address, language, timeZone }: Reading): Reads => ({
   language,
   region: address?.country ?? null,
@@ -81,24 +71,17 @@ const contactOf = ({ customerId, email, language, name, rights }: Contact, custo
   getsIn: rights !== null && includes(rights.permissions, "services.access"),
 });
 
-/**
- * People read for themselves in their own language, and live where the first of their accounts is. Whoever has none, or
- * has said no address there, has no other conventions than the operator.
- */
-const userOf = ({ contacts, email, language, name, owned }: User & Accounts, settings: Settings): Reader => ({
+/** Of somebody without an account it is not known where they are, so nothing takes them to be where the operator is. */
+const readsAnywhere = (
+  language: Language,
+  { region = null, timeZone = null }: Partial<Pick<Reads, "region" | "timeZone">> = {},
+): Reads => ({ language, region, timeZone });
+
+/** People read for themselves in their own language, and live where the account does that they have or are a contact of. */
+const userOf = ({ email, language, name }: User, account: Reading | undefined): Reader => ({
   address: email,
   name,
-  reads: {
-    language,
-    region:
-      pipe(
-        [...owned, ...Array.map(contacts, ({ customer }) => customer)],
-        Array.findFirst(({ address }) => address !== null),
-        Option.flatMapNullishOr(({ address }) => address?.country),
-        Option.getOrNull,
-      ) ?? companyCountry(settings),
-    timeZone: null,
-  },
+  reads: account === undefined ? readsAnywhere(language) : { ...customerReads(account), language },
   customerId: null,
   getsIn: false,
 });
@@ -281,8 +264,17 @@ const ofPerson = Person.match({
   }),
   User: Effect.fnUntraced(function* ({ id }) {
     const { read } = yield* Database;
-    const { settings } = yield* Office;
-    return [userOf(yield* asked(read.query.users.findFirst({ where: { id }, with: withAccounts })), settings)];
+    const { contacts, owned, ...user } = yield* asked(
+      read.query.users.findFirst({
+        where: { id },
+        with: {
+          owned: { orderBy: { id: "asc" }, limit: 1 },
+          contacts: { orderBy: { id: "asc" }, limit: 1, with: { customer: true } },
+        },
+      }),
+    );
+    const accounts = [...owned, ...Array.map(contacts, ({ customer }) => customer)];
+    return [userOf(user, accounts[0])];
   }),
 });
 
@@ -328,10 +320,7 @@ const ofAddresses = Effect.fnUntraced(function* (
     ],
     own,
   );
-  const reads: Reads =
-    account === undefined
-      ? { language: language ?? settings.language, region: companyCountry(settings), timeZone: null }
-      : customerReads(account);
+  const reads: Reads = account === undefined ? readsAnywhere(language ?? settings.language) : customerReads(account);
   const guest = ticket?.guest;
   return Array.map(to, (one) =>
     Option.getOrElse(
@@ -368,9 +357,9 @@ const ofProspect = Effect.fnUntraced(function* (id: QuoteId) {
 const ofStranger = (
   address: Email,
   language: Language,
-  { region = null, timeZone = null }: Partial<Pick<Reads, "region" | "timeZone">> = {},
+  browser: Partial<Pick<Reads, "region" | "timeZone">> = {},
 ): ReadonlyArray<Reader> => [
-  { address, name: null, reads: { language, region, timeZone }, customerId: null, getsIn: false },
+  { address, name: null, reads: readsAnywhere(language, browser), customerId: null, getsIn: false },
 ];
 
 /** Whoever follows the network without an account, and an address that is asked whether somebody there wants to. */
@@ -380,9 +369,7 @@ const ofFollower = Effect.fnUntraced(function* (address: Email, message: Message
     message._tag === "FollowerInvited"
       ? message
       : yield* asked(read.query.followers.findFirst({ where: { email: address } }));
-  return [
-    { address, name: null, reads: { language, region: null, timeZone: null }, customerId: null, getsIn: false },
-  ] satisfies ReadonlyArray<Reader>;
+  return ofStranger(address, language);
 });
 
 const staffWithTheirWork = Database.use(({ read }) =>

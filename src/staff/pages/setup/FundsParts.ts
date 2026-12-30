@@ -60,7 +60,7 @@ export const FundsParts = <M>(
           title: own.renewals,
           more: PartLink(h, words, {
             href: StaffRoute.Domains.href({ search: { registrar: RegistrarName.make(name), status: "expiring" } }),
-            label: common.all,
+            label: common.seeAll,
             of: own.renewals,
           }),
         },
@@ -90,7 +90,7 @@ export const FundsParts = <M>(
         h,
         {
           title: titles.Extensions,
-          more: PartLink(h, words, { href: StaffRoute.Extensions.href(), label: common.all, of: titles.Extensions }),
+          more: PartLink(h, words, { href: StaffRoute.Extensions.href(), label: common.seeAll, of: titles.Extensions }),
         },
         Table(h, words, {
           rows: extensions.first,
