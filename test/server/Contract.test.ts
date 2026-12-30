@@ -274,7 +274,12 @@ layer(NodeServices.layer)("The description of the API", (it) => {
         Array.flatMap(operations, ({ parameters }) => Array.map(parameters, ({ name, schema }) => [name, schema])),
       );
       assert.deepStrictEqual(limit, { type: "integer", minimum: 1, maximum: 200 });
-      assert.deepInclude(dueWithin, { type: "integer" });
+      // All but one of them is asked for with a sign before it, which is no number.
+      const { anyOf } = partsOf(dueWithin);
+      assert.deepStrictEqual(Array.isArray(anyOf) ? Array.map(anyOf, (form) => partsOf(form)["type"]) : [], [
+        "integer",
+        "string",
+      ]);
       assert.deepInclude(number, { type: "integer", minimum: 1 });
       const digits = Array.flatMap(operations, ({ operationId, parameters }) =>
         Array.flatMap(parameters, ({ name, schema: { pattern } }) =>

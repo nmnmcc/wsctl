@@ -23,6 +23,9 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The end of
       yield* asked(() => main.getByRole("heading", { level: 1, name: "Close account" }).waitFor());
       yield* asked(() => main.getByRole("row", { name: /Invoice/ }).waitFor());
       yield* asked(() => main.getByText("marta@example.com").waitFor());
+      // What becomes of the account comes before all that is found in it, such as this invoice.
+      const effects = yield* asked(() => main.locator(".effects li > span:first-of-type").allInnerTexts());
+      assert.deepStrictEqual(effects, ["Sign-ins disabled", "Emails", "Invoices and payments"]);
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(narrow));
       assert.deepStrictEqual(yield* cutOff(page), []);

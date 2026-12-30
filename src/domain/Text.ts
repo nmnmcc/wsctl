@@ -69,6 +69,17 @@ export const Reading = Schema.String.pipe(
 /** One line that is not empty, such as a name or a subject. */
 export const Line = OptionalLine.check(Schema.isNonEmpty());
 
+/** A hyphen before a word that a list is narrowed down by leaves out what has it (see `AllBut`), so none begins with one. */
+const unsigned = SchemaTransformation.transform<string, string>({
+  decode: String.replace(/^[-\s]+/, ""),
+  encode: (text) => text,
+});
+
+/** What people call one of several things, in a line that is not empty. A list can be narrowed down to it. */
+export const Label = Schema.String.pipe(
+  Schema.decode(SchemaTransformation.composeTransformation(cleaned, unsigned)),
+).check(wellFormed, Schema.isMaxLength(500), single, Schema.isPattern(/^[^-]/, expects("some_text")));
+
 /** What is a code rather than prose, however wide its characters were typed. */
 export const Code = Schema.String.pipe(
   Schema.decode(SchemaTransformation.transform<string, string>({ decode: half, encode: (text) => text })),
@@ -108,8 +119,8 @@ export type Email = typeof Email.Type;
 export const mailDomainOf = (address: string): string => Array.lastNonEmpty(String.split(address, "@"));
 
 /** A word by which people find things again, in any script. */
-export const Tag = Schema.String.pipe(Schema.decode(folded))
-  .check(Schema.isMaxLength(40), Schema.isPattern(/^[^\s,;、]+$/, expects("word")))
+export const Tag = Schema.String.pipe(Schema.decode(SchemaTransformation.composeTransformation(folded, unsigned)))
+  .check(Schema.isMaxLength(40), Schema.isPattern(/^[^-\s,;、][^\s,;、]*$/, expects("word")))
   .pipe(Schema.brand("Tag"));
 export type Tag = typeof Tag.Type;
 

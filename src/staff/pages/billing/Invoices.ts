@@ -14,6 +14,7 @@ import { Figures, Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Status, Day } from "#components/Show";
 import { Words } from "#components/Words";
+import { isAllBut } from "#domain/AllBut";
 import type { CustomerId } from "#domain/Ids";
 import { InvoiceOrder, type InvoiceShelf, type StaffInvoiceEntry } from "#domain/Invoices";
 import { InvoiceStatus } from "#domain/Vocabulary";
@@ -152,7 +153,7 @@ export const Invoices = Html.component({
       const lateBy = FilterChoice({
         label: own.lateBy,
         name: "lateBy",
-        value: filter.lateBy === undefined ? undefined : `${filter.lateBy}`,
+        value: filter.lateBy,
         options: Array.map(long, (days) => ({ value: `${days}`, label: own.lateFor(format.count(days)) })),
       });
       const whose = WhoseCondition(
@@ -203,7 +204,8 @@ export const Invoices = Html.component({
                     search: {
                       ...(filter.issuedFrom === undefined ? {} : { from: filter.issuedFrom }),
                       ...(filter.issuedUntil === undefined ? {} : { until: filter.issuedUntil }),
-                      ...(filter.gateway === undefined ? {} : { gateway: filter.gateway }),
+                      // The file has those of one gateway, or all.
+                      ...(filter.gateway === undefined || isAllBut(filter.gateway) ? {} : { gateway: filter.gateway }),
                     },
                   }),
                 }),

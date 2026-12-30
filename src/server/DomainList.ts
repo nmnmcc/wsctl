@@ -18,6 +18,7 @@ import type { DomainId, ServiceId } from "#domain/Ids";
 import { oneMore } from "#domain/Page";
 
 import { Database } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { matching, searchable } from "./database/Search.ts";
@@ -65,10 +66,10 @@ const meant = Effect.fnUntraced(function* (filter: DomainSelection) {
   return and(
     customerId === undefined ? undefined : eq(domains.customerId, customerId),
     orderId === undefined ? undefined : eq(domains.orderId, orderId),
-    registrar === undefined ? undefined : eq(domains.registrar, registrar),
-    extension === undefined ? undefined : eq(domains.extension, extension),
-    renewal === undefined ? undefined : eq(domains.autoRenew, renewal === "automatic"),
-    status === undefined ? undefined : standing(status, today),
+    narrowed(registrar, (one) => eq(domains.registrar, one)),
+    narrowed(extension, (one) => eq(domains.extension, one)),
+    narrowed(renewal, (one) => eq(domains.autoRenew, one === "automatic")),
+    narrowed(status, (one) => standing(one, today)),
     endsBefore === undefined
       ? undefined
       : or(
@@ -92,12 +93,12 @@ const meantOutside = Effect.fnUntraced(function* (filter: DomainSelection) {
   return and(
     Hosted.isExternal,
     // Of these nothing is known here, so none of them is what was asked for.
-    Array.every([endsBefore, orderId, registrar, renewal], Predicate.isUndefined) ? undefined : nothing,
+    Array.every([endsBefore, orderId], Predicate.isUndefined) ? undefined : nothing,
+    narrowed(registrar, () => nothing),
+    narrowed(renewal, () => nothing),
     customerId === undefined ? undefined : eq(services.customerId, customerId),
-    extension === undefined
-      ? undefined
-      : sql`substring(${services.domain} from position('.' in ${services.domain})) = ${extension}`,
-    status === undefined ? undefined : standingOutside(status),
+    narrowed(extension, (one) => sql`substring(${services.domain} from position('.' in ${services.domain})) = ${one}`),
+    narrowed(status, standingOutside),
     theirs === undefined
       ? undefined
       : or(

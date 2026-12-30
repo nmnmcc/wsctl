@@ -17,7 +17,7 @@ import { StaffCorrectionFilter } from "#domain/Corrections";
 import { Kind } from "#domain/Costs";
 import { SignInPart } from "#domain/Credentials";
 import { CreditFilter, CreditHoldingFilter, CreditMoveFilter } from "#domain/Credit";
-import { DataQuery } from "#domain/CustomerData";
+import { DataQuery, DataWay } from "#domain/CustomerData";
 import { CustomerProductFilter } from "#domain/CustomerProducts";
 import { Cycle } from "#domain/Cycle";
 import { TaskTopic } from "#domain/DailyRules";
@@ -130,14 +130,14 @@ import { HistoryFilter, TimelineFilter } from "#domain/Logs";
 import { RecordId, RelatedKind } from "#domain/Matter";
 import { PanelName, AccountKind, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
 import { StaffNoteFilter } from "#domain/Notes";
-import { OrderState, StaffOrderFilter } from "#domain/Orders";
+import { StaffOrderFilter } from "#domain/Orders";
 import { TextArea, TextView } from "#domain/OwnWords";
 import { KeptOutcome, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, OwnPermission, type Permission, PermissionArea } from "#domain/Permission";
 import { PictureFilter } from "#domain/Pictures";
 import { PriceChangeState, RepricedState } from "#domain/PriceChanges";
 import { ProductFilter } from "#domain/Products";
-import { ProjectFilter, ProjectStanding, ProjectStatusId, ProjectTaskFilter, TimeState } from "#domain/Projects";
+import { ProjectFilter, ProjectStatusId, ProjectTaskFilter, TimeState } from "#domain/Projects";
 import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
 import { Rate } from "#domain/Rate";
@@ -159,6 +159,7 @@ import { TodoFilter } from "#domain/Todos";
 import { TransitionFilter } from "#domain/Transitions";
 import { UserFilter } from "#domain/Users";
 import { DocumentKind, MailKind, ProductStatus, ProviderKind, StaffSource } from "#domain/Vocabulary";
+import { WhoseWork } from "#domain/WhoseWork";
 import { WidgetKind } from "#domain/Widgets";
 import { DoneFilter, ListedKind, QueueFilter } from "#domain/Workbench";
 
@@ -230,7 +231,7 @@ export const QueueForm = Schema.Literals(["assign", "plan"]);
 export type QueueForm = typeof QueueForm.Type;
 
 /** Whose work is listed. Without a choice it is what the one who looks has, and what nobody has. */
-const whoseWork = Schema.optionalKey(Schema.Union([Schema.Literals(["all", "nobody"]), AdminId]));
+const whoseWork = Schema.optionalKey(Schema.Union([Schema.Literal("all"), WhoseWork]));
 
 /** How it stands with the account of an administrator. */
 export const AdminState = Schema.Literals(["active", "invited", "leaving", "shut"]);
@@ -347,6 +348,8 @@ export const StaffRoute = Route.union({
     search: {
       ...TaxIdCheckFilter.fields,
       ...DataQuery.fields,
+      /** How a copy of the data leaves. */
+      way: Schema.optionalKey(DataWay),
       /**
        * What is in front of the page: a new contact or one that is there, another address for the mails, what authorities have
        * said of the tax number, or a copy of the data.
@@ -458,7 +461,7 @@ export const StaffRoute = Route.union({
   Orders: Route.make("/admin/orders", {
     search: {
       ...StaffOrderFilter.fields,
-      status: Schema.optionalKey(Schema.Union([Schema.Literal("any"), OrderState])),
+      status: Schema.optionalKey(Schema.Union([Schema.Literal("any"), StaffOrderFilter.fields.status.schema])),
       open: Schema.optionalKey(OrderId),
       form: Schema.optionalKey(OrdersForm),
       edit: asked,
@@ -707,7 +710,7 @@ export const StaffRoute = Route.union({
     search: {
       ...ProjectFilter.fields,
       /** Without one it has those that go on. */
-      state: Schema.optionalKey(Schema.Union([Schema.Literal("any"), ProjectStanding, ProjectStatusId])),
+      state: Schema.optionalKey(Schema.Union([Schema.Literal("any"), ProjectFilter.fields.state.schema])),
       saving,
     },
   }),

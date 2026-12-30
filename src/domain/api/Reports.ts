@@ -22,7 +22,7 @@ import { PluginReport } from "../PluginReports.ts";
 import { AnyReport, Headline, ReportFigure, ReportView } from "../Reports.ts";
 import { SpanFilter } from "../Spans.ts";
 import { TaxFilingInput, TaxReturnInput, TaxReturnList } from "../TaxReturns.ts";
-import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
 
 /** Each report has a permission of its own. Without it the answer is `Forbidden`. */
 const error = [Refused, NotFound, Forbidden];
@@ -72,7 +72,7 @@ export class ReportsApi extends HttpApiGroup.make("reports")
       query: SpanFilter,
       success: csv,
       error,
-    }),
+    }).annotate(TakesAway, "itself"),
     /** The exports that the administrator may see. */
     HttpApiEndpoint.get("exports", "/exports", { success: Schema.Array(ExportView), error }),
     /** How many rows the file of each of these exports has now. */
@@ -101,7 +101,10 @@ export class ReportsApi extends HttpApiGroup.make("reports")
       "reports",
     ),
     /** All rows of an export, in the language of whoever asks. The log and the export say who took them. */
-    HttpApiEndpoint.get("exportFile", "/exports/:id/file", { params: anExport, success: csv, error }),
+    HttpApiEndpoint.get("exportFile", "/exports/:id/file", { params: anExport, success: csv, error }).annotate(
+      TakesAway,
+      "itself",
+    ),
     /**
      * What goes out by itself: reports and exports as a mail, how often and to whom. Only those are in it of which the
      * administrator may see all that goes out.
@@ -237,15 +240,13 @@ export class ReportsApi extends HttpApiGroup.make("reports")
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** The postings of some days, in the language of whoever asks. */
-    HttpApiEndpoint.get("journal", "/books/journal", { query: BooksFilter, success: csv, error }).annotate(
-      NeedsOfStaff,
-      "billing",
-    ),
+    HttpApiEndpoint.get("journal", "/books/journal", { query: BooksFilter, success: csv, error })
+      .annotate(TakesAway, "books")
+      .annotate(NeedsOfStaff, "billing"),
     /** The postings of some days as a batch for DATEV, in German. */
-    HttpApiEndpoint.get("datev", "/books/datev", { query: BooksFilter, success: csv, error }).annotate(
-      NeedsOfStaff,
-      "billing",
-    ),
+    HttpApiEndpoint.get("datev", "/books/datev", { query: BooksFilter, success: csv, error })
+      .annotate(TakesAway, "books")
+      .annotate(NeedsOfStaff, "billing"),
   )
   .annotate(AreaOfStaff, "reports")
   .middleware(StaffAccess)

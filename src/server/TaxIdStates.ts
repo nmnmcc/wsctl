@@ -19,9 +19,14 @@ import * as Taxes from "./Taxes.ts";
 
 type Answer = Pick<TaxId.TaxIdCheck, "isValid">;
 
+/** What an authority said last of a number, however often it has not answered since. */
 export const lastAnswer = Effect.fn("TaxIdStates.lastAnswer")(function* (customerId: CustomerId, number: string) {
   const { read } = yield* Database;
-  return yield* read.query.taxIdChecks.findFirst({ where: { customerId, number }, orderBy: { id: "desc" } });
+  const last = yield* read.query.taxIdChecks.findFirst({
+    where: { customerId, number, isValid: { isNotNull: true } },
+    orderBy: { id: "desc" },
+  });
+  return last === undefined || last.isValid === null ? undefined : { ...last, isValid: last.isValid };
 });
 
 /** Whether there is an authority that is asked about a number. */

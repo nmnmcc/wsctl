@@ -6,7 +6,9 @@ import type { TaxIdCheck, VatNumber } from "#domain/TaxId";
 import type { AccountModule } from "../plugins/Module.ts";
 import type { ModuleError } from "./ModuleError.ts";
 
-export type Finding = Pick<TaxIdCheck, "address" | "isValid" | "name" | "reference">;
+export interface Finding extends Pick<TaxIdCheck, "address" | "name" | "reference"> {
+  readonly isValid: boolean;
+}
 
 /** What is known of a number that the authority does not have. */
 export const notFound: Finding = { isValid: false, name: "", address: "", reference: "" };

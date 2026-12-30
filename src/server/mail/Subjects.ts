@@ -3,7 +3,7 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import { Array, DateTime, Effect, Option, Predicate, Record, Redacted, String, Struct } from "effect";
+import { Array, type DateTime, Effect, Option, Predicate, Record, Redacted, String, Struct } from "effect";
 
 import { accountName } from "#domain/Accounts";
 import { Activity } from "#domain/Activity";
@@ -13,7 +13,7 @@ import type { ServiceConditions } from "#domain/Conditions";
 import { refundDays } from "#domain/ContractWithdrawals";
 import { type Cycle, isRecurring } from "#domain/Cycle";
 import type { DailyCount } from "#domain/DailyWork";
-import { releasedFor } from "#domain/DataRequests";
+import { loadableUntil } from "#domain/DataRequests";
 import type { Agreed, Taxable } from "#domain/Discount";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
@@ -1493,7 +1493,8 @@ const abouts = {
     const { answer, answeredAt } = request;
     const told = yield* asked(Effect.succeed(answer?._tag === "Told" ? answer : undefined));
     const words = yield* drawn(told.words, { isOwn: true });
-    const until = told.withNotes && answeredAt !== null ? DateTime.add(answeredAt, { days: releasedFor }) : null;
+    const until =
+      Array.isReadonlyArrayNonEmpty(told.parts) && answeredAt !== null ? loadableUntil(answeredAt, told) : null;
     return {
       facts: (wording) => ({
         ...facts(wording),

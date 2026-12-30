@@ -3,6 +3,7 @@ import { DateTime, Effect, Redacted } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import * as Amount from "#domain/Amount";
+import { DataPart } from "#domain/CustomerData";
 import { type Answers } from "#domain/CustomFields";
 import { Destination, unconditional } from "#domain/Hooks";
 import { type CustomerId, MailId } from "#domain/Ids";
@@ -137,7 +138,10 @@ export const lived = Effect.gen(function* () {
 
   const wish = { kind: "access", words: "What do you know of Zenobia?" } as const;
   const requested = yield* World.onAccount(id, DataRequests.ask(wish));
-  yield* World.onAccount(id, DataRequests.tell(requested, { words: "That Barnaby works for her.", withNotes: true }));
+  yield* World.onAccount(
+    id,
+    DataRequests.tell(requested, { words: "That Barnaby works for her.", parts: DataPart.literals, days: 30 }),
+  );
 
   yield* World.onAccount(id, Ledger.grant(Amount.Amount.make(200), { _tag: "Adjusted", note: "" }));
   yield* World.onAccount(

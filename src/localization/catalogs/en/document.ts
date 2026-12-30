@@ -114,5 +114,21 @@ export const document: Messages["document"] = {
     given: "Provided",
     missing: "Still missing",
   },
+  taxIds: {
+    title: "VAT number checks",
+    customer: "Customer",
+    authority: "Authority",
+    registered: "Registered to",
+    reference: "Reference",
+    checkedAt: "Checked on",
+    result: "Result",
+    states: { awaited: "Being checked", confirmed: "Confirmed", unknown: "Unknown", silent: "No response" },
+  },
+  data: {
+    title: "Copy of stored data",
+    about:
+      "The main facts of each record, without passwords and secrets. Every detail is in the JSON file, which can be downloaded in the same place.",
+    records: "Entries",
+  },
   withdrawal,
 };

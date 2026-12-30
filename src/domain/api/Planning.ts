@@ -52,7 +52,7 @@ import {
   QueueOrder,
   QueueRefusals,
 } from "../Workbench.ts";
-import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
 import { Calendar } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -156,7 +156,7 @@ export class PlanningApi extends HttpApiGroup.make("planning")
       query: QueueInFile,
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
-    }),
+    }).annotate(TakesAway, "queue"),
     /** What the staff did on a day, the latest first, as far as the one who asks may see it. */
     HttpApiEndpoint.get("queueDone", "/queue/done", { query: DoneFilter, success: DoneList, error }),
     /**

@@ -10,6 +10,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
 import type { AuthorityName } from "#domain/Modules";
 import { oneMore, pageOf } from "#domain/Page";
+import type { Settings } from "#domain/Settings";
 import * as TaxId from "#domain/TaxId";
 import type { Taxed, TaxStanding } from "#domain/TaxRules";
 
@@ -22,7 +23,7 @@ import { askAuthority, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Modules from "./Modules.ts";
-import type { Finding } from "./modules/Authority.ts";
+import { type Finding, notFound } from "./modules/Authority.ts";
 import { isRefusal } from "./modules/ModuleError.ts";
 import {
   Account,
@@ -51,30 +52,45 @@ interface Answer extends Finding {
   readonly checkedAt: DateTime.Utc;
 }
 
+/** What is known where an authority did not answer. */
+const silence = { ...notFound, isValid: null };
+
 /** For so long an answer counts as the state of things. */
 const freshFor = Duration.days(30);
+
+const dayOf = (at: DateTime.Utc, { timeZone }: Pick<Settings, "timeZone">) =>
+  CalendarDate.ofInstant(DateTime.setZone(at, timeZone));
+
+/** Whether it is still the number of somebody, who may have entered another one while an authority was asked. */
+const hasNumber = ({ taxId }: Pick<Owner, "taxId">, number: string) =>
+  Option.exists(TaxId.read(taxId), ({ text }) => text === number);
 
 /** The day on which the authority is asked again after an answer, unless the account has another number or is closed. */
 export const nextCheck = Effect.fn("TaxIds.nextCheck")(function* ({
   checkedAt,
+  isValid,
   number,
-}: Pick<TaxId.TaxIdCheck, "checkedAt" | "number">) {
+}: Pick<TaxId.TaxIdCheck, "checkedAt" | "isValid" | "number">) {
   const { customer } = yield* Account;
-  const { settings } = yield* Office;
-  const isAskedAgain =
-    customer.status === "active" && Option.exists(TaxId.read(customer.taxId), ({ text }) => text === number);
-  return isAskedAgain
-    ? CalendarDate.ofInstant(DateTime.setZone(DateTime.addDuration(checkedAt, freshFor), settings.timeZone))
-    : null;
+  const { settings, today } = yield* Office;
+  if (customer.status !== "active" || !hasNumber(customer, number)) return null;
+  const day = dayOf(DateTime.addDuration(checkedAt, freshFor), settings);
+  // An authority that did not answer then is asked every day.
+  return isValid === null || day < today ? CalendarDate.addDays(today, 1) : day;
 });
 
-/** Which taxes the account pays now, and when its number is checked again. */
+/** Which taxes the account pays now, what is known of its number, and when that is checked again. */
 export const standing = Effect.gen(function* () {
   const { customer } = yield* Account;
-  const { taxes } = yield* Taxes.ofAccount(customer);
+  const { read } = yield* Database;
+  const { taxes: policy } = yield* Taxes.ofAccount(customer);
   const number = TaxId.read(customer.taxId);
-  const last = Option.isSome(number) ? yield* lastAnswer(customer.id, number.value.text) : undefined;
-  return { policy: taxes, nextOn: last === undefined ? null : yield* nextCheck(last) } satisfies TaxStanding;
+  if (Option.isNone(number)) return { policy, last: null, nextOn: null } satisfies TaxStanding;
+  const { text } = number.value;
+  const last = (yield* lastAnswer(customer.id, text)) ?? null;
+  const latest =
+    last ?? (yield* read.query.taxIdChecks.findFirst({ where: { customerId: customer.id, number: text } }));
+  return { policy, last, nextOn: latest === undefined ? null : yield* nextCheck(latest) } satisfies TaxStanding;
 }).pipe(Effect.withSpan("TaxIds.standing"));
 
 /** The answers about the numbers that the account has had, the latest first. */
@@ -94,8 +110,7 @@ export const list = Effect.fn("TaxIds.list")(function* ({ before, limit }: typeo
 const record = Effect.fnUntraced(function* (number: string, answer: Answer) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  // Meanwhile the customer may have entered another one.
-  if (!Option.exists(TaxId.read(customer.taxId), ({ text }) => text === number)) return;
+  if (!hasNumber(customer, number)) return;
   const before = yield* lastAnswer(customer.id, number);
   const { id } = yield* known(
     first(
@@ -139,11 +154,39 @@ const answerTo = Effect.fnUntraced(function* (number: TaxId.VatNumber, customerI
   return Option.some<Answer>({ ...finding, authority: name.value, checkedAt: now });
 });
 
+/** Keeps that an authority did not answer about the number of the account, which it says once for each day. */
+const recordSilence = Effect.fnUntraced(function* ({ prefix, text: number }: TaxId.VatNumber) {
+  const writer = yield* Writer;
+  const { read } = yield* Database;
+  const { now, settings, today } = yield* Office;
+  const { customer } = yield* Account;
+  const authority = yield* Modules.authorityFor(prefix);
+  if (!hasNumber(customer, number) || Option.isNone(authority)) return;
+  const before = yield* read.query.taxIdChecks.findFirst({
+    columns: { checkedAt: true },
+    where: { customerId: customer.id, number, isValid: { isNull: true } },
+    orderBy: { id: "desc" },
+  });
+  if (before !== undefined && dayOf(before.checkedAt, settings) === today) return;
+  yield* writer.insert(taxIdChecks).values({
+    ...silence,
+    customerId: customer.id,
+    number,
+    authority: authority.value,
+    checkedAt: now,
+  });
+});
+
 /** Asks about the number of a customer. Answers whether there was someone to ask. */
 const ask = Effect.fn("TaxIds.ask")(function* ({ id, taxId }: Owner) {
   const number = TaxId.read(taxId);
   if (Option.isNone(number)) return false;
-  const answer = yield* answerTo(number.value, id);
+  const answer = yield* answerTo(number.value, id).pipe(
+    // That it does not let the operator in says nothing of a number.
+    Effect.tapErrorTag("ModuleError", (error) =>
+      isRefusal(error) ? Effect.void : operation(withAccount(id)(recordSilence(number.value))),
+    ),
+  );
   if (Option.isNone(answer)) return false;
   yield* operation(settle(id, number.value, answer.value));
   return true;
@@ -157,7 +200,7 @@ const ownerOf = (id: CustomerId) =>
 /** Asks about a number that a customer has entered, unless they have changed it since. */
 export const check = Effect.fnUntraced(function* (id: CustomerId, number: string) {
   const owner = yield* ownerOf(id);
-  if (Option.exists(TaxId.read(owner.taxId), ({ text }) => text === number)) yield* ask(owner);
+  if (hasNumber(owner, number)) yield* ask(owner);
 });
 
 /** Asks again because staff want to know it now. */
@@ -181,7 +224,12 @@ export const waiting = Effect.fnUntraced(function* (name: AuthorityName) {
     columns: { id: true, taxId: true },
     where: { status: "active", taxId: { ne: "" } },
     with: {
-      taxIdChecks: { columns: { number: true, checkedAt: true }, orderBy: { id: "desc" }, limit: 1 },
+      taxIdChecks: {
+        columns: { number: true, checkedAt: true },
+        where: { isValid: { isNotNull: true } },
+        orderBy: { id: "desc" },
+        limit: 1,
+      },
       invoices: {
         columns: { id: true },
         where: { awaitsTaxId: true, status: { in: ["unpaid", "paid"] }, hold: { isNull: true } },

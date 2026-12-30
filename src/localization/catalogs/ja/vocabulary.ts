@@ -2,6 +2,25 @@ import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
   answer: { yes: "はい", no: "いいえ" },
+  takenList: {
+    customers: "顧客",
+    users: "ユーザー",
+    domains: "ドメイン",
+    invoices: "請求書",
+    lines: "請求書の明細",
+    corrections: "返還請求書と追加請求書",
+    orders: "注文",
+    quotes: "見積書",
+    billables: "請求対象の項目",
+    commissions: "アフィリエイトの報酬",
+    services: "サービス",
+    transactions: "お支払いと返金",
+    transfers: "アフィリエイト報酬の振込",
+    recipients: "キャンペーンの送信先",
+    queue: "対応待ち",
+    log: "記録",
+    books: "仕訳",
+  },
   dataPart: {
     profile: "プロフィールと連絡先",
     orders: "注文",

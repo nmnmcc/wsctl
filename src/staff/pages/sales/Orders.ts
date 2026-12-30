@@ -167,9 +167,9 @@ export const Orders = Html.component({
           ? FilterChoice({ ...choice, value: filter.status, options: each })
           : FilterChoice({
               ...choice,
-              none: states[usual],
-              value: filter.status === usual ? undefined : (filter.status ?? "any"),
-              options: [{ value: "any", label: common.all }, ...Array.filter(each, ({ value }) => value !== usual)],
+              usual,
+              value: filter.status ?? "any",
+              options: [{ value: "any", label: common.all }, ...each],
             });
       const partsWith = (ofState: ReturnType<typeof FilterChoice>) => [
         FilterText({ label: own.orders.search, name: "search", value: search.search }),

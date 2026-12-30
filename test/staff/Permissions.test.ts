@@ -51,7 +51,10 @@ describe("The table of permissions", () => {
     assert.deepStrictEqual(told(["services"], ["services", "services.passwords"]), [
       ["Passwords and transfer codes", "Off", "On"],
     ]);
-    assert.deepStrictEqual(told(["all"], []).length, PermissionArea.literals.length + 15);
+    assert.deepStrictEqual(
+      told(["all"], []).length,
+      PermissionArea.literals.length + Struct.keys(texts.permissions.special).length,
+    );
     const reports = Array.filter(OwnPermission.literals, String.startsWith("reports.")).length + words.reports.length;
     assert.deepStrictEqual(told([], ["reports.income"]), [["Reports", "None", `1 / ${reports}`]]);
   });

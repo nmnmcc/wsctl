@@ -320,6 +320,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         : "Kontoauszüge werden jedes Quartal versandt",
   CustomerDataExported: ({ parts }) =>
     `Kontodaten exportiert: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
+  CustomerDataSent: ({ parts, until }) =>
+    `Kopie der Daten bis ${format.day(until)} freigegeben: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Zahlungsmittel ${label} gespeichert`,
   PayMethodsArranged: ({ methods }) => `Zahlungsmittel werden in dieser Reihenfolge belastet: ${format.list(methods)}`,
   ChargingChosen: () => "Automatische Abbuchung von Rechnungen geändert",
@@ -871,6 +873,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Aufgaben der täglichen Arbeiten von Hand gestartet: ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Test über die Benachrichtigung ${hook} gesendet`,
   ExportDownloaded: ({ name }) => `Export „${name}“ heruntergeladen`,
+  ReportDownloaded: ({ report }) => `Bericht „${report}“ heruntergeladen`,
+  ListExported: ({ kind }) => `Liste exportiert: ${vocabulary.takenList[kind]}`,
   ReportsSent: ({ reports }) => `Berichte versendet: ${reports}`,
   BooksHandedOver: ({ entries, month }) =>
     `Buchhaltung für ${format.month(month)} übergeben: ${plural(format.count(entries), { one: `${format.number(entries)} Buchung`, other: `${format.number(entries)} Buchungen` })}`,

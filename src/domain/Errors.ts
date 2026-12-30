@@ -101,6 +101,8 @@ export const ProgramRule = Schema.Literals([
   "data_request_waiting",
   "data_request_over",
   "data_request_day",
+  /** Nobody has asked for it on a day that is still to come. */
+  "data_asked_in_future",
   "name_differs",
   "action_not_offered",
   "account_has_credit",

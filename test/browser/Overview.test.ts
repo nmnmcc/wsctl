@@ -928,10 +928,15 @@ layer(services, {
         "To be paid",
       ]);
       yield* asked(() => inFront.getByRole("button", { name: "Remove" }).last().click());
+      yield* asked(() => inFront.getByLabel("Operator", { exact: true }).selectOption({ label: "is not" }));
+      yield* asked(() => values.selectOption({ label: "Closed" }));
       yield* asked(() => inFront.getByLabel("Name", { exact: true }).fill("All but closed"));
       yield* asked(() => inFront.getByRole("button", { name: "Save", exact: true }).click());
       yield* asked(() => open.getByText("All but closed").waitFor());
-      yield* asked(() => page.waitForURL((address) => address.search === "?status=open"));
+      yield* asked(() => page.waitForURL((address) => address.search === "?status=-closed"));
+      // The filter above the list says it as well.
+      const status = page.getByRole("search").getByLabel("Status", { exact: true });
+      assert.strictEqual(yield* asked(() => status.locator("option:checked").innerText()), "All but “Closed”");
 
       yield* asked(() => views.getByRole("link", { name: "Edit view" }).click());
       yield* asked(() => inFront.getByRole("button", { name: "Delete", exact: true }).click());

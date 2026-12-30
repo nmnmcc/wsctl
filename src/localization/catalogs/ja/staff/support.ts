@@ -308,7 +308,6 @@ export const support: StaffTexts["support"] = {
     needing: { all: "すべて一致", any: "いずれかに一致" },
     everyOpen: "対応中のすべてのお問い合わせ",
     field: "項目",
-    operator: "比較",
     value: "値",
     unit: "単位",
     addCondition: "条件を追加",
@@ -332,8 +331,6 @@ export const support: StaffTexts["support"] = {
       Silence: "書き込みがない時間",
       Age: "経過時間",
     },
-    is: { yes: "一致", no: "不一致" },
-    holds: { yes: "含む", no: "含まない" },
     reaches: { yes: "≥", no: "<" },
     units: {
       minutes: "分",
