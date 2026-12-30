@@ -10,7 +10,7 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Head } from "#components/Record";
+import { Figures, Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Status, Day } from "#components/Show";
 import { Words } from "#components/Words";
@@ -18,6 +18,7 @@ import type { CustomerId } from "#domain/Ids";
 import { InvoiceOrder, type InvoiceShelf, type StaffInvoiceEntry } from "#domain/Invoices";
 import { InvoiceStatus } from "#domain/Vocabulary";
 import { gatewayChoices } from "#localization/Cells";
+import { purchasesName } from "#localization/Purchases";
 
 import { addresses, queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
@@ -27,10 +28,11 @@ import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Worth } from "../../Worth.ts";
 import { WhoseCondition } from "../overview/Narrowing.ts";
 import { ListAssignees } from "../planning/Assignees.ts";
 import { Debtors } from "./Debtors.ts";
-import { InvoiceState, wayText } from "./InvoiceState.ts";
+import { InvoiceState, LastMailText, wayText } from "./InvoiceState.ts";
 import { InvoicesActions } from "./ManyInvoices.ts";
 
 const Route = StaffRoute.subset(["Invoices"]);
@@ -242,6 +244,19 @@ export const Invoices = Html.component({
                   balance: document.balance,
                 }),
             ),
+            filter.status === "overdue" &&
+              Option.match(sums, {
+                onNone: () => null,
+                onSome: ({ counts, late, owed, rates, worth }) =>
+                  late &&
+                  Figures(h, [
+                    [titles.Invoices, format.number(counts.overdue)],
+                    [titles.Customers, format.number(late.customers)],
+                    [document.total, Worth(h, words, { worth, each: owed, rates })],
+                    [own.since, Day(h, words, late.since)],
+                    [own.suspendsOn, late.suspendsOn && Day(h, words, late.suspendsOn)],
+                  ]),
+              }),
             Selection(h, {
               props: { customerId: filter.customerId, by: [filter.serviceId], whole: StaffRoute.Invoices.href() },
             }),
@@ -280,11 +295,13 @@ export const Invoices = Html.component({
                       ],
                       columns: [
                         { name: titles.Customer, cell: (_row, { customer }) => customer.name },
-                        {
-                          name: document.invoicedOn,
-                          by: "issuedOn",
-                          cell: (row, { issuedOn }) => Day(row, words, issuedOn),
-                        },
+                        filter.status === "overdue"
+                          ? { name: own.contents, cell: (_row, { about }) => purchasesName(words, about) }
+                          : {
+                              name: document.invoicedOn,
+                              by: "issuedOn",
+                              cell: (row, { issuedOn }) => Day(row, words, issuedOn),
+                            },
                         {
                           name: document.dueOn,
                           by: "dueOn",
@@ -294,9 +311,14 @@ export const Invoices = Html.component({
                           name: sales.state,
                           cell: (row, entry) => InvoiceState(row, words, texts, entry),
                         },
-                        areOwed && {
-                          name: document.method,
-                          cell: (_row, { way }) => way && wayText(words, texts, way),
+                        areOwed &&
+                          filter.status !== "overdue" && {
+                            name: document.method,
+                            cell: (_row, { way }) => way && wayText(words, texts, way),
+                          },
+                        filter.status === "overdue" && {
+                          name: own.last,
+                          cell: (row, { last }) => last && LastMailText(row, words, texts, last),
                         },
                         areOwed && {
                           name: own.next,

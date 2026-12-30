@@ -12,8 +12,8 @@ import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerId, EmailLogId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
-import { StaffMailView } from "#domain/Mail";
 import { MailAgain as Input } from "#domain/Mailings";
+import { StaffMailView } from "#domain/MailLog";
 
 import { commands, queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";

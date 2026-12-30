@@ -112,6 +112,16 @@ export const Ways = <M, One extends Way<Cell<M>, Cell<M>>>(h: Html.H<M>, words: 
 export const placeName = ({ format, messages }: Wording, { createdAt, device, ip }: SessionView): string =>
   messages.common.about(`${messages.device(device)} · ${ip}`, format.instant(createdAt));
 
+type Whereabouts = Pick<SignInEvent, "country" | "ip">;
+
+/** The address that somebody came from, and the country of its network where that is known. */
+export const placeText = ({ format }: Wording, { country, ip }: Whereabouts): string =>
+  country === null ? ip : `${ip} · ${format.country(country)}`;
+
+/** The same in a table. */
+export const Place = <M>(h: Html.H<M>, { format }: Wording, { country, ip }: Whereabouts) =>
+  h.div(h.code(ip), country !== null && h.div.class("small faint").children(format.country(country)));
+
 /** The last times that somebody signed in or tried to. */
 export const SignInLog = <M>(h: Html.H<M>, words: Wording, events: ReadonlyArray<SignInEvent>) => {
   const { format, messages } = words;
@@ -123,10 +133,10 @@ export const SignInLog = <M>(h: Html.H<M>, words: Wording, events: ReadonlyArray
       ? h.p.class("faint").children(log.none)
       : Log(
           h,
-          Array.map(events, ({ at, device, id, ip, outcome }) => ({
+          Array.map(events, ({ at, country, device, id, ip, outcome }) => ({
             key: id,
             when: format.instant(at),
-            who: `${messages.device(device)} · ${ip}`,
+            who: `${messages.device(device)} · ${placeText(words, { country, ip })}`,
             what:
               outcome._tag === "Entered"
                 ? Array.isReadonlyArrayNonEmpty(outcome.ways)
@@ -371,7 +381,7 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose, Connect, D
           key: ({ id }) => id,
           columns: [
             { name: devices.device, cell: ({ device }) => messages.device(device) },
-            { name: devices.network, cell: ({ ip }) => ip },
+            { name: devices.network, cell: (session) => Place(h, words, session) },
             { name: devices.since, cell: ({ createdAt }) => Day(h, words, words.format.dayOf(createdAt)) },
             {
               name: lastUsed,

@@ -31,13 +31,14 @@
   }
 
   & > legend > *,
-  & > :not(.field:has(> .box)),
+  & > :not(.field:has(> .box), .look-color),
   & > .as-is > :not(.field:has(> .box)) {
     grid-column: 1 / -1;
   }
 }
-/* Those of a person or an address stand two and two at most, as they are read in pairs. */
-.form-pairs div.stack:has(> .field > .box) {
+/* Those of a person or an address stand two and two at most, as they are read in pairs, and so do those beside a list. */
+.form-pairs div.stack:has(> .field > .box),
+.stepwise > .form-pairs > :is(fieldset, section):has(> .field > .box) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(13rem, 50% - var(--gap-l))), 1fr));
 }
 .stack > :is(.action, .button) {
@@ -353,8 +354,8 @@
     position: sticky;
     inset-block-start: var(--bar);
     z-index: 2;
-    margin: -0.75rem calc(-1 * var(--margin));
-    padding: 0.75rem var(--margin);
+    margin: -0.5rem calc(-1 * var(--margin)) -0.75rem;
+    padding: 0.5rem var(--margin) 0.75rem;
     background: var(--base);
   }
 }

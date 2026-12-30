@@ -212,6 +212,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   lastLoginIp: ["203.0.113.7"],
   "lastUpdate.from": ["0.1.0"],
   "lastUse.from": ["203.0.113.7"],
+  latest: ["INV-1024"],
   latinFormat: ["%N%n%O%n%A%n%Z %C"],
   latinName: ["Tokyo"],
   leitwegId: ["04011000-1234512345-06"],
@@ -543,7 +544,9 @@ const composed = (ast: SchemaAST.AST, names: Names): Option.Option<Json> => {
     }
     case "Arrays": {
       const one = [singular(name), ...holders];
-      return Option.some(Array.getSomes(Array.map([...sent.elements, ...sent.rest], (part) => valueFor(part, one))));
+      // What may follow those that have to be there would only be the same again.
+      const parts = Array.isReadonlyArrayNonEmpty(sent.elements) ? sent.elements : sent.rest;
+      return Option.some(Array.getSomes(Array.map(parts, (part) => valueFor(part, one))));
     }
     case "Objects":
       return Option.map(

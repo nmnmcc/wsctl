@@ -95,7 +95,7 @@ export const aboutOf = ({ texts, words }: Reads, { contents, record, what }: Que
     Quote: () => about,
     TaxReturn: ({ span }) => format.span(span),
     Permission: ({ needs }) => neededNames(texts, words, needs),
-    Todo: () => named,
+    Todo: ({ step }) => joined(named, step === null ? "" : texts.planning.todos.ownStep(step)),
     Failure: () => named,
   });
 };

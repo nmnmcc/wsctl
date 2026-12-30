@@ -15,6 +15,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import type { SharedMessages } from "#localization/Messages";
 
 import { connectionsOf } from "./Links.ts";
+import { numberedAt } from "./Numbered.ts";
 import { customerOn, needs, StaffRoute } from "./routes.ts";
 
 /** The areas of the menu, in its order. */
@@ -42,6 +43,8 @@ export interface Page extends Entry {
   readonly group?: keyof StaffTexts["frame"]["groups"] | undefined;
   /** Itself and the others, if there are any. */
   readonly beside: ReadonlyArray<Entry>;
+  /** Its other views, which have its title. They lead to each other themselves. */
+  readonly views: ReadonlyArray<Entry>;
   /** Pages below it, to which it leads by itself although their addresses do not say so. */
   readonly below: ReadonlyArray<Entry>;
 }
@@ -214,6 +217,7 @@ const setup: ReadonlyArray<SetupGroup> = [
 const page = (tag: Entry["tag"], route: { readonly href: () => string }): Page => ({
   ...entry(tag, route),
   beside: [],
+  views: [],
   below: [],
 });
 
@@ -222,11 +226,17 @@ const pages = (group: Page["group"] | null, first: Entry, ...others: Array.NonEm
   ...first,
   ...(group === null ? {} : { group }),
   beside: [first, ...others],
+  views: [],
   below: [],
 });
 
 /** A page of the menu with all to which it leads. */
-export const allOf = (one: Page): Array.NonEmptyReadonlyArray<Entry> => [one, ...one.beside, ...one.below];
+export const allOf = (one: Page): Array.NonEmptyReadonlyArray<Entry> => [
+  one,
+  ...one.beside,
+  ...one.views,
+  ...one.below,
+];
 
 const all: ReadonlyArray<Section> = [
   {
@@ -235,7 +245,7 @@ const all: ReadonlyArray<Section> = [
     pages: [
       {
         ...page("Queue", StaffRoute.Queue),
-        below: [entry("Done", StaffRoute.Done), entry("Todos", StaffRoute.Todos)],
+        views: [entry("Done", StaffRoute.Done), entry("Todos", StaffRoute.Todos)],
       },
       page("Calendar", StaffRoute.Calendar),
       page("Notes", StaffRoute.Notes),
@@ -413,6 +423,9 @@ const own: ReadonlyArray<Linked> = [
   { ...entry("OwnKeys", StaffRoute.OwnKeys), icon: "key" },
 ];
 
+/** Parts of the first of them that are looked for by themselves. */
+export const ownPlace = (part: "language" | "notices"): string => `${StaffRoute.Profile.href()}#${part}`;
+
 /** Those of them that the administrator may see. */
 export const ownFor = (session: Session): ReadonlyArray<Linked> => Array.filter(own, ({ tag }) => maySee(session, tag));
 
@@ -484,7 +497,7 @@ const made: ReadonlyArray<Making> = [
     page: "Todos",
     icon: "check",
     keys: ["n", "d"],
-    href: aboutThem(StaffRoute.Todos),
+    href: aboutThem(StaffRoute.Queue),
   },
   { tag: "NewEvent", page: "Calendar", icon: "calendar", keys: ["n", "e"], href: () => StaffRoute.Calendar.href(edit) },
   { tag: "NewNote", page: "Notes", icon: "note", keys: ["n", "b"], href: aboutThem(StaffRoute.Notes) },
@@ -512,6 +525,7 @@ const entered: ReadonlyArray<Making> = [
     href: forCustomer(StaffRoute.NewService, StaffRoute.Services),
   },
   { tag: "NewDomain", page: "NewDomain", icon: "domain", href: forCustomer(StaffRoute.NewDomain, StaffRoute.Domains) },
+  { tag: "EnterHoldings", page: "EnterHoldings", icon: "upload", href: () => StaffRoute.EnterHoldings.href() },
 ];
 
 /** What something is called that is made. In the menu that says "New" a noun is enough. */
@@ -535,6 +549,8 @@ export const nounOf = ({ frame, titles }: StaffTexts, tag: Making["tag"]): strin
       return frame.nouns.event;
     case "NewNote":
       return frame.nouns.note;
+    case "EnterHoldings":
+      return frame.nouns.unentered;
     default:
       return titles[tag];
   }
@@ -683,7 +699,19 @@ export const hereIn = (sections: ReadonlyArray<Section>, route: StaffRoute): Her
 };
 
 /** Whether a page has a link in the menu, or beside one that has. */
-const isListed = ({ page: one }: Here, path: string) => Array.some([one, ...one.beside], ({ href }) => href() === path);
+const isListed = ({ page: one }: Here, path: string) =>
+  Array.some([one, ...one.beside, ...one.views], ({ href }) => href() === path);
+
+/** The page of a customer above one that does not lead to the others itself. */
+const ofCustomer = ({ titles }: StaffTexts, route: StaffRoute): ReadonlyArray<Step> => {
+  if (route._tag === "CustomerMail") {
+    const { id } = route.params;
+    return [{ label: titles.CustomerMails, href: StaffRoute.CustomerMails.href({ params: { id } }) }];
+  }
+  return route._tag === "EndCustomer" || route._tag === "MergeCustomers"
+    ? [{ label: titles.Customer, href: StaffRoute.Customer.href({ params: { id: route.params.id } }) }]
+    : [];
+};
 
 /** The way through the menu to a page, with the entry of the page itself if it is asked for. */
 const wayTo = (
@@ -700,7 +728,7 @@ const wayTo = (
     (nearest, each) => (each.href().length > nearest.href().length ? each : nearest),
   );
   const under = Array.findFirst(
-    one.below,
+    [...one.views, ...one.below],
     (each) => (hasItself || each.href() !== path) && currentFor(each, path) !== undefined,
   );
   const group = area === "setup" ? setupOf(route) : Option.none();
@@ -713,6 +741,7 @@ const wayTo = (
       { label: texts.setup.hub.groups[name], href: `${StaffRoute.Setup.href()}#${name}` },
       ...(at.tag === route._tag && !hasItself ? [] : [{ label: placeName(texts, at), href: at.href() }]),
     ]),
+    ...ofCustomer(texts, route),
   ];
   // An area is often called like its first page.
   return Array.dedupeWith(steps, (first, second) => first.label === second.label);
@@ -751,6 +780,9 @@ export const sharedBy = (
     href: href(),
     isCurrent: href() === path,
   }));
+  if (here !== null && Array.isReadonlyArrayNonEmpty(here.page.views) && isListed(here, path)) {
+    return { name: pageName(texts, here.page), pages: [] };
+  }
   const isAmong = here === null ? Array.some(together, ({ isCurrent }) => isCurrent) : isListed(here, path);
   return together.length < 2 || !isAmong
     ? null
@@ -759,7 +791,7 @@ export const sharedBy = (
 
 /** Where to go on from a page that is missing: to the list in which it would be, and to what finds everything, with what the address tells. */
 export const waysOn = (
-  { titles }: StaffTexts,
+  { overview, titles }: StaffTexts,
   { common }: SharedMessages,
   { session, site }: StaffVisit,
   route: StaffRoute,
@@ -788,11 +820,16 @@ export const waysOn = (
   const list = Option.filter(near, ({ tag }) => tag !== "Queue");
   const base = Option.match(near, { onNone: () => StaffRoute.Queue.href(), onSome: ({ href }) => href() });
   const rest = String.slice(base.length + 1)(path);
-  // Numbers are in no address, so one with a number says nothing of what has that number.
+  const numbered = numberedAt(route);
   const isRecord = route._tag !== "NotFound" && Option.isSome(list) && !String.includes("/")(rest);
   return {
     path,
-    about: isRecord ? Option.getOrNull(Record.get<string, string>(titles, route._tag)) : null,
+    about:
+      numbered !== null && Option.isSome(list)
+        ? overview.notices.numbered(titles[numbered.kind], numbered.number)
+        : isRecord
+          ? Option.getOrNull(Record.get<string, string>(titles, route._tag))
+          : null,
     links: [
       Option.match(list, {
         onNone: () => ({ label: titles.Queue, icon: "home" as const, href: StaffRoute.Queue.href() }),

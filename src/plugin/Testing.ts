@@ -296,6 +296,7 @@ export const complete = (gateway: Gateway): Required<Processor> => ({
   charge: missing,
   refund: missing,
   forget: missing,
+  kinds: missing,
   keep: missing,
   kept: missing,
   change: missing,

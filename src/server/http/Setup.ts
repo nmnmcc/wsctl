@@ -5,6 +5,7 @@ import { Api } from "#domain/api/Api";
 
 import * as Blocks from "../Blocks.ts";
 import * as Captcha from "../Captcha.ts";
+import * as CompanyStart from "../CompanyStart.ts";
 import * as Connections from "../Connections.ts";
 import * as Currencies from "../Currencies.ts";
 import * as EinvoiceFormats from "../EinvoiceFormats.ts";
@@ -19,6 +20,7 @@ import * as Network from "../Network.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Outgoing from "../Outgoing.ts";
 import * as OwnAmounts from "../OwnAmounts.ts";
+import * as Payments from "../Payments.ts";
 import * as Plugins from "../Plugins.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Publishing from "../Publishing.ts";
@@ -90,6 +92,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
 
     mailAccounts: () => inquiry(MailAccounts.list),
     addMailAccount: ({ payload }) => explained(MailAccounts.add(payload)),
+    tryMailAccount: ({ payload }) => explained(inquiry(MailAccounts.attempt(payload))),
     mailKeeper: ({ query }) => inquiry(keeperOf(query.address)),
     mailAccount: ({ params }) => inquiry(Connections.mail(params.id)),
     editMailAccount: ({ params, payload }) => explained(MailAccounts.edit(params.id, payload)),
@@ -107,6 +110,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     forgetRemains: ({ params }) => Plugins.forget(params),
 
     gateways: () => inquiry(Modules.gatewayList),
+    saveGateways: ({ payload }) => explained(Payments.saveGateways(payload)),
     ways: () => inquiry(Ways.list),
     arrangeWays: ({ payload }) => operation(Ways.arrange(payload)),
     saveWay: ({ params, payload }) => operation(Ways.save(params.gateway, payload)),
@@ -150,6 +154,9 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     captchaFigures: () => inquiry(Captcha.figures),
     saveCaptcha: ({ payload }) => operation(Captcha.save(payload)),
     unionTaxRules: () => inquiry(TaxRules.unionProposal),
+    publishedTaxRates: () => explained(TaxRules.publishedRates),
+    companyStart: () => inquiry(CompanyStart.view),
+    saveCompanyStart: ({ payload }) => explained(CompanyStart.save(payload)),
     addUnionTaxRules: ({ payload }) => explained(TaxRules.addUnion(payload)),
   }),
 );

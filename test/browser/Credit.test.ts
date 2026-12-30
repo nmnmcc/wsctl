@@ -73,7 +73,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The credit
       const front = page.locator("dialog[open]");
       yield* asked(() => front.getByRole("combobox").fill("João"));
       yield* asked(() => page.getByRole("option").filter({ hasText: "João Souza" }).click());
-      yield* asked(() => page.waitForURL("**/credit?form=credit"));
+      yield* asked(() => page.waitForURL("**/billing?form=credit"));
 
       // It pays the invoice that João has not paid, and what is left stays as credit.
       yield* asked(() => front.getByLabel("Amount").fill("20"));
@@ -90,7 +90,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The credit
       yield* asked(() => front.getByLabel("Reason").fill("A year with us"));
       yield* asked(() => save.click());
       yield* asked(() => front.waitFor({ state: "hidden" }));
-      yield* asked(() => main.locator(".figure").getByText("US$4.60").waitFor());
+      yield* asked(() => main.locator(".figures").getByText("US$4.60").waitFor());
       yield* asked(() => main.getByRole("row").filter({ hasText: "A year with us" }).getByText("Ada").waitFor());
 
       yield* asked(() => page.goto(at("/admin/balances?search=souza"), { waitUntil: "networkidle" }));

@@ -65,7 +65,6 @@ import {
   DraftSettings,
   filled,
   misfitIn,
-  identityFields,
   SafeguardsForm,
   SaveSafeguards,
   SaveSettings,
@@ -294,7 +293,7 @@ export const Settings = Html.component({
           companyName,
           invoiceContact,
           invoiceFormat,
-          invoicePhone,
+          companyPhone,
           projects,
           renewAhead,
           ticketNumbers,
@@ -346,16 +345,16 @@ export const Settings = Html.component({
 
         return {
           company: () => {
-            const { taxId, ...identity } = identityFields(h, words, texts, fields, {
-              region: visit.reading.region,
-              isDemanded: false,
-            });
             return [
               group(
                 "identity",
-                identity.name,
-                identity.email,
-                identity.address,
+                fields.text(cell("companyName"), said("companyName")),
+                fields.optionalText(cell("companyEmail"), { ...said("companyEmail"), type: "email" }),
+                fields.switched(
+                  cell("companyAddress"),
+                  { ...said("companyAddress"), start: blankAddress(visit.reading.region) },
+                  (address) => AddressFields(h, words, fields, address),
+                ),
                 // Whoever has an address in Latin letters already needs no other.
                 (companyAddressAbroad !== null || (companyAddress !== null && !isInLatin(companyAddress))) &&
                   fields.switched(
@@ -369,20 +368,21 @@ export const Settings = Html.component({
                     },
                     (address) => AddressFields(h, words, fields, address),
                   ),
+                fields.optionalText(cell("companyPhone"), {
+                  ...said("companyPhone"),
+                  ...dialled(words, companyPhone, companyAddress),
+                  ...demanded(companyPhone === null),
+                }),
+                fields.optionalText(cell("companyWebsite"), { ...said("companyWebsite"), type: "url" }),
                 OwnZoneField(h, words, fields, cell("timeZone"), said("timeZone")),
                 fields.select(cell("language"), { ...said("language"), options: languages }),
                 fields.checks(cell("offeredLanguages"), { ...said("offeredLanguages"), options: languages }),
               ),
               group(
                 "registration",
-                taxId,
+                fields.text(cell("companyTaxId"), said("companyTaxId")),
                 fields.text(cell("companyRegistration"), said("companyRegistration")),
                 fields.text(cell("invoiceContact"), { ...said("invoiceContact"), ...demanded(invoiceContact === "") }),
-                fields.optionalText(cell("invoicePhone"), {
-                  ...said("invoicePhone"),
-                  ...dialled(words, invoicePhone, companyAddress),
-                  ...demanded(invoicePhone === null),
-                }),
               ),
               group(
                 "bank",

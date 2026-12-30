@@ -10,7 +10,7 @@ import { NoticeWay, NoticeWays, StaffNotice } from "./Vocabulary.ts";
 
 /** The events that each topic covers. A topic has at least one, or nobody could choose it among the events. */
 export const eventsOfNotice: Readonly<Record<StaffNotice, Array.NonEmptyReadonlyArray<EventName>>> = {
-  assigned: ["WorkAssigned", "TodoHanded"],
+  assigned: ["WorkAssigned", "TodoHanded", "TodoStepHanded"],
   tickets: ["TicketOpened", "TicketReplied"],
   orders: [
     "OrderPlaced",

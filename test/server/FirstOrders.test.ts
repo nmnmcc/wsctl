@@ -20,6 +20,7 @@ import * as Logins from "#server/Logins";
 import * as Modules from "#server/Modules";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
+import * as Origins from "#server/Origins";
 import { Registry } from "#server/plugins/Registry";
 import * as SecondSteps from "#server/SecondSteps";
 import * as Sessions from "#server/Sessions";
@@ -122,6 +123,8 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
       World.isWith(order, { customerId: customer.id, notes: "Hi", userId: customer.ownerId, ip: "198.51.100.7" });
       World.isWith(invoice, { customerId: customer.id, total: 1000, status: "unpaid", purchaseOrder: "KA-31" });
       World.isWith(Option.getOrUndefined(yield* Sessions.customerOf(token, "")), { id: customer.id });
+      const origin = yield* inquiry(ofAccount(customer.id)(Origins.ofAccount));
+      World.isWith(origin ?? {}, { signUp: { way: { _tag: "Mail" }, from: null }, ip: "198.51.100.7" });
       yield* World.work;
       // One mail says that there is an account and that its address is to be confirmed, and another one all of the order.
       const mails = yield* World.Outside.use(({ mails: all }) => Ref.get(all));

@@ -218,48 +218,38 @@ export const health: StaffTexts["health"] = {
   },
   first: {
     all: "Todas as etapas",
-    done: "Concluído",
+    required: "Obrigatório",
+    done: "Configurado",
     later: "Opcional",
-    open: "Pendente",
+    open: "Não configurado",
+    item: "Item",
+    now: "Valor atual",
+    changed: "Alterado",
+    ofAll: (done, all) => `${done} / ${all}`,
+    on: "Ligado",
+    off: "Desligado",
+    store: "Loja",
+    stores: { open: "Aberta", closed: "Fechada", unopened: "Não aberta" },
+    openStore: "Abrir a loja",
+    opened: "Loja aberta",
+    importing: "Importar contas dos servidores",
+    version: "Versão",
+    company: {
+      details: "Dados",
+      taxes: "Impostos",
+      rate: "Alíquota padrão",
+      vat: "Cobrar imposto sobre valor agregado",
+      ours: "Alíquota da empresa",
+      logo: "Logotipo",
+      file: "Arquivo",
+    },
+    mail: { sending: "Envio", connection: "Conexão", dns: "DNS" },
+    payment: { kind: "Tipo", automatic: "Pagamento automático", charges: "Possível", never: "Não", on: "Usar" },
+    product: { about: "Produto", cycle: "Ciclo de cobrança", addCycle: "Adicionar ciclo", setup: "Configuração" },
     test: "Modo de teste",
     /** What of a step is not there yet. */
     lacks: (what) => `Falta: ${what}`,
     missing: { unionTaxes: "outros países da UE", serverAnswer: "conexão", extensionPrice: "preço" },
-    count: {
-      taxes: (count: Count) =>
-        plural(count, { one: `${count.text} regra`, many: `${count.text} de regras`, other: `${count.text} regras` }),
-      server: (count: Count) =>
-        plural(count, {
-          one: `${count.text} servidor`,
-          many: `${count.text} de servidores`,
-          other: `${count.text} servidores`,
-        }),
-      product: (count: Count) =>
-        plural(count, {
-          one: `${count.text} produto`,
-          many: `${count.text} de produtos`,
-          other: `${count.text} produtos`,
-        }),
-      extensions: (count: Count) =>
-        plural(count, {
-          one: `${count.text} extensão`,
-          many: `${count.text} de extensões`,
-          other: `${count.text} extensões`,
-        }),
-      colleagues: (count: Count) =>
-        plural(count, {
-          one: `${count.text} pessoa`,
-          many: `${count.text} de pessoas`,
-          other: `${count.text} pessoas`,
-        }),
-      order: (count: Count) =>
-        plural(count, {
-          one: `${count.text} pedido`,
-          many: `${count.text} de pedidos`,
-          other: `${count.text} pedidos`,
-        }),
-    },
-    ready: "Nenhuma etapa obrigatória pendente",
     left: (steps: Count) =>
       plural(steps, {
         one: `${steps.text} etapa obrigatória pendente`,
@@ -271,8 +261,7 @@ export const health: StaffTexts["health"] = {
       company: "Empresa",
       security: "Acesso em duas etapas",
       mail: "E-mails",
-      taxes: "Impostos",
-      currencies: "Outras moedas",
+      currencies: "Moedas",
       payment: "Formas de pagamento",
       server: "Servidores",
       product: "Produtos",
@@ -280,7 +269,6 @@ export const health: StaffTexts["health"] = {
       extensions: "Extensões de domínio",
       backups: "Backups",
       colleagues: "Equipe",
-      order: "Primeiro pedido",
     },
   },
 };

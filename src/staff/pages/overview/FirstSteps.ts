@@ -1,260 +1,89 @@
-/** Leads from an empty installation to the first customer. What is there says by itself which steps are done. */
-import { Array, Option, Schema } from "effect";
-import { Command, Component, Router, UiSchema } from "effect/ui";
+/** How far an installation is on its way to the first customer. What is there says by itself which steps are done. */
+import { Array, Option, Result, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Meter } from "#components/Control";
-import { Front } from "#components/Front";
-import type { IconName } from "#components/Icon";
-import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Part } from "#components/Record";
+import { Figures, Head, Part } from "#components/Record";
 import { Status } from "#components/Show";
-import { type Wording, Words } from "#components/Words";
-import { CustomerRoute } from "#customer/routes";
-import { CompanyRule, Holding, isRequired, RequiredStep, type Step, type StepState, stepsLeft } from "#domain/Health";
-import { MailAccountId } from "#domain/Ids";
-import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-import { moduleName } from "#localization/Cells";
+import { Words } from "#components/Words";
+import { isRequired, stepsLeft } from "#domain/Health";
 
-import { connectionsOf } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { NewProduct } from "../catalog/NewProduct.ts";
+import { OpenButton, OpenSite } from "../setup/OpenSite.ts";
 import { GetFirstSteps } from "./Counts.ts";
-import { CompanyStep, MailStep, PaymentStep } from "./StepForms.ts";
-
-interface Place {
-  readonly icon: IconName;
-  /** The page that has what comes of the step. Whoever may not open it has nothing to do in the step either. */
-  readonly tag: StaffRoute["_tag"];
-  /** Where the step is done, or, once it is, where there is what came of it. */
-  readonly href: (isDone: boolean, lacks: StepState["lacks"]) => string;
-}
-
-/** What is asked for in a step, in front of the list of them. */
-const here = (step: RequiredStep) => () => StaffRoute.FirstSteps.href({ search: { step } });
-
-const places: Readonly<Record<Step, Place>> = {
-  company: { icon: "domain", tag: "Settings", href: here("company") },
-  security: { icon: "shield", tag: "Security", href: () => StaffRoute.Security.href() },
-  mail: { icon: "send", tag: "Connections", href: here("mail") },
-  taxes: {
-    icon: "percent",
-    tag: "TaxRules",
-    href: (_, lacks) =>
-      StaffRoute.TaxRules.href(Array.contains(lacks, "unionTaxes") ? { search: { union: "new" } } : {}),
-  },
-  currencies: {
-    icon: "currency",
-    tag: "Currencies",
-    href: (isDone) => StaffRoute.Currencies.href(isDone ? {} : { search: { edit: "new" } }),
-  },
-  payment: { icon: "payment", tag: "Connections", href: here("payment") },
-  server: {
-    icon: "server",
-    tag: "Servers",
-    href: (isDone, lacks) =>
-      (isDone || Array.contains(lacks, "serverAnswer") ? StaffRoute.Servers : StaffRoute.NewServer).href(),
-  },
-  product: {
-    icon: "coupon",
-    tag: "Products",
-    href: (isDone) => (isDone ? StaffRoute.Products.href() : here("product")()),
-  },
-  registrar: {
-    icon: "domain",
-    tag: "Connections",
-    href: (isDone) =>
-      isDone ? connectionsOf("registrar") : StaffRoute.NewConnection.href({ search: { kind: "registrar" } }),
-  },
-  extensions: { icon: "domain", tag: "Extensions", href: () => StaffRoute.Extensions.href() },
-  backups: {
-    icon: "cloud",
-    tag: "Backups",
-    href: (isDone) => StaffRoute.Backups.href(isDone ? {} : { search: { do: "settings" } }),
-  },
-  colleagues: {
-    icon: "team",
-    tag: "Admins",
-    href: (isDone) => StaffRoute.Admins.href(isDone ? {} : { search: { form: "invite" } }),
-  },
-  order: {
-    icon: "order",
-    tag: "Orders",
-    href: (isDone) => (isDone ? StaffRoute.Orders : CustomerRoute.Store).href(),
-  },
-};
-
-/** Whoever may open a page. */
-interface Seeing {
-  readonly sees: (tag: StaffRoute["_tag"]) => boolean;
-  readonly opens: (address: string) => boolean;
-}
-
-interface Reads {
-  readonly texts: StaffTexts;
-  readonly visit: Seeing;
-  readonly words: Wording;
-}
-
-const isCompanyRule = Schema.is(CompanyRule);
-
-const heldText = ({ health }: StaffTexts, { format, naming }: Wording, holding: Holding): string =>
-  Holding.match(holding, {
-    Names: ({ names }) => format.list(names),
-    Modules: ({ modules }) => format.list(Array.map(modules, (name) => moduleName(name, naming))),
-    Count: ({ count, of }) => health.first.count[of](format.count(count)),
-  });
-
-/** A line for each step, which leads to where it is done and says whether it is. */
-const Steps = <M>(h: Html.H<M>, { texts, visit, words }: Reads, label: string, steps: ReadonlyArray<StepState>) => {
-  const { first: own } = texts.health;
-  return Lines(
-    h,
-    label,
-    Array.map(steps, ({ holding, isDone, isTest, lacks, step }) => {
-      const { href, icon, tag } = places[step];
-      const address = href(isDone, lacks);
-      return {
-        key: step,
-        name: own.step[step],
-        icon,
-        about: holding === null ? undefined : heldText(texts, words, holding),
-        href: visit.sees(tag) && visit.opens(address) ? address : undefined,
-        end: isTest
-          ? Status(h, "warn", own.test)
-          : isDone
-            ? Status(h, "good", own.done)
-            : Array.isReadonlyArrayNonEmpty(lacks)
-              ? Status(
-                  h,
-                  "warn",
-                  own.lacks(
-                    words.format.list(
-                      Array.map(lacks, (what) =>
-                        isCompanyRule(what) ? texts.settings.setting[what].label : own.missing[what],
-                      ),
-                    ),
-                  ),
-                )
-              : isRequired(step) && Status(h, "warn", own.open),
-      };
-    }),
-  );
-};
-
-/** The steps that are still to be done, on the page of all that is set up, until none is left. */
-export const OpenSteps = <M>(h: Html.H<M>, reads: Reads, steps: ReadonlyArray<StepState>) => {
-  const { texts } = reads;
-  const { first: own } = texts.health;
-  const left = stepsLeft(steps);
-  return (
-    Array.isReadonlyArrayNonEmpty(left) &&
-    Part(
-      h,
-      { title: texts.titles.FirstSteps, more: h.a.attr("href", StaffRoute.FirstSteps.href()).children(own.all) },
-      Steps(
-        h,
-        reads,
-        texts.titles.FirstSteps,
-        Array.filter(steps, ({ step }) => Array.contains(left, step)),
-      ),
-    )
-  );
-};
-
-const { FirstSteps: list, MailAccount: account } = Router.navigable(StaffRoute);
-
-const Message = UiSchema.TaggedEnum({
-  /** What was asked for is there, and another step is next, unless none is left. */
-  Did: { next: Schema.NullOr(RequiredStep) },
-  Waits: { id: MailAccountId },
-});
+import { StepTable } from "./StepList.ts";
 
 export const FirstSteps = Html.component({
   name: "FirstSteps",
-  props: Schema.Struct({ route: StaffRoute.subset(["FirstSteps"]) }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { steps: { query: GetFirstSteps, args: () => ({}) } },
+  queries: { first: { query: GetFirstSteps, args: () => ({}) } },
 })
   .make({
     init: () => null,
-    update: {
-      Did: ($, { next }) => $.run(list.push(next === null ? {} : { search: { step: next } }).pipe(Command.asNoop)),
-      Waits: ($, { id }) => $.run(account.push({ params: { id } }).pipe(Command.asNoop)),
-    },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { catalog, health, titles } = texts;
+      const { health, titles } = texts;
       const { first: own } = health;
-      const { step, way } = h.props.route.search;
-      const open = way === undefined ? step : "payment";
+      const { format } = words;
+      const known = Option.getOrNull(AsyncResult.value(h.queries.first));
 
       return Page(h, {
         props: { title: titles.FirstSteps },
         view: (page) =>
-          h.section.class("stack-l stack").children(
-            page.title(h.h1),
-            Loaded(h, words, h.queries.steps, (steps) => {
-              const left = stepsLeft(steps);
-              const says = Array.isReadonlyArrayEmpty(left) ? own.ready : own.left(words.format.count(left.length));
-              const did = () =>
-                Message.Did({
-                  // What was just done may not have come back from the server yet.
-                  next: Option.getOrNull(Array.findFirst(left, (one) => one !== open)),
-                });
-              const { length: all } = RequiredStep.literals;
-              return h.div.class("stack stack-l").children(
-                h.div.class("stack").children(
-                  Meter(h, { label: says, value: all - left.length, most: all }),
-                  Steps(
-                    h,
-                    h.reads,
-                    titles.FirstSteps,
-                    Array.filter(steps, (one) => isRequired(one.step)),
-                  ),
-                ),
-                Part(
-                  h,
-                  { title: own.later },
-                  Steps(
-                    h,
-                    h.reads,
-                    own.later,
-                    Array.filter(steps, (one) => !isRequired(one.step)),
-                  ),
-                ),
-                Front(h, {
-                  key: "step",
-                  props: {
-                    title: open === undefined ? null : open === "product" ? catalog.products.add : own.step[open],
-                    name: way === undefined ? "step" : "way",
-                  },
-                  slots: {
-                    form:
-                      open === undefined
-                        ? null
-                        : {
-                            company: () => CompanyStep(h, { onEmit: { Did: did } }),
-                            mail: () => MailStep(h, { onEmit: { Did: did, Waits: ({ id }) => Message.Waits({ id }) } }),
-                            payment: () => PaymentStep(h, { props: { way: way ?? null }, onEmit: { Did: did } }),
-                            product: () =>
-                              NewProduct(h, {
-                                props: { isAddon: false, status: "listed", back: StaffRoute.FirstSteps.href() },
-                                onEmit: { Started: did },
-                              }),
-                          }[open](),
-                  },
+          h.section.class("stack stack-l").children(
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                known?.pages === "unopened" &&
+                  OpenButton(h, {
+                    props: {
+                      subject: null,
+                      label: own.openStore,
+                      isOff: Array.isReadonlyArrayNonEmpty(stepsLeft(known.steps)),
+                      success: own.opened,
+                    },
+                  }),
+                Opening(h, {
+                  key: "import",
+                  props: { label: own.importing, href: StaffRoute.EnterHoldings.href(), needs: "services.change" },
                 }),
+              ],
+            }),
+            Loaded(h, words, h.queries.first, ({ pages, steps, version }) => {
+              const [required, later] = Array.partition(steps, (state) =>
+                isRequired(state.step) ? Result.succeed(state) : Result.fail(state),
+              );
+              const done = (some: typeof steps) =>
+                own.ofAll(format.number(Array.filter(some, ({ isDone }) => isDone).length), format.number(some.length));
+              return h.div.class("stack stack-l step-tables").children(
+                Figures(h, [
+                  [own.store, own.stores[pages]],
+                  [own.required, done(required)],
+                  [own.later, done(later)],
+                  [
+                    own.step.payment,
+                    Array.some(required, ({ isTest, step }) => step === "payment" && isTest)
+                      ? Status(h, "warn", own.test)
+                      : null,
+                  ],
+                  [own.version, version],
+                ]),
+                Array.isReadonlyArrayNonEmpty(required) &&
+                  Part(h, { title: own.required }, StepTable(h, h.reads, required)),
+                Array.isReadonlyArrayNonEmpty(later) && Part(h, { title: own.later }, StepTable(h, h.reads, later)),
               );
             }),
           ),
       });
     },
   })
-  .pipe(Component.provide([GetFirstSteps.layer]));
+  .pipe(Component.provide([GetFirstSteps.layer, OpenSite.layer]));

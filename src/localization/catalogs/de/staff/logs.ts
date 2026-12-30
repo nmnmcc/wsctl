@@ -74,6 +74,15 @@ export const logs: StaffTexts["logs"] = {
   mails: {
     withheld: "Versand war ausgeschaltet; wird nicht nachgeholt",
     to: "An",
+    language: "Sprache",
+    template: "Vorlage",
+    content: "Inhalt",
+    files: "Anhänge",
+    about: "Bezug",
+    course: "Verlauf",
+    written: "Geschrieben",
+    through: (account: string) => `Über ${account}`,
+    download: "Herunterladen",
     states: {
       sent: "Gesendet",
       returned: "Zurückgekommen",

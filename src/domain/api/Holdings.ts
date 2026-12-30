@@ -1,4 +1,5 @@
 /** The services and domains of a customer in one list, several of them at once, and who has them, for staff. */
+import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { Consequences } from "../Consequences.ts";
@@ -8,6 +9,7 @@ import {
   CustomerProductSelection,
   CustomerProductSummary,
 } from "../CustomerProducts.ts";
+import { CycleChange, CycleChoice, CycleOffer } from "../CycleChange.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { Belongings, Handover, HoldingsOrder, HoldingsRefusals } from "../Holdings.ts";
 import { CustomerId, DomainId, ServiceId, HeldId } from "../Ids.ts";
@@ -40,6 +42,32 @@ export class HoldingsApi extends HttpApiGroup.make("holdings")
       payload: HoldingsOrder,
       success: HoldingsRefusals,
       error: [Refused, NotFound, TooMany],
+    }).annotate(NeedsOfStaff, "services.change"),
+    /**
+     * What some services cost now for each period, and what they would cost in another billing cycle. Those that are not
+     * billed again and again are left out.
+     */
+    HttpApiEndpoint.get("cycleOffers", "/holdings/cycles", {
+      query: CycleChoice,
+      success: Schema.Array(CycleOffer),
+      error: NotFound,
+    }).annotate(NeedsOfStaff, "services.change"),
+    /**
+     * Says what another billing cycle would bring with it: the next invoice of each service, what is billed for the days
+     * until all of them begin together, and how many mails go out. It changes nothing.
+     */
+    HttpApiEndpoint.post("foreseeCycles", "/holdings/cycles/consequences", {
+      payload: CycleChange,
+      success: Consequences,
+      error: [Refused, NotFound],
+    }).annotate(NeedsOfStaff, "services.change"),
+    /**
+     * Has several services billed in another cycle, whosever they are, each at a price of its own: all of them, or none
+     * if one cannot be. What is paid already stays.
+     */
+    HttpApiEndpoint.post("changeCycles", "/holdings/cycles", {
+      payload: CycleChange,
+      error: [Refused, NotFound],
     }).annotate(NeedsOfStaff, "services.change"),
     /** What goes together with a service: what has the same domain, and the tickets about it for staff who may move them. */
     HttpApiEndpoint.get("withService", "/services/:id/belongings", {

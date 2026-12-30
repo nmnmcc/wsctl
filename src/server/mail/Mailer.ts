@@ -8,6 +8,7 @@ import type { Email } from "#domain/Text";
 import type { ModuleError } from "../modules/ModuleError.ts";
 import type { Relay } from "../modules/Relay.ts";
 import type { Enclosure } from "./Enclosures.ts";
+import type { Past } from "./Head.ts";
 import { addressOf, type Login } from "./Login.ts";
 
 export interface Letter extends Rendition {
@@ -67,6 +68,8 @@ export class Mailer extends Context.Service<
     readonly send: (route: Route | null, letter: Letter) => Effect.Effect<void, ModuleError>;
     /** Finds out whether wsctl is let in there. */
     readonly check: (route: Route) => Effect.Effect<void, ModuleError>;
+    /** Writes a letter that has gone into a file that mail programs open. */
+    readonly file: (past: Past) => Effect.Effect<Uint8Array>;
     /** What the environment names. Without it, letters leave only on the route of a mail account. */
     readonly usual: Named | null;
   }

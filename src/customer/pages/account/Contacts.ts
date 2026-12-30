@@ -5,7 +5,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { blankAddress } from "#components/Address";
-import { copiedKinds, DetailFields } from "#components/Contact";
+import { copiedKinds, CopiesField, WhoFields } from "#components/Contact";
 import { Editing, Heading } from "#components/Editing";
 import { changing } from "#components/Everything";
 import { Failure } from "#components/Failure";
@@ -145,7 +145,7 @@ export const Contacts = Html.component({
     update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { common, rights, vocabulary } = words.messages;
+      const { common, entrance, rights, vocabulary } = words.messages;
       const { contacts: own, owner: handing, profile } = texts.account;
       const { edit } = h.props.route.search;
       const { session } = visit;
@@ -166,14 +166,23 @@ export const Contacts = Html.component({
         };
         return fields.form(
           fields.text(fields.cell("name"), { label: own.name }),
-          ...DetailFields(
+          h.div.class("form-pairs").children(
+            h.div.class("stack").children(
+              fields.text(fields.cell("email"), { label: entrance.signIn.email, type: "email" }),
+              fields.select(fields.cell("language"), {
+                label: profile.language,
+                options: languagesFor(visit.site, value.language),
+              }),
+            ),
+          ),
+          CopiesField(h, words, fields, fields.cell("copies"), own.kinds),
+          ...WhoFields(
             h,
             words,
             fields,
             { path: "", value, set: (details) => set({ ...value, ...details }) },
             {
-              labels: { ...profile, copies: own.kinds },
-              languages: languagesFor(visit.site, value.language),
+              labels: profile,
               payer: mayBill ? { cell: payer, label: own.isPayer } : null,
               country: visit.reading.country,
             },

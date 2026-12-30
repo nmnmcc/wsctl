@@ -18,6 +18,7 @@ import * as Handovers from "../Handovers.ts";
 import * as Logs from "../Logs.ts";
 import * as Merging from "../Merging.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
+import * as Origins from "../Origins.ts";
 import * as Regrouping from "../Regrouping.ts";
 import * as Several from "../Several.ts";
 import * as Standing from "../Standing.ts";
@@ -71,8 +72,9 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     fields: () => inquiry(CustomFields.askedFields({ _tag: "Customers" }, "staff")),
     get: read(Accounts.staffView),
     recordCounts: ({ params }) => inquiry(Timeline.counts(params.id)),
+    origin: read(Origins.ofAccount),
     totals: read(Totals.ofCustomer),
-    edit: (request) => change(Accounts.edit(request.payload))(request),
+    edit: (request) => change(Contacts.editAccount(request.payload))(request),
     agree: (request) => change(Accounts.agree(request.payload))(request),
     changeEmail: (request) => change(Accounts.correctAddress(request.payload.email))(request),
     mark: (request) => change(Standing.mark(request.payload.status))(request),

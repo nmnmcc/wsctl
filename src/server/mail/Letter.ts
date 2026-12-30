@@ -168,7 +168,7 @@ export const compose = (
   url: URL,
 ): {
   readonly rendition: Rendition;
-  readonly record: Pick<Rendition, "subject" | "text">;
+  readonly record: Pick<Rendition, "html" | "subject" | "text">;
   /** All that it could say. */
   readonly facts: Facts;
 } => {
@@ -215,7 +215,9 @@ export const compose = (
   const logged = fillBoth(inText, openTexts);
   const subject = withTag(fillLine(draft.subject, texts), ticket);
   const header = isForStaff ? "" : translate(settings.mailHeader);
-  const footer = isForStaff ? { text: "", html: "" } : footerOf(settings, wording, foot, { url: url.href });
+  const footerWith = (below: Words["foot"]) =>
+    isForStaff ? { text: "", html: "" } : footerOf(settings, wording, below, { url: url.href });
+  const footer = footerWith(foot);
   const ways = { label: messages.mail.action.open, addresses: linksInLists(texts) };
   const links = [...addressesIn(inText.body), ...addressesIn(signature), ...linksIn(texts), ...ways.addresses];
   const named = (words: string) =>
@@ -254,10 +256,31 @@ export const compose = (
         },
       ),
   });
+  const sheetOf = (told: Facts, words: { readonly subject: string; readonly title: string }, below: string) =>
+    framed(
+      {
+        ...words,
+        preview,
+        kind: messages.vocabulary.mailKind[kinds[purpose]],
+        border: toHtml(border, []),
+        header: toHtml(header, addressesIn(header)),
+        content: Array.join(Array.map(layoutOf(template, told), drawn), "\n"),
+        footer: below,
+      },
+      language,
+      look,
+    );
+  const recorded = withTag(fillLine(draft.subject, openTexts), ticket);
   return {
     facts: all,
     record: {
-      subject: withTag(fillLine(draft.subject, openTexts), ticket),
+      subject: recorded,
+      // Who ends some mails does so on a page for them alone.
+      html: sheetOf(
+        open,
+        { subject: recorded, title: logged.subject },
+        footerWith(Array.filter(foot, ({ what }) => what !== "unsubscribe")).html,
+      ),
       // The log has the subject beside the text.
       text: own.title === null ? named(logged.body) : `${logged.subject}\n\n${named(logged.body)}`,
     },
@@ -266,20 +289,7 @@ export const compose = (
       preview,
       // Programs know by this line where the mail itself ends.
       text: footer.text === "" ? `${text}\n` : `${text}\n\n-- \n${footer.text}\n`,
-      html: framed(
-        {
-          subject,
-          preview,
-          title,
-          kind: messages.vocabulary.mailKind[kinds[purpose]],
-          border: toHtml(border, []),
-          header: toHtml(header, addressesIn(header)),
-          content: Array.join(Array.map(layoutOf(template, all), drawn), "\n"),
-          footer: footer.html,
-        },
-        language,
-        look,
-      ),
+      html: sheetOf(all, { subject, title }, footer.html),
     },
   };
 };

@@ -3,6 +3,7 @@ import { Array, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { permissionsText } from "#components/Contact";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
@@ -10,14 +11,13 @@ import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { contactName, CustomerView } from "#domain/Accounts";
-import { setOf } from "#domain/ContactRights";
 import { ErrandRequest } from "#domain/Errands";
 import { ContactId, CustomerId } from "#domain/Ids";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { ListContacts } from "./CustomerContacts.ts";
+import { ListContacts } from "./People.ts";
 
 class Act extends UiHttpApi.CommandService<Act>()("staff/ActForCustomer", {
   ...commands,
@@ -56,7 +56,7 @@ export const ErrandForm = Html.component({
       const { as, customer, mayChange } = h.props;
       const { id, owner } = customer;
       const { errand: own } = texts.customers;
-      const { rights, vocabulary } = words.messages;
+      const { rights } = words.messages;
       return Loaded(h, words, h.queries.contacts, (contacts) => {
         const members = Array.filter(contacts, ({ state }) => state === "member");
         const isMember = Array.some(members, (member) => member.id === as);
@@ -85,7 +85,7 @@ export const ErrandForm = Html.component({
                     ...Array.map(members, (member) => ({
                       value: member.id,
                       label: contactName(member),
-                      end: `${vocabulary.permissionSet[setOf(member.rights?.permissions ?? [])]} · ${member.rights?.website ?? rights.whole}`,
+                      end: `${permissionsText(words, member.rights?.permissions ?? [])} · ${member.rights?.website ?? rights.whole}`,
                     })),
                   ],
                 },

@@ -1,6 +1,7 @@
 /** The words for an entry of the logs, for the pages and for the file that has the same lines. */
-import { type ActivityEntry, codeOf, TimelineEntry } from "#domain/Logs";
-import { mailStateOf } from "#domain/Mail";
+import { type ActivityEntry, TimelineEntry } from "#domain/Logs";
+import { mailStateOf } from "#domain/MailLog";
+import { codeOf } from "#domain/Mistakes";
 import { activityText, type LogWords } from "#localization/ActivityText";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";

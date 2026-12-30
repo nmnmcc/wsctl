@@ -10,6 +10,7 @@ import { OrderWithdrawalView } from "./ContractWithdrawals.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { Discount } from "./Discount.ts";
 import { OpenDispute } from "./Disputes.ts";
+import { AwaitedRetry, FailureEntry } from "./Failures.ts";
 import { Doer } from "./History.ts";
 import { Leading } from "./Hosted.ts";
 import {
@@ -25,7 +26,6 @@ import {
   HeldId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { AwaitedRetry, FailureEntry } from "./Logs.ts";
 import { GatewayName, PanelName, RegistrarName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Network } from "./Network.ts";

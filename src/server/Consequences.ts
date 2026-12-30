@@ -17,6 +17,7 @@ import { Database } from "./database/Database.ts";
 import { ticketFees, tickets } from "./database/schema/index.ts";
 import * as Jobs from "./Jobs.ts";
 import { balanceOf } from "./Ledger.ts";
+import { addressesOf } from "./mail/AccountReaders.ts";
 import { Herald, lockAccounts, operation } from "./Operation.ts";
 import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
 import { permitted } from "./Staff.ts";
@@ -27,6 +28,16 @@ class Undone extends Data.TaggedError("Undone") {}
 /** Nothing is said of what there is none of. */
 export const counting = (_tag: Extract<Consequence, { readonly count: number }>["_tag"], count: number): Consequences =>
   count === 0 ? [] : [{ _tag, count }];
+
+type MailJob = Extract<Job, { readonly _tag: "Mail" }>;
+
+/** The mails that go out, and who gets it if it is one to a customer, for whoever may know that. */
+const mailing = Effect.fnUntraced(function* (mails: ReadonlyArray<MailJob>) {
+  const only = mails.length === 1 ? mails[0] : undefined;
+  if (only?.recipient._tag !== "Customer" || !(yield* permitted)("customers")) return counting("Mails", mails.length);
+  const to = yield* addressesOf(only.recipient.id, only.message);
+  return Array.isReadonlyArrayNonEmpty(to) ? [{ _tag: "Mails" as const, count: 1, to }] : [];
+});
 
 const dayIn = (days: Ahead.Days, id: ServiceId) => Option.getOrNull(HashMap.get(days, id));
 
@@ -174,8 +185,8 @@ export const witnessed = Effect.fn("Consequences.witnessed")(function* <A, E, R>
       const money = [...(yield* reliefs(owed)), ...bills(owed, paid, yield* owedBy(customers))];
       const withdrawn = proposed - (yield* proposedTo(customers));
       yield* Database.use(({ hold }) => hold);
-      const count = Array.length(Array.filter(yield* Ref.get(ordered), ({ _tag }) => _tag === "Mail"));
-      const all = [...said, ...money, ...counting("Proposals", withdrawn), ...counting("Mails", count), ...moved];
+      const mails = yield* mailing(Array.filter(yield* Ref.get(ordered), (job) => job._tag === "Mail"));
+      const all = [...said, ...money, ...counting("Proposals", withdrawn), ...mails, ...moved];
       yield* Deferred.succeed(found, { seen, consequences: yield* toldTo(all) });
       return yield* new Undone();
     }),
@@ -217,12 +228,15 @@ export const together = (found: ReadonlyArray<Consequences>): Consequences => {
   const mails = Array.filter(all, Consequence.guards.Mails);
   const proposals = Array.filter(all, Consequence.guards.Proposals);
   const invoices = Array.filter(all, Consequence.guards.Invoices);
-  const others = Array.filter(all, Consequence.isAnyOf(["Customer", "Renewal", "Relief", "Settled", "Bill", "Owed"]));
+  const others = Array.filter(
+    all,
+    Consequence.isAnyOf(["Customer", "Renewal", "Billing", "Relief", "Settled", "Bill", "Owed"]),
+  );
   return [
     ...others,
     ...counting("Invoices", sumOf(invoices)),
     ...counting("Proposals", sumOf(proposals)),
-    ...counting("Mails", sumOf(mails)),
+    ...(mails.length === 1 ? mails : counting("Mails", sumOf(mails))),
     ...Array.sort(suspended, byDay),
   ];
 };

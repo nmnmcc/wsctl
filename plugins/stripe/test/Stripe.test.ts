@@ -1255,6 +1255,41 @@ layer(database())("Keeping a payment method with Stripe", (it) => {
     }),
   );
 
+  it.effect("knows which kinds are switched on, and takes only those that are asked for", () =>
+    Effect.gen(function* () {
+      const on = '{"available":true}';
+      const off = '{"available":false}';
+      const { calls, gateway } = yield* play(stripe, onPage, {
+        ...known,
+        "GET /v1/payment_method_configurations": listOf(
+          `{"is_default":false,"application":null,"card":${off},"sepa_debit":${off},"us_bank_account":${off}}`,
+          `{"is_default":true,"application":"ca_1","card":${off},"sepa_debit":${off},"us_bank_account":${off}}`,
+          `{"is_default":true,"application":null,"card":${on},"sepa_debit":${on},"us_bank_account":${off}}`,
+        ),
+        "POST /v1/setup_intents": ok('{"id":"seti_1","client_secret":"seti_1_secret_abc"}'),
+        "POST /v1/checkout/sessions": ok('{"id":"cs_test_2","url":"https://checkout.stripe.com/c/pay/cs_test_2"}'),
+      });
+      assert.deepStrictEqual(yield* gateway.kinds(Domain.CurrencyCode.make("EUR")), ["card", "sepa"]);
+      assert.deepStrictEqual(
+        yield* gateway.kinds(Domain.CurrencyCode.make("USD")),
+        ["card"],
+        "an account in dollars has no SEPA, and ACH is switched off",
+      );
+      yield* gateway.keep({ ...asking, kinds: ["sepa"] });
+      yield* gateway.keep({ ...asking, onPage: false, kinds: ["card", "sepa"] });
+      const asked = Array.filter(yield* calls, ([command]) => String.startsWith("POST")(command));
+      assert.deepStrictEqual(
+        Array.map(asked, ([, parameters]) =>
+          Record.filter(parameters, (_, name) => String.startsWith("allowed_payment_method_types")(name)),
+        ),
+        [
+          { "allowed_payment_method_types[0]": "sepa_debit" },
+          { "allowed_payment_method_types[0]": "card", "allowed_payment_method_types[1]": "sepa_debit" },
+        ],
+      );
+    }),
+  );
+
   it.effect("reports what was kept when someone comes back, from the form or from the page", () =>
     Effect.gen(function* () {
       const { calls, gateway } = yield* play(stripe, onPage, {

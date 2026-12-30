@@ -35,7 +35,7 @@ export const namedForCustomers = Effect.map(Modules.namedOpenly, (modules): Name
 export const namedForStaff = ({ permissions }: StaffSession) =>
   Effect.all({ modules: Modules.named, reports: PluginReports.knownTo(permissions) });
 
-export const siteView = (settings: Settings, named: Named, isClosed: boolean) =>
+export const siteView = (settings: Settings, named: Named, standing: SiteClosings.Standing) =>
   Effect.map(
     Effect.all([
       Currencies.list,
@@ -56,7 +56,7 @@ export const siteView = (settings: Settings, named: Named, isClosed: boolean) =>
       timeZone: DateTime.zoneToString(settings.timeZone),
       currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
       domains,
-      isClosed,
+      pages: SiteClosings.stateOf(standing),
       languages: languagesOffered(settings),
       files: limitsOf(settings),
       networkReaders: settings.networkReaders,
@@ -90,10 +90,9 @@ export const siteView = (settings: Settings, named: Named, isClosed: boolean) =>
 export const forStaff = (session: StaffSession) =>
   Effect.gen(function* () {
     const { settings } = yield* Office;
-    const { closed } = yield* SiteClosings.standing;
     return {
       ...Struct.pick(settings, officeRules),
       session,
-      site: yield* siteView(settings, yield* namedForStaff(session), closed !== null),
+      site: yield* siteView(settings, yield* namedForStaff(session), yield* SiteClosings.standing),
     } satisfies typeof Surroundings.Type;
   });

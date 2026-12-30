@@ -71,6 +71,15 @@ export const logs = {
   mails: {
     withheld: "Sending was turned off; not sent later",
     to: "To",
+    language: "Language",
+    template: "Template",
+    content: "Content",
+    files: "Attachments",
+    about: "Related",
+    course: "History",
+    written: "Written",
+    through: (account: string) => `Through ${account}`,
+    download: "Download",
     states: {
       sent: "Sent",
       returned: "Bounced",

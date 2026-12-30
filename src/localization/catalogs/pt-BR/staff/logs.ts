@@ -78,6 +78,15 @@ export const logs: StaffTexts["logs"] = {
   mails: {
     withheld: "Envio desativado no momento; não será enviado depois",
     to: "Para",
+    language: "Idioma",
+    template: "Modelo",
+    content: "Conteúdo",
+    files: "Anexos",
+    about: "Relacionado",
+    course: "Histórico",
+    written: "Escrito",
+    through: (account: string) => `Por ${account}`,
+    download: "Baixar",
     states: {
       sent: "Enviado",
       returned: "Devolvido",

@@ -4,6 +4,7 @@ import {
   type AnyColumn,
   count,
   countDistinct,
+  desc,
   eq,
   inArray,
   or,
@@ -15,9 +16,10 @@ import { Array, DateTime, Effect, Struct } from "effect";
 
 import { type Doings, doingsIn } from "#domain/Hooks";
 import { ActivityId, type CustomerId, MistakeId, ModuleLogId, type OccasionId } from "#domain/Ids";
-import type { ActivityEntry, CallAttempt, MistakeEntry, ModuleLogEntry, TimelineFilter } from "#domain/Logs";
+import type { ActivityEntry, CallAttempt, ModuleLogEntry, TimelineFilter } from "#domain/Logs";
 import { lineOf } from "#domain/Markdown";
 import type { LogFilter, RecordId } from "#domain/Matter";
+import type { MistakeEntry } from "#domain/Mistakes";
 import { oneMore, pageOf, size } from "#domain/Page";
 
 import { Database } from "./database/Database.ts";
@@ -132,46 +134,72 @@ export const isAmong =
       inArray(sql`${activity} ->> 'record'`, [...records]),
     );
 
-/** What was done, the latest first: anything, or only what is of some kinds. */
-export const activities = Effect.fn("Logs.activities")(function* (
-  filter: ActivityFilter,
-  /** What of the log the reader is told, if not all of it. */
-  told?: (activity: AnyColumn) => SQL | undefined,
+/** What the reader is told of the log, if that is not all of it. */
+type Told = (activity: AnyColumn) => SQL | undefined;
+
+type Activities = typeof tables.activities;
+
+/** Whether something that was done is among what is asked for. */
+const isAsked = Effect.fnUntraced(function* (filter: Omit<ActivityFilter, "before">, told?: Told) {
+  const { actor, adminId, area, event, network, program } = filter;
+  const isMeant = yield* inLog(filter);
+  return (
+    logged: Pick<
+      Activities,
+      "activity" | "actor" | "actorId" | "createdAt" | "customerId" | "ip" | "names" | "occasion" | "program" | "userId"
+    >,
+  ) =>
+    and(
+      isMeant(logged, searchable.activity(logged)),
+      program === undefined ? undefined : eq(logged.program, program),
+      actor === undefined ? undefined : eq(logged.actor, actor),
+      adminId === undefined ? undefined : eq(logged.actorId, adminId),
+      area === undefined ? undefined : isAmong(doingsIn(area))(logged.activity),
+      told?.(logged.activity),
+      event === undefined ? undefined : sql`${logged.activity} ->> '_tag' = ${event}`,
+      network === undefined ? undefined : isFrom(sql`nullif(${logged.ip}, '')::inet`, network),
+    );
+});
+
+/** How often each kind of thing was done, the most frequent first. */
+export const events = Effect.fn("Logs.events")(function* (
+  filter: Omit<ActivityFilter, "before" | "event">,
+  told?: Told,
 ) {
   const { read } = yield* Database;
-  const { actor, adminId, area, before, event, network, program } = filter;
-  const isMeant = yield* inLog(filter);
+  const { activities: logged } = tables;
+  const event = sql<ActivityEntry["activity"]["_tag"]>`${logged.activity} ->> '_tag'`;
+  return yield* read
+    .select({ event, count: count() })
+    .from(logged)
+    .where((yield* isAsked(filter, told))(logged))
+    .groupBy(event)
+    .orderBy(desc(count()), event);
+});
+
+/** What was done, the latest first: anything, or only what is of some kinds. */
+export const activities = Effect.fn("Logs.activities")(function* ({ before, ...filter }: ActivityFilter, told?: Told) {
+  const { read } = yield* Database;
+  const isMeant = yield* isAsked(filter, told);
   const found = yield* read.query.activities.findMany({
     ...entry,
     where: {
       id: since(ActivityId, before),
-      program: given(program),
-      actor: given(actor),
-      ...(adminId === undefined ? {} : { actorId: adminId }),
-      RAW: (logged) =>
-        given(
-          and(
-            isMeant(logged, searchable.activity(logged)),
-            area === undefined ? undefined : isAmong(doingsIn(area))(logged.activity),
-            told?.(logged.activity),
-            event === undefined ? undefined : sql`${logged.activity} ->> '_tag' = ${event}`,
-            network === undefined ? undefined : isFrom(sql`nullif(${logged.ip}, '')::inet`, network),
-          ),
-        ),
+      RAW: (logged) => given(isMeant(logged)),
     },
     limit: oneMore(filter),
   });
   return pageOf(yield* ofTickets(Array.map(found, entryOf)), filter);
 });
 
-/** One thing that was done. */
-export const activityOf = Effect.fn("Logs.activityOf")(function* (id: RecordId) {
+/** One thing that was done. It is not there for a reader who is not told of it. */
+export const activityOf = Effect.fn("Logs.activityOf")(function* (id: RecordId, told?: Told) {
   const { read } = yield* Database;
   const { occasion, ...found } = yield* asked(
     read.query.activities.findFirst({
       ...entry,
       columns: { ...entry.columns, occasion: true },
-      where: { id: ActivityId.make(id) },
+      where: { id: ActivityId.make(id), RAW: ({ activity }) => given(told?.(activity)) },
     }),
   );
   const said = entryOf(found);

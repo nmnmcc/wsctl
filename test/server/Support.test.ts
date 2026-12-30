@@ -688,7 +688,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
         ),
         [
           // Whoever answers first looks after it.
-          { actor: "admin", field: "assignee", to: World.written("Grace") },
+          { actor: "admin", field: "assignee", to: World.colleague(admin, "Grace") },
           { actor: "customer", field: "copies", to: { _tag: "Texts", texts: [bo] } },
         ],
       );

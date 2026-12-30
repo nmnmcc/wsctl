@@ -198,6 +198,9 @@ export const state = Effect.gen(function* () {
   };
 }).pipe(Effect.withSpan("Backups.state"));
 
+/** When somebody said the last time where the copies go. */
+export const plannedAt = Effect.map(stored, (plan) => Option.getOrNull(Option.map(plan, Struct.get("savedAt"))));
+
 /** Where the copies lie. */
 const placeOf = Effect.fnUntraced(function* (target: Target) {
   if (target._tag === "Bucket") return yield* Stores.within(target.storeId, "backups");

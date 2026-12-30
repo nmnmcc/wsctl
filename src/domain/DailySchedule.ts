@@ -140,13 +140,16 @@ export type ScheduleEntry = typeof ScheduleEntry.Type;
 /** For how many days it is told what will be done, if nobody says otherwise. */
 export const usualDays = 7;
 
+/** For how many it can be told: a whole month as a calendar shows it, wherever in it one is. The further away, the less comes true. */
+export const furthest = 42;
+
 export const ScheduleFilter = Schema.Struct({
   /** Words that are in the name of the customer or of the record, or in the number of an invoice or order. */
   search: Schema.optionalKey(Schema.String),
   task: Schema.optionalKey(ScheduledTask),
-  /** How often the daily work is done until then, at most 14 times. Without this it is a week. */
+  /** How often the daily work is done until then, at most 42 times. Without this it is a week. */
   days: Schema.optionalKey(
-    Schema.FiniteFromString.check(Schema.isInt(), Schema.isBetween({ minimum: 1, maximum: 14 })),
+    Schema.FiniteFromString.check(Schema.isInt(), Schema.isBetween({ minimum: 1, maximum: furthest })),
   ),
   /** Only for customers of this group. */
   groupId: Schema.optionalKey(CustomerGroupId),

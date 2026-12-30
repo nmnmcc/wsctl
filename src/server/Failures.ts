@@ -2,17 +2,10 @@
 import { and, eq, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, String, Struct } from "effect";
 
+import type { AwaitedRetry, FailureEntry, JobAttempt, RetriedEntry } from "#domain/Failures";
 import { type DomainId, FailureId, type ServerId, type ServiceId, type SubmissionId } from "#domain/Ids";
 import { isBeginning, matterOf, type Job, type Task, taskOf } from "#domain/Job";
-import type {
-  AwaitedRetry,
-  FailureEntry,
-  FailureFilter,
-  FailureView,
-  JobAttempt,
-  RetriedEntry,
-  RetryInput,
-} from "#domain/Logs";
+import type { FailureFilter, FailureView, RetryInput } from "#domain/Logs";
 import type { Matter, RecordId } from "#domain/Matter";
 import type { GatewayName } from "#domain/Modules";
 import { MoneyMoved } from "#domain/MoneyMoved";
@@ -454,31 +447,25 @@ export const retriedAbout = Effect.fn("Failures.retriedAbout")(function* (ids: R
   }));
 });
 
+type Kept = Pick<typeof failures, "createdAt" | "matter" | "names" | "occasion" | "subject">;
+
+/** Whether a job that was given up is asked for. */
+export const isMeant = Effect.fnUntraced(function* ({ serverId, ...filter }: Omit<FailureFilter, "before">) {
+  const isInLog = yield* inLog(filter);
+  return ({ createdAt, matter, names, occasion, subject }: Kept) =>
+    and(
+      isInLog({ createdAt, occasion, names, customerId: holderOf(sql`(${matter} ->> 'id')::uuid`) }, joined(subject)),
+      serverId === undefined ? undefined : isFor(matter, serverId),
+    );
+});
+
 /** The jobs that were given up, the latest first. */
 export const list = Effect.fn("Failures.list")(function* (filter: FailureFilter) {
   const { read } = yield* Database;
-  const { serverId } = filter;
-  const isMeant = yield* inLog(filter);
+  const isAsked = yield* isMeant(filter);
   const found = yield* read.query.failures.findMany({
     ...shown,
-    where: {
-      id: after(filter.before),
-      RAW: (failure) =>
-        given(
-          and(
-            isMeant(
-              {
-                createdAt: failure.createdAt,
-                occasion: failure.occasion,
-                names: failure.names,
-                customerId: holderOf(sql`(${failure.matter} ->> 'id')::uuid`),
-              },
-              joined(failure.subject),
-            ),
-            serverId === undefined ? undefined : isFor(failure.matter, serverId),
-          ),
-        ),
-    },
+    where: { id: after(filter.before), RAW: (failure) => given(isAsked(failure)) },
     orderBy: { id: "desc" },
     limit: oneMore(filter),
   });

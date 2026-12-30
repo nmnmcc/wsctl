@@ -157,7 +157,7 @@ export const TicketMenu = Html.component({
             {
               label: texts.titles.NewTodo,
               icon: "check",
-              href: StaffRoute.Todos.href({ search: { edit: "new", of: "Ticket", about: id } }),
+              href: StaffRoute.Queue.href({ search: { edit: "new", of: "Ticket", about: id } }),
             },
             {
               label: texts.titles.NewNote,

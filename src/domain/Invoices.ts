@@ -258,6 +258,13 @@ export const InvoiceWay = Schema.Struct({
 });
 export type InvoiceWay = typeof InvoiceWay.Type;
 
+/** The latest mail about an invoice that its customer got. */
+export const LastMail = Schema.Struct({
+  what: Schema.Literals(["invoice", "reminder", "notice"]),
+  on: CalendarDate,
+});
+export type LastMail = typeof LastMail.Type;
+
 /** A line in the list of invoices that staff see. */
 export const StaffInvoiceEntry = Schema.Struct({
   ...InvoiceEntry.fields,
@@ -268,6 +275,7 @@ export const StaffInvoiceEntry = Schema.Struct({
   way: Schema.NullOr(InvoiceWay),
   /** What is done about it next if nobody pays it. */
   next: Schema.NullOr(Pursuit),
+  last: Schema.NullOr(LastMail),
   /** Whether somebody disputes a payment of it, and that is not over. */
   isDisputed: Schema.Boolean,
 });
@@ -448,6 +456,18 @@ export const InvoiceSums = Schema.Struct({
   owed: Schema.Array(Money),
   /** What all of that is worth in the currency of the operator. */
   worth: Money,
+  /** How many units of each other currency among them one unit of that is worth. */
+  rates: Schema.Array(Schema.Struct({ code: CurrencyCode, rate: Schema.Finite })),
+  /** Of the overdue ones that match. Null if there are none. */
+  late: Schema.NullOr(
+    Schema.Struct({
+      customers: Schema.Int,
+      /** The day on which the first of them was due. */
+      since: CalendarDate,
+      /** The day on which the first service is suspended for one of them. Null if none is. */
+      suspendsOn: Schema.NullOr(CalendarDate),
+    }),
+  ),
 });
 export type InvoiceSums = typeof InvoiceSums.Type;
 

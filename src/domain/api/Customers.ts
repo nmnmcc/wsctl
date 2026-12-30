@@ -4,6 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import {
   AccountErasure,
+  AccountOrigin,
   ContactInput,
   CustomerCard,
   FoundCustomer,
@@ -131,6 +132,11 @@ export class CustomersApi extends HttpApiGroup.make("customers")
      * itself is at `/history/Customer/{id}`.
      */
     HttpApiEndpoint.get("recordCounts", "/customers/:id/record-counts", { params, success: RecordCounts, error }),
+    /**
+     * How the account came to be: who of the staff has made it, or from where and with what somebody has signed up. The log
+     * knows it, so there is nothing once its entries of that time are deleted.
+     */
+    HttpApiEndpoint.get("origin", "/customers/:id/origin", { params, success: Schema.NullOr(AccountOrigin), error }),
     /** What a customer has, has paid and owes. */
     HttpApiEndpoint.get("totals", "/customers/:id/totals", { params, success: CustomerTotals, error }),
     /** Changes what is written down about a customer. What is left out stays as it is. */

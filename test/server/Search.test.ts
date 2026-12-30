@@ -206,9 +206,9 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
         [["Card", 1]],
       );
       assert.deepStrictEqual(yield* ada(counted("example.com")), [
-        ["Service", 1],
         ["Customer", 1],
         ["Contact", 1],
+        ["Service", 1],
         ["Domain", 1],
         ["Invoice", 1],
         ["Order", 1],
@@ -345,10 +345,10 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
         { kind: "Order", count: 1 },
       ]);
       assert.isNull(all.next);
-      // The quick search has the same.
+      // The quick search has each kind at its place, however well it fits.
       assert.deepStrictEqual(
         Array.map(yield* ada(counted("schmidt")), ([kind]) => kind),
-        ["Customer", "Domain", "Service", "Invoice", "Order"],
+        ["Customer", "Service", "Domain", "Invoice", "Order"],
       );
 
       // One kind alone leaves the numbers of the others as they are.
@@ -357,6 +357,13 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
       assert.deepStrictEqual(
         Array.map(orders.entries, ({ hit }) => (hit._tag === "Order" ? [hit.order.number, hit.total.amount] : [])),
         [[order.number, 1000]],
+      );
+
+      // What is called just so comes before every other kind.
+      yield* someone("Ida Blum", { company: "Schmidt-weber.com GmbH" });
+      assert.deepStrictEqual(
+        Array.map(yield* ada(counted("schmidt-weber.com")), ([kind]) => kind),
+        ["Domain", "Customer"],
       );
     }),
   );

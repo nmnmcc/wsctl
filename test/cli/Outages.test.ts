@@ -39,7 +39,9 @@ layer(settled, { timeout: "2 minutes", excludeTestServices: true })("While its d
 
         const asked = (path: string, language = "de") =>
           HttpClient.get(`http://127.0.0.1:${env.WSCTL_PORT}${path}`, { headers: { "accept-language": language } });
-        yield* Effect.flatMap(asked("/"), HttpClientResponse.filterStatusOk);
+        // The store of a new installation is closed until staff open it.
+        const isUsed = Effect.flatMap(asked("/admin/login"), HttpClientResponse.filterStatusOk);
+        yield* isUsed;
 
         const before = log.length;
         yield* Scope.close(way, Exit.void);
@@ -78,7 +80,7 @@ layer(settled, { timeout: "2 minutes", excludeTestServices: true })("While its d
 
         yield* leading(port, place);
         yield* served;
-        yield* Effect.flatMap(asked("/"), HttpClientResponse.filterStatusOk);
+        yield* isUsed;
         const back = yield* Effect.sync(() => Array.filter(log, String.includes("The database is back"))).pipe(
           Effect.repeat({ until: Array.isArrayNonEmpty, schedule: Schedule.spaced("1 second"), times: 60 }),
         );

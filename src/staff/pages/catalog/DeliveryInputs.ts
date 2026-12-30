@@ -17,7 +17,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { brought, ModuleFields } from "../../ModuleFields.ts";
 import type { Marks, Values } from "./Drafts.ts";
 import { panelKeys } from "./PanelKeys.ts";
-import { choosingPackage, groupsOf, serversOf } from "./ServerPackages.ts";
+import { type Account, choosingPackage, groupsOf, serversOf } from "./ServerPackages.ts";
 
 /** What a product says to a panel before anyone has filled in anything. */
 export const blankPlan = ({ fields, name }: PanelView): PanelPlan => ({ name, settings: blankSettings(fields) });
@@ -109,19 +109,24 @@ export const waysToSetUp = (
 ];
 
 /** What can be said about the account of its own that a service gets, if it gets one. */
-export const AccountInputs = <M>(
+export const AccountInputs = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
   { catalog: { products: own } }: StaffTexts,
-  form: Fields.Parts<Values>,
-  { panels, servers }: Pick<CatalogChoices, "panels"> & { readonly servers: ReadonlyArray<PackageServer> },
+  fields: Fields.Fields<M, Whole>,
+  account: Form.Cell<Account, Whole>,
+  {
+    isBrief = false,
+    panels,
+    servers,
+  }: Pick<CatalogChoices, "panels"> & {
+    readonly servers: ReadonlyArray<PackageServer>;
+    /** Whether only the plan is asked for. A panel without plans asks for all that it has to know. */
+    readonly isBrief?: boolean;
+  },
 ) => {
-  const fields = Fields.of(h, words, form);
-  const { whole } = form;
-  const { delivery } = whole.value;
-  if (delivery._tag !== "Account") return [];
-  const { plan, serverGroup } = delivery;
-  const set = (next: Partial<typeof delivery>): Values => ({ ...whole.value, delivery: { ...delivery, ...next } });
+  const { path, set, value } = account;
+  const { plan, serverGroup } = value;
   const known = groupsOf(servers, plan.name);
   // One that has no server any more stays what it is until someone chooses another.
   const groups = serverGroup === "" || Array.contains(known, serverGroup) ? known : [serverGroup, ...known];
@@ -129,9 +134,9 @@ export const AccountInputs = <M>(
     Array.isReadonlyArrayNonEmpty(groups) &&
       fields.optionalSelect(
         {
-          path: "delivery.serverGroup",
+          path: `${path}.serverGroup`,
           value: serverGroup === "" ? null : serverGroup,
-          set: (group) => set({ serverGroup: group ?? "" }),
+          set: (group) => set({ ...value, serverGroup: group ?? "" }),
         },
         {
           label: own.serverGroup,
@@ -142,13 +147,15 @@ export const AccountInputs = <M>(
     ModuleFields(
       h,
       fields,
-      planSettings({ path: "delivery.plan", value: plan, set: (chosen) => set({ plan: chosen }) }),
+      planSettings({ path: `${path}.plan`, value: plan, set: (chosen) => set({ ...value, plan: chosen }) }),
       {
-        inputs: Array.flatMap(panels, (panel) =>
-          panel.name === plan.name
-            ? choosingPackage(brought(words, panel.fields), panel, plan, serversOf(servers, delivery))
-            : [],
-        ),
+        inputs: Array.flatMap(panels, (panel) => {
+          const { fields: all, name, plan: chosen } = panel;
+          const asked = isBrief && chosen !== null ? Array.filter(all, (field) => field.name === chosen) : all;
+          return name === plan.name
+            ? choosingPackage(brought(words, asked), panel, plan, serversOf(servers, value))
+            : [];
+        }),
       },
     ),
   ];
@@ -254,7 +261,16 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
         },
       ),
       mail("welcomeTemplateId", own.welcome),
-      ...AccountInputs(h, words, texts, form, { panels, servers }),
+      ...(delivery._tag === "Account"
+        ? AccountInputs(
+            h,
+            words,
+            texts,
+            fields,
+            { path: "delivery", value: delivery, set: (next) => ({ ...whole.value, delivery: next }) },
+            { panels, servers },
+          )
+        : []),
       ...(delivery._tag === "Feature" ? feature(delivery) : []),
       place !== null &&
         fields.lines(fields.cell("nameservers"), {

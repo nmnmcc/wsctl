@@ -3,16 +3,18 @@ import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Loaded } from "#components/Loaded";
+import { LoadedPage } from "#components/Loaded";
 import { Opening } from "#components/Opening";
+import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { MailContent } from "../logs/MailParts.ts";
-import { CustomerPage, GetCustomer } from "./Frame.ts";
+import { MailBadge } from "../logs/MailParts.ts";
+import { MailDownload, MailSheet } from "../logs/MailSheet.ts";
 import { MailAgain } from "./MailAgain.ts";
 
 class GetMail extends UiHttpApi.QueryService<GetMail>()("staff/GetCustomerMail", {
@@ -32,7 +34,6 @@ export const CustomerMail = Html.component({
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    customer: { query: GetCustomer, args: ({ props }) => ({ params: { id: props.route.params.id } }) },
     mail: {
       query: GetMail,
       args: ({ props }) => ({ params: { customerId: props.route.params.id, id: props.route.params.mail } }),
@@ -48,38 +49,43 @@ export const CustomerMail = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { params, search } = h.props.route;
-      return CustomerPage(h, h.reads, h.queries.customer, "CustomerMails", () =>
-        Loaded(h, words, h.queries.mail, (mail) => {
-          const isRepeatable = Array.isReadonlyArrayNonEmpty(mail.languages);
-          return h.section.class("stack").children(
-            h.div.class("row-apart").children(
-              h.h2(mail.subject),
-              isRepeatable &&
-                h.div.children(
-                  Opening(h, {
-                    props: {
-                      label: texts.logs.mails.again,
-                      href: StaffRoute.CustomerMail.href({ params, search: { do: "resend" } }),
-                      icon: "send",
-                      needs: "customers.change",
-                    },
-                  }),
-                ),
-            ),
-            isRepeatable &&
-              MailAgain(h, {
-                props: {
-                  customerId: params.id,
-                  mail,
-                  isOpen: search.do === "resend",
-                  back: StaffRoute.CustomerMail.href({ params }),
-                },
-                onEmit: { Sent: () => Message.Sent() },
+      return LoadedPage(h, words, h.queries.mail, (mail) => {
+        const isRepeatable = Array.isReadonlyArrayNonEmpty(mail.languages);
+        return Page(h, {
+          props: { title: mail.subject },
+          view: (page) =>
+            h.article.class("stack stack-l").children(
+              Head(h, {
+                title: page.title(h.h1),
+                state: MailBadge(h, texts, mail),
+                actions: [
+                  isRepeatable &&
+                    Opening(h, {
+                      props: {
+                        label: texts.logs.mails.again,
+                        look: "main",
+                        href: StaffRoute.CustomerMail.href({ params, search: { do: "resend" } }),
+                        icon: "send",
+                        needs: "customers.change",
+                      },
+                    }),
+                  MailDownload(h, h.reads, mail.id),
+                ],
               }),
-            MailContent(h, h.reads, mail),
-          );
-        }),
-      );
+              isRepeatable &&
+                MailAgain(h, {
+                  props: {
+                    customerId: params.id,
+                    mail,
+                    isOpen: search.do === "resend",
+                    back: StaffRoute.CustomerMail.href({ params }),
+                  },
+                  onEmit: { Sent: () => Message.Sent() },
+                }),
+              MailSheet(h, { props: { mail } }),
+            ),
+        });
+      });
     },
   })
-  .pipe(Component.provide([GetCustomer.layer, GetMail.layer]));
+  .pipe(Component.provide([GetMail.layer]));

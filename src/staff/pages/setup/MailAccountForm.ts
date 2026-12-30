@@ -144,27 +144,24 @@ export const secretLabel = (
       ? own.key
       : own.password;
 
-export const MailAccountInputs = <M>(
+/** What is asked about an account at a service, whatever it is there for. */
+export const accountFields = <M>(
   h: Html.H<M>,
-  words: Wording,
   { connections, setup }: StaffTexts,
   form: Fields.Parts<Values>,
+  fields: Fields.Fields<M, Values>,
   {
-    back,
-    departments,
     isStored = false,
+    onlySends,
     site,
   }: {
-    /** Who may get its mails as tickets, or nothing if the account is only there to send. */
-    readonly departments: ReadonlyArray<DepartmentView> | null;
+    /** Whether it can only be there to send, so that nothing is asked about reading. */
+    readonly onlySends: boolean;
     readonly site: Pick<SiteView, "url">;
     /** Whether the account is there already. */
     readonly isStored?: boolean;
-    /** Where the page is without the form. */
-    readonly back: string;
   },
 ) => {
-  const fields = Fields.of(h, words, form);
   const own = setup.mailAccounts;
   const { service } = form.whole.value;
 
@@ -183,7 +180,7 @@ export const MailAccountInputs = <M>(
     );
   const servers = (known: Extract<Service, { readonly imap: Server | null }>) => [
     fields.text(about(known, "username"), { label: setup.servers.username, hint: own.usernameHint }),
-    ...(departments === null && known.smtp !== null
+    ...(onlySends && known.smtp !== null
       ? [server({ ...about(known, "smtp"), value: known.smtp }, "smtp")]
       : Array.map(["imap", "smtp"] as const, (which) =>
           fields.switched(about(known, which), { label: own.uses[which], start: noServer }, (cell) =>
@@ -223,9 +220,8 @@ export const MailAccountInputs = <M>(
   });
 
   const allowed = permissions[service._tag];
-  const onlySends = service._tag === "SendGrid" || service._tag === "SparkPost" || service._tag === "Mailgun";
 
-  const account = [
+  return [
     fields.text(fields.cell("address"), { label: own.address, type: "email" }),
     !isStored &&
       fields.select(
@@ -234,7 +230,7 @@ export const MailAccountInputs = <M>(
           value: service._tag,
           set: (name) => ({
             ...form.whole.value,
-            service: departments === null ? sending(name) : blanks[name],
+            service: onlySends ? sending(name) : blanks[name],
             departmentId: null,
           }),
         },
@@ -259,17 +255,41 @@ export const MailAccountInputs = <M>(
     }),
     fields.optionalDay(fields.cell("secretEndsOn"), { label: connections.endsOn }),
   ] as const;
-  const save = fields.finish(words.messages.common.save, back);
-  if (departments === null) return fields.form(...account, save);
+};
 
+export const MailAccountInputs = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  texts: StaffTexts,
+  form: Fields.Parts<Values>,
+  {
+    back,
+    departments,
+    ...about
+  }: {
+    /** Who may get its mails as tickets. */
+    readonly departments: ReadonlyArray<DepartmentView>;
+    readonly site: Pick<SiteView, "url">;
+    readonly isStored?: boolean;
+    /** Where the page is without the form. */
+    readonly back: string;
+  },
+) => {
+  const fields = Fields.of(h, words, form);
+  const own = texts.setup.mailAccounts;
+  const { departmentId, sends, service } = form.whole.value;
+  const onlySends = service._tag === "SendGrid" || service._tag === "SparkPost" || service._tag === "Mailgun";
   return fields.sheet(
-    fields.group("account", { label: own.account }, ...account),
+    fields.group(
+      "account",
+      { label: own.account },
+      ...accountFields(h, texts, form, fields, { ...about, onlySends: false }),
+    ),
     fields.group(
       "purpose",
       { label: own.purpose },
       fields.checkbox(fields.cell("sends"), { label: own.sends, hint: own.sendsHint }),
-      form.whole.value.sends &&
-        fields.optionalText(fields.cell("dkimSelector"), { label: own.selector, hint: own.selectorHint }),
+      sends && fields.optionalText(fields.cell("dkimSelector"), { label: own.selector, hint: own.selectorHint }),
       !onlySends &&
         fields.optionalSelect(fields.cell("departmentId"), {
           label: own.department,
@@ -277,10 +297,8 @@ export const MailAccountInputs = <M>(
           none: own.unread,
           options: Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) })),
         }),
-      !onlySends &&
-        form.whole.value.departmentId !== null &&
-        fields.integer(fields.cell("readEvery"), { label: own.readEvery }),
+      !onlySends && departmentId !== null && fields.integer(fields.cell("readEvery"), { label: own.readEvery }),
     ),
-    save,
+    fields.finish(words.messages.common.save, back),
   );
 };

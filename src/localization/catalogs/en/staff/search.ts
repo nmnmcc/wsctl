@@ -9,6 +9,7 @@ export const search = {
   found: (count: Count) => plural(count, { one: `${count.text} result`, other: `${count.text} results` }),
   pages: "Pages",
   cards: "Stored cards",
+  contacts: "Contacts",
   tooShort: "At least three letters",
   nothing: "No results",
   all: "Show all results",

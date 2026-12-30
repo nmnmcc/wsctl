@@ -5,11 +5,13 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { DataRequestKind } from "./DataRequests.ts";
 import { DisputeCause } from "./Disputes.ts";
 import { DueBy } from "./DueBy.ts";
-import { ActivityId, AdminId, CustomerGroupId } from "./Ids.ts";
+import { EventName } from "./Hooks.ts";
+import { ActivityId, AdminId, CustomerGroupId, InvoiceId } from "./Ids.ts";
 import { Task } from "./Job.ts";
+import { ActivityEntry } from "./Logs.ts";
 import { RecordId } from "./Matter.ts";
 import { Money } from "./Money.ts";
-import { inParts, ordering } from "./Page.ts";
+import { inParts, ordering, Page } from "./Page.ts";
 import { PayoutSource } from "./Payouts.ts";
 import { Need, type Permission } from "./Permission.ts";
 import { Purchases } from "./Purchases.ts";
@@ -52,6 +54,8 @@ export const Waiting = Schema.TaggedUnion({
     customers: Schema.Int,
     /** What is owed, in the currency of the operator. */
     total: Money,
+    /** Each of them, with the day that staff have set. Null if there are more than can be given to somebody at once. */
+    each: Schema.NullOr(Schema.Array(Schema.Struct({ id: InvoiceId, planned: Schema.NullOr(CalendarDate) }))),
   },
   /** The registrar says something else about a domain than wsctl. */
   Domain: {},
@@ -67,7 +71,8 @@ export const Waiting = Schema.TaggedUnion({
   TaxReturn: { name: Schema.String, span: Span },
   /** A colleague asks for what their role does not let them do. */
   Permission: { asker: Colleague, needs: Schema.Array(Need) },
-  Todo: { title: TodoTitle },
+  /** `step` is the first that the one who asks still has to do, if somebody else has to do the rest. */
+  Todo: { title: TodoTitle, step: Schema.NullOr(Schema.String) },
   /** A job was given up. */
   Failure: { task: Task, subject: Schema.String, trouble: Trouble },
 });
@@ -83,6 +88,7 @@ export const QueueEntry = Schema.Struct({
   contents: Schema.NullOr(Purchases),
   /** Who looks after it, if somebody does. */
   assignee: Schema.NullOr(Colleague),
+  /** Of several invoices it is the day on which the first service is suspended for them, if one is. */
   due: Schema.NullOr(Due),
   /** The day until which it has to be done as staff have said, if they have. */
   planned: Schema.NullOr(CalendarDate),
@@ -175,15 +181,19 @@ export type QueueFilter = typeof QueueFilter.Type;
 export const QueueCountsFilter = Schema.Struct(narrowing);
 export type QueueCountsFilter = typeof QueueCountsFilter.Type;
 
-/** How much of each kind waits for the one who asks. What does not wait for them is left out. */
-export const QueueCounts = Schema.Array(
-  Schema.Struct({
-    kind: QueueKind,
-    count: Schema.Int,
-    /** How many entries the list of all kinds has for it. Late invoices are fewer entries there than they are. */
-    entries: Schema.Int,
-  }),
-);
+export const QueueCounts = Schema.Struct({
+  /** How much of each kind waits for the one who asks. What does not wait for them is left out. */
+  waiting: Schema.Array(
+    Schema.Struct({
+      kind: QueueKind,
+      count: Schema.Int,
+      /** How many entries the list of all kinds has for it. Late invoices are fewer entries there than they are. */
+      entries: Schema.Int,
+    }),
+  ),
+  /** How much the staff have done today, whatever is asked for. */
+  done: Schema.Int,
+});
 export type QueueCounts = typeof QueueCounts.Type;
 
 /** Something that waits, by its kind and the ID of its entry. */
@@ -206,6 +216,19 @@ export const DoneFilter = Schema.Struct({
   search: Schema.optionalKey(OptionalLine),
   adminId: Schema.optionalKey(AdminId),
   day: Schema.optionalKey(CalendarDate),
+  /** Only what was done in this way. */
+  event: Schema.optionalKey(EventName),
   ...inParts(ActivityId),
 });
 export type DoneFilter = typeof DoneFilter.Type;
+
+/** Something that somebody did, and whether whoever asks can take it back by one press. */
+export const DoneEntry = Schema.Struct({ ...ActivityEntry.fields, canUndo: Schema.Boolean });
+export type DoneEntry = typeof DoneEntry.Type;
+
+export const DoneList = Schema.Struct({
+  ...Page(DoneEntry).fields,
+  /** How often each kind of thing was done on that day, whichever kind is asked for, the most frequent first. */
+  events: Schema.Array(Schema.Struct({ event: EventName, count: Schema.Int })),
+});
+export type DoneList = typeof DoneList.Type;

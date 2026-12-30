@@ -103,6 +103,10 @@ export const todoSteps = snakeCase.table(
       .notNull()
       .references(() => todos.id, { onDelete: "cascade" }),
     title: text().notNull(),
+    /** Who does this one, if not whoever does the rest. */
+    assigneeId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
     position: integer().notNull(),
     doneAt: instant(),
   },

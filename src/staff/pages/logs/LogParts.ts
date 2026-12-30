@@ -10,7 +10,7 @@ import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
 import { TimelineEntry } from "#domain/Logs";
-import { mailStateOf } from "#domain/Mail";
+import { mailStateOf } from "#domain/MailLog";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";

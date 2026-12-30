@@ -20,6 +20,7 @@ import { ChargeDay } from "./Payments.ts";
 import { Phone, reachable } from "./Phone.ts";
 import { Share } from "./Rate.ts";
 import { CustomerName, GroupName, InvoiceName } from "./Reference.ts";
+import { SignUp } from "./Sessions.ts";
 import { some } from "./Several.ts";
 import { ofLate } from "./Since.ts";
 import { TaxIdState } from "./TaxId.ts";
@@ -36,6 +37,7 @@ import {
   ZoneName,
 } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
+import { Means } from "./Users.ts";
 import { usually } from "./Usual.ts";
 import {
   AccountMailKind,
@@ -162,7 +164,12 @@ export type CustomerFacts = typeof CustomerFacts.Type;
 
 /** What staff change of that. What is left out stays as it is. */
 export const CustomerEdit = reachable(
-  Schema.Struct({ ...Struct.map(CustomerFacts.fields, Schema.optionalKey), ...answers }),
+  Schema.Struct({
+    ...Struct.map(CustomerFacts.fields, Schema.optionalKey),
+    ...answers,
+    /** The contact to whom invoices are written. With null they are written to the customer. */
+    payerId: Schema.optionalKey(Schema.NullOr(ContactId)),
+  }),
 );
 export type CustomerEdit = typeof CustomerEdit.Type;
 
@@ -234,8 +241,11 @@ export const CustomerView = Schema.Struct({
     id: UserId,
     name: Schema.String,
     email: Email,
+    /** Whether they have shown that the address is theirs. */
+    isVerified: Schema.Boolean,
     /** Whether they show more than the password to sign in. */
     isTwoStep: Schema.Boolean,
+    ...Means.fields,
     /** When they last signed in, to whichever account. */
     lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
   }),
@@ -656,8 +666,13 @@ export const HandoverView = Schema.Struct({
 });
 export type HandoverView = typeof HandoverView.Type;
 
-/** A contact as staff see it, with the person who signs in. */
-export const StaffContactView = Schema.Struct({ ...ContactView.fields, userId: Schema.NullOr(UserId) });
+/** A contact as staff see it, with the person who signs in, and with what. Of whoever has not come yet there is nothing. */
+export const StaffContactView = Schema.Struct({
+  ...ContactView.fields,
+  userId: Schema.NullOr(UserId),
+  ...Means.fields,
+});
+export type StaffContactView = typeof StaffContactView.Type;
 
 export const GroupInput = Schema.Struct({
   name: Line,
@@ -713,3 +728,18 @@ export const GroupView = Schema.Struct({
   createdAt: Schema.DateTimeUtc,
 });
 export type GroupView = typeof GroupView.Type;
+
+/** How the account of a customer came to be. */
+export const AccountOrigin = Schema.TaggedUnion({
+  /** Somebody has made it for themselves. */
+  SignedUp: {
+    /** Nothing for somebody who was signed in already, with another account. */
+    signUp: Schema.NullOr(SignUp),
+    ip: Schema.String,
+    /** The country to which the network of the address was given, if that is known. */
+    country: Schema.NullOr(CountryCode),
+  },
+  /** Staff have made it, whose name is still known. */
+  Added: { by: Schema.String },
+});
+export type AccountOrigin = typeof AccountOrigin.Type;

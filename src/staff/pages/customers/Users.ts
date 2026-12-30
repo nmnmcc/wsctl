@@ -10,7 +10,7 @@ import { Page } from "#components/Page";
 import { Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { type ListedUser, OwnWay, type UserCounts, type UserCountsFilter } from "#domain/Users";
+import { OwnWay, type UserCounts, type UserCountsFilter } from "#domain/Users";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink, UserLink } from "../../Links.ts";
@@ -20,6 +20,7 @@ import { SavedViews } from "../../SavedViews.ts";
 import { stateCondition } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { waysIn } from "./Means.ts";
 import { ListUsers } from "./UserAccounts.ts";
 
 /** How many there are in each part of the list, of those that are looked for. */
@@ -88,10 +89,6 @@ export const Users = Html.component({
           until: { name: "until", value: filter.until },
         }),
       ];
-      const ways = ({ signInWith, ways: theirs }: ListedUser) => [
-        ...Array.flatMap(theirs, (way) => (way === "service" ? [] : [vocabulary.signInWay[way]])),
-        ...signInWith,
-      ];
       const tabs = [
         tab("all", common.all, {}),
         tab("oneStep", own.oneStep, { twoStep: "off" }),
@@ -154,7 +151,7 @@ export const Users = Html.component({
                     },
                     {
                       name: own.signInWith,
-                      cell: (user) => words.format.list(ways(user)),
+                      cell: (user) => words.format.list(waysIn(words, user)),
                     },
                     {
                       name: own.twoStep,

@@ -12,7 +12,6 @@ import {
   type ConnectionDay,
   type ConnectionState,
   type ConnectionTrial,
-  type SettingsTrial,
   ConnectionView,
   daysShown,
   type HookConnection,
@@ -671,18 +670,10 @@ const saves = {
 export const save = Effect.fn("Connections.save")((kind: AccountKind, input: ModuleInput) => saves[kind](input));
 
 /** Tests settings that a form has, without a word of it in the log of the tests, as nobody uses them yet. */
-export const attempt = Effect.fn("Connections.attempt")(function* (
-  kind: AccountKind,
-  name: ModuleName,
-  settings: ModuleSettings,
-) {
-  const { result, steps } = yield* ConnectionTests.inSteps(Modules.attempt(kind, name, settings));
-  if (Result.isSuccess(result)) {
-    return { trial: { _tag: result.success ? "Works" : "Untried" }, steps } satisfies SettingsTrial;
-  }
-  if (!Schema.is(ModuleError)(result.failure)) return yield* result.failure;
-  return { trial: { _tag: "Fails", detail: result.failure.detail }, steps } satisfies SettingsTrial;
-});
+export const attempt = Effect.fn("Connections.attempt")(
+  (kind: AccountKind, name: ModuleName, settings: ModuleSettings) =>
+    ConnectionTests.attempt(Modules.attempt(kind, name, settings)),
+);
 
 /** Keeps what a test has shown. What the other system says against it is a finding, and no failure of the test. */
 const kept = <E, R>(connection: Connection, trial: Effect.Effect<boolean, E | ModuleError, R>) =>

@@ -25,6 +25,7 @@ export const frame: StaffTexts["frame"] = {
     proposals: "已提出的收費工作將刪除",
     customer: (name: string) => `新客戶 ${name}`,
     renewal: (service: string, day: string) => `${service} 的帳單，${day}`,
+    billing: (day: string) => `${day} 的帳單`,
   },
   related: "相關",
   areas: {
@@ -65,7 +66,9 @@ export const frame: StaffTexts["frame"] = {
     todo: "待辦",
     event: "行程",
     note: "便箋",
+    unentered: "從伺服器和註冊商匯入",
   },
+  manual: "手冊",
   forbidden: {
     needed: "需要的權限",
     role: "角色",
@@ -93,6 +96,7 @@ export const frame: StaffTexts["frame"] = {
   },
   waiting: (count) => `待處理：${count}`,
   closed: "客戶頁面已關閉",
+  unopened: "客戶頁面尚未開放",
   looking: {
     as: (role) => `角色 ${role}，唯讀`,
     end: "結束",

@@ -4,10 +4,12 @@ import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Ref } from "effect";
 import { TestClock } from "effect/testing";
 
+import { CalendarDate } from "#domain/CalendarDate";
 import type { AdminId, SavedViewId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
 import type { SavedViewInput, ViewConditions, ViewedList } from "#domain/SavedViews";
 import type { ListCondition, ListConditions } from "#domain/TicketConditions";
+import type { TodoInput } from "#domain/Todos";
 import type { IssueKind } from "#domain/Vocabulary";
 import * as Announcements from "#server/Announcements";
 import * as Articles from "#server/Articles";
@@ -22,6 +24,7 @@ import * as SavedViews from "#server/SavedViews";
 import * as Staff from "#server/Staff";
 import * as Support from "#server/Support";
 import * as TicketStatuses from "#server/TicketStatuses";
+import * as Todos from "#server/Todos";
 
 import { addAdmin, addDepartment, addStatus, answer, answerOf, asAdmin, open, staffView } from "../support/desk.ts";
 import { blank } from "../support/projects.ts";
@@ -43,6 +46,11 @@ const customers = (filter: Extract<ViewConditions, { readonly _tag: "Customers" 
 
 const projects = (filter: Extract<ViewConditions, { readonly _tag: "Projects" }>["filter"]): ViewConditions => ({
   _tag: "Projects",
+  filter,
+});
+
+const todos = (filter: Extract<ViewConditions, { readonly _tag: "Todos" }>["filter"]): ViewConditions => ({
+  _tag: "Todos",
   filter,
 });
 
@@ -115,6 +123,31 @@ const draft = {
 } as const;
 
 layer(World.layer, { buildPerTest: true })("Saved views", (test) => {
+  test.effect("have the to-dos that the list has, for whoever asks", () =>
+    Effect.gen(function* () {
+      const [ann, ben] = [yield* addAdmin("Ann"), yield* addAdmin("Ben")];
+      const todo = { text: "", dueOn: null, assigneeId: ann, about: null, steps: [] } as const;
+      const add = (input: TodoInput) => operation(Todos.add(input)).pipe(asAdmin(ann));
+      yield* add({ ...todo, title: "Call the bank", dueOn: CalendarDate.make("2025-01-01") });
+      const done = yield* add({ ...todo, title: "Order disks" });
+      yield* add({ ...todo, title: "Move a website", steps: [{ title: "Copy", assigneeId: ben }] });
+      yield* operation(Todos.settle({ isDone: true, todos: [done] })).pipe(asAdmin(ann));
+
+      const mine = todos({ assignee: "mine" });
+      assert.deepStrictEqual([yield* countOf(ann, mine), yield* countOf(ben, mine)], [2, 1]);
+      assert.strictEqual(yield* countOf(ben, todos({ due: "late" })), 1);
+      assert.strictEqual(yield* countOf(ben, todos({ state: "done" })), 1);
+      yield* keep(ben, { name: "Mine", conditions: mine, isWatched: true });
+      assert.deepStrictEqual(yield* countsFor(ben, "Todos"), [["Mine", 1]]);
+      assert.isEmpty(yield* countsFor(ben, "Queue"));
+      yield* SavedViews.tell;
+      yield* add({ ...todo, title: "Write to Ben", assigneeId: ben });
+      yield* TestClock.adjust("1 hour");
+      yield* SavedViews.tell;
+      assert.deepStrictEqual(yield* news, [[1, "Write to Ben"]]);
+    }),
+  );
+
   test.effect("count what the one who asks sees in each list", () =>
     Effect.gen(function* () {
       const ann = yield* addAdmin("Ann");

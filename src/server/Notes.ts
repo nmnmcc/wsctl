@@ -1,5 +1,5 @@
 /** What staff write down, for themselves and for each other, with all that a note has said before. */
-import { and, asc, desc, eq, gte, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, ne, or, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, Option } from "effect";
 
 import type { CalendarWindow } from "#domain/Calendar";
@@ -225,6 +225,20 @@ export const version = Effect.fn("Notes.version")(function* (noteId: StaffNoteId
   } satisfies StaffNoteVersion;
 });
 
+/**
+ * What some versions of notes have replaced, as long as nothing has replaced these, and as far as the one who acts may
+ * have the notes say so again.
+ */
+export const replacedBy = Effect.fn("Notes.replacedBy")(function* (versions: ReadonlyArray<StaffNoteVersionId>) {
+  const { isReadable, rightTo } = yield* access;
+  const found = yield* (yield* current).where(and(inArray(staffNoteVersions.id, [...versions]), isReadable));
+  return yield* Effect.forEach(
+    Array.filter(found, ({ note }) => rightTo(note) !== "read"),
+    ({ note, version: { id: versionId } }) =>
+      Effect.map(version(note.id, versionId), ({ before }) => ({ id: note.id, versionId, before })),
+  );
+});
+
 /** A note with which the one who acts may do what they are about to. */
 const held = Effect.fnUntraced(function* (id: StaffNoteId, needed: Exclude<NoteRight, "read">) {
   const writer = yield* Writer;
@@ -250,19 +264,36 @@ const save = Effect.fnUntraced(function* (noteId: StaffNoteId, { text, title }: 
   const writer = yield* Writer;
   const { now: createdAt } = yield* Office;
   const { id: editorId } = yield* self;
-  yield* writer.insert(staffNoteVersions).values({ noteId, title, text, editorId, createdAt });
+  const { id } = yield* known(
+    first(
+      writer
+        .insert(staffNoteVersions)
+        .values({ noteId, title, text, editorId, createdAt })
+        .returning({ id: staffNoteVersions.id }),
+    ),
+  );
+  return id;
 });
 
 /** Has a note say something else, and keeps what it said. If it says the same, that is no version. */
 const reword = (former: Version, said: StaffNoteText) =>
-  former.title === said.title && former.text === said.text ? Effect.void : save(former.noteId, said);
+  former.title === said.title && former.text === said.text ? Effect.succeed(null) : save(former.noteId, said);
 
 /** What somebody writes for themselves alone is a matter of their own, and the log does not say so. */
 const tell = (
-  { reader }: Pick<Note, "reader">,
-  _tag: "RecordDeleted" | "RecordSaved",
+  { id, reader }: Pick<Note, "id" | "reader">,
   { title: name }: Pick<Version, "title">,
-) => (reader === "Self" ? Effect.void : audit({ _tag, record: "staffNote", name }));
+  versionId: StaffNoteVersionId | null = null,
+) =>
+  reader === "Self"
+    ? Effect.void
+    : audit({
+        _tag: "RecordSaved",
+        record: "staffNote",
+        name,
+        recordId: id,
+        ...(versionId === null ? {} : { versionId }),
+      });
 
 export const add = Effect.fn("Notes.add")(function* (input: StaffNoteInput) {
   const writer = yield* Writer;
@@ -278,15 +309,14 @@ export const add = Effect.fn("Notes.add")(function* (input: StaffNoteInput) {
     ),
   );
   yield* save(id, input);
-  yield* tell(settings, "RecordSaved", input);
+  yield* tell({ id, ...settings }, input);
   return id;
 });
 
 /** Changes what a note says. All that its author decides stays as it is. */
 export const write = Effect.fn("Notes.write")(function* (id: StaffNoteId, said: StaffNoteText) {
   const { note, version: former } = yield* held(id, "write");
-  yield* reword(former, said);
-  yield* tell(note, "RecordSaved", said);
+  yield* tell(note, said, yield* reword(former, said));
 });
 
 export const edit = Effect.fn("Notes.edit")(function* (id: StaffNoteId, input: StaffNoteInput) {
@@ -294,9 +324,9 @@ export const edit = Effect.fn("Notes.edit")(function* (id: StaffNoteId, input: S
   const { note, version: former } = yield* held(id, "all");
   const settings = settingsOf({ ...input, about: yield* Search.aboutOf(note.about, input.about) });
   yield* writer.update(staffNotes).set(settings).where(eq(staffNotes.id, id));
-  yield* reword(former, input);
+  const versionId = yield* reword(former, input);
   // Of what others read until now, only what they could read is told.
-  yield* settings.reader === "Self" ? tell(note, "RecordSaved", former) : tell(settings, "RecordSaved", input);
+  yield* settings.reader === "Self" ? tell(note, former) : tell({ id, ...settings }, input, versionId);
 });
 
 /** Puts a note before the others, or back among them. */
@@ -304,7 +334,7 @@ export const pin = Effect.fn("Notes.pin")(function* (id: StaffNoteId, pinned: bo
   const writer = yield* Writer;
   const { note, version: said } = yield* held(id, "all");
   yield* writer.update(staffNotes).set({ pinned }).where(eq(staffNotes.id, id));
-  yield* tell(note, "RecordSaved", said);
+  yield* tell(note, said);
 });
 
 /** Ticks a box of a note, or takes the tick away. That is no version of its own. */
@@ -313,7 +343,7 @@ export const tick = Effect.fn("Notes.tick")(function* (id: StaffNoteId, box: Tic
   const { note, version: said } = yield* held(id, "write");
   const text = yield* Effect.mapError(Effect.fromOption(ticked(said.text, box)), () => new NotFound());
   yield* writer.update(staffNoteVersions).set({ text }).where(eq(staffNoteVersions.id, said.id));
-  yield* tell(note, "RecordSaved", said);
+  yield* tell(note, said);
 });
 
 /** Deletes a note with all that it has said. */
@@ -321,7 +351,7 @@ export const remove = Effect.fn("Notes.remove")(function* (id: StaffNoteId) {
   const writer = yield* Writer;
   const { note, version: said } = yield* held(id, "all");
   yield* writer.delete(staffNotes).where(eq(staffNotes.id, id));
-  yield* tell(note, "RecordDeleted", said);
+  if (note.reader !== "Self") yield* audit({ _tag: "RecordDeleted", record: "staffNote", name: said.title });
 });
 
 /** The roles that something can be for. */

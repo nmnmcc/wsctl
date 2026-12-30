@@ -31,13 +31,12 @@ import {
   type Takeover,
   type TakeoverResult,
 } from "#domain/Comparison";
-import type { Consequence, Consequences } from "#domain/Consequences";
+import type { Consequences } from "#domain/Consequences";
 import * as Cycle from "#domain/Cycle";
 import { agree } from "#domain/Discount";
 import { reasonOf, Refused } from "#domain/Errors";
 import type { CustomerId, ProductGroupId, ProductId, ServerId, ServiceId } from "#domain/Ids";
 import { type PanelName, planNamed } from "#domain/Modules";
-import { renewedAs } from "#domain/Settings";
 import { Email } from "#domain/Text";
 import type { AccountEntry, Entries } from "#domain/Unentered";
 import { isLiveService, OpenServiceStatus } from "#domain/Vocabulary";
@@ -668,20 +667,8 @@ const consequencesOf = Effect.fnUntraced(function* (taken: ReadonlyArray<Taken>)
     withAccount(customerId)(
       Effect.gen(function* () {
         const { customer } = yield* Account;
-        const { services } = yield* Renewals.upcoming;
-        const invoicedOn = yield* Renewals.invoicedOn;
         const added: Consequences = isNew ? [{ _tag: "Customer", ...Struct.pick(customer, ["name", "email"]) }] : [];
-        const billed = pipe(
-          services,
-          Array.filter(({ id, price }) => id === serviceId && price.amount > 0),
-          Array.map(({ begins, cycle, price, ...service }): Consequence => ({
-            _tag: "Renewal",
-            service: Struct.pick(service, ["id", "product", "domain"]),
-            day: invoicedOn(renewedAs(cycle), begins),
-            of: price,
-          })),
-        );
-        return [...added, ...billed];
+        return [...added, ...(yield* Renewals.nextOf([serviceId]))];
       }),
     ),
   );

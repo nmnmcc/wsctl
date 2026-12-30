@@ -1,0 +1,140 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4f4bd49e-144c-4d43-81d1-eac8058d10fa",
+  "prevIds": [
+    "84e94fa8-4382-4fec-a003-5635bcd40949"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "site_closings",
+        "is_first"
+      ],
+      "writes": [
+        "s|col|public.site_closings.is_first",
+        "n|col|public.site_closings.is_first",
+        "e|col|public.site_closings.is_first"
+      ],
+      "reads": [
+        "n|tbl|public.site_closings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "activities",
+        "activities_saved"
+      ],
+      "writes": [
+        "s|idx|public.activities_saved",
+        "n|idx|public.activities_saved",
+        "e|idx|public.activities_saved",
+        "n|rel|public.activities_saved"
+      ],
+      "reads": [
+        "n|tbl|public.activities",
+        "n|sch|public",
+        "n|col|public.activities.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "site_closings",
+        "site_closings_first"
+      ],
+      "writes": [
+        "s|idx|public.site_closings_first",
+        "n|idx|public.site_closings_first",
+        "e|idx|public.site_closings_first",
+        "n|rel|public.site_closings_first"
+      ],
+      "reads": [
+        "n|tbl|public.site_closings",
+        "n|sch|public",
+        "n|col|public.site_closings.is_first"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_closings",
+        "name": "is_first",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activities",
+        "name": "activities_saved",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "(\"activity\" ->> 'record')",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"activity\" ->> '_tag' = 'RecordSaved'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_closings",
+        "name": "site_closings_first",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "is_first",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"is_first\"",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

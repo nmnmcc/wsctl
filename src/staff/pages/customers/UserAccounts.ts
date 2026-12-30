@@ -4,13 +4,12 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { limitsIn } from "#components/Contact";
+import { limitsIn, permissionsText } from "#components/Contact";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
 import { Day } from "#components/Show";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
-import { setOf } from "#domain/ContactRights";
 import { UserId } from "#domain/Ids";
 import { Email } from "#domain/Text";
 import type { UserView } from "#domain/Users";
@@ -65,7 +64,7 @@ export const UserAccounts = <M>(
             given === null
               ? vocabulary.permissionSet.everything
               : h.div(
-                  vocabulary.permissionSet[setOf(given.permissions)],
+                  permissionsText(words, given.permissions),
                   h.div.class("small faint").children(limitsIn(words, given)),
                 ),
         },

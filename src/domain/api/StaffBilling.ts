@@ -73,7 +73,7 @@ import {
   Withdrawal,
 } from "../Invoices.ts";
 import { ActivityEntry } from "../Logs.ts";
-import { MethodLinkInput, MethodLinkView } from "../MethodLinks.ts";
+import { KeepingKinds, MethodLinkInput, MethodLinkView } from "../MethodLinks.ts";
 import { BookkeeperName, GatewayName } from "../Modules.ts";
 import { inParts, Page } from "../Page.ts";
 import { PaymentLink, StaffPaymentLinkInput } from "../PaymentLinks.ts";
@@ -695,6 +695,15 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     HttpApiEndpoint.get("methodLink", "/customers/:id/method-link", {
       params: customer,
       success: MethodLinkView,
+      error,
+    }),
+    /**
+     * The payment providers that keep several kinds of payment method for the customer, as the providers say now. One
+     * that does not answer is left out.
+     */
+    HttpApiEndpoint.get("methodKinds", "/customers/:id/method-link/kinds", {
+      params: customer,
+      success: Schema.Array(KeepingKinds),
       error,
     }),
     /**

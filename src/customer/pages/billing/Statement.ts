@@ -10,7 +10,7 @@ import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { StatementTable } from "#components/Statement";
+import { StatementFigures, StatementTable } from "#components/Statement";
 import { Words } from "#components/Words";
 
 import { addresses, queries } from "../../Client.ts";
@@ -100,10 +100,13 @@ export const Statement = Html.component({
               }),
             ),
             Loaded(h, words, h.queries.statement, (statement) =>
-              StatementTable(h, words, statement, {
-                invoice: (id) => CustomerRoute.Invoice.href({ params: { id } }),
-                correction: (id) => CustomerRoute.Correction.href({ params: { id } }),
-              }),
+              h.div.class("stack").children(
+                StatementFigures(h, words, statement),
+                StatementTable(h, words, statement, {
+                  invoice: (id) => CustomerRoute.Invoice.href({ params: { id } }),
+                  correction: (id) => CustomerRoute.Correction.href({ params: { id } }),
+                }),
+              ),
             ),
           ),
       });

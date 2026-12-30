@@ -14,6 +14,7 @@ import { Several } from "#components/Several";
 import { Recent } from "#components/Show";
 import { Words } from "#components/Words";
 import {
+  furthest,
   isGrave,
   isPostponable,
   needOf,
@@ -34,7 +35,7 @@ import { Postponing } from "./Postponing.ts";
 import { ListSchedule, objectName, objectPage, taskName } from "./Scheduled.ts";
 
 /** How many times of the work can be looked at, beside the usual. */
-const spans = [1, 14];
+const spans = [1, 14, furthest];
 
 export const Automation = Html.component({
   name: "Automation",

@@ -170,7 +170,7 @@ export const note = Effect.fn("Returns.note")(function* ({ names, reason }: Retu
   );
   const noted = yield* writer
     .update(emailLogs)
-    .set({ returned: reason })
+    .set({ returned: reason, returnedAt: now })
     .where(
       and(
         inArray(

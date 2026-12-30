@@ -54,15 +54,16 @@ layer(services, {
       yield* asked(() => main.locator("a.button", { hasText: "Orders" }).click());
       yield* asked(() => page.waitForURL("**/admin/orders"));
 
-      // Whoever knows the number of an order gets to it, as no address has it.
-      yield* asked(() => page.goto(at("/admin/orders/1402"), { waitUntil: "networkidle" }));
-      yield* asked(() => main.getByRole("heading", { level: 1, name: "Page not found" }).waitFor());
-      assert.strictEqual(yield* asked(() => search.inputValue()), "1402");
+      // An order that nobody has made yet shows what the numbers look like, and is looked for elsewhere.
+      yield* asked(() => page.goto(at("/admin/orders/999999"), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByRole("heading", { level: 1, name: "Order 999999", exact: true }).waitFor());
+      yield* asked(() => main.getByText("Last number").waitFor());
+      assert.strictEqual(yield* asked(() => search.inputValue()), "999999");
       assert.deepStrictEqual(yield* asked(() => here.allInnerTexts()), ["Orders"]);
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => search.press("Enter"));
-      yield* asked(() => page.waitForURL("**/admin/search?q=1402"));
+      yield* asked(() => page.waitForURL("**/admin/search?q=999999"));
     }).pipe(Effect.scoped),
   );
 
@@ -336,8 +337,6 @@ layer(services, {
       yield* asked(() => page.keyboard.type("to-do list"));
       yield* asked(() => page.getByRole("option", { name: "To-do list" }).click());
       yield* asked(() => page.waitForURL("**/admin/todos"));
-      yield* asked(() => page.getByRole("navigation", { name: "Path" }).getByRole("link", { name: "To do" }).click());
-
       yield* asked(() => page.locator("main .views").first().getByRole("link", { name: "Done" }).click());
       yield* asked(() => page.waitForURL("**/admin/done"));
       yield* asked(() => page.locator("main table").getByText(title).first().waitFor());
