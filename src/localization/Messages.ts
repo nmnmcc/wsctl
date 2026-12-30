@@ -569,6 +569,10 @@ export interface MailWords {
   readonly signInChange: Names<SignInChange>;
   /** What comes next of an order that is not paid yet. */
   readonly onceArrived: string;
+  /** What comes of paying for something that is suspended. */
+  readonly runsOncePaid: string;
+  /** What somebody can do who does not want a new price. */
+  readonly leavesBefore: string;
   /** How whoever has made an account without a password signs in. */
   readonly withoutPassword: string;
   /** What a dispute that is over means for the payment. */

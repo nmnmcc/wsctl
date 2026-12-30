@@ -36,6 +36,7 @@ export const services: CustomerTexts["services"] = {
     toPay: "A pagar",
     overdue: (number: string) => `Fatura ${number} em atraso`,
     resumes: "Reativação",
+    runsOncePaid: "Assim que o pagamento chegar",
     deletion: "Exclusão com todos os dados",
     asked: "Cancelado",
     ends: "Término",

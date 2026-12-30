@@ -34,6 +34,7 @@ export const services: CustomerTexts["services"] = {
     toPay: "お支払い額",
     overdue: (number: string) => `請求書 ${number} の延滞`,
     resumes: "再開日",
+    runsOncePaid: "入金確認後すぐ",
     deletion: "全データとともに削除",
     asked: "解約のお申し込み",
     ends: "終了日",

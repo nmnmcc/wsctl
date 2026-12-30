@@ -93,6 +93,8 @@ export const billing: CustomerTexts["billing"] = {
       announce: "Überweisung ausgeführt",
       onceAnnounced: (button: string): string => `Nach „${button}“`,
       spared: "Keine Mahnung, Abbuchung oder Sperrung bis",
+      sparedSuspended: "Keine Mahnung oder Abbuchung bis",
+      suspended: "Sperrung endet, sobald die Überweisung eingegangen ist; das kann einige Tage dauern",
       withdraw: "Ankündigung zurücknehmen",
       until: "Überweisung erwartet bis",
       details: "Angaben zur Überweisung",

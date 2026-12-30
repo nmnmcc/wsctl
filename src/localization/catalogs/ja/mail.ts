@@ -47,7 +47,7 @@ export const mail: Messages["mail"] = {
     see_files: "ファイルを見る",
     see_quote: "見積書を表示",
     see_service: "サービスを表示",
-    see_services: "サービスを表示",
+    see_products: "商品を表示",
     see_mail: "メールを表示",
     see_campaign: "キャンペーンを開く",
     see_servers: "サーバーを表示",
@@ -119,6 +119,8 @@ export const mail: Messages["mail"] = {
     let_in: "別の端末によるブラウザーの許可（2 段階目なし）",
   },
   onceArrived: "ご入金を確認した後、設定を行います。",
+  runsOncePaid: "ご入金を確認した後、サービスを再開します。銀行振込では数日かかることがあります。",
+  leavesBefore: "新しい料金を希望しない場合は、この日より前に商品のページで解約するか、自動更新をオフにしてください。",
   withoutPassword: "このアカウントにパスワードはありません。ログインの際は、このアドレスにコードをお送りします。",
   disputeOutcome: {
     won: "異議申し立てについて、貴社の主張が認められました。代金はそのまま受け取れます。",

@@ -47,7 +47,7 @@ export const mail: Messages["mail"] = {
     see_files: "查看文件",
     see_quote: "查看报价单",
     see_service: "查看服务",
-    see_services: "查看服务",
+    see_products: "查看产品",
     see_mail: "查看邮件",
     see_campaign: "打开邮件活动",
     see_servers: "查看服务器",
@@ -118,6 +118,8 @@ export const mail: Messages["mail"] = {
     let_in: "由其他设备批准的登录，未经第二步验证",
   },
   onceArrived: "到账后即为您开通。",
+  runsOncePaid: "到账后服务即恢复。银行转账可能需要几天。",
+  leavesBefore: "如不接受新价格，请在该日之前于产品页面取消服务或关闭续费。",
   withoutPassword: "该账户没有密码。登录时，可让系统向此地址发送验证码。",
   disputeOutcome: {
     won: "争议结果对您有利，款项归您所有。",

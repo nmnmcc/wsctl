@@ -47,7 +47,7 @@ export const mail: Messages["mail"] = {
     see_files: "Ver arquivos",
     see_quote: "Ver orçamento",
     see_service: "Ver serviço",
-    see_services: "Ver serviços",
+    see_products: "Ver produtos",
     see_mail: "Ver e-mail",
     see_campaign: "Abrir campanha",
     see_servers: "Ver servidores",
@@ -119,6 +119,8 @@ export const mail: Messages["mail"] = {
     let_in: "acesso autorizado por outro dispositivo, sem a segunda etapa",
   },
   onceArrived: "A ativação segue assim que o pagamento chegar.",
+  runsOncePaid: "O serviço volta assim que o pagamento chegar. Uma transferência bancária pode levar alguns dias.",
+  leavesBefore: "Sem o novo preço: cancele antes desse dia ou desative a renovação, na página do produto.",
   withoutPassword: "A conta não tem senha. Para entrar, peça que um código seja enviado a este endereço.",
   disputeOutcome: {
     won: "A contestação foi decidida a seu favor. O dinheiro fica com você.",

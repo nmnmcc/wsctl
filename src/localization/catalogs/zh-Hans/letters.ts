@@ -76,6 +76,7 @@ export const letters: LetterWords = {
     PassGiven: `{{customer}} 授予临时登录：${service}`,
     MailboxSettings: "邮箱 {{mailbox}}",
     ServiceSuspended: `服务已暂停：${service}`,
+    SuspendedUnpaid: `未付 {{balance}}，服务已暂停：${service}`,
     ServiceUnsuspended: `服务已恢复：${service}`,
     DeletionAhead: `未付款，服务将于 {{until}} 删除：${service}`,
     ServiceMoved: `新服务器：${service}`,

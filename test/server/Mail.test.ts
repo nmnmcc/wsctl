@@ -471,10 +471,46 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       );
       yield* Post.deliver(toCustomer(id), { _tag: "TicketReplied", replyId });
       const service = yield* Database.use(({ read }) => known(read.query.services.findFirst()));
-      yield* Post.deliver(toCustomer(id), { _tag: "ServiceSuspended", serviceId: service.id });
+      yield* Effect.forEach(["ServiceSuspended", "SuspendedUnpaid"] as const, (_tag) =>
+        Post.deliver(toCustomer(id), { _tag, serviceId: service.id }),
+      );
       assert.isEmpty(yield* Post.letters);
       yield* Post.deliver(toCustomer(id), { _tag: "InvoicePaid", invoiceId: invoice.id });
       assert.include((yield* Post.onlyLetter).text, "$12.50");
+    }),
+  );
+
+  test.effect("about a service that is suspended for a debt say what to pay, and that it runs again then", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ suspendAfter: 4 });
+      const { id } = yield* World.addCustomer();
+      const { id: serviceId } = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* World.liveThrough("2025-02-19");
+      World.isWith(yield* World.serviceNow(serviceId), { status: "suspended" });
+      const [invoice] = yield* World.unpaid(id);
+      assert.isDefined(invoice);
+      const told = yield* Effect.map(
+        Post.letters,
+        Array.filter(({ subject }) => String.includes("suspended until")(subject)),
+      );
+      assert.lengthOf(told, 1);
+      const { subject, text } = yield* Effect.orDie(Effect.fromNullishOr(told[0]));
+      assert.match(subject, /suspended until US\$10\.00 is paid$/u);
+      assert.include(text, "Due date: 19 Feb 2025");
+      assert.include(text, "The service resumes as soon as the payment has arrived.");
+      assert.include(text, `/invoices/${invoice.id}`);
+
+      // Where the operator has that done by hand, nothing is promised.
+      yield* World.setRules({ unsuspendWhenPaid: false });
+      yield* Post.clear;
+      yield* Post.deliver(toCustomer(id), { _tag: "SuspendedUnpaid", serviceId });
+      assert.notInclude((yield* Post.onlyLetter).text, "resumes as soon as");
+
+      // It may be paid before the mail is written.
+      yield* World.pay(invoice, "one");
+      yield* Post.clear;
+      yield* Post.deliver(toCustomer(id), { _tag: "SuspendedUnpaid", serviceId });
+      assert.isEmpty(yield* Post.letters);
     }),
   );
 
@@ -1112,6 +1148,9 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.include(yield* said({ _tag: "ServiceWelcome", serviceId }), " · US$11.90 incl. tax\n");
       const repriced = yield* said({ _tag: "PricesChanged", customerId: id, changeId });
       assert.include(repriced, "US$13.09 incl. tax instead of US$11.90 (Monthly)");
+      // It leads to the only thing that it is about, where one can leave.
+      assert.include(repriced, `View service: https://my.example/services/${serviceId}`);
+      assert.include(repriced, "Without the new price: cancel before that day");
       const renewal = Amount.format(Amount.Amount.make((domain.recurringAmount * 119) / 100), 2);
       const expiring = yield* said({ _tag: "DomainExpiring", domainId: domain.id });
       assert.include(expiring, `Auto-renewal: On, US$${renewal} incl. tax\n`);

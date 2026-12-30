@@ -96,6 +96,8 @@ export const billing: CustomerTexts["billing"] = {
       announce: "Transferência feita",
       onceAnnounced: (button: string): string => `Após “${button}”`,
       spared: "Sem lembrete, cobrança ou suspensão até",
+      sparedSuspended: "Sem lembrete ou cobrança até",
+      suspended: "A suspensão termina quando a transferência chegar, o que pode levar alguns dias",
       withdraw: "Retirar o aviso",
       until: "Transferência aguardada até",
       details: "Dados da transferência",

@@ -47,7 +47,7 @@ export const mail: Messages["mail"] = {
     see_files: "檢視檔案",
     see_quote: "查看報價單",
     see_service: "查看服務",
-    see_services: "查看服務",
+    see_products: "查看產品",
     see_mail: "查看郵件",
     see_campaign: "開啟郵件活動",
     see_servers: "查看伺服器",
@@ -118,6 +118,8 @@ export const mail: Messages["mail"] = {
     let_in: "由其他裝置核准的登入，未經第二步驗證",
   },
   onceArrived: "入帳後即為您開通。",
+  runsOncePaid: "入帳後服務即恢復。銀行轉帳可能需要幾天。",
+  leavesBefore: "如不接受新價格，請在該日之前於產品頁面取消服務或關閉續費。",
   withoutPassword: "該帳戶沒有密碼。登入時，可讓系統向此地址傳送驗證碼。",
   disputeOutcome: {
     won: "爭議結果對您有利，款項歸您所有。",

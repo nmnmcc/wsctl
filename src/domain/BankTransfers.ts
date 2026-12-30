@@ -40,6 +40,8 @@ export const BankTransfer = Schema.Struct({
   isAnnounced: Schema.Boolean,
   /** The last day on which the money is waited for once it is announced, or nothing if it cannot be. */
   waitsUntil: Schema.NullOr(CalendarDate),
+  /** Whether something that the money is for is suspended already, which it stays until the money has arrived. */
+  isSuspended: Schema.Boolean,
 });
 export type BankTransfer = typeof BankTransfer.Type;
 

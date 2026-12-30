@@ -37,6 +37,8 @@ export const services = {
     toPay: "To pay",
     overdue: (number: string) => `Invoice ${number} overdue`,
     resumes: "Resumes",
+    /** When it does, if that is for whoever pays. */
+    runsOncePaid: "As soon as the payment arrives",
     deletion: "Deletion with all data",
     /** When its customer has asked for its end. */
     asked: "Cancelled",

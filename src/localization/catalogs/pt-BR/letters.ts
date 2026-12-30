@@ -76,6 +76,7 @@ export const letters: LetterWords = {
     PassGiven: `{{customer}} dá acesso a ${service}`,
     MailboxSettings: "Caixa de e-mail {{mailbox}}",
     ServiceSuspended: `Serviço suspenso: ${service}`,
+    SuspendedUnpaid: `Serviço suspenso até o pagamento de {{balance}}: ${service}`,
     ServiceUnsuspended: `Serviço reativado: ${service}`,
     DeletionAhead: `Exclusão em {{until}} por falta de pagamento: ${service}`,
     ServiceMoved: `Novo servidor: ${service}`,

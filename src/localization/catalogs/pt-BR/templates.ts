@@ -73,6 +73,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     PassGiven: "Acesso temporário a um site",
     MailboxSettings: "Configurações de uma caixa de e-mail",
     ServiceSuspended: "Serviço suspenso",
+    SuspendedUnpaid: "Serviço não pago suspenso",
     ServiceUnsuspended: "Serviço reativado",
     DeletionAhead: "Exclusão próxima de um serviço não pago",
     ServiceMoved: "Serviço em novo servidor",

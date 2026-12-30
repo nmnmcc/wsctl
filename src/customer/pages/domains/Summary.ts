@@ -243,8 +243,8 @@ export const Summary = Html.component({
             .children(
               Head(h, { title: page.title(h.h1), state: badge, actions: [first, menu] }),
               Tabs(h, words, texts, rights, domain),
-              Running(h, { props: { about: id } }),
               figures,
+              Running(h, { props: { about: id } }),
               Timeline(h, words, isLive ? messages.vocabulary.domainStatus[status] : null, events),
               prices,
               isLive

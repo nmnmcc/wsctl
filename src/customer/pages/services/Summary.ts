@@ -252,7 +252,7 @@ export const Summary = Html.component({
                 messages.common.payMethods.method,
                 outlook === null || outlook.method === null ? null : Charged(h, words, outlook.method, words.today),
               ],
-              [own.resumes, dayOf(service.resumesOn)],
+              [own.resumes, service.runsOncePaid ? own.runsOncePaid : dayOf(service.resumesOn)],
               [own.deletion, dayOf(deletedOn)],
             ])
           : isEnding
@@ -462,8 +462,8 @@ export const Summary = Html.component({
             isWebsite && Tabs(h, words, texts, rights, service),
             isLive && awaitedChange !== null && AwaitedChange(h, words, texts, rights, awaitedChange, false),
             isLive && ServiceIssues(h, { props: { id } }),
-            Running(h, { props: { about: id } }),
             figures,
+            Running(h, { props: { about: id } }),
             Timeline(h, words, isLive ? vocabulary.serviceStatus[status] : null, events),
             isAstray && look !== null && Checks(h, words, texts, service, look),
             isAstray &&

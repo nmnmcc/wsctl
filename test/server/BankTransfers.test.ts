@@ -170,6 +170,19 @@ layer(World.layer, { buildPerTest: true })("A bank transfer", (test) => {
     }),
   );
 
+  test.effect("says that what it pays for is suspended already, which lasts until the money is there", () =>
+    Effect.gen(function* () {
+      const { customerId, id, service } = yield* renewed;
+      World.isWith(yield* viewOf(customerId, id), { isSuspended: false });
+      yield* World.liveThrough("2025-02-18");
+      World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
+      yield* announce(customerId, id);
+      yield* World.liveThrough("2025-02-19");
+      World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
+      World.isWith(yield* viewOf(customerId, id), { isSuspended: true, isAnnounced: true });
+    }),
+  );
+
   test.effect("is waited for no shorter than until the invoice is due", () =>
     Effect.gen(function* () {
       yield* saved();

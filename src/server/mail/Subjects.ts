@@ -65,6 +65,7 @@ import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
 import { confirmed, read as readTaxId } from "#domain/TaxId";
 import { type MailAction, type VariableOf, usualDelivery } from "#domain/Templates";
+import type { HostName } from "#domain/Text";
 import type { InEach, Translated } from "#domain/Translated";
 import {
   type DomainStatus,
@@ -398,6 +399,19 @@ const namesOf = Effect.fnUntraced(function* (holdings: {
   );
 });
 
+/** Where a mail about services and domains leads: to the page of the only one, or else to that of all. */
+const pageOfThings = Effect.fnUntraced(function* (
+  services: ReadonlyArray<ServiceId>,
+  domains: ReadonlyArray<HostName>,
+) {
+  if (services.length + domains.length > 1) return { link: (yield* Site.productsPage).href };
+  const [service] = services;
+  const [domain] = domains;
+  if (service !== undefined) return { link: (yield* Site.servicePage(service)).href, action: "see_service" as const };
+  if (domain !== undefined) return { link: (yield* Site.domainPage(domain)).href, action: "see_domain" as const };
+  return yield* new NotFound();
+});
+
 const idsOf = <Id>(ids: ReadonlyArray<Id | null>) => Array.dedupe(Array.filter(ids, Predicate.isNotNull));
 
 /** What an invoice is for, as far as it has a name of its own. */
@@ -635,6 +649,37 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
     });
     return { service, factsOf };
   });
+
+/** A suspended service with the invoices that it is to run again for, and those of the add-ons that it does not run without. */
+const aboutDebt = Effect.fnUntraced(function* (id: ServiceId) {
+  const { read } = yield* Database;
+  const { factsOf, service } = yield* aboutService("suspended")(id);
+  const needed = yield* read.query.services.findMany({
+    where: { parentId: id, status: { in: [...LiveServiceStatus.literals] }, product: { suspendsParent: true } },
+    columns: { id: true },
+  });
+  const lines = yield* Effect.forEach([service, ...needed], (one) => Services.unpaidLines(one.id));
+  const invoices = yield* read.query.invoices.findMany({
+    where: { id: { in: Array.map(Array.flatten(lines), Struct.get("invoiceId")) } },
+    orderBy: { dueOn: "asc", id: "asc" },
+    with: withMoney,
+  });
+  const [first] = invoices;
+  // They may have been paid before the mail is written.
+  if (first === undefined) return yield* new NotFound();
+  const { href: link } = yield* Payables.pageOf({ id: first.id });
+  return {
+    service,
+    first,
+    invoices,
+    facts: (wording: Wording) => ({
+      ...factsOf(wording),
+      invoice: namedInvoices(wording, ...invoices),
+      balance: wording.format.money(money(Payables.balanceOf(invoices), first.customer.money)),
+      link,
+    }),
+  };
+});
 
 /** The day on which all that is in a service is deleted that ends on a day. None if another one has the same account. */
 const deletedOn = Effect.fnUntraced(function* (
@@ -1791,6 +1836,20 @@ const abouts = {
       }),
     };
   }),
+  SuspendedUnpaid: Effect.fnUntraced(function* ({ serviceId }) {
+    const { settings } = yield* Office;
+    const { facts, first, invoices } = yield* aboutDebt(serviceId);
+    // Of several, each is sent by itself, as its page says.
+    const transfer = invoices.length === 1 ? yield* transferOf(first.id, first.customerId) : null;
+    return {
+      facts: (wording) => ({
+        ...facts(wording),
+        dueOn: wording.format.day(first.dueOn),
+        transfer: transfer === null ? "" : transfer(wording).transfer,
+        event: settings.unsuspendWhenPaid ? wording.messages.mail.runsOncePaid : "",
+      }),
+    };
+  }),
   ServiceUnsuspended: ({ serviceId }) =>
     Effect.map(aboutService(...RunningServiceStatus.literals)(serviceId), ({ factsOf }) => ({ facts: factsOf })),
   ServiceMoved: Effect.fnUntraced(function* ({ serviceId }) {
@@ -1814,8 +1873,12 @@ const abouts = {
     const { day, items, reason } = yield* PriceChanges.toldOf(changeId, customerId);
     const { whole } = payerFrom(items[0].customer, yield* Taxes.now);
     const says = yield* saysTaxes;
-    const { href } = yield* Site.servicesPage;
+    const { link, ...way } = yield* pageOfThings(
+      Array.flatMap(items, ({ service }) => (service === null ? [] : [service.id])),
+      Array.flatMap(items, ({ domain }) => (domain === null ? [] : [domain.name])),
+    );
     return {
+      ...way,
       facts: (wording) => {
         const { format, messages } = wording;
         const { invoice, vocabulary } = messages;
@@ -1835,7 +1898,9 @@ const abouts = {
           items: itemsOf(lines, messages),
           lines,
           reason: wording.translate(reason),
-          link: href,
+          // Where they cannot cancel by themselves, there is no such page.
+          event: settings.cancellation ? messages.mail.leavesBefore : "",
+          link,
         };
       },
     };
@@ -1850,10 +1915,13 @@ const abouts = {
       payerFrom({ ...customer, group: { taxExempt, discount: after } }, taxation),
     ];
     const says = yield* saysTaxes;
-    const { href } = yield* Site.servicesPage;
-    // What there was has ended meanwhile.
-    if (Array.isReadonlyArrayEmpty(services) && Array.isReadonlyArrayEmpty(domains)) return yield* new NotFound();
+    // What there was may have ended meanwhile.
+    const { link, ...way } = yield* pageOfThings(
+      Array.map(services, Struct.get("id")),
+      Array.map(domains, Struct.get("name")),
+    );
     return {
+      ...way,
       facts: (wording) => {
         const { format, messages } = wording;
         const line = (description: string, amount: Agreed, what: Taxable, cycle: string | null) =>
@@ -1878,7 +1946,7 @@ const abouts = {
             ),
           ),
         ];
-        return { items: itemsOf(lines, messages), lines, link: href };
+        return { items: itemsOf(lines, messages), lines, link };
       },
     };
   }),
@@ -1951,28 +2019,11 @@ const abouts = {
     };
   }),
   DeletionAhead: Effect.fnUntraced(function* ({ serviceId }) {
-    const { factsOf, service } = yield* aboutService("suspended")(serviceId);
+    const { facts, service } = yield* aboutDebt(serviceId);
     const until = yield* Ahead.deletionOf(service);
-    const { read } = yield* Database;
-    const lines = yield* Services.unpaidLines(serviceId);
-    const invoices = yield* read.query.invoices.findMany({
-      where: { id: { in: Array.map(lines, Struct.get("invoiceId")) } },
-      orderBy: { dueOn: "asc", id: "asc" },
-      with: withMoney,
-    });
-    const [first] = invoices;
-    // It may have been paid or put off before the mail is written.
-    if (until === null || first === undefined) return yield* new NotFound();
-    const { href: link } = yield* Payables.pageOf({ id: first.id });
-    return {
-      facts: (wording) => ({
-        ...factsOf(wording),
-        until: wording.format.day(until),
-        invoice: namedInvoices(wording, ...invoices),
-        balance: wording.format.money(money(Payables.balanceOf(invoices), first.customer.money)),
-        link,
-      }),
-    };
+    // It may have been put off before the mail is written.
+    if (until === null) return yield* new NotFound();
+    return { facts: (wording) => ({ ...facts(wording), until: wording.format.day(until) }) };
   }),
   ServiceDeletedSoon: Effect.fnUntraced(function* ({ serviceId }) {
     const { factsOf, service } = yield* aboutService("terminated", "cancelled")(serviceId);
@@ -1998,7 +2049,7 @@ const abouts = {
     Effect.map(handedOver(named, domains), (names) => ({ facts: (wording) => ({ holdings: names(wording) }) })),
   HoldingsTaken: Effect.fnUntraced(function* (holdings) {
     const names = yield* namesOf(holdings);
-    const { href: link } = yield* Site.servicesPage;
+    const { href: link } = yield* Site.productsPage;
     return { facts: (wording) => ({ holdings: names(wording), link }) };
   }),
   DomainRegistered: aboutDomain,

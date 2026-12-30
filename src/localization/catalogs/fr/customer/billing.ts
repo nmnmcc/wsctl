@@ -96,6 +96,8 @@ export const billing: CustomerTexts["billing"] = {
       announce: "Virement effectué",
       onceAnnounced: (button: string): string => `Après « ${button} »`,
       spared: "Ni rappel, ni prélèvement, ni suspension jusqu’au",
+      sparedSuspended: "Ni rappel, ni prélèvement jusqu’au",
+      suspended: "Suspension levée dès réception du virement, ce qui peut prendre quelques jours",
       withdraw: "Retirer l’annonce",
       until: "Virement attendu jusqu’au",
       details: "Détails du virement",

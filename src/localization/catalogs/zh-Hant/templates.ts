@@ -73,6 +73,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     PassGiven: "網站的臨時登入",
     MailboxSettings: "郵件信箱的設定",
     ServiceSuspended: "服務已暫停",
+    SuspendedUnpaid: "未付款的服務已暫停",
     ServiceUnsuspended: "服務已恢復",
     DeletionAhead: "未付款的服務即將刪除",
     ServiceMoved: "服務更換伺服器",

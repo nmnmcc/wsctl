@@ -882,8 +882,9 @@ with its price and the day until which it is paid or valid. A line of days has w
 the plan, the next payment, and when the certificate and the domain end.
 
 - **Before it runs**, the page shows how far its order is: payment, review and setup, and who has the next step.
-- **While it is suspended** for an unpaid invoice, the page leads to paying that one, and names the day on which the service
-  is deleted with all its data.
+- **While it is suspended** for an unpaid invoice, the page leads to paying that one, says that it runs again as soon as the
+  payment arrives, and names the day on which the service is deleted with all its data. The mail about it says the same,
+  with the amount and where to send it.
 - **Once it is cancelled**, the page names its last day, and has **Withdraw cancellation** until then.
 
 Beside it are the mailboxes, [the backups](integrations.md#the-backups-of-a-website), the use of the last twelve months, the sign-in details and the plan, as far as [the

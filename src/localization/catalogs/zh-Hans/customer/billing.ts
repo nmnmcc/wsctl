@@ -93,6 +93,8 @@ export const billing: CustomerTexts["billing"] = {
       announce: "已转账",
       onceAnnounced: (button: string): string => `点击“${button}”后`,
       spared: "此日期前不催款、不扣款、不暂停",
+      sparedSuspended: "此日期前不催款、不扣款",
+      suspended: "转账到账后解除暂停，可能需要几天",
       withdraw: "撤销登记",
       until: "等待转账至",
       details: "转账资料",

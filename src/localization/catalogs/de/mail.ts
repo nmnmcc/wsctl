@@ -47,7 +47,7 @@ export const mail: Messages["mail"] = {
     see_files: "Dateien ansehen",
     see_quote: "Angebot ansehen",
     see_service: "Dienst ansehen",
-    see_services: "Dienste ansehen",
+    see_products: "Produkte ansehen",
     see_mail: "E-Mail ansehen",
     see_campaign: "Kampagne öffnen",
     see_servers: "Server ansehen",
@@ -120,6 +120,10 @@ export const mail: Messages["mail"] = {
     let_in: "Anmeldung von einem anderen Gerät freigegeben, ohne zweiten Schritt",
   },
   onceArrived: "Die Einrichtung folgt, sobald die Zahlung eingegangen ist.",
+  runsOncePaid:
+    "Der Dienst läuft wieder, sobald die Zahlung eingegangen ist. Eine Überweisung kann einige Tage dauern.",
+  leavesBefore:
+    "Ohne den neuen Preis: vor diesem Tag kündigen oder die Verlängerung abschalten, auf der Seite des Produkts.",
   withoutPassword: "Das Konto hat kein Passwort. Zum Anmelden lassen Sie sich einen Code an diese Adresse senden.",
   disputeOutcome: {
     won: "Die Zahlungsanfechtung ist zu Ihren Gunsten entschieden. Das Geld bleibt bei Ihnen.",

@@ -281,6 +281,7 @@ const deletionAfter = (endsOn: CalendarDate.CalendarDate | null, keptFor: number
 /** A service of the account with all that its page tells whoever asks. What is invoiced is for those who see the invoices. */
 export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSession, id: ServiceId) {
   const { read } = yield* Database;
+  const { settings } = yield* Office;
   const service = yield* Services.serviceOf(id);
   const { registration, server, ...own } = Struct.omit(yield* Services.view(id), ["planned"]);
   const [entry] = yield* those([id]);
@@ -307,6 +308,7 @@ export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSe
     later: yield* laterFor(id),
     awaitedChange: yield* awaitedChange(session, id),
     abilities: yield* Provisioning.abilitiesOf(service),
+    runsOncePaid: Services.isSuspendedOverdue(service) && settings.unsuspendWhenPaid,
     isDelayed: service.status === "pending" && (yield* Failures.isGivenUp(id)),
     hasPassword: yield* Provisioning.tellsPassword(service),
     isMetered: yield* Metering.isCounted(id),
