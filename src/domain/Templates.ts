@@ -201,7 +201,7 @@ export const isKnown = (name: string, variables: ReadonlyArray<string>): boolean
 };
 
 /** The variables that are the address of a page. */
-export const pages = ["link", "opinion"] as const satisfies ReadonlyArray<Variable>;
+export const pages = ["change", "link", "opinion"] as const satisfies ReadonlyArray<Variable>;
 
 /** The variables with which someone gets in somewhere. A mail shows them such that they are easy to copy. */
 export const accesses = [
