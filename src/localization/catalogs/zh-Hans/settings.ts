@@ -211,6 +211,10 @@ export const settings: Messages["settings"] = {
       label: "对手动填写的明细征税",
       help: "员工在账单和报价单上手写条目的默认值",
     },
+    sellsInUnion: {
+      label: "向其他欧盟国家的个人客户销售",
+      help: "增值税号已确认的企业始终可以下单",
+    },
 
     registration: { label: "创建账户" },
     verifyEmail: { label: "下单须验证电子邮箱" },

@@ -202,15 +202,15 @@ layer(World.layer, { buildPerTest: true })("Changes and cancellations", (test) =
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ada");
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
-      const byHand = yield* World.addProduct({
+      const empty = yield* World.addProduct({
         prices: { monthly: 1000 },
-        values: { module: null },
+        values: { module: null, needsNothing: true },
       });
       const service = yield* World.running(id, plan);
       const extra = yield* World.order(id, {
         products: [
           { ...World.cartProduct(yield* World.addAddon(plan, 300, 0)), parentId: service.id, domain: null },
-          World.cartProduct(byHand),
+          World.cartProduct(empty),
         ],
       });
       yield* World.pay(extra.invoice, "extra");

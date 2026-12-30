@@ -251,6 +251,8 @@ interface Chosen<M, A extends string> extends About {
   readonly options: ReadonlyArray<Offer<A>>;
   /** Nothing is chosen as long as there is none. */
   readonly value: A | null;
+  /** What it says then, where no label beside it asks for something, as in a table. */
+  readonly blank?: string | undefined;
   readonly onPick: (value: A) => M | undefined;
   readonly autocomplete?: string | undefined;
 }
@@ -267,7 +269,7 @@ const pickedOf = <M, A extends string>({ onPick, options }: Pick<Chosen<M, A>, "
 /** The list itself. */
 const Drawn = <M, A extends string>(
   h: Html.H<M>,
-  { autocomplete, name, options, value, ...rest }: Chosen<M, A>,
+  { autocomplete, blank = "", name, options, value, ...rest }: Chosen<M, A>,
   spoken?: string,
 ) => {
   const { onPick, ...about } = rest;
@@ -284,7 +286,7 @@ const Drawn = <M, A extends string>(
       .value(value ?? "")
       .on("change", (change) => pickedOf({ onPick, options }, change.value))
       .children(
-        value === null && h.option.key("").attrs({ value: "", disabled: "", hidden: "" }).children(""),
+        value === null && h.option.key("").attrs({ value: "", disabled: "", hidden: "" }).children(blank),
         ...Array.map(options, (option) =>
           h.option
             .key(option.value)

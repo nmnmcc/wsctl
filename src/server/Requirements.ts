@@ -122,7 +122,7 @@ export const ofProgress = (progress: Progress): Check => {
     : unmet(
         "MigrationsPending",
         applied === 0
-          ? "The database has no tables yet. Run `wsctl install`."
+          ? "The database has no tables yet. Run `wsctl install`, or `wsctl migrate` and then `wsctl serve` to set wsctl up in a browser."
           : `The tables are not up to date. Run \`wsctl migrate\`, which applies ${Array.join(pending, ", ")}.`,
       );
 };

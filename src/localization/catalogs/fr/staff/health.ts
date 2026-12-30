@@ -8,6 +8,7 @@ export const health: StaffTexts["health"] = {
     well: "Tout est en ordre",
     fine: "En ordre",
     check: {
+      BackupDirectoryClosed: "Répertoire des sauvegardes",
       SecretsLost: "Clé des secrets enregistrés",
       KeyReplaced: "Ancienne clé des secrets enregistrés",
       ServerSilent: "Serveurs",
@@ -151,6 +152,8 @@ export const health: StaffTexts["health"] = {
     VariableUnknown: (names: string) => `Inconnues de wsctl et sans effet : ${names}`,
     DiskFull: (free: string, size: string) =>
       `Seulement ${free} libres sur ${size} sur le disque des fichiers de wsctl`,
+    BackupDirectoryClosed: (directory: string, detail: string) =>
+      `Rien ne peut être écrit dans le répertoire des sauvegardes ${directory} (${detail})`,
     MailServerClosed: (server: string, detail: string) => `Pas d’accès au serveur de messagerie ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `Aucun enregistrement ${records} dans le DNS de ${domain}`,
     SenderDoubted: (domain: string, proofs: string) => `Échec de ${proofs} pour le dernier e-mail de test de ${domain}`,
@@ -239,9 +242,7 @@ export const health: StaffTexts["health"] = {
       taxes: "Taxes",
       rate: "Taux normal",
       vat: "Appliquer la TVA",
-      /** The value added tax of the state in which the buyer is, as the rules of the European Union want it from a certain turnover on. */
-      byDestination: "Taux des pays de destination dans l’UE",
-      byDestinationHint: "Sinon le taux de l’entreprise",
+      ours: "Taux de l’entreprise",
       logo: "Logo",
       file: "Fichier",
     },
@@ -256,6 +257,7 @@ export const health: StaffTexts["health"] = {
     test: "Mode test",
     /** What of a step is not there yet. */
     lacks: (what) => `Il manque : ${what}`,
+    missing: { unionTaxes: "autres pays de l’UE", serverAnswer: "connexion", extensionPrice: "prix" },
     left: (steps: Count) =>
       plural(steps, {
         one: `${steps.text} étape requise en attente`,

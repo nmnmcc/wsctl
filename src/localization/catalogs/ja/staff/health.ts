@@ -8,6 +8,7 @@ export const health: StaffTexts["health"] = {
     well: "すべて正常",
     fine: "正常",
     check: {
+      BackupDirectoryClosed: "バックアップ用ディレクトリ",
       SecretsLost: "保存された秘密情報の鍵",
       KeyReplaced: "保存された秘密情報の古い鍵",
       ServerSilent: "サーバー",
@@ -99,6 +100,8 @@ export const health: StaffTexts["health"] = {
       `ウイルススキャナーが応答しないため、アップロードされたファイルは検査待ちです（${detail}）`,
     VariableUnknown: (names: string) => `wsctl が認識しない、効果のない変数：${names}`,
     DiskFull: (free: string, size: string) => `wsctl のファイルがあるディスクの空きは ${size} のうち ${free} だけです`,
+    BackupDirectoryClosed: (directory: string, detail: string) =>
+      `バックアップ用ディレクトリ ${directory} に書き込めません（${detail}）`,
     MailServerClosed: (server: string, detail: string) => `メールサーバー ${server} に接続できません（${detail}）`,
     SenderUnproven: (domain: string, records: string) => `${domain} の DNS に ${records} のレコードがありません`,
     SenderDoubted: (domain: string, proofs: string) =>
@@ -169,9 +172,7 @@ export const health: StaffTexts["health"] = {
       taxes: "税",
       rate: "標準税率",
       vat: "付加価値税を請求する",
-      /** The value added tax of the state in which the buyer is, as the rules of the European Union want it from a certain turnover on. */
-      byDestination: "EU 内は販売先の国の税率",
-      byDestinationHint: "オフの場合は自社の税率",
+      ours: "自社の税率",
       logo: "ロゴ",
       file: "ファイル",
     },
@@ -181,6 +182,7 @@ export const health: StaffTexts["health"] = {
     test: "テストモード",
     /** What of a step is not there yet. */
     lacks: (what) => `未入力：${what}`,
+    missing: { unionTaxes: "他の EU 諸国", serverAnswer: "接続", extensionPrice: "価格" },
     left: (steps: Count) => plural(steps, { other: `必須の手順が残り ${steps.text} 件あります` }),
     go: "はじめの手順を表示",
     step: {

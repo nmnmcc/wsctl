@@ -488,6 +488,10 @@ textarea {
   .form-rows .field:where(:not(.form-rows > *, td *, :has(.field))):has(> .check-switch) {
     grid-template-columns: calc((100% - 2rem) * 15 / 38) 2.75rem minmax(0, 1fr);
   }
+  /* So does a number, as far as it is short. */
+  .form-rows .field:where(:not(.form-rows > *, td *, :has(.field))):has(> .box > :where([inputmode])) {
+    grid-template-columns: calc((100% - 2rem) * 15 / 38) fit-content(calc((100% - 2rem) * 15 / 38)) minmax(0, 1fr);
+  }
 }
 /* With something beside it, it has room for the name and, at the end, the control. */
 .columns .form-rows .field:where(:not(.form-rows > *, :has(.field))) {
@@ -785,6 +789,11 @@ fieldset > nav.segments {
   border-radius: var(--corner);
   background: var(--key);
   overflow: clip;
+
+  /* The ways of doing what the whole form is about. */
+  .form-beside:has(> .sheet-side) fieldset > & {
+    inline-size: 100%;
+  }
 
   /* If they need several lines, they fill each of them. */
   & > * {

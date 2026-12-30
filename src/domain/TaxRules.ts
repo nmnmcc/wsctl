@@ -6,7 +6,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { memberStates } from "./EuropeanUnion.ts";
 import { TaxRuleId } from "./Ids.ts";
 import { expects, fitting } from "./Problem.ts";
-import { Rate, zero } from "./Rate.ts";
+import { Rate, Share, zero } from "./Rate.ts";
 import type { Settings } from "./Settings.ts";
 import { isFree, type Level, Policy } from "./Tax.ts";
 import { type Confirmable, confirmed, read } from "./TaxId.ts";
@@ -17,11 +17,13 @@ import { type Translated, TranslatedLine } from "./Translated.ts";
 export const TaxLevel = Schema.Literals([1, 2]);
 export type TaxLevel = typeof TaxLevel.Type;
 
-/** Whether a country is in the European Union, whose taxes follow the same rules everywhere. */
-export const isMemberState = (country: string): boolean => Array.some(memberStates, (state) => state === country);
+export const isInUnion = (country: string | null): boolean => Array.some(memberStates, (state) => state === country);
+
+/** Whether a country is another member state of the European Union than that of a company, which can be outside of it. */
+export const isOtherState = (home: string | null, country: string): boolean => country !== home && isInUnion(country);
 
 /** A country whose usual rate is published. */
-export const MemberState = CountryCode.check(Schema.makeFilter(isMemberState, expects("whole_member_state")));
+export const MemberState = CountryCode.check(Schema.makeFilter(isInUnion, expects("whole_member_state")));
 
 /**
  * Where the rate of a rule comes from: somebody has entered it, or it is the one that a member state of the European
@@ -29,7 +31,7 @@ export const MemberState = CountryCode.check(Schema.makeFilter(isMemberState, ex
  * is for, such as that of a small company that charges the taxes of its own country everywhere.
  */
 export const RateSource = Schema.TaggedUnion({
-  Fixed: { rate: Rate },
+  Fixed: { rate: Share },
   Published: { country: MemberState },
 });
 export type RateSource = typeof RateSource.Type;
@@ -66,14 +68,19 @@ export const UnionProposal = Schema.Struct({
   /** The parts of states in which the tax is not charged and that have none. */
   areas: Schema.Array(Schema.Struct({ country: CountryCode, area: Line })),
 });
-export const UnionRules = Schema.Struct({
-  name: UnionProposal.fields.name,
-  /**
-   * The state whose published rate all of them get, as of a company that sells so little to other states that it charges
-   * the taxes of its own. Without one, each gets the rate of the state that it is for.
-   */
-  rateOf: Schema.NullOr(MemberState),
-});
+
+/** What private customers in the other member states are charged. */
+export const UnionWay = Schema.Literals([
+  /** The tax of their own state, at the rate that it has published. */
+  "theirs",
+  /** That of the state of the operator, at the rate that it has published, as of a company that sells little to the others. */
+  "ours",
+  /** Nothing, as they cannot order. Companies can as soon as their VAT number is confirmed, since they owe the tax themselves. */
+  "none",
+]);
+export type UnionWay = typeof UnionWay.Type;
+
+export const UnionRules = Schema.Struct({ name: UnionProposal.fields.name, way: UnionWay });
 export type UnionRules = typeof UnionRules.Type;
 
 /** What decides which taxes someone pays. */
@@ -116,6 +123,27 @@ export const ruleAt = <A extends Pick<TaxRule, "area" | "country" | "level">>(
     Array.head,
   );
 
+/** The other member states in which private customers pay no tax, only because no rule is for them. */
+export const unruledStates = (
+  rules: ReadonlyArray<Pick<TaxRule, "area" | "country" | "level">>,
+  home: string | null,
+): ReadonlyArray<CountryCode> =>
+  Array.filter(
+    memberStates,
+    (country) => isOtherState(home, country) && Option.isNone(ruleAt(rules, { country, area: "" }, 1)),
+  );
+
+/** Whether a company in the European Union has still to say what private customers in the other states pay. */
+export const isUnionOpen = (
+  rules: Parameters<typeof unruledStates>[0],
+  { companyAddress, sellsInUnion, taxes }: Pick<Settings, "companyAddress" | "sellsInUnion" | "taxes">,
+): boolean =>
+  taxes &&
+  sellsInUnion &&
+  companyAddress !== null &&
+  isInUnion(companyAddress.country) &&
+  Array.isReadonlyArrayNonEmpty(unruledStates(rules, companyAddress.country));
+
 const none: Level = { name: {}, rate: zero };
 
 /**
@@ -127,11 +155,12 @@ export const taxation = (
   all: ReadonlyArray<TaxRule>,
   {
     companyAddress,
+    sellsInUnion,
     taxCompound: compound,
     taxes,
     taxInclusive,
     taxPerLine: perLine,
-  }: Pick<Settings, "taxCompound" | "taxes" | "taxInclusive" | "taxPerLine"> & {
+  }: Pick<Settings, "sellsInUnion" | "taxCompound" | "taxes" | "taxInclusive" | "taxPerLine"> & {
     /** Whose taxes prices contain, and whoever has no address pays. */
     readonly companyAddress: Pick<Address, "area" | "country"> | null;
   },
@@ -170,6 +199,13 @@ export const taxation = (
     contained,
     /** The taxes someone pays. */
     policyFor,
+    /** Whether the operator sells to someone. Who owes the tax themselves and who pays none can buy from everywhere. */
+    isServed: (who: Taxed): boolean =>
+      sellsInUnion ||
+      who.taxExempt ||
+      isReversed(who) ||
+      Predicate.isNull(who.address) ||
+      !isOtherState(home.country, who.address.country),
     /** Whether someone pays taxes only because nobody has confirmed their number yet. */
     awaits: (who: Taxed): boolean => {
       const number = read(who.taxId);

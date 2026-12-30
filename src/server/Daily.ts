@@ -104,15 +104,7 @@ import {
   registrar,
 } from "./Jobs.ts";
 import { holding } from "./Keeping.ts";
-import {
-  type Condition,
-  isReached,
-  quietUntil,
-  serviceIn,
-  suspendedAfter,
-  unawaited,
-  unpaidFor,
-} from "./LateServices.ts";
+import { type Condition, isReached, quietUntil, serviceIn, suspendedAfter, unheld, unpaidFor } from "./LateServices.ts";
 import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as MailDomains from "./MailDomains.ts";
@@ -997,7 +989,7 @@ const terminations = part({
           columns: { id: true, suspension: true },
           where: {
             status: "suspended",
-            ...unpaidFor(after, today, unawaited(yield* Holds.Released)),
+            ...unpaidFor(after, today, unheld(yield* Holds.Released)),
             ...(settings.sparesUnreached ? { customer: isReached } : {}),
           },
         });

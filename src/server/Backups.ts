@@ -55,7 +55,7 @@ import { after } from "./database/Search.ts";
 import * as Failures from "./Failures.ts";
 import { Jobs } from "./Jobs.ts";
 import { isTaken, throughout } from "./Lease.ts";
-import { unreachable } from "./modules/ModuleError.ts";
+import { isModuleError, ofSystem, unreachable } from "./modules/ModuleError.ts";
 import { asked, audit, first, inquiry, known, Office, operation } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 import { Sftp } from "./stores/Sftp.ts";
@@ -220,9 +220,17 @@ const whereOf = Effect.fnUntraced(function* (target: Target | null) {
     : yield* wordOf(target);
 });
 
+/** Has a failure say at which place it was. */
+const at =
+  (target: Target) =>
+  <A, E, R>(asking: Effect.Effect<A, E, R>) =>
+    Effect.catchIf(asking, isModuleError, (error) =>
+      Effect.flatMap(wordOf(target), (word) => Effect.fail(word === null ? error : ofSystem(error, word))),
+    );
+
 /** Whether copies could go to a place: writes, reads, lists and removes a file there. */
 export const attempt = Effect.fn("Backups.attempt")(function* (target: Target) {
-  yield* Stores.trial(yield* placeOf(target));
+  yield* at(target)(Stores.trial(yield* placeOf(target)));
 });
 
 /** Says where the copies go and for how long they stay, once wsctl has tried that place. */
@@ -474,7 +482,7 @@ export const prune = Effect.gen(function* () {
 export const copies = Effect.gen(function* () {
   yield* beyond;
   const target = yield* chosen;
-  return Option.isNone(target) ? [] : yield* copiesIn(yield* placeOf(target.value));
+  return Option.isNone(target) ? [] : yield* at(target.value)(copiesIn(yield* placeOf(target.value)));
 }).pipe(Effect.withSpan("Backups.copies"));
 
 /** A copy to download. Whoever takes one is written down, as it holds everything. */

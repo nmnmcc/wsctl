@@ -10,6 +10,7 @@ import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
+import * as Health from "#server/Health";
 import * as Invoices from "#server/Invoices";
 import * as Logs from "#server/Logs";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
@@ -267,18 +268,64 @@ layer(World.layer, { buildPerTest: true })("The rates of the European Union", (t
       const { countries, name } = yield* inquiry(TaxRules.unionProposal);
       assert.lengthOf(countries, 26);
       assert.deepInclude(name, { en: "VAT", fr: "TVA" });
-      yield* TaxRules.addUnion({ name, rateOf: null });
+      yield* TaxRules.addUnion({ name, way: "theirs" });
       const added = ["AT 20000 *", "DE 7000", "ES CE 0", "ES GC 0", "ES ML 0", "ES TF 0", "ES 21000 *"];
       assert.deepStrictEqual(yield* rules, added);
-      yield* TaxRules.addUnion({ name, rateOf: null });
+      yield* TaxRules.addUnion({ name, way: "theirs" });
       assert.deepStrictEqual(yield* rules, added);
+    }),
+  );
+
+  /** What is left to be said about the company. */
+  const lacks = Effect.map(inquiry(Health.firstSteps), ({ steps }) =>
+    Array.flatMap(steps, (one) => (one.step === "company" ? one.lacks : [])),
+  );
+
+  test.effect("leave something to say as long as private customers in other states pay nothing", () =>
+    Effect.gen(function* () {
+      yield* shop;
+      yield* addRule("DE", 19_000);
+      assert.include(yield* lacks, "unionTaxes");
+      yield* TaxRules.addUnion({ name: { en: "VAT" }, way: "ours" });
+      assert.notInclude(yield* lacks, "unionTaxes");
+      assert.includeMembers([...(yield* rules)], ["AT 19000 *", "DE 19000", "FR 19000 *"]);
+    }),
+  );
+
+  const empty = { domains: [], renewals: [], renewedServices: [], renewedNames: [], promotion: null };
+
+  test.effect("are of no matter where nothing is sold to private customers, who then cannot order", () =>
+    Effect.gen(function* () {
+      yield* shop;
+      yield* addRule("DE", 19_000);
+      yield* TaxRules.addUnion({ name: { en: "VAT" }, way: "none" });
+      assert.notInclude(yield* lacks, "unionTaxes");
+      assert.deepStrictEqual(yield* rules, ["DE 19000"]);
+
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const products = [World.cartProduct(product)];
+      const answers = Effect.fnUntraced(function* (name: string, values: Parameters<typeof World.addCustomer>[1]) {
+        const { id } = yield* World.addCustomer(name, values);
+        const themselves = Desk.as({ ...(yield* World.ownerOf(id)), contactId: null, ip: Desk.ip });
+        const quote = Store.quote({ ...empty, products }, { language: "en", customerId: id });
+        const { refusal } = yield* inquiry(quote);
+        return [refusal?.rule ?? null, yield* Desk.answerOf(World.order(id, { products }).pipe(themselves))];
+      });
+      const ofFrance = { address: addressIn("FR") };
+      assert.deepStrictEqual(yield* answers("Ada", ofFrance), ["country_not_served", "country_not_served"]);
+      // Whoever owes the tax themselves can buy from everywhere, as can everybody outside of the union.
+      const taxId = "FR40303265045";
+      assert.deepStrictEqual(yield* answers("Bob", { ...ofFrance, taxId, confirmedTaxId: taxId }), [null, "done"]);
+      assert.deepStrictEqual(yield* answers("Eve", { address: addressIn("CH") }), [null, "done"]);
+      const { id } = yield* World.addCustomer("Dan", ofFrance);
+      yield* World.order(id, { products });
     }),
   );
 
   test.effect("are followed on the day on which they change, also by what is renewed on that day", () =>
     Effect.gen(function* () {
       yield* shop;
-      yield* TaxRules.addUnion({ name: { en: "VAT" }, rateOf: null });
+      yield* TaxRules.addUnion({ name: { en: "VAT" }, way: "theirs" });
       const { id } = yield* World.addCustomer("Ada", { address: addressIn("AT") });
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
       yield* World.running(id, product);
@@ -309,7 +356,7 @@ layer(World.layer, { buildPerTest: true })("The rates of the European Union", (t
     Effect.gen(function* () {
       const { trouble } = yield* World.Outside;
       yield* shop;
-      yield* TaxRules.addUnion({ name: { en: "VAT" }, rateOf: null });
+      yield* TaxRules.addUnion({ name: { en: "VAT" }, way: "theirs" });
       yield* publish({ AT: 21_000, DE: 19_000, ES: 21_000 });
       yield* World.setDay("2025-01-16");
       yield* Ref.set(trouble, World.unreachable);
@@ -343,7 +390,7 @@ layer(World.layer, { buildPerTest: true })("The rates of the European Union", (t
   test.effect("that are missing for a state leave its rule alone, which staff see", () =>
     Effect.gen(function* () {
       yield* shop;
-      yield* TaxRules.addUnion({ name: { en: "VAT" }, rateOf: null });
+      yield* TaxRules.addUnion({ name: { en: "VAT" }, way: "theirs" });
       yield* publish({ DE: 19_000, ES: 22_000 });
       const failure = yield* Effect.flip(TaxRules.follow);
       World.isWith(failure, { _tag: "ModuleError", reason: "Refused" });

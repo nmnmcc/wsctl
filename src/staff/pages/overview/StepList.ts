@@ -1,12 +1,20 @@
 /** The steps from an empty installation to the first customer: what there is of each, and where it is done. */
-import { Array } from "effect";
+import { Array, Schema } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Part } from "#components/Record";
 import { type Mood, Recent, Status } from "#components/Show";
 import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
-import { Holding, isRequired, type RequiredStep, type Step, type StepState, stepsLeft } from "#domain/Health";
+import {
+  CompanyRule,
+  Holding,
+  isRequired,
+  type RequiredStep,
+  type Step,
+  type StepState,
+  stepsLeft,
+} from "#domain/Health";
 import type { Need } from "#domain/Permission";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
@@ -70,9 +78,11 @@ interface Reads {
 }
 
 /** Where a step leads whoever looks, if they may go there and there is something for them. */
-const wayTo = ({ visit }: Reads, { isDone, step }: StepState): string | undefined => {
+const wayTo = ({ visit }: Reads, { isDone, lacks, step }: StepState): string | undefined => {
   const { result, tag, work } = places[step];
-  const way = isDone && result !== undefined ? result : isRequired(step) && !visit.may(needed[step]) ? undefined : work;
+  const isBegun = isDone || Array.isReadonlyArrayNonEmpty(lacks);
+  const way =
+    isBegun && result !== undefined ? result : isRequired(step) && !visit.may(needed[step]) ? undefined : work;
   const address = way?.();
   return address !== undefined && visit.sees(tag) && visit.opens(address) ? address : undefined;
 };
@@ -91,6 +101,8 @@ const heldText = ({ texts, words: { format, naming } }: Reads, holding: Holding)
     Switch: ({ isOn }) => (isOn ? texts.health.first.on : texts.health.first.off),
   });
 
+const isCompanyRule = Schema.is(CompanyRule);
+
 /** How a step stands, in a word, and how much that matters. */
 const standingOf = (
   { texts: { health, settings }, words: { format } }: Reads,
@@ -98,13 +110,12 @@ const standingOf = (
 ): { readonly mood: Mood; readonly text: string } => {
   const { first: own } = health;
   if (isTest) return { mood: "warn", text: own.test };
+  if (Array.isReadonlyArrayNonEmpty(lacks)) {
+    const names = Array.map(lacks, (what) => (isCompanyRule(what) ? settings.setting[what].label : own.missing[what]));
+    return { mood: "warn", text: own.lacks(format.list(names)) };
+  }
   if (isDone) return { mood: "good", text: own.done };
-  return {
-    mood: isRequired(step) ? "warn" : "quiet",
-    text: Array.isReadonlyArrayEmpty(lacks)
-      ? own.open
-      : own.lacks(format.list(Array.map(lacks, (rule) => settings.setting[rule].label))),
-  };
+  return { mood: isRequired(step) ? "warn" : "quiet", text: own.open };
 };
 
 /** A row for each step, which leads to where it is done. */

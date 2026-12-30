@@ -93,7 +93,9 @@ const {
   attachments,
   billables,
   emailLogs,
+  heldTickets,
   incomingMails,
+  invoices,
   objections,
   orders,
   projects,
@@ -306,13 +308,14 @@ const nameWriters = Effect.fnUntraced(function* ({ customerId, guestEmail, id }:
   yield* writer.update(ticketReplies).set({ author: "guest", sender: email }).where(by("customer"));
 });
 
-/** Parts a ticket from the projects, the billable items and the orders of anybody but the one who asks there now. */
+/** Parts a ticket from the projects, the billable items, the orders and the invoices of anybody but the one who asks there now. */
 const partFromOthers = Effect.fnUntraced(function* (id: TicketId, customerId: CustomerId | null) {
   const writer = yield* Writer;
   const isOther = (owner: AnyPgColumn) => (customerId === null ? isNotNull(owner) : ne(owner, customerId));
   const theirProjects = writer.select({ id: projects.id }).from(projects).where(isOther(projects.customerId));
   const theirItems = writer.select({ id: billables.id }).from(billables).where(isOther(billables.customerId));
   const theirOrders = writer.select({ id: orders.id }).from(orders).where(isOther(orders.customerId));
+  const theirInvoices = writer.select({ id: invoices.id }).from(invoices).where(isOther(invoices.customerId));
 
   yield* writer
     .delete(projectTickets)
@@ -323,6 +326,9 @@ const partFromOthers = Effect.fnUntraced(function* (id: TicketId, customerId: Cu
   yield* writer
     .delete(ticketOrders)
     .where(and(eq(ticketOrders.ticketId, id), inArray(ticketOrders.orderId, theirOrders)));
+  yield* writer
+    .delete(heldTickets)
+    .where(and(eq(heldTickets.ticketId, id), inArray(heldTickets.invoiceId, theirInvoices)));
 });
 
 /**
@@ -591,6 +597,7 @@ const takeIn = Effect.fnUntraced(function* (ticket: Ticket, other: Ticket) {
   yield* Effect.forEach(
     [
       emailLogs,
+      heldTickets,
       incomingMails,
       objections,
       ticketAliases,

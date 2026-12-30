@@ -646,8 +646,7 @@ export const recover = Effect.fn("Credentials.recover")(function* (email: Email)
     Logins.byEmail("staff", email),
     Option.match({ onNone: () => new NotFound(), onSome: Effect.succeed }),
   );
-  const hadSecondSteps = Logins.isTwoStep(yield* Logins.byPerson(person));
-  yield* SecondSteps.removeAll(person);
+  const hadSecondSteps = yield* SecondSteps.removeAll(person);
   const { link } = yield* makeLink(person, "reset", Duration.hours(1), email);
   return { link, hadSecondSteps };
 });

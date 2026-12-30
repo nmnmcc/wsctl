@@ -36,11 +36,15 @@ import { Backend } from "#server/http/Backend";
 import { Jobs } from "#server/Jobs";
 import * as JobStore from "#server/JobStore";
 import * as Modules from "#server/Modules";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, known, operation } from "#server/Operation";
+import * as OwnServices from "#server/OwnServices";
 import * as Payments from "#server/Payments";
+import * as Provisioning from "#server/Provisioning";
 import * as SealedSecrets from "#server/SealedSecrets";
 import { placeOf } from "#server/security/Sealed";
 import { Vault } from "#server/security/Vault";
+import * as Servers from "#server/Servers";
+import * as Services from "#server/Services";
 import * as Sessions from "#server/Sessions";
 
 import { addAdmin } from "../support/desk.ts";
@@ -69,6 +73,13 @@ const loseKey = Effect.forEach(
     `),
   { discard: true },
 );
+
+/** Staff enter the credentials of the only server again. */
+const enterServer = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { id, ...server } = yield* known(read.query.servers.findFirst());
+  yield* operation(Servers.edit(id, { ...server, secret: Redacted.make("token"), checks: [] }));
+});
 
 /** That of the small company, and one that takes its place. */
 const oldKey = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
@@ -148,6 +159,61 @@ layer(services, { buildPerTest: true })("Without the key of its secrets", (test)
         },
       });
       assert.deepStrictEqual(yield* gateway, Option.some(true));
+    }),
+  );
+
+  test.effect("the pages of services open, and their accounts are worked on once their server is known again", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const service = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const abilities = Provisioning.abilities(service);
+      const usual = yield* abilities;
+      World.isWith(usual, { login: true, password: "reader", obstacle: null });
+      yield* loseKey;
+
+      const obstructed = yield* abilities;
+      World.isWith(obstructed, { login: false, password: null, obstacle: "secret_lost" });
+      const { entries } = yield* World.onAccount(customerId, OwnServices.list({}));
+      assert.deepStrictEqual(
+        Array.map(entries, ({ id, signsIn }) => ({ id, signsIn })),
+        [{ id: service.id, signsIn: false }],
+      );
+      World.isWith(
+        yield* World.onAccount(customerId, OwnServices.view(World.contactOf(customerId, ["services"]), service.id)),
+        {
+          abilities: { ...Struct.omit(obstructed, ["obstacle"]) },
+        },
+      );
+
+      yield* enterServer;
+      assert.deepStrictEqual(yield* abilities, usual);
+      // Only whoever wants to read the old password needs it.
+      World.isWith(yield* Effect.flip(World.onAccount(customerId, Services.password(service.id))), {
+        rule: "secret_lost",
+      });
+      yield* Provisioning.suspend(service, { _tag: "Staff", note: "" });
+      yield* Provisioning.unsuspend(service, "any");
+      const next = yield* Provisioning.setPassword(service, { password: null, isMailed: false });
+      assert.deepStrictEqual(yield* World.onAccount(customerId, Services.password(service.id)), next);
+    }),
+  );
+
+  test.effect("an account that is not made yet gets another password than the one that nobody can read", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { order } = yield* World.order(customerId, { products: [World.cartProduct(product)] });
+      const { read } = yield* Database;
+      const { id } = yield* known(read.query.services.findFirst({ where: { orderId: order.id } }));
+      const chosen = Redacted.make("chosen before");
+      const password = yield* Vault.use((vault) => vault.seal("service", chosen));
+      yield* operation(Services.withOwnerOf(id)(Services.update(id, { password })));
+      yield* loseKey;
+      yield* enterServer;
+      yield* Provisioning.create({ customerId, id }, { isWelcomed: false });
+      const made = Redacted.value(yield* World.onAccount(customerId, Services.password(id)));
+      assert.isAtLeast(made.length, 12);
+      assert.notStrictEqual(made, Redacted.value(chosen));
     }),
   );
 

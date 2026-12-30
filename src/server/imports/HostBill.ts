@@ -22,8 +22,6 @@ import {
   isNothing,
   isYes,
   languageNamed,
-  movedBy,
-  namesOf,
   partsOf,
   politely,
   sumOf,
@@ -205,13 +203,13 @@ const domainOf = (listing: Entry, domain: Entry) => ({
   notes: text(domain, "notes"),
 });
 
-const invoiceOf = (invoice: Entry, areNumbered: boolean) => {
+const invoiceOf = (invoice: Entry) => {
   const status = worded(text(invoice, "status"));
   const isOpen = Array.contains(["unpaid", "collections", "payment_pending"], status);
   return {
     id: text(invoice, "id"),
     customer: text(invoice, "client_id"),
-    ...namesOf(text(invoice, "id"), text(invoice, "paid_id"), areNumbered && isOpen),
+    number: text(invoice, "paid_id"),
     status: isOpen ? "unpaid" : status,
     issuedOn: dayIn(invoice, "date"),
     dueOn: dayIn(invoice, "duedate"),
@@ -253,7 +251,8 @@ const paymentOf = (transaction: Entry) => ({
   gateway: text(transaction, "module"),
   reference: text(transaction, "trans_id"),
   paidOn: dayIn(transaction, "date"),
-  amount: movedBy(text(transaction, "in"), text(transaction, "out")),
+  amount: text(transaction, "in"),
+  refund: text(transaction, "out"),
   fee: text(transaction, "fee"),
   note: text(transaction, "description"),
 });
@@ -376,15 +375,17 @@ export const read = Effect.fn("HostBill.read")(function* (access: Access) {
     domains: new Set(Array.map(domains, ({ domain }) => text(domain, "id"))),
   };
   const issued = Array.filter(invoices, (invoice) => text(invoice, "status") !== "Draft");
-  const areNumbered = Array.some(issued, (invoice) => text(invoice, "paid_id") !== "");
   const lines: Readonly<Record<ImportFile, Lines>> = {
     customers: Array.map(clients, (client) => customerOf(client, currencies)),
     contacts: Array.map(people, (person) => ({ ...profileOf(person), customer: text(person, "parent_id") })),
     services,
     domains: Array.map(domains, ({ domain, listing }) => domainOf(listing, domain)),
-    invoices: Array.map(issued, (invoice) => invoiceOf(invoice, areNumbered)),
+    invoices: Array.map(issued, (invoice) => invoiceOf(invoice)),
     lines: Array.flatMap(issued, (invoice) => Array.map(partsOf(invoice, "items"), (item) => lineOf(item, holding))),
-    payments: Array.filter(Array.map(transactions, paymentOf), ({ amount }) => !isNothing(amount)),
+    payments: Array.filter(
+      Array.map(transactions, paymentOf),
+      ({ amount, refund }) => !isNothing(amount) || !isNothing(refund),
+    ),
     tickets: Array.map(tickets, ticketOf),
     messages: Array.flatMap(tickets, messagesOf),
   };

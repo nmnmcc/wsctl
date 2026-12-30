@@ -223,6 +223,10 @@ export const settings: Messages["settings"] = {
       label: "Taxer les lignes saisies à la main",
       help: "Valeur initiale des lignes ajoutées par l’équipe aux factures et devis",
     },
+    sellsInUnion: {
+      label: "Vendre aux particuliers des autres pays de l’UE",
+      help: "Les entreprises dont le numéro de TVA est confirmé peuvent toujours commander",
+    },
 
     registration: { label: "Création de comptes" },
     verifyEmail: { label: "Exiger une adresse e-mail confirmée pour commander" },

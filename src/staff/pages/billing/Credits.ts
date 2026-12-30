@@ -204,8 +204,12 @@ export const Credits = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, search.before, { entries, next }, (more) =>
-                  StaffRoute.Credits.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
+                Pager(
+                  h,
+                  search.before,
+                  { entries, next },
+                  (more) => StaffRoute.Credits.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
+                  { about: titles.Credits },
                 ),
               );
             }),
@@ -245,7 +249,7 @@ export const Credits = Html.component({
                           ...(before === undefined ? {} : { changesBefore: before }),
                         },
                       }),
-                    { name: own.moves },
+                    { about: own.moves },
                   ),
                 ),
               ),

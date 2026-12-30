@@ -250,6 +250,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Objection: "Em análise",
     Collections: "Em cobrança externa",
   },
+  respite: { Later: "Vencimento adiado", Payment: "Pagamento aguardado", Collections: "Cobrança externa" },
   commissionState: { maturing: "Não confirmada", payable: "Disponível para saque", takenBack: "Estornada" },
   commissionFor: { first: "Primeiro pagamento", every: "Primeiro pagamento e renovações" },
   quoteWish: { Change: "Alteração solicitada", Again: "Solicitado novamente" },
@@ -668,7 +669,6 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   task: {
     create: "Criar um serviço",
-    createSilently: "Criar um serviço sem e-mail de boas-vindas",
     change: "Alterar o plano de um serviço",
     suspendOverdue: "Suspender um serviço em atraso",
     unsuspendPaid: "Reativar um serviço pago",

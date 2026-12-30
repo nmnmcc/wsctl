@@ -382,7 +382,7 @@ const SafeAddress = Schema.URLFromString.check(
   Schema.makeFilter(({ hash, password, protocol, search, username }) =>
     protocol === "https:" && `${username}${password}${search}${hash}` === ""
       ? undefined
-      : "an address that begins with https://",
+      : "The address has to begin with https://, and has nothing but a path behind its name",
   ),
 );
 

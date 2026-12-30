@@ -239,6 +239,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Objection: "確認中",
     Collections: "回収委託中",
   },
+  respite: { Later: "支払期限の延長", Payment: "入金待ち", Collections: "回収委託" },
   commissionState: { maturing: "未確定", payable: "出金可能", takenBack: "取消" },
   commissionFor: { first: "初回のお支払い", every: "初回のお支払いと更新" },
   quoteWish: { Change: "変更の依頼", Again: "再依頼" },
@@ -657,7 +658,6 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   task: {
     create: "サービスの開設",
-    createSilently: "サービスの開設（開設のお知らせなし）",
     change: "サービスのプラン変更",
     suspendOverdue: "期限超過サービスの停止",
     unsuspendPaid: "支払い済みサービスの再開",

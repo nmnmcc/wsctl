@@ -15,7 +15,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { brought, ModuleFields } from "../../ModuleFields.ts";
 import type { Marks, Values } from "./Drafts.ts";
 import { panelKeys } from "./PanelKeys.ts";
-import { choosingPackage, groupsOf, serversOf } from "./ServerPackages.ts";
+import { type Account, choosingPackage, groupsOf, serversOf } from "./ServerPackages.ts";
 
 /** What a product says to a panel before anyone has filled in anything. */
 export const blankPlan = ({ fields, name }: PanelView): PanelPlan => ({ name, settings: blankSettings(fields) });
@@ -37,26 +37,49 @@ const named = <A extends string>(names: Readonly<Record<A, string>>, values: Rea
 /** Stands for a setting that no panel names, such as a feature of cPanel. */
 const another = "~another";
 
-/** What is set up without an account of its own. */
-const withoutPanel = {
-  Staff: { _tag: "Staff" },
-  Feature: { _tag: "Feature", feature: { key: "", value: "" } },
-} as const satisfies Partial<Record<Values["delivery"]["_tag"], Values["delivery"]>>;
+/** The ways in which every product can be set up, by the name of what sets it up. */
+export const usualWays = (panels: CatalogChoices["panels"]) => ({
+  Staff: { _tag: "Staff" } as const,
+  Nothing: { _tag: "Nothing" } as const,
+  ...Record.fromEntries(
+    Array.map(panels, (panel) => [panel.name, { _tag: "Account", plan: blankPlan(panel), serverGroup: "" } as const]),
+  ),
+});
+
+/** What sets a product up, by the name that it has in the ways. */
+export const wayOf = (delivery: Values["delivery"]): string =>
+  delivery._tag === "Account" ? delivery.plan.name : delivery._tag;
+
+/** What the form calls these ways. */
+export const waysToSetUp = (
+  words: Wording,
+  { catalog: { products: own } }: StaffTexts,
+  panels: CatalogChoices["panels"],
+) => [
+  { value: "Staff", label: own.noPanel },
+  { value: "Nothing", label: own.nothing },
+  ...Array.map(panels, ({ label, name }) => ({ value: name, label: words.translate(label) })),
+];
 
 /** What can be said about the account of its own that a service gets, if it gets one. */
-export const AccountInputs = <M>(
+export const AccountInputs = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
   { catalog: { products: own } }: StaffTexts,
-  form: Fields.Parts<Values>,
-  { panels, servers }: Pick<CatalogChoices, "panels"> & { readonly servers: ReadonlyArray<PackageServer> },
+  fields: Fields.Fields<M, Whole>,
+  account: Form.Cell<Account, Whole>,
+  {
+    isBrief = false,
+    panels,
+    servers,
+  }: Pick<CatalogChoices, "panels"> & {
+    readonly servers: ReadonlyArray<PackageServer>;
+    /** Whether only the plan is asked for. A panel without plans asks for all that it has to know. */
+    readonly isBrief?: boolean;
+  },
 ) => {
-  const fields = Fields.of(h, words, form);
-  const { whole } = form;
-  const { delivery } = whole.value;
-  if (delivery._tag !== "Account") return [];
-  const { plan, serverGroup } = delivery;
-  const set = (next: Partial<typeof delivery>): Values => ({ ...whole.value, delivery: { ...delivery, ...next } });
+  const { path, set, value } = account;
+  const { plan, serverGroup } = value;
   const known = groupsOf(servers, plan.name);
   // One that has no server any more stays what it is until someone chooses another.
   const groups = serverGroup === "" || Array.contains(known, serverGroup) ? known : [serverGroup, ...known];
@@ -64,9 +87,9 @@ export const AccountInputs = <M>(
     Array.isReadonlyArrayNonEmpty(groups) &&
       fields.optionalSelect(
         {
-          path: "delivery.serverGroup",
+          path: `${path}.serverGroup`,
           value: serverGroup === "" ? null : serverGroup,
-          set: (group) => set({ serverGroup: group ?? "" }),
+          set: (group) => set({ ...value, serverGroup: group ?? "" }),
         },
         {
           label: own.serverGroup,
@@ -77,13 +100,15 @@ export const AccountInputs = <M>(
     ModuleFields(
       h,
       fields,
-      planSettings({ path: "delivery.plan", value: plan, set: (chosen) => set({ plan: chosen }) }),
+      planSettings({ path: `${path}.plan`, value: plan, set: (chosen) => set({ ...value, plan: chosen }) }),
       {
-        inputs: Array.flatMap(panels, (panel) =>
-          panel.name === plan.name
-            ? choosingPackage(brought(words, panel.fields), panel, plan, serversOf(servers, delivery))
-            : [],
-        ),
+        inputs: Array.flatMap(panels, (panel) => {
+          const { fields: all, name, plan: chosen } = panel;
+          const asked = isBrief && chosen !== null ? Array.filter(all, (field) => field.name === chosen) : all;
+          return name === plan.name
+            ? choosingPackage(brought(words, asked), panel, plan, serversOf(servers, value))
+            : [];
+        }),
       },
     ),
   ];
@@ -136,18 +161,11 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
     ];
   };
 
-  const accounts = Record.fromEntries(Array.map(panels, (panel) => [panel.name, blankPlan(panel)]));
-  const ways: ReadonlyArray<{ readonly value: string; readonly label: string }> = [
-    { value: "Staff", label: own.noPanel },
-    ...(place === null ? [{ value: "Feature" as const, label: own.feature }] : []),
-    ...Array.map(
-      Array.filter(
-        panels,
-        ({ enabled, name }) => enabled || (delivery._tag === "Account" && delivery.plan.name === name),
-      ),
-      ({ label, name }) => ({ value: name, label: words.translate(label) }),
-    ),
-  ];
+  const offered = Array.filter(panels, ({ enabled, name }) => enabled || wayOf(delivery) === name);
+  const ways: Readonly<Record<string, Values["delivery"]>> = {
+    ...usualWays(offered),
+    Feature: { _tag: "Feature", feature: { key: "", value: "" } },
+  };
   const mails = Array.map(welcomeTemplates, ({ id, name }) => ({ value: id, label: name }));
   const mail = (part: "farewellTemplateId" | "welcomeTemplateId", label: string) =>
     Array.isReadonlyArrayNonEmpty(mails) &&
@@ -181,22 +199,28 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
       fields.select(
         {
           path: "delivery",
-          value: delivery._tag === "Account" ? delivery.plan.name : delivery._tag,
-          set: (way): Values => {
-            const plan = accounts[way];
-            return {
-              ...whole.value,
-              delivery:
-                plan === undefined
-                  ? withoutPanel[way === "Feature" ? way : "Staff"]
-                  : { _tag: "Account", plan, serverGroup: "" },
-            };
-          },
+          value: wayOf(delivery),
+          set: (way): Values => ({ ...whole.value, delivery: ways[way] ?? delivery }),
         },
-        { label: own.panel, options: ways },
+        {
+          label: own.panel,
+          options: [
+            ...waysToSetUp(words, texts, offered),
+            ...(place === null ? [{ value: "Feature", label: own.feature }] : []),
+          ],
+        },
       ),
       mail("welcomeTemplateId", own.welcome),
-      ...AccountInputs(h, words, texts, form, { panels, servers }),
+      ...(delivery._tag === "Account"
+        ? AccountInputs(
+            h,
+            words,
+            texts,
+            fields,
+            { path: "delivery", value: delivery, set: (next) => ({ ...whole.value, delivery: next }) },
+            { panels, servers },
+          )
+        : []),
       ...(delivery._tag === "Feature" ? feature(delivery) : []),
       place !== null &&
         fields.lines(fields.cell("nameservers"), {

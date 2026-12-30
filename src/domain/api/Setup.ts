@@ -582,14 +582,17 @@ export class SetupApi extends HttpApiGroup.make("setup")
     /** The company as the first step of a new installation asks for it: its details, its taxes and its look. */
     HttpApiEndpoint.get("companyStart", "/first-steps/company", { success: CompanySoFar, error }),
     /**
-     * Saves all of that at once. The rate becomes a tax rule for the country of the company, and with `byDestination` there
-     * is a rule for each other state of the European Union.
+     * Saves all of that at once. The rate becomes a tax rule for the country of the company, and `elsewhere` says which the
+     * other states of the European Union get.
      */
     HttpApiEndpoint.put("saveCompanyStart", "/first-steps/company", { payload: CompanyStart, error }).annotate(
       NeedsOfStaff,
       "settings.change",
     ),
-    /** Adds a rule for each of them with a published rate, its own or that of one state for all, which it follows from then on. */
+    /**
+     * Says what private customers in the other member states pay. Each of these gets a rule with a published rate, its own or
+     * that of the state of the operator, which it follows from then on, or private customers there can order nothing.
+     */
     HttpApiEndpoint.post("addUnionTaxRules", "/tax-rules/european-union", { payload: UnionRules, error }).annotate(
       NeedsOfStaff,
       "settings.change",

@@ -3,6 +3,7 @@ import { Array, DateTime, Effect, HashMap, Option, Ref, String, Struct } from "e
 
 import type { CompanyStart as Start } from "#domain/CompanyStart";
 import { Rate } from "#domain/Rate";
+import type { UnionWay } from "#domain/TaxRules";
 import { CountryCode, Email } from "#domain/Text";
 import * as CompanyStart from "#server/CompanyStart";
 import { Database } from "#server/database/Database";
@@ -21,13 +22,13 @@ const company: Start = {
   companyPhone: null,
   companyWebsite: new URL("https://example.com/"),
   companyTaxId: "",
-  taxes: { rate: Rate.make(19_000), inclusive: true, byDestination: true },
+  taxes: { rate: Rate.make(19_000), inclusive: true, elsewhere: "theirs" },
   logo: null,
   brandColor: "#0a5a5a",
 };
-const charging = (rate: number, byDestination: boolean | null) => ({
+const charging = (rate: number, elsewhere: UnionWay | null) => ({
   ...company,
-  taxes: { rate: Rate.make(rate), inclusive: true, byDestination },
+  taxes: { rate: Rate.make(rate), inclusive: true, elsewhere },
 });
 
 const publish = World.Outside.use(({ rates }) =>
@@ -89,13 +90,13 @@ layer(World.layer, { buildPerTest: true })("The company of a new installation", 
   test.effect("charges its own rate everywhere until it sells enough elsewhere, and then the one of each buyer", () =>
     Effect.gen(function* () {
       yield* publish;
-      yield* save(charging(19_000, false));
+      yield* save(charging(19_000, "ours"));
       const own = yield* rules;
       assert.lengthOf(own, 27);
       assert.isTrue(Array.every(own, String.endsWith(" 19000 *")));
-      World.isWith((yield* shown) ?? {}, { byDestination: false });
+      World.isWith((yield* shown) ?? {}, { elsewhere: "ours" });
 
-      yield* save(charging(19_000, true));
+      yield* save(charging(19_000, "theirs"));
       const each = yield* rules;
       assert.includeMembers([...each], ["DE 19000 *", "AT 20000 *", "FR 20000 *"]);
       // What nobody has published stays as it is.
@@ -109,11 +110,11 @@ layer(World.layer, { buildPerTest: true })("The company of a new installation", 
       yield* World.addTax("AT", 20_000);
       yield* World.addTax("FR", 5500);
       yield* World.setRules({ companyAddress: addressIn("DE"), taxes: true });
-      World.isWith((yield* shown) ?? {}, { rate: 0, byDestination: null });
+      World.isWith((yield* shown) ?? {}, { rate: 0, elsewhere: null });
       yield* save(charging(7000, null));
       // This is no published rate, so it stays when that changes.
       assert.sameMembers([...(yield* rules)], ["AT 20000", "FR 5500", "DE 7000"]);
-      World.isWith((yield* shown) ?? {}, { rate: 7000, byDestination: null });
+      World.isWith((yield* shown) ?? {}, { rate: 7000, elsewhere: null });
     }),
   );
 
@@ -123,7 +124,7 @@ layer(World.layer, { buildPerTest: true })("The company of a new installation", 
       yield* Ref.set(trouble, World.unreachable);
       yield* save(charging(19_000, null));
       assert.deepStrictEqual(yield* rules, ["DE 19000"]);
-      const refused = yield* Effect.flip(save(charging(19_000, true)));
+      const refused = yield* Effect.flip(save(charging(19_000, "theirs")));
       assert.strictEqual(refused._tag, "ModuleError");
       assert.isTrue(Option.isNone(Array.findFirst(yield* rules, String.startsWith("AT"))));
     }),

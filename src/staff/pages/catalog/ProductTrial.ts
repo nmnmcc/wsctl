@@ -153,11 +153,18 @@ export const ProductTrial = Html.component({
               onEmit: { Sent: () => Message.Saved({ domain }) },
               view: (form) => {
                 const fields = Fields.of(h, words, form);
+                const { value } = form.whole;
                 return fields.form(
-                  ...AccountInputs(h, words, texts, form, {
-                    panels: known.choices.panels,
-                    servers: known.servers,
-                  }),
+                  ...(value.delivery._tag === "Account"
+                    ? AccountInputs(
+                        h,
+                        words,
+                        texts,
+                        fields,
+                        { path: "delivery", value: value.delivery, set: (next) => ({ ...value, delivery: next }) },
+                        { panels: known.choices.panels, servers: known.servers },
+                      )
+                    : []),
                   Outcome(h, words, submission),
                   fields.finish(own.saveAndTry, StaffRoute.ProductDelivery.href({ params: { id } })),
                 );

@@ -7,7 +7,7 @@ import { Color, LookFile } from "./Look.ts";
 import { dialledIn, Phone } from "./Phone.ts";
 import { Rate } from "./Rate.ts";
 import { OwnTaxId } from "./TaxId.ts";
-import { MemberState } from "./TaxRules.ts";
+import { MemberState, UnionWay } from "./TaxRules.ts";
 import { Email, Line, WebAddress } from "./Text.ts";
 
 /** The value added tax that the company charges. */
@@ -17,10 +17,10 @@ export const OwnTaxes = Schema.Struct({
   /** Whether prices are entered with it in them. */
   inclusive: Schema.Boolean,
   /**
-   * Whether buyers in the other states of the European Union pay the rate of theirs, or that of the company. With `null`
-   * the rules of the other states stay as they are.
+   * What private customers in the other states of the European Union are charged. With `null` the rules for these stay as
+   * they are.
    */
-  byDestination: Schema.NullOr(Schema.Boolean),
+  elsewhere: Schema.NullOr(UnionWay),
 });
 export type OwnTaxes = typeof OwnTaxes.Type;
 

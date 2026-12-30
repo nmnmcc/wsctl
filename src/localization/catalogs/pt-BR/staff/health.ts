@@ -8,6 +8,7 @@ export const health: StaffTexts["health"] = {
     well: "Tudo em ordem",
     fine: "Em ordem",
     check: {
+      BackupDirectoryClosed: "Diretório de backups",
       SecretsLost: "Chave dos segredos guardados",
       KeyReplaced: "Chave antiga dos segredos guardados",
       ServerSilent: "Servidores",
@@ -149,6 +150,8 @@ export const health: StaffTexts["health"] = {
     ScannerSilent: (detail: string) => `Antivírus sem resposta; arquivos enviados aguardam a verificação (${detail})`,
     VariableUnknown: (names: string) => `Desconhecidas pelo wsctl e sem efeito: ${names}`,
     DiskFull: (free: string, size: string) => `Só ${free} livres de ${size} no disco com os arquivos do wsctl`,
+    BackupDirectoryClosed: (directory: string, detail: string) =>
+      `Nada pode ser gravado no diretório de backups ${directory} (${detail})`,
     MailServerClosed: (server: string, detail: string) => `Sem acesso ao servidor de e-mail ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `Nenhum registro de ${records} no DNS de ${domain}`,
     SenderDoubted: (domain: string, proofs: string) => `Falha de ${proofs} no último e-mail de teste de ${domain}`,
@@ -237,9 +240,7 @@ export const health: StaffTexts["health"] = {
       taxes: "Impostos",
       rate: "Alíquota padrão",
       vat: "Cobrar imposto sobre valor agregado",
-      /** The value added tax of the state in which the buyer is, as the rules of the European Union want it from a certain turnover on. */
-      byDestination: "Alíquotas dos países de destino na UE",
-      byDestinationHint: "Caso contrário, a alíquota da empresa",
+      ours: "Alíquota da empresa",
       logo: "Logotipo",
       file: "Arquivo",
     },
@@ -249,6 +250,7 @@ export const health: StaffTexts["health"] = {
     test: "Modo de teste",
     /** What of a step is not there yet. */
     lacks: (what) => `Falta: ${what}`,
+    missing: { unionTaxes: "outros países da UE", serverAnswer: "conexão", extensionPrice: "preço" },
     left: (steps: Count) =>
       plural(steps, {
         one: `${steps.text} etapa obrigatória pendente`,

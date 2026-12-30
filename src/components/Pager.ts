@@ -49,8 +49,6 @@ const Message = UiSchema.TaggedEnum({
 
 /** A part of a list as it is shown: where it stands, and what there is before and after it. */
 export const Shown = Schema.Struct({
-  /** What the list is called, where the page has another one. It is only heard. */
-  of: Schema.optionalKey(Schema.String),
   /** The address of the first part, which may say other things as well, such as the part of another list. */
   first: Schema.String,
   /** The parameter that says where a part begins. A list that is all in one part has none. */
@@ -68,6 +66,8 @@ export const Parts = Html.component({
     ...Shown.fields,
     /** How many entries the whole list has, as it is written, where that is known. */
     all: Schema.NullOr(Schema.String),
+    /** What the list is called, where the page has another one. */
+    about: Schema.NullOr(Schema.String),
   }),
   model: Schema.Struct({
     passed: Schema.Array(Passed),
@@ -97,11 +97,13 @@ export const Parts = Html.component({
   },
   view: (h, { isWhole, passed }) => {
     const { format, messages } = h.reads.words;
-    const { pages: own } = messages.common;
-    const { all, count, first, here, name, next, of } = h.props;
-    const heard = (what: string) => (of === undefined ? what : messages.common.about(what, of));
-    const turn = (label: string, icon: IconName, href: string | null) =>
-      href === null ? IconButton(h, { label, icon, isOff: true }) : LinkIconButton(h, { label, icon, href });
+    const { about: ofList, pages: own } = messages.common;
+    const { about, all, count, first, here, name, next } = h.props;
+    const called = (what: string) => (about === null ? what : ofList(what, about));
+    const turn = (what: string, icon: IconName, href: string | null) => {
+      const label = called(what);
+      return href === null ? IconButton(h, { label, icon, isOff: true }) : LinkIconButton(h, { label, icon, href });
+    };
     const before = Array.last(passed);
     const from = Number.sumAll(Array.map(passed, (part) => part.count)) + 1;
     const until = from + count - 1;
@@ -110,16 +112,16 @@ export const Parts = Html.component({
     const range = format.numbers(from, until);
     return h.nav
       .class("pager")
-      .attr("aria-label", heard(own.label))
+      .attr("aria-label", called(own.label))
       .children(
         isWhole &&
           count > 0 &&
           h.span.class("number faint small").children(total === null ? range : own.of(range, total)),
         Option.match(before, {
-          onNone: () => turn(heard(own.first), "left", here === null ? null : first),
-          onSome: ({ place }) => turn(heard(own.previous), "left", partAt(first, name, place)),
+          onNone: () => turn(own.first, "left", here === null ? null : first),
+          onSome: ({ place }) => turn(own.previous, "left", partAt(first, name, place)),
         }),
-        turn(heard(own.next), "right", next === null ? null : partAt(first, name, next)),
+        turn(own.next, "right", next === null ? null : partAt(first, name, next)),
       );
   },
 });
@@ -129,7 +131,6 @@ export const shownOf = <Place>(
   current: Place | undefined,
   found: Found<NoInfer<Place>>,
   href: (more: { readonly before?: Place }) => string,
-  name?: string,
 ): Shown => {
   const first = href({});
   const placeOf = (place: Place | null | undefined) =>
@@ -138,7 +139,6 @@ export const shownOf = <Place>(
   const next = placeOf(nextOf(found));
   const said = Option.orElse(here, () => next);
   return {
-    ...(name === undefined ? {} : { of: name }),
     first,
     name: Option.getOrElse(Option.map(said, Tuple.get(0)), () => ""),
     here: Option.getOrNull(Option.map(here, Tuple.get(1))),
@@ -157,12 +157,14 @@ export const Pager = <M, Place>(
   found: Found<NoInfer<Place>>,
   href: (more: { readonly before?: Place }) => string,
   {
-    name,
+    about,
   }: {
     /** What the list is called, where the page has another one. */
-    readonly name?: string;
+    readonly about?: string;
   } = {},
 ) => {
-  const shown = shownOf(current, found, href, name);
-  return isPart(shown) ? Parts(h, { key: `pager ${name ?? "list"}`, props: { ...shown, all: null } }) : null;
+  const shown = shownOf(current, found, href);
+  return isPart(shown)
+    ? Parts(h, { key: `pager ${about ?? ""}`, props: { ...shown, all: null, about: about ?? null } })
+    : null;
 };

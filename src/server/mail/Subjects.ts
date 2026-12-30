@@ -16,6 +16,7 @@ import { releasedFor } from "#domain/DataRequests";
 import type { Agreed, Taxable } from "#domain/Discount";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
+import { waitsUntil } from "#domain/Hold";
 import type {
   ActivityId,
   CancelRequestId,
@@ -1513,6 +1514,28 @@ const abouts = {
       }),
     };
   }),
+  InvoiceHeld: Effect.fnUntraced(function* ({ invoiceId, respite }) {
+    const { facts, invoice } = yield* aboutInvoice("unpaid")({ invoiceId });
+    // Staff may have thought better of it before the mail is written.
+    if (respite !== "Later" && invoice.hold?._tag !== respite) return yield* new NotFound();
+    const until = respite === "Later" ? invoice.dueOn : waitsUntil(invoice.hold);
+    const suspendOn = yield* Ahead.suspensionOf(invoice);
+    const holdings = yield* holdingsOn(invoice.items);
+    const transfer = yield* transferOf(invoiceId, invoice.customerId);
+    return {
+      facts: (wording) => {
+        const day = until === null ? "" : wording.format.day(until);
+        return {
+          ...facts(wording),
+          ...transfer(wording),
+          event: wording.messages.mail.respite[respite](day),
+          awaitedUntil: respite === "Payment" ? day : "",
+          holdings: holdings(wording),
+          suspendOn: suspendOn === null ? "" : wording.format.day(suspendOn),
+        };
+      },
+    };
+  }),
   InvoicePaid: Effect.fnUntraced(function* (message) {
     const { facts, invoice } = yield* aboutInvoice("paid")(message);
     const payment = yield* paymentOf(invoice);
@@ -2638,6 +2661,25 @@ const abouts = {
         details: said(text),
         steps: Array.map(steps, (step) => ({ step: said(step.title), assignee: step.assignee?.name ?? "" })),
         dueOn: dueOn === null ? "" : format.day(dueOn),
+        link,
+      }),
+    };
+  }),
+  StaffSetup: Effect.fnUntraced(function* ({ serviceId: id }) {
+    const { read } = yield* Database;
+    // Whoever was quicker than the mail has set it up already.
+    const service = yield* asked(
+      read.query.services.findFirst({
+        where: { id, status: "pending" },
+        with: { product: ofProduct, customer: ofName },
+      }),
+    );
+    const { href: link } = yield* Site.staffServicePage(id);
+    return {
+      facts: (wording) => ({
+        customer: service.customer.name,
+        product: calledIn(wording, service),
+        domain: service.domain === null ? "" : wording.format.host(service.domain),
         link,
       }),
     };

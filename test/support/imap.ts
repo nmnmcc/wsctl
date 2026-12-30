@@ -134,14 +134,18 @@ const serve = Effect.fnUntraced(function* (mailbox: Mailbox) {
 });
 
 /** Opens a mailbox as wsctl does. Answers it with what is left in it. */
-export const open = Effect.fnUntraced(function* (mailbox: Mailbox, proof: NonNullable<Login["as"]>["proof"]) {
+export const open = Effect.fnUntraced(function* (
+  mailbox: Mailbox,
+  proof: NonNullable<Login["as"]>["proof"],
+  encryption: Login["encryption"] = "none",
+) {
   const { address, left } = yield* serve(mailbox);
   const services = yield* Layer.build(Imap.layer);
   const mailboxes = yield* Effect.provideContext(Mailboxes, services);
   const opened = yield* mailboxes.open({
     hostname: "127.0.0.1",
     port: address._tag === "InetAddressV4" ? address.port : 0,
-    encryption: "none",
+    encryption,
     as: { user: mailbox.user, proof },
   });
   return { opened, left };

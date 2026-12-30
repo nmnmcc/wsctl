@@ -1,5 +1,5 @@
 /** Whether wsctl is well, and whether customers can come. */
-import { and, arrayOverlaps, desc, gt, inArray, isNotNull, max, ne, type SQL, sql } from "drizzle-orm";
+import { and, arrayOverlaps, desc, eq, gt, inArray, isNotNull, max, ne, type SQL, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Record, Schema, Stream, Struct } from "effect";
 
 import type { RecordKind } from "#domain/Activity";
@@ -7,11 +7,12 @@ import { LimitedTask } from "#domain/DailyWork";
 import {
   type CheckName,
   checks,
+  CompanyRule,
   type Finding,
   type FirstSteps,
   type Health,
   type Holding,
-  Lacking,
+  type Lacking,
   type Program,
   Step,
   type StepState,
@@ -24,6 +25,7 @@ import { sectionOf } from "#domain/Settings";
 import { RuleName } from "#domain/SettingsVersions";
 import { keyStateAt } from "#domain/Staff";
 import { ScannerState } from "#domain/Stores";
+import { isUnionOpen } from "#domain/TaxRules";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as Backups from "./Backups.ts";
@@ -33,6 +35,7 @@ import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as DownloadVersions from "./DownloadVersions.ts";
+import * as Extensions from "./Extensions.ts";
 import { Footing } from "./Footing.ts";
 import * as Funds from "./Funds.ts";
 import { Jobs } from "./Jobs.ts";
@@ -45,6 +48,7 @@ import * as SealedSecrets from "./SealedSecrets.ts";
 import { Vault } from "./security/Vault.ts";
 import * as SiteClosings from "./SiteClosings.ts";
 import * as Scans from "./stores/Scans.ts";
+import { Storage } from "./stores/Storage.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as Usage from "./Usage.ts";
 import { lastUpdate } from "./VersionHistory.ts";
@@ -173,6 +177,16 @@ const heldBack = Effect.gen(function* () {
   });
 });
 
+/** Whether something could be written into the directory for backups, if there is to be one. */
+const backupDirectory = Effect.gen(function* () {
+  const { copies } = yield* Storage;
+  if (copies === null) return null;
+  return yield* Effect.match(copies.look, {
+    onFailure: ({ detail }) => [{ _tag: "BackupDirectoryClosed" as const, directory: copies.title, detail }],
+    onSuccess: () => [],
+  });
+});
+
 /** Looks at everything, the worst first. */
 const looked = Effect.gen(function* () {
   const { read } = yield* Database;
@@ -215,6 +229,7 @@ const looked = Effect.gen(function* () {
           : backups.madeAt === null
             ? null
             : [],
+    BackupDirectoryClosed: yield* backupDirectory,
     ServerSilent: yield* silentServers,
     DailyWorkLate: daily.isLate ? [{ _tag: "DailyWorkLate", endedAt: daily.endedAt }] : [],
     TaskHeldBack: yield* heldBack,
@@ -376,6 +391,11 @@ const of = (step: Step, holding: Holding | null, isDone = holding !== null): Omi
   isTest: false,
   lacks: [],
 });
+
+/** What is there does not help as long as something of it is missing. */
+const lackingUnless = (isThere: boolean, what: Lacking): Partial<StepState> =>
+  isThere ? {} : { isDone: false, lacks: [what] };
+
 const named = (names: ReadonlyArray<string>): Holding | null =>
   Array.isReadonlyArrayNonEmpty(names) ? { _tag: "Names", names } : null;
 
@@ -398,7 +418,9 @@ export const firstSteps = Effect.gen(function* () {
     extensions: read.$count(tlds),
     colleagues: read.$count(admins),
   });
-  const lacking = Array.filter(Lacking.literals, (rule) => settings[rule] === null);
+  const letIn = yield* read.$count(servers, eq(servers.isLetIn, true));
+  const lacking = Array.filter(CompanyRule.literals, (rule) => settings[rule] === null);
+  const rules = yield* read.query.taxRules.findMany({ columns: { area: true, country: true, level: true } });
   const counted = (step: keyof typeof counts) => of(step, { _tag: "Count", count: counts[step] }, counts[step] > 0);
   const used = (step: "payment" | "registrar", modules: ReadonlyArray<ModuleName>) => ({
     ...of(
@@ -416,7 +438,8 @@ export const firstSteps = Effect.gen(function* () {
         { _tag: "Company", name: settings.companyName, place: settings.companyAddress },
         Array.isReadonlyArrayEmpty(lacking),
       ),
-      lacks: lacking,
+      // Whoever is somewhere else can already become a customer.
+      lacks: isUnionOpen(rules, settings) ? [...lacking, "unionTaxes"] : lacking,
     },
     mail: of(
       "mail",
@@ -432,9 +455,15 @@ export const firstSteps = Effect.gen(function* () {
     ),
     payment: used("payment", gateways),
     product: counted("product"),
-    server: counted("server"),
+    server: {
+      ...counted("server"),
+      ...lackingUnless(counts.server === 0 || letIn > 0, "serverAnswer"),
+    },
     registrar: used("registrar", registrars),
-    extensions: counted("extensions"),
+    extensions: {
+      ...counted("extensions"),
+      ...lackingUnless(counts.extensions === 0 || (yield* Extensions.areSold), "extensionPrice"),
+    },
     currencies: of("currencies", named(Array.map(currencies, Struct.get("code")))),
     colleagues: counted("colleagues"),
     security: switched("security", isTwoStepOnly),

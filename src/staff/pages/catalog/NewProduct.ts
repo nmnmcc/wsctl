@@ -1,5 +1,5 @@
 /** The short form in front of a list that begins with a product or an add-on. Its own pages have everything else about it. */
-import { Array, Option, Schema } from "effect";
+import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -20,10 +20,9 @@ import { ProductKind } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
-import { brought, ModuleFields } from "../../ModuleFields.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { blankPlan, planSettings } from "./DeliveryInputs.ts";
+import { AccountInputs, usualWays, wayOf, waysToSetUp } from "./DeliveryInputs.ts";
 import {
   GetCatalogChoices,
   ListProductGroups,
@@ -33,7 +32,7 @@ import {
   ShelfFields,
   type Shelves,
 } from "./Parts.ts";
-import { choosingPackage, groupsOf, ListPackageServers, serversOf } from "./ServerPackages.ts";
+import { ListPackageServers } from "./ServerPackages.ts";
 import { TaxNote } from "./TaxNote.ts";
 
 export class StartProduct extends UiHttpApi.CommandService<StartProduct>()("staff/StartProduct", {
@@ -69,70 +68,39 @@ export const blankStart = (
   name: {},
   description: {},
   kind: isAddon ? "other" : "hosting",
-  plan: null,
-  serverGroup: "",
+  delivery: { _tag: "Staff" },
   place: isAddon ? { _tag: "Addon", parents: [] } : newShelf(groups),
   prices: [{ cycle: "monthly", price: noNumber, setupFee: zero }],
   status,
 });
 
-/** At which panel it is set up, on which servers there, and as what. A panel without plans asks for all that it has to know. */
-export const planFields = <M>(
+/** What sets it up, and as what if that is a panel. */
+export const setupFields = <M>(
   h: Html.H<M>,
   words: Wording,
-  { catalog: { products: own } }: StaffTexts,
+  texts: StaffTexts,
   form: Fields.Parts<StartValues>,
   fields: Fields.Fields<M, StartValues>,
   { panels, servers }: { readonly panels: CatalogChoices["panels"]; readonly servers: ReadonlyArray<PackageServer> },
 ) => {
   const { value } = form.whole;
-  const { plan, serverGroup } = value;
-  const groups = plan === null ? [] : groupsOf(servers, plan.name);
+  const { delivery } = value;
+  const ways: Readonly<Record<string, StartValues["delivery"]>> = usualWays(panels);
   return [
-    fields.optionalSelect(
-      {
-        path: "plan",
-        value: plan?.name ?? null,
-        set: (chosen) => ({
-          ...value,
-          plan: Option.getOrNull(
-            Option.map(
-              Array.findFirst(panels, ({ name }) => name === chosen),
-              blankPlan,
-            ),
-          ),
-          serverGroup: "",
-        }),
-      },
-      {
-        label: own.panel,
-        none: own.noPanel,
-        options: Array.map(panels, ({ label, name }) => ({ value: name, label: words.translate(label) })),
-      },
+    fields.select(
+      { path: "delivery", value: wayOf(delivery), set: (way) => ({ ...value, delivery: ways[way] ?? delivery }) },
+      { label: texts.catalog.products.panel, options: waysToSetUp(words, texts, panels) },
     ),
-    Array.isReadonlyArrayNonEmpty(groups) &&
-      fields.optionalSelect(
-        {
-          path: "serverGroup",
-          value: serverGroup === "" ? null : serverGroup,
-          set: (group) => ({ ...value, serverGroup: group ?? "" }),
-        },
-        {
-          label: own.serverGroup,
-          none: own.anyServer,
-          options: Array.map(groups, (group) => ({ value: group, label: group })),
-        },
-      ),
-    plan !== null &&
-      ModuleFields(h, fields, planSettings({ ...fields.cell("plan"), value: plan }), {
-        inputs: Array.flatMap(panels, (panel) => {
-          const { fields: all, name, plan: named } = panel;
-          const asked = named === null ? all : Array.filter(all, (field) => field.name === named);
-          return name === plan.name
-            ? choosingPackage(brought(words, asked), panel, plan, serversOf(servers, { plan, serverGroup }))
-            : [];
-        }),
-      }),
+    ...(delivery._tag === "Account"
+      ? AccountInputs(
+          h,
+          words,
+          texts,
+          fields,
+          { path: "delivery", value: delivery, set: (next) => ({ ...value, delivery: next }) },
+          { panels, servers, isBrief: true },
+        )
+      : []),
   ] as const;
 };
 
@@ -192,7 +160,7 @@ const StartInputs = <M>(
         label: own.kind,
         options: Array.map(ProductKind.literals, (value) => ({ value, label: productKind[value] })),
       }),
-    ...(place._tag === "Addon" ? [] : planFields(h, words, texts, form, fields, { panels: known, servers })),
+    ...setupFields(h, words, texts, form, fields, { panels: known, servers }),
     ...(place._tag === "Addon"
       ? []
       : ShelfFields(

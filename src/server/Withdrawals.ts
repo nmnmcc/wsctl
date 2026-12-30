@@ -291,13 +291,26 @@ export const foresee = Effect.fn("Withdrawals.foresee")(function* (ids: Readonly
 /** Cancels an invoice that is not paid, and the orders that wait for it if nobody wants them any more either. */
 export const cancelInvoice = Effect.fn("Withdrawals.cancelInvoice")(function* (
   invoiceId: InvoiceId,
-  { reason, time }: Cancellation,
+  { time, ...cancellation }: Cancellation,
 ) {
-  if (time !== "dropped") return yield* Billing.cancel(invoiceId, { reason, time });
-  yield* Billing.cancel(invoiceId, { reason, time: "rebilled" });
+  if (time !== "dropped") return yield* Billing.cancel(invoiceId, { ...cancellation, time });
+  yield* Billing.cancel(invoiceId, { ...cancellation, time: "rebilled" });
   // What was never set up is not invoiced again, as it goes with its order.
   const waiting = yield* Billing.waitingOrders(invoiceId);
   return yield* Effect.forEach(waiting, ({ id }) => withdraw(id, { endsRunning: false }), { discard: true });
+});
+
+/** Those of some orders that are cancelled now, as something that this brings with it. */
+export const cancelledAmong = Effect.fn("Withdrawals.cancelledAmong")(function* (
+  orders: ReadonlyArray<{ readonly id: OrderId }>,
+) {
+  const { read } = yield* Database;
+  const cancelled = yield* read.query.orders.findMany({
+    ...ofOrder,
+    where: { id: { in: Array.map(orders, Struct.get("id")) }, status: "cancelled" },
+    orderBy: { id: "asc" },
+  });
+  return Array.map(cancelled, (order): Consequence => ({ _tag: "Order", order }));
 });
 
 /** What it would bring with it to cancel an invoice. */
@@ -309,18 +322,13 @@ export const foreseeCancelling = Effect.fn("Withdrawals.foreseeCancelling")(func
     yield* Payables.ownerOf(id),
     [id],
     Effect.gen(function* () {
-      const { read } = yield* Database;
       const waiting = yield* Billing.waitingOrders(id);
       yield* cancelInvoice(id, cancellation);
-      return yield* read.query.orders.findMany({
-        ...ofOrder,
-        where: { id: { in: Array.map(waiting, Struct.get("id")) }, status: "cancelled" },
-        orderBy: { id: "asc" },
-      });
+      return yield* cancelledAmong(waiting);
     }),
   );
   return [
-    ...Array.map(seen, (order): Consequence => ({ _tag: "Order", order })),
+    ...seen,
     // That nobody is charged for an invoice which is gone goes without saying.
     ...Array.filter(consequences, ({ _tag }) => _tag !== "Uncharged"),
   ];
@@ -426,7 +434,7 @@ export const reopen = Effect.fn("Withdrawals.reopen")(function* (id: OrderId) {
   yield* writer.update(orders).set({ status: "pending", acceptedAt: null, labelId: null }).where(eq(orders.id, id));
   const waiting = yield* writer
     .update(services)
-    .set({ status: "pending" })
+    .set({ status: "pending", leftToStaffAt: null })
     .where(inArray(services.id, Array.map(returning, Struct.get("id"))))
     .returning();
   yield* Stock.take(waiting);

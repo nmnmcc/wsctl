@@ -33,7 +33,12 @@ export const save = Effect.fn("CompanyStart.save")(function* ({ taxes, ...detail
       yield* Publishing.publish({
         ...details,
         taxes: taxes !== null,
-        ...(taxes === null ? {} : { taxInclusive: taxes.inclusive }),
+        ...(taxes === null
+          ? {}
+          : {
+              taxInclusive: taxes.inclusive,
+              ...(taxes.elsewhere === null ? {} : { sellsInUnion: taxes.elsewhere !== "none" }),
+            }),
       });
       if (taxes !== null) yield* TaxRules.settle(details.companyAddress, taxes, rates);
     }),

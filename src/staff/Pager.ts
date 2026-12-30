@@ -15,7 +15,7 @@ import { Texts } from "./Texts.ts";
 /** The same as `Parts` for a list of which nothing says how many entries it has: they are counted by what it is asked. */
 const Counted = Html.component({
   name: "Counted",
-  props: Schema.Struct({ asked: ViewConditions, shown: Shown }),
+  props: Schema.Struct({ asked: ViewConditions, shown: Shown, about: Schema.NullOr(Schema.String) }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
@@ -27,7 +27,8 @@ const Counted = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const all = Option.map(AsyncResult.value(h.queries.matches), ({ count }) => countText(words, texts, count));
-      return Parts(h, { props: { ...h.props.shown, all: Option.getOrNull(all) } });
+      const { about, shown } = h.props;
+      return Parts(h, { props: { ...shown, all: Option.getOrNull(all), about } });
     },
   })
   .pipe(Component.provide(CountMatches.layer));
@@ -42,22 +43,22 @@ export const Pager = <M, Place>(
   found: Found<NoInfer<Place>>,
   href: (more: { readonly before?: Place }) => string,
   {
+    about,
     all,
     asked,
-    name,
   }: {
     /** How many entries it has, where a view of the list says that already. */
     readonly all?: string | undefined;
     /** What the list is asked. As long as there are more entries than one part has, they are counted by it. */
     readonly asked?: ViewConditions;
     /** What the list is called, where the page has another one. */
-    readonly name?: string;
+    readonly about?: string;
   } = {},
 ) => {
-  const shown = shownOf(current, found, href, name);
-  const key = `pager ${name ?? "list"}`;
+  const shown = shownOf(current, found, href);
+  const key = `pager ${about ?? ""}`;
   if (shown.count === 0 && !isPart(shown)) return null;
   return asked === undefined || !isPart(shown)
-    ? Parts(h, { key, props: { ...shown, all: all ?? null } })
-    : Counted(h, { key, props: { asked, shown } });
+    ? Parts(h, { key, props: { ...shown, all: all ?? null, about: about ?? null } })
+    : Counted(h, { key, props: { asked, shown, about: about ?? null } });
 };

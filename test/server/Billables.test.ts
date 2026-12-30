@@ -189,6 +189,7 @@ layer(World.layer, { buildPerTest: true })("Billable items", (test) => {
       yield* World.onAccount(
         id,
         Rewriting.replace(first.id, {
+          notify: true,
           due: first.dueOn,
           notes: "",
           reason: "",
@@ -201,7 +202,7 @@ layer(World.layer, { buildPerTest: true })("Billable items", (test) => {
 
       const [second] = yield* World.unpaid(id);
       assert(second !== undefined);
-      yield* World.onAccount(id, Billing.cancel(second.id, { time: null, reason: "" }));
+      yield* World.onAccount(id, Billing.cancel(second.id, { time: null, reason: "", notify: true }));
       assert.deepStrictEqual((yield* viewOf(billable)).plan, { _tag: "Held" });
     }),
   );

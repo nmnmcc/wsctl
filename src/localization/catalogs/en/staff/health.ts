@@ -8,6 +8,7 @@ export const health = {
     well: "Everything OK",
     fine: "OK",
     check: {
+      BackupDirectoryClosed: "Directory for backups",
       SecretsLost: "Key of the stored secrets",
       KeyReplaced: "Old key of the stored secrets",
       ServerSilent: "Servers",
@@ -120,6 +121,8 @@ export const health = {
     ScannerSilent: (detail: string) => `Virus scanner not answering; uploaded files wait for their check (${detail})`,
     VariableUnknown: (names: string) => `Unknown to wsctl and without effect: ${names}`,
     DiskFull: (free: string, size: string) => `Only ${free} of ${size} free on the disk with the files of wsctl`,
+    BackupDirectoryClosed: (directory: string, detail: string) =>
+      `Nothing can be written into the directory for backups ${directory} (${detail})`,
     MailServerClosed: (server: string, detail: string) => `No access to the mail server ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `No record for ${records} in the DNS of ${domain}`,
     SenderDoubted: (domain: string, proofs: string) => `${proofs} not passed by the last test email from ${domain}`,
@@ -196,9 +199,8 @@ export const health = {
       taxes: "Taxes",
       rate: "Usual rate",
       vat: "Charge value added tax",
-      /** The value added tax of the state in which the buyer is, as the rules of the European Union want it from a certain turnover on. */
-      byDestination: "Rates of destination countries in the EU",
-      byDestinationHint: "Otherwise the rate of the company",
+      /** What private customers in the other states of the European Union pay as well. */
+      ours: "Rate of the company",
       logo: "Logo",
       file: "File",
     },
@@ -209,6 +211,8 @@ export const health = {
     test: "Test mode",
     /** What of a step is not there yet. */
     lacks: (what: string): string => `Missing: ${what}`,
+    /** What that can be, beside what is said of the company. */
+    missing: { unionTaxes: "other EU countries", serverAnswer: "connection", extensionPrice: "price" },
     left: (steps: Count) =>
       plural(steps, { one: `${steps.text} required step open`, other: `${steps.text} required steps open` }),
     go: "Show first steps",

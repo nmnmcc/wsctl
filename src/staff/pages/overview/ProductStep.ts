@@ -22,7 +22,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import {
   blankStart,
-  planFields,
+  setupFields,
   StartForm,
   type StartPrice,
   StartProduct,
@@ -199,7 +199,7 @@ export const ProductStep = Html.component({
                     fields.group(
                       "setup",
                       { label: step.setup },
-                      ...planFields(h, words, texts, form, fields, {
+                      ...setupFields(h, words, texts, form, fields, {
                         panels: Array.filter(panels, ({ enabled, name }) => enabled && Array.contains(served, name)),
                         servers: all,
                       }),

@@ -8,6 +8,7 @@ export const health: StaffTexts["health"] = {
     well: "Alles in Ordnung",
     fine: "In Ordnung",
     check: {
+      BackupDirectoryClosed: "Verzeichnis für Backups",
       SecretsLost: "Schlüssel der hinterlegten Geheimnisse",
       KeyReplaced: "Alter Schlüssel der hinterlegten Geheimnisse",
       ServerSilent: "Server",
@@ -126,6 +127,8 @@ export const health: StaffTexts["health"] = {
     VariableUnknown: (names: string) => `wsctl unbekannt und ohne Wirkung: ${names}`,
     DiskFull: (free: string, size: string) =>
       `Nur ${free} von ${size} frei auf dem Datenträger mit den Dateien von wsctl`,
+    BackupDirectoryClosed: (directory: string, detail: string) =>
+      `In das Verzeichnis für Backups ${directory} lässt sich nichts schreiben (${detail})`,
     MailServerClosed: (server: string, detail: string) => `Kein Zugang zum Mailserver ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `Kein Eintrag für ${records} im DNS von ${domain}`,
     SenderDoubted: (domain: string, proofs: string) =>
@@ -205,9 +208,7 @@ export const health: StaffTexts["health"] = {
       taxes: "Steuern",
       rate: "Regelsatz",
       vat: "Umsatzsteuer berechnen",
-      /** The value added tax of the state in which the buyer is, as the rules of the European Union want it from a certain turnover on. */
-      byDestination: "Sätze der Bestimmungsländer in der EU",
-      byDestinationHint: "Sonst der eigene Satz",
+      ours: "Der eigene Satz",
       logo: "Logo",
       file: "Datei",
     },
@@ -217,6 +218,7 @@ export const health: StaffTexts["health"] = {
     test: "Testmodus",
     /** What of a step is not there yet. */
     lacks: (what) => `Fehlt: ${what}`,
+    missing: { unionTaxes: "andere EU-Staaten", serverAnswer: "Verbindung", extensionPrice: "Preis" },
     left: (steps: Count) =>
       plural(steps, {
         one: `${steps.text} erforderlicher Schritt offen`,

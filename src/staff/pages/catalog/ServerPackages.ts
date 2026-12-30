@@ -37,7 +37,7 @@ const ReadAgain = Action.make("ReadPackages", PanelName, {
 });
 
 /** The account of its own that a service gets: at which panel, with which settings, in which group of servers. */
-type Account = Extract<Values["delivery"], { readonly _tag: "Account" }>;
+export type Account = Extract<Values["delivery"], { readonly _tag: "Account" }>;
 
 type Servers = ReadonlyArray<PackageServer>;
 

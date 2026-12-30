@@ -5,6 +5,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import type { HoldInput } from "#domain/Hold";
 import type { InvoiceId } from "#domain/Ids";
 import { computer } from "#plugin/Testing";
+import * as Ahead from "#server/Ahead";
 import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
 import * as Holds from "#server/Holds";
@@ -182,7 +183,7 @@ layer(World.layer, { buildPerTest: true })("While a payment is under way", (test
 });
 
 layer(World.layer, { buildPerTest: true })("An invoice that somebody else collects", (test) => {
-  test.effect("is not reminded of, charged or fined, but what it was for is suspended", () =>
+  test.effect("is not reminded of, charged or fined, and nothing is suspended for it, however long that takes", () =>
     Effect.gen(function* () {
       const { calls } = yield* World.Outside;
       const { customerId, invoice, service } = yield* renewed();
@@ -193,16 +194,36 @@ layer(World.layer, { buildPerTest: true })("An invoice that somebody else collec
       assert.strictEqual(yield* World.mailsOf("InvoiceOverdue"), 0);
       assert.notInclude(yield* Ref.get(calls), "charge INV-2 as renewal");
       World.isWith(yield* World.invoiceNow(id), { payable: 1000, lateFeeAdded: false });
-      World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
+      World.isWith(yield* World.serviceNow(service.id), { status: "active" });
 
       const { entries } = yield* inquiry(InvoiceList.list({ status: "held" }));
       assert.deepStrictEqual(Array.map(entries, Struct.pick(["id", "hold", "next"])), [
-        { id, hold: "Collections", next: { step: "deletion_notice", on: CalendarDate.make("2025-02-20") } },
+        { id, hold: "Collections", next: null },
       ]);
+      const { steps } = yield* inquiry(ofAccount(customerId)(Ahead.ofService(service.id, null)));
+      assert.deepStrictEqual(Array.map(steps, Struct.get("step")), ["invoice"]);
 
       // The customer may still pay here.
       yield* World.pay(invoice, "late");
       World.isWith(yield* World.invoiceNow(id), { status: "paid", hold: null });
+    }),
+  );
+
+  test.effect("keeps a service that was suspended before suspended, but it is not deleted", () =>
+    Effect.gen(function* () {
+      const { customerId, invoice, service } = yield* renewed();
+      yield* World.liveThrough("2025-02-19");
+      World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
+      assert.lengthOf(yield* inquiry(Ahead.deletionsOf([customerId])), 1);
+      yield* hold(invoice.id, { _tag: "Collections" });
+      assert.lengthOf(yield* inquiry(Ahead.deletionsOf([customerId])), 0);
+      yield* World.liveThrough("2025-04-01");
+      World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
+      yield* release(invoice.id);
+      // Its customer is told of the day first.
+      yield* World.liveThrough("2025-04-02");
+      yield* World.liveThrough("2025-04-20");
+      World.isWith(yield* World.serviceNow(service.id), { status: "terminated" });
     }),
   );
 

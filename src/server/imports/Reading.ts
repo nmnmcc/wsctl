@@ -24,6 +24,7 @@ import {
   columnsFor,
   columnsOf,
   ImportFile,
+  isEmpty,
   type ImportFault,
   type ImportPlan,
   type ImportProblem,
@@ -257,6 +258,28 @@ export const refusedIn = Effect.fn("Reading.refusedIn")(function* (
   return Record.fromEntries(Array.flatten(kept)) satisfies Files;
 });
 
+/** Where a line only says what was paid back, nothing came in. */
+const completed = (file: ImportFile, cells: Cells): Cells =>
+  file === "payments" && cells["amount"] === undefined && cells["refund"] !== undefined
+    ? { ...cells, amount: "0" }
+    : cells;
+
+/**
+ * Calls the invoices that have no number by their ID, as the system does from which they come. Where others have one, or
+ * where it has the number of a proforma, one that was never paid is only a request for payment.
+ */
+const called = (rows: ReadonlyArray<Row<"invoices">>): ReadonlyArray<Row<"invoices">> => {
+  const areNumbered = Array.some(rows, ({ cells }) => cells["number"] !== undefined);
+  return Array.map(rows, (row) => {
+    if (Result.isFailure(row.read) || row.read.success.number !== undefined) return row;
+    const record = row.read.success;
+    const { id, proforma = id, status } = record;
+    const isRequest = (status === "unpaid" || status === "cancelled") && (areNumbered || record.proforma !== undefined);
+    const name = isRequest ? { proforma } : { number: id };
+    return { ...row, cells: { ...row.cells, ...name }, read: Result.succeed({ ...record, ...name }) };
+  });
+};
+
 /** Reads the files. Those that are missing have no records. */
 export const read = Effect.fn("Reading.read")(function* (files: Files, plan: ImportPlan, zone: DateTime.TimeZone) {
   const schemas = columnsFor({ days: plan.days, decimal: plan.decimal, zone });
@@ -279,11 +302,11 @@ export const read = Effect.fn("Reading.read")(function* (files: Files, plan: Imp
     const decode = Schema.decodeUnknownResult(schema, { errors: "all" });
     const lacking = Array.isReadonlyArrayEmpty(sheet.columns) ? [] : Array.difference(neededIn(file), sheet.columns);
     const rows = Array.map(sheet.lines, ({ cells, line }): Row<File> => {
-      const meant = Record.filter(Record.map(cells, meaningOf), String.isNonEmpty);
+      const meant = Record.filter(Record.map(cells, meaningOf), Predicate.not(isEmpty));
       return {
         line,
         cells,
-        read: Result.mapError(decode(meant), ({ issue }) =>
+        read: Result.mapError(decode(completed(file, meant)), ({ issue }) =>
           Array.map(Array.fromIterable(Problem.ofIssue(issue)), ([path, problem]) =>
             problemIn(file, line, path === "" ? null : path, {
               _tag: "Field",
@@ -319,7 +342,7 @@ export const read = Effect.fn("Reading.read")(function* (files: Files, plan: Imp
       contacts: tables.contacts.rows,
       services: tables.services.rows,
       domains: tables.domains.rows,
-      invoices: tables.invoices.rows,
+      invoices: called(tables.invoices.rows),
       lines: tables.lines.rows,
       payments: tables.payments.rows,
       tickets: tables.tickets.rows,

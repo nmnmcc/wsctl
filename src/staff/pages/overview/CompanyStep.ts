@@ -14,7 +14,7 @@ import { Words } from "#components/Words";
 import { CompanyForm, CompanySoFar } from "#domain/CompanyStart";
 import { LookFile } from "#domain/Look";
 import * as TaxId from "#domain/TaxId";
-import { isMemberState } from "#domain/TaxRules";
+import { isInUnion } from "#domain/TaxRules";
 import { taxIdField } from "#localization/TaxId";
 
 import { commands, queries } from "../../Client.ts";
@@ -97,7 +97,10 @@ export const CompanyStep = Html.component({
     },
     view: (h, { logo, said: { taxId } }) => {
       const { texts, visit, words } = h.reads;
-      const { settings } = texts;
+      const {
+        settings,
+        setup: { taxRules: rules },
+      } = texts;
       const own = texts.health.first.company;
       const said = sayingOf(texts);
       const rates = Option.getOrElse(AsyncResult.value(h.queries.rates), () => []);
@@ -162,7 +165,7 @@ export const CompanyStep = Html.component({
                               : {
                                   ...taxes.value,
                                   rate: Option.getOrElse(usualIn(country), () => taxes.value?.rate ?? 0),
-                                  byDestination: isMemberState(country) ? (taxes.value.byDestination ?? false) : null,
+                                  elsewhere: isInUnion(country) ? (taxes.value.elsewhere ?? "ours") : null,
                                 },
                         }),
                       }),
@@ -192,7 +195,7 @@ export const CompanyStep = Html.component({
                                 ? {
                                     rate: Option.getOrElse(usualIn(at.country), () => 0),
                                     inclusive: false,
-                                    byDestination: isMemberState(at.country) ? false : null,
+                                    elsewhere: isInUnion(at.country) ? "ours" : null,
                                   }
                                 : null,
                             ),
@@ -205,14 +208,15 @@ export const CompanyStep = Html.component({
                           isSwitch: true,
                         }),
                       taxes.value !== null &&
-                        taxes.value.byDestination !== null &&
-                        fields.checkbox(
-                          {
-                            ...Form.at({ ...taxes, value: taxes.value }, "byDestination"),
-                            value: taxes.value.byDestination,
-                          },
-                          { label: own.byDestination, hint: own.byDestinationHint, isSwitch: true },
-                        ),
+                        isInUnion(at.country) &&
+                        fields.radios(Form.at({ ...taxes, value: taxes.value }, "elsewhere"), {
+                          label: rules.unionSales,
+                          options: [
+                            { value: "theirs", label: rules.ofDestination },
+                            { value: "ours", label: own.ours },
+                            { value: "none", label: rules.unsold },
+                          ],
+                        }),
                     ),
                     fields.group(
                       "look",

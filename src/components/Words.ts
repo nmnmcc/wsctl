@@ -6,6 +6,7 @@ import { DateTime, Predicate, Schema } from "effect";
 import { Component } from "effect/ui";
 
 import * as CalendarDate from "#domain/CalendarDate";
+import { arePossibleAt } from "#domain/Passkeys";
 import type { PluginReport } from "#domain/PluginReports";
 import { Reading, SiteView } from "#domain/Site";
 import type { CountryCode } from "#domain/Text";
@@ -26,6 +27,8 @@ export interface Wording extends Reader.Words<SharedMessages> {
   readonly companyCountry: CountryCode | null;
   /** How long a password has to be that someone chooses here. */
   readonly passwordLength: number;
+  /** Whether somebody can have a passkey here instead. */
+  readonly knowsPasskeys: boolean;
   /** What names the modules of plugins that payments and answers name. */
   readonly naming: Naming;
   /** The reports that plugins bring. Staff read of them alone. */
@@ -49,6 +52,7 @@ export const wordingOf = ({ messages, openedAt, reading, site }: Read): Wording 
     today: CalendarDate.ofInstant(DateTime.setZone(openedAt, orUtc(clocks))),
     companyCountry: site.companyCountry,
     passwordLength: site.passwordLength,
+    knowsPasskeys: arePossibleAt(site.url),
     naming: { modules: site.modules, translate: reader.translate },
     reports: site.reports,
   };

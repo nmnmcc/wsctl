@@ -375,6 +375,9 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
       World.isWith((yield* termFor(guest)) ?? undefined, { ...term, remindedOn: null });
       yield* World.setRules({ acceptPaidOrders: false });
       assert.isNull(yield* termFor(guest));
+      yield* World.setRules({ acceptPaidOrders: true });
+      yield* operation(Writer.use((writer) => writer.update(tables.products).set({ module: null })));
+      assert.isNull(yield* termFor(guest), "staff set it up, on whatever day that is");
       // Whoever orders it reads that beside it.
       const [ordered] = (yield* inquiry(
         Store.quote(

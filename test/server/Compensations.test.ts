@@ -52,7 +52,10 @@ layer(World.layer, { buildPerTest: true })("Credit after an issue", (test) => {
       const { id: serverId } = yield* onlyServer;
       const monthly = yield* World.addProduct({ prices: { monthly: 1000 } });
       const yearly = yield* World.addProduct({ prices: { annually: 10_000 } });
-      const elsewhere = yield* World.addProduct({ prices: { monthly: 5000 }, values: { module: null } });
+      const elsewhere = yield* World.addProduct({
+        prices: { monthly: 5000 },
+        values: { module: null, needsNothing: true },
+      });
       const group = yield* World.addGroup("Friends", { discount: Rate.make(50_000) });
       const ada = yield* World.addCustomer("Ada");
       const bob = yield* World.addCustomer("Bob", { groupId: group.id });
